@@ -53,6 +53,12 @@ describe('parseRecordFile', () => {
         expect(parseRecordFile(text)).toEqual([]);
     });
 
+    it('takes no field from under a later heading', () => {
+        const text = `TEST-CHANGE: a.test.ts blob=${BLOB}\nkind: skip\nreason: r\ncoverage: c\n## Next\nreviewer: qse\n`;
+
+        expect(parseRecordFile(text)).toEqual([]);
+    });
+
     it('lists the kinds the standard lists', () => {
         const standard = readFileSync(join(repoRoot, 'docs/CODING_STANDARDS.md'), 'utf8');
         const [, listed = ''] = /- `kind:` one of ([\w, ]+);/u.exec(standard) ?? [];

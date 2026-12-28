@@ -23,10 +23,17 @@ const SKIPS = [
     ['it', 'todo'],
     ['it', 'skipIf'],
     ['it', 'only'],
+    ['it', 'runIf'],
+    ['it', 'fails'],
     ['test', 'fixme'],
     ['test.describe', 'fixme'],
 ].map((parts) => `${parts.join('.')}(`);
-const XIT = ['x', 'it('].join('');
+const X_SKIPS = ['it(', 'describe(', 'test('].map((name) => ['x', name].join(''));
+/** Python's two ways, each in one of the two names pytest collects. */
+const PYTHON_SKIPS = [
+    ['pkg/test_a.py', ['@pytest', 'mark', 'skip'].join('.')],
+    ['pkg/a_test.py', ['@unittest', 'skip("x")'].join('.')],
+] as const;
 
 const TWO = 'expect(a).toBe(1);\nexpect(b).toBe(2);\n';
 const ONE = 'expect(a).toBe(1);\n';
@@ -135,7 +142,8 @@ export {
     RECORD,
     FIELDS,
     SKIPS,
-    XIT,
+    X_SKIPS,
+    PYTHON_SKIPS,
     TWO,
     ONE,
     ROWS,

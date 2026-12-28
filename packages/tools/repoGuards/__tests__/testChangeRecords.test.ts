@@ -23,7 +23,8 @@ import {
     RECORD,
     FIELDS,
     SKIPS,
-    XIT,
+    X_SKIPS,
+    PYTHON_SKIPS,
     TWO,
     ONE,
     ROWS,
@@ -58,13 +59,34 @@ const CHANGES: readonly Change[] = [
         problem: /: deleted: /u,
     },
     // mutant: knows only `.skip`
-    ...[...SKIPS, XIT].map((skip) => ({
+    ...[...SKIPS, ...X_SKIPS].map((skip) => ({
         name: `an added ${skip}`,
         before: { [TEST]: ONE },
         after: { [TEST]: `${ONE}${skip}'x', () => {});\n` },
         path: TEST,
         problem: /: skip: /u,
     })),
+    ...PYTHON_SKIPS.map(([path, skip]) => ({
+        name: `an added ${skip} in ${path}`,
+        before: { [path]: 'def test_a():\n    assert a\n' },
+        after: { [path]: `${skip}\ndef test_a():\n    assert a\n` },
+        path,
+        problem: /: skip: /u,
+    })),
+    {
+        name: 'an assertion that is commented out',
+        before: { [TEST]: TWO },
+        after: { [TEST]: `${ONE}// expect(b).toBe(2);\n` },
+        path: TEST,
+        problem: /: assertions: /u,
+    },
+    {
+        name: 'a narrowing entry file renamed away',
+        before: { [NARROWINGS]: '[]\n' },
+        after: { [NARROWINGS]: null, 'packages/apps/commise/mobile/tests/e2e/narrowings.old.json': '[]\n' },
+        path: NARROWINGS,
+        problem: /: narrowing: /u,
+    },
     {
         name: 'a net loss of assertions',
         before: { [TEST]: TWO },
@@ -171,6 +193,39 @@ describe('what a record covers', () => {
         commit(repo, { [RECORD]: line(TEST, blob(repo, TEST)) });
 
         expect(testChangeProblems(repo)).toEqual([]);
+    });
+
+    it('takes nothing from a record file that is not markdown', () => {
+        const repo = repoWith({ [TEST]: TWO });
+
+        commit(repo, { [TEST]: ONE });
+        commit(repo, { [RECORD.replace('.md', '.txt')]: line(TEST, blob(repo, TEST)) });
+
+        expect(testChangeProblems(repo)).toEqual(lost);
+    });
+
+    it('asks for no record when a file that is not a test is deleted', () => {
+        const repo = repoWith({ 'pkg/src/a.ts': TWO });
+
+        commit(repo, { 'pkg/src/a.ts': null });
+
+        expect(testChangeProblems(repo)).toEqual([]);
+    });
+
+    it('takes a row widened to every screen as no loss', () => {
+        const repo = repoWith({ [FLOWS]: ROWS });
+
+        commit(repo, { [FLOWS]: ROWS.replace('HomeScreen,ListScreen', '*') });
+
+        expect(testChangeProblems(repo)).toEqual([]);
+    });
+
+    it('does not name a file whose losses and gains balance', () => {
+        const repo = repoWith({ [TEST]: TWO, [OTHER]: ONE });
+
+        commit(repo, { [TEST]: '\n', [OTHER]: 'expect(c).toBe(3);\n' });
+
+        expect(testChangeProblems(repo)).toEqual(refused(`^${TEST}: assertions: `));
     });
 
     it.each(Object.keys(FIELDS))('is no record without its %s', (field) => {

@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 
 import {
@@ -23,7 +23,10 @@ import {
 import { repoRoot } from './serviceSources.js';
 import { testChangeProblems } from './testChangeRecords.js';
 
-afterEach(removeRepos);
+afterEach(() => {
+    vi.unstubAllEnvs();
+    removeRepos();
+});
 
 describe('which head is judged', () => {
     /** `work` loses an assertion and records it; main then edits the same file elsewhere. */
@@ -38,6 +41,14 @@ describe('which head is judged', () => {
 
         return repo;
     }
+
+    it('reads the repository it is given when a git hook has set GIT_DIR', () => {
+        const repo = diverged();
+        git(repo, 'checkout', '--quiet', 'work');
+        vi.stubEnv('GIT_DIR', join(tempFolder(), 'elsewhere'));
+
+        expect(testChangeProblems(repo)).toEqual([]);
+    });
 
     it('reads a plain branch at HEAD', () => {
         const repo = diverged();

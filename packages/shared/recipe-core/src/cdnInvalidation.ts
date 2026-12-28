@@ -22,6 +22,7 @@
  *    key scheme `recipeObjectKeys.ts` already owns, so a CDN invalidation path can never independently
  *    drift from the S3 prefix the erasure sweep actually deletes.
  */
+
 /**
  * The narrow CDN-invalidation seam both packages' real adapters implement (against
  * `@aws-sdk/client-cloudfront`'s `CreateInvalidationCommand`) and both packages' tests fake.

@@ -13,7 +13,13 @@ import {
     PutObjectCommand,
     S3Client,
 } from '@aws-sdk/client-s3';
-import { parseMediaKey, recipeIdPrefix, recipeMediaPrefix } from '@kitchensink/recipe-core';
+import {
+    parseMediaKey,
+    recipeIdPrefix,
+    recipeMediaPrefix,
+    recipePhotoLargeKey,
+    recipePhotoThumbnailKey,
+} from '@kitchensink/recipe-core';
 import type { SQSEvent } from 'aws-lambda';
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -239,6 +245,25 @@ describe('both key forms — the real erasure handlers on the real schema', () =
 
         return { removed, kept, others };
     }
+
+    it('erasure removes all three files of a removed recipe’s photo, and keeps a kept photo’s copies', async () => {
+        const { removed, kept, others } = await estate();
+        const photoOf = (recipe: SeededRecipe): string[] => {
+            const original = `${oldPrefix(recipe)}photos/p`;
+
+            return [original, recipePhotoThumbnailKey(original), recipePhotoLargeKey(original)].map(
+                (key) => `media:${key}`,
+            );
+        };
+        await put([...photoOf(removed), ...photoOf(kept)]);
+        await insertJob(COOK, 'queued');
+
+        await erase();
+
+        expect(await listKeys()).toEqual(
+            [...bothForms(kept, others), ...photoOf(kept)].sort((a, b) => a.localeCompare(b)),
+        );
+    });
 
     it('erasure removes both forms of a removed recipe and keeps every other file', async () => {
         const { removed, kept, others } = await estate();

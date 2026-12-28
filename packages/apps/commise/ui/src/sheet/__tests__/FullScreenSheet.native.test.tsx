@@ -30,7 +30,7 @@ const INSETS = { top: 24, right: 8, bottom: 16, left: 4 } as const;
 
 const recorded = vi.hoisted(() => ({ modal: undefined as ComponentProps<typeof ModalType> | undefined }));
 
-const system = vi.hoisted(() => ({ scheme: 'light' as 'light' | 'dark' }));
+const system = vi.hoisted((): { scheme: 'light' | 'dark' } => ({ scheme: 'light' }));
 
 // The real Modal, with the props it was given recorded: its motion is the contract under test. react-native-web's
 // `StatusBar` draws nothing, so a marker stands in for it, carrying the props the native status bar would be given.
@@ -41,7 +41,7 @@ vi.mock('react-native', async (importOriginal) => {
         ...actual,
         useColorScheme: () => system.scheme,
         StatusBar: ({ barStyle, animated }: StatusBarProps) =>
-            createElement('span', { 'aria-label': `status bar ${barStyle}, animated ${String(animated)}` }),
+            createElement('span', { 'aria-label': `status bar ${String(barStyle)}, animated ${String(animated)}` }),
         Modal: (props: ComponentProps<typeof ModalType>) => {
             recorded.modal = props;
 

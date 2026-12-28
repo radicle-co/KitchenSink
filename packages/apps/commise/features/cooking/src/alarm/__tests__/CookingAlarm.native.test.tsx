@@ -25,7 +25,8 @@ vi.mock('react-native', async (importOriginal) => {
     return {
         ...actual,
         // react-native-web's `StatusBar` draws nothing: a marker carries the style the alarm's sheet asks for.
-        StatusBar: ({ barStyle }: StatusBarProps) => createElement('span', { 'aria-label': `status bar ${barStyle}` }),
+        StatusBar: ({ barStyle }: StatusBarProps) =>
+            createElement('span', { 'aria-label': `status bar ${String(barStyle)}` }),
         useWindowDimensions: () => ({ ...actual.useWindowDimensions(), ...windowSize }),
         AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: vi.fn() },
     };

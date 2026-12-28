@@ -1118,9 +1118,9 @@ export const foodErrorCodeSchema = z.enum([
      */
     'FETCH_UNAVAILABLE',
     /**
-     * This caller reached its own limit: the per-minute cap or the hourly source budget on resolve and the remote pick —
-     * a `429` + `Retry-After`. Its own code so a client never reads a busy source as the cook's limit, or the reverse
-     * (row editor item 10).
+     * This caller reached its own limit: the per-minute cap or the hourly source budget on resolve and the remote pick,
+     * or one address's per-minute cap on the public data sources list — a `429` + `Retry-After`. Its own code so a
+     * client never reads a busy source as the cook's limit, or the reverse (row editor item 10).
      */
     'REQUESTER_LIMIT_REACHED',
     /**

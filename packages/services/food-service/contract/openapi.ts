@@ -239,6 +239,20 @@ function requesterLimitReached(counted: string): OpenApiResponse<'ApiError'> {
     };
 }
 
+/** `429` + `Retry-After` — one address reached the per-minute limit on the public read. */
+const publicReadLimitReached = {
+    description:
+        'This address reached its per-minute limit on this read — `code: REQUESTER_LIMIT_REACHED`, with the same ' +
+        'seconds in `details.retryAfterSeconds` and in `Retry-After`.',
+    schema: 'ApiError',
+    headers: {
+        'Retry-After': {
+            description: 'Seconds until the limit admits this address again.',
+            schema: z.number().int().positive(),
+        },
+    },
+} as const;
+
 /** The `query` parameter of the two split search routes (plan 002 S3): required, and canonicalized by the service. */
 const searchTermParameter = {
     name: 'query',
@@ -563,11 +577,12 @@ const foodOpenApiSpec: OpenApiSpec<typeof openApiComponents> = {
                     'use, in the register’s order. Each entry carries every word the page shows — the licence by name ' +
                     'and link, and the attribution word for word with its language — so no client maps an id to ' +
                     'anything. `converted` says some stored value from the source was converted to this app’s units ' +
-                    '(per 100 g, kcal), which CC BY 4.0 §3(a)(1)(B) requires stating. Caller-independent: the answer ' +
-                    'is the same for every authenticated principal.',
+                    '(per 100 g, kcal), which CC BY 4.0 §3(a)(1)(B) requires stating. Public: it needs no session, ' +
+                    'reads no token, and the answer is the same for everybody.',
+                security: [],
                 responses: {
                     '200': { description: 'The cited sources, possibly none.', schema: 'DataSourcesResponse' },
-                    '401': unauthorized,
+                    '429': publicReadLimitReached,
                 },
             },
         },

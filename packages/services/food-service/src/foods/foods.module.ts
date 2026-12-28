@@ -7,9 +7,9 @@
  * `pg` pool via factory providers (their class is the DI token); the controller, service, emitter, and
  * enqueue emitter are NestJS-managed.
  *
- * The {@link FoodAuthGuard} middleware is mounted ahead of {@link FoodsController} via `configure` so EVERY
- * `/api/v1/foods/*` route is authenticated before any handler runs (FR-035). No source (USDA) type leaks into
- * the controller layer (FR-ADP-1).
+ * The {@link FoodAuthGuard} middleware is mounted ahead of {@link FoodsController} via `configure` so every
+ * `/api/v1/foods/*` route is authenticated before any handler runs (FR-035), except the data sources list
+ * (`publicFoodRoutes.ts`). No source (USDA) type leaks into the controller layer (FR-ADP-1).
  *
  * @implements FR-001 FR-IDN-1
  */
@@ -49,6 +49,7 @@ import { CitedSourcesDao } from './dao/citedSources.dao.js';
 import { KeptCitedDatasets } from './keptCitedDatasets.js';
 import { EnqueueEmitter } from './enqueue.emitter.js';
 import { FoodsController } from './foods.controller.js';
+import { PUBLIC_FOOD_ROUTES } from './publicFoodRoutes.js';
 import { FoodsService } from './foods.service.js';
 import { ServiceErasureController } from './serviceErasure.controller.js';
 import { GoldenRecordMergeEngine } from './merge/mergeEngine.js';
@@ -342,8 +343,14 @@ import { UnconfiguredReferenceSealer } from './remote/UnconfiguredReferenceSeale
     exports: [FoodsService, EnqueueEmitter, UserErasureService],
 })
 export class FoodsModule implements NestModule {
-    /** Mount {@link FoodAuthGuard} on every `/api/v1/foods/*` route, incl. the admin endpoints (FR-035/FR-039). */
+    /**
+     * Mount {@link FoodAuthGuard} on every `/api/v1/foods/*` route, incl. the admin endpoints (FR-035/FR-039), except
+     * {@link PUBLIC_FOOD_ROUTES}.
+     */
     public configure(consumer: MiddlewareConsumer): void {
-        consumer.apply(FoodAuthGuard).forRoutes(FoodsController, FoodPublicationController, FoodsAdminController);
+        consumer
+            .apply(FoodAuthGuard)
+            .exclude(...PUBLIC_FOOD_ROUTES)
+            .forRoutes(FoodsController, FoodPublicationController, FoodsAdminController);
     }
 }

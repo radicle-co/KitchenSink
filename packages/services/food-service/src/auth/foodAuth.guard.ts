@@ -1,6 +1,6 @@
 /**
- * `FoodAuthGuard` (ARCH-012, T-033) — the single named auth component fronting EVERY `/api/v1/foods/*`
- * route. Implemented as an in-process NestJS middleware (not an API-Gateway Lambda authorizer): the
+ * `FoodAuthGuard` (ARCH-012, T-033) — the single named auth component fronting every `/api/v1/foods/*`
+ * route but the public ones `foods/publicFoodRoutes.ts` names. Implemented as an in-process NestJS middleware (not an API-Gateway Lambda authorizer): the
  * service sits behind a public ALB, which has no Lambda-authorizer hook, and the Clerk token verifies
  * networklessly in ~1ms in-process (plan §2A.1). Mirrors the identity service's `AuthMiddleware`.
  *
@@ -161,8 +161,8 @@ export class FoodAuthGuard implements NestMiddleware {
             );
         } catch (error) {
             // ADR-0081: a genuine token for a SUSPENDED account is refused by the shared verifier. It is a 403, not an
-            // authentication failure, so it is NOT fed to the 401-rate cap below. Food exempts no route (its erasure
-            // is service-to-service), so every route answers it.
+            // authentication failure, so it is NOT fed to the 401-rate cap below. No route behind this guard is exempt
+            // (erasure is service-to-service), so every one answers it.
             if (isClerkAccountSuspendedError(error)) {
                 throw apiError(ACCOUNT_SUSPENDED_CODE, ACCOUNT_SUSPENDED_MESSAGE);
             }

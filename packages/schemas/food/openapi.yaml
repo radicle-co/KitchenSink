@@ -536,8 +536,7 @@ paths:
     get:
       operationId: listDataSources
       summary: The data sources a stored nutrition value cites, for the Data sources page
-      security:
-        - clerkSession: []
+      security: []
       responses:
         "200":
           description: The cited sources, possibly none.
@@ -545,25 +544,25 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DataSourcesResponse"
-        "401":
-          description: "No valid Clerk session or M2M token — `code: UNAUTHORIZED`, or `IDENTITY_SYNC_PENDING` when the token is
-            valid but its `external_id` has not synced yet (retry with a refreshed token, FR-051/CR-002)."
+        "429":
+          description: "This address reached its per-minute limit on this read — `code: REQUESTER_LIMIT_REACHED`, with the same
+            seconds in `details.retryAfterSeconds` and in `Retry-After`."
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
-        "403":
-          description: "The token is genuine but its account is suspended: `code: ACCOUNT_SUSPENDED` (ADR-0081). Answered before
-            the route runs, so it belongs to every operation a Clerk session reaches."
-          content:
-            application/json:
+          headers:
+            Retry-After:
+              description: Seconds until the limit admits this address again.
               schema:
-                $ref: "#/components/schemas/ApiError"
+                type: integer
+                minimum: 0
+                exclusiveMinimum: true
       description: "Lists only the sources some stored value cites, never a registered source the catalog does not use, in the
         register’s order. Each entry carries every word the page shows — the licence by name and link, and the
         attribution word for word with its language — so no client maps an id to anything. `converted` says some stored
         value from the source was converted to this app’s units (per 100 g, kcal), which CC BY 4.0 §3(a)(1)(B) requires
-        stating. Caller-independent: the answer is the same for every authenticated principal."
+        stating. Public: it needs no session, reads no token, and the answer is the same for everybody."
   /api/v1/foods/nutrition:
     get:
       operationId: getNutritionBatch

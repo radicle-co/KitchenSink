@@ -308,10 +308,10 @@ export class FoodsController {
      *
      * ⚠️ **Declared BEFORE every `:id` route**, or `GET /:id` answers `sources` as a malformed id (`400`).
      *
-     * Authenticated like every route here (FR-035): the page is for a signed-in cook, and `FoodAuthGuard` is mounted on
-     * this whole controller. Any verified principal may read it, a `svc_*` one included, because the answer does not
-     * depend on who asks. For the same reason it sends no `Cache-Control`, as `GET /nutrition` sends none: the edge
-     * decides what a caller-independent read may share (ADR-0020).
+     * Public (`publicFoodRoutes.ts`): a reader with no account sees numbers from these sources, so the credit is theirs
+     * too. ⛔ It takes no parameter and reads nothing of the caller, because the network serves one answer to everybody.
+     * It sends no `Cache-Control`, as `GET /nutrition` sends none: the edge decides what such a read may share
+     * (ADR-0020).
      */
     @Get('sources')
     @PublicReadRateLimit()

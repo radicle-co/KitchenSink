@@ -1,12 +1,15 @@
 /**
  * `GET /api/v1/foods/sources` over a real HTTP request, with the cited-dataset read DOUBLED (§7.1a: integration mocks
  * its dependencies). Booted by `support/mockedFoodsApi.ts`: the real CORS policy, auth guard, controller, service,
- * listing policy and exception filter; no database.
+ * kept answer, listing policy and exception filter; no database.
  *
  * | Requirement (plan R55, design §S16) | Pinned here |
  * | --- | --- |
  * | the route is reachable, not swallowed by `GET /:id` | `200` with the listing, not `400 INVALID_ID` |
- * | it answers 401 without a session token (U25) | the guard's envelope, and the read never ran |
+ * | anybody reads it without a session | `200` on both spellings, and the read ran |
+ * | the other methods on it still need a session | `401` in the guard's envelope, and no read runs |
+ * | a flood costs one database read a minute | two requests, one read; a failed read is not kept |
+ * | the network keeps one answer for everybody | no `X-RateLimit-*` header |
  * | any verified principal reads the same answer | a user and a `svc_*` principal get byte-equal bodies |
  * | only cited sources, in the register's order | the doubled rows arrive shuffled; the body is ordered and filtered |
  * | no Cache-Control of its own, as `GET /nutrition` | the header is absent |
@@ -15,7 +18,7 @@
  *
  * What the database does with the read is `tests/e2e/dataSources.e2e.test.ts`'s job.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@kitchensink/clerk-verify', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@kitchensink/clerk-verify')>();
@@ -49,15 +52,13 @@ describe('GET /api/v1/foods/sources (booted Nest, read doubled)', () => {
     });
     let api: MockedFoodsApi;
 
-    beforeAll(async () => {
-        api = await bootMockedFoodsApi({ foodDao: {}, citedSources: { listCitedDatasets } });
-    });
-
-    afterAll(async () => {
+    // An app per case: the read is kept for a minute, so a shared app would hand one case the answer of another.
+    afterEach(async () => {
         await api.close();
     });
 
-    beforeEach(() => {
+    beforeEach(async () => {
+        api = await bootMockedFoodsApi({ foodDao: {}, citedSources: { listCitedDatasets } });
         rows = [
             { dataset: 'cofid', converted: true },
             { dataset: 'label', converted: false },
@@ -89,12 +90,56 @@ describe('GET /api/v1/foods/sources (booted Nest, read doubled)', () => {
         ]);
     });
 
-    it('answers 401 without a session token, before the read runs', async () => {
+    it('gives the list without a token', async () => {
         const res = await api.call('GET', PATH);
+
+        expect(res.status).toBe(200);
+        expect(dataSourcesResponseSchema.parse(res.body).sources).not.toHaveLength(0);
+        expect(listCitedDatasets).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([PATH, '/v1/foods/sources'])('gives the list without a token on %s', async (path) => {
+        const res = await api.call('GET', path);
+
+        expect(res.status).toBe(200);
+    });
+
+    it.each(
+        ['PATCH', 'PUT', 'DELETE'].flatMap((method) => [
+            [method, PATH],
+            [method, '/v1/foods/sources'],
+        ]),
+    )('still asks %s %s for a session, and runs no read', async (method, path) => {
+        const res = await api.call(method, path);
 
         expect(res.status).toBe(401);
         expect(apiErrorSchema.safeParse(res.body).success).toBe(true);
         expect(listCitedDatasets).not.toHaveBeenCalled();
+    });
+
+    it('writes no rate-limit header, because the network keeps this answer for everybody', async () => {
+        const res = await api.call('GET', PATH);
+
+        expect([...res.headers.keys()].filter((name) => name.startsWith('x-ratelimit'))).toEqual([]);
+    });
+
+    it('reads once for two requests, so a flood costs the database one read a minute', async () => {
+        const first = await api.call('GET', PATH);
+        rows = [{ dataset: 'cnf', converted: false }];
+        const second = await api.call('GET', PATH);
+
+        expect(second.status).toBe(200);
+        expect(second.text).toBe(first.text);
+        expect(listCitedDatasets).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not keep a failed read', async () => {
+        failure = new Error('database unavailable');
+
+        expect((await api.call('GET', PATH)).status).toBe(500);
+        failure = undefined;
+
+        expect((await api.call('GET', PATH)).status).toBe(200);
     });
 
     it('answers a user and a service principal the same bytes, because nothing in it is the caller’s', async () => {

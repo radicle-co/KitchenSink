@@ -2,7 +2,7 @@
 
 **Feature**: [spec.md](spec.md) | **Plan**: [plan.md](plan.md) | **Date**: 2026-11-09
 
-003A adds schema in recipe-service's database: the public-id tables `recipe_public_ids` and `recipe_retired_public_ids` with their trigger (Public id, U4, owner ruling 2026-11-21), and the media keys `owner_media_keys` and `recipes.media_key` (Photo addresses, U15). Each unit owns its migration. The erasure marker column comes from the closure plan's U3b migration. The other entities here are values computed at read time, wire shapes or tokens.
+003A adds schema in recipe-service's database: the public-id tables `recipe_public_ids` and `recipe_retired_public_ids` with their trigger (Public id, U4, owner ruling 2026-11-21), and the media keys `owner_media_keys` and `recipes.media_key` (Photo addresses, U15). Each unit owns its migration. The erasure marker column comes from 003A's own migration, `0104` (Erased owner). The other entities here are values computed at read time, wire shapes or tokens.
 The rule reads facts that already exist (visibility, status, deletion, source type, food bindings) and readings that
 other features will produce. Nothing is stored about a signed-out reader.
 
@@ -77,7 +77,7 @@ _(PR #481 review, 2026-11-26.)_ A photo's address is its stored key (ADR-0064): 
 
 ## Erased owner
 
-**The erasure marker** is `recipes.author_erased boolean NOT NULL DEFAULT false`. It is set `true` once, as the last write of the recipe's own erasure transaction, after the scrub, the photo repoint and any renewal in that transaction (`016-FR-037`, closure plan U3b), and it is never cleared.
+**The erasure marker** is `recipes.author_erased boolean NOT NULL DEFAULT false`. It is set `true` once, as the last write of the recipe's own erasure transaction, after the scrub, the photo repoint and any renewal in that transaction (`016-FR-037`, closure plan U3b), and it is never cleared. The erasure marker column ships with 003A's own migration (recipe-service `0104`), with its CHECK and no writer. The database does not enforce set-once: that rule, the writer and the partial index on `owner_id` are owed by the closure plan's U3b.
 
 A CHECK ties it to an `erased_` owner token and NULL `author_handle` and `author_username`. It carries no user id and no time.
 

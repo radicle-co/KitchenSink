@@ -153,3 +153,52 @@ TEST-CHANGE: `packages/clients/recipe-service/src/__tests__/hooks.queries.test.t
 - reason: rows are added for a paused re-read and for the read that starts again after a failure.
 - coverage: this file. No expected value of an older row changes.
 - reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialog.test.tsx`
+
+- kind: assertionEdit
+- reason: the host now nests the parts of the election as the children of the dialog, so the dialog takes no election, selection or toggle.
+- coverage: the rows for the ticks, the toggle and the empty text moved to EraseDonateList.test.tsx; a new row checks that the children are drawn between the warning and the phrase. The other rows pass the parts as children.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialog.native.test.tsx`
+
+- kind: assertionEdit
+- reason: the host now nests the parts of the election as the children of the dialog, so the dialog takes no election, selection or toggle.
+- coverage: the rows for the ticks, the toggle, the empty text, the row alignment and the capped title size moved to EraseDonateList.native.test.tsx; a new row checks that the children are drawn. The other rows pass the parts as children.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialogFooter.native.test.tsx`
+
+- kind: assertionEdit
+- reason: the host now nests the parts of the election as the children of the dialog, so the dialog takes no election, selection or toggle. The end of a wait is `waitEnd`, which names how it ended.
+- coverage: this file; only the props and the name of the end of a wait change.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialogReveal.native.test.tsx`
+
+- kind: assertionEdit
+- reason: the host now nests the parts of the election as the children of the dialog, so the dialog takes no election, selection or toggle. The end of a wait is `waitEnd`, which names how it ended.
+- coverage: this file; only the props and the name of the end of a wait change.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialogWaitHint.native.test.tsx`
+
+- kind: assertionEdit
+- reason: the host now nests the parts of the election as the children of the dialog, so the dialog takes no election, selection or toggle. The end of a wait is `waitEnd`, which names how it ended.
+- coverage: this file; only the props and the name of the end of a wait change.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/useAccountEraseFlow.test.tsx`
+
+- kind: assertionEdit
+- reason: the host now nests the parts of the election as the children of the dialog, so the dialog takes no election, selection or toggle. The end of a wait is `waitEnd`, which names how it ended.
+- coverage: this file; only the props and the name of the end of a wait change.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/web/src/components/app/__tests__/searchShortcut.test.tsx`
+
+- kind: assertionEdit
+- reason: the host now nests the parts of the election as the children of the dialog, so the dialog takes no election, selection or toggle.
+- coverage: this file; only the props change.
+- reviewer: qse

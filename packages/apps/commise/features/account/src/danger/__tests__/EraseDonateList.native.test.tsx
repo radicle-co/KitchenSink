@@ -43,7 +43,10 @@ describe('EraseDonateList (native)', () => {
 
         // The glyph centres its box on the first line of the text beside it only when the row aligns to the top. A
         // `center` row puts the box level with the middle of a wrapped title (seen on Android at 2x text).
-        expect(getComputedStyle(screen.getByRole('checkbox', { name: 'Ramen' })).alignItems).toBe('flex-start');
+        const row = within(screen.getByRole('checkbox', { name: 'Ramen' })).getByText('Ramen').parentElement;
+
+        expect(row).not.toBeNull();
+        expect(getComputedStyle(row ?? document.body).alignItems).toBe('flex-start');
     });
 
     it("⛔ draws a recipe title at its role's capped size, so the box sits on the title's first line at the largest text", () => {

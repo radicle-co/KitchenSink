@@ -5,7 +5,8 @@ import { useMessages } from '@commise/i18n/react';
 import { CheckBoxGlyph } from '@commise/ui/check-box-glyph';
 import { Text } from '@commise/ui/text';
 import type { FC } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable } from 'react-native';
+import { XStack } from 'tamagui';
 
 import { accountDangerMessages } from './messages.js';
 import type { DonateListProps } from './model.js';
@@ -38,17 +39,14 @@ export const EraseDonateList: FC<DonateListProps> = ({ recipes, selectedRecipeId
                         onPress={() => {
                             onToggleRecipe(recipe.id);
                         }}
-                        style={styles.recipeRow}
                     >
-                        <CheckBoxGlyph checked={checked} textRole="meta" />
-                        <Text typeRole="meta">{recipe.title}</Text>
+                        <XStack gap="$2" alignItems="flex-start" paddingVertical="$1">
+                            <CheckBoxGlyph checked={checked} textRole="meta" />
+                            <Text typeRole="meta">{recipe.title}</Text>
+                        </XStack>
                     </Pressable>
                 );
             })}
         </>
     );
 };
-
-const styles = StyleSheet.create({
-    recipeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 4 },
-});

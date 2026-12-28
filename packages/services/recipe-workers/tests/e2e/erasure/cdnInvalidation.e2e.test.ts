@@ -25,6 +25,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CreateBucketCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { cdnOwnerPrefixInvalidationPath } from '@kitchensink/recipe-core';
+import { runResourceName } from '@kitchensink/service-test-harness';
 
 import { eraseRecipeObjects, ownerMediaPrefix } from '../../../src/handlers/accountErasureWorker.js';
 
@@ -58,7 +59,7 @@ describe('account-erasure worker — CDN invalidation after the real media sweep
 
     beforeAll(async () => {
         client = makeClient();
-        bucket = `recipe-workers-cdn-it-${Date.now()}`;
+        bucket = runResourceName('recipe-workers-cdn-it');
         await client.send(new CreateBucketCommand({ Bucket: bucket }));
     });
 

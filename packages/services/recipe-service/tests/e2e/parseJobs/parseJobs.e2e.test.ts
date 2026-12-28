@@ -19,7 +19,7 @@ import pg from 'pg';
 
 import { bootRecipeApp, type BootedRecipeApp } from '../harness.js';
 import { asPrincipal } from '../../support/asPrincipal.js';
-import { SEED_PARSE_QUEUE_URL } from '../../support/localHarness.js';
+import { parseQueueUrl } from '../../support/localHarness.js';
 import { recipeDb } from '../../support/roleDb.js';
 
 const OWNER = '01JPARSEJOBOWNER00000000AA';
@@ -48,7 +48,7 @@ describe('recipe parse jobs (integration)', () => {
             region: process.env['AWS_REGION'] ?? 'us-east-1',
             credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
         });
-        await sqs.send(new PurgeQueueCommand({ QueueUrl: SEED_PARSE_QUEUE_URL }));
+        await sqs.send(new PurgeQueueCommand({ QueueUrl: parseQueueUrl() }));
     });
 
     afterAll(async () => {
@@ -77,7 +77,7 @@ describe('recipe parse jobs (integration)', () => {
         for (let attempt = 0; attempt < 10 && bodies.length < max; attempt += 1) {
             const received = await sqs.send(
                 new ReceiveMessageCommand({
-                    QueueUrl: SEED_PARSE_QUEUE_URL,
+                    QueueUrl: parseQueueUrl(),
                     MaxNumberOfMessages: 10,
                     WaitTimeSeconds: 1,
                 }),

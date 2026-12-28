@@ -51,7 +51,7 @@ import {
 
 import { sha256Hex } from '../../../src/common/sha256.js';
 import { bootRecipeApp, type BootedRecipeApp } from '../harness.js';
-import { SEED_VERIFICATION_QUEUE_URL } from '../../support/localHarness.js';
+import { verificationQueueUrl } from '../../support/localHarness.js';
 import { bearerFor, startFoodFake, type FoodFake } from '../../support/foodFake.js';
 import { ensureFoodLookup } from '../../support/lineChain.js';
 import { recipeDb } from '../../support/roleDb.js';
@@ -136,7 +136,7 @@ describe('the verification gate’s producer (U11 integration)', () => {
         for (;;) {
             const received = await sqs.send(
                 new ReceiveMessageCommand({
-                    QueueUrl: SEED_VERIFICATION_QUEUE_URL,
+                    QueueUrl: verificationQueueUrl(),
                     MaxNumberOfMessages: 10,
                     // Short-poll would return an empty page while messages are still in flight on a
                     // distributed queue; one second of long-poll is what makes "the queue is empty" mean it.
@@ -156,7 +156,7 @@ describe('the verification gate’s producer (U11 integration)', () => {
 
                 await sqs.send(
                     new DeleteMessageCommand({
-                        QueueUrl: SEED_VERIFICATION_QUEUE_URL,
+                        QueueUrl: verificationQueueUrl(),
                         ReceiptHandle: message.ReceiptHandle,
                     }),
                 );

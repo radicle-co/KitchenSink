@@ -23,7 +23,14 @@
 import { bootServiceApp, type BootedServiceApp } from '@kitchensink/service-test-harness';
 
 import { RECIPE_HTTP_SETUP } from '../../src/config/httpSetup.js';
-import { SEED_ERASURE_QUEUE_URL, SEED_PARSE_QUEUE_URL, SEED_VERIFICATION_QUEUE_URL } from '../support/localHarness.js';
+import {
+    LOCALSTACK_ENDPOINT,
+    erasureQueueUrl,
+    parseQueueUrl,
+    photosBucket,
+    verificationQueueUrl,
+    versionsBucket,
+} from '../support/localHarness.js';
 import { RECIPE_APP_ENV_DEFAULTS } from '../support/recipeAppEnv.js';
 
 /** Options for {@link bootRecipeApp}. */
@@ -60,6 +67,14 @@ export async function bootRecipeApp(options: BootRecipeAppOptions): Promise<Boot
         // Forced (not defaulted): the app's config schema reads `DATABASE_URL`, and what it gets is the
         // SERVICE role's connection the CALLER named — the privileges the deployed service runs with.
         DATABASE_URL: options.databaseUrl,
+        // Forced too: an exported name would put the app on buckets or queues that another run also uses, while the
+        // specs read this run's own.
+        S3_BUCKET_PHOTOS: photosBucket(),
+        S3_BUCKET_VERSIONS: versionsBucket(),
+        MEDIA_CDN_URL: `${LOCALSTACK_ENDPOINT}/${photosBucket()}`,
+        ACCOUNT_ERASURE_QUEUE_URL: erasureQueueUrl(),
+        INGREDIENT_VERIFICATION_QUEUE_URL: verificationQueueUrl(),
+        RECIPE_PARSE_QUEUE_URL: parseQueueUrl(),
     };
 
     if (options.devAuthUserId !== undefined) {
@@ -70,16 +85,6 @@ export async function bootRecipeApp(options: BootRecipeAppOptions): Promise<Boot
         loadAppModule: () => import('../../src/app.module.js'),
         forcedEnv,
         httpSetup: RECIPE_HTTP_SETUP,
-        envDefaults: {
-            ...RECIPE_APP_ENV_DEFAULTS,
-            // The queue the global setup actually provisions — one definition, so the booted app and the
-            // specs draining the queue can never address different queues.
-            ACCOUNT_ERASURE_QUEUE_URL: SEED_ERASURE_QUEUE_URL,
-            // The verification gate's queue (plan U11 / ADR-0024). REQUIRED like the food origin (`recipeAppEnv.ts`) and
-            // for the same reason: `ingredientVerificationConfigSchema` refuses to boot without it, because
-            // U11 shipped the gate's consumer with nothing producing a message and every check stayed green.
-            INGREDIENT_VERIFICATION_QUEUE_URL: SEED_VERIFICATION_QUEUE_URL,
-            RECIPE_PARSE_QUEUE_URL: SEED_PARSE_QUEUE_URL,
-        },
+        envDefaults: RECIPE_APP_ENV_DEFAULTS,
     });
 }

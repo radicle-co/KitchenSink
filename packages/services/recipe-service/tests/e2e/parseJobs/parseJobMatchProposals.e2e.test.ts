@@ -24,7 +24,7 @@ import { lineDigest } from '@kitchensink/recipe-core/parsing/parse-key';
 
 import { sha256Hex } from '../../../src/common/sha256.js';
 import { bootRecipeApp, type BootedRecipeApp } from '../harness.js';
-import { SEED_VERIFICATION_QUEUE_URL } from '../../support/localHarness.js';
+import { verificationQueueUrl } from '../../support/localHarness.js';
 import { bearerFor, startFoodFake, type FoodFake } from '../../support/foodFake.js';
 import { recipeDb } from '../../support/roleDb.js';
 
@@ -72,7 +72,7 @@ describe('paste-job match proposals (LOCAL e2e)', () => {
         for (;;) {
             const received = await sqs.send(
                 new ReceiveMessageCommand({
-                    QueueUrl: SEED_VERIFICATION_QUEUE_URL,
+                    QueueUrl: verificationQueueUrl(),
                     MaxNumberOfMessages: 10,
                     WaitTimeSeconds: 1,
                 }),
@@ -87,7 +87,7 @@ describe('paste-job match proposals (LOCAL e2e)', () => {
                 bodies.push(message.Body ?? '');
                 await sqs.send(
                     new DeleteMessageCommand({
-                        QueueUrl: SEED_VERIFICATION_QUEUE_URL,
+                        QueueUrl: verificationQueueUrl(),
                         ReceiptHandle: message.ReceiptHandle,
                     }),
                 );

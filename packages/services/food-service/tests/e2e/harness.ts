@@ -2,7 +2,7 @@
  * The food service's LOCAL e2e boot — a thin wrapper over the shared `bootServiceApp` template
  * (`@kitchensink/service-test-harness`), as recipe's and identity's `tests/e2e/harness.ts` are.
  *
- * DB-isolation strategy 2 of that template's contract: the tier's `globalSetup.ts` provisions `food_e2e_test`
+ * DB-isolation strategy 2 of that template's contract: the tier's `globalSetup.ts` provisions the tier's database
  * under the production role model (ADR-0039), and the booted app connects as `food_app` — the privileges a
  * deployed task holds, never a superuser. Auth is the REAL `FoodAuthGuard` over tokens a suite mints with
  * `../support/jwt.ts`, so the caller's public key and authorized parties are the caller's to supply.

@@ -35,11 +35,8 @@ import {
 } from '@kitchensink/db-schema-guard';
 
 import { adminServerUrl } from './adminServer.js';
-import { assertDatabaseOwnedBy } from './databaseOwner.js';
 import { provisionRdsLikeDatabase, rdsLikeUrlFor } from './rdsLikeDatabase.js';
-
-/** The suffix a disposable database's name must carry. CI's `recipe_workers_test` is the model. */
-export const DISPOSABLE_DATABASE_NAME_SUFFIX = '_test';
+import { DISPOSABLE_DATABASE_NAME_SUFFIX } from './runDatabases.js';
 
 /** The prefix the per-PR reaper's census counts — a test database must never wear it. */
 const RESERVED_DATABASE_PREFIX = 'kitchensink_';
@@ -49,7 +46,7 @@ export class NonDisposableDatabaseError extends Error {
     public constructor(database: string, reason: string) {
         super(
             `refusing to provision '${database}' as an integration database: ${reason}. Name it ` +
-                `'<service>${DISPOSABLE_DATABASE_NAME_SUFFIX}'.`,
+                `with runDatabaseName('<suite>').`,
         );
         this.name = 'NonDisposableDatabaseError';
         Object.setPrototypeOf(this, NonDisposableDatabaseError.prototype);
@@ -318,18 +315,14 @@ export function roleDatabase(spec: RoleDatabaseSpec): RoleDatabase {
  *
  * @param spec - The roles, the database, the migrations and the runner.
  * @returns The handle.
+ * @throws {UnownedDatabaseNameError} when the name does not carry this run's token (`runDatabases.ts`).
  * @throws {Error} when the subject's connection is a superuser, bypasses RLS, or is not the service role.
  * @sideEffect Creates roles and a database on the admin server, and executes DDL as the migrator.
  */
 export async function provisionRoleDatabase(spec: RoleDatabaseSpec): Promise<RoleDatabase> {
     const handle = roleDatabase(spec);
-    const provisioned = await provisionRdsLikeDatabase({ roles: spec.roles, database: spec.database });
 
-    // ⛔ REPORTED, never repaired: `DROP DATABASE` has exactly two authorities in this repository (the per-PR
-    // reaper and the role split's armed recreate, asserted by `dropDatabaseAuthority.test.ts`), both production
-    // code, and a test fixture is neither.
-    await assertDatabaseOwnedBy(provisioned.masterUrl, spec.database, spec.roles.owner);
-
+    await provisionRdsLikeDatabase({ roles: spec.roles, database: spec.database });
     await handle.reset();
 
     const app = new pg.Pool({ connectionString: handle.appUrl, max: 1 });

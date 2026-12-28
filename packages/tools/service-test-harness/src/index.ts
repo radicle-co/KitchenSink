@@ -18,7 +18,7 @@ export {
     type ProvisionRdsLikeOptions,
     type RdsLikeDatabase,
 } from './rdsLikeDatabase.js';
-export { provisionStandInMaster } from './standInMaster.js';
+export { ensureStandInIamRole, provisionStandInMaster } from './standInMaster.js';
 // ⚠️ `adminServerUrl` is deliberately NOT exported: a suite that could read it could connect as the superuser,
 // which is the whole thing these fixtures exist to prevent.
 export {
@@ -28,7 +28,6 @@ export {
     type AdminServerDecision,
 } from './adminServer.js';
 export {
-    DISPOSABLE_DATABASE_NAME_SUFFIX,
     NonDisposableDatabaseError,
     engineMigrator,
     isNonDisposableDatabaseError,
@@ -39,4 +38,4 @@ export {
     type RoleDatabase,
     type RoleDatabaseSpec,
 } from './roleDatabase.js';
-export { MisownedDatabaseError, assertDatabaseOwnedBy, isMisownedDatabaseError } from './databaseOwner.js';
+export { runDatabaseName, runResourceName, runToken, runUniqueName, withRunDatabases } from './runDatabases.js';

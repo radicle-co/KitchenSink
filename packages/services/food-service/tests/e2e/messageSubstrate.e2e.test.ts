@@ -17,14 +17,14 @@
  *   DynamoDB's, which is what production depends on.
  * - **That the group key partitions.** Nothing in a unit test can distinguish a partition key that isolates
  *   groups from a string that merely looks like one.
- * - **That the adapter and the CDK stack agree on attribute names.** The table here is created from the
- *   SYNTHESIZED `FoodServiceStack` template (`tests/support/messageTable.ts`), so a rename on either side
- *   turns this suite red instead of failing in production with `ValidationException`.
+ * - **That the adapter writes the attribute names the table declares.** The table here is created from the shape
+ *   in `@kitchensink/messaging` (`tests/support/messageTable.ts` says who else reads it), so a rename in the
+ *   adapter turns this suite red instead of failing in production with `ValidationException`.
  *
  * ## Harness
  *
  * LocalStack DynamoDB at `AWS_ENDPOINT_URL` (default `http://localhost:4566`). Each test writes under its
- * own freshly-generated group id, so the specs are order-independent and share one table without
+ * own freshly-generated group id, so the specs are order-independent and share this run's one table without
  * interfering.
  */
 import {
@@ -40,27 +40,18 @@ import { beforeAll, afterAll, describe, expect, it, vi } from 'vitest';
 import { publish, type OutboundMessage } from '@kitchensink/messaging';
 
 import { DynamoPublisher, MESSAGE_TTL_DAYS, partitionKeyFor } from '../../src/events/DynamoPublisher.js';
-import {
-    ensureMessageTable,
-    localDynamoClient,
-    messageTableDefinition,
-    type MessageTableDefinition,
-} from '../support/messageTable.js';
+import { createMessageTable, localDynamoClient, type MessageTable } from '../support/messageTable.js';
 
 const client = localDynamoClient();
 const documentClient = DynamoDBDocumentClient.from(client);
 
-let table: MessageTableDefinition;
+let table: MessageTable;
 
 beforeAll(async () => {
-    table = messageTableDefinition();
-    await ensureMessageTable(client, table);
+    table = await createMessageTable(client);
 });
 
-// The table is deliberately LEFT IN PLACE. Dropping it here would force the next run to recreate it, and
-// `DeleteTable` is asynchronous by AWS contract — recreating across that window is what made this suite
-// fail 2 runs in 5 with `ResourceInUseException`. Isolation comes from every spec generating its own
-// `groupId`, not from an empty table, so a reused table cannot affect an assertion.
+// The run's teardown deletes the table (`globalSetup.ts`).
 afterAll(() => {
     client.destroy();
 });
@@ -121,18 +112,6 @@ describe('a real PutItem under the key schema the CDK stack freezes', () => {
             kind: 'FoodFetchCompleted',
             payload: { status: 'RESOLVED', attempts: 2 },
         });
-    });
-
-    it('accepts the table name the infrastructure helper composes', async () => {
-        // `kitchensink-messages-pr-4242` has to be a LEGAL DynamoDB table name, not merely the right string.
-        // The name helper's unit test asserts the characters; only a real `CreateTable` proves the service
-        // accepts them, and this suite would have failed in `beforeAll` if it did not.
-        expect(table.tableName).toMatch(/^kitchensink-messages-/);
-
-        const message = makeMessage();
-        await new DynamoPublisher(table.tableName, documentClient).send(message);
-
-        expect(await queryGroup(partitionKeyFor(message))).toHaveLength(1);
     });
 
     it('persists a DOORBELL message that carries no payload at all', async () => {

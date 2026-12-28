@@ -24,7 +24,7 @@
  * one impure reading of it ({@link adminServerUrl}), the repo's shape for every guard.
  */
 
-import { isLoopbackHost } from './loopbackHost.js';
+import { isLoopbackHost } from '#loopbackHost';
 
 /** What the decision concluded about the environment. */
 export type AdminServerDecision =

@@ -40,12 +40,10 @@ import { DATABASE_ROLES, NO_TABLE_POLICY } from '@kitchensink/db-schema-guard';
 import {
     engineMigrator,
     roleDatabase,
+    runDatabaseName,
     type RoleDatabase,
     type RoleDatabaseSpec,
 } from '@kitchensink/service-test-harness';
-
-/** This package's throwaway database. */
-export const RECIPE_WORKERS_TEST_DATABASE = 'recipe_workers_test';
 
 /** recipe-service owns these files; this package reads them by path, never by import. */
 const migrationsDir = join(
@@ -133,7 +131,7 @@ export const EXPECTED_TABLES = [
 export function recipeWorkersDbSpec(): RoleDatabaseSpec {
     return {
         roles: DATABASE_ROLES.recipe,
-        database: RECIPE_WORKERS_TEST_DATABASE,
+        database: runDatabaseName('recipe_workers'),
         migrationsDir,
         migrate: engineMigrator({
             label: 'recipe (for recipe-workers)',

@@ -201,7 +201,7 @@ describe('the seed function against a real database (LOCAL e2e)', () => {
         try {
             await expect(
                 bundle.describeSeedBundle({
-                    connection: { host: '127.0.0.1', port, user: 'food_seeder', database: 'food_e2e_test' },
+                    connection: { host: '127.0.0.1', port, user: 'food_seeder', database: foodDb().database },
                     bundleDir: asset,
                 }),
             ).rejects.toThrow();

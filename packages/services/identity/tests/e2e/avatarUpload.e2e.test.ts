@@ -11,14 +11,14 @@
  * Locally the "CDN" is the LocalStack bucket itself; that the deployed distribution serves it is the deployed smoke's
  * claim, not this suite's.
  *
- * Runs as `identity_service` (ADR-0039). Needs `DATABASE_ADMIN_URL` and a LocalStack S3 (`S3_ENDPOINT`).
+ * Runs as `identity_service` (ADR-0039). Needs `DATABASE_ADMIN_URL` and a LocalStack S3 (`AWS_ENDPOINT_URL`).
  */
 import 'reflect-metadata';
 
 import { CreateBucketCommand, ListObjectsV2Command, S3Client } from '@aws-sdk/client-s3';
 import { newUserId } from '@kitchensink/identity-db';
 import { isOwnAvatarKey } from '@kitchensink/identity-core';
-import type { BootedServiceApp } from '@kitchensink/service-test-harness';
+import { runResourceName, type BootedServiceApp } from '@kitchensink/service-test-harness';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -26,8 +26,9 @@ import { bootIdentityApp } from '../support/identityApp.js';
 import { identityDb } from '../support/roleDb.js';
 
 const DEV_USER = newUserId();
-const BUCKET = 'identity-avatar-e2e';
-const ENDPOINT = process.env['S3_ENDPOINT'] ?? process.env['AWS_ENDPOINT_URL'];
+const BUCKET = runResourceName('identity-avatar');
+/** LocalStack, which the tier's config always names. */
+const ENDPOINT = process.env['AWS_ENDPOINT_URL'];
 
 /** A tiny but real PNG header + padding: S3 stores bytes, so only the length and type matter here. */
 const PNG_BYTES = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(120, 1)]);
@@ -39,7 +40,7 @@ describe('avatar upload round trip, LOCAL e2e', () => {
 
     beforeAll(async () => {
         if (ENDPOINT === undefined) {
-            throw new Error('S3_ENDPOINT (LocalStack) must be set for the LOCAL e2e tier; it never skips.');
+            throw new Error('AWS_ENDPOINT_URL (LocalStack) must be set for the LOCAL e2e tier; it never skips.');
         }
 
         vi.stubEnv('MEDIA_BUCKET_NAME', BUCKET);
@@ -54,11 +55,7 @@ describe('avatar upload round trip, LOCAL e2e', () => {
             forcePathStyle: true,
             credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
         });
-        await s3.send(new CreateBucketCommand({ Bucket: BUCKET })).catch((error: { name?: string }) => {
-            if (error.name !== 'BucketAlreadyOwnedByYou' && error.name !== 'BucketAlreadyExists') {
-                throw error;
-            }
-        });
+        await s3.send(new CreateBucketCommand({ Bucket: BUCKET }));
 
         pool = new pg.Pool({ connectionString: identityDb().appUrl, max: 2 });
         booted = await bootIdentityApp({ devAuthUserId: DEV_USER, databaseUrl: identityDb().appUrl });

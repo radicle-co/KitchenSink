@@ -210,7 +210,8 @@ describe('the one import allowance (LOCAL e2e)', () => {
                 .poll(
                     async () => {
                         const waiting = await pool.query(
-                            `SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND classid = $1::oid`,
+                            `SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND classid = $1::oid
+                                AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`,
                             [ADVISORY_LOCK_CLASSES.recipeImportAllowance],
                         );
 

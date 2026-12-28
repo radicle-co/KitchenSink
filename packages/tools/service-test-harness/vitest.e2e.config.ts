@@ -7,7 +7,7 @@ const awsPin = localE2eAwsPin(process.env);
 
 /**
  * LOCAL e2e config (`docs/CODING_STANDARDS.md` §7.1a) for the harness's own fixtures: real PostgreSQL, named by
- * `DATABASE_ADMIN_URL`. It never skips.
+ * `DATABASE_ADMIN_URL`, and a LocalStack with S3, SQS and DynamoDB, named by `AWS_ENDPOINT_URL`. It never skips.
  *
  * Separate from the default `test` task (which is unit-only) for the reason every package here keeps them
  * apart: a DB-backed spec must never bleed into the unit run. `fileParallelism: false` because these
@@ -20,6 +20,7 @@ export default defineConfig({
         setupFiles: [...awsPin.setupFiles],
         include: ['tests/e2e/**/*.e2e.test.ts'],
         passWithNoTests: false,
+        globalSetup: ['./tests/e2e/globalSetup.ts'],
         fileParallelism: false,
         hookTimeout: 120_000,
         testTimeout: 60_000,

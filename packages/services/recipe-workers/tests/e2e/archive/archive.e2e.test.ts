@@ -5,6 +5,8 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 
+import { runResourceName } from '@kitchensink/service-test-harness';
+
 import {
     loadVersionSnapshot,
     pruneArchivedVersion,
@@ -37,7 +39,7 @@ import { recipeWorkersDb } from '../roleDb.js';
 /** The subject connects as `recipe_app` (ADR-0039): DML and nothing else, which is what the workers hold. */
 const roleDb = recipeWorkersDb();
 const S3_ENDPOINT = process.env['S3_ENDPOINT'];
-const BUCKET = process.env['S3_BUCKET_VERSIONS'] ?? 'commise-versions';
+const BUCKET = runResourceName('commise-versions');
 const OWNER = '01JARCHIVE0OWNER000000000A';
 
 const SNAPSHOT = {

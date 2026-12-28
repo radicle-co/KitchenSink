@@ -10,7 +10,7 @@
  * Two kinds of spec use it. Most `vi.mock` the `pg` pool and the SQS client, because their assertions exercise
  * the request pipeline (global `ValidationPipe`, routing), which short-circuits before any DB/queue call — DB-isolation
  * strategy 1 of the contract documented on {@link bootServiceApp}. A real-database spec passes `databaseUrl` instead,
- * against the tier's own `identity_e2e_test` that `tests/e2e/globalSetup.ts` provisions — strategy 2. See
+ * against the tier's own database that `tests/e2e/globalSetup.ts` provisions — strategy 2. See
  * `@kitchensink/service-test-harness`'s `bootServiceApp.ts` module doc for the full contract.
  *
  * @module

@@ -4,9 +4,9 @@
 # compose.yml, but tuned for a throwaway test run:
 #   * a dedicated `kitchensink_recipes` database owned by postgres/postgres (no persisted volume — a
 #     `tmpfs` data dir keeps runs fast and clean),
-#   * LocalStack S3 with the two recipe buckets AUTO-PROVISIONED by a one-shot `bucket-init` sidecar so
-#     the buckets exist the moment the stack reports healthy (the vitest global-setup also ensures them,
-#     making the two paths redundant-but-idempotent).
+#   * LocalStack S3 with the two recipe buckets AUTO-PROVISIONED by a one-shot `bucket-init` sidecar, for a
+#     service run by hand and for the k6 fixture (`prepareVersionArchiveFixture.ts`). The LOCAL e2e suites do not
+#     use them: each run creates and deletes buckets of its own.
 #
 # Usage:
 #   docker compose -f compose.test.yml up -d --wait

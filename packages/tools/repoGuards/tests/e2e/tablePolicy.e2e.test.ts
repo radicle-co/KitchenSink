@@ -33,6 +33,7 @@ import {
     type MigrationPool,
     type TablePolicy,
 } from '@kitchensink/db-schema-guard';
+import { runUniqueName } from '@kitchensink/service-test-harness';
 
 import { throwawayServerUrl } from '../common/throwawayServer.js';
 
@@ -42,26 +43,26 @@ const SERVER_URL = throwawayServerUrl(ADMIN_URL);
 const PASSWORD = 'ktp-pw';
 
 const ROLES = {
-    owner: 'ktp_owner',
-    migrator: 'ktp_migrator',
-    app: 'ktp_app',
-    seeder: 'ktp_seeder',
+    owner: runUniqueName('ktp_owner'),
+    migrator: runUniqueName('ktp_migrator'),
+    app: runUniqueName('ktp_app'),
+    seeder: runUniqueName('ktp_seeder'),
 } as const satisfies DatabaseRoles;
 
 /** A login outside the database's roles, and a NOLOGIN group it can become: the shapes a third ledger writer takes. */
-const OTHER = 'ktp_other';
-const GROUP = 'ktp_group';
+const OTHER = runUniqueName('ktp_other');
+const GROUP = runUniqueName('ktp_group');
 
 /** Each case migrates its own database, so no case depends on another's leftovers. */
-const DATABASES = [
-    'ktp_window',
-    'ktp_atomic',
-    'ktp_rights',
-    'ktp_premise',
-    'ktp_pin',
-    'ktp_stray',
-    'ktp_defacl',
-] as const;
+const DB = {
+    window: runUniqueName('ktp_window'),
+    atomic: runUniqueName('ktp_atomic'),
+    rights: runUniqueName('ktp_rights'),
+    premise: runUniqueName('ktp_premise'),
+    pin: runUniqueName('ktp_pin'),
+    stray: runUniqueName('ktp_stray'),
+    defacl: runUniqueName('ktp_defacl'),
+} as const;
 
 /** Food's migrations, which define the catalog trigger's writer reading (`catalog_writer`). */
 const FOOD_MIGRATIONS = fileURLToPath(new URL('../../../../services/food-service/src/db/migrations/', import.meta.url));
@@ -260,7 +261,7 @@ describe('the table policy, applied by the migration runner, against real Postgr
     }
 
     async function cleanUp(): Promise<void> {
-        for (const database of DATABASES) {
+        for (const database of Object.values(DB)) {
             await admin.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`);
         }
 
@@ -270,7 +271,6 @@ describe('the table policy, applied by the migration runner, against real Postgr
     }
 
     beforeAll(async () => {
-        await cleanUp();
         await admin.query(`CREATE ROLE ${ROLES.owner} NOLOGIN`);
         await admin.query(`CREATE ROLE ${ROLES.migrator} LOGIN PASSWORD '${PASSWORD}'`);
         await admin.query(`CREATE ROLE ${ROLES.app} LOGIN PASSWORD '${PASSWORD}'`);
@@ -279,7 +279,7 @@ describe('the table policy, applied by the migration runner, against real Postgr
         await admin.query(`CREATE ROLE ${OTHER} LOGIN PASSWORD '${PASSWORD}'`);
         await admin.query(`CREATE ROLE ${GROUP} NOLOGIN`);
 
-        for (const database of DATABASES) {
+        for (const database of Object.values(DB)) {
             await admin.query(`CREATE DATABASE ${database} OWNER ${ROLES.owner}`);
         }
     });
@@ -300,26 +300,21 @@ describe('the table policy, applied by the migration runner, against real Postgr
         });
 
         beforeAll(async () => {
-            await expect(migrate('ktp_window', dir, POLICY)).rejects.toThrow(/Migration 0002_broken failed/u);
+            await expect(migrate(DB.window, dir, POLICY)).rejects.toThrow(/Migration 0002_broken failed/u);
         });
 
         it('⛔ leaves the service role no write on the service-read-only table the earlier migration created', async () => {
-            expect(await held('ktp_window', ROLES.app, 'ledger')).toStrictEqual(['SELECT']);
+            expect(await held(DB.window, ROLES.app, 'ledger')).toStrictEqual(['SELECT']);
         });
 
         it('⛔ leaves the service role no write on the migration ledger, on a database it migrated for the first time', async () => {
-            expect(await held('ktp_window', ROLES.app, 'schema_migrations')).toStrictEqual(['SELECT']);
+            expect(await held(DB.window, ROLES.app, 'schema_migrations')).toStrictEqual(['SELECT']);
         });
 
         it('leaves the dictionary and the seeder’s tables as the policy says', async () => {
-            expect(await held('ktp_window', ROLES.app, 'dict')).toStrictEqual(['SELECT', 'INSERT']);
-            expect(await held('ktp_window', ROLES.seeder, 'item')).toStrictEqual([
-                'SELECT',
-                'INSERT',
-                'UPDATE',
-                'DELETE',
-            ]);
-            expect(await held('ktp_window', ROLES.seeder, 'ledger')).toStrictEqual(['SELECT', 'INSERT']);
+            expect(await held(DB.window, ROLES.app, 'dict')).toStrictEqual(['SELECT', 'INSERT']);
+            expect(await held(DB.window, ROLES.seeder, 'item')).toStrictEqual(['SELECT', 'INSERT', 'UPDATE', 'DELETE']);
+            expect(await held(DB.window, ROLES.seeder, 'ledger')).toStrictEqual(['SELECT', 'INSERT']);
         });
     });
 
@@ -327,17 +322,17 @@ describe('the table policy, applied by the migration runner, against real Postgr
         const dir = migrationsDir({ '0001_tables.sql': TABLES_SQL });
 
         beforeAll(async () => {
-            await migrate('ktp_atomic', dir, POLICY);
+            await migrate(DB.atomic, dir, POLICY);
         });
 
         it('⛔ rolls the whole block back: the blanket grant does not survive on the read-only table', async () => {
             // The first statement after the blanket grant fails. Run statement by statement, the blanket INSERT on
             // `ledger` would already be committed with nothing left to take it back.
             const refused = `GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO "${ROLES.app}"`;
-            const pool = migratorPool('ktp_atomic');
+            const pool = migratorPool(DB.atomic);
 
             try {
-                await expect(migrateThrough(failingPool(pool, refused), 'ktp_atomic', dir, POLICY)).rejects.toThrow(
+                await expect(migrateThrough(failingPool(pool, refused), DB.atomic, dir, POLICY)).rejects.toThrow(
                     /division by zero/u,
                 );
 
@@ -356,12 +351,12 @@ describe('the table policy, applied by the migration runner, against real Postgr
                 await pool.end();
             }
 
-            expect(await held('ktp_atomic', ROLES.app, 'ledger')).toStrictEqual(['SELECT']);
-            expect(await held('ktp_atomic', ROLES.app, 'dict')).toStrictEqual(['SELECT', 'INSERT']);
+            expect(await held(DB.atomic, ROLES.app, 'ledger')).toStrictEqual(['SELECT']);
+            expect(await held(DB.atomic, ROLES.app, 'dict')).toStrictEqual(['SELECT', 'INSERT']);
         });
 
         it('lets the next run take the lock and pass', async () => {
-            await expect(migrate('ktp_atomic', dir, POLICY)).resolves.toMatchObject({ applied: [] });
+            await expect(migrate(DB.atomic, dir, POLICY)).resolves.toMatchObject({ applied: [] });
         });
     });
 
@@ -374,37 +369,27 @@ describe('the table policy, applied by the migration runner, against real Postgr
         const laterPolicy: TablePolicy = { ...POLICY, catalog: new Set(['item', 'item_part']) };
 
         beforeAll(async () => {
-            await migrate('ktp_rights', first, POLICY);
+            await migrate(DB.rights, first, POLICY);
         });
 
         it('gives the service role exactly its rights on each set, and DML on an unregistered table', async () => {
-            expect(await held('ktp_rights', ROLES.app, 'item')).toStrictEqual(['SELECT', 'INSERT', 'UPDATE', 'DELETE']);
-            expect(await held('ktp_rights', ROLES.app, 'ledger')).toStrictEqual(['SELECT']);
-            expect(await held('ktp_rights', ROLES.app, 'dict')).toStrictEqual(['SELECT', 'INSERT']);
-            expect(await held('ktp_rights', ROLES.app, 'other')).toStrictEqual([
-                'SELECT',
-                'INSERT',
-                'UPDATE',
-                'DELETE',
-            ]);
-            expect(await held('ktp_rights', ROLES.app, 'schema_migrations')).toStrictEqual(['SELECT']);
+            expect(await held(DB.rights, ROLES.app, 'item')).toStrictEqual(['SELECT', 'INSERT', 'UPDATE', 'DELETE']);
+            expect(await held(DB.rights, ROLES.app, 'ledger')).toStrictEqual(['SELECT']);
+            expect(await held(DB.rights, ROLES.app, 'dict')).toStrictEqual(['SELECT', 'INSERT']);
+            expect(await held(DB.rights, ROLES.app, 'other')).toStrictEqual(['SELECT', 'INSERT', 'UPDATE', 'DELETE']);
+            expect(await held(DB.rights, ROLES.app, 'schema_migrations')).toStrictEqual(['SELECT']);
         });
 
         it('gives the seeder exactly its rights on each set, and nothing on the migration ledger or an unregistered table', async () => {
-            expect(await held('ktp_rights', ROLES.seeder, 'item')).toStrictEqual([
-                'SELECT',
-                'INSERT',
-                'UPDATE',
-                'DELETE',
-            ]);
-            expect(await held('ktp_rights', ROLES.seeder, 'ledger')).toStrictEqual(['SELECT', 'INSERT']);
-            expect(await held('ktp_rights', ROLES.seeder, 'dict')).toStrictEqual(['SELECT', 'INSERT']);
-            expect(await held('ktp_rights', ROLES.seeder, 'other')).toStrictEqual([]);
-            expect(await held('ktp_rights', ROLES.seeder, 'schema_migrations')).toStrictEqual([]);
+            expect(await held(DB.rights, ROLES.seeder, 'item')).toStrictEqual(['SELECT', 'INSERT', 'UPDATE', 'DELETE']);
+            expect(await held(DB.rights, ROLES.seeder, 'ledger')).toStrictEqual(['SELECT', 'INSERT']);
+            expect(await held(DB.rights, ROLES.seeder, 'dict')).toStrictEqual(['SELECT', 'INSERT']);
+            expect(await held(DB.rights, ROLES.seeder, 'other')).toStrictEqual([]);
+            expect(await held(DB.rights, ROLES.seeder, 'schema_migrations')).toStrictEqual([]);
         });
 
         it('lets the seeder add a ledger row through its identity column with no sequence right, and read it back', async () => {
-            const seeder = new pg.Client({ connectionString: urlFor(ROLES.seeder, 'ktp_rights') });
+            const seeder = new pg.Client({ connectionString: urlFor(ROLES.seeder, DB.rights) });
 
             await seeder.connect();
 
@@ -420,22 +405,22 @@ describe('the table policy, applied by the migration runner, against real Postgr
         });
 
         it('takes back a write a hand grant gave the service role on the read-only table', async () => {
-            await asAdmin('ktp_rights', `GRANT INSERT ON ledger TO ${ROLES.app}`);
+            await asAdmin(DB.rights, `GRANT INSERT ON ledger TO ${ROLES.app}`);
 
-            await migrate('ktp_rights', first, POLICY);
+            await migrate(DB.rights, first, POLICY);
 
-            expect(await held('ktp_rights', ROLES.app, 'ledger')).toStrictEqual(['SELECT']);
+            expect(await held(DB.rights, ROLES.app, 'ledger')).toStrictEqual(['SELECT']);
         });
 
         it('takes back a table right and a sequence right the seeder was handed outside the policy', async () => {
-            await asAdmin('ktp_rights', `GRANT SELECT, INSERT ON other TO ${ROLES.seeder}`);
-            await asAdmin('ktp_rights', `GRANT USAGE, SELECT, UPDATE ON SEQUENCE ledger_id_seq TO ${ROLES.seeder}`);
+            await asAdmin(DB.rights, `GRANT SELECT, INSERT ON other TO ${ROLES.seeder}`);
+            await asAdmin(DB.rights, `GRANT USAGE, SELECT, UPDATE ON SEQUENCE ledger_id_seq TO ${ROLES.seeder}`);
 
-            await migrate('ktp_rights', first, POLICY);
+            await migrate(DB.rights, first, POLICY);
 
-            expect(await held('ktp_rights', ROLES.seeder, 'other')).toStrictEqual([]);
+            expect(await held(DB.rights, ROLES.seeder, 'other')).toStrictEqual([]);
 
-            const client = new pg.Client({ connectionString: adminUrlFor('ktp_rights') });
+            const client = new pg.Client({ connectionString: adminUrlFor(DB.rights) });
 
             await client.connect();
 
@@ -453,11 +438,11 @@ describe('the table policy, applied by the migration runner, against real Postgr
         });
 
         it('takes back a PUBLIC grant on the read-only table', async () => {
-            await asAdmin('ktp_rights', 'GRANT INSERT, UPDATE ON ledger TO PUBLIC');
+            await asAdmin(DB.rights, 'GRANT INSERT, UPDATE ON ledger TO PUBLIC');
 
-            await migrate('ktp_rights', first, POLICY);
+            await migrate(DB.rights, first, POLICY);
 
-            const client = new pg.Client({ connectionString: adminUrlFor('ktp_rights') });
+            const client = new pg.Client({ connectionString: adminUrlFor(DB.rights) });
 
             await client.connect();
 
@@ -472,18 +457,18 @@ describe('the table policy, applied by the migration runner, against real Postgr
                 await client.end();
             }
 
-            expect(await held('ktp_rights', ROLES.app, 'ledger')).toStrictEqual(['SELECT']);
+            expect(await held(DB.rights, ROLES.app, 'ledger')).toStrictEqual(['SELECT']);
         });
 
         it('⛔ fails the run when the seeder reaches an unregistered table through PUBLIC, naming it', async () => {
-            await asAdmin('ktp_rights', 'GRANT SELECT ON other TO PUBLIC');
+            await asAdmin(DB.rights, 'GRANT SELECT ON other TO PUBLIC');
 
             try {
-                await expect(migrate('ktp_rights', first, POLICY)).rejects.toThrow(
-                    /seeder privileges:[\s\S]*ktp_seeder holds SELECT on table other/u,
+                await expect(migrate(DB.rights, first, POLICY)).rejects.toThrow(
+                    new RegExp(`seeder privileges:[\\s\\S]*${ROLES.seeder} holds SELECT on table other`, 'u'),
                 );
             } finally {
-                await asAdmin('ktp_rights', 'REVOKE SELECT ON other FROM PUBLIC');
+                await asAdmin(DB.rights, 'REVOKE SELECT ON other FROM PUBLIC');
             }
         });
 
@@ -491,21 +476,21 @@ describe('the table policy, applied by the migration runner, against real Postgr
             // PostgreSQL 17 added MAINTAIN (VACUUM, ANALYZE, REINDEX, REFRESH, CLUSTER, LOCK) and the predefined
             // role that confers it on every table. An audit that compares only the seven older rights reads a
             // seeder holding it as exact.
-            await asAdmin('ktp_rights', `GRANT pg_maintain TO ${ROLES.seeder}`);
+            await asAdmin(DB.rights, `GRANT pg_maintain TO ${ROLES.seeder}`);
 
             try {
-                await expect(migrate('ktp_rights', first, POLICY)).rejects.toThrow(
-                    /seeder privileges:[\s\S]*ktp_seeder holds MAINTAIN on table item/u,
+                await expect(migrate(DB.rights, first, POLICY)).rejects.toThrow(
+                    new RegExp(`seeder privileges:[\\s\\S]*${ROLES.seeder} holds MAINTAIN on table item`, 'u'),
                 );
             } finally {
-                await asAdmin('ktp_rights', `REVOKE pg_maintain FROM ${ROLES.seeder}`);
+                await asAdmin(DB.rights, `REVOKE pg_maintain FROM ${ROLES.seeder}`);
             }
         });
 
         it('gives the seeder DML on a catalog table a later migration adds', async () => {
-            await expect(migrate('ktp_rights', later, laterPolicy)).resolves.toMatchObject({ applied: ['0002_more'] });
+            await expect(migrate(DB.rights, later, laterPolicy)).resolves.toMatchObject({ applied: ['0002_more'] });
 
-            expect(await held('ktp_rights', ROLES.seeder, 'item_part')).toStrictEqual([
+            expect(await held(DB.rights, ROLES.seeder, 'item_part')).toStrictEqual([
                 'SELECT',
                 'INSERT',
                 'UPDATE',
@@ -514,7 +499,7 @@ describe('the table policy, applied by the migration runner, against real Postgr
         });
 
         it('gives the seeder explicit USAGE on public, and no CREATE', async () => {
-            const client = new pg.Client({ connectionString: adminUrlFor('ktp_rights') });
+            const client = new pg.Client({ connectionString: adminUrlFor(DB.rights) });
 
             await client.connect();
 
@@ -580,10 +565,10 @@ describe('the table policy, applied by the migration runner, against real Postgr
                 '0003_broken.sql': '-- Fails on purpose: division by zero.\nSELECT 1 / 0;\n',
             });
 
-            await expect(migrate('ktp_stray', dir, POLICY)).rejects.toThrow(/Migration 0003_broken failed/u);
+            await expect(migrate(DB.stray, dir, POLICY)).rejects.toThrow(/Migration 0003_broken failed/u);
 
-            expect(await recorded('ktp_stray')).toStrictEqual(['0001_tables', '0002_stray']);
-            expect(await held('ktp_stray', ROLES.seeder, 'other')).toStrictEqual([]);
+            expect(await recorded(DB.stray)).toStrictEqual(['0001_tables', '0002_stray']);
+            expect(await held(DB.stray, ROLES.seeder, 'other')).toStrictEqual([]);
         });
 
         describe('a default privilege outside the grant-on-create hook', () => {
@@ -603,33 +588,36 @@ describe('the table policy, applied by the migration runner, against real Postgr
                     '0002_defaults.sql': `ALTER DEFAULT PRIVILEGES FOR ROLE ${ROLES.owner} IN SCHEMA public GRANT SELECT ON TABLES TO ${ROLES.seeder};\nCREATE TABLE later (id int);\n`,
                 });
 
-                await expect(migrate('ktp_defacl', dir, POLICY)).rejects.toThrow(/Migration 0002_defaults failed/u);
+                await expect(migrate(DB.defacl, dir, POLICY)).rejects.toThrow(/Migration 0002_defaults failed/u);
 
-                expect(await recorded('ktp_defacl')).toStrictEqual(['0001_tables']);
-                expect(await defaultPrivileges('ktp_defacl')).toStrictEqual(hook);
+                expect(await recorded(DB.defacl)).toStrictEqual(['0001_tables']);
+                expect(await defaultPrivileges(DB.defacl)).toStrictEqual(hook);
             });
 
             it('passes the database once the migration is gone (positive control)', async () => {
-                await expect(migrate('ktp_defacl', clean, POLICY)).resolves.toMatchObject({ applied: [] });
+                await expect(migrate(DB.defacl, clean, POLICY)).resolves.toMatchObject({ applied: [] });
             });
 
             it('⛔ fails a run that applies nothing when one was added outside any migration', async () => {
                 const grant = `ALTER DEFAULT PRIVILEGES FOR ROLE ${ROLES.owner} GRANT SELECT ON TABLES TO ${OTHER}`;
 
-                await asAdmin('ktp_defacl', grant);
+                await asAdmin(DB.defacl, grant);
 
                 try {
-                    await expect(migrate('ktp_defacl', clean, POLICY)).rejects.toThrow(
-                        /default privileges:[\s\S]*ktp_owner in every schema give ktp_other SELECT on new tables/u,
+                    await expect(migrate(DB.defacl, clean, POLICY)).rejects.toThrow(
+                        new RegExp(
+                            `default privileges:[\\s\\S]*${ROLES.owner} in every schema give ${OTHER} SELECT on new tables`,
+                            'u',
+                        ),
                     );
                 } finally {
                     await asAdmin(
-                        'ktp_defacl',
+                        DB.defacl,
                         grant.replace(' GRANT SELECT ON TABLES TO ', ' REVOKE SELECT ON TABLES FROM '),
                     );
                 }
 
-                expect(await defaultPrivileges('ktp_defacl')).toStrictEqual(hook);
+                expect(await defaultPrivileges(DB.defacl)).toStrictEqual(hook);
             });
         });
     });
@@ -649,32 +637,32 @@ describe('the table policy, applied by the migration runner, against real Postgr
             refusal: RegExp,
         ): Promise<void> {
             for (const sql of grant) {
-                await asAdmin('ktp_premise', sql);
+                await asAdmin(DB.premise, sql);
             }
 
             try {
-                await expect(migrate('ktp_premise', dir, POLICY)).rejects.toThrow(refusal);
+                await expect(migrate(DB.premise, dir, POLICY)).rejects.toThrow(refusal);
             } finally {
                 for (const sql of revoke) {
-                    await asAdmin('ktp_premise', sql);
+                    await asAdmin(DB.premise, sql);
                 }
             }
         }
 
         beforeAll(async () => {
-            await migrate('ktp_premise', dir, POLICY);
-            await asAdmin('ktp_premise', `GRANT CONNECT ON DATABASE ktp_premise TO ${OTHER}`);
+            await migrate(DB.premise, dir, POLICY);
+            await asAdmin(DB.premise, `GRANT CONNECT ON DATABASE ${DB.premise} TO ${OTHER}`);
         });
 
         it('passes a database where only the seeder can write the ledger (positive control)', async () => {
-            await expect(migrate('ktp_premise', dir, POLICY)).resolves.toMatchObject({ applied: [] });
+            await expect(migrate(DB.premise, dir, POLICY)).resolves.toMatchObject({ applied: [] });
         });
 
         it('⛔ fails the run when a third login holds INSERT on the ledger', async () => {
             await refusedWhile(
                 [`GRANT INSERT ON ledger TO ${OTHER}`],
                 [`REVOKE INSERT ON ledger FROM ${OTHER}`],
-                /seed writer premise:[\s\S]*the login ktp_other can INSERT into ledger/u,
+                new RegExp(`seed writer premise:[\\s\\S]*the login ${OTHER} can INSERT into ledger`, 'u'),
             );
         });
 
@@ -684,7 +672,7 @@ describe('the table policy, applied by the migration runner, against real Postgr
             await refusedWhile(
                 [`GRANT INSERT (seed_sha) ON ledger TO ${OTHER}`],
                 [`REVOKE INSERT (seed_sha) ON ledger FROM ${OTHER}`],
-                /seed writer premise:[\s\S]*the login ktp_other can INSERT into ledger/u,
+                new RegExp(`seed writer premise:[\\s\\S]*the login ${OTHER} can INSERT into ledger`, 'u'),
             );
         });
 
@@ -692,7 +680,7 @@ describe('the table policy, applied by the migration runner, against real Postgr
             await refusedWhile(
                 [`GRANT INSERT ON ledger TO ${GROUP}`, `GRANT ${GROUP} TO ${OTHER} WITH INHERIT FALSE, SET TRUE`],
                 [`REVOKE ${GROUP} FROM ${OTHER}`, `REVOKE INSERT ON ledger FROM ${GROUP}`],
-                /seed writer premise:[\s\S]*the login ktp_other can INSERT into ledger/u,
+                new RegExp(`seed writer premise:[\\s\\S]*the login ${OTHER} can INSERT into ledger`, 'u'),
             );
         });
 
@@ -702,16 +690,19 @@ describe('the table policy, applied by the migration runner, against real Postgr
             await refusedWhile(
                 [`GRANT ${ROLES.owner} TO ${ROLES.seeder} WITH ADMIN TRUE, INHERIT FALSE, SET FALSE`],
                 [`REVOKE ${ROLES.owner} FROM ${ROLES.seeder}`],
-                /seed writer premise:[\s\S]*the seeder ktp_seeder is a member of the owner ktp_owner/u,
+                new RegExp(
+                    `seed writer premise:[\\s\\S]*the seeder ${ROLES.seeder} is a member of the owner ${ROLES.owner}`,
+                    'u',
+                ),
             );
         });
 
         it('takes back a column-level INSERT the service role was handed on the ledger', async () => {
-            await asAdmin('ktp_premise', `GRANT INSERT (seed_sha) ON ledger TO ${ROLES.app}`);
+            await asAdmin(DB.premise, `GRANT INSERT (seed_sha) ON ledger TO ${ROLES.app}`);
 
-            await migrate('ktp_premise', dir, POLICY);
+            await migrate(DB.premise, dir, POLICY);
 
-            const client = new pg.Client({ connectionString: adminUrlFor('ktp_premise') });
+            const client = new pg.Client({ connectionString: adminUrlFor(DB.premise) });
 
             await client.connect();
 
@@ -746,7 +737,7 @@ CREATE TABLE catalog_seed_ledger (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY
 
         /** What the real trigger reads `role` as, on `item`. */
         async function writerAs(role: string): Promise<string | undefined> {
-            const client = new pg.Client({ connectionString: adminUrlFor('ktp_pin') });
+            const client = new pg.Client({ connectionString: adminUrlFor(DB.pin) });
 
             await client.connect();
 
@@ -765,7 +756,7 @@ CREATE TABLE catalog_seed_ledger (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY
 
         /** Run the audit's two queries on `ktp_pin`. */
         async function audit(): Promise<{ readonly inOwner: boolean; readonly writers: readonly string[] }> {
-            const client = new pg.Client({ connectionString: adminUrlFor('ktp_pin') });
+            const client = new pg.Client({ connectionString: adminUrlFor(DB.pin) });
 
             await client.connect();
 
@@ -787,7 +778,7 @@ CREATE TABLE catalog_seed_ledger (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY
         ): Promise<{ readonly writer: string | undefined; readonly inOwner: boolean; readonly flagged: boolean }> {
             try {
                 for (const sql of grant) {
-                    await asAdmin('ktp_pin', sql);
+                    await asAdmin(DB.pin, sql);
                 }
 
                 const writer = await writerAs(role);
@@ -796,7 +787,7 @@ CREATE TABLE catalog_seed_ledger (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY
                 return { writer, inOwner, flagged: writers.some((line) => line.includes(`the login ${role} `)) };
             } finally {
                 for (const sql of revoke) {
-                    await asAdmin('ktp_pin', sql);
+                    await asAdmin(DB.pin, sql);
                 }
             }
         }
@@ -807,8 +798,8 @@ CREATE TABLE catalog_seed_ledger (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY
                 '0002_writer.sql': `${await foodCatalogWriter()};\n`,
             });
 
-            await migrate('ktp_pin', dir, PIN_POLICY, ['item', 'catalog_seed_ledger']);
-            await asAdmin('ktp_pin', `GRANT CONNECT ON DATABASE ktp_pin TO ${OTHER}`);
+            await migrate(DB.pin, dir, PIN_POLICY, ['item', 'catalog_seed_ledger']);
+            await asAdmin(DB.pin, `GRANT CONNECT ON DATABASE ${DB.pin} TO ${OTHER}`);
         });
 
         const SEEDER_SHAPES: readonly (readonly [

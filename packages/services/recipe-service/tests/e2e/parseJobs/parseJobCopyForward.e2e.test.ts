@@ -30,7 +30,7 @@ import { PARSE_JOB_AGGREGATE_SQL } from '@kitchensink/recipe-core/parsing/parse-
 
 import { bootRecipeApp, type BootedRecipeApp } from '../harness.js';
 import { asPrincipal } from '../../support/asPrincipal.js';
-import { SEED_PARSE_QUEUE_URL } from '../../support/localHarness.js';
+import { parseQueueUrl } from '../../support/localHarness.js';
 import { recipeDb } from '../../support/roleDb.js';
 import { sha256Hex } from '../../../src/common/sha256.js';
 
@@ -65,13 +65,13 @@ describe('parse-job copy-forward (integration)', () => {
         // ⚠️ The parse queue is SHARED across this tier's files (`fileParallelism: false` orders them but
         // does not empty it), so a sibling suite's leftovers would otherwise be counted as this suite's
         // first send. Purge once up front; `afterEach` keeps it clean thereafter.
-        await sqs.send(new PurgeQueueCommand({ QueueUrl: SEED_PARSE_QUEUE_URL }));
+        await sqs.send(new PurgeQueueCommand({ QueueUrl: parseQueueUrl() }));
     });
 
     afterEach(async () => {
         await pool.query(`DELETE FROM recipe_parse_jobs WHERE owner_id IN ($1, $2)`, [OWNER, STRANGER]);
         await pool.query(`DELETE FROM ingredient_parse_corrections WHERE normalized_key LIKE 'copyfwd-%'`);
-        await sqs.send(new PurgeQueueCommand({ QueueUrl: SEED_PARSE_QUEUE_URL }));
+        await sqs.send(new PurgeQueueCommand({ QueueUrl: parseQueueUrl() }));
     });
 
     afterAll(async () => {
@@ -93,7 +93,7 @@ describe('parse-job copy-forward (integration)', () => {
         for (let attempt = 0; attempt < 3; attempt += 1) {
             const received = await sqs.send(
                 new ReceiveMessageCommand({
-                    QueueUrl: SEED_PARSE_QUEUE_URL,
+                    QueueUrl: parseQueueUrl(),
                     MaxNumberOfMessages: 10,
                     WaitTimeSeconds: 1,
                 }),

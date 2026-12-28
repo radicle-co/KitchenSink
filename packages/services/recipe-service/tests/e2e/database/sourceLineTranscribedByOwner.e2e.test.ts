@@ -29,7 +29,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { readMigrationManifest } from '@kitchensink/db-schema-guard';
-import { provisionRoleDatabase, type RoleDatabase } from '@kitchensink/service-test-harness';
+import { provisionRoleDatabase, runDatabaseName, type RoleDatabase } from '@kitchensink/service-test-harness';
 
 import { runMigrations } from '../../../src/lambdas/migrate/handler.js';
 import { migrationsDir, recipeDbSpec } from '../../support/roleDb.js';
@@ -40,7 +40,7 @@ const MIGRATIONS = [
     '0073_ingredient_transcribed_by_owner_validate',
 ] as const;
 const MIGRATION_FILES: readonly string[] = MIGRATIONS.map((name) => `${name}.sql`);
-const DATABASE = 'recipe_transcribed_by_owner_test';
+const DATABASE = runDatabaseName('recipe_transcribed_by_owner');
 
 const COOK = '01JTRANSCRIBEDCOOK0000001';
 const CLONER = '01JTRANSCRIBEDCLONER00001';

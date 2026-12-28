@@ -30,6 +30,7 @@ import {
 } from '@kitchensink/db-schema-guard';
 
 import { adminServerUrl } from './adminServer.js';
+import { assertRunOwnsDatabase } from './runDatabases.js';
 import { provisionStandInMaster } from './standInMaster.js';
 
 /** The stand-in master's login. Deliberately not the RDS name, so a test can never be mistaken for a stage. */
@@ -99,10 +100,16 @@ export interface RdsLikeDatabase {
  *
  * @param options - The roles and the database; the server comes from `DATABASE_ADMIN_URL`.
  * @returns Connection strings for the master, the migrator and the service role.
+ * @throws {UnownedDatabaseNameError} when it is asked to create a database that does not carry this run's token.
  * @sideEffect Creates roles and a database on the target server.
  */
 export async function provisionRdsLikeDatabase(options: ProvisionRdsLikeOptions): Promise<RdsLikeDatabase> {
     const { roles, database } = options;
+
+    if (options.createDatabase ?? true) {
+        assertRunOwnsDatabase(database);
+    }
+
     const superuserUrl = adminServerUrl();
     const urlFor = (role: string, target: string): string => rdsLikeUrlFor(superuserUrl, role, target);
 

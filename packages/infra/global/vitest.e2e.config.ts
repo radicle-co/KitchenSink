@@ -18,6 +18,7 @@ export default defineConfig({
         env: { ...awsPin.env },
         setupFiles: [...awsPin.setupFiles],
         include: ['tests/e2e/**/*.e2e.test.ts'],
+        globalSetup: ['./tests/e2e/globalSetup.ts'],
         fileParallelism: false,
         hookTimeout: 60_000,
         testTimeout: 60_000,

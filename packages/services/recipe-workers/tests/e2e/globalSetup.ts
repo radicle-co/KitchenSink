@@ -8,12 +8,12 @@
  * ⛔ LOCAL e2e never skips (`docs/CODING_STANDARDS.md` §7.1a): with no `DATABASE_ADMIN_URL` the provisioning throws,
  * so the run fails before any suite instead of reporting a green tier that never ran.
  *
- * @sideEffect Creates roles and a database on the admin server, and rebuilds its `public` schema.
+ * @sideEffect Creates roles and a database on the admin server. The teardown deletes every database, bucket and queue of this run.
  */
-import { provisionRoleDatabase } from '@kitchensink/service-test-harness';
+import { provisionRoleDatabase, withRunDatabases } from '@kitchensink/service-test-harness';
 
 import { recipeWorkersDbSpec } from './roleDb.js';
 
-export async function setup(): Promise<void> {
+export const setup = withRunDatabases(async () => {
     await provisionRoleDatabase(recipeWorkersDbSpec());
-}
+}, ['s3', 'sqs']);

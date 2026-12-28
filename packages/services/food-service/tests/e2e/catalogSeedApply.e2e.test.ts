@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { provisionRoleDatabase, type RoleDatabase } from '@kitchensink/service-test-harness';
+import { provisionRoleDatabase, runDatabaseName, type RoleDatabase } from '@kitchensink/service-test-harness';
 
 import {
     makeContent,
@@ -56,11 +56,10 @@ const DATA_DIR = fileURLToPath(new URL('../../src/foods/seed/data/', import.meta
 /**
  * This suite's own throwaway database, provisioned and migrated by food's own runner like the tier's.
  *
- * ⚠️ Not the tier's shared `food_e2e_test`: a case here commits a whole seed twice and reads the ledger between, and a
- * second run of the tier emptying the shared database in between made that case report an apply on an empty catalog
- * (measured locally, 2026-10-01, with other suites running against the same server).
+ * ⚠️ Not the database the tier's other suites share: a case here commits a whole seed twice and reads the ledger
+ * between.
  */
-const SEED_APPLY_DATABASE = 'food_seedapply_test';
+const SEED_APPLY_DATABASE = runDatabaseName('food_seedapply');
 
 let seedDb: RoleDatabase;
 

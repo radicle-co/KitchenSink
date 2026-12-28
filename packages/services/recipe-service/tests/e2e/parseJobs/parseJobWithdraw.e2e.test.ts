@@ -22,7 +22,7 @@ import { parseJobResponseSchema, type ParseJobResponse } from '@kitchensink/sche
 
 import { bootRecipeApp, type BootedRecipeApp } from '../harness.js';
 import { asPrincipal } from '../../support/asPrincipal.js';
-import { SEED_PARSE_QUEUE_URL } from '../../support/localHarness.js';
+import { parseQueueUrl } from '../../support/localHarness.js';
 import { recipeDb } from '../../support/roleDb.js';
 
 const OWNER = '01JPARSEWITHDRAWOWNER0000A';
@@ -94,7 +94,7 @@ describe('parse job line withdrawal (LOCAL e2e)', () => {
         for (let attempt = 0; attempt < 10 && found.length < expected; attempt += 1) {
             const received = await sqs.send(
                 new ReceiveMessageCommand({
-                    QueueUrl: SEED_PARSE_QUEUE_URL,
+                    QueueUrl: parseQueueUrl(),
                     MaxNumberOfMessages: 10,
                     WaitTimeSeconds: 1,
                 }),

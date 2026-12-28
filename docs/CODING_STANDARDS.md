@@ -719,6 +719,19 @@ test". We use his preferred naming.
    installed, its setup throws. That suite also needs `DESIGN_CANVAS_RUNTIME`, the path of the host's canvas
    runtime script (get it with the Artifact tool's read of `artifact-type/dc-runtime.js`), and network access
    to jsDelivr on a cold cache (the React 18 files are then kept); without either its setup throws.
+   **Every run names its own databases.** Several runs share one PostgreSQL server, so a fixed name makes them
+   build, empty and drop the same database. A tier that opens PostgreSQL exports
+   `setup = withRunDatabases(…)` from its global setup, and names each database and suite-owned role with
+   `runDatabaseName` or `runUniqueName` (`@kitchensink/service-test-harness`). The teardown drops exactly this
+   run's names, after a failed suite, a failed setup or an interrupt. A run killed with SIGKILL drops nothing:
+   run the drop that its setup printed (`dropRunDatabases.ts` in the harness, with the token and the services). ⛔ Never clean up a shared
+   server by a name pattern: another run can be using a database that has no connection at that moment.
+   **Every run also names its own queues, buckets and DynamoDB tables**, because several runs share one LocalStack.
+   Name each one with `runResourceName`, whose names S3, SQS and DynamoDB all accept. List the services the tier
+   creates something on in the global setup: `withRunDatabases(…, ['s3', 'sqs'])`. The same teardown then deletes
+   them, on the LocalStack that `AWS_ENDPOINT_URL` names.
+   `runUniqueDatabaseNames.test.ts` checks the global setup, every database name, and the name of every queue,
+   bucket and table that a tier creates with an SDK command. It does not check role names.
 2. **DEPLOYED** — a real deployed origin: this PR's sandbox, or production. It proves the **deploy**: image
    tag, DNS, listener rule, the schema that actually shipped, cross-service wiring, CORS, the origin a
    client really receives. It runs automatically when the PR's sandbox is up, and **SKIPS when it is not**.

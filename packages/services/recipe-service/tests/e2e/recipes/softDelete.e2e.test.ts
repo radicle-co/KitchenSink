@@ -40,6 +40,7 @@ import { DrizzleProvider } from '../../../src/database/database.module.js';
 import type { RecipeDrizzle } from '../../../src/database/client.js';
 import { recipes } from '../../../src/database/schema/recipes.js';
 import { recipePhotos } from '../../../src/database/schema/photos.js';
+import { photosBucket } from '../../support/localHarness.js';
 import { recipeDb } from '../../support/roleDb.js';
 import type { RecipesDal } from '../../../src/recipes/dal/recipes.dal.js';
 import { RECIPES_DAL } from '../../../src/recipes/recipes.tokens.js';
@@ -104,7 +105,6 @@ describe('recipe soft-delete tombstones (C-007 integration)', () => {
     let baseUrl: string;
     let db: RecipeDrizzle;
     let s3: S3Client;
-    let photosBucket: string;
 
     beforeAll(async () => {
         booted = await bootRecipeApp({ databaseUrl: roleDb.appUrl, devAuthUserId: OWNER });
@@ -113,7 +113,6 @@ describe('recipe soft-delete tombstones (C-007 integration)', () => {
         // `deleted_at IS NULL` filter deliberately hides, which is exactly what retention needs proven.
         db = booted.app.get<RecipeDrizzle>(DrizzleProvider);
 
-        photosBucket = process.env['S3_BUCKET_PHOTOS'] ?? 'commise-photos';
         s3 = new S3Client({
             endpoint: process.env['S3_ENDPOINT'] ?? 'http://localhost:4566',
             region: process.env['AWS_REGION'] ?? 'us-east-1',
@@ -131,7 +130,7 @@ describe('recipe soft-delete tombstones (C-007 integration)', () => {
     /** True while an S3 HEAD on `key` succeeds — the object genuinely still exists in the bucket. */
     async function objectExists(key: string): Promise<boolean> {
         try {
-            await s3.send(new HeadObjectCommand({ Bucket: photosBucket, Key: key }));
+            await s3.send(new HeadObjectCommand({ Bucket: photosBucket(), Key: key }));
 
             return true;
         } catch (error) {

@@ -2,7 +2,7 @@
  * T100 — recipe-photo upload lifecycle integration test (real Nest app + Docker Postgres + LocalStack S3).
  *
  * Drives the full presign → upload → confirm flow end to end against the harness (booted by
- * `bootRecipeApp`, migrated + seeded — including the `commise-photos` bucket — by `tests/globalSetup.ts`):
+ * `bootRecipeApp`, migrated + seeded — including this run's photos bucket — by `tests/globalSetup.ts`):
  *   1. create a recipe (photos FK-reference `recipes.id`),
  *   2. `POST …/photos/upload-url` → presigned S3 PUT (returns `200` + `{ uploadUrl, key, expiresIn, maxBytes }`),
  *   3. PUT real PNG bytes to LocalStack via that URL,
@@ -17,6 +17,7 @@ import { HeadObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { recipePhotoThumbnailKey } from '@kitchensink/recipe-core';
 
 import { bootRecipeApp, type BootedRecipeApp } from '../harness.js';
+import { photosBucket } from '../../support/localHarness.js';
 import { recipeDb } from '../../support/roleDb.js';
 import { PUBLIC_CONFIRMATION_AS_SHOWN } from '../../../src/__fixtures__/index.js';
 
@@ -94,13 +95,11 @@ describe('recipe photo upload lifecycle (integration)', () => {
     let baseUrl: string;
     let recipeId: string;
     let s3: S3Client;
-    let photosBucket: string;
 
     beforeAll(async () => {
         booted = await bootRecipeApp({ databaseUrl: roleDb.appUrl, devAuthUserId: OWNER });
         baseUrl = booted.baseUrl;
 
-        photosBucket = process.env['S3_BUCKET_PHOTOS'] ?? 'commise-photos';
         s3 = new S3Client({
             endpoint: process.env['S3_ENDPOINT'] ?? 'http://localhost:4566',
             region: process.env['AWS_REGION'] ?? 'us-east-1',
@@ -199,7 +198,7 @@ describe('recipe photo upload lifecycle (integration)', () => {
         // 1. The thumbnail rendition object actually exists in S3, at the deterministic variant key BESIDE
         //    the original — under the owner erasure prefix (which is what makes GDPR erasure reach it).
         const thumbnailKey = recipePhotoThumbnailKey(presigned.key);
-        const head = await s3.send(new HeadObjectCommand({ Bucket: photosBucket, Key: thumbnailKey }));
+        const head = await s3.send(new HeadObjectCommand({ Bucket: photosBucket(), Key: thumbnailKey }));
         expect(head.ContentType).toBe('image/jpeg');
         expect(head.ContentLength ?? 0).toBeGreaterThan(0);
         expect(thumbnailKey.startsWith(`recipes/${OWNER}/`)).toBe(true);

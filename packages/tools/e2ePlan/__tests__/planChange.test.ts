@@ -85,6 +85,15 @@ describe('planChange', () => {
         expect(loader).not.toHaveBeenCalled();
     });
 
+    it('asks the graph for the web tier about a file the phone tier settled by its path', async () => {
+        const page = 'docs/mockups/screen.html';
+        const loader = load(model('web', { [page]: reached({ screens: ['/a'] }) }), model('mobile', {}));
+        const plan = await planChange([page], loader, { fullSuite: false });
+
+        expect(plan.web).toEqual({ kind: 'some', picks: [expect.objectContaining({ id: 'a.spec' })] });
+        expect(plan.mobile).toEqual({ kind: 'some', picks: [] });
+    });
+
     it('selects the whole suite for a service change, without building any graph', async () => {
         const loader = load(model('web', {}), model('mobile', {}));
         const plan = await planChange(['packages/services/recipe/src/x.ts'], loader, { fullSuite: false });

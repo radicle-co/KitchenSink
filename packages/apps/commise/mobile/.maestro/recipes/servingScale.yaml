@@ -108,6 +108,18 @@ appId: ${APP_ID}
       centerElement: true
 - runFlow: common/settleAfterScroll.yaml
 - tapOn: 'Reset'
+# The note is proven gone HERE, while its spot is still on screen: after the scroll below it moves down, and a row under the
+# tab bar would read as not visible even if the tap had missed.
+- extendedWaitUntil:
+      notVisible: 'Amounts scaled from 2 servings.*'
+      timeout: 10000
+# Centring "Reset" can leave the stepper line above the top edge (#566 G6), so scroll back up to it.
+- runFlow:
+      file: common/scrollIntoTapView.yaml
+      env:
+          TARGET: 'for 2'
+          DIRECTION: UP
+          TIMEOUT: 20000
 - extendedWaitUntil:
       visible: 'for 2'
       timeout: 10000

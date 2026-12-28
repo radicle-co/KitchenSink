@@ -12,16 +12,26 @@ import { execFileSync, spawnSync } from 'node:child_process';
 
 const RECORDS = 'docs/quality/testChanges';
 /** Where a test lives: a change to such a path is a change to a test. */
-const TEST_FILE =
-    /\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)__tests__\/|(^|\/)tests?\/|(^|\/)test_[^/]+\.py$|_test\.py$|(^|\/)\.maestro\//u;
+const TEST_PATHS: readonly RegExp[] = [
+    /\.(test|spec)\.[cm]?[jt]sx?$/u,
+    /(^|\/)(__tests__|tests?|\.maestro)\//u,
+    /(^|\/)test_[^/]+\.py$/u,
+    /_test\.py$/u,
+];
+const isTest = (path: string): boolean => TEST_PATHS.some((pattern) => pattern.test(path));
 /** The tables that say which screens a spec or a flow reaches; a row that loses one runs the test less often. */
 const ROW_TABLES: ReadonlySet<string> = new Set([
     'packages/apps/commise/mobile/tests/e2e/maestroFlowScreens.tsv',
     'packages/apps/commise/web/tests/e2e/specScreens.tsv',
 ]);
 const NARROWINGS = 'packages/apps/commise/mobile/tests/e2e/narrowings.json';
-const SKIP =
-    /\b(it|test|describe)\.(skip|todo|skipIf|runIf|only|fails|fixme)\b|\bx(it|describe|test)\(|pytest\.mark\.(skip|xfail)|unittest\.skip/u;
+/** Each way to skip or narrow a test: vitest and Playwright, the `x` aliases, and Python's two. */
+const SKIPS: readonly RegExp[] = [
+    /\b(it|test|describe)\.(skip|todo|skipIf|runIf|only|fails|fixme)\b/u,
+    /\bx(it|describe|test)\(/u,
+    /pytest\.mark\.(skip|xfail)|unittest\.skip/u,
+];
+const isSkip = (line: string): boolean => SKIPS.some((pattern) => pattern.test(line));
 const ASSERTION = /\bexpect\(|\bassert\w*/gu;
 const COMMENT_LINE = /^[+-]\s*(\/\/|#|\*|\/\*)/u;
 const RECORD_LINE = /^\s*(?:[-*]\s+)?TEST-CHANGE:\s+`?([^\s`]+)`?\s+blob=([0-9a-f]{40}|absent)\b/u;
@@ -59,6 +69,7 @@ type Git = (args: readonly string[]) => string;
 /** @sideEffect Runs git in `repo`; throws when git fails, so no unreadable answer passes. */
 function gitIn(repo: string): Git {
     return (args) =>
+        // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is found on PATH in a developer shell and in CI
         execFileSync('git', ['-c', 'core.quotepath=off', ...args], {
             cwd: repo,
             encoding: 'utf8',
@@ -74,12 +85,15 @@ function gitIn(repo: string): Git {
  * @sideEffect Reads git history.
  */
 function judgedHead(repo: string, git: Git, main: string): string {
-    const [, first, second, ...more] = git(['rev-list', '--parents', '-n', '1', 'HEAD']).trim().split(' ');
+    const parents = git(['rev-list', '--parents', '-n', '1', 'HEAD']).trim().split(' ').slice(1);
 
-    if (first === undefined || second === undefined || more.length > 0) {
+    if (parents.length !== 2) {
         return 'HEAD';
     }
 
+    const [first = '', second = ''] = parents;
+
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is found on PATH in a developer shell and in CI
     const { status } = spawnSync('git', ['merge-base', '--is-ancestor', first, main], { cwd: repo });
 
     if (status !== 0 && status !== 1) {
@@ -101,11 +115,11 @@ function changedPaths(git: Git, base: string, head: string): readonly Changed[] 
     const changed: Changed[] = [];
 
     for (let at = 0; at < fields.length;) {
-        const status = (fields[at] as string).charAt(0);
-        const from = fields[at + 1] as string;
+        const [code = '', from = '', renamedTo = ''] = fields.slice(at, at + 3);
+        const status = code.charAt(0);
         const renamed = status === 'R' || status === 'C';
 
-        changed.push({ status, from, to: renamed ? (fields[at + 2] as string) : from });
+        changed.push({ status, from, to: renamed ? renamedTo : from });
         at += renamed ? 3 : 2;
     }
 
@@ -149,74 +163,102 @@ function narrowedRows(before: string, after: string): readonly string[] {
         .map(([id]) => id);
 }
 
+/** The row tables that lose a screen or a row, and any change to the narrowing entries. */
+function narrowings(git: Git, base: string, head: string, { from, to }: Changed): readonly Weakening[] {
+    if (from === NARROWINGS || to === NARROWINGS) {
+        return [{ path: NARROWINGS, kind: 'narrowing' }];
+    }
+
+    if (!ROW_TABLES.has(from)) {
+        return [];
+    }
+
+    const contentAt = (rev: string): string =>
+        blobAt(git, rev, from) === 'absent' ? '' : git(['show', `${rev}:${from}`]);
+    const rows = narrowedRows(contentAt(base), contentAt(head));
+
+    return rows.length > 0 ? [{ path: from, kind: 'narrowing', detail: rows.join(', ') }] : [];
+}
+
+/** One changed test file that stays a test: the lines its diff adds and removes. */
+interface TestDiff {
+    readonly path: string;
+    /** The name it had, when the change renames it. */
+    readonly also: string | undefined;
+    readonly added: readonly string[];
+    readonly removed: readonly string[];
+}
+
+function testDiff(git: Git, base: string, head: string, change: Changed): TestDiff {
+    const { from, to } = change;
+
+    if (blobAt(git, head, to) === 'absent') {
+        throw new Error(`The changed test file ${to} cannot be read at ${head}.`);
+    }
+
+    const lines = codeLines(git, base, head, change);
+
+    return {
+        path: to,
+        also: from === to ? undefined : from,
+        added: lines.filter((line) => line.startsWith('+')),
+        removed: lines.filter((line) => line.startsWith('-')),
+    };
+}
+
+/** A deleted test file, or one renamed out of the test paths. */
+function isGone({ status, from, to }: Changed): boolean {
+    return (status === 'D' || (status === 'R' && !isTest(to))) && isTest(from);
+}
+
+const assertions = (lines: readonly string[]): number =>
+    lines.reduce((sum, line) => sum + (line.match(ASSERTION)?.length ?? 0), 0);
+
+/**
+ * The files that lost assertions, when the change as a whole lost more than it gained. A file with a record leaves the
+ * count, so its gains cannot hide another file's loss.
+ */
+function lostAssertions(diffs: readonly TestDiff[]): readonly Weakening[] {
+    const counts = diffs.map((diff) => ({ ...diff, lost: assertions(diff.removed), gained: assertions(diff.added) }));
+    const net = counts.reduce((sum, { lost, gained }) => sum + lost - gained, 0);
+
+    return net > 0
+        ? counts.filter(({ lost, gained }) => lost > gained).map(({ path }) => ({ path, kind: 'assertions' }))
+        : [];
+}
+
 /** Every weakening the change makes, whether or not a record covers it. */
-function weakenings(git: Git, base: string, head: string, covered: (paths: readonly string[]) => boolean) {
-    const found: Weakening[] = [];
-    const counts: { path: string; lost: number; gained: number }[] = [];
-    const contentAt = (rev: string, path: string): string =>
-        blobAt(git, rev, path) === 'absent' ? '' : git(['show', `${rev}:${path}`]);
+function weakenings(
+    git: Git,
+    base: string,
+    head: string,
+    covered: (paths: readonly string[]) => boolean,
+): readonly Weakening[] {
+    const changed = changedPaths(git, base, head);
+    const diffs = changed
+        .filter(({ status, to }) => status !== 'D' && isTest(to))
+        .map((change) => testDiff(git, base, head, change));
 
-    for (const change of changedPaths(git, base, head)) {
-        const { status, from, to } = change;
-        const gone = status === 'D' || (status === 'R' && !TEST_FILE.test(to));
+    return [
+        ...changed.flatMap((change) => narrowings(git, base, head, change)),
+        ...changed.filter(isGone).map(({ from }) => ({ path: from, kind: 'deleted' })),
+        ...diffs.filter(({ added }) => added.some(isSkip)).map(({ path, also }) => ({ path, also, kind: 'skip' })),
+        ...lostAssertions(diffs.filter(({ path, also }) => !covered(also === undefined ? [path] : [path, also]))),
+    ];
+}
 
-        if (ROW_TABLES.has(from)) {
-            const rows = narrowedRows(contentAt(base, from), contentAt(head, from));
+/** Each `name: value` line of one record entry, bulleted or not. */
+function fieldsOf(entry: string): ReadonlyMap<string, string> {
+    return new Map(
+        entry.split('\n').map((line) => {
+            const [name = '', ...value] = line
+                .trim()
+                .replace(/^[-*] /u, '')
+                .split(':');
 
-            if (rows.length > 0) {
-                found.push({ path: from, kind: 'narrowing', detail: rows.join(', ') });
-            }
-        }
-
-        if (from === NARROWINGS || to === NARROWINGS) {
-            found.push({ path: NARROWINGS, kind: 'narrowing' });
-        }
-
-        if (gone) {
-            if (TEST_FILE.test(from)) {
-                found.push({ path: from, kind: 'deleted' });
-            }
-
-            continue;
-        }
-
-        if (!TEST_FILE.test(to)) {
-            continue;
-        }
-
-        if (blobAt(git, head, to) === 'absent') {
-            throw new Error(`The changed test file ${to} cannot be read at ${head}.`);
-        }
-
-        const lines = codeLines(git, base, head, change);
-        const added = lines.filter((line) => line.startsWith('+'));
-        const assertions = (some: readonly string[]): number =>
-            some.reduce((sum, line) => sum + (line.match(ASSERTION)?.length ?? 0), 0);
-        const also = from === to ? undefined : from;
-
-        if (added.some((line) => SKIP.test(line))) {
-            found.push({ path: to, also, kind: 'skip' });
-        }
-
-        // A file with a record leaves the count, so its losses do not need another file's gains to hide them.
-        if (!covered(also === undefined ? [to] : [to, also])) {
-            counts.push({
-                path: to,
-                lost: assertions(lines.filter((line) => line.startsWith('-'))),
-                gained: assertions(added),
-            });
-        }
-    }
-
-    const total = (key: 'lost' | 'gained'): number => counts.reduce((sum, count) => sum + count[key], 0);
-
-    if (total('lost') > total('gained')) {
-        found.push(
-            ...counts.filter(({ lost, gained }) => lost > gained).map(({ path }) => ({ path, kind: 'assertions' })),
-        );
-    }
-
-    return found;
+            return [name, value.join(':').trim()] as const;
+        }),
+    );
 }
 
 /**
@@ -233,22 +275,20 @@ function records(git: Git, base: string, head: string): ReadonlyMap<string, read
         const lines = git(['show', `${head}:${to}`]).split('\n');
 
         for (const [at, line] of lines.entries()) {
-            const [, path, blob] = RECORD_LINE.exec(line) ?? [];
+            const match = RECORD_LINE.exec(line);
 
-            if (path === undefined || blob === undefined) {
+            if (match === null) {
                 continue;
             }
+
+            const [, path = '', blob = ''] = match;
 
             const rest = lines.slice(at + 1);
             const end = rest.findIndex((next) => next.startsWith('#') || next.includes('TEST-CHANGE:'));
             const entry = (end < 0 ? rest : rest.slice(0, end)).join('\n');
-            const values = new Map(
-                [...entry.matchAll(/^\s*(?:[-*]\s+)?(\w+):[ \t]*(\S.*)$/gmu)].map(
-                    ([, name = '', value = '']) => [name, value.trim()] as const,
-                ),
-            );
+            const values = fieldsOf(entry);
 
-            if (FIELDS.every((field) => values.has(field)) && KINDS.has(values.get('kind') as string)) {
+            if (FIELDS.every((field) => (values.get(field) ?? '') !== '') && KINDS.has(values.get('kind') ?? '')) {
                 found.set(path, [...(found.get(path) ?? []), blob]);
             }
         }
@@ -294,20 +334,21 @@ export function testChangeProblems(repo: string, main = 'origin/main'): string[]
             return [];
         }
 
-        const [stale] = blobsNamed(paths);
+        const stale = blobsNamed(paths).at(0);
         const why =
             stale === undefined
                 ? 'no record'
                 : `record blob ${stale.blob} is not the head's ${blobAt(git, head, stale.path)}`;
+        const rows = detail === undefined ? '' : ` (${detail})`;
 
-        return [`${path}: ${kind}: ${detail === undefined ? why : `${why} (${detail})`}`];
+        return [`${path}: ${kind}: ${why}${rows}`];
     });
 
     return problems.length === 0
         ? []
         : [
               ...problems,
-              `${problems.length} uncovered test change(s): in a new file under ${RECORDS}/, write ` +
+              `${String(problems.length)} uncovered test change(s): in a new file under ${RECORDS}/, write ` +
                   '`TEST-CHANGE: <path> blob=<git rev-parse HEAD:path, or absent>` with kind, reason, coverage and ' +
                   'reviewer.',
           ];

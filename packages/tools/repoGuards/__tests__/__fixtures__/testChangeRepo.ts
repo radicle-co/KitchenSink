@@ -50,6 +50,7 @@ const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !n
 function git(repo: string, ...args: readonly string[]): string {
     const identity = ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false'];
 
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is found on PATH in a developer shell and in CI
     return execFileSync('git', [...identity, ...args], { cwd: repo, encoding: 'utf8', env }).trim();
 }
 
@@ -103,10 +104,13 @@ function line(path: string, id: string, fields: Readonly<Record<string, string>>
     return `TEST-CHANGE: ${path} blob=${id}\n\n${rows.join('')}\n`;
 }
 
+/** A matcher typed as unknown: vitest types it `any`. */
+const matching = (pattern: string | RegExp): unknown => expect.stringMatching(pattern);
+
 /** What the check prints: one line per uncovered change, then the count and how to write a record. */
 const refused = (...lines: readonly (string | RegExp)[]): unknown[] => [
-    ...lines.map((each) => expect.stringMatching(each)),
-    expect.stringMatching(new RegExp(`^${String(lines.length)} uncovered test change`, 'u')),
+    ...lines.map(matching),
+    matching(`^${String(lines.length)} uncovered test change`),
 ];
 
 const lost = refused(/: assertions: /u);

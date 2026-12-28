@@ -32,6 +32,18 @@ describe('bundleSources', () => {
         ]);
     });
 
+    it('hands the export its abort signal', async () => {
+        const { signal } = new AbortController();
+        const run = vi.fn((_command: string, _args: readonly string[], _options: { signal?: AbortSignal }) =>
+            Promise.resolve(),
+        );
+
+        await bundleSources('android', {}, '/repo', signal, run);
+
+        // mutant: the signal dropped, so a stopped run waits for the export
+        expect(run.mock.calls[0]?.[2].signal).toBe(signal);
+    });
+
     it('removes its folder when the export fails', async () => {
         let out = '';
         const run = vi.fn((_command: string, args: readonly string[]) => {
@@ -77,6 +89,44 @@ describe('runInGroup', () => {
     it('rejects a command that fails', async () => {
         await expect(runInGroup('false', [], {})).rejects.toThrow(/exit/u);
     });
+
+    it('kills a command that ignores SIGTERM', async () => {
+        const run = runInGroup('sh', ['-c', "trap '' TERM; sleep 30"], { timeoutMs: 100 });
+
+        await expect(run).rejects.toThrow(/timed out/u);
+    }, 5_000);
+
+    it('kills at once a command whose signal aborted before it started', async () => {
+        const run = runInGroup('sleep', ['30'], { signal: AbortSignal.abort() });
+
+        await expect(run).rejects.toThrow(/exit/u);
+    }, 5_000);
+
+    it('signals nothing once its command has ended, whether its time runs out or its signal aborts', async () => {
+        const abort = new AbortController();
+        const kill = vi.spyOn(process, 'kill');
+
+        try {
+            await runInGroup('true', [], { timeoutMs: 2_000, signal: abort.signal });
+            abort.abort();
+            await new Promise((resolve) => setTimeout(resolve, 2_200));
+
+            // mutants: the timer left running, or the abort listener left on, signals a group that may be another's
+            expect(kill).not.toHaveBeenCalled();
+        } finally {
+            kill.mockRestore();
+        }
+    });
+
+    it('keeps only the end of a long error output, and trims a short one', async () => {
+        const long = runInGroup('sh', ['-c', "head -c 2100 /dev/zero | tr '\\0' x >&2; printf END >&2; exit 1"], {});
+
+        await expect(long).rejects.toHaveProperty('message', `sh exit 1: ${'x'.repeat(1997)}END`);
+        await expect(runInGroup('sh', ['-c', 'echo broken >&2; exit 1'], {})).rejects.toHaveProperty(
+            'message',
+            'sh exit 1: broken',
+        );
+    });
 });
 
 describe('withSourceRule', () => {
@@ -112,6 +162,14 @@ describe('withSourceRule', () => {
 
     it('keeps every flow when the bundle holds one of the files', async () => {
         expect((await withSourceRule(plan, () => Promise.resolve([APP, ORPHAN]), log)).mobile.kind).toBe('all');
+    });
+
+    it('says which files the bundle does not clear', async () => {
+        const said = vi.fn();
+
+        await withSourceRule(plan, () => Promise.resolve([APP, ORPHAN]), said);
+
+        expect(said).toHaveBeenCalledWith(`the app bundle does not clear ${ORPHAN}, so every flow runs`);
     });
 
     it('keeps every flow, and says why, when the bundle cannot be built', async () => {

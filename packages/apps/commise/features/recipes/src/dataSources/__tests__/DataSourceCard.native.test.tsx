@@ -162,6 +162,8 @@ describe('DataSourceCard (native)', () => {
             for (const node of card.querySelectorAll('*')) {
                 expect(resolvedStyle(node, 'height')).toBe('auto');
                 expect(resolvedStyle(node, 'webkitLineClamp')).toBe('');
+                // A limit of one line is written as no wrapping, not as a clamp.
+                expect(resolvedStyle(node, 'whiteSpace')).not.toBe('nowrap');
             }
 
             const sizes = textsOf(card).map((node) => Number.parseFloat(resolvedStyle(node, 'fontSize')));

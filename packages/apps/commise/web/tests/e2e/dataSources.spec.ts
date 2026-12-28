@@ -380,6 +380,7 @@ test.describe('the Data sources card', () => {
                 .getByRole('link', { name: /license for USDA/u })
                 .evaluate((node) => node.firstElementChild?.getClientRects()[0]?.top ?? Number.NaN);
 
+            // Above, the link's taller line leaves up to 3 px under the term; a lost offset is 12 px.
             expect(Math.abs(wordsTop - (beside ? licenceTerm.top : licenceTerm.bottom))).toBeLessThanOrEqual(
                 beside ? 1 : 3,
             );

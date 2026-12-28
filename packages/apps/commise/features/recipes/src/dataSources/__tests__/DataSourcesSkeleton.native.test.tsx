@@ -56,7 +56,10 @@ describe('DataSourcesSkeleton (native)', () => {
     it('draws each placeholder 410 high', () => {
         const { container } = render(<DataSourcesSkeleton />);
 
-        for (const card of container.querySelectorAll(`${ARIA_HIDDEN_CONTENT} > div`)) {
+        const cards = container.querySelectorAll(`${ARIA_HIDDEN_CONTENT} > div`);
+        expect(cards).toHaveLength(3);
+
+        for (const card of cards) {
             expect(resolvedStyle(card, 'height')).toBe('410px');
         }
     });

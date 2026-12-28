@@ -494,6 +494,36 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
         expect(foot().className).toContain('sticky');
     });
 
+    /** Open with a pinned foot, focus `target`, then let the foot grow; answers what was scrolled into view since. */
+    const growFootWhileFocused = (target: () => HTMLElement, frame: number): unknown[] => {
+        const scrolled = vi.fn();
+        Element.prototype.scrollIntoView = scrolled;
+        layout({ frame, buttons: 132, whole: 132 });
+        renderDialog({ phrase: PHRASE });
+        report();
+        target().focus();
+        scrolled.mockClear();
+
+        layout({ frame, buttons: 132, whole: 180 });
+        report();
+
+        return scrolled.mock.contexts;
+    };
+
+    it('brings the focused phrase field clear again when the pinned foot grows', () => {
+        const field = (): HTMLElement => screen.getByLabelText('Confirmation phrase');
+
+        expect(growFootWhileFocused(field, 600)).toEqual([field()]);
+    });
+
+    it('scrolls nothing when a foot button has focus', () => {
+        expect(growFootWhileFocused(() => screen.getByRole('button', { name: 'Cancel' }), 600)).toEqual([]);
+    });
+
+    it('scrolls nothing when the foot is not pinned', () => {
+        expect(growFootWhileFocused(() => screen.getByLabelText('Confirmation phrase'), 250)).toEqual([]);
+    });
+
     it('keeps Cancel focused, and the same node, when the foot starts to scroll', () => {
         layout({ frame: 600, buttons: 132, whole: 132 });
         renderDialog({ phrase: PHRASE });

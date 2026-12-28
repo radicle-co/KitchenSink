@@ -35,7 +35,7 @@ import { usePinnedFooter } from '@commise/ui/pinned-footer';
 import { useRenderedHeight } from '@commise/ui/rendered-height';
 import { WindowScope } from '@commise/ui/window-scope';
 import * as Dialog from '@radix-ui/react-dialog';
-import { useState, type FC, type ReactNode } from 'react';
+import { useEffect, useState, type FC, type ReactNode } from 'react';
 
 import { ACCOUNT_ERASURE_CONFIRMATION_PHRASE } from '../erasure.js';
 import { EraseConfirmWait } from './EraseConfirmWait.js';
@@ -85,6 +85,20 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     const { unpinned, frameRef, footerRef } = usePinnedFooter({ top: 'none' });
     const [foot, setFoot] = useState<HTMLElement | null>(null);
     const footHeight = useRenderedHeight(foot, 0);
+
+    // A foot that grows (the waiting line, a wrapped line) can cover the focused field. The trigger is its measured
+    // height, not the new line: the scroll padding that keeps the field clear is that height, measured after the draw.
+    useEffect(() => {
+        const scroller = foot?.parentElement;
+        const focused = document.activeElement;
+
+        if (unpinned || !(focused instanceof HTMLElement) || !scroller?.contains(focused) || foot?.contains(focused)) {
+            return;
+        }
+
+        focused.scrollIntoView({ block: 'nearest' });
+    }, [foot, footHeight, unpinned]);
+
     const waitLine = waitsForRecipes ? erase.confirmWaits : undefined;
     const waitEndText = election.state === 'failed' ? erase.recipesError : erase.recipesReady;
 

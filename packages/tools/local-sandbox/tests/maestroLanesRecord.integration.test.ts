@@ -47,6 +47,13 @@ describe('bin/maestroLanes.ts: admission and the evidence line', () => {
         expect(run.plannerCalls()).toEqual([expect.stringContaining(`--pr-base ${'b'.repeat(40)} --platform android`)]);
     });
 
+    it('names each changed file the selector chose no flow for', () => {
+        // mutant: the door drops the names, so a skipped file is never seen (R12.3)
+        const run = runDoor(['--platform', 'android']);
+
+        expect(run.stdout).toMatch(/android: no flow selected for docs\/a\.md$/mu);
+    });
+
     it('says a run that ran nothing is not evidence', () => {
         const run = runDoor(['--platform', 'android']);
 

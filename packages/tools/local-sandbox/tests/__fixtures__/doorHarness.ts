@@ -40,6 +40,7 @@ const EMPTY_PLAN = JSON.stringify({
     web: { kind: 'some', ids: [] },
     mobile: { kind: 'some', ids: [] },
     warnings: [],
+    skipped: ['docs/a.md'],
     base: { kind: 'none', reason: 'no green run is recorded' },
     treeAtStart: TREE,
     previous: null,

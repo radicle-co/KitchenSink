@@ -369,6 +369,10 @@ async function resolveSelection(
 
             plan.warnings.forEach((warning) => log(`warning: ${warning}`));
 
+            if (plan.skipped !== undefined) {
+                log(`${platform}: no flow selected for ${plan.skipped.join(', ')}`);
+            }
+
             choices.set(platform, choiceOfPlan(plan));
         } catch (error) {
             log(`the impact selector failed on ${platform}, so every flow runs (${String(error)})`);

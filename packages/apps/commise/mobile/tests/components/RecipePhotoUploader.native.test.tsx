@@ -613,7 +613,11 @@ describe('RecipePhotoUploader — the camera path (A-010)', () => {
         await screen.findByRole('alert');
 
         expect(screen.getByRole('button', { name: 'Add photos' }).getAttribute('aria-disabled')).not.toBe('true');
-        // Flush effects: react-native-web hands `disabled` to the press handler in a useEffect.
+        // The wait covers a control still marked busy when the alert draws.
+        await waitFor(() =>
+            expect(screen.getByRole('button', { name: 'Add photos' }).getAttribute('aria-busy')).toBeNull(),
+        );
+        // The flush frees the press handler: react-native-web hands it `disabled` in a useEffect.
         await act(async () => {});
 
         chooseFromLibrary();
@@ -626,8 +630,11 @@ describe('RecipePhotoUploader — the camera path (A-010)', () => {
         render(<Managed recipeId="rec_1" />);
         takePhoto();
         await screen.findByRole('alert');
-        // The next attempt is a press on the add control. The alert can draw before that control's press handler is
-        // free: react-native-web hands `disabled` to the press handler in a useEffect, so flush it first.
+        // The wait covers a control still marked busy when the alert draws.
+        await waitFor(() =>
+            expect(screen.getByRole('button', { name: 'Add photos' }).getAttribute('aria-busy')).toBeNull(),
+        );
+        // The flush frees the press handler: react-native-web hands it `disabled` in a useEffect.
         await act(async () => {});
 
         chooseFromLibrary();

@@ -108,7 +108,7 @@ describe('PhotosDal.create', () => {
 
         const [lockWait, lock, statement] = statements(control);
         expect(lockWait).toEqual({ text: "select set_config('lock_timeout', $1, true)", params: ['1234ms'] });
-        expect(lock?.text).toContain('pg_advisory_xact_lock');
+        expect(lock.text).toContain('pg_advisory_xact_lock');
         expect(statement).toEqual({ text: "select set_config('statement_timeout', $1, true)", params: ['1000ms'] });
     });
 
@@ -202,9 +202,9 @@ describe('PhotosDal.removeUnlessSaved', () => {
         // All three statements, the lock among them, ran before the removal.
         expect(ranBefore).toBe(3);
         const [lockWait, lock, statement] = statements(control);
-        expect(lockWait?.params).toEqual(['2000ms']);
-        expect(lock?.text).toContain('pg_advisory_xact_lock');
-        expect(statement?.params).toEqual(['1000ms']);
+        expect(lockWait.params).toEqual(['2000ms']);
+        expect(lock.text).toContain('pg_advisory_xact_lock');
+        expect(statement.params).toEqual(['1000ms']);
     });
 
     it('looks for each name in all three name columns of this recipe', async () => {

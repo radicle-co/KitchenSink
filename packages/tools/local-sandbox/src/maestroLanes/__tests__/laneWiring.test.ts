@@ -60,6 +60,16 @@ describe('the request the door hands the lane run', () => {
         expect(request).toMatchObject({ iosDevice: 'iphone-se', androidDevice: 'phone-320x568' });
     });
 
+    it('carries an iPad run, so it moves no iOS stamp', () => {
+        expect(
+            laneRunRequest(
+                { requested: 1, selection: 'all', iosDevice: 'ipad', androidDevice: 'phone' },
+                ['ios'],
+                selection,
+            ),
+        ).toMatchObject({ iosDevice: 'ipad' });
+    });
+
     it('leaves the locale and the text size out when the command line named none', () => {
         const request = laneRunRequest({ requested: undefined, selection: 'all', ...DEFAULTS }, ['ios'], selection);
 

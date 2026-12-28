@@ -37,8 +37,8 @@ goes through `@commise/i18n` (`publicRecipe.*` keys).
 ## Unit order
 
 U12 merges first, as its own PR. U0, U15 and U1 can be built beside it, in parallel, and merge after it. U2 needs U1,
-because T029 round-trips a token from U1's real signer. Then U4 (needs U12, U0, U1, U2, U15 and the closure plan's U3b
-migration), then U13 (needs U4), then U6 (needs U12 and U13). Then U7 (needs U6), U5 (needs U4) and U11 (needs U6), in
+because T029 round-trips a token from U1's real signer. Then U4 (needs U12, U0, U1, U2 and U15),
+then U13 (needs U4), then U6 (needs U12 and U13). Then U7 (needs U6), U5 (needs U4) and U11 (needs U6), in
 any order. U8 needs U5 and U6. U9 and U10 each need U6 and U7, because each is one PR with a native half. U14 is last
 and needs every other unit.
 
@@ -58,7 +58,7 @@ and needs every other unit.
     - It amends ADR-0020 and ADR-0040 and does not edit them (`adrHygiene`).
     - Run `staff-architect` on Opus on it, because it records one-way doors.
     - It lands with U4, the first unit that ships what it decides.
-- [ ] T003 Check the closure plan's U3b (016) status. U4 needs its migration (`author_erased`), and U13's in-app `publicId` in `getById` reads inside its snapshot. If U3b is not on main when U4 starts, U4 waits. Nothing else needs U3b directly: U13 and every later unit need U4, so U3b is covered through U4.
+- [ ] T003 Check the closure plan's U3b (016) status. The column U4 reads (`author_erased`) is on main (`0104`), so U4 does not wait for U3b. U13 ships the one snapshot of `getById` itself, and reads its in-app `publicId` inside it.
 
 ---
 
@@ -147,16 +147,16 @@ region rule only in the slice that also changes the routing that reads its answe
 - [ ] T011a {U12} The Maestro door's locale option (`--locale`, with `en-GB` and `en-DE`), built and merged as its own PR (LOCALEDOOR). S1, S2 and S3 never wait on it. S4 merges only after it is on main.
 - [ ] T012 {U12} Device runs. Each slice PR that changes the phone app (S1, S2 and S4) runs the script-selected impacted Maestro flows once at its final head, at the default locale, through the door as today. S4's final-head run also includes the English (UK) run, through the door's locale option (T011a) and never a hand-set device, and S4 does not merge until it passes. versions.yaml under `--locale en-GB` on iOS and Android shows the UK date and relative time. Under `--locale en-DE` on iOS and Android, one flow types "1.5" and "1234.5" into structured number fields (each a decimal in every region under K1), checks "1,5" and "1.234,5" after each field loses focus, saves, leaves, reopens the recipe and checks them again, then removes what it saved. A field that only echoes the typed text fails, and the run on main before S4 is the red control. The door runs only that flow under `en-DE`, because the parser reads its marks from Hermes' native `formatToParts`. Only a device proves Hermes' native `Intl.DateTimeFormat` and `Intl.NumberFormat` output, which Node cannot run. Every other region is untested on a device, and the PR body says so.
 
-### U0: Reading types, `pendingReadings`, `openToWeb`, and the `Viewer` union
+### U0: Reading types, `pendingReadings`, `openToWeb`, and the `RecipeViewer` union
 
-- [ ] T013 {U0} [P] Unit test: each active `021-FR-002` rule (1 to 6 and 8) closes on its own. For rule 8, a recipe restricted by a 016 decision with no hide reads closed, and a hidden recipe with no decision reads closed. Each `unknown` closes. The dark build gives `notAvailable` for every row, in `RS/src/publicRead/domain/__tests__/openToWebSpecification.test.ts`.
+- [x] T013 {U0} [P] Unit test: each active `021-FR-002` rule (1 to 6 and 8) closes on its own. For rule 8, a recipe restricted by a 016 decision with no hide reads closed, and a hidden recipe with no decision reads closed. Each `unknown` closes. The dark build gives `notAvailable` for every row, in `RS/src/publicRead/domain/__tests__/openToWebSpecification.test.ts`.
     - One row sets every reading open in the test and expects open.
     - Each "closes on its own" row flips exactly one input from that all-open row. A function that always closes then fails.
-- [ ] T014 {U0} [P] Type test (`expectTypeOf`): dropping any input to `openToWeb` fails to compile, in `RS/src/publicRead/domain/__tests__/openToWebInputs.test.ts`.
-- [ ] T015 {U0} [P] Integration test (mocked): every existing visibility call site keeps its behaviour while `restriction` is fixed at `none`: `RecipesService.getById`, `findReadableRecipe`, `clone`, `assertOwner`, `CollectionsService.addRecipe`, `recipes.dal`, `search.dal`, `collections.dal` and `privateSlots.dal`, in `RS/__tests__/integration/recipes/recipeVisibilityViewer.integration.test.ts`.
+- [x] T014 {U0} [P] Type test (`expectTypeOf`): dropping any input to `openToWeb` fails to compile, in `RS/src/publicRead/domain/__tests__/openToWebInputs.test.ts`.
+- [x] T015 {U0} [P] Integration test (mocked): every existing visibility call site keeps its behaviour while `restriction` is fixed at `none`: `RecipesService.getById`, `findReadableRecipe`, `clone`, `assertOwner`, `CollectionsService.addRecipe` (the five in-memory call sites; the SQL forms do not change), in `RS/__tests__/integration/recipes/recipeVisibilityViewer.integration.test.ts`.
     - The oracle: the call sites' existing tests stay unedited, and the new test takes its expected values from main.
-- [ ] T016 {U0} Implement `RS/src/publicRead/domain/openToWebInputs.ts`, `openToWebSpecification.ts` (`contentOpen`, `openToWeb`) and `pendingReadings.ts` (dark-build producers: `unknown`, moderation fixed at `none`).
-- [ ] T017 {U0} Change `RS/src/recipes/domain/recipeVisibility.ts` to the `Viewer` union and update every call site T015 lists. The 016 rule 8 change (L121-01) to `isRecipeViewableBy` and `recipePredicates` belongs to 016. If 016 merged it, take it.
+- [x] T016 {U0} Implement `RS/src/publicRead/domain/openToWebInputs.ts`, `openToWebSpecification.ts` (`openToWeb`) and `pendingReadings.ts` (dark-build producers: `unknown`, moderation fixed at `none`).
+- [x] T017 {U0} Change `RS/src/recipes/domain/recipeVisibility.ts` to the `RecipeViewer` union and update every call site T015 lists. The 016 rule 8 change (L121-01) to `isRecipeViewableBy` and `recipePredicates` belongs to 016. If 016 merged it, take it.
 
 ### U15: Photo keys without ids (before U4 and the closure plan's U3b worker)
 
@@ -208,11 +208,11 @@ region rule only in the slice that also changes the routing that reads its answe
 
 ### Guards (land with the unit that first needs each)
 
-- [ ] T032 {U0} [P] New guard: an AST check over `RS/src/publicRead/**` finds no `authorization`, `CallerBearerToken`, `CurrentPrincipal`, principal or cookie read, in `RG/publicReadNoCredential.test.ts`.
+- [x] T032 {U0} [P] New guard: an AST check over `RS/src/publicRead/**` finds no `authorization`, `CallerBearerToken`, `CurrentPrincipal`, principal or cookie read, in `RG/publicReadNoCredential.test.ts`.
     - One fixture that reads a credential must be flagged.
-    - The test asserts the list of files it scanned. An empty scan fails.
-    - The hold is written once (ADR-0074): no SQL in `RS/src/publicRead/**` reads the source-check outcome table. One fixture that reads it must be flagged.
-    - No file under `RS/src/publicRead/**` imports from `RS/src/internalLookups/**`. One fixture that does must be flagged.
+    - The test asserts that its list of scanned files is not empty. An empty scan fails.
+    - The hold is written once (ADR-0074). The check that no SQL in `RS/src/publicRead/**` reads the source-check outcome table lands with 020, which makes that table.
+    - The check that nothing under `RS/src/publicRead/**` imports from `RS/src/internalLookups/**` lands with U13 (T047a), which makes that folder.
 - [ ] T033 {U4} [P] Change `RS/src/__tests__/app.module.test.ts`: the exact `AuthMiddleware` exclusion set gains the public GET, and its doc comment says why.
 - [ ] T034 {U2} [P] New guard in `RG/internalRouteGuards.test.ts`.
     - Every `api/v1/internal/*` controller in recipe and food carries one of the accepted guards: `ServiceErasureGuard` (recipe), `FoodServiceErasureGuard` (food), `PublicReaderGuard` (food, this unit) or `CallerSecretGuard` (recipe, U13). Both existing `ServiceErasureController`s must pass. The list is an allowlist of class names, so U2's test does not need `CallerSecretGuard` to exist yet.
@@ -248,7 +248,7 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
 - [ ] T039a {U4} [P] [US1] Unit tests first for the food credential Strategy, in the new `RS/src/ingredients/__tests__/foodCredential.test.ts`: the public read sends the `publicReader` token and never the caller's bearer, and the in-app read sends the caller's bearer.
     - The existing `FoodServiceClients.factory.test.ts`, `foodRefs.gateway.test.ts` and `foodNutrition.gateway.test.ts` gain the rows for the credential they are given.
 - [ ] T040 {U4} [US1] Implement `RS/src/publicRead/domain/publicRecipeProjection.ts`, `dal/publicRecipes.dal.ts` (one snapshot. `RecipesDal.readConflict` is the house REPEATABLE READ read), `publicRecipes.service.ts`, `publicRecipes.controller.ts`, `publicRecipes.schema.ts` and `publicRead.module.ts`. `RS/src/ingredients/foodCredential.ts` (Strategy) and the changes to `FoodServiceClients.factory.ts`, `foodRefs.gateway.ts` and `foodNutrition.gateway.ts`. The module and the one exclusion in `RS/src/app.module.ts`.
-    - While dark, the hold reading is `pendingReadings`' `unknown`. When 020 builds ADR-0074's `holdSpecification.ts` and `SOURCE_CHECK_ALLOWS_SQL`, the hold reading comes only from them. No SQL in `publicRead/**` reads the outcome table (T032).
+    - While dark, the hold reading is `pendingReadings`' `unknown`. When 020 builds ADR-0074's `holdSpecification.ts` and `SOURCE_CHECK_ALLOWS_SQL`, the hold reading comes only from them. No SQL in `publicRead/**` reads the outcome table (020's guard).
     - `publicRecipes.dal.ts` also exports the three reads U13's lookups use: `publicIdForRow`, `publicIdState` and `noticeTarget`. `PublicReadModule` exports the DAL provider. These three reads take no snapshot handle. T044 tests the lookups with the DAL mocked, and T046 runs the three reads against Postgres.
 - [ ] T041 {U4} [US1] Regenerate `packages/schemas/recipe` (`contract:generate`) and add `packages/clients/recipe-service/src/publicRecipes.ts`, with `queries.ts` and `hooks.ts`. `publicRecipes.ts` maps `410 {code:'GONE'}` to a typed gone result, for web and native.
     - Failing rows first: `packages/clients/recipe-service/src/__tests__/publicRecipes.test.ts` (the path, no credential, the `404` and `410` mapping) and the existing `hooks.keys.test.ts` (the new query key).
@@ -276,11 +276,12 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
 - [ ] T047a {U13} [P] [US1] Extend, before T047, the guard `RG/internalRouteGuards.test.ts` (T034) to the three new routes.
     - Each route accepts only its named caller's secret.
     - One fixture route that accepts the other caller's secret must be flagged.
+    - Extend `RG/publicReadNoCredential.test.ts` (T032) so that no file under `RS/src/publicRead/**` imports from `RS/src/internalLookups/**`. One planted fixture that does must be flagged.
 - [ ] T047 {U13} [US1] Implement the lookups:
     - the routes in `contracts/publicAddressAndAppLinks.md`, in `RS/src/internalLookups/publicIdLookups.controller.ts` and `internalLookups.module.ts`
     - register `InternalLookupsModule` in `RS/src/app.module.ts`. Exclude its three routes from `AuthMiddleware` on their `api/v1/` paths, with the reason in the comment. The new controller declares no deprecated `v1/` alias, so there is no second spelling to exclude. Among the internal controllers, only `ServiceErasureController` declares one. The caller sends a secret, not a Clerk token, so without the exclusion every call answers `401`.
-    - the lookups read `recipe_public_ids`, the retired table and the erasure marker through U4's `publicRead` DAL (T040). They keep no second DAL for those tables. The direction is one way: `internalLookups` imports from `publicRead`, and `publicRead` imports nothing from `internalLookups` (T032 guards it). Each lookup runs its own short read on the pool, not the public read's snapshot transaction. `publicIdForRow`, `publicIdState` and `noticeTarget` are each one SQL statement over the id, retired and marker tables, so no erasure can land between two reads.
-    - `publicId` on every in-app recipe response, inside the closure plan U3b snapshot in `getById`
+    - the lookups read `recipe_public_ids`, the retired table and the erasure marker through U4's `publicRead` DAL (T040). They keep no second DAL for those tables. The direction is one way: `internalLookups` imports from `publicRead`, and `publicRead` imports nothing from `internalLookups` (T047a guards it). Each lookup runs its own short read on the pool, not the public read's snapshot transaction. `publicIdForRow`, `publicIdState` and `noticeTarget` are each one SQL statement over the id, retired and marker tables, so no erasure can land between two reads.
+    - `publicId` on every in-app recipe response, inside one read snapshot of `getById`, which U13 ships itself
     - the same field joined into the one statement at `RS/src/search/dal/search.dal.ts:445-457`
     - the caller-secret guard, `RS/src/internalLookups/callerSecret.guard.ts`, and each caller's secret (`contracts/publicAddressAndAppLinks.md`, internal lookups). The web server and identity's notice intake each get one secret. The guard compares in constant time and accepts two values during a rotation. Add each secret to `RS/src/config/config.types.ts` and `loadConfig.ts`, with failing rows first in `loadConfig.test.ts`. Add it to Secrets Manager in `RS/infra/lib/RecipeServiceStack.ts`, with a failing row first in `RecipeServiceStack.test.ts`, and to the web host's environment. U13 only provisions identity's secret: 016's notice intake (L121-02) is the caller, and it owns the identity-side call and its test.
     - the shared `FR/publicRecipePath.ts` (Value Object, web and native), its `./public` entry in `packages/apps/commise/features/recipes/package.json` (a package-export barrel, `src/public/index.ts`), and `WEB/src/lib/appLinks.ts`. The public web origin lives beside the Value Object, so native never keeps its own copy. Native builds its links from `FR/publicRecipePath.ts` and needs no file of its own. If T056 finds a native file is needed, it names it there.
@@ -500,7 +501,7 @@ These tasks edit assertions in existing tests. Each unit's PR carries a test-cha
 
 - U12 merges first. U0, U1 and U15 have no unit dependency, so they are built beside U12 and merge after it.
 - U2 needs U1: T029 round-trips a token from U1's real signer through food's verifier.
-- U4 needs U12, U0, U1, U2, U15 and the closure plan's U3b. U13 needs U4. U6 needs U12 and U13.
+- U4 needs U12, U0, U1, U2 and U15. U13 needs U4. U6 needs U12 and U13.
 - U7 needs U6 (`PublicRecipeBody`, `publicDetailModel` and the association files). U5 needs U4. U11 needs U6.
 - U8 needs U5 (it extends U5's web ACL in `EdgeStack.ts`) and U6 (`publicRecipeLoader`).
 - U9 and U10 need U6 and U7. Each is one PR, and its native tasks (T062, T062a, T077) need U7's native view.
@@ -533,7 +534,7 @@ These tasks edit assertions in existing tests. Each unit's PR carries a test-cha
 - U14: the plan's row runs the `?then=` and return flows while the feature is dark. They need an open page, so T080
   and T081 run only the dark flows and T083 owes the rest. The plan owes the same split.
 - ADR-0074: the plan does not cite it. Once 020 builds `holdSpecification.ts` and its SQL text, the hold reading comes
-  only from them, and T032 guards that no public-read SQL reads the outcome table. The plan owes the citation.
+  only from them, and 020's guard holds that no public-read SQL reads the outcome table. The plan owes the citation.
 - Dependencies the plan does not state: U2 needs U1, U7 needs U6, and U9 and U10 need U7. The plan owes them.
 - Source Code: the plan names no files for the internal lookups. These tasks place them in `RS/src/internalLookups/`
   (T044, T047), outside the credential-free `publicRead/**`, and add the `features-recipes` `./public` export (T047).

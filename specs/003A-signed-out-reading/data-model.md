@@ -2,32 +2,34 @@
 
 **Feature**: [spec.md](spec.md) | **Plan**: [plan.md](plan.md) | **Date**: 2026-11-09
 
-003A adds schema in recipe-service's database: the public-id tables `recipe_public_ids` and `recipe_retired_public_ids` with their trigger (Public id, U4, owner ruling 2026-11-21), and the media keys `owner_media_keys` and `recipes.media_key` (Photo addresses, U15). Each unit owns its migration. The erasure marker column comes from the closure plan's U3b migration. The other entities here are values computed at read time, wire shapes or tokens.
+003A adds schema in recipe-service's database: the public-id tables `recipe_public_ids` and `recipe_retired_public_ids` with their trigger (Public id, U4, owner ruling 2026-11-21), and the media keys `owner_media_keys` and `recipes.media_key` (Photo addresses, U15). Each unit owns its migration. The erasure marker column comes from 003A's own migration, `0104` (Erased owner). The other entities here are values computed at read time, wire shapes or tokens.
 The rule reads facts that already exist (visibility, status, deletion, source type, food bindings) and readings that
 other features will produce. Nothing is stored about a signed-out reader.
 
 ## Reading
 
-One input to the open-to-web rule. A discriminated union, so a new kind is a compile error in every switch.
+The readings are the inputs of the open-to-web rule beyond the recipe row: `ContentReadings` has `hold`, `rightsLabel`,
+`licence` and `restriction`. `hold`, `rightsLabel` and `licence` are `'open'` | `'closed'` | `'unknown'`, and `unknown`
+reads as closed (`020-FR-059`, FR-002). `restriction` is `'none'` | `'decision'` | `'hide'` | `'unknown'`, and only
+`none` is open.
 
-| Field    | Type                                  | Notes                                            |
-| -------- | ------------------------------------- | ------------------------------------------------ |
-| `status` | `'open'` \| `'closed'` \| `'unknown'` | `unknown` reads as closed (`020-FR-059`, FR-002) |
-| `source` | the producer's name                   | For logs and tests only. Never on the wire       |
+There are two holds, and both are needed. `heldFromReaders` on the row is today's hold (ADR-0105). `hold` is 020's answer,
+which does not exist yet and is never filled from `heldFromReaders`.
 
 The rule's inputs, each a required field of `OpenToWebInput`:
 
-| Input         | 021 rule               | Producer in 003A                                                   | Value until the producer ships |
-| ------------- | ---------------------- | ------------------------------------------------------------------ | ------------------------------ |
-| `visibility`  | rule 1                 | the recipe row                                                     | real                           |
-| `status`      | rule 2                 | the recipe row                                                     | real                           |
-| `deleted`     | rule 3                 | the recipe row                                                     | real                           |
-| `hold`        | rule 4 (`020-FR-057`)  | 020's hold Specification                                           | `unknown`                      |
-| `rightsLabel` | rule 5 (`016-FR-015c`) | 016's label Policy                                                 | `unknown`                      |
-| `licence`     | rule 6 (`021-FR-040`)  | 016's licence acceptance                                           | `unknown`                      |
-| `restriction` | rule 8                 | 016's notice and action decisions and its recipe hide record (§16) | fixed `none` (see below)       |
+| Input             | 021 rule               | Producer in 003A                                                   | Value until the producer ships |
+| ----------------- | ---------------------- | ------------------------------------------------------------------ | ------------------------------ |
+| `visibility`      | rule 1                 | the recipe row                                                     | real                           |
+| `status`          | rule 2                 | the recipe row                                                     | real                           |
+| `deletedAt`       | rule 3                 | the recipe row                                                     | real                           |
+| `heldFromReaders` | rule 4 (ADR-0105)      | the recipe row, through the read rule                              | real                           |
+| `hold`            | rule 4 (`020-FR-057`)  | 020's hold Specification                                           | `unknown`                      |
+| `rightsLabel`     | rule 5 (`016-FR-015c`) | 016's label Policy                                                 | `unknown`                      |
+| `licence`         | rule 6 (`021-FR-040`)  | 016's licence acceptance                                           | `unknown`                      |
+| `restriction`     | rule 8                 | 016's notice and action decisions and its recipe hide record (§16) | fixed `none` (see below)       |
 
-The rule is `contentOpen` over the row and the content readings. Rule 7 (author standing) is withdrawn (owner ruling 2026-11-21, spec FR-012), so the rule reads no account. A closed recipe never causes a call to food. While the feature ships dark, `contentOpen` always closes.
+The rule is one function, `openToWeb`, over the row and the content readings; `contentOpen` in older text is this function. Rule 7 (author standing) is withdrawn (owner ruling 2026-11-21, spec FR-012), so the rule reads no account. A closed recipe never causes a call to food. While the feature ships dark, `openToWeb` always closes.
 
 **The one fixed reading.** `restriction` is fixed at `none` until 016's notice and action decisions or its recipe hide record (`016` data-model §16) ships, because recipe-service has no takedown or
 restriction table today. `016` L121-01 makes it real, and that task blocks 016's takedown, the closure plan's U4b, and turning this feature on. The real reading is also read by `isRecipeViewableBy` and its SQL twins for non-owners (`016` data-model §16). That is the only case FR-002 allows while the closed state cannot happen yet.
@@ -35,12 +37,12 @@ Rule 8 reads both producers, and the reading becomes real when either of them sh
 
 ## Public form
 
-What the rule decides. A discriminated union on `form`.
+What the rule decides: `'full'` | `'notAvailable'`.
 
-| Form          | When                                                                          | Fields                                          |
-| ------------- | ----------------------------------------------------------------------------- | ----------------------------------------------- |
-| `full`        | every input open, and the rights label is one of `021-FR-002` rule 5's labels | the full projection                             |
-| not available | anything else                                                                 | one fixed `404` body, not a member of the union |
+| Form           | When                                                                          | Fields               |
+| -------------- | ----------------------------------------------------------------------------- | -------------------- |
+| `full`         | every input open, and the rights label is one of `021-FR-002` rule 5's labels | the full projection  |
+| `notAvailable` | anything else                                                                 | one fixed `404` body |
 
 State changes: only a change of an input changes the form. Each such change is an exit event (`021-FR-007`) and shows within
 the 5-minute cache life (FR-013).
@@ -75,7 +77,7 @@ _(PR #481 review, 2026-11-26.)_ A photo's address is its stored key (ADR-0064): 
 
 ## Erased owner
 
-**The erasure marker** is `recipes.author_erased boolean NOT NULL DEFAULT false`. It is set `true` once, as the last write of the recipe's own erasure transaction, after the scrub, the photo repoint and any renewal in that transaction (`016-FR-037`, closure plan U3b), and it is never cleared.
+**The erasure marker** is `recipes.author_erased boolean NOT NULL DEFAULT false`. It is set `true` once, as the last write of the recipe's own erasure transaction, after the scrub, the photo repoint and any renewal in that transaction (`016-FR-037`, closure plan U3b), and it is never cleared. The erasure marker column ships with 003A's own migration (recipe-service `0104`), with its CHECK and no writer. The database does not enforce set-once: that rule, the writer and the partial index on `owner_id` are owed by the closure plan's U3b.
 
 A CHECK ties it to an `erased_` owner token and NULL `author_handle` and `author_username`. It carries no user id and no time.
 

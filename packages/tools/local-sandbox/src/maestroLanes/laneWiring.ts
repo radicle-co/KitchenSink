@@ -59,6 +59,7 @@ export function laneRunRequest(
         ...(args.textSize === undefined ? {} : { textSize: args.textSize }),
         ...(args.locale === undefined ? {} : { locale: args.locale }),
         selection: Array.isArray(args.selection) ? args.selection : selection,
+        ...(args.iosDevice === 'ipad' ? { iosDevice: args.iosDevice } : {}),
     };
 }
 

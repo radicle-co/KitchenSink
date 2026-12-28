@@ -45,7 +45,7 @@ const HEX = /^[0-9a-f]+$/u;
 
 const RUNNER = 'packages/apps/commise/mobile/tests/e2e/runMaestroFlows.sh';
 
-const IOS_LANE_COSTS: Readonly<Record<IosDevice, LaneCost>> = {
+export const IOS_LANE_COSTS: Readonly<Record<IosDevice, LaneCost>> = {
     iphone: laneCosts.iphone,
     ipad: laneCosts.ipad,
     'iphone-se': laneCosts.iphone,

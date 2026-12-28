@@ -52,6 +52,7 @@ export function makeRecipeRow(overrides: Partial<RecipeExportRow> = {}): RecipeE
         tags: ['dinner'],
         authorDisplayName: 'chef-anna',
         authorUsername: 'chef_anna',
+        authorErased: false,
         currentVersion: 1,
         deletedAt: null,
         createdAt: CREATED,

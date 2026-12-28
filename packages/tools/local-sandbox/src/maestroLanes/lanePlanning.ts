@@ -166,7 +166,8 @@ export const flowsAllowedUnder = (locale: DeviceLocale): readonly string[] | und
  * The classes are `IOS_DEVICES` and `ANDROID_DEVICES`. `FULL_SUITE=1` runs everything, `MAESTRO_LANE_STAGGER_SECONDS`
  * (whole seconds, default 20) spaces the lane starts. `iphone-se` and the sized phones need their flows named (`--flows`,
  * `--one-off` or `FULL_SUITE=1`). Each device flag beats its variable (`E2E_IOS_DEVICE`,
- * `E2E_ANDROID_DEVICE`), which beats the default (`iphone`, `phone`). Pure.
+ * `E2E_ANDROID_DEVICE`), which beats the default (`iphone`, `phone`). A run at any other class is one-off and never
+ * evidence, on every platform it names. Pure.
  *
  * @throws On an unknown `--locale`, a text size beside a locale, or `--locale en-DE` with anything but its one flow named
  *   after `--flows` (no selection, another flow, a one-off, or `FULL_SUITE=1`). Also on a missing or unknown platform,

@@ -29,13 +29,13 @@ import { logger } from '../common/logger.js';
  * consumer.
  *
  * **This is a SCOPED erasure, not a whole-owner wipe (CR-002 / U3).** A user may keep community content:
- * a recipe is removed only when it is OWNER-ONLY — `visibility='private'` **OR** `status='draft'` (a
- * draft is owner-only regardless of visibility; both columns are a security boundary). A **truly-public**
- * recipe (`visibility='public' AND status='published'` and not held from readers, ADR-0105) SURVIVES, pseudonymized. The owner may also
- * **donate** specific owner-only recipes via a per-recipe election (`account_erasure_jobs.publish_recipe_ids`):
- * those are flipped to public+published FIRST and then survive too. So this path removes only the owner's
- * owner-only, non-donated recipes (+ their media), all their collections, and their ratings on others'
- * recipes — and pseudonymizes what it keeps. See {@link eraseRecipeRows} + Specification B.
+ * a recipe is in the REMOVED SET when any of these is true: it is private (`visibility='private'`), it is a draft
+ * (`status='draft'`, whatever its visibility; both columns are a security boundary), it is held from readers
+ * (ADR-0105), or the cook deleted it. Every other recipe is **truly-public** and SURVIVES, pseudonymized. The owner may
+ * also **donate** specific owner-only recipes via a per-recipe election (`account_erasure_jobs.publish_recipe_ids`):
+ * those are flipped to public+published FIRST and then survive too. So this path removes only the removed set (+ its
+ * media), all the owner's collections, and their ratings on others' recipes — and pseudonymizes what it keeps. See
+ * {@link eraseRecipeRows} + Specification B.
  *
  * This is the ONLY MODULE permitted to issue `DELETE FROM recipes` — every other "delete" in the system sets
  * `deleted_at` instead — and correspondingly the only module exempt from the `activeRecipes()` /
@@ -53,8 +53,7 @@ import { logger } from '../common/logger.js';
  * leaves work still owed rather than work falsely reported:
  *
  *   1. Claim the job (`queued`/`running` → `running`) BEFORE any destructive work, so an attempt that
- *      dies mid-erasure is still counted. The claim reads back the durable election + the previously
- *      captured removed-recipe id set (see below).
+ *      dies mid-erasure is still counted.
  *   2. Delete the DB rows in ONE transaction — the reachable copy of the personal data goes first — after
  *      flipping donated recipes to public+published, so what remains owner-only is exactly what to remove.
  *   3. Sweep the removed recipes' media, per removed recipe, in the media bucket then the archive bucket —
@@ -67,10 +66,10 @@ import { logger } from '../common/logger.js';
  * **Crash-convergence with a SCOPED sweep.** The old sweep was driven by the owner *prefix*, independent
  * of any row, so a crash between the row delete (2) and the object sweep (3) still converged. A scoped,
  * per-removed-recipe sweep loses that: the recipe ids come from `recipes`, and after (2) those rows are
- * gone, so a replay could no longer learn which recipes' objects to sweep. So the removed-recipe id set
- * is CAPTURED durably — written to `account_erasure_jobs.removed_recipe_ids` inside the very transaction
- * that deletes the rows (2), write-once. A redelivery re-claims the still-`running` job, reads the
- * captured ids back off the row, and finishes the sweep — convergence restored, rows-first preserved.
+ * gone, so a replay could no longer learn which recipes' objects to sweep. So the removed ids are added to
+ * `account_erasure_jobs.removed_recipe_ids` inside the very transaction that deletes the rows (2). Every run reads the
+ * lists of ALL of the cook's jobs after that commit ({@link readRemovedRecipeIds}), so a later job also sweeps what an
+ * earlier one could not, and `completed` requires all of them swept ({@link markErasureJobCompleted}).
  * (data-model.md's original S3-first order was forced by exactly this row-enumerated-keys constraint; we
  * keep rows-first by persisting the ids instead of inverting the order.)
  *
@@ -100,20 +99,27 @@ import { logger } from '../common/logger.js';
  */
 export type { AccountErasureMessage };
 
-// ⛔ Both refusals live in `accountErasureWorker.errors.ts` and are RE-EXPORTED here, so every existing
+// ⛔ The refusals live in `accountErasureWorker.errors.ts` and are RE-EXPORTED here, so every existing
 // importer keeps working. They moved because adding `MisroutedErasureMessageError` made this file export two
 // classes, which `oneFileOneThing` refuses (`CODING_STANDARDS` §1) — the handler is the one thing this file
 // does. Re-exported rather than relocated silently: the guards are part of this module's public contract.
 export {
+    ErasureJobNotActiveError,
     InvalidErasureMessageError,
     MisroutedErasureMessageError,
+    isErasureJobNotActiveError,
     isInvalidErasureMessageError,
     isMisroutedErasureMessageError,
 } from './accountErasureWorker.errors.js';
 
 // ⚠️ IMPORTED as well as re-exported, and the two are not interchangeable: a re-export makes a symbol
-// available to this module's IMPORTERS, not to this module's own body, which throws both of these.
-import { InvalidErasureMessageError, MisroutedErasureMessageError } from './accountErasureWorker.errors.js';
+// available to this module's IMPORTERS, not to this module's own body, which throws them.
+import {
+    ErasureJobNotActiveError,
+    InvalidErasureMessageError,
+    MisroutedErasureMessageError,
+    isErasureJobNotActiveError,
+} from './accountErasureWorker.errors.js';
 
 /**
  * The claimed `account_erasure_jobs` row this invocation is accountable for.
@@ -124,20 +130,6 @@ import { InvalidErasureMessageError, MisroutedErasureMessageError } from './acco
  */
 export type ErasureJobClaim = {
     readonly id: string;
-    /**
-     * The DONATE election read back off the claimed row (CR-002 / U3b) — the recipe ids the owner elected
-     * to publish. The DURABLE row is the source of truth for the election, NOT the SQS message, so the
-     * worker flips exactly these regardless of what the (derived, possibly-stale) message carried. `null`
-     * on a pre-election row ⇒ donate nothing.
-     */
-    readonly publishRecipeIds: string[] | null;
-    /**
-     * The removed-recipe id set captured on a PRIOR attempt (CR-002 / U3a) — `null` until the first
-     * attempt's erase transaction writes it. On a redelivery after the rows were already deleted, this is
-     * the ONLY way to recover which recipes' S3 objects still need sweeping (the rows are gone), so the
-     * scoped sweep converges. Write-once, so a replay reads a stable set.
-     */
-    readonly removedRecipeIds: string[] | null;
 };
 
 /** Max characters persisted to `account_erasure_jobs.last_error` (the column is unbounded TEXT). */
@@ -187,8 +179,8 @@ const isAppUserUlid = (value: unknown): value is string => typeof value === 'str
  * carried through, anything else (absent, null, non-array, wrong element types) collapses to `undefined`
  * rather than throwing. This is deliberate on two counts: the rollout is consumer-tolerant (a message
  * that predates the field must be honoured), and the field is not safety-critical HERE because the worker
- * reads the authoritative election from the durable job ROW it claims, not from the message. So a
- * malformed election on the wire degrades to "no message election" and the row still governs.
+ * takes the authoritative election from the durable job ROWS ({@link takeDonationChoice}), not from the message. So a
+ * malformed election on the wire changes nothing.
  *
  * @param record - The raw SQS record.
  * @returns The typed message.
@@ -272,8 +264,8 @@ export { ownerMediaPrefix };
  *
  * @param db - The recipe database handle.
  * @param ownerId - The owner being erased.
- * @returns The claimed job, or `undefined` when the owner has no active job — the already-`completed`
- *   replay. Callers must treat that as a clean no-op, not an error (SQS is at-least-once).
+ * @returns The claimed job, or `undefined` when the owner has no active job. That alone does not say whether anything is
+ *   still owed; see {@link processRecord}.
  * @sideEffect Updates `account_erasure_jobs`.
  */
 export const claimErasureJob = async (
@@ -284,9 +276,7 @@ export const claimErasureJob = async (
         UPDATE account_erasure_jobs
         SET status = 'running', attempts = attempts + 1, updated_at = now()
         WHERE owner_id = ${ownerId} AND status IN ('queued', 'running')
-        RETURNING id,
-                  publish_recipe_ids AS "publishRecipeIds",
-                  removed_recipe_ids AS "removedRecipeIds"
+        RETURNING id
     `);
 
     return result.rows[0];
@@ -295,13 +285,10 @@ export const claimErasureJob = async (
 /**
  * Does THIS database hold any `account_erasure_jobs` row for the owner, in any status?
  *
- * The bookkeeping interlock that gates {@link processRecord}'s destructive work. A {@link claimErasureJob}
- * returning nothing is ambiguous: it means either a completed/failed **replay** (a row exists, just not in
- * a claimable status) or a **misrouted** message (no row at all — e.g. a sandbox erasure drained by a
- * `pr-{N}` worker, which the per-stage queue topology is supposed to prevent but must not be the SOLE
- * guard). Only the misrouted case must skip erasure — and FAIL the delivery, see
- * `MisroutedErasureMessageError`; the replay must still run its idempotent no-op. This existence check
- * is what tells them apart, so a message can only ever destroy data the local DB has a record authorizing.
+ * The bookkeeping interlock of a delivery that claimed nothing. A row in another status (a completed or failed
+ * **replay**) and no row at all (a **misrouted** message — e.g. a sandbox erasure drained by a `pr-{N}` worker, which the
+ * per-stage queue topology is supposed to prevent but must not be the SOLE guard) are different failures, and neither may
+ * destroy anything: only a claimed job authorizes destructive work.
  *
  * @param db - The recipe database handle.
  * @param ownerId - The owner the message wants erased.
@@ -320,24 +307,79 @@ export const erasureJobExistsForOwner = async (
 };
 
 /**
- * Mark a claimed job `completed` — the terminal, legally-meaningful state.
+ * Every recipe id that any erasure of this cook deleted: the saved lists of all their jobs, whatever each job's state.
+ * A list holds only ids of rows that a committed erasure deleted, so a recipe the cook keeps is never in one.
  *
- * Clears `last_error` so a job that failed once and then succeeded does not carry the old attempt's
- * error on a `completed` row, implying a failure that did not happen.
+ * ⛔ Read AFTER the row transaction commits, so the list holds this run's own ids. A run beside this one can commit after
+ * this read; {@link markErasureJobCompleted} then refuses to complete.
+ *
+ * @param db - The recipe database handle.
+ * @param ownerId - The owner being erased.
+ * @returns The ids, each once.
+ * @sideEffect Reads `account_erasure_jobs`.
+ */
+export const readRemovedRecipeIds = async (db: NodePgDatabase, ownerId: string): Promise<string[]> => {
+    const result = await db.execute<{ id: string }>(sql`
+        SELECT DISTINCT jsonb_array_elements_text(removed_recipe_ids) AS id
+        FROM account_erasure_jobs
+        WHERE owner_id = ${ownerId}
+    `);
+
+    return result.rows.map((row) => row.id);
+};
+
+/**
+ * Has any erasure of this owner finished? A message that claims no job is done only then.
+ *
+ * @param db - The recipe database handle.
+ * @param ownerId - The owner the message wants erased.
+ * @returns True when a `completed` job row exists.
+ * @sideEffect Reads `account_erasure_jobs`.
+ */
+export const hasCompletedErasureJob = async (db: NodePgDatabase, ownerId: string): Promise<boolean> => {
+    const result = await db.execute(sql`
+        SELECT 1 FROM account_erasure_jobs WHERE owner_id = ${ownerId} AND status = 'completed' LIMIT 1
+    `);
+
+    return result.rows.length > 0;
+};
+
+/**
+ * Mark a claimed job `completed` — the terminal, legally-meaningful state — and say on the row what was swept.
+ *
+ * The statement's own WHERE is the guard. A job whose list holds an id this run did not sweep stays as it is, so the
+ * retry sweeps it. A `failed` job is never turned `completed`: the cook may have a newer active job by then. A job that
+ * is already `completed` still matches, because two runs that both finish are normal. The full swept list lands in the same
+ * statement, so the hourly orphan clean-up covers every recipe.
+ *
+ * Clears `last_error` so a job that failed once and then succeeded does not carry the old attempt's error.
  *
  * @param db - The recipe database handle.
  * @param jobId - The claimed job's id.
+ * @param sweptRecipeIds - The recipe ids whose objects this run removed.
+ * @param ownerId - The owner being erased, for the refusal.
+ * @throws {ErasureJobNotActiveError} When the job was not completed.
  * @sideEffect Updates `account_erasure_jobs`.
  */
 export const markErasureJobCompleted = async (
     db: NodePgDatabase<Record<string, never>>,
     jobId: string,
+    sweptRecipeIds: readonly string[],
+    ownerId: string,
 ): Promise<void> => {
-    await db.execute(sql`
+    const swept = JSON.stringify([...sweptRecipeIds]);
+    const result = await db.execute(sql`
         UPDATE account_erasure_jobs
-        SET status = 'completed', last_error = NULL, updated_at = now()
+        SET status = 'completed', removed_recipe_ids = ${swept}::jsonb, last_error = NULL, updated_at = now()
         WHERE id = ${jobId}
+          AND status <> 'failed'
+          AND COALESCE(removed_recipe_ids, '[]'::jsonb) <@ ${swept}::jsonb
+        RETURNING id
     `);
+
+    if (result.rows.length === 0) {
+        throw new ErasureJobNotActiveError(ownerId, 'completion');
+    }
 };
 
 /**
@@ -538,33 +580,105 @@ export const recordTestResetJobError = async (
 /** The scoped erasure's DB effect: which recipe ids were removed (their objects still need sweeping). */
 export interface EraseRecipeRowsResult {
     /**
-     * The recipe ids removed by THIS transaction — the owner's owner-only, non-donated recipes. Drives
-     * the per-removed-recipe S3 sweep. Empty on a replay after the rows were already deleted (the caller
-     * then falls back to the captured {@link ErasureJobClaim.removedRecipeIds}).
+     * The recipe ids removed by THIS transaction — the owner's removed set. Empty on a replay after the
+     * rows were already deleted.
      */
     readonly removedRecipeIds: string[];
 }
 
+/** A database handle or an open transaction: what the row step needs. */
+type RecipeWriter = Pick<NodePgDatabase, 'execute' | 'transaction'>;
+
+/**
+ * Write the cook's LAST choice of recipes to publish on the job that is running, and return it.
+ *
+ * The rule, for a job of either kind: take the choice of the newest job that the COOK asked for, whatever its status, also
+ * when it is empty. Jobs of a service hold no choice and are passed over; a cook who never asked gets none. A choice is
+ * carried out once: when another job made at or after that one has a saved list, its row step already published or deleted
+ * every chosen recipe, and the choice counts as empty. It is found when the job RUNS, so the row says what was used.
+ *
+ * @param tx - The open row transaction, which already holds this job's lock.
+ * @param ownerId - The owner being erased.
+ * @param jobId - The running job.
+ * @returns The choice.
+ * @throws {ErasureJobNotActiveError} When the job row is not found. Never an empty choice then: it would delete the chosen recipes.
+ * @sideEffect Updates `account_erasure_jobs.publish_recipe_ids`.
+ */
+const takeDonationChoice = async (tx: RecipeWriter, ownerId: string, jobId: string): Promise<string[]> => {
+    const result = await tx.execute<{ publishRecipeIds: string[] }>(sql`
+        UPDATE account_erasure_jobs AS job
+        SET publish_recipe_ids = COALESCE((
+                SELECT CASE WHEN EXISTS (
+                    SELECT 1 FROM account_erasure_jobs AS used
+                    WHERE used.owner_id = job.owner_id AND used.id <> job.id
+                      AND used.removed_recipe_ids IS NOT NULL AND used.created_at >= asked.created_at
+                ) THEN '[]'::jsonb ELSE asked.publish_recipe_ids END
+                FROM account_erasure_jobs AS asked
+                WHERE asked.owner_id = job.owner_id AND asked.trigger_source = 'user'
+                ORDER BY asked.created_at DESC, asked.id DESC LIMIT 1), '[]'::jsonb),
+            updated_at = now()
+        WHERE job.id = ${jobId} AND job.owner_id = ${ownerId}
+        RETURNING job.publish_recipe_ids AS "publishRecipeIds"
+    `);
+    const row = result.rows.at(0);
+
+    if (row === undefined) {
+        throw new ErasureJobNotActiveError(ownerId, 'rowStep');
+    }
+
+    return row.publishRecipeIds;
+};
+
+/**
+ * The row step of one active job: {@link eraseRecipeRows} with the cook's last choice, in one transaction that holds the
+ * job's row from before the first delete until the commit, so the sweeper cannot fail the job in between and the removed
+ * ids always land on it.
+ *
+ * DESIGN PATTERN: Unit of Work. The lock order is always the handle, then the job; the job lock is a statement of its own,
+ * so that a choice the cook saves while it waits is read by the statement after it.
+ *
+ * @param db - The recipe database handle.
+ * @param ownerId - The owner being erased.
+ * @param jobId - The claimed job.
+ * @throws {ErasureJobNotActiveError} When the job is no longer active; nothing is deleted.
+ * @sideEffect Deletes and updates rows.
+ */
+export const eraseRowsForJob = async (db: NodePgDatabase, ownerId: string, jobId: string): Promise<void> => {
+    await db.transaction(async (tx) => {
+        // The first lock of every row step, so two runs of one cook queue here.
+        await tx.execute(sql`SELECT 1 FROM author_handles WHERE user_id = ${ownerId} FOR UPDATE`);
+        const locked = await tx.execute(sql`
+            SELECT id FROM account_erasure_jobs
+            WHERE id = ${jobId} AND owner_id = ${ownerId} AND status IN ('queued', 'running')
+            FOR UPDATE
+        `);
+
+        if (locked.rows.length === 0) {
+            throw new ErasureJobNotActiveError(ownerId, 'rowStep');
+        }
+
+        await eraseRecipeRows(tx, ownerId, await takeDonationChoice(tx, ownerId, jobId));
+    });
+};
+
 /**
  * Perform the SCOPED (CR-002 / U3a+b+c) database side of erasure, atomically: donate the elected recipes,
  * remove the owner's owner-only content + collections + cross-recipe ratings, and pseudonymize what is
- * KEPT. Returns the removed-recipe id set for the caller's scoped S3 sweep.
+ * KEPT. The ids it removes are added to the job rows, which is where the sweep reads them.
  *
  * The statements run in ONE transaction, in this order — the order is load-bearing:
  *
  *  1. **Donate-flip (U3b), FIRST.** Elected recipes are set BOTH `visibility='public'` AND
  *     `status='published'` — a visibility-only flip would leave a donated *draft* owner-only (still
  *     removed). Scoped `AND owner_id = ownerId`, so an election id the owner does not own is a harmless
- *     no-op, never a way to publish someone else's recipe. Running first means what remains owner-only
- *     afterwards is exactly the to-be-removed set.
- *  2. **Compute the removed set.** `owner_id = ownerId AND NOT (visibility='public' AND status='published' AND NOT held from readers)`
- *     — owner-only = private OR draft (both a security boundary; a public *draft* is still owner-only).
- *     Captured as concrete ids because (a) the scoped S3 sweep needs them and (b) after the delete they
- *     are unrecoverable — see step 3.
- *  3. **Capture the removed ids on the job row (crash-convergence), write-once.** Persisted in THIS
- *     transaction, atomic with the delete, so a redelivery after a crash reads them back off the still-
- *     `running` row and finishes the sweep. `WHERE … removed_recipe_ids IS NULL` makes it write-once, so
- *     a replay (whose freshly-computed set is empty — the rows are gone) never clobbers the real set.
+ *     no-op, never a way to publish someone else's recipe. A recipe the owner deleted (`deleted_at` set) is never
+ *     published. Running first means the removed set is computed after it.
+ *  2. **The removed set** is `owner_id = ownerId AND NOT (visibility='public' AND status='published' AND deleted_at IS NULL AND NOT held from readers)`
+ *     — removed = owner-only (private OR draft, both a security boundary; a public *draft* is still owner-only), or held
+ *     from readers, or deleted by the cook.
+ *  3. **The removed ids are added to the job row's list**, in THIS transaction, from the `RETURNING` of the delete in
+ *     step 6. A run after a crash reads them back and finishes the sweep. They are added, never replaced, so a later run of
+ *     the same job that deletes one more recipe keeps the earlier ids.
  *  4. **Ratings root (CR-001 / FR-013b), before the recipe delete.** The owner's ratings on OTHER users'
  *     (surviving) recipes: `DELETE FROM recipe_ratings WHERE user_id = ownerId`. `recipe_id` CASCADEs so
  *     ratings on the owner's OWN recipes go with those recipes, but their ratings on everyone else's would
@@ -587,8 +701,8 @@ export interface EraseRecipeRowsResult {
  *     the id. Only the account moves, which is the UPDATE the table's append-only trigger admits while this account's erasure
  *     job is queued or running.
  *  6. **Scoped recipe delete.** `DELETE FROM recipes WHERE id = ANY(removed)` — NOT `WHERE owner_id`, so
- *     truly-public + donated recipes survive. No `deleted_at` filter: a tombstoned owner-only recipe is
- *     erased too (retention is not reachability). Cascades to `recipe_steps`, `ingredients` (the LINES),
+ *     truly-public + donated recipes survive. A deletion never keeps a recipe, private or public: a
+ *     tombstoned one is erased too (retention is not reachability). Cascades to `recipe_steps`, `ingredients` (the LINES),
  *     `recipe_photos`, `recipe_versions`, `recipe_collections`, `recipe_version_pending_archives`, and the
  *     ratings on the removed recipes — the schema owns that graph; re-deleting by hand would be dead SQL
  *     that rots when a cascade changes. The shared, owner-less table is `food_lookups`, which the cascade
@@ -686,11 +800,11 @@ export interface EraseRecipeRowsResult {
  * @param db - The recipe database handle.
  * @param ownerId - The owner being erased.
  * @param publishRecipeIds - The recipe ids the owner elected to publish (donate); empty ⇒ donate nothing.
- * @returns The removed-recipe id set for the scoped S3 sweep.
+ * @returns The ids removed by this transaction.
  * @sideEffect Deletes/updates rows in RDS (cascading), and captures the removed set on the job row.
  */
 export const eraseRecipeRows = async (
-    db: NodePgDatabase<Record<string, never>>,
+    db: RecipeWriter,
     ownerId: string,
     publishRecipeIds: readonly string[],
 ): Promise<EraseRecipeRowsResult> => {
@@ -705,15 +819,16 @@ export const eraseRecipeRows = async (
     // (client-originated) ids.
     const publishElectionJson = JSON.stringify([...publishRecipeIds]);
 
-    // The owner-only (removed) predicate — the exact negation of "truly public". Named once so the removed-set
-    // SELECT, the clone-detach subqueries, and the DELETE all key on the IDENTICAL two-axis rule; a drift
+    // The removed set's predicate — the exact negation of "truly public". Named once so
+    // the clone-detach subqueries and the DELETE key on the IDENTICAL rule; a drift
     // between any two of them would sweep a different set than it deleted.
-    //    "Truly public" excludes a recipe the read rule hides from readers (`recipe_held_from_readers`, ADR-0105): a held recipe is
+    //    "Truly public" excludes a recipe the cook deleted (`deleted_at`): nobody can open it, so a deletion never keeps a row.
+    //    It also excludes a recipe the read rule hides from readers (`recipe_held_from_readers`, ADR-0105): a held recipe is
     //    readable by nobody but its owner, so it is removed with the owner, never kept and never donated. The function takes the
     //    `recipes` row of its own FROM and the bound private-only keys, so no rule text or key list is copied here. The call shape
     //    mirrors `heldFromReadersSql` in recipe-service (no SQL text crosses a package boundary); each side's exact-SQL unit test pins its call.
     const heldFromReaders = sql`recipe_held_from_readers(recipes, ${PRIVATE_ONLY_SOURCE_KEYS_JSON}::jsonb)`;
-    const ownerOnly = sql`owner_id = ${ownerId} AND NOT (visibility = 'public' AND status = 'published' AND NOT ${heldFromReaders})`;
+    const ownerOnly = sql`owner_id = ${ownerId} AND NOT (visibility = 'public' AND status = 'published' AND deleted_at IS NULL AND NOT ${heldFromReaders})`;
 
     return db.transaction(async (tx) => {
         // 0. author_handles TOMBSTONE (migration 0056) — FIRST, so this transaction takes the `author_handles` lock
@@ -731,6 +846,8 @@ export const eraseRecipeRows = async (
         `);
 
         // 1. Donate-flip (U3b): elected recipes → community-visible. BOTH columns; scoped to the owner.
+        //    ⛔ NEVER a recipe the cook deleted (`deleted_at`): the choice can be older than the deletion, so it stays
+        //    owner-only and is removed with its files below.
         //    ⛔ ONLY a recipe that holds no private food (ADR-0029 section 6): a public recipe may not hold one (migration
         //    0064 would roll this whole transaction back, stranding the erasure), and a dead author's private foods must
         //    stay unreferenced so they are deleted. Such an elected recipe is removed with the owner-only set below.
@@ -750,25 +867,11 @@ export const eraseRecipeRows = async (
             SET visibility = 'public', status = 'published', updated_at = now()
             WHERE id IN (SELECT jsonb_array_elements_text(${publishElectionJson}::jsonb)::uuid)
               AND owner_id = ${ownerId}
+              AND deleted_at IS NULL
               AND NOT recipe_holds_private_food(id)
               AND NOT ${heldFromReaders}
               AND NOT recipe_needs_statement(id)
               AND NOT recipe_is_from_person(id)
-        `);
-
-        // 2. The removed set = the owner's rows that are NOT truly-public (owner-only, non-donated). Captured
-        //    as concrete ids for the scoped S3 sweep (and persisted below); the DELETE re-uses the identical
-        //    predicate rather than binding this array back, so the two can never disagree.
-        const removed = await tx.execute<{ id: string }>(sql`SELECT id FROM recipes WHERE ${ownerOnly}`);
-        const removedRecipeIds = removed.rows.map((row) => row.id);
-
-        // 3. Capture the removed ids on the job row, atomic with the delete, WRITE-ONCE (crash-convergence).
-        await tx.execute(sql`
-            UPDATE account_erasure_jobs
-            SET removed_recipe_ids = ${JSON.stringify(removedRecipeIds)}::jsonb, updated_at = now()
-            WHERE owner_id = ${ownerId}
-              AND status IN ('queued', 'running')
-              AND removed_recipe_ids IS NULL
         `);
 
         // 4. Ratings root (CR-001) — before the recipe delete; the statement trigger re-derives survivors.
@@ -811,9 +914,21 @@ export const eraseRecipeRows = async (
             WHERE actor_account_id = ${ownerId}
         `);
 
-        // 6. Scoped recipe delete — the removed set (owner-only, post-flip), NOT owner-wide, so truly-public +
-        //    donated survive. No `deleted_at` filter: a tombstoned owner-only recipe is erased too.
-        await tx.execute(sql`DELETE FROM recipes WHERE ${ownerOnly}`);
+        // 6. Scoped recipe delete — the removed set (post-flip), NOT owner-wide, so truly-public +
+        //    donated survive.
+        //    The ids come from the delete itself. A SELECT of their own could see other rows than the delete does at READ
+        //    COMMITTED, and then a recipe is deleted with no saved id, or kept while its files go.
+        const removed = await tx.execute<{ id: string }>(sql`DELETE FROM recipes WHERE ${ownerOnly} RETURNING id`);
+        const removedRecipeIds = removed.rows.map((row) => row.id);
+
+        // 6a. The ids are ADDED to the job's list, in this transaction, so no row is deleted without its id being saved.
+        await tx.execute(sql`
+            UPDATE account_erasure_jobs
+            SET removed_recipe_ids = COALESCE(removed_recipe_ids, '[]'::jsonb) || ${JSON.stringify(removedRecipeIds)}::jsonb,
+                updated_at = now()
+            WHERE owner_id = ${ownerId}
+              AND status IN ('queued', 'running')
+        `);
 
         // 7. Clone-provenance handle residue (owner ruling 2026-08-25) — BEFORE the collection delete, which
         //    is what nulls the pointer this keys on. Keyed on `source_collection_id`, NEVER on the handle
@@ -1306,18 +1421,21 @@ const eraseAccount = async (
 
     const job = await claimErasureJob(db, ownerId);
 
-    // Interlock (defense in depth behind the per-stage queue topology): the destructive work requires that
-    // THIS database hold a bookkeeping row for the owner. A claim (active row) authorizes it directly; a
-    // claim that returned nothing is authorized ONLY if a row still exists in another status (a
-    // completed/failed replay). Zero rows means the message was MISROUTED to the wrong database — refuse to
-    // delete a non-requesting user's data. This preserves idempotent completed-replay (which finds its row)
-    // while removing queue topology as the sole thing standing between a stray message and irreversible
-    // deletion.
-    //
-    // ⛔ REFUSE AND FAIL, never refuse and acknowledge. A `return` here was a false success on the GDPR path:
-    // SQS treats it as done, so the request is neither retried nor surfaced. See
-    // `MisroutedErasureMessageError` for why the throw is the whole point.
-    if (!job && !(await erasureJobExistsForOwner(db, ownerId))) {
+    // A run that claimed no job deletes and changes nothing: only an active job authorizes destructive work. What the
+    // delivery counts as depends on what this database holds for the owner.
+    if (!job) {
+        if (await hasCompletedErasureJob(db, ownerId)) {
+            return;
+        }
+
+        // Only `failed` jobs: nobody has erased this cook, so the delivery fails and reaches the dead-letter queue. A
+        // newer request meanwhile gives a retry its job.
+        if (await erasureJobExistsForOwner(db, ownerId)) {
+            throw new ErasureJobNotActiveError(ownerId, 'claim');
+        }
+
+        // ⛔ REFUSE AND FAIL, never refuse and acknowledge: no row at all means the message was MISROUTED to the wrong
+        // database. See `MisroutedErasureMessageError` for why the throw is the whole point.
         logger.warn('account-erasure-worker: no erasure job for owner in this database — refusing to erase', {
             ownerId,
         });
@@ -1326,24 +1444,13 @@ const eraseAccount = async (
     }
 
     try {
-        // The data work past this interlock is deliberately NOT gated on having CLAIMED a job (only on a row
-        // existing): erasure is owner-scoped and idempotent, so a completed replay costs only a few zero-row
-        // statements and (now) an empty removed-set with nothing to sweep — and it guarantees no anomaly in
-        // the bookkeeping can let an authorized message be acked without the erasure having been attempted.
-        //
-        // The DONATE election comes from the durable ROW the claim read back (U3b), never the SQS message:
-        // the row is the source of truth, so a stale/forged/empty message can neither delete a donated
-        // recipe nor donate one the owner did not elect. A completed replay has no active row to claim, and
-        // by then the flip is moot (donated recipes are already public+published), so [] is correct there.
-        const election = job?.publishRecipeIds ?? [];
+        // The rows, with the cook's last choice from the job rows, never from the SQS message: a stale, forged or empty
+        // message can neither delete a donated recipe nor donate one that the cook did not choose.
+        await eraseRowsForJob(db, ownerId, job.id);
 
-        const { removedRecipeIds } = await eraseRecipeRows(db, ownerId, election);
-
-        // Crash-convergence (U3a): on a FRESH attempt the erase transaction returned the real removed set;
-        // on a REDELIVERY after the rows were already deleted it returns empty, so fall back to the set
-        // captured on the still-`running` row by the first attempt. Either way this is the exact set of
-        // recipes whose media must be swept — never the owner-wide prefix, which would delete kept media.
-        const sweepRecipeIds = removedRecipeIds.length > 0 ? removedRecipeIds : (job?.removedRecipeIds ?? []);
+        // Read after the commit: every recipe that any erasure of this cook deleted, never the owner-wide prefix, which
+        // would delete kept media.
+        const sweepRecipeIds = await readRemovedRecipeIds(db, ownerId);
 
         // Scoped, per-removed-recipe sweep (U3a): both buckets, per recipe, so truly-public + donated media
         // survive. Both buckets resolved up-front (see handler), so a per-recipe media sweep never runs
@@ -1392,18 +1499,22 @@ const eraseAccount = async (
         // residual this leaves.
         await cdn.invalidate([cdnOwnerPrefixInvalidationPath(ownerId)]);
 
-        if (job) {
-            await markErasureJobCompleted(db, job.id);
-        }
+        await markErasureJobCompleted(db, job.id, sweepRecipeIds, ownerId);
 
         logger.info('recipe account data erased', {
             ownerId,
-            jobId: job?.id ?? null,
+            jobId: job.id,
             deletedMedia,
             deletedArchives,
         });
     } catch (error) {
-        if (job) {
+        // A job that is no longer this run's gets no note: it would replace the sweeper's text, or mark a completed job.
+        if (isErasureJobNotActiveError(error)) {
+            logger.warn('account-erasure-worker: the erasure job cannot be acted on', {
+                ownerId,
+                during: error.during,
+            });
+        } else {
             try {
                 await recordErasureJobError(db, job.id, error);
             } catch (annotationError) {
@@ -1426,9 +1537,8 @@ const eraseAccount = async (
  * prefix → CDN purge → `completed`. The erasure path's "no false success" ordering, for the same reason: a
  * `completed` reset job releases the principal's write lock, so it must only ever mean the world is really empty.
  *
- * ⛔ **Only a QUEUED job authorizes a purge — where this path deliberately departs from erasure.** An
- * erasure replay that finds a `completed` row re-runs its idempotent statements, harmlessly: that owner's data is
- * gone for good. A test principal is live again the moment its reset completes — the next test run writes fixtures
+ * ⛔ **Only a QUEUED job authorizes a purge — where this path deliberately departs from erasure**, which also resumes a
+ * `running` job. A test principal is live again the moment its reset completes — the next test run writes fixtures
  * straight away — so re-running the purge on a stale duplicate delivery would delete a RUNNING test's data out from
  * under it. A delivery that claims nothing but finds a row (completed, or abandoned to `failed` by the sweeper) is
  * therefore acknowledged as a no-op; one that finds no row at all is misrouted and FAILS, exactly as erasure's does.

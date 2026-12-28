@@ -104,6 +104,7 @@ function rig(classes: Pick<LaneRunRequest, 'iosDevice' | 'androidDevice'>, flows
         }),
         recordTextSize: () => undefined,
         recordLocale: () => undefined,
+        treeMoved: () => Promise.resolve(undefined),
         staggerMs: 0,
         log: () => undefined,
     };

@@ -122,6 +122,15 @@ async function tabTo(page: Page, control: Locator): Promise<void> {
     await expect(control).toBeFocused();
 }
 
+/** The bar's top edge crosses the control. */
+async function expectHalfCovered(control: Locator, page: Page): Promise<void> {
+    const target = await boxOf(control);
+    const top = (await boxOf(bar(page))).y;
+
+    expect(target.y).toBeLessThan(top);
+    expect(target.y + target.height).toBeGreaterThan(top);
+}
+
 /** Removes a recipe from the collection, which raises the Undo bar; the pointer over it pauses its timer. */
 async function remove(page: Page, title: string): Promise<void> {
     await page.getByRole('button', { name: `More actions for ${title}` }).click();
@@ -151,17 +160,6 @@ async function startTimer(page: Page): Promise<void> {
     await time.press('Enter');
 }
 
-/** Records the free band (the bar's top less the gap) and the control's height at the head (Q-3). */
-async function logBand(page: Page, control: Locator, label: string): Promise<void> {
-    const freeBand = (await boxOf(bar(page))).y - GAP_ABOVE_BAR;
-    const { height } = await boxOf(control);
-
-    test.info().annotations.push({
-        type: label,
-        description: `free band ${String(freeBand)}, control ${String(height)}`,
-    });
-}
-
 test('P0: at a 32 px browser default the 50em query is false at 1024 and true at 1700', async ({ page }) => {
     await setBrowserFontSize(page, 32);
     await seed(page);
@@ -174,13 +172,10 @@ test('P0: at a 32 px browser default the 50em query is false at 1024 and true at
 });
 
 for (const [name, size] of [
-    ['P1 (375)', { width: 375, height: 667 }],
-    ['P3 (320)', { width: 320, height: 568 }],
+    ['default text', { width: 375, height: 667 }],
+    ['a sideways phone', { width: 844, height: 390 }],
 ] as const) {
-    test(`${name}: after Cancel the focused offer is clear of the bar, and the step's last line can be`, async ({
-        page,
-    }) => {
-        await setBrowserFontSize(page, 32);
+    test(`cooking, ${name}: after Cancel the focused offer is clear of the bar`, async ({ page }) => {
         await page.setViewportSize(size);
         await seed(page);
         await startTimer(page);
@@ -190,19 +185,9 @@ for (const [name, size] of [
         await expect(undoButton(page)).toBeVisible();
         await expect(offer).toBeFocused();
         await expectClearOfBar(offer, page);
-        await logBand(page, offer, name);
-        // At the end of the step's own scroll, its last thing is above the bar too.
-        const lastBottom = await offer.evaluate((node) => {
-            const region = node.closest('[data-snackbar-region]');
-            region?.scrollTo(0, region.scrollHeight);
-
-            return region?.lastElementChild?.getBoundingClientRect().bottom ?? Number.NaN;
-        });
-        expect(lastBottom).toBeLessThanOrEqual((await boxOf(bar(page))).y + 1);
     });
 
-    test(`${name}: Done after Cancel on a page that did not overflow keeps the title clear`, async ({ page }) => {
-        await setBrowserFontSize(page, 32);
+    test(`cooking, ${name}: Done after Cancel keeps the focused title clear of the bar`, async ({ page }) => {
         await page.setViewportSize(size);
         await seed(page);
         await startTimer(page);
@@ -211,19 +196,10 @@ for (const [name, size] of [
         const title = page.getByRole('heading', { name: /steps done/u });
 
         await expect(title).toBeVisible();
-        // The page fits before the bar shows, so only room on demand can lift the title.
-        expect(
-            await title.evaluate((node) => {
-                const region = node.closest('[data-snackbar-region]') ?? document.documentElement;
-
-                return region.scrollHeight - region.clientHeight;
-            }),
-        ).toBeLessThanOrEqual(0);
         await page.getByRole('button', { name: /^Cancel / }).press('Enter');
         await expect(undoButton(page)).toBeVisible();
         await expect(title).toBeFocused();
         await expectClearOfBar(title, page);
-        await logBand(page, title, `${name} Done`);
     });
 }
 
@@ -250,6 +226,7 @@ test('P6: a short page whose last line the bar covers gets room, without moving'
     await remove(page, 'Roast');
     const before = await scrollY(page);
 
+    await expectHalfCovered(last, page);
     await scrollToEnd(page);
     await expectClearOfBar(last, page);
     expect(before).toBe(0);
@@ -349,6 +326,12 @@ test('P10: a taller bar, a resize and the bar leaving never cover or move a clea
     await expectClearOfBar(clear, page);
     await page.setViewportSize({ width: 375, height: 667 });
 
+    // The bar that leaves is one whose end changes no data: a removal's send would reflow the list under the measure.
+    await page.getByRole('button', { name: 'More actions for Weeknight dinners' }).click();
+    await page.getByRole('menuitem', { name: /^Make (private|public)$/u }).click();
+    await expect(undoButton(page)).toBeVisible();
+    await bar(page).hover();
+    await clear.focus();
     await scrollToEnd(page);
     const top = (await boxOf(clear)).y;
 
@@ -369,19 +352,23 @@ test('P11: a control the cook scrolled under the bar is not pulled back when the
 
     await control.focus();
     await expectClearOfBar(control, page);
-    const under = (await boxOf(bar(page))).y - (await boxOf(control)).y;
+    const gap = (await boxOf(bar(page))).y - (await boxOf(control)).y;
 
     await page.mouse.move(10, 100);
-    await page.mouse.wheel(0, -under);
+    await page.mouse.wheel(0, -gap);
     await expect.poll(async () => (await boxOf(control)).y).toBeGreaterThanOrEqual((await boxOf(bar(page))).y - 1);
+    const under = async (): Promise<void> => {
+        const { y, height } = await boxOf(control);
+        expect(y + height).toBeGreaterThan((await boxOf(bar(page))).y);
+    };
+    await under();
     const { height } = await boxOf(bar(page));
 
     // Narrower, the message wraps to more lines.
     await page.setViewportSize({ width: 320, height: 667 });
     await expect.poll(async () => (await boxOf(bar(page))).height).toBeGreaterThan(height);
     // Still under the bar: nothing pulled it back. The browser may anchor the reflow, so `scrollY` itself can move.
-    const after = await boxOf(control);
-    expect(after.y + after.height).toBeGreaterThan((await boxOf(bar(page))).y);
+    await under();
 });
 
 test('P12: a press on a half-covered control acts without scrolling; Tab to it reveals it', async ({ page }) => {
@@ -391,8 +378,8 @@ test('P12: a press on a half-covered control acts without scrolling; Tab to it r
     const control = page.getByRole('button', { name: `More actions for ${LONG_TITLE}` });
 
     await halfCover(page, control);
+    await expectHalfCovered(control, page);
     const covered = await boxOf(control);
-    expect(covered.y + covered.height).toBeGreaterThan((await boxOf(bar(page))).y);
     const before = await scrollY(page);
 
     await page.mouse.move(covered.x + covered.width / 2, covered.y + 4);

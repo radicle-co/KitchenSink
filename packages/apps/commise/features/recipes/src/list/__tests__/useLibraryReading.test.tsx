@@ -104,6 +104,7 @@ describe('useLibraryReading while the list is covered', () => {
 
     interface Props {
         readonly covered: boolean;
+        readonly offline?: boolean;
         readonly sortBy?: 'updatedAt' | 'title';
     }
 
@@ -112,8 +113,8 @@ describe('useLibraryReading while the list is covered', () => {
 
     const mount = (initial: Props) =>
         renderHook(
-            ({ covered, sortBy = 'updatedAt' }: Props) => {
-                const read = useLibraryReading(recipeQueries(client).library({ sortBy }), { covered });
+            ({ covered, offline = false, sortBy = 'updatedAt' }: Props) => {
+                const read = useLibraryReading(recipeQueries(client).library({ sortBy }), { covered, offline });
                 drawn.push(
                     read.reading.kind === 'settled'
                         ? read.reading.data.pages.flatMap((page) => page.data.map((recipe) => recipe.id))
@@ -241,14 +242,14 @@ describe('useLibraryReading while the list is covered', () => {
     });
 
     const comeBack = {
-        'the app comes to the foreground': async () => {
+        'the app comes to the foreground': async (_hook: ReturnType<typeof mount>) => {
             focusManager.setFocused(false);
             focusManager.setFocused(true);
             await flush();
         },
-        'the phone comes back online': async () => {
-            onlineManager.setOnline(false);
-            onlineManager.setOnline(true);
+        'the phone comes back online': async (hook: ReturnType<typeof mount>) => {
+            hook.rerender({ covered: true, offline: true });
+            hook.rerender({ covered: true });
             await flush();
         },
     };
@@ -257,7 +258,7 @@ describe('useLibraryReading while the list is covered', () => {
         const hook = await coveredList();
         await flush(A_WHILE);
 
-        await event();
+        await event(hook);
         expect(client.listRecipes).not.toHaveBeenCalled();
         returnTo(hook);
         await flush();
@@ -268,7 +269,7 @@ describe('useLibraryReading while the list is covered', () => {
     it.each(Object.entries(comeBack))('reads nothing when %s with a young list', async (_name, event) => {
         const hook = await coveredList();
 
-        await event();
+        await event(hook);
         returnTo(hook);
         await flush();
 

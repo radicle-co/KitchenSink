@@ -9,29 +9,52 @@
  * on reading: the first recipe a new cook saves must be there when they come back.
  *
  * What it marks: only a marked read is read on the return. A read that was open when the list started to rest is
- * cancelled and marked, because it could end with data older than a save and clear the mark. A return to the foreground or
- * the network marks a read older than its staleness window, because something may have changed on another device.
+ * cancelled and marked, because it could end with data older than a save and clear the mark. A return to the foreground, or
+ * the end of a time offline, marks a read older than its staleness window, because something may have changed on another
+ * device. The host says when the device is offline: a feature does not read connectivity itself.
  *
  * @pattern Observer — the query's own out-of-date mark, set while its subscription is paused
  */
-import { focusManager, hashKey, onlineManager, useQueryClient } from '@tanstack/react-query';
+import { focusManager, hashKey, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
 import { useLibraryState } from '../hooks/useLibraryState.js';
 import type { LibraryRead } from './useRecipeLibraryControls.js';
+
+/** Mark a stored read as out of date without reading it: the return does the read. */
+const mark = (queryClient: QueryClient, queryHash: string): void => {
+    const query = queryClient.getQueryCache().get(queryHash);
+
+    if (query !== undefined) {
+        void queryClient.invalidateQueries({ queryKey: query.queryKey, exact: true, refetchType: 'none' });
+    }
+};
+
+/** Mark a stored read that is older than its staleness window. */
+const markIfOld = (queryClient: QueryClient, queryHash: string, staleTime: LibraryRead['staleTime']): void => {
+    // The library read states a number; any other form marks, which costs one read and hides nothing.
+    if (
+        typeof staleTime !== 'number' ||
+        queryClient.getQueryCache().get(queryHash)?.isStaleByTime(staleTime) === true
+    ) {
+        mark(queryClient, queryHash);
+    }
+};
 
 /**
  * Decide whether the library list rests, and keep its stored read marked while it does.
  *
  * @param read - The library read the list is on.
  * @param covered - Whether another screen covers the list.
+ * @param offline - Whether the device is offline, as the host says.
  * @returns `resting`: the list must not subscribe to its read. `hasRested`: it has rested once since it mounted, so from
  *   now on only the mark decides the read on a return.
- * @sideEffect Cancels and marks the stored library read, and subscribes to focus and connectivity while resting.
+ * @sideEffect Cancels and marks the stored library read, and subscribes to focus while resting.
  */
 export function useCoveredLibraryRead(
     read: LibraryRead,
     covered: boolean,
+    offline: boolean,
 ): { readonly resting: boolean; readonly hasRested: boolean } {
     const queryClient = useQueryClient();
     // Listened on the list's OWN stored read, not the family: a newer read on another screen must not keep an emptied
@@ -54,40 +77,28 @@ export function useCoveredLibraryRead(
             return;
         }
 
-        const filters = { queryKey: query.queryKey, exact: true };
-        // Never a read under the cover: the return does it.
-        const mark = (): void => void queryClient.invalidateQueries({ ...filters, refetchType: 'none' });
-
-        // The library read states a number; any other form marks, which costs one read and hides nothing.
-        const markIfOld = (): void => {
-            if (typeof staleTime !== 'number' || query.isStaleByTime(staleTime)) {
-                mark();
-            }
-        };
-
         // `fetchStatus`, not `isFetching`: a read waiting for the network is not fetching. Cancel BEFORE marking, because
         // a cancel restores the earlier state.
         if (query.state.fetchStatus !== 'idle') {
-            void queryClient.cancelQueries(filters);
-            mark();
+            void queryClient.cancelQueries({ queryKey: query.queryKey, exact: true });
+            mark(queryClient, keyHash);
         }
 
-        const unsubscribeFocus = focusManager.subscribe((focused) => {
+        return focusManager.subscribe((focused) => {
             if (focused) {
-                markIfOld();
+                markIfOld(queryClient, keyHash, staleTime);
             }
         });
-        const unsubscribeOnline = onlineManager.subscribe((online) => {
-            if (online) {
-                markIfOld();
-            }
-        });
-
-        return () => {
-            unsubscribeFocus();
-            unsubscribeOnline();
-        };
     }, [resting, keyHash, staleTime, queryClient]);
+
+    // The cleanup runs when the device is online again, or when the list is uncovered while still offline.
+    useEffect(() => {
+        if (!resting || !offline) {
+            return;
+        }
+
+        return () => markIfOld(queryClient, keyHash, staleTime);
+    }, [resting, offline, keyHash, staleTime, queryClient]);
 
     return { resting, hasRested };
 }

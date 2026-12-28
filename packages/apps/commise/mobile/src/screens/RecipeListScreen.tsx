@@ -40,6 +40,7 @@ import {
     type RecipeListPresentation,
 } from '@commise/features-recipes/list';
 import { useLocale } from '@commise/i18n/react';
+import { useIsOffline } from '@commise/query';
 import { PendingSlot } from '@commise/query/pending-slot';
 import { useRecoverySignal } from '@commise/query/recovery-signal';
 import { useRefreshNotice } from '@commise/query/refresh-notice';
@@ -152,7 +153,8 @@ function LibraryBody({
 }: LibraryBodyProps): JSX.Element {
     const viewerLocale = useLocale();
     const covered = !useIsFocused();
-    const { reading, query } = useLibraryReading(controls.read, { covered });
+    const offline = useIsOffline();
+    const { reading, query } = useLibraryReading(controls.read, { covered, offline });
     const [pulled, setPulled] = useState(false);
 
     // `isRefetching` is false while a read waits for the network, so the spinner stops there too.

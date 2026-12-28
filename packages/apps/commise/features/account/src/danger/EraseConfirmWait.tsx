@@ -21,7 +21,7 @@ export const EraseConfirmWait: FC<ConfirmWaitProps> = ({ waits, ended, failed })
     const end = failed ? erase.recipesError : erase.recipesReady;
 
     return (
-        <div className={waits ? 'flex items-start gap-2' : 'contents'}>
+        <div className={waits ? 'flex items-start gap-2 px-6 pt-2' : 'contents'}>
             {waits ? (
                 <span aria-hidden="true" className="shrink-0 text-ink-muted">
                     <Icon name="info" size={16} />

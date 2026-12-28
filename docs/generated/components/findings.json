@@ -1,14 +1,14 @@
 {
     "schemaVersion": 2,
     "counts": {
-        "boolean-prop-selects-subtree": 9,
+        "boolean-prop-selects-subtree": 8,
         "cross-platform-props-diverge": 33,
-        "missing-component-doc": 163,
+        "missing-component-doc": 164,
         "missing-module-doc": 24,
-        "platform-singleton": 123,
+        "platform-singleton": 122,
         "ref-api": 24,
         "undeclared-kind": 177,
-        "undocumented-prop": 247
+        "undocumented-prop": 250
     },
     "findings": [
         {
@@ -6469,34 +6469,53 @@
             ]
         },
         {
-            "rule": "boolean-prop-selects-subtree",
-            "severity": "review",
+            "rule": "missing-component-doc",
+            "severity": "gap",
             "component": "featuresAccount/danger/AccountEraseDialog",
-            "sourcePath": "packages/apps/commise/features/account/src/danger/AccountEraseDialog.tsx",
-            "message": "a boolean prop selects between two rendered subtrees — behaviour switch, or display derivation?",
-            "evidence": [
-                "recipesError",
-                "recipesLoading"
-            ]
+            "sourcePath": "packages/apps/commise/features/account/src/danger/AccountEraseDialog.native.tsx",
+            "message": "the component declaration has no JSDoc summary",
+            "evidence": []
         },
         {
-            "rule": "platform-singleton",
-            "severity": "review",
-            "component": "featuresAccount/danger/ErasePrivateFoodsNotice",
-            "sourcePath": "packages/apps/commise/features/account/src/danger/ErasePrivateFoodsNotice.native.tsx",
-            "message": "a package that ships to both platforms has only one leaf of this component",
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseDeletedRecipes",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseDeletedRecipes.native.tsx",
+            "message": "props carry no JSDoc description",
             "evidence": [
-                "native"
+                "groups"
             ]
         },
         {
             "rule": "undocumented-prop",
             "severity": "gap",
-            "component": "featuresAccount/danger/ErasePrivateFoodsNotice",
-            "sourcePath": "packages/apps/commise/features/account/src/danger/ErasePrivateFoodsNotice.native.tsx",
+            "component": "featuresAccount/danger/EraseDeletedRecipes",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseDeletedRecipes.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
-                "recipes"
+                "groups"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseRecipesWait",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseRecipesWait.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "loaded",
+                "total"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseRecipesWait",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseRecipesWait.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "loaded",
+                "total"
             ]
         },
         {

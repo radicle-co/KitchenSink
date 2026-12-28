@@ -38,8 +38,11 @@ root (`turbo run test:e2e`) are unchanged by this record.
 A local run measures its change from the last fully passing run, not from `origin/main` (owner ruling 2026-11-07). That
 run leaves a stamp for its branch and platform: the git tree object of the working tree as it was when the run was
 planned, kept under `${XDG_STATE_HOME:-~/.local/state}/kitchensink/e2eGreen/`. With a stamp, the change set is the files
-that differ between that tree and the working tree now, and an empty set runs nothing. With no stamp, with a stamp whose
-tree is gone, or on a detached HEAD, the run does the full suite. An explicit `--base` or `TURBO_SCM_BASE`, and any run
+that differ between that tree and the working tree now, and an empty set runs nothing. A phone run with no usable stamp
+(none, or one whose tree is gone) measures from the merge base of HEAD with the pull request's base commit, which the
+lane door fetches and hands to the selector. The door and the selector compute that commit with one function, and the run
+ledger records it (ADR-0113). Any other run with no usable stamp, a diagnosis run, and a run on a detached HEAD do the
+full suite. An explicit `--base` or `TURBO_SCM_BASE`, and any run
 in CI, keep the old rule: the merge base with that ref, where an empty set runs everything. A run moves the stamp only
 when all five hold. The selector chose the set (`FULL_SUITE=1` counts; an `E2E_TEST_LIST`, Playwright arguments or a
 flow override do not). Every selected test passed, with no failure and no skip. The recorder checks found nothing wrong.
@@ -85,6 +88,15 @@ Playwright and Maestro configuration. So does any changed file that the graph do
 message file or an asset that no import resolves. So does any file that reaches a root: the root layout, middleware, the
 app entry or a registrar. So does any `route.ts`, parallel-route slot or intercepting route, because none belongs to one
 screen.
+
+The phone tier also selects nothing for two more kinds of path, because nothing the app, its build, the lane door or the
+local stack reads them. The first is a short list of folders: `docs/`, `specs/`, `.specify/`, `.claude/`, `tooling/`,
+the design and document tool packages (`designArtifact`, `docgen-components`, `recipeStateDoc`, except their manifests)
+and the test and fixture folders of a service. A repo guard fails when a source those readers hold names a listed path
+and the guard does not record why. The second is a GitHub workflow that reaches no device run. The workflows that do are
+declared in the selector's policy, and a repo guard derives the set and fails when the two differ either way. A change to
+a declared workflow runs every flow. The web tier keeps the rules above for all these paths. The run names each changed
+file it selected no flow for.
 
 Zero is decided per tier. A tier selects nothing for a file only if the file provably belongs to the other platform.
 It sits in the other app's folder, or it is a web leaf whose `.native` twin this tier's graph holds, or the reverse. A

@@ -63,7 +63,8 @@ Validation:
 - _(Amended 2026-11-15, ADR-0093.)_ The facts card and source card forms are withdrawn. A Commise-written version is a
   `full` form (`021-FR-003`).
 - A full recipe line whose food did not answer has `foodName: null` and keeps its `displayText`. The count of such
-  lines is `missingNutritionCount` (FR-008).
+  lines is `missingNutritionCount` (FR-008). The full form also says whether a number comes from the food catalog
+  (`hasCatalogNutrition`, contracts/publicRecipeRead.md), which gives away no `foodId`, source name or line.
 - Photos are thumbnails only (FR-026).
 - A `full` member needs a `licence`, which no producer can give until 016 ships. So `full` cannot be built yet.
 

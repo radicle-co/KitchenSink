@@ -23,7 +23,7 @@ VALUE_LONG = {
 }
 VALUE_SHORT = set("tbFBHalmprTR")
 SHELLS = {"bash", "sh", "zsh", "dash"}
-HEREDOC = re.compile(r"(?<!<)<<-?\s*(['\"]?)(\w+)\1")
+HEREDOC = re.compile(r"(?<!<)<<-?\s*\\?(['\"]?)([\w.-]+)\1")
 
 
 def without_heredocs(command: str) -> str:
@@ -41,9 +41,34 @@ def without_heredocs(command: str) -> str:
     return "\n".join(kept)
 
 
-def one_line_per_command(command: str) -> str:
-    """Unquoted newlines become `;` and unquoted comments go, so the tokenizer sees where each command ends."""
-    out, quote, index = [], "", 0
+def closing(command: str, start: int, end: str) -> int:
+    """Where the substitution opened before `start` ends. Raises ValueError when it never does."""
+    depth, quote, index = 1, "", start
+    while index < len(command):
+        char = command[index]
+        if char == "\\" and quote != "'":
+            index += 2
+            continue
+        if quote:
+            quote = "" if char == quote else quote
+        elif char == end:
+            depth -= 1
+            if depth == 0:
+                return index
+        elif char in "'\"":
+            quote = char
+        elif char == "(" and end == ")":
+            depth += 1
+        index += 1
+    raise ValueError("a substitution is not closed")
+
+
+def split_commands(command: str) -> tuple[str, list[str]]:
+    """The command on one line, `;` between its commands and comments gone, with each substitution taken out.
+
+    A substitution is a command of its own. Single quotes make `$(` and a backtick plain text.
+    """
+    out, inner, quote, index = [], [], "", 0
     while index < len(command):
         char = command[index]
         if char == "\\" and quote != "'":
@@ -51,26 +76,31 @@ def one_line_per_command(command: str) -> str:
             out.append(" " if pair == "\\\n" else pair)
             index += 2
             continue
+        if quote != "'" and (char == "`" or command.startswith("$(", index)):
+            start, end = (index + 1, "`") if char == "`" else (index + 2, ")")
+            stop = closing(command, start, end)
+            inner.append(command[start:stop])
+            out.append("_")
+            index = stop + 1
+            continue
         if quote:
             quote = "" if char == quote else quote
         elif char in "'\"":
             quote = char
         elif char == "\n":
             char = " ; "
-        elif char == "`":
-            char = " ; "
         elif char == "#" and (index == 0 or command[index - 1] in " \t\n;&|("):
-            end = command.find("\n", index)
-            index = len(command) if end < 0 else end
+            stop = command.find("\n", index)
+            index = len(command) if stop < 0 else stop
             continue
         out.append(char)
         index += 1
-    return "".join(out)
+    return "".join(out), inner
 
 
-def segments(command: str) -> list[list[str]]:
+def segments(line: str) -> list[list[str]]:
     """The words of each simple command. Raises ValueError on an unbalanced quote."""
-    lexer = shlex.shlex(one_line_per_command(without_heredocs(command)), posix=True, punctuation_chars=True)
+    lexer = shlex.shlex(line, posix=True, punctuation_chars=True)
     lexer.whitespace_split = True
     lexer.commenters = ""
     found: list[list[str]] = [[]]
@@ -94,7 +124,7 @@ def is_draft(flags: list[str]) -> bool:
             name, equals, value = word.partition("=")
             if name == "--draft":
                 draft = value in TRUE if equals else True
-            elif name in ("--help",):
+            elif name == "--help":
                 return True
             elif name in VALUE_LONG and not equals:
                 index += 1
@@ -133,20 +163,21 @@ def creation_flags(words: list[str]) -> list[str] | None:
 
 def opens_ready(command: str) -> bool:
     """Whether the command, or a command inside it, would open a pull request that is not a draft."""
-    for words in segments(command):
+    line, inner = split_commands(without_heredocs(command))
+    for words in segments(line):
         flags = creation_flags(words)
         if flags is not None and not is_draft(flags):
             return True
         names = [os.path.basename(word) for word in words]
         for at, word in enumerate(words):
-            # A string another shell will run: `bash -c '...'`, `eval "..."`, or `"$(...)"` inside quotes.
-            runs = (
-                at >= 1 and re.fullmatch(r"-[a-z]*c", words[at - 1]) and SHELLS.intersection(names[:at])
-            ) or "eval" in names[:at]
-            inner = [word] if runs else word.split("$(")[1:] + word.split("`")[1::2]
-            if any(opens_ready(text) for text in inner if text != command):
-                return True
-    return False
+            # A string another shell will run: `bash -c '...'`, `eval "..."`, or `ssh host '...'`.
+            if (
+                (at >= 1 and re.fullmatch(r"-[a-z]*c", words[at - 1]) and SHELLS.intersection(names[:at]))
+                or "eval" in names[:at]
+                or ("ssh" in names[:at] and " " in word)
+            ):
+                inner.append(word)
+    return any(opens_ready(text) for text in inner if text != command)
 
 
 def asked_for(command: str) -> str:

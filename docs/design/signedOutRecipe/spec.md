@@ -84,15 +84,16 @@ is cut, and the page never scrolls sideways.
 
 ## 5. Web and native
 
-| Element           | Web                                                                    | Native                                                |
-| ----------------- | ---------------------------------------------------------------------- | ----------------------------------------------------- |
-| Way out           | Browser back. The logo and name go to the front door, which is sign-in | Close goes to sign-in. Android Back does the same     |
-| Loading           | None: the page arrives whole                                           | A skeleton with a loading label                       |
-| Offline           | The browser's own page                                                 | The offline message                                   |
-| Too many requests | The host's own response. We draw no page for it                        | The paused message, with the time                     |
-| "Open in the app" | A text link under the actions, below 640 px                            | None                                                  |
-| Signed-in extras  | They appear after the page loads                                       | None: a signed-in person gets the app's recipe screen |
-| The sheet         | A popover from 640 px, else a bottom sheet                             | A bottom sheet on every size, iPad included           |
+| Element                       | Web                                                                    | Native                                                |
+| ----------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------- |
+| Way out                       | Browser back. The logo and name go to the front door, which is sign-in | Close goes to sign-in. Android Back does the same     |
+| Loading                       | None: the page arrives whole                                           | A skeleton with a loading label                       |
+| Offline                       | The browser's own page                                                 | The offline message                                   |
+| Too many requests             | The host's own response. We draw no page for it                        | The paused message, with the time                     |
+| "Open in the app"             | A text link under the actions, below 640 px                            | None                                                  |
+| Signed-in extras              | They appear after the page loads                                       | None: a signed-in person gets the app's recipe screen |
+| The sheet                     | A popover from 640 px, else a bottom sheet                             | A bottom sheet on every size, iPad included           |
+| The ingredients, from 1000 px | They stay in view beside the steps                                     | They scroll with the page (an iPad on its side)       |
 
 ## 6. States
 
@@ -225,8 +226,8 @@ means that the design in `docs/design/publicVersion/` owns the words, and the fe
 | The recipe is not available, line   | both     | "You’re signed in."           | `publicRecipe.gone.signedIn` | new       |
 | The recipe is not available, button | both     | "Go to Home"                  | `publicRecipe.gone.home`     | new       |
 
-No nutrition numbers are missing: no line. All are missing, also when the only ingredient is the missing one: "Nutrition
-isn’t available." wins.
+No nutrition numbers are missing: no line about missing numbers. All are missing, also when the only ingredient is the missing one:
+"Nutrition isn’t available." wins.
 
 ## 8. Accessibility
 

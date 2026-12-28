@@ -7,6 +7,7 @@ import path from 'node:path';
 
 import type { DeviceSetting, DeviceSettingLaneRecord } from './deviceSettingGuard.js';
 import type { HostLock, LinePlace } from './hostLock.js';
+import type { IosDevice } from './iosLane.js';
 import type { LaneArgs } from './lanePlanning.js';
 import type { LaneRunDeps, LaneRunRequest } from './laneRun.js';
 import type { LanePlatform, LaneSpec } from './laneTypes.js';
@@ -47,7 +48,7 @@ export function settingRecorders(): Pick<LaneRunDeps, 'recordTextSize' | 'record
  * the per-platform answer (#662).
  */
 export function laneRunRequest(
-    args: Pick<LaneArgs, 'requested' | 'textSize' | 'locale' | 'selection'>,
+    args: Pick<LaneArgs, 'requested' | 'textSize' | 'locale' | 'selection'> & { readonly iosDevice?: IosDevice },
     platforms: readonly LanePlatform[],
     selection: LaneRunRequest['selection'],
 ): LaneRunRequest {
@@ -57,6 +58,7 @@ export function laneRunRequest(
         ...(args.textSize === undefined ? {} : { textSize: args.textSize }),
         ...(args.locale === undefined ? {} : { locale: args.locale }),
         selection: Array.isArray(args.selection) ? args.selection : selection,
+        ...(args.iosDevice === 'ipad' ? { iosDevice: args.iosDevice } : {}),
     };
 }
 

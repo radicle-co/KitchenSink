@@ -75,19 +75,25 @@ export const accountErasureJobs = pgTable(
         lastError: text('last_error'),
 
         // The per-recipe DONATE election (CR-002 / U3b): the recipe ids the owner elected to PUBLISH
-        // (donate) rather than remove. The DURABLE SOURCE OF TRUTH for the election — the worker reads it
-        // from the claimed row, not from the SQS message (which is a derived carrier), so the sweeper can
+        // (donate) rather than remove. The DURABLE SOURCE OF TRUTH for the election — the worker takes it
+        // from the newest job row the cook asked for and writes it on the running one, never from the SQS message (which is a derived carrier), so the sweeper can
         // reconstruct a lost message from the row and a stale/forged message can never redirect the
-        // election. NULL / [] ⇒ donate nothing ⇒ every owner-only recipe is removed (the default).
+        // election. The running job's value is what the run used; a waiting job of a
+        // service holds none until the run writes the cook's choice on it.
         publishRecipeIds: jsonb('publish_recipe_ids').$type<string[]>(),
 
         // The captured REMOVED-recipe id set (CR-002 / U3a — crash-convergence). The owner-only (non
-        // truly-public) recipes this erasure removes, written INSIDE the same transaction that deletes
+        // truly-public) recipes this erasure removes, added INSIDE the same transaction that deletes
         // them. The scoped S3 sweep is driven per-removed-recipe (not by the owner prefix, which would
         // delete kept media), so the ids must survive the row delete: after the DELETE they are
-        // unrecoverable from `recipes`, and an SQS redelivery re-claims the still-`running` job and reads
-        // this column to finish the sweep. Written ONCE (guarded `IS NULL`), so a replay never clobbers it.
+        // unrecoverable from `recipes`, and every run reads this column of all the cook's jobs to finish the
+        // sweep. Ids are appended, never replaced. NULL means that the job's row step has not run.
         removedRecipeIds: jsonb('removed_recipe_ids').$type<string[]>(),
+
+        // 0105 — `{ recipe id: recipe media key | null }` for the same removed set, written in the same statement.
+        // `null` means the recipe was removed before it had a key that this job could keep. NULL (the column) means
+        // the job's writer did not record keys.
+        removedMediaKeys: jsonb('removed_media_keys').$type<Record<string, string | null>>(),
 
         // ── R8 audit fields (CR-002 / U4a — migration 0018) ────────────────────────────────────────────
         // WHO/WHAT triggered this erasure job and WHEN it was confirmed, recorded independently of the
@@ -114,6 +120,10 @@ export const accountErasureJobs = pgTable(
         updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
     },
     (table) => [
+        check(
+            'erasure_jobs_removed_media_keys_check',
+            sql`${table.removedMediaKeys} IS NULL OR jsonb_typeof(${table.removedMediaKeys}) = 'object'`,
+        ),
         check('erasure_jobs_status_check', sql`${table.status} IN ('queued', 'running', 'completed', 'failed')`),
         // trigger_source is a two-value audit enum; the CHECK is the DB-level guard mirroring
         // ERASURE_TRIGGER_SOURCES (the authoritative union in @kitchensink/recipe-core).

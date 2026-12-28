@@ -9,7 +9,7 @@
         "props": 106,
         "documentedComponents": 87,
         "implementationsWithModuleDoc": 68,
-        "implementationsWithComponentDoc": 64,
+        "implementationsWithComponentDoc": 65,
         "documentedProps": 63,
         "implementationsWithKind": 40,
         "componentsWithPatternTag": 37,
@@ -2196,14 +2196,14 @@
                             "text": "Command over the closure sequence — `deleteMe` then the load-safe, VERIFIED sign-out, issued as one\n    mutation (`useClosureSequence`) that runs to completion after unmount, so a closed account can never be left\n    holding a live session."
                         }
                     ],
-                    "description": "",
+                    "description": "One closure per cook (ADR-0054): a row that stayed mounted would show the next cook this one's confirmation and\noutcome, and would take the next cook's client.",
                     "tags": [
                         {
                             "name": "componentKind",
                             "text": "orchestration"
                         }
                     ],
-                    "detectedBy": "compiler-fallback",
+                    "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [],
                     "usesRefApi": [],

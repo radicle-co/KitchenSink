@@ -22,21 +22,16 @@ export type ClerkGetToken = (options?: {
 /**
  * Adapt a Clerk `getToken` to a `TokenSource`.
  *
- * @param getToken - The session's `getToken` (the load-safe one from `useAuth()`).
- * @param template - The Clerk JWT template to mint from, when the platform needs one (native tokens are `azp`-less).
+ * @param getToken - The mint, already bound to the cook the client is built for (see `useProfileServiceClient`).
  * @returns A token source that mints per request, forwards `forceRefresh` as `skipCache`, and never answers an empty token.
  * @throws {UnauthorizedError} (from the returned source) when the session yields no token, before any request is sent.
  * @sideEffect The returned source mints a token through Clerk.
  */
 export function tokenSourceFrom(
     getToken: ClerkGetToken,
-    template?: string,
 ): (options?: { readonly forceRefresh?: boolean }) => Promise<string> {
     return async (options) => {
-        const token = await getToken({
-            ...(template === undefined ? {} : { template }),
-            skipCache: options?.forceRefresh ?? false,
-        });
+        const token = await getToken({ skipCache: options?.forceRefresh ?? false });
 
         if (!token) {
             throw new UnauthorizedError('Not authenticated', 'unauthenticated');

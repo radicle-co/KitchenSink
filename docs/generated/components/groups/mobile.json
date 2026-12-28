@@ -82,7 +82,7 @@
                             "text": "Orchestration half of the orchestration/render split for both danger actions — it owns the recipe fetch\n    and the close and erasure Commands, and hands each to the shared cross-platform render half."
                         }
                     ],
-                    "description": "The account danger-zone controls (close + erase) for the mobile account surface.",
+                    "description": "The account danger-zone controls (close + erase) for the mobile account surface.\n\nOne zone per cook (ADR-0054): a zone that stayed mounted would show the next cook this one's confirmation and\noutcome, and would take the next cook's client.",
                     "tags": [
                         {
                             "name": "componentKind",

@@ -16,7 +16,9 @@ import { SETTINGS_DEFAULTS, type UserSettings } from '@kitchensink/schema-identi
 import type { ReactNode } from 'react';
 import { createElement } from 'react';
 
-vi.mock('@clerk/expo', () => ({ useAuth: vi.fn() }));
+// No live session is loaded in these cases, so the client is bound to the first cook it mints for.
+const { clerk } = vi.hoisted(() => ({ clerk: { session: undefined } }));
+vi.mock('@clerk/expo', () => ({ useAuth: vi.fn(), useClerk: () => clerk }));
 
 import { useRecipeViewSetting } from '../../src/hooks/useRecipeViewSetting.js';
 

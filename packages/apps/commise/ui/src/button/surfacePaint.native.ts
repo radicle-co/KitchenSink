@@ -1,6 +1,6 @@
 /**
  * @module @commise/ui/button — the native paint of the Button's surfaces, exported so a control that WEARS a Button
- * surface (the "Screen on" switch) takes it from here instead of copying it. The web twin is `surfaceClass.ts`
+ * surface (the toggle paint below) takes it from here instead of copying it. The web twin is `surfaceClass.ts`
  * (`buttonSurfaceClass`, `buttonToggleSurfaceClass`); the two change for different reasons and are not merged.
  *
  * Built from a theme at render: a colour in a static sheet would be baked into one theme at import (D15).
@@ -13,6 +13,14 @@ import type { SurfaceTone } from '../surfaceTone/surfaceTone.js';
 import type { Theme } from '../theme/themeFor.js';
 import { nativeTokens } from '../tokens/native.js';
 
+import { pillToneOf, type ButtonSurface } from './pillTone.js';
+
+/** The outline a secondary pill draws, in points: it is inside the box, so a measure of the pill counts it twice. */
+export const BUTTON_OUTLINE_WIDTH = 1;
+
+/** The pill's vertical padding, in points: a number, so what lays out a Button and what measures one read one value. */
+export const BUTTON_PILL_PADDING_VERTICAL = nativeTokens.spacing[2];
+
 /**
  * The layout every Button pill shares: a centred row, a glyph-label gap, and the web base step's 12 pt inline padding
  * (`surfaceClass.ts` `px-3`; at 24 dp a row of three actions overflowed a 320 dp phone and clipped the primary). A
@@ -23,15 +31,12 @@ export const BUTTON_PILL_LAYOUT: ViewStyle = {
     alignItems: 'center',
     justifyContent: 'center',
     gap: nativeTokens.spacing[2],
-    paddingVertical: nativeTokens.spacing[2],
+    paddingVertical: BUTTON_PILL_PADDING_VERTICAL,
     paddingHorizontal: nativeTokens.spacing[3],
 };
 
-/** The flat surfaces a native Button paints. */
-export type ButtonSurface = 'primary' | 'secondary' | 'ghost' | 'quiet' | 'destructiveInline' | 'destructiveConfirm';
-
 /**
- * The press fill of a neutral surface: THE rule for a native press, read by Button and by the Screen on switch (the twin
+ * The press fill of a neutral surface: THE rule for a native press, read by Button and by the toggle paint (the twin
  * of the web `PRESS_FILL_CLASS`). It is the press of the surface the control sits on (`surfaceTone.ts`): that surface with
  * the theme's ink laid over it, so it shows on paper, on a sheet and on a muted card alike. It is painted whether or not
  * the OS asks for reduced motion: motion is non-essential, a response to the touch is not. Pure.
@@ -44,8 +49,9 @@ export function pressWash(theme: Theme, tone: SurfaceTone): string {
 }
 
 /**
- * A surface's paint in the current theme. While pressed, a neutral surface fills with {@link pressWash} (the press of its surface) and `primary`
- * darkens to `actionPressed` (the web `hover:bg-action-pressed` twin) and a confirm to `dangerPressed` (the web
+ * A surface's paint in the current theme. While pressed, a neutral surface fills with {@link pressWash} (the press of
+ * the surface it sits on, or of its own paper fill where that surface's ink differs, §10c) and `primary` darkens to
+ * `actionPressed` (the web `hover:bg-action-pressed` twin) and a confirm to `dangerPressed` (the web
  * `hover:bg-danger-pressed` twin). Pure.
  *
  * @param theme - The theme to paint in.
@@ -68,8 +74,8 @@ export function buttonSurfacePaint(
         case 'secondary':
         case 'destructiveInline':
             return {
-                backgroundColor: pressed ? pressWash(theme, tone) : colors.paper,
-                borderWidth: 1,
+                backgroundColor: pressed ? pressWash(theme, pillToneOf(surface, tone)) : colors.paper,
+                borderWidth: BUTTON_OUTLINE_WIDTH,
                 borderColor: colors.lineControl,
             };
         case 'ghost':
@@ -83,7 +89,7 @@ export function buttonSurfacePaint(
 /**
  * The paint of a SWITCH that wears the secondary button (`componentFixes` issue 6): unselected it IS the secondary paint;
  * selected it takes `selectedFill` and `selectedEdge` at the SAME edge width, so turning it on moves nothing around it.
- * While pressed, an unselected switch takes the press fill of its surface ({@link pressWash}, the twin of the web press)
+ * While pressed, an unselected switch presses as a secondary Button does ({@link buttonSurfacePaint}, the twin of the web press)
  * and a selected one shows a 2 pt `selectedEdge` (`componentFixes` §5), its padding one point less so the box and the
  * content stay put. Pure.
  *
@@ -98,11 +104,11 @@ export function buttonToggleSurfacePaint(
     tone: SurfaceTone,
     pressed = false,
 ): ViewStyle {
-    const secondary = buttonSurfacePaint(theme, 'secondary', tone);
-
     if (!selected) {
-        return pressed ? { ...secondary, backgroundColor: pressWash(theme, tone) } : secondary;
+        return buttonSurfacePaint(theme, 'secondary', tone, pressed);
     }
+
+    const secondary = buttonSurfacePaint(theme, 'secondary', tone);
 
     const on: ViewStyle = {
         ...secondary,

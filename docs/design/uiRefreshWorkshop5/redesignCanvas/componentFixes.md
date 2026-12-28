@@ -214,3 +214,14 @@ The peer measured every chip fill against the 1.15:1 floor and found three below
 - Dark `paper`: `surface-muted` stays (1.148:1). It is the same pair as a chip on dark `surface-muted`, and the gap to
   1.15 is rounding. The test floor is 1.14:1.
 - Light `canvas` stays at 1.05:1, the one known exception, as §4 accepted: the chip's label identifies it.
+
+### 10c. A control with its own fill on a surface of another ink (2026-12-13, #673)
+
+A control that paints its own fill (the secondary Button and `destructiveInline`, which paint `paper`) takes its label and its press from that fill whenever the surface it sits on has a different ink from the fill. Today only `inverse` does.
+
+- Label and glyph: the fill's ink, never the surface's ink.
+- Hover (web) and press (both platforms): `press-paper`, the paper fill with the paper ink mixed over it by the §10a rule (light `#FCFDFF` → `#E5E6E9`, dark `#172029` → `#303941`).
+- Focus ring: unchanged. It is the surface's ring, as §10 sets it (`inverse-action` on `inverse`).
+- Every other surface, and every control without a fill of its own, keeps §10 and §10a unchanged.
+
+Why: on `inverse` the surface's press wash is charcoal under the dark label (about 1.3:1), and the surface's ink on the paper fill made the label invisible (the native #673 shots at 62d8db778). A test holds the label at 4.5:1 or more against both the fill and the press, on `inverse`, in both themes.

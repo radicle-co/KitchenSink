@@ -18,7 +18,17 @@
  */
 import { execFile, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+    appendFileSync,
+    closeSync,
+    existsSync,
+    mkdirSync,
+    openSync,
+    readdirSync,
+    readFileSync,
+    writeFileSync,
+} from 'node:fs';
+import { hostname } from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -26,23 +36,49 @@ import { inspect } from 'node:util';
 
 import { GetQueueAttributesCommand, SQSClient } from '@aws-sdk/client-sqs';
 import { clerkPoolAdminPort, listLocalLanes } from '@kitchensink/e2e-fixtures/poolAdmin';
+import { appendLedger, ledgerFile } from '@kitchensink/e2e-plan/appendLedger';
+import { readRoom } from '@kitchensink/e2e-plan/hostRoom';
 import { MAESTRO_DIR } from '@kitchensink/e2e-plan/maestroFlows';
 import { checkRecordedScreens, flowOutcomes } from '@kitchensink/e2e-plan/recordedScreens';
 import { plannedFlows } from '@kitchensink/e2e-plan/plannedFlows';
+import { selectionDigest } from '@kitchensink/e2e-plan/runLedger';
 import { runPlan } from '@kitchensink/e2e-plan/runPlan';
-import { settleStamp, stateRoot, type Env, type StampStart } from '@kitchensink/e2e-plan/stampRun';
+import { repoKeyOf, settleStamp, stateRoot, type Env } from '@kitchensink/e2e-plan/stampRun';
 
 import { createAndroidAdapter } from '../src/maestroLanes/androidAdapter.js';
 import { consolePort } from '../src/maestroLanes/androidSerials.js';
 import { createMacAndroidHost } from '../src/maestroLanes/macAndroidHost.js';
 import { IosAdapter } from '../src/maestroLanes/iosAdapter.js';
 import type { IosDevice } from '../src/maestroLanes/iosLane.js';
+import { admitAfterLock, movedDuringRun } from '../src/maestroLanes/doorAdmit.js';
+import { evidenceContextOf, readDoorEvidence } from '../src/maestroLanes/doorEvidence.js';
+import {
+    bookTurnRoom,
+    platformsWithWork,
+    roomWaitSeconds,
+    MAC_ROOM_TIMEOUT_MS,
+    ROOM_POLL_SECONDS,
+    roomSleep,
+} from '../src/maestroLanes/doorRoom.js';
+import {
+    choiceOfPlan,
+    recordedBaseOf,
+    recordedReasonsOf,
+    selectionsOf,
+    type PlatformChoice,
+} from '../src/maestroLanes/plannedChoice.js';
+import { ledgerSink } from '../src/maestroLanes/ledgerSink.js';
+import { readMacRoom } from '../src/maestroLanes/macRoom.js';
+import { MacSession } from '../src/maestroLanes/macSession.js';
+import { detailFromLanes } from '../src/maestroLanes/phaseRecord.js';
+import { gateFieldsOf, runKindOf } from '../src/maestroLanes/runKind.js';
+import { createRunRecorder } from '../src/maestroLanes/runRecorder.js';
+import { runTurns } from '../src/maestroLanes/turnRun.js';
 import { createIosShell } from '../src/maestroLanes/iosShell.js';
-import { exitForRunError } from '../src/maestroLanes/lockWaitExit.js';
 import { acquireHostLockInOrder, currentBootId, pidIsAlive } from '../src/maestroLanes/hostLock.js';
 import { parseLaneArgs, platformTurns, type LaneArgs } from '../src/maestroLanes/lanePlanning.js';
 import { SCREEN_RECORD_FILE, spawnRunner, type LaneChild } from '../src/maestroLanes/laneProcess.js';
-import { runLaneRun, type LaneRunDeps, type Selection } from '../src/maestroLanes/laneRun.js';
+import { runLaneRun, selectionFor, type LaneRunDeps, type RunLedgerPort } from '../src/maestroLanes/laneRun.js';
 import {
     acquireWithWaitLog,
     exitCodeOfSignal,
@@ -50,7 +86,7 @@ import {
     settingRecorders,
 } from '../src/maestroLanes/laneWiring.js';
 import { oneOffStaging } from '../src/maestroLanes/oneOffStage.js';
-import { collectReadyFacts } from '../src/maestroLanes/readyFacts.js';
+import { collectReadyFacts, mergeBaseOf, readTree } from '../src/maestroLanes/readyFacts.js';
 import { readyVerdict } from '../src/maestroLanes/readyGate.js';
 import { stampStartOf } from '../src/maestroLanes/stampStart.js';
 import { createRerunDoor } from '../src/maestroLanes/rerunDoor.js';
@@ -305,13 +341,6 @@ async function selectFlows(base: Env, platform: LanePlatform, selector: string) 
     };
 }
 
-/** What the selector said for one platform, and where its green stamp stood when it said it. */
-interface PlatformChoice {
-    readonly selection: Selection;
-    /** Set only when the selector chose the set (a forced full suite counts); a list named on the command line has none. */
-    readonly start?: StampStart;
-}
-
 /**
  * The selection of each platform: the flows named on the command line for all of them, or the impact selector's answer
  * for each (FULL_SUITE asks it too, for the stamp's tree; the selector answers `all`). A selector that fails runs
@@ -337,12 +366,7 @@ async function resolveSelection(
 
             plan.warnings.forEach((warning) => log(`warning: ${warning}`));
 
-            choices.set(platform, {
-                selection: plan.mobile.kind === 'all' ? 'all' : plan.mobile.ids,
-                ...(plan.treeAtStart === null
-                    ? {}
-                    : { start: { planTree: plan.treeAtStart, previous: plan.previous ?? undefined } }),
-            });
+            choices.set(platform, choiceOfPlan(plan));
         } catch (error) {
             log(`the impact selector failed on ${platform}, so every flow runs (${String(error)})`);
             choices.set(platform, { selection: 'all' });
@@ -522,13 +546,8 @@ async function main(argv: readonly string[]): Promise<number> {
         log(`MAESTRO_PROBLEM=${reference}`);
     }
 
-    const headRun = await run('git', ['rev-parse', 'HEAD']);
-
-    if (headRun.code !== 0) {
-        throw new Error(`maestro:lanes: git rev-parse HEAD failed: ${headRun.stderr.trim()}`);
-    }
-
-    const head = headRun.stdout.trim();
+    // The head the gate judged. Admission compares the tree against it, and every record names it.
+    const head = verdict.head;
     const rerun = createRerunDoor({
         historyFile: path.join(STATE_DIR, 'rerunHistory.json'),
         head,
@@ -574,15 +593,25 @@ async function main(argv: readonly string[]): Promise<number> {
     // Sorts by age, and holds no `:` or `.` (a folder name on the Mac side of an rsync too).
     const runStamp = new Date().toISOString().replace(/[:.]/gu, '-');
 
-    const deps: LaneRunDeps = {
+    // `-`, never `.`: a platform's run is `<runId>.<platform>`.
+    const runId = `${runStamp}-${String(process.pid)}`;
+    const host = hostname();
+    const ownFile = ledgerFile(stateRoot(), await repoKeyOf(REPO_ROOT), host, 'door');
+    const append = ledgerSink(ownFile, appendLedger, log);
+    const now = (): string => new Date().toISOString();
+
+    const deps: Omit<LaneRunDeps, 'treeMoved'> = {
         adapterFor: (platform) => adapterFor(platform, base, settings, args.iosDevice),
         stateDir: STATE_DIR,
         runStamp,
         repoRoot: REPO_ROOT,
         lockDir: path.join(STATE_DIR, 'locks'),
         baseEnv: base,
-        acquireLock: () =>
-            acquireWithWaitLog(
+        acquireLock: async () => {
+            const asked = Date.now();
+            // A property, because the compiler does not follow a `let` that only a callback sets.
+            const queue = { waited: false };
+            const lock = await acquireWithWaitLog(
                 (onWait) =>
                     acquireHostLockInOrder(
                         path.join(STATE_DIR, 'maestroLanes.lock'),
@@ -590,10 +619,27 @@ async function main(argv: readonly string[]): Promise<number> {
                         pidIsAlive,
                         currentBootId(),
                         'maestro:lanes',
-                        { now: Date.now, sleep: (ms) => delay(ms), signal: waiting.signal, wait: args.wait, onWait },
+                        {
+                            now: Date.now,
+                            sleep: (ms) => delay(ms),
+                            signal: waiting.signal,
+                            wait: args.wait,
+                            onWait: (place) => {
+                                queue.waited = true;
+                                onWait(place);
+                            },
+                        },
                     ),
                 log,
-            ),
+            );
+
+            if (queue.waited) {
+                const seconds = Math.round((Date.now() - asked) / 1000);
+                append({ v: 1, ev: 'loadWait', runId, at: now(), from: 'lock', seconds, host });
+            }
+
+            return lock;
+        },
         selectFlows: (platform, selector) => selectFlows(base, platform, selector),
         pack: async (platform, index, count, flows) => {
             const outcome = await run('bash', [RUNNER, 'pack', platform, String(index), String(count), ...flows]);
@@ -706,33 +752,107 @@ async function main(argv: readonly string[]): Promise<number> {
         log,
     };
 
+    const request = (platforms: readonly LanePlatform[]) => laneRunRequest(args, platforms, selectionsOf(choices));
+
+    const selectionOf = (platform: LanePlatform) => selectionFor(request([platform]).selection, platform);
+
+    const macFacts = (signal: AbortSignal) =>
+        new MacSession({ env: base, repoRoot: REPO_ROOT, shell: createIosShell() }).facts(signal);
+
+    const admit = (platforms: readonly LanePlatform[]) =>
+        admitAfterLock({
+            head,
+            readTree: () => readTree({ exec: run }),
+            book: () =>
+                bookTurnRoom({
+                    platforms: platformsWithWork(platforms, selectionOf),
+                    androidHost,
+                    iosDevice: args.iosDevice,
+                    readers: {
+                        local: readRoom,
+                        mac: () => readMacRoom(macFacts, MAC_ROOM_TIMEOUT_MS, waiting.signal),
+                    },
+                    sleep: roomSleep(waiting.signal),
+                    maxWaitSeconds: roomWaitSeconds(args.wait),
+                    pollSeconds: ROOM_POLL_SECONDS,
+                    runId,
+                    host,
+                    now,
+                    append,
+                }),
+        });
+
+    const treeMoved = async (): Promise<string | undefined> => movedDuringRun(head, await readTree({ exec: run }));
+
+    /** The platforms this run has written a `start` for. */
+    const recorded = new Set<LanePlatform>();
+
+    const recorderFor = (): RunLedgerPort => {
+        const recorder = createRunRecorder({
+            append,
+            now,
+            runId,
+            host,
+            head,
+            ...gateFieldsOf(verdict),
+            runKind: runKindOf(verdict.kind, args),
+            baseOf: (platform) => recordedBaseOf(choices.get(platform)),
+            reasonsOf: (platform) => recordedReasonsOf(choices.get(platform)),
+            detailOf: detailFromLanes,
+        });
+
+        return {
+            start: (plans) => {
+                plans.forEach((plan) => recorded.add(plan.platform));
+                recorder.start(plans);
+            },
+            end: (endings, proved) => {
+                recorder.end(endings, proved);
+            },
+        };
+    };
+
+    /** Print what the run can prove, from what is on disk. */
+    const report = async (): Promise<void> => {
+        const whole = new Map<LanePlatform, { digest: string; owed: readonly string[] }>();
+
+        for (const platform of recorded) {
+            try {
+                const { flows, owed } = await selectFlows(base, platform, '');
+                whole.set(platform, { digest: selectionDigest([...new Set(flows)]), owed });
+            } catch (error) {
+                log(`the whole ${platform} tier could not be listed: ${String(error)}`);
+            }
+        }
+
+        const lines = await readDoorEvidence(
+            {
+                readFile: (file) => (existsSync(file) ? readFileSync(file, 'utf8') : ''),
+                listLedgerFiles: () => {
+                    const folder = path.dirname(ownFile);
+
+                    return existsSync(folder) ? readdirSync(folder).map((name) => path.join(folder, name)) : [];
+                },
+                mergeBase: (baseRefOid) => mergeBaseOf({ exec: run }, baseRefOid, head),
+            },
+            evidenceContextOf({ runId, ownFile, platforms: args.platforms, head }, verdict, choices, whole),
+        );
+
+        lines.forEach(log);
+    };
+
     // The Mac hosts one platform at a time: Android then iOS are two turns and the exit code is the worse of the two. A
     // turn that was stopped (SIGINT or SIGTERM) ends the run.
-    let worst = 0;
-
-    for (const platforms of platformTurns(args.platforms, androidHost)) {
-        let code: number;
-
-        try {
-            code = await runLaneRun(
-                deps,
-                laneRunRequest(args, platforms, {
-                    android: choices.get('android')?.selection ?? 'all',
-                    ios: choices.get('ios')?.selection ?? 'all',
-                }),
-            );
-        } catch (error) {
-            return exitForRunError(error, signalCode);
-        }
-
-        worst = Math.max(worst, code);
-
-        if (aborted) {
-            break;
-        }
-    }
-
-    return worst;
+    return runTurns({
+        turns: platformTurns(args.platforms, androidHost),
+        recorderFor,
+        runTurn: (platforms, record) =>
+            runLaneRun({ ...deps, record, admit: () => admit(platforms), treeMoved }, request(platforms)),
+        aborted: () => aborted,
+        signalCode: () => signalCode,
+        report,
+        log,
+    });
 }
 
 main(process.argv.slice(2)).then(

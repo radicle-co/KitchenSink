@@ -707,7 +707,7 @@ const command = new PutObjectCommand({
 On every recipe save:
 
 1. INSERT new `recipe_versions` row with full snapshot
-2. Serialize snapshot → upload to S3 at `recipeVersionArchiveKey({ ownerId, recipeId, versionNumber })`
+2. Serialize snapshot → upload to S3 at `versionArchiveKeyUnder(recipeIdPrefix(ownerId, recipeId), versionNumber)`
    = `recipes/{ownerId}/{recipeId}/versions/{version_number}.json` (ARCH-BE-3 — owner-prefixed, built
    ONLY via `@kitchensink/recipe-core`, never hand-assembled)
 3. COUNT versions in DB for this recipe
@@ -962,7 +962,7 @@ CREATE INDEX idx_pending_archives_recipe_id
 
 1. Recipe save transaction commits: writes `recipes` + `recipe_versions` + `recipe_version_pending_archives` (status=`pending`) atomically.
 2. Same transaction enqueues an SQS message referencing `recipe_version_pending_archives.id`.
-3. Archive worker Lambda consumes the message, sets status=`in_flight`, uploads the JSON snapshot to `s3://{RECIPE_ARCHIVE_BUCKET}/` + `recipeVersionArchiveKey({ ownerId, recipeId, versionNumber })` = `recipes/{ownerId}/{recipeId}/versions/{version_number}.json` (ARCH-BE-3 — the key comes from `@kitchensink/recipe-core`; the service and worker MUST NOT each build their own, which is the drift that defect recorded), then sets `recipe_versions.s3_key` and DELETEs the pending row on success.
+3. Archive worker Lambda consumes the message, sets status=`in_flight`, uploads the JSON snapshot to `s3://{RECIPE_ARCHIVE_BUCKET}/` + `versionArchiveKeyUnder(recipeIdPrefix(ownerId, recipeId), versionNumber)` = `recipes/{ownerId}/{recipeId}/versions/{version_number}.json` (ARCH-BE-3 — the key comes from `@kitchensink/recipe-core`; the service and worker MUST NOT each build their own, which is the drift that defect recorded), then sets `recipe_versions.s3_key` and DELETEs the pending row on success.
 4. On failure: increment `attempts`, set `status='failed'`, record `last_error`, schedule `next_attempt_at` with exponential backoff. SQS redrive policy moves messages exceeding `maxReceiveCount` to a DLQ; the worker marks `status='dlq'` for operator visibility.
 5. The user-facing read path **never blocks** on archive completion. `recipe_versions.s3_key IS NULL` simply means "DB-only so far"; the row is fully usable for restore.
 
@@ -994,7 +994,7 @@ User-initiated GDPR erasure is the **only** path that physically removes data:
        `recipe_collections`, `recipes`, and `collections` for the user. Deleting the user's own recipes
        cascades to `recipe_ratings` rows authored by **other** users on those recipes — correct: the rated
        recipe ceases to exist.
-    5. **Then** sweeps S3: deletes every object under `ownerMediaPrefix(ownerId)` = `recipes/{ownerId}/`
+    5. **Then** sweeps S3: deletes every object under `ownerIdPrefix(ownerId)` = `recipes/{ownerId}/`
        in **both** `RECIPE_MEDIA_BUCKET` and `RECIPE_ARCHIVE_BUCKET` (ARCH-BE-3 —
        `@kitchensink/recipe-core`). Version archives live under the same owner prefix **by design**, which
        is precisely what lets one prefix sweep reach them.

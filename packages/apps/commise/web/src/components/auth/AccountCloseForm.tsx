@@ -35,6 +35,7 @@
  *     holding a live session.
  */
 import { useState } from 'react';
+import { useAuth } from '@clerk/nextjs';
 import { useMessages } from '@commise/i18n/react';
 import { useClosureSequence } from '@commise/features-account';
 import { accountDangerMessages, closeConfirmOf, closeRowOf } from '@commise/features-account/danger';
@@ -46,12 +47,27 @@ import { LogoutButton } from '@/components/auth/LogoutButton';
 import { useSignOutAndLeave } from '@/components/auth/useSignOutAndLeave';
 
 /**
+ * One closure per cook (ADR-0054): a row that stayed mounted would show the next cook this one's confirmation and
+ * outcome, and would take the next cook's client.
+ *
  * @componentKind orchestration
  */
 export function AccountCloseForm() {
+    const { userId } = useAuth();
+
+    return <AccountCloseOfCook key={userId ?? ''} />;
+}
+
+/**
+ * The close row and its confirmation, for as long as one cook is signed in.
+ *
+ * @componentKind orchestration
+ */
+function AccountCloseOfCook() {
     const { close } = useMessages(accountDangerMessages);
     const client = useProfileServiceClient();
     const [open, setOpen] = useState(false);
+    const { userId } = useAuth();
     const { signOutAndLeave } = useSignOutAndLeave();
 
     const sequence = useClosureSequence({
@@ -62,6 +78,8 @@ export function AccountCloseForm() {
     });
     // The row, its failure kind and the confirmation are decided once for both apps (`closeRowOf`, `closeConfirmOf`).
     const row = closeRowOf(sequence, close);
+    // With no cook the client has no owner: the first to sign in would take a paused close (ADR-0054).
+    const confirming = open && typeof userId === 'string';
 
     const handleConfirm = () => {
         setOpen(false);
@@ -95,7 +113,7 @@ export function AccountCloseForm() {
             )}
             <ConfirmDialog
                 {...closeConfirmOf(close)}
-                open={open}
+                open={confirming}
                 onConfirm={handleConfirm}
                 onKeep={() => setOpen(false)}
             />

@@ -115,7 +115,7 @@ describe('CookingScreen (native): keep awake with a timer', () => {
 
         expect(lastHold()).toBe(true);
 
-        press(/^Stop /);
+        press(/^Stop alarm/);
 
         expect(lastHold()).toBe(false);
         disconnect();

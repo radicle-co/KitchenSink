@@ -12,7 +12,9 @@ import { useAuth, useClerk } from '@clerk/expo';
 import type { ReactNode } from 'react';
 import { createElement } from 'react';
 
-vi.mock('@clerk/expo', () => ({ useAuth: vi.fn(), useClerk: vi.fn() }));
+// Until a case arranges its own, no live session is loaded, so the client is bound to the first cook it mints for.
+const { noSession } = vi.hoisted(() => ({ noSession: { session: undefined } }));
+vi.mock('@clerk/expo', () => ({ useAuth: vi.fn(), useClerk: vi.fn(() => noSession) }));
 
 const { endDeviceSession } = vi.hoisted(() => ({ endDeviceSession: vi.fn(async () => undefined) }));
 vi.mock('../../src/storage/deviceSession.js', () => ({ endDeviceSession }));
@@ -158,7 +160,8 @@ describe('useUpdateProfile (mobile)', () => {
 describe('useDeleteAccount (mobile)', () => {
     /** A Clerk client whose session ends when `signOut` runs, unless a case says otherwise. */
     function arrangeClerk(options: { readonly sessionSurvives?: boolean } = {}) {
-        const clerk = { loaded: true, status: 'ready', session: { id: 'sess_live' } as { id: string } | null };
+        const session = { id: 'sess_live', user: { id: 'user_cook' } };
+        const clerk = { loaded: true, status: 'ready', session: session as typeof session | null };
         const rawSignOut = vi.fn().mockResolvedValue(undefined);
         const signOut = vi.fn(async () => {
             if (options.sessionSurvives !== true) {

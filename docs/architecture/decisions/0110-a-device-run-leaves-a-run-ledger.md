@@ -1,6 +1,6 @@
 # 0110: A device run leaves a run ledger
 
-- **Status:** Accepted
+- **Status:** Superseded by 0113
 - **Date:** 2026-12-14
 - **Relates to:** [ADR-0086](0086-local-end-to-end-runs-select-by-impact.md) (the pass record a green run moves) and
   [ADR-0088](0088-local-maestro-runs-in-lanes-under-one-host-owned-orchestrator.md) (lane planning). It adds a ledger

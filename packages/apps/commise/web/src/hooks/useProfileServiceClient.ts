@@ -11,17 +11,23 @@
  * The token is minted per request, never captured at render: a session token lives about a minute, so one captured
  * while the cook typed slowly would be stale.
  */
-import { useAuth } from '@clerk/nextjs';
+import { useAuth, useClerk } from '@clerk/nextjs';
 import { useProfileServiceClient as useSharedProfileServiceClient } from '@commise/features-account';
 import type { ProfileServiceClient } from '@commise/features-account';
 
 import { createProfileServiceClient } from '@/lib/identityServiceClient';
 
 /**
- * @returns The memoized identity client for the signed-in session.
+ * @returns The memoized identity client for the signed-in cook.
  */
 export function useProfileServiceClient(): ProfileServiceClient {
-    const { getToken } = useAuth();
+    const { getToken, userId } = useAuth();
+    const clerk = useClerk();
 
-    return useSharedProfileServiceClient({ getToken, build: createProfileServiceClient });
+    return useSharedProfileServiceClient({
+        getToken,
+        subject: userId ?? undefined,
+        identity: clerk,
+        build: createProfileServiceClient,
+    });
 }

@@ -38,7 +38,7 @@ describe('useProfileServiceClient', () => {
     });
 
     it('names no token template to Clerk when the app gives none', async () => {
-        const getToken = vi.fn(async () => 'tok');
+        const getToken = vi.fn(() => Promise.resolve('tok'));
         const { build, sources } = recordingBuild();
 
         renderHook(() => useProfileServiceClient({ ...COOK, getToken, build }));
@@ -72,7 +72,7 @@ describe('useProfileServiceClient', () => {
 
     it('mints no token for a cook other than the one the client was built for', async () => {
         const identity = { session: { user: { id: 'user_A' } } };
-        const getToken = vi.fn(async () => 'tok-B');
+        const getToken = vi.fn(() => Promise.resolve('tok-B'));
         const { build, sources } = recordingBuild();
 
         renderHook(() => useProfileServiceClient({ getToken, build, subject: 'user_A', identity }));
@@ -84,7 +84,7 @@ describe('useProfileServiceClient', () => {
     });
 
     it('builds a new client for another cook', () => {
-        const getToken = vi.fn(async () => 'tok');
+        const getToken = vi.fn(() => Promise.resolve('tok'));
         const { build } = recordingBuild();
 
         const { rerender } = renderHook(

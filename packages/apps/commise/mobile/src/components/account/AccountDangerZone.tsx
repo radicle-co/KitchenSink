@@ -176,13 +176,13 @@ export function AccountDangerZone(): JSX.Element {
             />
 
             {/* One flow per cook (ADR-0054): a flow that stayed mounted would take the next cook's clients. */}
-            {eraseControl.open && cook !== undefined && (
+            {eraseControl.open && cook !== undefined ? (
                 <AccountEraseFlow
                     key={cook}
                     onClose={eraseControl.closeDialog}
                     onExitFailed={eraseControl.onExitFailed}
                 />
-            )}
+            ) : null}
 
             {/* The erasure SUCCEEDED; only leaving failed. The copy says exactly that, and the recovery is the
                 sign-out control — never a prompt to retry an erasure that already happened. */}

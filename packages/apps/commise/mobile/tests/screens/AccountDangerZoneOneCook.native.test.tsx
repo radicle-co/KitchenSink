@@ -29,7 +29,9 @@ const { session, signOut, clearReviewRecord } = vi.hoisted(() => {
             /** Make `cook` the signed-in one. */
             set: (cook: string | undefined) => {
                 state.cook = cook;
-                listeners.forEach((listener) => listener());
+                listeners.forEach((listener) => {
+                    listener();
+                });
             },
         },
     };
@@ -37,7 +39,7 @@ const { session, signOut, clearReviewRecord } = vi.hoisted(() => {
 
 vi.mock('@clerk/expo', async () => {
     const { useSyncExternalStore } = await import('react');
-    const getToken = async () => (session.state.cook === undefined ? null : `tok-${session.state.cook}`);
+    const getToken = () => Promise.resolve(session.state.cook === undefined ? null : `tok-${session.state.cook}`);
     const clerk = {
         loaded: true,
         status: 'ready',
@@ -122,8 +124,19 @@ const settle = async (ms = 60_000): Promise<void> => {
     await act(() => vi.advanceTimersByTimeAsync(ms));
 };
 
+/** Run `step` in an `act` that also lets what it queued happen. */
+const actAndFlush = async (step: () => void): Promise<void> => {
+    await act(() => {
+        step();
+
+        return Promise.resolve();
+    });
+};
+
 const change = async (cook: string | undefined): Promise<void> => {
-    await act(async () => session.set(cook));
+    await actAndFlush(() => {
+        session.set(cook);
+    });
 };
 
 let queryClient: QueryClient;
@@ -145,7 +158,7 @@ async function confirm(): Promise<ReturnType<typeof render>> {
     await settle(0);
     fireEvent.change(screen.getByLabelText('Confirmation phrase'), { target: { value: 'ERASE MY DATA' } });
     const buttons = screen.getAllByRole('button', { name: 'Erase my data' });
-    fireEvent.click(buttons[buttons.length - 1] as HTMLElement);
+    fireEvent.click(buttons[buttons.length - 1]);
     await settle(0);
 
     return view;
@@ -165,7 +178,11 @@ beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn(fakeFetch));
     queryClient = createAppQueryClient('browser');
     session.state.cook = 'user_A';
-    signOut.mockReset().mockImplementation(async () => session.set(undefined));
+    signOut.mockReset().mockImplementation(() => {
+        session.set(undefined);
+
+        return Promise.resolve();
+    });
     clearReviewRecord.mockReset().mockResolvedValue(undefined);
     script.recipes = [];
     script.account = [];
@@ -216,7 +233,7 @@ describe.each([
         const view = await confirm();
         await changeCook(view);
 
-        await act(async () => release());
+        await actAndFlush(release);
         await settle();
 
         expect(sent).toEqual([['recipes', 'tok-user_A']]);
@@ -260,7 +277,7 @@ describe('account erasure (mobile) — another cook signs in during the account 
         await confirm();
         await change('user_B');
 
-        await act(async () => release());
+        await actAndFlush(release);
         await settle();
 
         expect(sent).toEqual([
@@ -299,7 +316,7 @@ describe.each([
         script.account = ['held'];
         await confirm();
         onlineManager.setOnline(false);
-        await act(async () => release());
+        await actAndFlush(release);
         await settle();
         expect(screen.getByText(erase.signOutFailed)).toBeTruthy();
         expect(signOut).not.toHaveBeenCalled();
@@ -324,7 +341,7 @@ describe('account erasure (mobile) — another cook signs in while this cook’s
         expect(clearReviewRecord).toHaveBeenCalledTimes(1);
         await change('user_B');
 
-        await act(async () => cleared());
+        await actAndFlush(cleared);
         await settle();
 
         expectUntouched('user_B');

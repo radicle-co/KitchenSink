@@ -228,7 +228,7 @@ describe('subjectBoundToken — a mint that yields no token', () => {
         const token = subjectBoundToken(
             'user_A',
             identity(null),
-            vi.fn(async () => ''),
+            vi.fn(() => Promise.resolve('')),
         );
 
         await expect(token(false)).resolves.toBe('');
@@ -236,10 +236,10 @@ describe('subjectBoundToken — a mint that yields no token', () => {
 
     it('hands an empty token back when the session ended while it was being made', async () => {
         const client = identity('user_A');
-        const mint = vi.fn(async () => {
+        const mint = vi.fn(() => {
             client.session = null;
 
-            return '';
+            return Promise.resolve('');
         });
 
         await expect(subjectBoundToken('user_A', client, mint)(false)).resolves.toBe('');
@@ -247,10 +247,10 @@ describe('subjectBoundToken — a mint that yields no token', () => {
 
     it('still refuses a real token when another cook is live after the mint', async () => {
         const client = identity(null);
-        const mint = vi.fn(async () => {
+        const mint = vi.fn(() => {
             client.session = { user: { id: 'user_B' } };
 
-            return 'tok-B';
+            return Promise.resolve('tok-B');
         });
 
         await expect(subjectBoundToken('user_A', client, mint)(false)).rejects.toBeInstanceOf(

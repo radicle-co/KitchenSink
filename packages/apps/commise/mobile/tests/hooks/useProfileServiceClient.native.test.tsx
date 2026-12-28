@@ -35,10 +35,10 @@ describe('useProfileServiceClient (mobile) — a session that ended', () => {
         ['while the token is being made', { user: { id: 'user_A' } }],
     ])('sends nothing when it ended %s', async (_name, atStart) => {
         clerk.session = atStart;
-        getToken.mockImplementation(async () => {
+        getToken.mockImplementation(() => {
             clerk.session = null;
 
-            return null;
+            return Promise.resolve(null);
         });
         const { result } = renderHook(() => useProfileServiceClient());
 

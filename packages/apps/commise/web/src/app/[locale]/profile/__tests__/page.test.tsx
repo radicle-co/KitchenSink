@@ -23,7 +23,7 @@ const clerk = vi.hoisted(() => ({ session: { user: { id: 'user_cook' } } }));
 vi.mock('@clerk/nextjs', () => ({
     useClerk: () => clerk,
     useUser: () => ({ user: null }),
-    useAuth: () => ({ getToken: async () => 'tok', userId: 'user_cook' }),
+    useAuth: () => ({ getToken: () => Promise.resolve('tok'), userId: 'user_cook' }),
 }));
 vi.mock('@/lib/identityServiceClient', () => ({
     IDENTITY_SERVICE_BASE_URL: 'http://identity.test',

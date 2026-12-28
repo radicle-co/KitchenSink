@@ -24,7 +24,9 @@ const { session, signOut } = vi.hoisted(() => {
             /** Make `cook` the signed-in one, without telling React (a sign-out does that itself). */
             set: (cook: string | undefined) => {
                 state.cook = cook;
-                listeners.forEach((listener) => listener());
+                listeners.forEach((listener) => {
+                    listener();
+                });
             },
         },
     };
@@ -32,7 +34,7 @@ const { session, signOut } = vi.hoisted(() => {
 
 vi.mock('@clerk/nextjs', async () => {
     const { useSyncExternalStore } = await import('react');
-    const getToken = async () => (session.state.cook === undefined ? null : `tok-${session.state.cook}`);
+    const getToken = () => Promise.resolve(session.state.cook === undefined ? null : `tok-${session.state.cook}`);
     const clerk = {
         loaded: true,
         status: 'ready',
@@ -109,8 +111,19 @@ const settle = async (ms = 60_000): Promise<void> => {
     await act(() => vi.advanceTimersByTimeAsync(ms));
 };
 
+/** Run `step` in an `act` that also lets what it queued happen. */
+const actAndFlush = async (step: () => void): Promise<void> => {
+    await act(() => {
+        step();
+
+        return Promise.resolve();
+    });
+};
+
 const change = async (cook: string | undefined): Promise<void> => {
-    await act(async () => session.set(cook));
+    await actAndFlush(() => {
+        session.set(cook);
+    });
 };
 
 /** The page inside the app's providers; `onPage: false` is the cook having left it. */
@@ -143,7 +156,11 @@ beforeEach(() => {
     vi.useFakeTimers();
     vi.stubGlobal('fetch', vi.fn(fakeFetch));
     session.state.cook = 'user_A';
-    signOut.mockReset().mockImplementation(async () => session.set(undefined));
+    signOut.mockReset().mockImplementation(() => {
+        session.set(undefined);
+
+        return Promise.resolve();
+    });
     script.recipes = [];
     script.account = [];
     sent = [];
@@ -192,7 +209,7 @@ describe.each([
         const view = await confirm();
         await changeCook(view);
 
-        await act(async () => release());
+        await actAndFlush(release);
         await settle();
 
         expect(sent).toEqual([['recipes', 'tok-user_A']]);
@@ -236,7 +253,7 @@ describe('account erasure (web) — another cook signs in during the account ste
         await confirm();
         await change('user_B');
 
-        await act(async () => release());
+        await actAndFlush(release);
         await settle();
 
         expect(sent).toEqual([
@@ -275,7 +292,7 @@ describe.each([
         script.account = ['held'];
         await confirm();
         onlineManager.setOnline(false);
-        await act(async () => release());
+        await actAndFlush(release);
         await settle();
         expect(screen.getByRole('alert')).toBeTruthy();
         expect(signOut).not.toHaveBeenCalled();

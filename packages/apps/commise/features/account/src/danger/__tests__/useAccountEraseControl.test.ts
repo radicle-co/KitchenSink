@@ -40,12 +40,17 @@ describe('useAccountEraseControl', () => {
         ['another cook', ['user_B']],
         ['nobody, then the same cook', [undefined, 'user_A']],
     ] as const)('starts anew, closed and without a message, for %s', (_name, cooks) => {
-        const { result, rerender } = renderHook(({ cook }) => useAccountEraseControl(cook), {
-            initialProps: { cook: 'user_A' as string | undefined },
+        const first: { cook: string | undefined } = { cook: 'user_A' };
+        const { result, rerender } = renderHook(({ cook }) => useAccountEraseControl(cook), { initialProps: first });
+        act(() => {
+            result.current.openDialog();
         });
-        act(() => result.current.openDialog());
-        act(() => result.current.onExitFailed());
-        act(() => result.current.openDialog());
+        act(() => {
+            result.current.onExitFailed();
+        });
+        act(() => {
+            result.current.openDialog();
+        });
 
         for (const cook of cooks) {
             rerender({ cook });

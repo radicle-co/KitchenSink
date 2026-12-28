@@ -145,7 +145,7 @@ describe('signOutAndVerify — the cook it is for', () => {
     it('signs nobody out, and ends no device session, when another cook is signed in', async () => {
         const client = makeClient({ session: { id: 'sess_b', user: { id: 'user_B' } } });
         const signOut = makeRealSignOut(client);
-        const endDeviceSession = vi.fn(async () => undefined);
+        const endDeviceSession = vi.fn(() => Promise.resolve());
 
         await expect(signOutAndVerify(client, signOut, { ...FOR_A, endDeviceSession })).rejects.toSatisfy(
             isSessionSubjectChangedError,
@@ -166,7 +166,7 @@ describe('signOutAndVerify — the cook it is for', () => {
     it('does not ask Clerk to sign out when no session is live, and still ends the device session', async () => {
         const client = makeClient({ session: null });
         const signOut = makeRealSignOut(client);
-        const endDeviceSession = vi.fn(async () => undefined);
+        const endDeviceSession = vi.fn(() => Promise.resolve());
 
         await expect(signOutAndVerify(client, signOut, { ...FOR_A, endDeviceSession })).resolves.toBeUndefined();
         expect(signOut).not.toHaveBeenCalled();

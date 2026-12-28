@@ -114,9 +114,9 @@ export function AccountEraseForm() {
         <>
             <ProfileRow label={erase.trigger} hint={erase.rowHint} tone="danger" chevron onPress={control.openDialog} />
             {/* One flow per cook (ADR-0054): a flow that stayed mounted would take the next cook's clients. */}
-            {control.open && cook !== undefined && (
+            {control.open && cook !== undefined ? (
                 <AccountEraseFlow key={cook} onClose={control.closeDialog} onExitFailed={control.onExitFailed} />
-            )}
+            ) : null}
             {control.exitFailed && (
                 <>
                     <p role="alert" className="px-4 pb-3 text-meta text-danger-text">

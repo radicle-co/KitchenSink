@@ -1,6 +1,6 @@
 /**
- * CL-651 on native: no word of a cooking line is cut or broken unmarked. The step body fits each line to the row width
- * it reads from the device: it drops the hanging indent in a narrow column, steps the focus line down to `readingBody`, and soft
+ * CL-651 on native: no word of a cooking line is cut or broken unmarked. Each line row fits itself to the width it reads
+ * from the device: it drops the hanging indent in a narrow column, steps the focus line down to `readingBody`, and soft
  * hyphenates a word too wide even there.
  */
 import { checkBoxSideAt } from '@commise/ui/check-box-glyph';
@@ -33,7 +33,7 @@ vi.mock('react-native', async (importOriginal) => {
 
 import { cookingRowWidth, LINE_GAP, STEP_GUTTER } from '../cookingLayout.js';
 import { CookingStep } from '../CookingStep.native.js';
-import type { CookingLineView } from '../cookingViewProps.js';
+import type { CookingLineView, CookingStepProps } from '../cookingViewProps.js';
 
 afterEach(() => {
     cleanup();
@@ -92,7 +92,7 @@ const Ticking: FC = () => {
 };
 
 /** The step, drawn again on a press, as a change of window width draws it. */
-const Redrawn: FC = () => {
+const Redrawn: FC<Pick<CookingStepProps, 'upNext'>> = ({ upNext }) => {
     const [drawn, setDrawn] = useState(0);
 
     return (
@@ -110,6 +110,7 @@ const Redrawn: FC = () => {
                 track={{ total: 4, position: 2 }}
                 focus={line('Add Worcestershire.')}
                 then={[]}
+                upNext={upNext}
             />
         </>
     );
@@ -255,6 +256,20 @@ describe('CookingStep at large text (native)', () => {
         fireEvent.click(screen.getByText('tick'));
 
         expect(screen.getByRole('checkbox', { name: 'Serve.' })).toBe(before);
+    });
+
+    it('keeps an Up next line mounted when the window changes how its words break', () => {
+        const word = 'Die Schwarzwälderkirschtorte.';
+        viewport.width = 360;
+        renderWithTamagui(<Redrawn upNext={{ overline: 'Up next', lead: 'Serve.', rest: [word] }} />, 'light', 2);
+        const before = textOf(word);
+        expect(before.textContent).toContain(SHY);
+
+        viewport.width = 1000;
+        fireEvent.click(screen.getByText('redraw'));
+
+        expect(textOf(word).textContent).not.toContain(SHY);
+        expect(textOf(word)).toBe(before);
     });
 
     it('fits Up next by the same rule', () => {

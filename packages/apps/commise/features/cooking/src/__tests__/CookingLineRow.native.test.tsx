@@ -189,7 +189,11 @@ describe('CookingLineRow (native), fitted', () => {
         // The words' element is the glyph slot's sibling: the only house `Text` in the row.
         const words = row.querySelector('[name="CommiseText"]');
 
-        expect(words?.textContent?.replaceAll('\u00ad', '')).toBe(word);
-        expect(getComputedStyle(words as Element).fontSize).toBe('18px');
+        if (words === null) {
+            throw new Error('The row draws no words.');
+        }
+
+        expect(words.textContent.replaceAll('\u00ad', '')).toBe(word);
+        expect(getComputedStyle(words).fontSize).toBe('18px');
     });
 });

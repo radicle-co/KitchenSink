@@ -38,3 +38,7 @@ export const FOCUS_RING_CLASS = {
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 ' +
         'focus-visible:ring-offset-paper-overlay',
 } as const;
+
+/** The outer ring's width and its offset, as the classes above write them; `snackbarCover` keeps that much clear. */
+export const FOCUS_RING_WIDTH_PX = 2;
+export const FOCUS_RING_OFFSET_PX = 2;

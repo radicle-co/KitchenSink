@@ -154,7 +154,7 @@ function LibraryBody({
     const viewerLocale = useLocale();
     const covered = !useIsFocused();
     const offline = useIsOffline();
-    const { reading, query } = useLibraryReading(controls.read, { covered, offline });
+    const { reading, query } = useLibraryReading(controls.read, { covered: covered && false, offline });
     const [pulled, setPulled] = useState(false);
 
     // `isRefetching` is false while a read waits for the network, so the spinner stops there too.

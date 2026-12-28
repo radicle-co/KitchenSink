@@ -20,6 +20,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import { buttonWidthAt } from '../../testing/buttonWidth.js';
+import { buttonWidth, NATIVE_CHROME } from '../../testing/footerFit.js';
 import { grownScale } from '../../text/scaledType.js';
 import { nativeTokens } from '../../tokens/native.js';
 import { BUTTON_GLYPH_SIZE, BUTTON_LABEL_ROLE } from '../props.js';
@@ -181,6 +182,14 @@ describe('the Button width a label needs', () => {
 
     it('adds both sides of the outline', () => {
         expect(width(false, true) - width(false, false)).toBeCloseTo(2 * BUTTON_OUTLINE_WIDTH, 5);
+    });
+
+    // The footer fit suites measure the same Button: the two must not drift apart.
+    it('agrees with the footer fit measure at the default text size', () => {
+        expect(buttonWidthAt('Keep', 1, { icon: true, outlined: true })).toBeCloseTo(
+            buttonWidth({ label: 'Keep', glyph: true }, 1, NATIVE_CHROME),
+            5,
+        );
     });
 
     // Measured in the shipped font: a dropped padding, face or size moves it.

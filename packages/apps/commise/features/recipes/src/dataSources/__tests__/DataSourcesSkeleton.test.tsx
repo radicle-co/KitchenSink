@@ -29,4 +29,18 @@ describe('DataSourcesSkeleton (web)', () => {
         // Nothing hidden is also the status: the caption stays readable.
         expect(hidden?.contains(screen.getByRole('status'))).toBe(false);
     });
+
+    // The heights are the new card's at a narrow and at a wide window; the browser spec measures them against it.
+    it('draws each placeholder about as tall as a card, narrow and wide, in a container of its own', () => {
+        const { container } = render(<DataSourcesSkeleton />);
+        const hidden = container.querySelector('[aria-hidden="true"]');
+
+        expect(hidden?.className).toContain('@container');
+
+        for (const card of hidden?.children ?? []) {
+            expect(card.className.split(' ')).toEqual(
+                expect.arrayContaining(['h-[25.125rem]', '@min-[36rem]:h-[20.375rem]', 'rounded-xl']),
+            );
+        }
+    });
 });

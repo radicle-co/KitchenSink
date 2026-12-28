@@ -4,7 +4,7 @@
  * @module @commise/features-recipes/dataSources — web Data sources LOADING state (render; design §S16).
  *
  * The read boundary's pending node: a polite status whose content is its visible caption, and three placeholder cards
- * about as tall as a five-line card, so the list does not jump when it lands. The placeholders are decorative and
+ * about as tall as a source card (the card's container limits and heights), so the list does not jump when it lands. The placeholders are decorative and
  * honour `prefers-reduced-motion`. When the device is offline, the app's offline slot replaces this node rather than
  * sitting beside it (`@commise/query`'s `PendingSlot`).
  */
@@ -30,11 +30,11 @@ export const DataSourcesSkeleton: FC = () => {
             <p role="status" className="text-caption text-ink-muted">
                 {messages.loading}
             </p>
-            <div aria-hidden="true" className="flex flex-col gap-3">
+            <div aria-hidden="true" className="@container flex flex-col gap-3">
                 {PLACEHOLDER_CARDS.map((card) => (
                     <div
                         key={card}
-                        className="h-40 animate-pulse rounded-lg bg-surface-muted motion-reduce:animate-none"
+                        className="h-[25.125rem] animate-pulse rounded-xl bg-surface-muted motion-reduce:animate-none @min-[36rem]:h-[20.375rem]"
                     />
                 ))}
             </div>

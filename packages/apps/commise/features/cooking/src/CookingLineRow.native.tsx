@@ -18,7 +18,7 @@ export interface CookingLineLayoutProps {
     readonly checked: boolean;
     /** The role the words are drawn in, when the fit stepped it down. */
     readonly typeRole: LineRole;
-    /** The words as drawn, with soft hyphens where one may break. */
+    /** The words as drawn, with its break points. */
     readonly drawnText: string;
 }
 

@@ -1,6 +1,6 @@
 /**
  * @module CookingLineText — the words of a cooking line on web. A word that could be wider than its row is set apart
- * with soft hyphens: it moves to the next line whole, and breaks only when it is wider than the line (CL-651).
+ * with its break points: it moves to the next line whole, and breaks only when it is wider than the line (CL-651).
  */
 import { lineSegments, readingBodyEms } from '@commise/ui/line-fit/web';
 import type { FC } from 'react';

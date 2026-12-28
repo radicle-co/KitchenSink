@@ -1,7 +1,7 @@
 /**
  * @module @commise/ui/line-fit — how a cooking line is drawn so that no word is cut or broken unmarked (CL-651). A line
  * whose longest word is wider than its row drops from `readingLarge` to `readingBody`, never lower; a word too wide even
- * there gets soft hyphens. Separately, a row drops its hanging indent when the column beside the box is narrow
+ * there gets break points. Separately, a row drops its hanging indent when the column beside the box is narrow
  * or does not hold the line's widest word.
  *
  * Pure: a width in and a role out, so no screen measures after layout.
@@ -34,7 +34,7 @@ export const boxRoomAt = (role: LineRole, scale: number, gap: number): number =>
  * @param rowWidth - The whole row's width, in points.
  * @param role - The role the line has when its words fit.
  * @param scale - The system text scale.
- * @returns The role, and the text with soft hyphens in the words that cannot fit.
+ * @returns The role, and the text with break points in the words that cannot fit.
  */
 export function fitLine(
     text: string,
@@ -54,7 +54,7 @@ export function fitLine(
 }
 
 /**
- * Whether a row keeps its hanging indent, decided on the role the line has before any step down, so a smaller line never
+ * Whether the column alone lets a row keep its hanging indent, decided on the role the line has before any step down, so a smaller line never
  * brings the indent back.
  *
  * @param columnWidth - The width beside the box, in points.

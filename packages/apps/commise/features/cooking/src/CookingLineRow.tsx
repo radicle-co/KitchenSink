@@ -22,7 +22,7 @@ import { LINE_TYPE } from './focusLineType.js';
 export const COOKING_FOCUS_LINE_ID = 'cooking-focus-line';
 
 /**
- * The web cooking line row. The wrapper is the size container, set in the line's unstepped role, so the hanging indent
+ * The web cooking line row. The wrapper is the size container, set in the line's unstepped role (larger for a long word), so the hanging indent
  * is kept only when the column beside the box holds 8 em and the line's widest word. Otherwise the box floats at the
  * start of the first line and later lines run under it.
  *

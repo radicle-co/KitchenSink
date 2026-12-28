@@ -25,11 +25,11 @@ export const readingBodyEms = (widthPx: number, textScale: number): number =>
     widthPx / (typeRole.readingBody.size * textScale);
 
 /**
- * The line cut at the words that could be wider than a row, which carry soft hyphens. Pure.
+ * The line cut at the words that could be wider than a row, which carry break points. Pure.
  *
  * @param text - The line.
  * @param wideEm - The widest word, in em, that the narrowest row the caller draws always holds.
- * @returns The segments in order; joined and without soft hyphens they are the line.
+ * @returns The segments in order; joined and without break points they are the line.
  */
 export function lineSegments(text: string, wideEm: number): readonly LineSegment[] {
     let start = 0;

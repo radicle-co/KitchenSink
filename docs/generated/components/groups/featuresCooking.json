@@ -923,7 +923,7 @@
                             "text": "CookingLineRow — one line of a cooking step, as the web checkbox the cook ticks."
                         }
                     ],
-                    "description": "The web cooking line row. The wrapper is the size container, set in the line's unstepped role, so the hanging indent\nis kept only when the column beside the box holds 8 em and the line's widest word. Otherwise the box floats at the\nstart of the first line and later lines run under it.\n\n`break-words` is the last resort on every line, for a word wider than estimated (text above 200%, the fallback font):\nan unmarked break is better than text past the edge.",
+                    "description": "The web cooking line row. The wrapper is the size container, set in the line's unstepped role (larger for a long word), so the hanging indent\nis kept only when the column beside the box holds 8 em and the line's widest word. Otherwise the box floats at the\nstart of the first line and later lines run under it.\n\n`break-words` is the last resort on every line, for a word wider than estimated (text above 200%, the fallback font):\nan unmarked break is better than text past the edge.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -996,7 +996,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "The words as drawn, with soft hyphens where one may break.",
+                            "description": "The words as drawn, with its break points.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx"
                         },
                         {
@@ -1076,7 +1076,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "The words as drawn, with soft hyphens where one may break.",
+                            "description": "The words as drawn, with its break points.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx"
                         },
                         {
@@ -1118,7 +1118,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineText.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingLineText — the words of a cooking line on web. A word that could be wider than its row is set apart\nwith soft hyphens: it moves to the next line whole, and breaks only when it is wider than the line (CL-651).",
+                    "moduleDoc": "CookingLineText — the words of a cooking line on web. A word that could be wider than its row is set apart\nwith its break points: it moves to the next line whole, and breaks only when it is wider than the line (CL-651).",
                     "moduleTags": [
                         {
                             "name": "module",

@@ -26,11 +26,11 @@ function betweenLetters(piece: string): string {
         .join('');
 }
 
-/** After a typed hyphen, dash or slash, where a word may break with no added mark. */
-const TYPED_BREAKS = /(?<=[\p{Pd}/])(?=.)/u;
+/** After a typed slash, or a hyphen or dash that is not a minus sign, where a word may break with no added mark. */
+const TYPED_BREAKS = /(?<=[\p{L}\p{N}°)]\p{Pd}|\/)(?=.)/u;
 
 /** A soft hyphen beside a digit or a typed hyphen, where a drawn hyphen would read as a range. */
-const BESIDE_AMOUNT = /(?<=[\p{N}\p{Pd}])\u00ad|\u00ad(?=[\p{N}\p{Pd}])/gu;
+const BESIDE_AMOUNT = new RegExp(`(?<=[\\p{N}\\p{Pd}])${SOFT_HYPHEN}|${SOFT_HYPHEN}(?=[\\p{N}\\p{Pd}])`, 'gu');
 
 /**
  * The word with the points it may break: a zero-width space after each typed hyphen or slash, and a soft hyphen inside

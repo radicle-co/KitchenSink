@@ -124,10 +124,12 @@ describe('softHyphenate', () => {
     });
 
     it('breaks letters away from a digit and a typed hyphen only', () => {
-        const drawn = softHyphenate('Schwarzwälder-2Kirschtorte', 3);
+        expect(softHyphenate('200°C(180°Cfan)', 236 / 36)).toBe('200°\u00adC\u00ad(180°C\u00adfan)');
+    });
 
-        expect(drawn).toContain(SHY);
-        expect(drawn).not.toMatch(/[\p{N}-]\u00ad|\u00ad[\p{N}-]/u);
+    // A minus sign is not a place to break: the cook would read the next line without it.
+    it('never breaks after a minus sign', () => {
+        expect(fitLine('-20°C/-4°F/-18°C.', 288, 'readingBody', 2).text).toBe('-20°C/\u200b-4°F/\u200b-18°C.');
     });
 
     it('leaves an amount that fits exactly as typed', () => {
@@ -178,6 +180,13 @@ describe('fitRow', () => {
 
         expect(fitRow('Kirschwasserbrandy', row, 'readingBody', 2, 12).hanging).toBe(true);
         expect(fitRow('Kirschwasserbrandy', row - 0.01, 'readingBody', 2, 12).hanging).toBe(false);
+    });
+
+    it('reads the column beside the box at the stepped-down size', () => {
+        const word = 'Schwarzwälderkirschtorten';
+        const row = wordWidthEm(word) * 18 + boxRoomAt('readingBody', 1, 12);
+
+        expect(fitRow(word, row, 'readingLarge', 1, 12).hanging).toBe(true);
     });
 
     // The column is 166 (170 beside the smaller box): under 8 em at 28, over 8 em at 18. The step down must not bring the indent back.

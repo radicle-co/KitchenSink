@@ -160,7 +160,7 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     onlineManager.setOnline(true);
-    focusManager.setFocused(undefined);
+    focusManager.setFocused();
     vi.useRealTimers();
     vi.restoreAllMocks();
 });

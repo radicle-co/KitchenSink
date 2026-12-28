@@ -898,7 +898,7 @@ describe('useAllOwnerRecipes', () => {
         await waitFor(() => {
             expect(result.current).toEqual({ state: 'complete', recipes: [...page1, ...page2] });
         });
-        const signal = { signal: expect.any(AbortSignal) };
+        const signal: { signal: unknown } = { signal: expect.any(AbortSignal) };
         expect(listRecipes).toHaveBeenNthCalledWith(1, { pageSize: 100, page: 1 }, signal);
         expect(listRecipes).toHaveBeenNthCalledWith(2, { pageSize: 100, page: 2 }, signal);
     });

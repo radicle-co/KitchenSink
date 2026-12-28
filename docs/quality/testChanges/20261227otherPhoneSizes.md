@@ -78,3 +78,19 @@ TEST-CHANGE: `packages/tools/local-sandbox/tests/laneRunTextSize.integration.tes
 - reason: The shared request literal gained the two required device classes, at their defaults. No assertion changed.
 - coverage: the same tests.
 - reviewer: qse
+
+TEST-CHANGE: `packages/tools/local-sandbox/src/maestroLanes/__fixtures__/macAndroidHostRig.ts`
+
+- kind: fixtureEdit
+- reason: The Mac Android host takes the AVD it runs and the settings list the sized AVDs, so the rig supplies both. Its
+  one removed line is the fixed default it now takes as an option. No expected value changed.
+- coverage: `macAndroidHost.test.ts`, "at a sized class".
+- reviewer: qse
+
+TEST-CHANGE: `packages/tools/local-sandbox/src/maestroLanes/__tests__/runKind.test.ts`
+
+- kind: assertionEdit
+- reason: `runKindOf` requires both device classes, so the call supplies the defaults under each row's own values. Rows
+  were added for each other class. No expected value changed.
+- coverage: the same table.
+- reviewer: qse

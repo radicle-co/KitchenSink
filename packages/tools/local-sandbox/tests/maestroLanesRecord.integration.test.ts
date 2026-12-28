@@ -54,6 +54,10 @@ describe('bin/maestroLanes.ts: admission and the evidence line', () => {
 
         expect(Date.now() - started).toBeLessThan(15_000);
         expect(run.plannerCalls()).toHaveLength(1);
+        // Killed, not waited for: this holds however slow the machine is.
+        expect(run.plannerFinished()).toBe(false);
+        // Signal 0 only asks whether the process exists.
+        expect(() => process.kill(run.plannerPid(), 0)).toThrow(/ESRCH/u);
         expect(run.stderr + run.stdout).not.toMatch(/impact selector failed/u);
         expect(run.status).toBe(143);
     });

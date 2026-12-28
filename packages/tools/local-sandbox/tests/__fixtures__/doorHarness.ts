@@ -118,7 +118,15 @@ export function runDoor(argv: readonly string[], options: DoorOptions = {}) {
         npx: [
             '#!/bin/bash',
             `echo "$*" >> ${root}/npx.log`,
-            ...(options.stoppedWhilePlanning === true ? ['kill -TERM "$PPID"', 'exec sleep 20'] : []),
+            ...(options.stoppedWhilePlanning === true
+                ? [
+                      `echo $$ > ${root}/planner.pid`,
+                      'kill -TERM "$PPID"',
+                      'read -r -t 20 <> <(:)',
+                      `touch ${root}/planner.finished`,
+                      'exit 0',
+                  ]
+                : []),
             'case "$*" in',
             `  "tsx "*"/e2ePlan/bin/plan.ts --json --repo "*" --platform android"|"tsx "*"/e2ePlan/bin/plan.ts --json --repo "*" --platform ios") echo '${JSON.stringify({ ...JSON.parse(EMPTY_PLAN), ...options.plan })}' ;;`,
             '  *) echo "unexpected npx call: $*" >&2; exit 97 ;;',
@@ -161,6 +169,10 @@ export function runDoor(argv: readonly string[], options: DoorOptions = {}) {
         stateFolderMade: existsSync(path.join(state, 'kitchensink', 'localMaestro')),
         /** Each `npx` command line the door ran, which is how it asks the selector. */
         plannerCalls: (): string[] => readFileSync(path.join(root, 'npx.log'), 'utf8').trim().split('\n'),
+        /** The process id of the selector that `stoppedWhilePlanning` left busy. */
+        plannerPid: (): number => Number(readFileSync(path.join(root, 'planner.pid'), 'utf8')),
+        /** Whether that selector was left to end by itself. */
+        plannerFinished: (): boolean => existsSync(path.join(root, 'planner.finished')),
         ledgerFiles: (): string[] =>
             readdirSync(ledgerRoot, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.jsonl')),
     };

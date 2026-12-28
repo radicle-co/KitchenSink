@@ -451,7 +451,9 @@ describe('PhotosService.confirm', () => {
     it('answers the saved photo when the removal finds that the save went through', async () => {
         const row = makeRecipePhotoRow({ recipeId: RECIPE_ID, s3Key: keyFor(), thumbnailKey: `${keyFor()}.thumb.jpg` });
         const dal = fakeDal({
-            create: vi.fn().mockRejectedValue(new Error('the answer was lost')),
+            create: vi
+                .fn()
+                .mockRejectedValue(new DrizzleQueryError('insert', [keyFor()], new Error('the answer was lost'))),
             removeUnlessSaved: vi.fn().mockResolvedValue(row),
         });
         const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
@@ -463,6 +465,8 @@ describe('PhotosService.confirm', () => {
         const lines = warn.mock.calls.map(([line]) => String(line));
         warn.mockRestore();
         expect(lines).toEqual([expect.stringContaining('the answer was lost')]);
+        // The ORM's own message is the statement with its values, the upload's name among them.
+        expect(lines.join()).not.toContain(keyFor());
     });
 
     it('keeps the first answer when a file cannot be removed, and reports it', async () => {

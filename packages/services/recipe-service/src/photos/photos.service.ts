@@ -18,6 +18,7 @@
  * is a domain `MAX_PHOTOS_EXCEEDED` thrown by the DAL.
  */
 import * as Sentry from '@sentry/nestjs';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 
 import {
@@ -618,9 +619,14 @@ export class PhotosService {
     }
 }
 
-/** The message of a thrown value. Pure. */
+/**
+ * The message of a thrown value. For a failed statement it is the database's message: the ORM's own holds the whole
+ * statement with its values, and a log line holds no object name. Pure.
+ */
 function messageOf(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
+    const fault = error instanceof DrizzleQueryError ? (error.cause ?? 'a failed statement') : error;
+
+    return fault instanceof Error ? fault.message : String(fault);
 }
 
 /** The one answer for a file that can never be read: the app offers no retry for it. Pure. */

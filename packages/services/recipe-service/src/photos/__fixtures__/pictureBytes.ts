@@ -31,6 +31,7 @@ function segment(marker: number, body: Buffer): Buffer {
 function exifSegment(preview: Buffer): Buffer {
     const make = Buffer.from(`${HIDDEN.camera}\0`);
     const date = Buffer.from(`${HIDDEN.date}\0`);
+
     const entry = (tag: number, type: number, count: number, value: number): Buffer => {
         const out = Buffer.alloc(12);
         out.writeUInt16LE(tag, 0);
@@ -45,6 +46,7 @@ function exifSegment(preview: Buffer): Buffer {
 
         return out;
     };
+
     const directory = (entries: readonly Buffer[], next: number): Buffer => {
         const head = Buffer.alloc(2);
         head.writeUInt16LE(entries.length);
@@ -175,6 +177,7 @@ export async function makeDeepPng(
 /** `length` zero bytes, deflated a block at a time. */
 async function deflatedZeros(length: number): Promise<Buffer> {
     const block = Buffer.alloc(1 << 20);
+
     const zeros = function* (): Generator<Buffer> {
         for (let left = length; left > 0; left -= block.length) {
             yield block.subarray(0, Math.min(left, block.length));

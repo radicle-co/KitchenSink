@@ -141,6 +141,7 @@ describe('PhotosDal.create', () => {
     it('inserts nothing when the time ran out while it waited and checked', async () => {
         const controller = new AbortController();
         control.enqueue([], [{ count: 0 }]);
+
         const filesPresent = (): Promise<boolean> => {
             controller.abort();
 

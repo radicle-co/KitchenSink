@@ -212,6 +212,7 @@ export {
     isFoodId,
     isIngredientId,
     isRecipeId,
+    isMediaKey,
     isS3Key,
     parseMediaKey,
     isUserId,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { recipeId, userId, isRecipeId, parseMediaKey } from '../ids.js';
+import { recipeId, userId, isRecipeId, parseMediaKey, isMediaKey } from '../ids.js';
 
 describe('branded ids (DA6)', () => {
     it('constructs and guards a RecipeId', () => {
@@ -23,6 +23,12 @@ describe('branded ids (DA6)', () => {
 });
 
 describe('parseMediaKey', () => {
+    it('guards a version 4 UUID and nothing else', () => {
+        expect(isMediaKey('6f1c2b7a-3d4e-4f5a-9b6c-7d8e9f0a1b2c')).toBe(true);
+        expect(isMediaKey('018f4d2a-7c3b-7e1d-9a2f-6b5c4d3e2f1a')).toBe(false);
+        expect(isMediaKey(null)).toBe(false);
+    });
+
     it('accepts a version 4 UUID', () => {
         expect(String(parseMediaKey('6f1c2b7a-3d4e-4f5a-9b6c-7d8e9f0a1b2c'))).toBe(
             '6f1c2b7a-3d4e-4f5a-9b6c-7d8e9f0a1b2c',

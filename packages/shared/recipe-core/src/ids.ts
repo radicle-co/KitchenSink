@@ -144,3 +144,11 @@ export const isFoodId = (value: unknown): value is FoodId => foodIdSchema.safePa
  * @returns True when `value` is a non-empty string (a valid `S3Key`).
  */
 export const isS3Key = (value: unknown): value is S3Key => s3KeySchema.safeParse(value).success;
+
+/**
+ * Type guard for {@link MediaKey}.
+ *
+ * @param value - The value to check.
+ * @returns True when `value` is a version 4 UUID.
+ */
+export const isMediaKey = (value: unknown): value is MediaKey => mediaKeySchema.safeParse(value).success;

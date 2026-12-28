@@ -1559,9 +1559,9 @@ Every button, on web, iOS and Android, follows these rules at every text size th
    which label shows (11.1). The choice is valid only where layout sets the button's width.
 
 **Enforced by:** rule 6's size part by `buttonWebSizeNoBreakpoint.test.ts` and `buttonNativeSizeNoMedia.test.ts` in
-`packages/tools/repoGuards/__tests__/`. The other rules are checked in review until their own checks land: the short
-label message test, the no-cut guard and the short label width test. Existing buttons that do not yet follow these rules
-are tracked in issue #678.
+`packages/tools/repoGuards/__tests__/`; rules 3 and 4, for every `*Short` message key and the native 300 floor, by
+`shortButtonLabels.test.ts` in `packages/apps/commise/ui/src/button/__tests__/`. The rest, the web floor and the no-cut
+guard included, is checked in review. Existing buttons that do not yet follow these rules are tracked in issue #678.
 
 ---
 

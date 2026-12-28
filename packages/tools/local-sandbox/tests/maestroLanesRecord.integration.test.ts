@@ -76,7 +76,10 @@ describe('bin/maestroLanes.ts: admission and the evidence line', () => {
 
     it('takes a narrowed plan that skips nothing', () => {
         // mutant: the door reads the skipped names a plan does not carry, and runs every flow for the failure
-        const run = runDoor(['--platform', 'android'], { laterHead: movedHead, plan: { skipped: undefined } });
+        const run = runDoor(['--platform', 'android', '--no-wait'], {
+            laterHead: movedHead,
+            plan: { skipped: undefined },
+        });
 
         expect(run.stdout).toMatch(/not started: HEAD moved/u);
         expect(run.stdout).not.toMatch(/impact selector failed|no flow selected/u);
@@ -84,7 +87,7 @@ describe('bin/maestroLanes.ts: admission and the evidence line', () => {
 
     it('runs every flow of a platform whose selector fails, and still asks for the next', () => {
         // mutant: any failure read as a stopped run, so nothing is said and the next platform is never asked
-        const run = runDoor(['--platform', 'both'], { laterHead: movedHead, plannerFails: true });
+        const run = runDoor(['--platform', 'both', '--no-wait'], { laterHead: movedHead, plannerFails: true });
 
         expect(run.stdout).toMatch(/impact selector failed on android, so every flow runs/u);
         expect(run.stdout).toMatch(/impact selector failed on ios, so every flow runs/u);

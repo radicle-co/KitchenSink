@@ -5,10 +5,10 @@
         "cross-platform-props-diverge": 33,
         "missing-component-doc": 163,
         "missing-module-doc": 24,
-        "platform-singleton": 125,
-        "ref-api": 25,
+        "platform-singleton": 126,
+        "ref-api": 24,
         "undeclared-kind": 177,
-        "undocumented-prop": 249
+        "undocumented-prop": 250
     },
     "findings": [
         {
@@ -6736,17 +6736,7 @@
             "message": "the web and native leaves declare different prop names",
             "evidence": [
                 "web: emphasis line",
-                "native: drawnText emphasis focusRequested line onFocusHandled typeRole"
-            ]
-        },
-        {
-            "rule": "ref-api",
-            "severity": "violation",
-            "component": "featuresCooking/CookingLineRow",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx",
-            "message": "refs are near-forbidden; permitted only to wrap an external non-declarative system",
-            "evidence": [
-                "useRef"
+                "native: drawnText focusRequested line onFocusHandled typeRole"
             ]
         },
         {
@@ -6764,27 +6754,17 @@
             "rule": "platform-singleton",
             "severity": "review",
             "component": "featuresCooking/CookingLineRowInline",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx",
+            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRowInline.native.tsx",
             "message": "a package that ships to both platforms has only one leaf of this component",
             "evidence": [
                 "native"
             ]
         },
         {
-            "rule": "ref-api",
-            "severity": "violation",
-            "component": "featuresCooking/CookingLineRowInline",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx",
-            "message": "refs are near-forbidden; permitted only to wrap an external non-declarative system",
-            "evidence": [
-                "useRef"
-            ]
-        },
-        {
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresCooking/CookingLineRowInline",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx",
+            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRowInline.native.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
                 "focusRequested",
@@ -6956,6 +6936,37 @@
             "evidence": [
                 "web: exit ingredients place",
                 "native: exit ingredients narrow place"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresCooking/LineCheckbox",
+            "sourcePath": "packages/apps/commise/features/cooking/src/LineCheckbox.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
+            "rule": "ref-api",
+            "severity": "violation",
+            "component": "featuresCooking/LineCheckbox",
+            "sourcePath": "packages/apps/commise/features/cooking/src/LineCheckbox.native.tsx",
+            "message": "refs are near-forbidden; permitted only to wrap an external non-declarative system",
+            "evidence": [
+                "useRef"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/LineCheckbox",
+            "sourcePath": "packages/apps/commise/features/cooking/src/LineCheckbox.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "focusRequested",
+                "onFocusHandled"
             ]
         },
         {

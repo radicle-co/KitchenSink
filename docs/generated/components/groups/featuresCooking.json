@@ -4,15 +4,15 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 25,
-        "implementations": 44,
-        "props": 185,
-        "documentedComponents": 25,
-        "implementationsWithModuleDoc": 44,
-        "implementationsWithComponentDoc": 44,
-        "documentedProps": 161,
-        "implementationsWithKind": 44,
-        "componentsWithPatternTag": 13,
+        "components": 26,
+        "implementations": 45,
+        "props": 186,
+        "documentedComponents": 26,
+        "implementationsWithModuleDoc": 45,
+        "implementationsWithComponentDoc": 45,
+        "documentedProps": 160,
+        "implementationsWithKind": 45,
+        "componentsWithPatternTag": 14,
         "crossPlatformComponents": 20
     },
     "components": [
@@ -903,7 +903,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src",
             "patterns": [
-                "Adapter — the press handle wraps the platform's screen-reader focus event, an external system with no declarative form"
+                "Decorator — the row is its layout inside `LineCheckbox`, which adds the press, the role and the name"
             ],
             "platforms": [
                 "web",
@@ -966,22 +966,22 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingLineRow — one line of a cooking step on native: the whole row is ONE checkbox, named by the\nline's own text, at least the platform touch floor tall, with the box drawn by the design system's glyph, which owns its slot and its size\nby the role of the line, so the box sits on the first line however the text wraps.\n\nThe press is the house `PressScale` with the checkbox role and its checked state, so a held row shrinks like every other\nhouse control and a screen reader says \"checked\" or \"not checked\". The row is named by the line's own text, because\nthe words it draws may carry soft hyphens and, in the inline layout, an empty view.\n\nEach line is drawn in the role and words it is handed, as `CookingStep` fitted them.\n\nProps → JSX, apart from taking the screen-reader cursor when the screen asks (`focusRequested`).",
+                    "moduleDoc": "CookingLineRow — one line of a cooking step on native, with a hanging indent: the box in its own column beside\nevery line of the words. The row is at least the platform touch floor tall, and the design system's glyph draws the\nbox, owning its slot and its size by the role of the line, so the box sits on the first line however the text wraps.\n\nThe line is drawn in the role and words it is handed, as `CookingStep` fitted them.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "CookingLineRow — one line of a cooking step on native: the whole row is ONE checkbox, named by the"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Adapter — the press handle wraps the platform's screen-reader focus event, an external system with no declarative form"
+                            "text": "CookingLineRow — one line of a cooking step on native, with a hanging indent: the box in its own column beside"
                         }
                     ],
-                    "description": "The native cooking line row, with a hanging indent: the box in its own column beside every line of the words.",
+                    "description": "The native cooking line row with a hanging indent.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Decorator — the row is its layout inside `LineCheckbox`, which adds the press, the role and the name"
+                        },
+                        {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -997,23 +997,11 @@
                             "declaredIn": null
                         },
                         {
-                            "name": "emphasis",
-                            "type": "enum",
-                            "typeDetail": [
-                                "\"focus\"",
-                                "\"other\""
-                            ],
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "`focus` is the line the cook is doing now, the loudest thing on screen.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
-                        },
-                        {
                             "name": "focusRequested",
                             "type": "boolean",
                             "typeDetail": null,
                             "required": false,
-                            "defaultValue": "false",
+                            "defaultValue": null,
                             "description": "",
                             "declaredIn": null
                         },
@@ -1048,11 +1036,9 @@
                             "declaredIn": null
                         }
                     ],
-                    "usesRefApi": [
-                        "useRef"
-                    ],
+                    "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -1064,7 +1050,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src",
             "patterns": [
-                "Adapter — the press handle wraps the platform's screen-reader focus event, an external system with no declarative form"
+                "Decorator — the row is its layout inside `LineCheckbox`, which adds the press, the role and the name"
             ],
             "platforms": [
                 "native"
@@ -1076,24 +1062,24 @@
                 {
                     "name": "CookingLineRowInline",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRowInline.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingLineRow — one line of a cooking step on native: the whole row is ONE checkbox, named by the\nline's own text, at least the platform touch floor tall, with the box drawn by the design system's glyph, which owns its slot and its size\nby the role of the line, so the box sits on the first line however the text wraps.\n\nThe press is the house `PressScale` with the checkbox role and its checked state, so a held row shrinks like every other\nhouse control and a screen reader says \"checked\" or \"not checked\". The row is named by the line's own text, because\nthe words it draws may carry soft hyphens and, in the inline layout, an empty view.\n\nEach line is drawn in the role and words it is handed, as `CookingStep` fitted them.\n\nProps → JSX, apart from taking the screen-reader cursor when the screen asks (`focusRequested`).",
+                    "moduleDoc": "CookingLineRowInline — the native cooking line row with no hanging indent, for a narrow column: the box sits at\nthe start of the first line, and later lines start at the row's edge. An empty inline view holds the box's place, so a\nfirst word too wide to sit beside it moves to the next line.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "CookingLineRow — one line of a cooking step on native: the whole row is ONE checkbox, named by the"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Adapter — the press handle wraps the platform's screen-reader focus event, an external system with no declarative form"
+                            "text": "CookingLineRowInline — the native cooking line row with no hanging indent, for a narrow column: the box sits at"
                         }
                     ],
-                    "description": "The same row with no hanging indent, for a narrow column: the box sits at the start of the first line, and later lines\nstart at the row's edge. An empty inline view holds the box's place, so a first word too wide to sit beside it moves\nto the next line.",
+                    "description": "The native cooking line row with the box inline.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Decorator — the row is its layout inside `LineCheckbox`, which adds the press, the role and the name"
+                        },
+                        {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -1109,23 +1095,11 @@
                             "declaredIn": null
                         },
                         {
-                            "name": "emphasis",
-                            "type": "enum",
-                            "typeDetail": [
-                                "\"focus\"",
-                                "\"other\""
-                            ],
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "`focus` is the line the cook is doing now, the loudest thing on screen.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
-                        },
-                        {
                             "name": "focusRequested",
                             "type": "boolean",
                             "typeDetail": null,
                             "required": false,
-                            "defaultValue": "false",
+                            "defaultValue": null,
                             "description": "",
                             "declaredIn": null
                         },
@@ -1160,11 +1134,9 @@
                             "declaredIn": null
                         }
                     ],
-                    "usesRefApi": [
-                        "useRef"
-                    ],
+                    "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -2274,7 +2246,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingStep.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingStep — a cooking step's body on native: a region named by the place, holding the step\ntrack, the collapsed record of ticked lines with Show, the \"Line n of N\" overline (absent for a one-line step), the\nfocus line, the \"Then\" lines, and, once every line is ticked, Up next (the next step's first line at the focus size,\nthen its other lines), in that reading order. The preview of the next step is not here: it is pinned in the foot.\n\nWhich line is the focus and which are ticked is decided by the screen from cooking-core's line ticks; it draws\nwhat it is handed and reports presses. The track is decoration: the place in the top bar says the same thing, so it is\nhidden from assistive tech. Up next is read-only text, never a control.\n\nIt also fits each line to the row width it is handed (CL-651): the row that draws it (hanging or inline box), the\nrole, and where a word too wide may break.",
+                    "moduleDoc": "CookingStep — a cooking step's body on native: a region named by the place, holding the step\ntrack, the collapsed record of ticked lines with Show, the \"Line n of N\" overline (absent for a one-line step), the\nfocus line, the \"Then\" lines, and, once every line is ticked, Up next (the next step's first line at the focus size,\nthen its other lines), in that reading order. The preview of the next step is not here: it is pinned in the foot.\n\nWhich line is the focus and which are ticked is decided by the screen from cooking-core's line ticks; it draws\nwhat it is handed and reports presses. The track is decoration: the place in the top bar says the same thing, so it is\nhidden from assistive tech. Up next is read-only text, never a control.\n\nIt also fits each line to the row width it reads from the device (CL-651): the row that draws it (hanging or inline\nbox), the role, and where a word too wide may break.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -3387,6 +3359,85 @@
                         }
                     ],
                     "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/LineCheckbox",
+            "name": "LineCheckbox",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src",
+            "patterns": [
+                "Adapter — the press handle wraps the platform's screen-reader focus event, an external system with no declarative form"
+            ],
+            "platforms": [
+                "native"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "LineCheckbox",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/LineCheckbox.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src",
+                    "moduleDoc": "LineCheckbox — the one checkbox a native cooking line row is, around whichever layout draws it.\n\nThe press is the house `PressScale` with the checkbox role and its checked state, so a held row shrinks like every other\nhouse control and a screen reader says \"checked\" or \"not checked\". The row is named by the line's own text, because\nthe words it draws may carry soft hyphens and, in the inline layout, an empty view.\n\nProps → JSX, apart from taking the screen-reader cursor when the screen asks (`focusRequested`).",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "LineCheckbox — the one checkbox a native cooking line row is, around whichever layout draws it."
+                        }
+                    ],
+                    "description": "The row's one checkbox, named by the line's own text.",
+                    "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Adapter — the press handle wraps the platform's screen-reader focus event, an external system with no declarative form"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "focusRequested",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": "false",
+                            "description": "",
+                            "declaredIn": null
+                        },
+                        {
+                            "name": "line",
+                            "type": "CookingLineView",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The line: its text, whether it is ticked, and what a press does.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        },
+                        {
+                            "name": "onFocusHandled",
+                            "type": "(() => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [
+                        "useRef"
+                    ],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "render"
                 }

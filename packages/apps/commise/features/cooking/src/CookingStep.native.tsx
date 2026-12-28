@@ -8,8 +8,8 @@
  * what it is handed and reports presses. The track is decoration: the place in the top bar says the same thing, so it is
  * hidden from assistive tech. Up next is read-only text, never a control.
  *
- * It also fits each line to the row width it is handed (CL-651): the row that draws it (hanging or inline box), the
- * role, and where a word too wide may break.
+ * It also fits each line to the row width it reads from the device (CL-651): the row that draws it (hanging or inline
+ * box), the role, and where a word too wide may break.
  *
  * @pattern Strategy — `fitRow` picks which line row is composed
  */
@@ -20,7 +20,8 @@ import type { FC } from 'react';
 import { styled, XStack, YStack } from 'tamagui';
 
 import { LINE_GAP, STEP_GUTTER } from './cookingLayout.js';
-import { CookingLineRow, CookingLineRowInline } from './CookingLineRow.native.js';
+import { CookingLineRow } from './CookingLineRow.native.js';
+import { CookingLineRowInline } from './CookingLineRowInline.native.js';
 import type { CookingLineView, CookingStepProps } from './cookingViewProps.js';
 import { LINE_TYPE } from './focusLineType.js';
 import { useCookingLineFit } from './useCookingLineFit.native.js';
@@ -87,7 +88,6 @@ export const CookingStep: FC<NativeCookingStepProps> = ({
             <Row
                 key={line.key}
                 line={line}
-                emphasis={emphasis}
                 typeRole={fitted.typeRole}
                 drawnText={fitted.text}
                 {...(emphasis === 'focus' ? { focusRequested, onFocusHandled } : {})}

@@ -57,6 +57,7 @@ export function useCoveredLibraryRead(
         const filters = { queryKey: query.queryKey, exact: true };
         // Never a read under the cover: the return does it.
         const mark = (): void => void queryClient.invalidateQueries({ ...filters, refetchType: 'none' });
+
         // The library read states a number; any other form marks, which costs one read and hides nothing.
         const markIfOld = (): void => {
             if (typeof staleTime !== 'number' || query.isStaleByTime(staleTime)) {

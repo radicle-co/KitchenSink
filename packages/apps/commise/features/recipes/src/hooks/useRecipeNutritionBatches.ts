@@ -17,6 +17,11 @@
  * An error with no data is `failed`, a terminal answer. Anything else is `pending`, which the read seam's deadline
  * (`NUTRITION_BATCH_DEADLINE_MS`, in the client) always ends.
  *
+ * ⚠️ A CHANGED SET OF IDS KEEPS THE KNOWN FIGURES. A saved or deleted recipe changes a page's ids and so its query key,
+ * and without {@link knownFigures} every figure on screen would turn into a skeleton. While the new read runs, a recipe
+ * keeps the figure another cached batch holds; one with no known figure is `pending`, and only a REAL answer that leaves
+ * a recipe out shows nothing.
+ *
  * ⚠️ PAGES ARE BATCHED SEPARATELY, and that is a decision rather than an accident of the signature. An infinite
  * surface (discovery) accumulates results; batching every accumulated id as ONE request would change the id set — and
  * therefore the query key — on every "load more", so every chip already on screen would fall back to its skeleton and
@@ -29,10 +34,10 @@
  *
  * Platform-agnostic: no DOM and no React Native imports, so web and mobile drive the same seam.
  */
-import { useQueries, type QueryObserverResult } from '@tanstack/react-query';
+import { useQueries, useQueryClient, type QueryClient, type QueryObserverResult } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 
-import { recipeQueries } from '@kitchensink/recipe-service-client';
+import { recipeQueries, recipeServiceKeys } from '@kitchensink/recipe-service-client';
 import { useRecipeServiceClient } from '@kitchensink/recipe-service-client/hooks';
 import { MAX_NUTRITION_RECIPE_IDS, type RecipeNutritionResponse } from '@kitchensink/schema-recipe';
 
@@ -105,6 +110,9 @@ function pagesFromSignature(signature: string): readonly (readonly string[])[] {
     return signature.split('|').map((page) => (page === '' ? [] : page.split(' ')));
 }
 
+/** What the lookup reads of one page's query. */
+type BatchResult = Pick<QueryObserverResult<RecipeNutritionResponse>, 'data' | 'status' | 'isPlaceholderData'>;
+
 /**
  * Read one page's query as a batch reading. Pure, and TOTAL over every query state.
  *
@@ -114,14 +122,35 @@ function pagesFromSignature(signature: string): readonly (readonly string[])[] {
  * @param result - The page's query observer result (only its data and status are read).
  * @returns The reading a card renders.
  */
-function toBatchReading(
-    result: Pick<QueryObserverResult<RecipeNutritionResponse>, 'data' | 'status'>,
-): RecipeNutritionBatchReading {
+function toBatchReading(result: BatchResult): RecipeNutritionBatchReading {
     if (result.data !== undefined) {
         return { status: 'settled', response: result.data };
     }
 
     return result.status === 'error' ? { status: 'failed' } : { status: 'pending' };
+}
+
+/**
+ * The figures other cached batches hold for these recipes, each from the newest answer that has it, so an old batch
+ * cannot bring back a figure from before an edit.
+ *
+ * @param client - The query client whose batch cache is read.
+ * @param recipeIds - The recipes a loading batch asks about.
+ * @returns Them as a response, or `undefined` when none is known.
+ */
+function knownFigures(client: QueryClient, recipeIds: readonly string[]): RecipeNutritionResponse | undefined {
+    const newestFirst = client
+        .getQueryCache()
+        .findAll({ queryKey: [...recipeServiceKeys.recipes, 'nutrition'] })
+        .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)
+        .map((query) => query.state.data as RecipeNutritionResponse | undefined);
+    const known = recipeIds.flatMap((recipeId) => {
+        const figure = newestFirst.find((batch) => batch?.nutrition[recipeId] !== undefined)?.nutrition[recipeId];
+
+        return figure === undefined ? [] : [[recipeId, figure] as const];
+    });
+
+    return known.length === 0 ? undefined : { nutrition: Object.fromEntries(known) };
 }
 
 /**
@@ -135,6 +164,7 @@ function toBatchReading(
  */
 export function useRecipeNutritionBatches(recipeIdPages: readonly (readonly string[])[]): RecipeNutritionLookup {
     const client = useRecipeServiceClient();
+    const queryClient = useQueryClient();
     const signature = pagesSignature(recipeIdPages);
 
     // Keyed on the SIGNATURE, not on `recipeIdPages` itself: a container that rebuilds its id array every render (the
@@ -148,7 +178,7 @@ export function useRecipeNutritionBatches(recipeIdPages: readonly (readonly stri
     // `combine` rebuilt every render would hand every host a new lookup — and a new render prop, and a re-render of
     // every card — on every render.
     const combine = useCallback(
-        (results: readonly Pick<QueryObserverResult<RecipeNutritionResponse>, 'data' | 'status'>[]) => {
+        (results: readonly BatchResult[]) => {
             const byRecipeId = new Map<string, RecipeNutritionBatchReading>();
 
             pages.forEach((page, index) => {
@@ -165,7 +195,9 @@ export function useRecipeNutritionBatches(recipeIdPages: readonly (readonly stri
                     // First page wins: a recipe that appeared on page one keeps page one's reading even if a later
                     // page repeats it, so its chip never falls back to a skeleton.
                     if (!byRecipeId.has(recipeId)) {
-                        byRecipeId.set(recipeId, reading);
+                        // A placeholder holds only the known figures, so a recipe it lacks is still being asked about.
+                        const unknownYet = result.isPlaceholderData && result.data?.nutrition[recipeId] === undefined;
+                        byRecipeId.set(recipeId, unknownYet ? { status: 'pending' } : reading);
                     }
                 }
             });
@@ -183,8 +215,9 @@ export function useRecipeNutritionBatches(recipeIdPages: readonly (readonly stri
                     // Stated, not inherited: a failed lookup is a READING a card renders, never a throw to the screen's
                     // error boundary, whatever an app's query defaults become.
                     throwOnError: false,
+                    placeholderData: () => knownFigures(queryClient, page),
                 })),
-            [pages, client],
+            [pages, client, queryClient],
         ),
         combine,
     });

@@ -303,7 +303,7 @@ describe('one distribution per service, originating from the internal ALB name',
     });
 
     it('lets only reads through on a public read, so a forged write never reaches the service’s guard', () => {
-        const food = distributionsByService(Template.fromStack(synthesize()))['food']!;
+        const food = distributionsByService(Template.fromStack(synthesize()))['food'];
         const publicReads = behaviorsOf(food).filter((behavior) =>
             PUBLIC_READ_PATH_PATTERNS.food.includes(behavior.PathPattern ?? ''),
         );
@@ -487,7 +487,7 @@ describe('the cache key per route class (ADR-0020 trap 1 — the P0 data leak)',
         // answers with `Vary: Origin`, so `Origin` must be in the key; the principal must still never be, because
         // that is what lets two callers share one entry.
         const template = Template.fromStack(synthesize());
-        const food = distributionsByService(template)['food']!;
+        const food = distributionsByService(template)['food'];
         const key = cacheKeyOf(template, behaviorFor(food, '/api/v1/foods/nutrition'));
 
         expect(key.headers).toEqual(['Origin']);
@@ -499,14 +499,14 @@ describe('the cache key per route class (ADR-0020 trap 1 — the P0 data leak)',
         // The whole reason food has a distribution. The food service sets no `Cache-Control`, so an
         // origin-controlled TTL here would cache exactly nothing and the URL-only key would be decoration.
         const template = Template.fromStack(synthesize());
-        const food = distributionsByService(template)['food']!;
+        const food = distributionsByService(template)['food'];
 
         expect(cacheKeyOf(template, behaviorFor(food, '/api/v1/foods/nutrition')).defaultTtl!).toBeGreaterThan(0);
     });
 
     it('covers the deprecated /v1 nutrition alias with the same cache policy', () => {
         const template = Template.fromStack(synthesize());
-        const food = distributionsByService(template)['food']!;
+        const food = distributionsByService(template)['food'];
 
         expect(behaviorFor(food, '/v1/foods/nutrition').CachePolicyId).toEqual(
             behaviorFor(food, '/api/v1/foods/nutrition').CachePolicyId,
@@ -515,7 +515,7 @@ describe('the cache key per route class (ADR-0020 trap 1 — the P0 data leak)',
 
     it('caches nothing else on food — only the route whose response is caller-independent', () => {
         const template = Template.fromStack(synthesize());
-        const food = distributionsByService(template)['food']!;
+        const food = distributionsByService(template)['food'];
 
         expect(cacheKeyOf(template, behaviorFor(food)).managedId).toBe(CachePolicy.CACHING_DISABLED.cachePolicyId);
     });
@@ -546,7 +546,7 @@ describe('the cache key per route class (ADR-0020 trap 1 — the P0 data leak)',
             'utf8',
         );
         const template = Template.fromStack(synthesize());
-        const food = distributionsByService(template)['food']!;
+        const food = distributionsByService(template)['food'];
 
         const shared = readFileSync(
             fileURLToPath(new URL('../../../shared/nest-http-setup/src/jsonBodyHttpSetup.ts', import.meta.url)),
@@ -569,7 +569,7 @@ describe('the cache key per route class (ADR-0020 trap 1 — the P0 data leak)',
         'keys the food catalog search %s on the URL and the Origin, like nutrition',
         (pattern) => {
             const template = Template.fromStack(synthesize());
-            const food = distributionsByService(template)['food']!;
+            const food = distributionsByService(template)['food'];
             const behavior = behaviorFor(food, pattern);
             const policy = sharedPolicyConfig(template, behavior);
 
@@ -587,7 +587,7 @@ describe('the cache key per route class (ADR-0020 trap 1 — the P0 data leak)',
 
     it('shares food on exactly the nutrition, catalog search and data sources paths, each exact, never a wildcard', () => {
         const template = Template.fromStack(synthesize());
-        const food = distributionsByService(template)['food']!;
+        const food = distributionsByService(template)['food'];
         const shared = (food.CacheBehaviors ?? []).filter(
             (behavior) => typeof behavior.CachePolicyId !== 'string' && behavior.CachePolicyId !== undefined,
         );
@@ -600,7 +600,7 @@ describe('the cache key per route class (ADR-0020 trap 1 — the P0 data leak)',
     it.each(['/api/v1/foods/sources', '/v1/foods/sources'])(
         'serves %s with no verifier, from the same shared cache as nutrition',
         (pattern) => {
-            const food = distributionsByService(Template.fromStack(synthesize()))['food']!;
+            const food = distributionsByService(Template.fromStack(synthesize()))['food'];
             const behavior = behaviorFor(food, pattern);
 
             expect(behavior.CachePolicyId).toEqual(behaviorFor(food, '/api/v1/foods/nutrition').CachePolicyId);
@@ -611,7 +611,7 @@ describe('the cache key per route class (ADR-0020 trap 1 — the P0 data leak)',
     it.each(['/api/v1/foods/search', '/api/v1/foods/01JABCDEFGHJKMNPQRSTVWXYZ0', '/api/v1/foods/sources/x'])(
         'keeps the verifier on %s, which no public pattern may reach',
         (uri) => {
-            const food = distributionsByService(Template.fromStack(synthesize()))['food']!;
+            const food = distributionsByService(Template.fromStack(synthesize()))['food'];
             const serving =
                 (food.CacheBehaviors ?? []).find((candidate) => matchesPathPattern(candidate.PathPattern!, uri)) ??
                 food.DefaultCacheBehavior;
@@ -638,7 +638,7 @@ describe('the cache key per route class (ADR-0020 trap 1 — the P0 data leak)',
  */
 describe('a distribution that shares responses caches no 5xx (plan 002 S3, property 5)', () => {
     it('gives food an error-caching TTL of 0 for 500, 502, 503 and 504, with no page substituted', () => {
-        const food = distributionsByService(Template.fromStack(synthesize()))['food']!;
+        const food = distributionsByService(Template.fromStack(synthesize()))['food'];
 
         expect(food.CustomErrorResponses).toEqual(
             [500, 502, 503, 504].map((code) => ({ ErrorCode: code, ErrorCachingMinTTL: 0 })),

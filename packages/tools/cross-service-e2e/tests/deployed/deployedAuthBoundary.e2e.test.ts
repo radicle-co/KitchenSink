@@ -281,11 +281,6 @@ describe('⛔ every protected route refuses a FORGED bearer, so the deployed bui
 });
 
 /**
- * The one read anybody may make (ADR-0114): the data sources list. Every request carries a query of its own, so no
- * answer can come from the network's cache, which does not know the token. A cached answer would pass for a service
- * that refuses, so a cache hit fails the probe.
- */
-/**
  * Read the data sources list past the network's cache.
  *
  * @param path - One spelling of the list's path.
@@ -312,6 +307,11 @@ async function readSources(path: string, headers: Readonly<Record<string, string
     return Array.isArray(sources) ? sources : [];
 }
 
+/**
+ * The one read anybody may make (ADR-0114): the data sources list. Every request carries a query of its own, so no
+ * answer can come from the network's cache, which does not know the token. A cached answer would pass for a service
+ * that refuses, so a cache hit fails the probe.
+ */
 describe('the public data sources list answers anybody', () => {
     it.each([
         ['with no credential', {}],

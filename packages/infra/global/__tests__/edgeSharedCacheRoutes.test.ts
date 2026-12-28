@@ -114,7 +114,7 @@ describe('no shared edge path reaches a route that reads the caller (plan 002 S3
             fileURLToPath(new URL('../../../services/food-service/src/foods/publicFoodRoutes.ts', import.meta.url)),
             'utf8',
         );
-        const excluded = new Set([...source.matchAll(/path: '([^']+)'/gu)].map((match) => `/${match[1]!}`));
+        const excluded = new Set([...source.matchAll(/path: '([^']+)'/gu)].map((match) => `/${match[1]}`));
 
         expect([...excluded]).toEqual(PUBLIC_READ_PATH_PATTERNS.food);
     });

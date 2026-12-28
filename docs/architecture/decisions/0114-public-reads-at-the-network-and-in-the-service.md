@@ -23,7 +23,8 @@ saw the request. A person who reads a shared recipe has no session.
    with no verifier that lets only `GET`, `HEAD` and `OPTIONS` through: a forged token on a write would otherwise reach
    the service's guard, whose load shedder then refuses every caller of that address. A path here is exact, for food
    and for every shared path; a route with parameters in its path needs a reviewed pattern and a guard over every `GET`
-   route that the pattern reaches. How long an answer is kept stays where it is said for every path, in `EDGE_POLICY`: these two are in
+   route that the pattern reaches.
+   How long an answer is kept stays where it is said for every path, in `EDGE_POLICY`: these two are in
    the shared cache, as nutrition and the catalog search are.
 4. **The limit is in the service**, 300 requests a minute for each address, for signed-in callers and readers together.
    The address is the one our outermost proxy wrote, read by the same function as the auth shedder, and an IPv6 network
@@ -46,8 +47,8 @@ probe, a preflight or a service-principal route.
 
 - The network answers a write on these two paths itself. The service still refuses every method but `GET` and `HEAD`
   without a session, for a request that reaches it from elsewhere.
-- Many addresses together can still make the service do a little work for each request, up to the limit of each. It costs
-  the database one read a minute for each task.
+- Many addresses together can still make the service do a little work for each request, up to the limit of each. It
+  costs the database one read a minute for each task.
 - A wrong or empty list, or an old shape after a contract change, stays up to an hour for everybody, and rolling the
   service back does not clear it. Correct the data or finish the rollback, wait one minute after the last old task
   stops, then invalidate `/api/v1/foods/sources*` and `/v1/foods/sources*` at the network.

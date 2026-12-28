@@ -35,7 +35,10 @@ describe.each([2, 1])('the per-address cap on the public read, behind %i proxies
     beforeEach(async () => {
         vi.stubEnv('FOOD_TRUSTED_PROXY_HOPS', String(hops));
         vi.mocked(verifyClerkToken).mockImplementation(
-            (token: string) => new Promise((resolve) => resolve(principalFor(token))),
+            (token: string) =>
+                new Promise((resolve) => {
+                    resolve(principalFor(token));
+                }),
         );
         api = await bootMockedFoodsApi({ foodDao: {}, citedSources: { listCitedDatasets: () => Promise.resolve([]) } });
     });

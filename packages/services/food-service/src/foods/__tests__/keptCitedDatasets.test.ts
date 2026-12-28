@@ -14,7 +14,7 @@ const ROWS: CitedDataset[] = [{ dataset: 'ciqual', converted: false }];
 /** A counting read and a clock the test moves. */
 function makeSubject() {
     let now = 1_000;
-    const listCitedDatasets = vi.fn(async (): Promise<CitedDataset[]> => ROWS);
+    const listCitedDatasets = vi.fn((): Promise<CitedDataset[]> => Promise.resolve(ROWS));
     const kept = new KeptCitedDatasets({ listCitedDatasets }, { now: () => now });
 
     return {

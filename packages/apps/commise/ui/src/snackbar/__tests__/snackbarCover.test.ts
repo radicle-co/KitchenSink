@@ -45,14 +45,16 @@ describe('coveredByBar', () => {
         ['touching its top edge', box({ top: 460, bottom: 500 })],
         ['below the bar', box({ top: 600, bottom: 640 })],
         ['beside it, level with it', box({ left: 400, right: 500 })],
-        ['touching its side', box({ left: 366, right: 466 })],
+        ['touching its bottom edge', box({ top: 560, bottom: 600 })],
+        ['touching its right side', box({ left: 366, right: 466 })],
+        ['touching its left side', box({ left: 0, right: 16 })],
     ])('is false for a box %s', (_name, rect) => {
         expect(coveredByBar(rect, bar)).toBe(false);
     });
 
     it('is false for an empty bar, which covers nothing', () => {
         expect(coveredByBar(box({}), { ...bar, bottom: bar.top })).toBe(false);
-        expect(coveredByBar(box({}), { top: 500, bottom: 500, left: 0, right: 0 })).toBe(false);
+        expect(coveredByBar(box({}), { ...bar, left: 60, right: 60 })).toBe(false);
     });
 });
 

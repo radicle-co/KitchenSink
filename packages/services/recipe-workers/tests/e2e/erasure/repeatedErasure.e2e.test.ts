@@ -260,9 +260,13 @@ describe('a repeated account erasure — the real handler on the real schema', (
 
     /** A run whose file step fails with the storage's own error. */
     async function runWithFailingFileStep(ownerId: string = COOK): Promise<void> {
+        // Both, because a recipe's two buckets are swept at the same time: one missing bucket would still empty the
+        // other, and a later run could then leave that one out and go unnoticed.
         process.env['RECIPE_MEDIA_BUCKET'] = MISSING_BUCKET;
+        process.env['RECIPE_ARCHIVE_BUCKET'] = MISSING_BUCKET;
         await expect(run(ownerId)).rejects.toMatchObject({ name: 'NoSuchBucket' });
         process.env['RECIPE_MEDIA_BUCKET'] = MEDIA_BUCKET;
+        process.env['RECIPE_ARCHIVE_BUCKET'] = ARCHIVE_BUCKET;
     }
 
     /**

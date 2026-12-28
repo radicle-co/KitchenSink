@@ -337,6 +337,22 @@ describe('RecipesService.clone', () => {
         expect(create.mock.calls[0]?.[0]).not.toHaveProperty('authorErased');
     });
 
+    it("makes the same clone whatever the source's media key is, and names none in the insert", async () => {
+        const insertFor = async (mediaKey: string): Promise<unknown> => {
+            const { dal, create } = fakeDal(sourceAggregate({ mediaKey }));
+            const svc = makeRecipesService({ dal, foodNutrition: nutritionGatewayDouble });
+
+            await svc.clone(CLONER_PRINCIPAL, 'src-1', undefined);
+
+            return create.mock.calls[0]?.[0];
+        };
+
+        const first = await insertFor('3c2b1a0f-9e8d-4c7b-a6f5-4e3d2c1b0a9f');
+
+        expect(first).not.toHaveProperty('mediaKey');
+        expect(first).toStrictEqual(await insertFor('7b0f6f0e-2a5a-4c1d-9b6e-1f2a3b4c5d6e'));
+    });
+
     it("records the cloner's editor handle (deriveDisplayName) on the clone snapshot (W6 attribution)", async () => {
         const { dal } = fakeDal(sourceAggregate());
         const versions = makeFakeVersionsService();

@@ -36,6 +36,10 @@ name it: kept by ruling for erasure, and left alone by the test reset.
 is now made where the prefixes are made, and `removedRecipeObjects.test.ts` holds it. A failed call's expected text is
 the worker's own, because the storage's message can name an object.
 
+In `repeatedErasure.e2e.test.ts` the helper that fails a run now names a missing bucket for both media and archive. A
+recipe's two buckets are swept at the same time, so one missing bucket would leave the other emptied by the failed run,
+and no case could then tell that a later run skipped it. Its expectations do not change.
+
 - TEST-CHANGE: `packages/services/recipe-workers/src/handlers/__tests__/accountErasureWorker.test.ts`
 - TEST-CHANGE: `packages/services/recipe-workers/src/handlers/__tests__/erasureOrphanSweeper.test.ts`
 - TEST-CHANGE: `packages/services/recipe-workers/tests/e2e/erasure/accountErasure.e2e.test.ts`

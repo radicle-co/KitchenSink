@@ -87,6 +87,7 @@ export function nothingListReaders(repo: string): readonly string[] {
     ].filter((path) => existsSync(join(repo, path)));
 
     return (
+        // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is found on PATH; it is the developer's own
         execFileSync('git', ['ls-files', '-z', '--', ...roots], {
             cwd: repo,
             encoding: 'utf8',

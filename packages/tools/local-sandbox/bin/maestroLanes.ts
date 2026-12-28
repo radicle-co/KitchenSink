@@ -359,10 +359,12 @@ async function resolveSelection(
     signal: AbortSignal,
 ): Promise<ReadonlyMap<LanePlatform, PlatformChoice>> {
     const choices = new Map<LanePlatform, PlatformChoice>();
+    // Read through a call: the flag changes across an await, which narrowing does not see.
+    const stopped = (): boolean => signal.aborted;
 
     for (const platform of args.platforms) {
         // A stopped run asks for nothing more; the caller exits with the signal's code.
-        if (signal.aborted) {
+        if (stopped()) {
             break;
         }
 
@@ -383,7 +385,7 @@ async function resolveSelection(
 
             choices.set(platform, choiceOfPlan(plan));
         } catch (error) {
-            if (signal.aborted) {
+            if (stopped()) {
                 break;
             }
 

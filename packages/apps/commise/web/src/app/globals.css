@@ -112,6 +112,13 @@
    attributes. Plain rules, not utilities: their order decides which look wins, and every look uses the same selector.
    The capsule carries no utility for a property that this block sets. */
 @layer components {
+    /* The capsule's gap above, its gap at the sides, and a link's height. */
+    [data-public-page] {
+        --capsule-top: 8px;
+        --capsule-side: 8px;
+        --capsule-link: 44px;
+    }
+
     [data-public-sentinel] {
         position: absolute;
         top: 0;
@@ -146,7 +153,7 @@
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        margin: 8px max(8px, calc((100% - 1160px) / 2)) 0;
+        margin: var(--capsule-top) max(var(--capsule-side), calc((100% - 1160px) / 2)) 0;
         padding: 0.25rem 0.25rem 0.25rem calc(0.5rem - 4px);
         border-radius: 22px;
         color: var(--color-ink);
@@ -159,7 +166,7 @@
     @media (height >= 320px) {
         [data-public-capsule][data-one-row='true'] {
             position: sticky;
-            top: 8px;
+            top: var(--capsule-top);
         }
 
         [data-public-fade][data-one-row='true'][data-scrolled='true'] {
@@ -169,7 +176,7 @@
         /* Room for focus. A margin on the page's controls, not `scroll-padding-top` on the root: the capsule's own
            links stand inside that strip, and Shift+Tab into it would move the page. */
         :has(> [data-public-capsule][data-one-row='true']) > main :is(a[href], button, summary, h1) {
-            scroll-margin-top: calc(24px + 0.5rem + max(44px, 1.5rem));
+            scroll-margin-top: calc(24px + 0.5rem + max(var(--capsule-link), 1.5rem));
         }
     }
 
@@ -221,7 +228,7 @@
     [data-public-capsule] a {
         display: inline-flex;
         align-items: center;
-        min-height: 44px;
+        min-height: var(--capsule-link);
         padding-inline: 6px;
         font-size: var(--text-label);
         font-weight: 600;
@@ -266,8 +273,8 @@
     }
 
     @media (width >= 22.5rem) {
-        [data-public-capsule] {
-            margin-inline: max(12px, calc((100% - 1160px) / 2));
+        [data-public-page] {
+            --capsule-side: 12px;
         }
 
         [data-public-capsule] a {
@@ -286,12 +293,13 @@
     }
 
     @media (width >= 40rem) {
-        [data-public-capsule] {
-            margin: 12px max(20px, calc((100% - 1160px) / 2)) 0;
+        [data-public-page] {
+            --capsule-top: 12px;
+            --capsule-side: 20px;
+            --capsule-link: 48px;
         }
 
         [data-public-capsule] a {
-            min-height: 48px;
             padding-inline: 14px;
         }
 
@@ -311,12 +319,8 @@
     }
 
     @media (width >= 40rem) and (height >= 320px) {
-        [data-public-capsule][data-one-row='true'] {
-            top: 12px;
-        }
-
         :has(> [data-public-capsule][data-one-row='true']) > main :is(a[href], button, summary, h1) {
-            scroll-margin-top: calc(24px + 0.5rem + max(48px, 1.75rem));
+            scroll-margin-top: calc(24px + 0.5rem + max(var(--capsule-link), 1.75rem));
         }
     }
 

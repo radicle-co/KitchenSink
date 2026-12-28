@@ -57,6 +57,18 @@ describe('useSharesOneRow', () => {
         });
         expect(result.current).toBe(true);
 
+        // The line between the two is the middle of the first part, which stands from 10 to 50.
+        for (const [top, sideBySide] of [
+            [31, false],
+            [29, true],
+        ] as const) {
+            linksTop = top;
+            act(() => {
+                reportResizeOf([links]);
+            });
+            expect(result.current, `links at ${String(top)}`).toBe(sideBySide);
+        }
+
         unmount();
         expect(resizeObserver.observed.size).toBe(0);
     });

@@ -75,10 +75,6 @@ function readHeader(page: Page): Promise<Header> {
 
         const [home, signIn, create] = [...capsule.querySelectorAll('a')];
 
-        if (home === undefined || signIn === undefined || create === undefined) {
-            throw new Error('The header does not have its three links.');
-        }
-
         const [logo, name] = [...home.children];
         const words = [name, signIn.firstElementChild, create.firstElementChild];
         const style = getComputedStyle(capsule);
@@ -88,7 +84,7 @@ function readHeader(page: Page): Promise<Header> {
             capsule: boxOf(capsule),
             radius: Number.parseFloat(style.borderTopLeftRadius),
             parts: [logo, ...words].map((part) => {
-                if (part === undefined || part === null) {
+                if (part === null) {
                     throw new Error('A part of the header is missing.');
                 }
 
@@ -98,11 +94,11 @@ function readHeader(page: Page): Promise<Header> {
                 (element) => getComputedStyle(element).backdropFilter !== 'none',
             ).length,
             filter: style.backdropFilter,
-            groundAlpha: alpha === null ? 1 : Number.parseFloat(alpha[1] ?? '1'),
+            groundAlpha: alpha === null ? 1 : Number.parseFloat(alpha.at(1) ?? '1'),
             outlineWidth: style.outlineStyle === 'none' ? 0 : Number.parseFloat(style.outlineWidth),
             shadow: style.boxShadow,
             inkColors: [
-                logo === undefined ? '' : getComputedStyle(logo).backgroundColor,
+                getComputedStyle(logo).backgroundColor,
                 ...[home, signIn, create].map((link) => getComputedStyle(link).color),
             ],
             cut: [home, signIn, create].some((link) => link.scrollWidth > link.clientWidth + 1),
@@ -151,7 +147,7 @@ async function pixels(page: Page, x: number, y: number, width = 1): Promise<read
             return Array.from({ length: count }, (_, at) => {
                 const [red, green, blue] = [0, 1, 2].map((channel) => String(data?.[at * 4 + channel]));
 
-                return `rgb(${red ?? ''}, ${green ?? ''}, ${blue ?? ''})`;
+                return `rgb(${red}, ${green}, ${blue})`;
             });
         },
         { base64: shot.toString('base64'), count: width },
@@ -200,7 +196,7 @@ test.describe('the public header over the page', () => {
 
             // The empty glass between the name and "Sign in".
             const [, name, signIn] = after.parts;
-            const x = ((name?.x ?? 0) + (name?.width ?? 0) + (signIn?.x ?? 0)) / 2;
+            const x = (name.x + name.width + signIn.x) / 2;
             const { y } = middleOf(after.capsule);
 
             await paintBehind(page, '#c00');
@@ -248,7 +244,14 @@ test.describe('the public header’s contrast (AE2)', () => {
             const links = await page.getByRole('banner').getByRole('link').all();
 
             for (const scrolled of [false, true]) {
-                await page.evaluate((top) => window.scrollTo(0, top), scrolled ? 400 : 0);
+                await page.evaluate(
+                    (top) => {
+                        window.scrollTo(0, top);
+                    },
+                    scrolled ? 400 : 0,
+                );
+
+                await expect(page.locator('[data-public-fade]')).toHaveAttribute('data-scrolled', String(scrolled));
 
                 for (const ground of GROUNDS) {
                     const where = `${ground}, ${scrolled ? 'scrolled' : 'at the top'}`;
@@ -261,7 +264,7 @@ test.describe('the public header’s contrast (AE2)', () => {
                         const [beside] = await pixels(page, header.capsule.x - 4, middleOf(header.capsule).y);
 
                         // Not exactly the ground: the capsule's own shadow falls there. A card over it would be far off.
-                        expect(contrastRatio(beside ?? '', ground), `the ground itself, ${where}`).toBeLessThan(1.2);
+                        expect(contrastRatio(beside, ground), `the ground itself, ${where}`).toBeLessThan(1.2);
                     }
 
                     const hide = await page.addStyleTag({
@@ -274,14 +277,14 @@ test.describe('the public header’s contrast (AE2)', () => {
                         const [mixed] = await pixels(page, x, y);
 
                         expect(
-                            contrastRatio(header.inkColors[index] ?? '', mixed ?? ''),
+                            contrastRatio(header.inkColors[index], mixed),
                             `part ${String(index)} over ${where}`,
                         ).toBeGreaterThanOrEqual(index === 0 ? 3 : 4.5);
                     }
 
                     if (ground === '#000' || ground === '#fff') {
                         for (const [index, link] of links.entries()) {
-                            await expectFocusAndPress(page, link, header.inkColors[index + 1] ?? '', where);
+                            await expectFocusAndPress(page, link, header.inkColors[index + 1], where);
                         }
                     }
 
@@ -307,7 +310,7 @@ async function expectFocusAndPress(page: Page, link: Locator, ink: string, where
     const box = await link.boundingBox();
     const [beside] = await pixels(page, (box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + 5);
 
-    expect(contrastRatio(line, beside ?? ''), `focus line over ${where}`).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(line, beside), `focus line over ${where}`).toBeGreaterThanOrEqual(3);
     await link.blur();
 
     const inside = await word.boundingBox();
@@ -321,7 +324,7 @@ async function expectFocusAndPress(page: Page, link: Locator, ink: string, where
     await page.mouse.move(1, 700);
     await page.mouse.up();
 
-    expect(contrastRatio(ink, pressed ?? ''), `pressed word over ${where}`).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(ink, pressed), `pressed word over ${where}`).toBeGreaterThanOrEqual(4.5);
 }
 
 /** The four ways a reader gets a solid header, and how each is asked for. */
@@ -487,7 +490,12 @@ test.describe('room for focus and taps (AE5)', () => {
         const capsule = await edges(page.getByRole('banner'));
         const link = await edges(first);
 
-        await page.evaluate((by) => window.scrollBy(0, by), link.top - capsule.top - 8);
+        await page.evaluate(
+            (by) => {
+                window.scrollBy(0, by);
+            },
+            link.top - capsule.top - 8,
+        );
         const under = await edges(first);
 
         expect(under.top).toBeGreaterThanOrEqual(capsule.top);
@@ -503,7 +511,9 @@ test.describe('room for focus and taps (AE5)', () => {
         await open(page, 390, 640);
         const title = page.getByRole('heading', { level: 1 });
 
-        await page.evaluate(() => window.scrollTo(0, 100));
+        await page.evaluate(() => {
+            window.scrollTo(0, 100);
+        });
         expect((await edges(title)).top).toBeLessThan((await edges(page.getByRole('banner'))).bottom);
         await title.focus();
 
@@ -561,7 +571,18 @@ test.describe('room for focus and taps (AE5)', () => {
         await page.getByRole('main').getByRole('link').first().focus();
         await page.mouse.wheel(0, 900);
         await expect.poll(() => scrollY(page)).toBeGreaterThanOrEqual(600);
-        const at = await scrollY(page);
+        // The wheel can still move the page: take the place once two reads agree.
+        let at = -1;
+
+        await expect
+            .poll(async () => {
+                const before = at;
+
+                at = await scrollY(page);
+
+                return at === before;
+            })
+            .toBe(true);
 
         for (const key of ['Shift+Tab', 'Shift+Tab', 'Tab']) {
             await page.keyboard.press(key);
@@ -573,7 +594,18 @@ test.describe('room for focus and taps (AE5)', () => {
 
 /** What AE6 asks of one drawing: whole words, nothing over anything, and pinned only with one row. */
 async function expectShape(page: Page, where: string): Promise<boolean> {
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.evaluate(() => {
+        window.scrollTo(0, 0);
+    });
+    // The page marks the row after it is drawn: wait until the mark agrees with the boxes, then read.
+    await expect
+        .poll(
+            async () =>
+                (await page.getByRole('banner').getAttribute('data-one-row')) ===
+                String(inOneRow((await readHeader(page)).parts)),
+            { message: `the mark follows the boxes, ${where}` },
+        )
+        .toBe(true);
     const header = await readHeader(page);
     const oneRow = inOneRow(header.parts);
     const { capsule, parts } = header;
@@ -594,8 +626,8 @@ async function expectShape(page: Page, where: string): Promise<boolean> {
     const radius = Math.min(header.radius, capsule.height / 2, capsule.width / 2);
 
     for (const [x, y] of [
-        [logo?.x ?? 0, logo?.y ?? 0],
-        [logo?.x ?? 0, (logo?.y ?? 0) + (logo?.height ?? 0)],
+        [logo.x, logo.y],
+        [logo.x, logo.y + logo.height],
     ] as const) {
         const dx = Math.max(capsule.x + radius - x, 0);
         const dy = Math.max(capsule.y + radius - y, y - (capsule.y + capsule.height - radius), 0);
@@ -606,7 +638,9 @@ async function expectShape(page: Page, where: string): Promise<boolean> {
     expect(header.cut, `cut word, ${where}`).toBe(false);
     expect(header.sideways, `sideways scroll, ${where}`).toBe(false);
 
-    await page.evaluate(() => window.scrollTo(0, 600));
+    await page.evaluate(() => {
+        window.scrollTo(0, 600);
+    });
     await expect
         .poll(async () => (await readHeader(page)).capsule.y >= 0, { message: `pinned iff one row, ${where}` })
         .toBe(oneRow);
@@ -633,6 +667,9 @@ test.describe('large text and narrow windows (AE6)', () => {
 
                 for (const percent of [100, 125, 150, 175, 200]) {
                     await session.send('Page.setFontSizes', { fontSizes: { standard: (16 * percent) / 100 } });
+                    await expect
+                        .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).fontSize))
+                        .toBe(`${String((16 * percent) / 100)}px`);
                     await expectShape(page, `${String(width)} at ${String(percent)}%`);
                 }
 
@@ -660,7 +697,9 @@ test.describe('large text and narrow windows (AE6)', () => {
         expect(await roomForFocus(page)).toBe(room);
 
         await page.setViewportSize({ width: 390, height: 319 });
-        await page.evaluate(() => window.scrollTo(0, 600));
+        await page.evaluate(() => {
+            window.scrollTo(0, 600);
+        });
         await expect.poll(async () => (await readHeader(page)).capsule.y).toBeLessThan(0);
         expect(await roomForFocus(page)).toBe('0px');
 

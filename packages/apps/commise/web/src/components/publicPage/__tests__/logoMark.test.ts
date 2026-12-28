@@ -31,7 +31,7 @@ describe('logoMark', () => {
             .extractChannel('alpha')
             .raw()
             .toBuffer();
-        const difference = copy.reduce((sum, value, index) => sum + Math.abs(value - (original[index] ?? 0)), 0);
+        const difference = copy.reduce((sum, value, index) => sum + Math.abs(value - (original.at(index) ?? 0)), 0);
 
         expect(difference / copy.length).toBeLessThanOrEqual(4);
     });

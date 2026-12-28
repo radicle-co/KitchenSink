@@ -12,7 +12,7 @@ import { createAppQueryClient } from '@commise/query';
 import { FoodServiceClient, type DataSourceView } from '@kitchensink/food-service-client';
 import { FoodServiceProvider } from '@kitchensink/food-service-client/hooks';
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -250,7 +250,12 @@ describe('/legal/sources, the public frame', () => {
             )(result),
         );
 
-        return { asked: () => fetch.mock.calls.filter(([input]) => String(input).includes('/foods/sources')).length };
+        return {
+            asked: () =>
+                fetch.mock.calls.filter(([input]) =>
+                    (input instanceof Request ? input.url : input.toString()).includes('/foods/sources'),
+                ).length,
+        };
     }
 
     const sea = (): Element[] => [...document.querySelectorAll('[data-public-sea]')];
@@ -268,12 +273,20 @@ describe('/legal/sources, the public frame', () => {
     });
 
     it('after 429 shows the failure with Try again, puts the sea at the foot, and asks once', async () => {
-        const { asked } = await drawPublic(() => new Response('', { status: 429 }));
+        let status = 429;
+        const { asked } = await drawPublic(() =>
+            status === 429 ? new Response('', { status }) : Response.json({ sources: [SOURCE] }),
+        );
 
         await screen.findByRole('button', { name: 'Try again' });
 
         expect(sea().map((part) => part.getAttribute('data-public-sea'))).toEqual(['foot']);
         expect(asked()).toBe(1);
+
+        status = 200;
+        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+        expect(await screen.findByRole('heading', { level: 2, name: SOURCE.publisher })).toBeTruthy();
     });
 
     it('offline says that it loads on its own, with no Try again', async () => {

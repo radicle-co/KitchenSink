@@ -72,14 +72,14 @@ describe('PublicPageHeader', () => {
         const [sentinel, fade, capsule] = [...container.children];
 
         expect(capsule).toBe(screen.getByRole('banner'));
-        expect([sentinel, fade].map((part) => part?.getAttribute('aria-hidden'))).toEqual(['true', 'true']);
-        expect(fade?.getAttribute('data-scrolled')).toBe('false');
-        expect([fade, capsule].map((part) => part?.getAttribute('data-one-row'))).toEqual(['true', 'true']);
+        expect([sentinel, fade].map((part) => part.getAttribute('aria-hidden'))).toEqual(['true', 'true']);
+        expect(fade.getAttribute('data-scrolled')).toBe('false');
+        expect([fade, capsule].map((part) => part.getAttribute('data-one-row'))).toEqual(['true', 'true']);
 
         act(() => {
             watched.get(sentinel)?.([{ isIntersecting: false }]);
         });
 
-        expect(fade?.getAttribute('data-scrolled')).toBe('true');
+        expect(fade.getAttribute('data-scrolled')).toBe('true');
     });
 });

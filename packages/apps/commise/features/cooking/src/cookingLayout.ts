@@ -86,10 +86,18 @@ export function isTwoColumn(widthPx: number): boolean {
     return widthPx >= TWO_COLUMN.minPx;
 }
 
+/** The space each side of the native step body, between its column and a line row. */
+export const STEP_GUTTER = { px: 16, token: '$4' } as const;
+
 /**
+ * The width of a native cooking line row: the step column (beside the ingredients column at two panes, and at most the
+ * cooking column) less the step's gutters. Worked out from the window, so no row measures after layout.
+ *
  * @param windowWidth - The window width in points.
- * @returns The width of a cooking line row. Pure.
+ * @returns The row width in points. Pure.
  */
 export function cookingRowWidth(windowWidth: number): number {
-    return windowWidth * 0;
+    const column = isTwoColumn(windowWidth) ? windowWidth - INGREDIENTS_COLUMN.px : windowWidth;
+
+    return Math.min(column, COOKING_COLUMN.maxPx) - 2 * STEP_GUTTER.px;
 }

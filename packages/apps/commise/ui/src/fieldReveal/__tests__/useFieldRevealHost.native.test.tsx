@@ -30,8 +30,8 @@ vi.mock('../measureField.native.js', () => ({
         if (seam.held !== null) {
             const held = seam.held;
 
-            return new Promise<FieldMeasure | null>((answer) => {
-                held.push(answer);
+            return new Promise<FieldMeasure | null>((resolve) => {
+                held.push(resolve);
             });
         }
 
@@ -79,6 +79,26 @@ async function request(rendered: ReturnType<typeof host>): Promise<() => void> {
     });
 
     return release;
+}
+
+/** Send a focus request and let its measurement answer. */
+async function focusOn(rendered: ReturnType<typeof host>): Promise<() => void> {
+    let release: () => void = () => undefined;
+
+    await act(async () => {
+        release = rendered.result.current.revealer({ kind: 'focus', field });
+        await Promise.resolve();
+    });
+
+    return release;
+}
+
+/** Resize the visible area and let the re-check answer. */
+async function resize(rendered: ReturnType<typeof host>, height: number): Promise<void> {
+    await act(async () => {
+        rendered.result.current.onViewportLayout(layout(0, height));
+        await Promise.resolve();
+    });
 }
 
 /** Report the space's layout to the host. */
@@ -382,26 +402,6 @@ describe('useFieldRevealHost — an arrival (docs/design/uiOverhaul/ingredientAr
 });
 
 describe('useFieldRevealHost — a focus (specSharedSystem.md §16.3)', () => {
-    /** Send a focus request and let its measurement answer. */
-    async function focusOn(rendered: ReturnType<typeof host>): Promise<() => void> {
-        let release: () => void = () => undefined;
-
-        await act(async () => {
-            release = rendered.result.current.revealer({ kind: 'focus', field });
-            await Promise.resolve();
-        });
-
-        return release;
-    }
-
-    /** Resize the visible area and let the re-check answer. */
-    async function resize(rendered: ReturnType<typeof host>, height: number): Promise<void> {
-        await act(async () => {
-            rendered.result.current.onViewportLayout(layout(0, height));
-            await Promise.resolve();
-        });
-    }
-
     it('a field that does not fit takes the smallest scroll that shows it, and lays out no space', async () => {
         const rendered = host();
         seam.measures = [{ top: 250, height: 48, offset: 500 }];
@@ -910,24 +910,6 @@ describe('useFieldRevealHost: a held focus checks once more when the iPhone keyb
         return withPlatformOs('ios', () => host(viewport));
     }
 
-    async function focusOn(rendered: ReturnType<typeof host>): Promise<() => void> {
-        let release: () => void = () => undefined;
-
-        await act(async () => {
-            release = rendered.result.current.revealer({ kind: 'focus', field });
-            await Promise.resolve();
-        });
-
-        return release;
-    }
-
-    async function resize(rendered: ReturnType<typeof host>, height: number): Promise<void> {
-        await act(async () => {
-            rendered.result.current.onViewportLayout(layout(0, height));
-            await Promise.resolve();
-        });
-    }
-
     /** The keyboard has finished rising. */
     async function keyboardUp(): Promise<void> {
         await act(async () => {
@@ -1074,8 +1056,8 @@ describe('useFieldRevealHost: a held focus checks once more when the iPhone keyb
         await act(async () => {
             // The stale answer would scroll to 132. The field has since moved 12 dp down the content (a line of text
             // appeared above it), so only the last answer, 144, is right.
-            first?.({ top: 300, height: 48, offset: 100 });
-            second?.({ top: 288, height: 48, offset: 124 });
+            first({ top: 300, height: 48, offset: 100 });
+            second({ top: 288, height: 48, offset: 124 });
             await Promise.resolve();
         });
 

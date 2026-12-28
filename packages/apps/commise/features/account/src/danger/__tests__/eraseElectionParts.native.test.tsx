@@ -20,9 +20,11 @@ const complete: EraseElection = {
     deleted: [{ reason: 'hidden', recipes: [makeDonatableRecipe({ id: 'b', title: 'Miso Soup' })] }],
 };
 
+const ignoreToggle = (): void => undefined;
+
 const Parts = ({
     election,
-    onToggleRecipe = () => undefined,
+    onToggleRecipe = ignoreToggle,
 }: {
     election: EraseElection;
     onToggleRecipe?: (id: string) => void;

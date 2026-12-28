@@ -8,8 +8,7 @@ import { getRecipeDb } from '../common/db.js';
 import { initObservability, withObservability } from '../common/observability.js';
 import { logger } from '../common/logger.js';
 import { emitMetric } from '../common/metrics.js';
-import { cdnMediaPaths, erasedObjectPrefixes, removedRecipesOf } from '../common/removedRecipeObjects.js';
-import { readErasureRecords, sweepRecipeObjects } from './accountErasureWorker.js';
+import { readErasurePlan, sweepRecipeObjects } from './accountErasureWorker.js';
 
 /**
  * Scheduled erasure-orphan sweeper — the reconciliation backstop that CLOSES the archive-resurrection
@@ -133,24 +132,6 @@ export async function readRecentlyCompletedOwners(db: NodePgDatabase<Record<stri
 }
 
 /**
- * What to reconcile for one cook: each removed recipe's prefixes, and the CDN paths over their media. It throws
- * before any object is touched when the cook's records cannot say where the objects are.
- *
- * @sideEffect Reads `account_erasure_jobs` and `owner_media_keys`.
- */
-const planFor = async (db: NodePgDatabase<Record<string, never>>, ownerId: string) => {
-    const { jobs, ownerKey } = await readErasureRecords(db, ownerId);
-
-    return {
-        recipes: removedRecipesOf(ownerId, jobs).map((recipe) => ({
-            recipeId: recipe.recipeId,
-            prefixes: erasedObjectPrefixes(ownerId, ownerKey, [recipe]),
-        })),
-        cdnPaths: cdnMediaPaths(ownerId, ownerKey),
-    };
-};
-
-/**
  * Publish the orphans-deleted count as a CloudWatch metric via the embedded metric format.
  *
  * Emitted every tick (0 when clean) so the alarm has data instead of flapping into INSUFFICIENT_DATA the
@@ -199,11 +180,11 @@ const rawHandler = async (): Promise<void> => {
     let orphansDeleted = 0;
 
     for (const ownerId of owners) {
-        let plan: Awaited<ReturnType<typeof planFor>>;
+        let plan: Awaited<ReturnType<typeof readErasurePlan>>;
 
         // One cook's unreadable records must not strand the next cook's reconciliation.
         try {
-            plan = await planFor(db, ownerId);
+            plan = await readErasurePlan(db, ownerId);
         } catch (error) {
             logger.error('erasure-orphan-sweeper: could not plan the sweep for an erased owner', {
                 ownerId,

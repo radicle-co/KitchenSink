@@ -124,11 +124,14 @@ spells either form. No API response, export or version snapshot carries a media 
   under that key, and the orphan sweeper needs the key to find an object that arrives late.
 - An erasure job records the media key of every recipe it removes. For some seconds during a deploy or a rollback, a worker
   that records no keys can remove a recipe under a job that already has some. Every later run for that cook is then refused,
-  loudly. While nothing writes the second form, `null` is the true value, and this repairs one cook (`$1` is the owner id):
+  loudly. A job that such a worker already completed never runs again: only the orphan sweeper refuses it, with one error line
+  per tick, and only for 24 hours after the job's `updated_at`. While nothing writes the second form, `null` is the true
+  value, and this repairs one cook (`$1` is the owner id):
 
 ```sql
 UPDATE account_erasure_jobs SET removed_media_keys =
-    (SELECT jsonb_object_agg(e.id, 'null'::jsonb) FROM jsonb_array_elements_text(removed_recipe_ids) AS e(id)) || removed_media_keys
+    (SELECT jsonb_object_agg(e.id, 'null'::jsonb) FROM jsonb_array_elements_text(removed_recipe_ids) AS e(id)) || removed_media_keys,
+    updated_at = now()
 WHERE owner_id = $1 AND removed_media_keys IS NOT NULL AND jsonb_array_length(removed_recipe_ids) > 0
 ```
 

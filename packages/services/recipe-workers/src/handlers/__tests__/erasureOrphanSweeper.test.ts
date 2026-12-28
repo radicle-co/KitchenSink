@@ -217,6 +217,7 @@ describe('readRecentlyCompletedOwners', () => {
         expect(select).toContain('completed');
         expect(select).toContain('account_erasure_jobs');
         expect(select).toContain('interval');
+        expect(select).toContain('ORDER BY MIN(updated_at) ASC');
         expect(select).toContain('LIMIT');
     });
 

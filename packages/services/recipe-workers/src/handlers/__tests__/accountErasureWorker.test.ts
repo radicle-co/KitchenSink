@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import type { S3Client } from '@aws-sdk/client-s3';
 import type { SQSEvent } from 'aws-lambda';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import type { SQL } from 'drizzle-orm';
+import { DrizzleQueryError, type SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { PRIVATE_ONLY_SOURCE_KEYS, pseudonymizedAuthorHandle } from '@kitchensink/recipe-core';
 
@@ -1671,6 +1671,23 @@ describe('handler', () => {
         expect(keyed.statements().find((s) => /set last_error/i.test(s.text))?.params[0]).toContain(bad);
     });
 
+    it('keeps a failed statement’s params, which hold media keys, out of last_error and the thrown error', async () => {
+        const keyed = seedKeyed();
+        const cause = Object.assign(new Error(`rejected ${RECIPE_MEDIA_KEY}`), { code: '40001' });
+        // The completion: after the claim, two locks, the choice, the row step and the records read.
+        keyed.failExecuteAt(
+            erase.count + 5,
+            new DrizzleQueryError('UPDATE account_erasure_jobs SET status', [RECIPE_MEDIA_KEY], cause),
+        );
+
+        const thrown: unknown = await runHandler(makeErasureEvent({ ownerId: OWNER })).catch((error: unknown) => error);
+
+        const expected = 'Failed query (SQLSTATE 40001): UPDATE account_erasure_jobs SET status';
+        expect(thrown).toEqual(new Error(expected));
+        expect(thrown).not.toHaveProperty('cause');
+        expect(keyed.statements().find((s) => /set last_error/i.test(s.text))?.params[0]).toBe(expected);
+    });
+
     it('sweeps a keyed recipe in both forms and both buckets, then purges both CDN paths', async () => {
         seedKeyed();
 
@@ -1682,13 +1699,13 @@ describe('handler', () => {
             return `${Bucket ?? ''} ${Prefix ?? ''}`;
         });
         const keyedPrefix = `recipes/${OWNER_MEDIA_KEY}/${RECIPE_MEDIA_KEY}/`;
-        expect(swept.sort()).toEqual(
+        expect(swept.sort((a, b) => a.localeCompare(b))).toEqual(
             [
                 `archive-bucket recipes/${OWNER}/${REMOVED_1}/`,
                 `archive-bucket ${keyedPrefix}`,
                 `media-bucket recipes/${OWNER}/${REMOVED_1}/`,
                 `media-bucket ${keyedPrefix}`,
-            ].sort(),
+            ].sort((a, b) => a.localeCompare(b)),
         );
         expect(cdnInvalidate).toHaveBeenCalledWith([`/recipes/${OWNER}/*`, `/recipes/${OWNER_MEDIA_KEY}/*`]);
     });

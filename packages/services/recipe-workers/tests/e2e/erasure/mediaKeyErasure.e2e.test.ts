@@ -397,14 +397,19 @@ describe('both key forms — the real erasure handlers on the real schema', () =
     });
 
     it('refuses a keyed recipe whose cook has no key row, deleting nothing', async () => {
+        // A recipe with a null entry comes first in the list: it could be swept, so its file shows that the refusal
+        // came before any storage call.
+        const bare = await insertRecipe(COOK);
+        await db.execute(sql`DELETE FROM recipes WHERE id = ${bare.id}`);
+        const jobId = await insertJob(COOK, 'queued', [bare.id], { [bare.id]: null });
         const removed = await insertRecipe(COOK);
-        const jobId = await insertJob(COOK, 'queued');
-        await put(bothForms(removed));
+        const files = [...bothForms(removed), ...keysUnder(oldPrefix(bare))].sort((a, b) => a.localeCompare(b));
+        await put(files);
         await db.execute(sql`DELETE FROM owner_media_keys WHERE owner_id = ${COOK}`);
 
         await expect(erase()).rejects.toThrow(COOK);
 
-        expect(await listKeys()).toEqual(bothForms(removed));
+        expect(await listKeys()).toEqual(files);
         expect((await job(jobId))?.status).toBe('running');
     });
 

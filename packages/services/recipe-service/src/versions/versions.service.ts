@@ -91,7 +91,7 @@ export class VersionsService {
         @Inject(VERSION_ARCHIVE_READER) private readonly archiveReader: VersionArchiveReader,
         // Plan 002 R52 — decides what each snapshot line is restored as, and refuses a line it cannot restore.
         private readonly lineRestorer: VersionLineRestorer,
-        @Inject(RecipeMediaKeysDal) private readonly mediaKeys: RecipeMediaKeysDal,
+        @Inject(RecipeMediaKeysDal) private readonly mediaKeys: Pick<RecipeMediaKeysDal, 'findByRecipe'>,
     ) {}
 
     /**

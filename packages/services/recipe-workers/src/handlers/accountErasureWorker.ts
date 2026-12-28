@@ -15,7 +15,7 @@ import {
     type CdnInvalidationPort,
     type TestPrincipalResetMessage,
 } from '@kitchensink/recipe-core';
-import { sql } from 'drizzle-orm';
+import { DrizzleQueryError, sql } from 'drizzle-orm';
 import { isValid as isValidUlid } from 'ulidx';
 
 import { requireEnv } from '../common/config.js';
@@ -77,7 +77,7 @@ import {
  * per-removed-recipe sweep loses that: the recipe ids come from `recipes`, and after (2) those rows are
  * gone, so a replay could no longer learn which recipes' objects to sweep. So the removed ids are added to
  * `account_erasure_jobs.removed_recipe_ids` inside the very transaction that deletes the rows (2). Every run reads the
- * lists of ALL of the cook's jobs after that commit ({@link readErasureRecords}), so a later job also sweeps what an
+ * lists of ALL of the cook's jobs after that commit ({@link readErasurePlan}), so a later job also sweeps what an
  * earlier one could not, and `completed` requires all of them swept ({@link markErasureJobCompleted}).
  * (data-model.md's original S3-first order was forced by exactly this row-enumerated-keys constraint; we
  * keep rows-first by persisting the ids instead of inverting the order.)
@@ -348,6 +348,29 @@ export const readErasureRecords = async (db: NodePgDatabase, ownerId: string): P
 };
 
 /**
+ * What to sweep and purge for an erased cook: the removed recipes, each one's prefixes, and the CDN paths over their
+ * media. It throws before any object is touched when the cook's records cannot say where the objects are.
+ *
+ * @param db - The recipe database handle.
+ * @param ownerId - The erased owner.
+ * @returns The whole plan, made before the first storage call.
+ * @sideEffect Reads `account_erasure_jobs` and `owner_media_keys`.
+ */
+export const readErasurePlan = async (db: NodePgDatabase, ownerId: string) => {
+    const { jobs, ownerKey } = await readErasureRecords(db, ownerId);
+    const removed = removedRecipesOf(ownerId, jobs);
+
+    return {
+        removed,
+        recipes: removed.map((recipe) => ({
+            recipeId: recipe.recipeId,
+            prefixes: erasedObjectPrefixes(ownerId, ownerKey, [recipe]),
+        })),
+        cdnPaths: cdnMediaPaths(ownerId, ownerKey),
+    };
+};
+
+/**
  * Has any erasure of this owner finished? A message that claims no job is done only then.
  *
  * @param db - The recipe database handle.
@@ -440,6 +463,24 @@ export const recordErasureJobError = async (
         SET last_error = ${lastErrorText(error)}, updated_at = now()
         WHERE id = ${jobId}
     `);
+};
+
+/**
+ * A failed statement's error without its params. Drizzle's message lists them, and erasure's writes bind the media
+ * keys, which must reach neither `last_error` nor a log. The statement text and the SQLSTATE stay.
+ *
+ * @param error - The thrown value.
+ * @returns The same value, unless it is Drizzle's query error. Pure.
+ */
+const withoutStatementParams = (error: unknown): unknown => {
+    if (!(error instanceof DrizzleQueryError)) {
+        return error;
+    }
+
+    const cause: unknown = error.cause;
+    const code = typeof cause === 'object' && cause !== null && 'code' in cause ? cause.code : undefined;
+
+    return new Error(`Failed query (SQLSTATE ${typeof code === 'string' ? code : 'unknown'}): ${error.query}`);
 };
 
 /**
@@ -1520,10 +1561,7 @@ const eraseAccount = async (
 
         // Read after the commit: every recipe that any erasure of this cook deleted, never the owner-wide prefix, which
         // would delete kept media. The whole plan is made before the first storage call, so a refusal deletes nothing.
-        const { jobs, ownerKey } = await readErasureRecords(db, ownerId);
-        const removed = removedRecipesOf(ownerId, jobs);
-        const plan = removed.map((recipe) => erasedObjectPrefixes(ownerId, ownerKey, [recipe]));
-        const cdnPaths = cdnMediaPaths(ownerId, ownerKey);
+        const { removed, recipes, cdnPaths } = await readErasurePlan(db, ownerId);
 
         // Scoped, per-removed-recipe sweep (U3a): both buckets, per recipe, so truly-public + donated media
         // survive. Both buckets resolved up-front (see handler), so a per-recipe media sweep never runs
@@ -1531,7 +1569,7 @@ const eraseAccount = async (
         let deletedMedia = 0;
         let deletedArchives = 0;
 
-        for (const prefixes of plan) {
+        for (const { prefixes } of recipes) {
             const results = await sweepRecipeObjects(s3, [buckets.media, buckets.archive], prefixes);
             const failed = results.find((result) => result.error !== undefined);
 
@@ -1592,7 +1630,9 @@ const eraseAccount = async (
             deletedMedia,
             deletedArchives,
         });
-    } catch (error) {
+    } catch (thrown) {
+        const error = withoutStatementParams(thrown);
+
         // A job that is no longer this run's gets no note: it would replace the sweeper's text, or mark a completed job.
         if (isErasureJobNotActiveError(error)) {
             logger.warn('account-erasure-worker: the erasure job cannot be acted on', {

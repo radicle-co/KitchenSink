@@ -2190,7 +2190,7 @@ describe('RecipeWorkersStack — every queue denies non-TLS access', () => {
  *
  * `grantRecipeObjectErasure` narrows `s3:DeleteObject` to `recipes/*` at the object level — but `s3:ListBucket`
  * is a BUCKET-level action, and a bucket-level allow with no condition authorizes `ListObjectsV2` over EVERY
- * prefix of a bucket that also holds other tenants' media. an erasure sweep always lists under
+ * prefix of a bucket that also holds other tenants' media. An erasure sweep always lists under
  * `recipes/`, so the authority it needs is exactly that subtree; AWS spells that as an
  * `s3:prefix` condition on the list statement. Without it the two most destructive roles in the stack could
  * enumerate keys they can neither read nor delete — and enumeration is still disclosure.

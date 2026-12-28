@@ -25,7 +25,7 @@ import type { RecipesService } from '../../recipes/recipes.service.js';
 import type { Principal } from '../../auth/principal.js';
 import { makeVersionRow } from '../../__fixtures__/index.js';
 import { notOwner, recipeNotFound, versionLineUnrestorable } from '../../recipes/recipe.error.js';
-import { RecipeErrorCode, type RecipeSnapshot } from '@kitchensink/recipe-core';
+import { RecipeErrorCode, type RecipeSnapshot, parseMediaKey } from '@kitchensink/recipe-core';
 import type { RecipeVersionRow } from '../../database/schema/index.js';
 import { FAKE_TX } from '../../recipes/__fixtures__/recipesDal.fixture.js';
 import type { RecipeTx } from '../../database/unitOfWork.js';
@@ -90,14 +90,14 @@ beforeEach(() => {
     lineRestorer = fakeLineRestorer();
 });
 
-const OWNER_KEY = '6f1c2b7a-3d4e-4f5a-9b6c-7d8e9f0a1b2c';
-const RECIPE_KEY = '0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d';
+const OWNER_KEY = parseMediaKey('6f1c2b7a-3d4e-4f5a-9b6c-7d8e9f0a1b2c');
+const RECIPE_KEY = parseMediaKey('0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d');
 
 /** A media-keys reader that answers the two fixed keys. */
 function fakeMediaKeys(
     findByRecipe = vi.fn().mockResolvedValue({ ownerKey: OWNER_KEY, recipeKey: RECIPE_KEY }),
-): RecipeMediaKeysDal {
-    return { findByRecipe } as unknown as RecipeMediaKeysDal;
+): Pick<RecipeMediaKeysDal, 'findByRecipe'> {
+    return { findByRecipe };
 }
 
 function makeService(dal: VersionsDal, pending: FakePendingArchives = fakePendingArchives()): VersionsService {

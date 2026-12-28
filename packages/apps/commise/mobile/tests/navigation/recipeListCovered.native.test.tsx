@@ -367,3 +367,110 @@ describe('a covered list that a delete leaves empty', () => {
         expect(row('Leek Soup')).not.toBeNull();
     });
 });
+
+describe('the spinner', () => {
+    it('does not turn for the read on the return', async () => {
+        await openEditor();
+        press('Editor saves the soup');
+        server.held = true;
+
+        press('Editor closes');
+        await flush();
+
+        expect(spinner()).toBeNull();
+    });
+
+    it.each(['works', 'fails'] as const)('turns for a pull until the read %s', async (outcome) => {
+        await openList();
+        server.held = true;
+
+        press('Pull to refresh');
+        await flush();
+        expect(spinner()).not.toBeNull();
+
+        failing = outcome === 'fails';
+        await act(async () => server.answers.splice(0).forEach((answer) => answer()));
+        await flush();
+        expect(spinner()).toBeNull();
+    });
+
+    it('stays still for the read on a return that follows a pull', async () => {
+        await openList();
+        press('Pull to refresh');
+        await flush();
+        press('New recipe');
+        await flush();
+        press('Editor saves the soup');
+        server.held = true;
+
+        press('Editor closes');
+        await flush();
+
+        expect(spinner()).toBeNull();
+    });
+
+    it('stops when the pulled read is cancelled', async () => {
+        await openList();
+        server.held = true;
+        press('Pull to refresh');
+        await flush();
+
+        await act(async () => queryClient.cancelQueries());
+        await flush();
+
+        expect(spinner()).toBeNull();
+    });
+
+    it('stops while the pulled read waits for the network, and turns again when it goes on', async () => {
+        await openList();
+        vi.mocked(client.listRecipes).mockRejectedValue(new TypeError('Network request failed'));
+
+        onlineManager.setOnline(false);
+        press('Pull to refresh');
+        await waitFor(() => expect(spinner()).toBeNull(), { timeout: 5_000 });
+        expect(queryClient.isFetching()).toBe(0);
+
+        vi.mocked(client.listRecipes).mockReturnValue(new Promise(() => {}));
+        await act(async () => onlineManager.setOnline(true));
+        await flush();
+
+        expect(spinner()).not.toBeNull();
+    });
+
+    it('does not turn for Try again on the failed-refresh notice, which is busy instead', async () => {
+        await openList();
+        failing = true;
+        await act(async () => {
+            await queryClient.refetchQueries({
+                queryKey: recipeQueries(client).library({ sortBy: 'updatedAt' }).queryKey,
+            });
+        });
+        await screen.findAllByText('We couldn’t refresh your recipes.');
+        failing = false;
+        server.held = true;
+
+        press('Try again');
+        await flush();
+
+        expect(screen.getByRole('button', { name: 'Try again' }).getAttribute('aria-busy')).toBe('true');
+        expect(spinner()).toBeNull();
+    });
+});
+
+describe('an edit that cannot be read yet', () => {
+    it('keeps the old title offline, and shows the new one once the phone is online', async () => {
+        await openEditor();
+        press('Editor renames the pasta');
+        vi.mocked(client.listRecipes).mockRejectedValue(new TypeError('Network request failed'));
+        onlineManager.setOnline(false);
+
+        press('Editor closes');
+        await flush();
+        expect(row('Weeknight Pasta')).not.toBeNull();
+
+        vi.mocked(client.listRecipes).mockResolvedValue(makeRecipePage(server.recipes));
+        await act(async () => onlineManager.setOnline(true));
+
+        expect(await screen.findByRole('link', { name: 'Sunday Pasta' }, { timeout: 5_000 })).toBeTruthy();
+    });
+});

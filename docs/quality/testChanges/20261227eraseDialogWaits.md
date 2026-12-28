@@ -202,3 +202,52 @@ TEST-CHANGE: `packages/apps/commise/web/src/components/app/__tests__/searchShort
 - reason: the host now nests the parts of the election as the children of the dialog, so the dialog takes no election, selection or toggle.
 - coverage: this file; only the props change.
 - reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialog.test.tsx`
+
+- kind: assertionEdit
+- reason: the dialog takes the words and the disabled state in place of the modes it worked them out from: `waitLine` replaces `waitsForRecipes`, `announcement` replaces `waitEnd`, and `disabled` replaces `canConfirm`.
+- coverage: this file; the same moments are asserted, with the words in place of the modes, and no row goes. One assertion is added: with no waiting line the button has no description.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialog.native.test.tsx`
+
+- kind: assertionEdit
+- reason: the dialog takes the words and the disabled state in place of the modes it worked them out from: `waitLine` replaces `waitsForRecipes`, `announcement` replaces `waitEnd`, and `disabled` replaces `canConfirm`.
+- coverage: this file; the same moments are asserted, with the words in place of the modes, and no row goes.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialogFooter.native.test.tsx`
+
+- kind: assertionEdit
+- reason: the dialog takes the words and the disabled state in place of the modes it worked them out from: `waitLine` replaces `waitsForRecipes`, `announcement` replaces `waitEnd`, and `disabled` replaces `canConfirm`.
+- coverage: this file; the same moments are asserted, with the words in place of the modes, and no row goes.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialogReveal.native.test.tsx`
+
+- kind: assertionEdit
+- reason: the dialog takes the words and the disabled state in place of the modes it worked them out from: `waitLine` replaces `waitsForRecipes`, `announcement` replaces `waitEnd`, and `disabled` replaces `canConfirm`.
+- coverage: this file; the same moments are asserted, with the words in place of the modes, and no row goes.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialogWaitHint.native.test.tsx`
+
+- kind: assertionEdit
+- reason: the dialog takes the words and the disabled state in place of the modes it worked them out from: `waitLine` replaces `waitsForRecipes`, `announcement` replaces `waitEnd`, and `disabled` replaces `canConfirm`.
+- coverage: this file; the same moments are asserted, with the words in place of the modes, and no row goes. One assertion is added: with no waiting line the line is not drawn.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/useAccountEraseFlow.test.tsx`
+
+- kind: assertionEdit
+- reason: the dialog takes the words and the disabled state in place of the modes it worked them out from: `waitLine` replaces `waitsForRecipes`, `announcement` replaces `waitEnd`, and `disabled` replaces `canConfirm`.
+- coverage: this file; the same moments are asserted, with the words in place of the modes, and no row goes.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/web/src/components/app/__tests__/searchShortcut.test.tsx`
+
+- kind: assertionEdit
+- reason: the dialog takes the words and the disabled state in place of the modes it worked them out from: `waitLine` replaces `waitsForRecipes`, `announcement` replaces `waitEnd`, and `disabled` replaces `canConfirm`.
+- coverage: this file; the same moments are asserted, with the words in place of the modes, and no row goes.
+- reviewer: qse

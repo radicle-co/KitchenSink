@@ -1,9 +1,11 @@
 /**
- * Which address a request came from, behind the proxies in front of this service. Every per-address bound reads it here.
+ * Which address a request came from, behind the proxies in front of this service. Every per-address bound reads it
+ * here.
  *
  * ⛔ Every proxy APPENDS the address it saw to `X-Forwarded-For`, so only the rightmost entries, one per trusted proxy,
- * are ours; everything to their left is what the client sent. Express's `trust proxy` would compute the same address and
- * is forbidden (`serviceSecurityInvariants` G1), because it would also move `req.ip` under every other reader.
+ * are ours; everything to their left is what the client sent. Express's `trust proxy` would compute the same
+ * address and is forbidden (`serviceSecurityInvariants` G1), because it would also move `req.ip` under every other
+ * reader.
  *
  * @module
  */

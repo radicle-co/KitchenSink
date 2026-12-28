@@ -147,7 +147,10 @@ export interface MockedFoodsApiDoubles {
     readonly owners?: Partial<Record<keyof CatalogOwnerReader, unknown>>;
     /** The forward chains the real owner reader follows for a retired ref. */
     readonly forwards?: Partial<Record<keyof FoodForwardDao, unknown>>;
-    /** The cited-dataset read behind `GET /api/v1/foods/sources`; the real kept answer, service and policy run over it. */
+    /**
+     * The cited-dataset read behind `GET /api/v1/foods/sources`; the real kept answer, service and policy run over
+     * it.
+     */
     readonly citedSources?: Pick<CitedSourcesDao, 'listCitedDatasets'>;
     /**
      * The per-requester source budget the capped routes charge and refund. Unless a suite doubles it, every charge is

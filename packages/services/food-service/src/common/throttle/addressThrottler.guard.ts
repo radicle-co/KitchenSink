@@ -56,8 +56,8 @@ export class AddressThrottlerGuard extends ThrottlerGuard {
      * @param req - The request, as the throttler passes it.
      * @returns The tracker from {@link addressTrackerFor}.
      */
-    protected override async getTracker(req: Record<string, unknown>): Promise<string> {
-        return addressTrackerFor(req, this.trustedProxyHops, this.ipv6SubnetPrefix);
+    protected override getTracker(req: Record<string, unknown>): Promise<string> {
+        return Promise.resolve(addressTrackerFor(req, this.trustedProxyHops, this.ipv6SubnetPrefix));
     }
 
     /**
@@ -77,13 +77,15 @@ export class AddressThrottlerGuard extends ThrottlerGuard {
      * @param detail - The throttler's record of the refusal; `timeToBlockExpire` is whole seconds, at least 1.
      * @throws {RequesterLimitReachedError} always, carrying the block's remaining seconds.
      */
-    protected override async throwThrottlingException(
+    protected override throwThrottlingException(
         _context: ExecutionContext,
         detail: ThrottlerLimitDetail,
     ): Promise<void> {
-        throw new RequesterLimitReachedError(
-            detail.timeToBlockExpire,
-            'This address reached its per-minute limit on this read',
+        return Promise.reject(
+            new RequesterLimitReachedError(
+                detail.timeToBlockExpire,
+                'This address reached its per-minute limit on this read',
+            ),
         );
     }
 }

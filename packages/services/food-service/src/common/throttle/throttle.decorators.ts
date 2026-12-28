@@ -8,8 +8,8 @@
  * before any interceptor, so the in-memory per-minute cap cuts a burst before the budget reaches the database.
  *
  * The caps sit on the routes a cook calls that make source calls (resolve and the remote pick), and on the food
- * searches. The public data sources list, which needs no sign-in, is capped per address. Add and batch stay uncapped by decision: spec 003 FR-043 and FR-043b put no intake cap on add-by-name
- * (owner, 2026-09-15).
+ * searches. The public data sources list, which needs no sign-in, is capped per address. Add and batch stay uncapped
+ * by decision: spec 003 FR-043 and FR-043b put no intake cap on add-by-name (owner, 2026-09-15).
  * `__tests__/throttle.decorators.test.ts` holds the list of capped routes.
  *
  * @pattern Decorator — composes `UseGuards`, `Throttle`, `UseInterceptors` and the cost metadata into one annotation

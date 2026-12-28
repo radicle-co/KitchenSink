@@ -219,7 +219,8 @@ describe('@kitchensink/food-service-client against the booted food service (e2e)
         stub.programResolve('Oats, raw');
         await drainUntilTerminal((await client.addByName('Oats, raw')).id);
 
-        // The service keeps the answer for a minute, so the read after the write asks a second app on the same database.
+        // The service keeps the answer for a minute, so the read after the write asks a second app on the same
+        // database.
         const later = await bootFoodApp({ clerkJwtKey: keypair.publicKeyPem, authorizedParties: [APP_AZP] });
         const { sources } = await new FoodServiceClient({ baseUrl: later.baseUrl, token: userToken })
             .listSources()

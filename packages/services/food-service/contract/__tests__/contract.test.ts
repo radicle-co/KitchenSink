@@ -240,7 +240,8 @@ describe('openapi coverage', () => {
     });
 
     // The routes that must never quietly become authenticated (the probes and the data sources list, ADR-0114) or
-    // quietly become public (everything else). `security: []` is the explicit public marker; the document default covers the rest.
+    // quietly become public (everything else). `security: []` is the explicit public marker; the document default
+    // covers the rest.
     it('marks only the health probes and the data sources list public', () => {
         const paths = foodOpenApiDocument.document['paths'] as Record<string, Record<string, { security: unknown[] }>>;
 

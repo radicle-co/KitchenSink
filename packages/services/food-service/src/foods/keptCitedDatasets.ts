@@ -13,9 +13,9 @@ const KEPT_MS = 60_000;
 const KEY = 'cited';
 
 /**
- * The cited-dataset read, kept for a minute. The data sources list needs no sign-in, and a new
- * query string misses the network's cache, so without this a flood of them would read the database once each. The list
- * changes only with a seed.
+ * The cited-dataset read, kept for a minute. The data sources list needs no sign-in, and a new query string misses
+ * the network's cache, so without this a flood of them would read the database once each. The list changes only with
+ * a seed.
  *
  * One entry, and callers that ask at the same moment share one read. A failed read is not kept.
  *

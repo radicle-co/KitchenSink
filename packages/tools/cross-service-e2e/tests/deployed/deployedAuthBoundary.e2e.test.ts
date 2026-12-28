@@ -285,21 +285,46 @@ describe('⛔ every protected route refuses a FORGED bearer, so the deployed bui
  * answer can come from the network's cache, which does not know the token. A cached answer would pass for a service
  * that refuses, so a cache hit fails the probe.
  */
+/**
+ * Read the data sources list past the network's cache.
+ *
+ * @param path - One spelling of the list's path.
+ * @param headers - The caller's headers.
+ * @returns The listed sources.
+ * @sideEffect One request to the deployed food service.
+ */
+async function readSources(path: string, headers: Readonly<Record<string, string>>): Promise<unknown[]> {
+    const url = `${FOOD_URL}${path}?probe=${randomUUID()}`;
+    const response = await fetch(url, {
+        headers: { accept: 'application/json', ...headers },
+        redirect: 'manual',
+        signal: AbortSignal.timeout(20_000),
+    });
+
+    expect(response.status, url).toBe(200);
+    expect(response.headers.get('x-cache') ?? '', url).not.toContain('Hit');
+
+    const body: unknown = await response.json();
+    const sources: unknown = typeof body === 'object' && body !== null ? Reflect.get(body, 'sources') : undefined;
+
+    expect(Array.isArray(sources), url).toBe(true);
+
+    return Array.isArray(sources) ? sources : [];
+}
+
 describe('the public data sources list answers anybody', () => {
     it.each([
         ['with no credential', {}],
         ['with a forged bearer', { authorization: `Bearer ${FORGED_BEARER}` }],
-    ] as const)('answers 200 %s, on both spellings, from the service', async (_label, headers) => {
-        for (const path of ['/api/v1/foods/sources', '/v1/foods/sources']) {
-            const url = `${FOOD_URL}${path}?probe=${randomUUID()}`;
-            const response = await fetch(url, {
-                headers: { accept: 'application/json', ...headers },
-                redirect: 'manual',
-                signal: AbortSignal.timeout(20_000),
-            });
+    ] as const)(
+        'answers 200 %s, on both spellings, with the list the service gives anybody',
+        async (_label, headers) => {
+            for (const path of ['/api/v1/foods/sources', '/v1/foods/sources']) {
+                const anonymous = await readSources(path, {});
+                const asked = await readSources(path, headers);
 
-            expect(response.status, url).toBe(200);
-            expect(response.headers.get('x-cache') ?? '', url).not.toContain('Hit');
-        }
-    });
+                expect(asked, path).toEqual(anonymous);
+            }
+        },
+    );
 });

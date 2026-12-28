@@ -15,10 +15,11 @@
  */
 import 'reflect-metadata';
 
-import { GUARDS_METADATA, INTERCEPTORS_METADATA } from '@nestjs/common/constants.js';
+import { GUARDS_METADATA, INTERCEPTORS_METADATA, PATH_METADATA } from '@nestjs/common/constants.js';
 import { describe, expect, it } from 'vitest';
 
 import { FoodsController } from '../../../foods/foods.controller.js';
+import { PUBLIC_FOOD_ROUTES } from '../../../foods/publicFoodRoutes.js';
 import { AddressThrottlerGuard } from '../addressThrottler.guard.js';
 import { RequesterSourceBudgetInterceptor } from '../requesterSourceBudget.interceptor.js';
 import { SearchThrottlerGuard } from '../searchThrottler.guard.js';
@@ -173,5 +174,38 @@ describe('the per-address cap on the public read', () => {
             typeof handler === 'function' && Reflect.getMetadata(`THROTTLER:TTL${DEFAULT_THROTTLER_NAME}`, handler),
         ).toBe(THROTTLE_WINDOW_MS);
         expect(PUBLIC_READ_PER_ADDRESS_LIMIT).toBe(300);
+    });
+});
+
+describe('the per-address cap on the public routes', () => {
+    const prefixes: unknown = Reflect.getMetadata(PATH_METADATA, FoodsController);
+
+    /**
+     * @param path - A full route path.
+     * @returns The controller methods that serve it.
+     */
+    function methodsServing(path: string): string[] {
+        return Object.getOwnPropertyNames(FoodsController.prototype).filter((name) => {
+            const handler: unknown = Reflect.get(FoodsController.prototype, name);
+            const own: unknown =
+                typeof handler === 'function' ? Reflect.getMetadata(PATH_METADATA, handler) : undefined;
+
+            return (
+                typeof own === 'string' &&
+                Array.isArray(prefixes) &&
+                prefixes.some((prefix) => `${String(prefix)}/${own}` === path)
+            );
+        });
+    }
+
+    // A public route has no principal to count, so without this guard it has no limit at all.
+    it.each(PUBLIC_FOOD_ROUTES.map((route) => route.path))('sits on the handler of %s', (path) => {
+        const serving = methodsServing(path);
+
+        expect(serving).not.toHaveLength(0);
+
+        for (const name of serving) {
+            expect(boundOn(GUARDS_METADATA, name)).toContain(AddressThrottlerGuard);
+        }
     });
 });

@@ -2,8 +2,8 @@
 //
 // @loadTier deployed-capable — it only READS, needs no fixture a preview lacks, and an empty catalog is a valid answer
 //
-// WHAT IT PROVES: the route holds this rate with a well-formed answer and no refusal. The service keeps the answer for a
-// minute, so few requests reach the database and no percentile here says anything about the query's own cost.
+// WHAT IT PROVES: the route holds this rate with a well-formed answer and no refusal. The service keeps the answer
+// for a minute, so few requests reach the database and no percentile here says anything about the query's own cost.
 //
 // ⚠️ NO SUCCESS CRITERION NAMES THIS ROUTE, so the latency bar is DERIVED, not quoted: it is one read, so it must beat
 // SC-001's single-read budget (`READ_P95_MS`), and it is gated only on the calibrated substrate (`whenSubstrate`). What

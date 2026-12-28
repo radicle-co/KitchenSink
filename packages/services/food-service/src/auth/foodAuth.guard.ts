@@ -1,8 +1,8 @@
 /**
- * `FoodAuthGuard` (ARCH-012, T-033) — the single named auth component fronting every `/api/v1/foods/*`
- * route but the public ones `foods/publicFoodRoutes.ts` names. Implemented as an in-process NestJS middleware (not an API-Gateway Lambda authorizer): the
- * service sits behind a public ALB, which has no Lambda-authorizer hook, and the Clerk token verifies
- * networklessly in ~1ms in-process (plan §2A.1). Mirrors the identity service's `AuthMiddleware`.
+ * `FoodAuthGuard` (ARCH-012, T-033) — the single named auth component fronting every `/api/v1/foods/*` route but the
+ * public ones `foods/publicFoodRoutes.ts` names. Implemented as an in-process NestJS middleware (not an API-Gateway
+ * Lambda authorizer): the service sits behind a public ALB, which has no Lambda-authorizer hook, and the Clerk token
+ * verifies networklessly in ~1ms in-process (plan §2A.1). Mirrors the identity service's `AuthMiddleware`.
  *
  * Contract (FR-035–FR-038, FR-040, FR-042, FR-053):
  * - **Bearer-only.** No `Authorization: Bearer <token>` → `401`. There is deliberately NO trusted-header

@@ -114,7 +114,7 @@ describe('every swipe in the shared step settles before the next command', () =>
     it.each([
         ['the default lift', '50%, 70%', '50%, 60%'],
         ['the tall lift', '50%, 70%', '50%, 52%'],
-        ['the pinned-bar swipe', '50%, 60%', '50%, 40%'],
+        ['the pinned-bar swipe', '50%, 65%', '50%, 35%'],
         ['the pinned-header swipe', '50%, 40%', '50%, 60%'],
     ])('refuses the step with the settle removed after %s', (_name, start, end) => {
         const mutant = withoutSettleAfter(start, end);
@@ -729,7 +729,7 @@ const BAR_BLOCK = {
                         runFlow: {
                             when: { notVisible: { text: '${TARGET}', above: { id: BAR_ID } } },
                             commands: [
-                                { swipe: { start: '50%, 60%', end: '50%, 40%', duration: 500 } },
+                                { swipe: { start: '50%, 65%', end: '50%, 35%', duration: 500 } },
                                 { runFlow: 'settleAfterScroll.yaml' },
                                 {
                                     assertVisible: {

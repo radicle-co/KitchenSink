@@ -46,8 +46,9 @@ appId: ${APP_ID}
 # the tap lands on the bar (pastePublishOpenChoices on an iPad, 2026-12-27: "Add step" at y 1121 to 1165 under a bar
 # whose top is near 1084). The editor names the bar `pinnedActionBar` only while it is pinned. The block runs on iOS
 # alone, because Android drops what the bar covers. It looks only at targets inside the scroller, because Publish and
-# Preview sit in the bar itself. A target that is not above the bar gets one swipe from 60% to 40% of the screen, then
-# must be above it, so a swipe that cannot clear it fails by name.
+# Preview sit in the bar itself. A target that is not above the bar gets one swipe from 65% to 35% of the screen, then
+# must be above it, so a swipe that cannot clear it fails by name. The length is for the tallest bar: at the largest
+# text on an iPhone the bar is 173 pt high, and a 20% swipe left a heading 1 pt under its top (2026-12-28).
 # shortcut: `above` compares top edges, so a target whose top just clears the bar is not moved. If a tap ever misses for
 # that, anchor on something above the bar.
 #
@@ -157,8 +158,8 @@ appId: ${APP_ID}
                                       id: pinnedActionBar
                           commands:
                               - swipe:
-                                    start: 50%, 60%
-                                    end: 50%, 40%
+                                    start: 50%, 65%
+                                    end: 50%, 35%
                                     duration: 500
                               - runFlow: settleAfterScroll.yaml
                               - assertVisible:

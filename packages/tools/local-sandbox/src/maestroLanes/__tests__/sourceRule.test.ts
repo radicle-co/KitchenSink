@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import type { PlanJson } from '@kitchensink/e2e-plan/runPlan';
 import { describe, expect, it, vi } from 'vitest';
 
-import { absentFromBundle, bundleSources, runInGroup, withSourceRule } from '../sourceRule.js';
+import { APP_ENTRY, absentFromBundle, bundleSources, runInGroup, withSourceRule } from '../sourceRule.js';
 
-const APP = 'packages/apps/commise/mobile/App.tsx';
+const APP = APP_ENTRY;
 const ORPHAN = 'packages/apps/commise/mobile/src/orphan.ts';
 const UI = 'packages/apps/commise/ui/src/thing.ts';
 
@@ -31,36 +31,26 @@ describe('absentFromBundle', () => {
 });
 
 describe('bundleSources', () => {
-    const fakeExport = (sources: readonly string[]) =>
-        vi.fn(async (_command: string, args: readonly string[]) => {
-            const out = args[args.indexOf('--output-dir') + 1]!;
+    it('exports through the test app`s own script, and lists the sources as repo paths', async () => {
+        const calls: (readonly string[])[] = [];
+        const sources = await bundleSources('ios', { A: 'b' }, '/repo', async (command, args, options) => {
+            const out = args[args.length - 1]!;
 
+            calls.push([command, ...args.slice(0, -1), JSON.stringify(options.env)]);
             mkdirSync(join(out, '_expo'), { recursive: true });
-            writeFileSync(join(out, '_expo', 'app.js.map'), JSON.stringify({ sources }));
+            writeFileSync(join(out, '_expo', 'app.js.map'), JSON.stringify({ sources: [`/${APP}`, 'a/b'] }));
         });
 
-    it('exports the release bundle the test app is built from, and lists its sources as repo paths', async () => {
-        const run = fakeExport([`/${APP}`]);
-        const sources = await bundleSources('ios', { A: 'b' }, '/repo', run);
-        const [command, args, options] = run.mock.calls[0]! as unknown as [string, string[], Record<string, unknown>];
-
-        expect(sources).toEqual([APP]);
-        expect([command, ...args].join(' ')).toContain(
-            'expo export --platform ios --source-maps external --no-bytecode',
-        );
-        expect(args).not.toContain('--dev');
-        // Without it Metro resolves the shipped screen trace, not the test app's twin, and a twin looks unused.
-        expect(options).toMatchObject({
-            cwd: '/repo/packages/apps/commise/mobile',
-            env: { A: 'b', COMMISE_SCREEN_TRACE: '1' },
-        });
-        expect(existsSync(args[args.indexOf('--output-dir') + 1]!)).toBe(false);
+        expect(sources).toEqual([APP, 'a/b']);
+        expect(calls).toEqual([
+            ['bash', '/repo/packages/apps/commise/mobile/scripts/buildTestApp.sh', 'export-bundle', 'ios', '{"A":"b"}'],
+        ]);
     });
 
     it('removes its folder when the export fails', async () => {
         let out = '';
         const run = vi.fn(async (_command: string, args: readonly string[]) => {
-            out = args[args.indexOf('--output-dir') + 1]!;
+            out = args[args.length - 1]!;
             throw new Error('export failed');
         });
 
@@ -95,11 +85,16 @@ describe('runInGroup', () => {
 });
 
 describe('withSourceRule', () => {
-    const plan = {
+    const plan: PlanJson = {
+        web: { kind: 'some', ids: [] },
         mobile: { kind: 'all', reasons: ['r'] },
+        warnings: [],
+        base: { kind: 'none', reason: 'n' },
+        treeAtStart: null,
+        previous: null,
         skipped: ['docs/a.md'],
         unbundled: { files: [ORPHAN], ids: ['f'] },
-    } as unknown as PlanJson;
+    };
     const log = vi.fn();
 
     it('runs the narrowed set when the bundle holds none of the files, and names them as skipped', async () => {

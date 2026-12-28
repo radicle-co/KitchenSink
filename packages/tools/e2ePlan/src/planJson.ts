@@ -59,10 +59,10 @@ export const toPlanJson = (plan: Plan, meta: PlanMeta): string =>
             mobile: tierToJson(plan.mobile),
             warnings: plan.warnings,
             skipped: plan.skipped,
-            unbundled:
-                plan.unbundled?.mobile.kind === 'some'
-                    ? { files: plan.unbundled.files, ids: plan.unbundled.mobile.picks.map((pick) => pick.id) }
-                    : undefined,
+            unbundled: plan.unbundled && {
+                files: plan.unbundled.files,
+                ids: plan.unbundled.mobile.picks.map((pick) => pick.id),
+            },
             ...meta,
         },
         null,

@@ -51,7 +51,7 @@ describe('bin/maestroLanes.ts: admission and the evidence line', () => {
         // mutant: the door drops the names, so a skipped file is never seen (R12.3)
         const run = runDoor(['--platform', 'android']);
 
-        expect(run.stdout).toMatch(/android: no flow selected for docs\/a\.md$/mu);
+        expect(run.stdout).toMatch(/android: no flow selected for notes\/a\.md$/mu);
     });
 
     const offered = {

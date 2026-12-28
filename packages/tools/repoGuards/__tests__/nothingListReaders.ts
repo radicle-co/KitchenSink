@@ -12,6 +12,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { classifyPath, DEVICE_WORKFLOWS } from '@kitchensink/e2e-plan/impactPolicy';
+import { NOTHING_FOLDERS, NOTHING_TOOL_PACKAGES } from '@kitchensink/e2e-plan/impactPolicy';
 import { readWorkspaces } from '@kitchensink/e2e-plan/workspaces';
 
 import { withoutComments } from './sourceComments.js';
@@ -21,8 +22,8 @@ const STACK_FOLDERS = ['infra'];
 
 const SOURCE = /\.(?:[cm]?[jt]sx?|sh|ya?ml|json)$|(?:^|\/)Dockerfile$/u;
 
-const FOLDERS = String.raw`(?:docs|specs|\.specify|\.claude|tooling)`;
-const TOOLS = '(?:designArtifact|docgen-components|recipeStateDoc)';
+const FOLDERS = `(?:${NOTHING_FOLDERS.map((folder) => folder.replace('.', String.raw`\.`)).join('|')})`;
+const TOOLS = `(?:${NOTHING_TOOL_PACKAGES.join('|')})`;
 
 const LISTED_PACKAGE = new RegExp(`^packages/tools/${TOOLS}/`, 'u');
 
@@ -30,11 +31,12 @@ const LISTED_PACKAGE = new RegExp(`^packages/tools/${TOOLS}/`, 'u');
 const LISTED = [
     // A quoted path or bare segment: 'docs/x', '../../docs', join(root, 'tooling').
     String.raw`['"\x60](?:\.{1,2}\/)*${FOLDERS}(?:\/|['"\x60])`,
-    // A shell or YAML path: "$ROOT/docs/x", cat specs/x.
-    String.raw`(?:\$\{?\w+\}?\/|(?:^|\s|=)(?:\.{1,2}\/)*)${FOLDERS}\/[\w.*-]`,
     String.raw`(?:tools|\.\.)\/${TOOLS}\b`,
     String.raw`@kitchensink\/(?:design-artifact|docgen-components|recipe-state-doc)\b`,
 ];
+
+/** A shell or YAML path: "$ROOT/docs/x", cat specs/x. Unquoted, so it is prose anywhere else. */
+const SHELL_PATH = String.raw`(?:\$\{?\w+\}?\/|(?:^|\s|=)(?:\.{1,2}\/)*)${FOLDERS}\/[\w.*-]`;
 
 const SHELL_LIKE = /\.(?:sh|ya?ml)$|(?:^|\/)Dockerfile$/u;
 
@@ -49,7 +51,7 @@ const RELATIVE_TESTS = /['"](?:\.{1,2}\/)+(?:[\w.-]+\/)*(?:tests|__tests__|__fix
  */
 export function namesListedPath(path: string, text: string): boolean {
     const code = withoutComments(path, text);
-    const patterns = SHELL_LIKE.test(path) ? LISTED : LISTED.filter((_, index) => index !== 1);
+    const patterns = SHELL_LIKE.test(path) ? [...LISTED, SHELL_PATH] : LISTED;
 
     return (
         patterns.some((pattern) => new RegExp(pattern, 'mu').test(code)) ||

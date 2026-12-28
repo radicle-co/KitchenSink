@@ -87,6 +87,12 @@ const CONFIG_ANYWHERE: readonly Rule[] = [
     { matches: (path) => !path.includes('/'), reason: 'root configuration' },
 ];
 
+/** The nothing-list's top-level folders. The reader guard builds its search from these two lists. */
+export const NOTHING_FOLDERS = ['docs', 'specs', '.specify', '.claude', 'tooling'] as const;
+
+/** The tool packages on the nothing-list. */
+export const NOTHING_TOOL_PACKAGES = ['designArtifact', 'docgen-components', 'recipeStateDoc'] as const;
+
 /**
  * The nothing-list (SELECT-R9): folders nothing the app, its build, the door or the local stack reads, which a guard
  * in repoGuards proves. A change there selects no phone flow. The web tier keeps its own rules. A tool package's
@@ -95,12 +101,8 @@ const CONFIG_ANYWHERE: readonly Rule[] = [
  */
 const NOTHING_LIST = picomatch(
     [
-        'docs/**',
-        'specs/**',
-        '.specify/**',
-        '.claude/**',
-        'tooling/**',
-        'packages/tools/{designArtifact,docgen-components,recipeStateDoc}/**',
+        ...NOTHING_FOLDERS.map((folder) => `${folder}/**`),
+        `packages/tools/{${NOTHING_TOOL_PACKAGES.join(',')}}/**`,
         'packages/services/*/**/{tests,__tests__,__fixtures__}/**',
     ],
     { dot: true, ignore: ['packages/tools/*/package.json'] },

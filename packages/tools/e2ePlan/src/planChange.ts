@@ -117,21 +117,18 @@ export async function planChange(
 
     // One map per tier: a path may be settled for one tier (the nothing-list) and left to the graph for the other.
     const impacts: TierImpacts = { web: new Map(), mobile: new Map() };
-    const unsettled = files.filter((file) => {
-        let open = false;
 
+    for (const file of files) {
         for (const tier of TIERS) {
             const settled = classifyPath(file, tier);
 
-            if (settled === undefined) {
-                open = true;
-            } else {
+            if (settled !== undefined) {
                 impacts[tier].set(file, settled);
             }
         }
+    }
 
-        return open;
-    });
+    const unsettled = files.filter((file) => TIERS.some((tier) => !impacts[tier].has(file)));
 
     if (unsettled.length === 0) {
         return selectBoth(impacts, undefined);

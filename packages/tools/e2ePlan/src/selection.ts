@@ -22,7 +22,10 @@ export interface Plan {
      * Set when the phone tier runs everything only for source files the graph cannot place: what to run instead if the
      * app's bundle holds none of `files`. The reader that can build the bundle decides.
      */
-    readonly unbundled?: { readonly files: readonly string[]; readonly mobile: TierSelection };
+    readonly unbundled?: {
+        readonly files: readonly string[];
+        readonly mobile: Extract<TierSelection, { kind: 'some' }>;
+    };
 }
 
 /**

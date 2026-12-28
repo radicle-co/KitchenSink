@@ -3,7 +3,7 @@
  * graph cannot place, the door builds the app's release bundle and, if the bundle holds none of them, runs what the
  * planner offered instead. Every doubt keeps every flow.
  *
- * @pattern Policy module — {@link absentFromBundle} decides; {@link bundleSources} is the adapter over `expo export`.
+ * @pattern Policy module — {@link absentFromBundle} decides; {@link bundleSources} is the adapter over the bundle export.
  */
 import { spawn } from 'node:child_process';
 import { globSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -14,8 +14,10 @@ import type { PlanJson } from '@kitchensink/e2e-plan/runPlan';
 import { z } from 'zod';
 
 import type { LanePlatform } from './laneTypes.js';
+import { processGroup } from './stopGroups.js';
 
-const APP_ENTRY = 'packages/apps/commise/mobile/App.tsx';
+/** A source every bundle of the app lists, so its absence means the map's paths are not what we read them as. */
+export const APP_ENTRY = 'packages/apps/commise/mobile/App.tsx';
 const EXPORT_TIMEOUT_MS = 180_000;
 const sourceMap = z.object({ sources: z.array(z.string()) });
 
@@ -39,9 +41,8 @@ export const runInGroup: Run = (command, args, { cwd, env, timeoutMs = EXPORT_TI
         const timer = setTimeout(() => {
             timedOut = true;
 
-            // A group that already ended leaves nothing to signal.
-            if (child.pid !== undefined && child.exitCode === null) {
-                process.kill(-child.pid, 'SIGKILL');
+            if (child.pid !== undefined) {
+                processGroup(child.pid).stop('SIGKILL');
             }
         }, timeoutMs);
 
@@ -76,22 +77,10 @@ export async function bundleSources(
     const out = mkdtempSync(join(tmpdir(), 'sourceRule-'));
 
     try {
-        await run(
-            'npx',
-            [
-                'expo',
-                'export',
-                '--platform',
-                platform,
-                '--source-maps',
-                'external',
-                '--no-bytecode',
-                '--output-dir',
-                out,
-            ],
-            // The same flag `buildTestApp.sh` sets, which picks the test app's files over the shipped ones.
-            { cwd: join(repo, 'packages/apps/commise/mobile'), env: { ...env, COMMISE_SCREEN_TRACE: '1' } },
-        );
+        // The test app's own script, so the bundle has the files the test app has and not the shipped ones.
+        const script = join(repo, 'packages/apps/commise/mobile/scripts/buildTestApp.sh');
+
+        await run('bash', [script, 'export-bundle', platform, out], { env });
 
         return globSync('**/*.map', { cwd: out }).flatMap((file) =>
             sourceMap

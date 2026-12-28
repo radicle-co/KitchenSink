@@ -40,7 +40,7 @@ const EMPTY_PLAN = JSON.stringify({
     web: { kind: 'some', ids: [] },
     mobile: { kind: 'some', ids: [] },
     warnings: [],
-    skipped: ['docs/a.md'],
+    skipped: ['notes/a.md'],
     base: { kind: 'none', reason: 'no green run is recorded' },
     treeAtStart: TREE,
     previous: null,
@@ -100,6 +100,12 @@ export function runDoor(argv: readonly string[], options: DoorOptions = {}) {
             '#!/bin/bash',
             // The flow ids a named flow is checked against, read from the real registry.
             'case "$1 $2" in *"runMaestroFlows.sh plan") exec /bin/bash "$@" ;; esac',
+            // The bundle export of the source rule, whose last argument is the output folder.
+            ...(options.bundled === undefined
+                ? []
+                : [
+                      `case "$2" in export-bundle) echo '${JSON.stringify({ sources: options.bundled })}' > "\${@: -1}/app.js.map"; exit 0 ;; esac`,
+                  ]),
             'case "$2" in',
             '  *local_maestro_seed_env*) exec /usr/bin/env -0 ;;',
             '  *local_maestro_settings*) exec /bin/bash "$@" ;;',
@@ -112,12 +118,6 @@ export function runDoor(argv: readonly string[], options: DoorOptions = {}) {
             `echo "$*" >> ${root}/npx.log`,
             'case "$*" in',
             `  "tsx "*"/e2ePlan/bin/plan.ts --json --repo "*" --platform android"|"tsx "*"/e2ePlan/bin/plan.ts --json --repo "*" --platform ios") echo '${JSON.stringify({ ...JSON.parse(EMPTY_PLAN), ...options.plan })}' ;;`,
-            ...(options.bundled === undefined
-                ? []
-                : [
-                      // The last argument is the output folder.
-                      `  "expo export "*) echo '${JSON.stringify({ sources: options.bundled })}' > "\${@: -1}/app.js.map" ;;`,
-                  ]),
             '  *) echo "unexpected npx call: $*" >&2; exit 97 ;;',
             'esac',
             '',

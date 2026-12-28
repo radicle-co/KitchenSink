@@ -16,7 +16,7 @@
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { onEmptyOf, parsePlatform } from '../src/greenStamp.js';
+import { onEmptyOf, parsePlatform, type Base } from '../src/greenStamp.js';
 import { planChange, type Models } from '../src/planChange.js';
 import { idsOf, renderPlan } from '../src/render.js';
 import { loadRepoModels } from '../src/repoModels.js';
@@ -141,7 +141,7 @@ async function main(): Promise<void> {
 
 await main();
 
-function baseJson(base: Awaited<ReturnType<typeof resolveChange>>['base'], from: string | undefined): BaseJson {
+function baseJson(base: Base, from: string | undefined): BaseJson {
     switch (base.kind) {
         case 'stamp':
             return { kind: 'stamp', tree: base.stamp.tree, owed: base.stamp.owed };
@@ -153,7 +153,7 @@ function baseJson(base: Awaited<ReturnType<typeof resolveChange>>['base'], from:
     }
 }
 
-function describeBase(base: Awaited<ReturnType<typeof resolveChange>>['base'], from: string | undefined): string {
+function describeBase(base: Base, from: string | undefined): string {
     switch (base.kind) {
         case 'ref':
             return base.ref;

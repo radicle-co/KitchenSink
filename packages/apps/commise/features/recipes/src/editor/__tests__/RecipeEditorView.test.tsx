@@ -866,7 +866,16 @@ describe('the document scrolls a focused control clear of the sticky chrome (E4)
         reportSizes();
 
         expect(root().scrollPaddingTop).toBe('100px');
-        expect(root().scrollPaddingBottom).toBe('88px');
+        expect(root().getPropertyValue('--foot-reserve')).toBe('88px');
+    });
+
+    it('writes no scroll padding of its own at the foot: the stylesheet composes it', () => {
+        vi.stubGlobal('ResizeObserver', ResizeObserverStub);
+        layOut({ header: 56, index: 44, bar: 72 });
+        render(view(makeEditorResult()));
+        reportSizes();
+
+        expect(root().scrollPaddingBottom).toBe('');
     });
 
     it('follows the bar: the fix line and the notice make it taller', () => {
@@ -878,7 +887,7 @@ describe('the document scrolls a focused control clear of the sticky chrome (E4)
         layOut({ header: 56, index: 44, bar: 140 });
         reportSizes();
 
-        expect(root().scrollPaddingBottom).toBe('156px');
+        expect(root().getPropertyValue('--foot-reserve')).toBe('156px');
     });
 
     it('asks nothing for the foot while the bar scrolls with the page, and asks again when it pins', () => {
@@ -888,7 +897,7 @@ describe('the document scrolls a focused control clear of the sticky chrome (E4)
         render(view(makeEditorResult()));
         reportSizes();
 
-        expect(root().scrollPaddingBottom).toBe('');
+        expect(root().getPropertyValue('--foot-reserve')).toBe('');
     });
 
     // #236: the section bar sticks at `--top-chrome`, which was a constant 3.5rem, so a header that wraps (a narrow phone, text
@@ -916,7 +925,7 @@ describe('the document scrolls a focused control clear of the sticky chrome (E4)
         unmount();
 
         expect(root().scrollPaddingTop).toBe('');
-        expect(root().scrollPaddingBottom).toBe('');
+        expect(root().getPropertyValue('--foot-reserve')).toBe('');
     });
 });
 

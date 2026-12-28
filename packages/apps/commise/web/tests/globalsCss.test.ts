@@ -96,7 +96,27 @@ describe('globals.css', () => {
     it('reserves the import action bar’s height while it is in the page', () => {
         const compact = globalsCss.replace(/\s+/g, ' ');
 
-        expect(compact).toContain('html:has([data-import-bar]) { scroll-padding-bottom: calc(7.5rem + 1px); }');
+        expect(compact).toContain('html:has([data-import-bar]) { --foot-reserve: calc(7.5rem + 1px); }');
+    });
+
+    // Plan 0014 KTD1: one declaration owns the document's foot scroll padding, adding the snackbar's block to the foot
+    // reserve. A second writer would win or lose by order, and drop one of the two.
+    it('composes the foot scroll padding from the reserve and the snackbar block, in one place', () => {
+        const compact = globalsCss.replace(/\s+/g, ' ');
+
+        expect(compact).toContain(
+            'html { scroll-padding-bottom: calc(var(--foot-reserve, 0px) + var(--snackbar-block, 0px)); }',
+        );
+        expect(compact.match(/[{;] scroll-padding-bottom:/gu)).toHaveLength(2);
+    });
+
+    // A region scrolls itself, so it needs the block and its own room (revision 4).
+    it('gives a snackbar region the block’s scroll padding and its own room', () => {
+        const compact = globalsCss.replace(/\s+/g, ' ');
+
+        expect(compact).toContain(
+            '[data-snackbar-region] { padding-bottom: var(--snackbar-room, 0px); scroll-padding-bottom: var(--snackbar-block, 0px); }',
+        );
     });
 
     it('declares the main top padding default once', () => {

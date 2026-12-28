@@ -221,9 +221,15 @@ describe('the room under the floating create button, compiled', () => {
 
         expect(css).toContain(`--fab-reserved-bottom: ${reserve};`);
         expect(css).toMatch(
-            /html:has\(\[data-tab-bar\]\) \{ scroll-padding-bottom: calc\(4rem \+ env\(safe-area-inset-bottom\) \+ var\(--fab-reserved-bottom\)\);/u,
+            /html:has\(\[data-tab-bar\]\) \{ --foot-reserve: calc\(4rem \+ env\(safe-area-inset-bottom\) \+ var\(--fab-reserved-bottom\)\);/u,
         );
         expect(css).not.toContain('6.5rem');
+    });
+
+    it('keeps the composed foot scroll padding in the compiled stylesheet', async () => {
+        const css = (await compileAppCss()).replace(/\s+/gu, ' ');
+
+        expect(css).toContain('scroll-padding-bottom: calc(var(--foot-reserve, 0px) + var(--snackbar-block, 0px));');
     });
 
     // The button's own `bottom` is an inline style (`fabBottomOf`) that reads `--fab-bottom-margin`, and no stylesheet

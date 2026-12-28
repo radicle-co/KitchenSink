@@ -11,8 +11,8 @@
  *   deadline: after it no write and no save starts. A try that fails removes the upload's three names, unless the
  *   row is saved, and a saved photo with a copy is answered as it is. There is no processing state machine.
  * - **response shaping** — persistence rows → the shared `RecipePhoto` wire contract
- *   (`{ id, recipeId, key, url, contentType, order, createdAt }`): the object is served as-is, the server
- *   resolves the full CDN `url`, and `order` is the 1-based display position.
+ *   (`{ id, recipeId, key, url, contentType, order, createdAt }`): the server resolves the full CDN `url`, and
+ *   `order` is the 1-based display position.
  *
  * Input-validation failures surface as framework `HttpException`s (415/422/413/404); the 10-photo cap
  * is a domain `MAX_PHOTOS_EXCEEDED` thrown by the DAL.
@@ -94,6 +94,9 @@ const CONFIRM_DEADLINE_MS = 5000;
 
 /** The longest the storage calls made under the recipe's photo lock may take, in milliseconds. */
 const STORAGE_UNDER_LOCK_MS = 1500;
+// file-type parses past the bare signature (a PNG's IHDR chunk, for one), so it gets its recommended sample rather
+// than the few signature bytes, or a good upload is read short. The type needs the first bytes only.
+const MAGIC_BYTE_READ_LENGTH = 4100;
 /** The SQLSTATE of a lock that was not free in time. */
 const LOCK_NOT_AVAILABLE = '55P03';
 
@@ -131,7 +134,7 @@ export interface PutObjectInput {
     readonly s3Key: string;
     /** The object's bytes. */
     readonly body: Uint8Array;
-    /** The content type to store the object with (served as-is by CloudFront). */
+    /** The content type to store the object with (CloudFront sends it with the object). */
     readonly contentType: string;
 }
 
@@ -175,11 +178,11 @@ export interface UploadUrlResponse {
 }
 
 /**
- * Detect the upload's content type from its leading bytes and accept it ONLY if it is a served-as-is
- * format (JPEG/PNG/WebP). Detection is delegated to the maintained `file-type` library — it recognizes
+ * Detect the upload's content type from its leading bytes and accept it ONLY if it is an
+ * accepted upload format (JPEG/PNG/WebP). Detection is delegated to the maintained `file-type` library — it recognizes
  * these three (and hundreds of other formats, with the edge cases a hand-rolled signature check gets
  * wrong); this function's job is the SECURITY allowlist gate: a format `file-type` recognizes but that
- * is NOT served — notably HEIC/HEIF — returns `undefined` so the caller rejects it.
+ * is NOT accepted — notably HEIC/HEIF — returns `undefined` so the caller rejects it.
  *
  * @sideEffect None — reads the in-memory buffer only. Async because `file-type` parses the buffer.
  */
@@ -255,7 +258,7 @@ export class PhotosService {
     /**
      * Presign an S3 PUT for a new photo. Rejects any content type outside the allowlist BEFORE
      * presigning, pre-checks the declared file size against the 5 MB bound (the object is re-checked
-     * authoritatively at confirm via an S3 HEAD), and scopes the generated object key to the owner +
+     * authoritatively at confirm, by reading it), and scopes the generated object key to the owner +
      * recipe. The server assigns its own opaque object key — the client-supplied `fileName` is never used
      * to construct the key (a client-controlled key would let a caller write outside its prefix).
      *
@@ -352,7 +355,8 @@ export class PhotosService {
             throw new BadRequestException('The uploaded file is not there. Upload it again.');
         }
 
-        return this.toPhotoResponse(row);
+        // Not `toPhotoResponse`: during a deploy the insert can find a row that has no copy.
+        return this.answerSaved(row);
     }
 
     /**
@@ -373,7 +377,7 @@ export class PhotosService {
             throw new PayloadTooLargeException(`The uploaded object exceeds the ${MAX_UPLOAD_BYTES}-byte limit.`);
         }
 
-        const contentType = await detectImageContentType(bytes);
+        const contentType = await detectImageContentType(bytes.subarray(0, MAGIC_BYTE_READ_LENGTH));
 
         if (contentType === undefined) {
             throw unsupportedPicture();
@@ -425,7 +429,14 @@ export class PhotosService {
                 }),
             );
         } catch (error) {
-            throw isPhotoCopyError(error) ? unsupportedPicture() : error;
+            if (!isPhotoCopyError(error)) {
+                throw error;
+            }
+
+            // Without this line a broken image library looks like cooks who send bad files.
+            const cause = error.cause === undefined ? '' : ` ${messageOf(error.cause)}`;
+            this.logger.warn(`A picture was refused (${error.reason}).${cause}`);
+            throw unsupportedPicture();
         }
     }
 
@@ -558,28 +569,26 @@ export class PhotosService {
      * @sideEffect Deletes from S3; a failure goes to Sentry and the error log.
      */
     private async removeFiles(keys: readonly string[], subject: string, signal?: AbortSignal): Promise<string[]> {
-        const outcomes = await Promise.allSettled(
-            keys.map((key) =>
-                signal === undefined
-                    ? this.storage.deleteObject(key)
-                    : boundedBy(signal, () => this.storage.deleteObject(key, signal)),
-            ),
+        const removed = await Promise.all(
+            keys.map(async (key) => {
+                try {
+                    await (signal === undefined
+                        ? this.storage.deleteObject(key)
+                        : boundedBy(signal, () => this.storage.deleteObject(key, signal)));
+
+                    return [key];
+                } catch (error) {
+                    Sentry.captureException(error);
+                    this.logger.error(
+                        `Failed to remove a file of ${subject}; it stays in the bucket. ${messageOf(error)}`,
+                    );
+
+                    return [];
+                }
+            }),
         );
 
-        return keys.filter((_key, index) => {
-            const outcome = outcomes[index];
-
-            if (outcome?.status !== 'rejected') {
-                return true;
-            }
-
-            Sentry.captureException(outcome.reason);
-            this.logger.error(
-                `Failed to remove a file of ${subject}; it stays in the bucket. ${messageOf(outcome.reason)}`,
-            );
-
-            return false;
-        });
+        return removed.flat();
     }
 
     /**

@@ -12,6 +12,7 @@ import { makeRecipePhotoRow } from '../../../src/__fixtures__/index.js';
 import type { PhotosDal } from '../../../src/photos/dal/photos.dal.js';
 import { PHOTOS_CDN, PHOTOS_DAL, PHOTOS_STORAGE, type PhotoStoragePort } from '../../../src/photos/photos.service.js';
 import { RecipesService } from '../../../src/recipes/recipes.service.js';
+import { ONE_PIXEL_PNG } from '../../../src/photos/__fixtures__/pictureBytes.js';
 import { maxPhotosExceeded } from '../../../src/photos/photo.error.js';
 import { asPrincipal } from '../../../tests/support/asPrincipal.js';
 import { bearerFor } from '../../../tests/support/foodFake.js';
@@ -20,14 +21,6 @@ import { bootMockedRecipeApp } from '../../../tests/support/mockedRecipeApp.js';
 const COOK = '01J000000000000000000FREE0';
 const RECIPE_ID = '00000000-0000-4000-8000-00000000a001';
 const KEY = `recipes/${COOK}/${RECIPE_ID}/photos/one`;
-
-/** A real 1 by 1 PNG. */
-const PNG = new Uint8Array(
-    Buffer.from(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
-        'base64',
-    ),
-);
 
 const dal = {
     findByKey: vi.fn<PhotosDal['findByKey']>(),
@@ -68,7 +61,7 @@ beforeEach(() => {
     dal.findByKey.mockReset().mockResolvedValue(undefined);
     dal.create.mockReset().mockResolvedValue(makeRecipePhotoRow({ s3Key: KEY, thumbnailKey: `${KEY}.thumb.jpg` }));
     dal.removeUnlessSaved.mockReset().mockResolvedValue(undefined);
-    storage.readAtMost.mockReset().mockResolvedValue(PNG);
+    storage.readAtMost.mockReset().mockResolvedValue(ONE_PIXEL_PNG);
     storage.putObject.mockReset().mockResolvedValue(undefined);
 });
 

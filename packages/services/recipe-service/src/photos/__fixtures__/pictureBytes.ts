@@ -7,6 +7,14 @@ import { Readable } from 'node:stream';
 
 import sharp from 'sharp';
 
+/** A real, complete 1 by 1 PNG: every chunk CRC matches and the picture data inflates. */
+export const ONE_PIXEL_PNG: Uint8Array = new Uint8Array(
+    Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+        'base64',
+    ),
+);
+
 /** Text that each kind of hidden data of {@link makePhoneJpeg} holds, so a test can look for it in a copy. */
 export const HIDDEN = {
     camera: 'HIDDENCAMERA',
@@ -102,6 +110,7 @@ export async function makePhoneJpeg(): Promise<{ readonly bytes: Buffer; readonl
     const preview = await solid(32, 24, { r: 9, g: 200, b: 90 }).jpeg().toBuffer();
     const picture = await solid(4000, 3000, { r: 20, g: 40, b: 200 })
         .composite([{ input: await solid(800, 800, { r: 230, g: 20, b: 20 }).png().toBuffer(), left: 0, top: 0 }])
+        .withIccProfile('p3')
         .jpeg({ quality: 90 })
         .toBuffer();
     const bytes = Buffer.concat([

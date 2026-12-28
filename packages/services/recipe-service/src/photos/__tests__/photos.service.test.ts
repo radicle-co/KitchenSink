@@ -9,7 +9,7 @@
  *   and inserts the row. A try that fails leaves no file, and the whole step ends at its deadline.
  * - `list` / `delete` / `reorder` delegate to the DAL and shape rows into the `RecipePhoto` contract.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 
 // The issue path is a different product from the log line, so it needs its own observation point.
 const { mockCaptureException } = vi.hoisted(() => ({ mockCaptureException: vi.fn() }));
@@ -38,6 +38,7 @@ import {
 import sharp from 'sharp';
 import { DrizzleQueryError } from 'drizzle-orm';
 import { DatabaseError } from 'pg';
+import { Logger } from '@nestjs/common';
 
 import {
     MAX_UPLOAD_BYTES,
@@ -50,6 +51,7 @@ import type { PhotosDal } from '../dal/photos.dal.js';
 import type { RecipesService } from '../../recipes/recipes.service.js';
 import { isRecipeDomainError, notOwner, recipeNotFound } from '../../recipes/recipe.error.js';
 import { makeRecipePhotoRow } from '../../__fixtures__/index.js';
+import { makeDeepPng, ONE_PIXEL_PNG as PNG } from '../__fixtures__/pictureBytes.js';
 import { makePhotoCopies, type PhotoCopies } from '../photoCopies.js';
 import { isDeadlineExceededError } from '../../common/boundedBy.js';
 
@@ -59,6 +61,10 @@ vi.mock('../photoCopies.js', async (importOriginal) => {
 
     return { ...actual, makePhotoCopies: vi.fn(actual.makePhotoCopies) };
 });
+
+/** A row as a save gives it: with its copy. */
+const savedRow = (overrides: Parameters<typeof makeRecipePhotoRow>[0] = {}) =>
+    makeRecipePhotoRow({ thumbnailKey: 'saved.thumb.jpg', ...overrides });
 
 const OWNER = '01J000000000000000000FREE0';
 const OTHER = '01J00000000000000000OTHER0';
@@ -93,52 +99,55 @@ function fakeRecipes(
 
 // Magic-byte signatures (only the leading bytes matter to the detector).
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
-// A REAL minimal 1×1 PNG (base64). file-type parses the IHDR chunk, so the bare 8-byte signature is not
-// enough — a legitimate, complete image is the honest fixture (and not hand-crafted bytes).
-//
-// ⚠️ It must also decode: every chunk CRC matches and the IDAT inflates.
-const PNG = new Uint8Array(
-    Buffer.from(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
-        'base64',
-    ),
-);
 const WEBP = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50]);
 const HEIC = new Uint8Array([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63]);
 const GARBAGE = new Uint8Array([0x00, 0x01, 0x02, 0x03, 0x04, 0x05]);
+/** The start of a JPEG, then nothing a decoder can use. */
+const GARBAGE_JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5]);
 
-function fakeDal(overrides: Partial<PhotosDal> = {}): PhotosDal {
-    return {
-        create: vi.fn(),
-        findByKey: vi.fn().mockResolvedValue(undefined),
-        removeUnlessSaved: vi.fn(async (_recipeId: string, _names: readonly string[], remove: () => Promise<void>) => {
+/** The DAL methods the service calls. */
+type DalDouble = {
+    [K in 'create' | 'findByKey' | 'removeUnlessSaved' | 'findByRecipe' | 'findById' | 'delete' | 'reorder']: Mock<
+        PhotosDal[K]
+    >;
+};
+
+function fakeDal(overrides: Partial<DalDouble> = {}): PhotosDal & DalDouble {
+    const double: DalDouble = {
+        create: vi.fn<PhotosDal['create']>(),
+        findByKey: vi.fn<PhotosDal['findByKey']>().mockResolvedValue(undefined),
+        removeUnlessSaved: vi.fn<PhotosDal['removeUnlessSaved']>(async (_recipeId, _names, remove) => {
             await remove();
 
             return undefined;
         }),
-        findByRecipe: vi.fn(),
-        findById: vi.fn(),
-        delete: vi.fn(),
-        reorder: vi.fn(),
-        countByRecipe: vi.fn(),
+        findByRecipe: vi.fn<PhotosDal['findByRecipe']>(),
+        findById: vi.fn<PhotosDal['findById']>(),
+        delete: vi.fn<PhotosDal['delete']>(),
+        reorder: vi.fn<PhotosDal['reorder']>(),
         ...overrides,
-    } as unknown as PhotosDal;
+    };
+
+    // The class has a private field, so a double cannot be one without a cast.
+    return double as unknown as PhotosDal & DalDouble;
 }
 
 /** A presigned-URL TTL the fake storage reports back so the service can echo `expiresIn`. */
 const PRESIGN_TTL_SECONDS = 900;
 
-function fakeStorage(overrides: Partial<PhotoStoragePort> = {}): PhotoStoragePort {
+type StorageDouble = { [K in keyof PhotoStoragePort]: Mock<PhotoStoragePort[K]> };
+
+function fakeStorage(overrides: Partial<StorageDouble> = {}): StorageDouble {
     return {
         presignUpload: vi
-            .fn()
+            .fn<PhotoStoragePort['presignUpload']>()
             .mockResolvedValue({ uploadUrl: 'https://s3.example.com/put?sig=abc', expiresIn: PRESIGN_TTL_SECONDS }),
-        readAtMost: vi.fn().mockResolvedValue(PNG),
-        exists: vi.fn().mockResolvedValue(true),
-        putObject: vi.fn().mockResolvedValue(undefined),
-        deleteObject: vi.fn().mockResolvedValue(undefined),
+        readAtMost: vi.fn<PhotoStoragePort['readAtMost']>().mockResolvedValue(PNG),
+        exists: vi.fn<PhotoStoragePort['exists']>().mockResolvedValue(true),
+        putObject: vi.fn<PhotoStoragePort['putObject']>().mockResolvedValue(undefined),
+        deleteObject: vi.fn<PhotoStoragePort['deleteObject']>().mockResolvedValue(undefined),
         ...overrides,
-    } as unknown as PhotoStoragePort;
+    };
 }
 
 /** A fake {@link CdnInvalidationPort} whose `invalidate` resolves cleanly by default. */
@@ -266,7 +275,7 @@ describe('PhotosService.confirm', () => {
         const bytes = await sharp({ create: { width: 8, height: 8, channels: 3, background: { r: 1, g: 2, b: 3 } } })
             .toFormat(format)
             .toBuffer();
-        const row = makeRecipePhotoRow({ recipeId: RECIPE_ID, contentType: detected });
+        const row = savedRow({ recipeId: RECIPE_ID, contentType: detected });
         const create = vi.fn().mockResolvedValue(row);
         const storage = fakeStorage({ readAtMost: vi.fn().mockResolvedValue(bytes) });
 
@@ -317,7 +326,7 @@ describe('PhotosService.confirm', () => {
 
     it('reads the file once, and at most one byte past the limit', async () => {
         const storage = fakeStorage();
-        const create = vi.fn().mockResolvedValue(makeRecipePhotoRow());
+        const create = vi.fn().mockResolvedValue(savedRow());
 
         await serviceWith(fakeDal({ create }), storage).confirm(OWNER, RECIPE_ID, keyFor());
 
@@ -327,7 +336,7 @@ describe('PhotosService.confirm', () => {
     });
 
     it('accepts a file of exactly 5 MB, and answers 413 for one byte more and removes it', async () => {
-        const create = vi.fn().mockResolvedValue(makeRecipePhotoRow());
+        const create = vi.fn().mockResolvedValue(savedRow());
         const atLimit = new Uint8Array(MAX_UPLOAD_BYTES);
         atLimit.set(PNG);
         const fits = fakeStorage({ readAtMost: vi.fn().mockResolvedValue(atLimit) });
@@ -492,13 +501,42 @@ describe('PhotosService.confirm', () => {
         expect(mockCaptureException.mock.calls).toEqual([[fault]]);
     });
 
+    it.each([
+        ['cannot be read', 'unreadable', () => Promise.resolve(GARBAGE_JPEG)],
+        // Its header alone says it is over the limit.
+        ['is too large to open', 'tooLarge', () => makeDeepPng(9000, 9000, { cutData: true })],
+    ])('logs why a picture that %s was refused, and nothing that names it', async (_what, reason, make) => {
+        const bytes = await make();
+        const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+        const storage = fakeStorage({ readAtMost: vi.fn<PhotoStoragePort['readAtMost']>().mockResolvedValue(bytes) });
+
+        await catchError(serviceWith(fakeDal(), storage).confirm(OWNER, RECIPE_ID, keyFor()));
+
+        const lines = warn.mock.calls.map(([line]) => String(line));
+        warn.mockRestore();
+        expect(lines).toEqual([expect.stringContaining(`A picture was refused (${reason}).`)]);
+        expect(lines.join()).not.toContain(RECIPE_ID);
+    });
+
+    it('answers 409 when the save gives a row that has no copy', async () => {
+        const create = vi.fn<PhotosDal['create']>().mockResolvedValue(makeRecipePhotoRow({ thumbnailKey: null }));
+
+        const error = await catchError(
+            serviceWith(fakeDal({ create }), fakeStorage()).confirm(OWNER, RECIPE_ID, keyFor()),
+        );
+
+        expect(error).toBeInstanceOf(ConflictException);
+    });
+
     // The two limits run on the real clock: a store call that never answers must still give the lock back.
     it('gives up on a check that never answers, so the save ends', async () => {
-        const storage = fakeStorage({ exists: vi.fn(() => new Promise<boolean>(() => undefined)) });
+        const storage = fakeStorage({
+            exists: vi.fn<PhotoStoragePort['exists']>(() => new Promise<boolean>(() => undefined)),
+        });
         const create = vi.fn<PhotosDal['create']>(async (_input, guard) => {
             await guard.filesPresent();
 
-            return makeRecipePhotoRow();
+            return savedRow();
         });
 
         const startedAt = Date.now();
@@ -514,11 +552,14 @@ describe('PhotosService.confirm', () => {
     it('gives up on a removal that never answers, and keeps the first answer', async () => {
         const storage = fakeStorage({
             readAtMost: vi.fn().mockResolvedValue(GARBAGE),
-            deleteObject: vi.fn(() => new Promise<void>(() => undefined)),
+            deleteObject: vi.fn<PhotoStoragePort['deleteObject']>(() => new Promise<void>(() => undefined)),
         });
+        const startedAt = Date.now();
 
         const error = await catchError(serviceWith(fakeDal(), storage).confirm(OWNER, RECIPE_ID, keyFor()));
 
+        // The removal's own limit of 1.5 s.
+        expect(Date.now() - startedAt).toBeLessThan(3000);
         expect(error).toBeInstanceOf(UnprocessableEntityException);
     });
 
@@ -528,7 +569,7 @@ describe('PhotosService.confirm', () => {
         const create = vi.fn<PhotosDal['create']>(async (_input, guard) => {
             present = await guard.filesPresent();
 
-            return makeRecipePhotoRow();
+            return savedRow();
         });
 
         await serviceWith(fakeDal({ create }), storage).confirm(OWNER, RECIPE_ID, keyFor());
@@ -548,7 +589,7 @@ describe('PhotosService.confirm', () => {
         // The client echoes back a key that matches the (token-owner-scoped) prefix so the startsWith
         // re-check passes — this is the strongest case: the guard passed, yet containment must still hold.
         const craftedKey = `${recipePhotoKeyPrefix(OWNER, craftedRecipeId)}object-1`;
-        const row = makeRecipePhotoRow({ recipeId: craftedRecipeId, s3Key: craftedKey });
+        const row = savedRow({ recipeId: craftedRecipeId, s3Key: craftedKey });
         const create = vi.fn().mockResolvedValue(row);
         // The owner check passes for the OWNER caller on this (crafted) recipeId.
         const service = serviceWith(fakeDal({ create }), fakeStorage());
@@ -980,7 +1021,7 @@ describe('PhotosService.confirm — the deadline and the one picture at a time',
         const create = vi.fn<PhotosDal['create']>((_input, guard) => {
             remaining = guard.remainingMs();
 
-            return Promise.resolve(makeRecipePhotoRow());
+            return Promise.resolve(savedRow());
         });
         const storage = fakeStorage();
         start(serviceWith(fakeDal({ create }), storage), keyFor());
@@ -996,9 +1037,9 @@ describe('PhotosService.confirm — the deadline and the one picture at a time',
     it('waits for an insert that runs past the deadline, and answers the photo it saved', async () => {
         vi.mocked(makePhotoCopies).mockResolvedValue(COPIES);
         const inserted = deferred<ReturnType<typeof makeRecipePhotoRow>>();
-        const create = vi.fn(() => inserted.promise);
+        const create = vi.fn<PhotosDal['create']>(() => inserted.promise);
         const storage = fakeStorage();
-        const row = makeRecipePhotoRow();
+        const row = savedRow();
         const call = start(serviceWith(fakeDal({ create }), storage), keyFor());
 
         await pass(6000);
@@ -1012,11 +1053,13 @@ describe('PhotosService.confirm — the deadline and the one picture at a time',
 
     it('gives up at the deadline on a file check that never answers', async () => {
         const pictures = handEndedPictures();
-        const storage = fakeStorage({ exists: vi.fn(() => new Promise<boolean>(() => undefined)) });
+        const storage = fakeStorage({
+            exists: vi.fn<PhotoStoragePort['exists']>(() => new Promise<boolean>(() => undefined)),
+        });
         const create = vi.fn<PhotosDal['create']>(async (_input, guard) => {
             await guard.filesPresent();
 
-            return makeRecipePhotoRow();
+            return savedRow();
         });
         const call = start(serviceWith(fakeDal({ create }), storage), keyFor());
 

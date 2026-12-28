@@ -1,5 +1,5 @@
 /**
- * The two copies of a recipe photo, on real bytes: what they show, what they no longer hold, and which files are
+ * The two copies of a recipe photo, on real bytes: what they show, what they hold, and which files are
  * refused.
  */
 import { describe, expect, it } from 'vitest';
@@ -51,7 +51,9 @@ describe('makePhotoCopies — a photo from a phone', () => {
 
         // Each mark is in the original, so its absence below says something.
         expect(marks.map((mark) => bytes.includes(mark))).toEqual(marks.map(() => true));
-        await expect(sharp(bytes).metadata()).resolves.toMatchObject({ orientation: 6 });
+        const source = await sharp(bytes).metadata();
+        expect(source.orientation).toBe(6);
+        expect(source.icc).toBeDefined();
 
         const { large, small } = await makePhotoCopies(bytes, SMALL);
 

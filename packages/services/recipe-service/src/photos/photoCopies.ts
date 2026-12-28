@@ -24,7 +24,7 @@ const MAX_POINTS = 64_000_000;
 const MAX_OPENED_BYTES = 256_000_000;
 
 /** Bytes per channel of each depth a picture may have. Any other depth is refused. */
-const BYTES_PER_CHANNEL: Readonly<Record<string, number>> = { uchar: 1, ushort: 2 };
+const BYTES_PER_CHANNEL: Partial<Record<string, number>> = { uchar: 1, ushort: 2 };
 
 /** What a file's header says about the picture in it. */
 interface PictureHeader {
@@ -90,7 +90,7 @@ export function isWithinDecodeLimits(header: PictureHeader): boolean {
 export async function makePhotoCopies(bytes: Uint8Array, small: SmallCopyOptions): Promise<PhotoCopies> {
     try {
         // Reads the header only.
-        const header = await sharp(bytes, { limitInputPixels: false }).metadata();
+        const header = await sharp(bytes, { failOn: 'truncated', limitInputPixels: false }).metadata();
 
         if (!isWithinDecodeLimits(header)) {
             throw new PhotoCopyError('tooLarge');

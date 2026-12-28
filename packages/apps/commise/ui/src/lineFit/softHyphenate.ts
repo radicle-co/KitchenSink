@@ -1,18 +1,13 @@
 /**
  * @module lineFit/softHyphenate — soft hyphens (U+00AD) for a word that cannot fit its row, the one hyphenation
- * mechanism on every platform. A language's patterns give the break points; a piece they leave too wide breaks between
- * letters.
- *
- * @pattern Strategy — one pattern set per catalog language, with a letter-by-letter fallback
+ * mechanism on every platform. English patterns give the break points (the one catalog language, which a cooking test
+ * holds); a piece they leave too wide breaks between letters.
  */
 import { hyphenateSync } from 'hyphen/en-us';
 
 import { wordWidthEm } from './wordWidth.js';
 
 const SOFT_HYPHEN = '\u00ad';
-
-/** The patterns of each catalog language (`CATALOG_LANGUAGES`; a test holds the two together). */
-export const LINE_PATTERNS = { en: hyphenateSync } as const;
 
 /** A letter with its combining marks. Not `Intl.Segmenter`, which Hermes lacks. */
 const CLUSTERS = /\P{M}\p{M}*|\p{M}+/gu;
@@ -37,7 +32,7 @@ function betweenLetters(piece: string): string {
  * @returns The word, unchanged but for the soft hyphens.
  */
 export function softHyphenate(word: string, maxEm: number): string {
-    return LINE_PATTERNS.en(word, { hyphenChar: SOFT_HYPHEN })
+    return hyphenateSync(word, { hyphenChar: SOFT_HYPHEN })
         .split(SOFT_HYPHEN)
         .map((piece) => (wordWidthEm(`${piece}-`) > maxEm ? betweenLetters(piece) : piece))
         .join(SOFT_HYPHEN);

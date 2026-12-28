@@ -23,7 +23,8 @@ vi.mock('react-native', async (importOriginal) => {
     return { ...actual, Pressable: pressedPressable(actual, () => press.pressed) };
 });
 
-import { CookingLineRow } from '../CookingLineRow.native.js';
+import { CookingLineRow, CookingLineRowInline } from '../CookingLineRow.native.js';
+import { LINE_TYPE } from '../focusLineType.js';
 import type { CookingLineView } from '../cookingViewProps.js';
 import { glyphCount } from '@commise/ui/testing/button-pill';
 import { tallestMinHeight } from './utils/buttonPill.js';
@@ -54,11 +55,14 @@ const lineOf = (checked: boolean, onToggle: () => void): CookingLineView => ({
     onToggle,
 });
 
+/** How `CookingStep` draws a line that needs no fitting: in its emphasis's role, with the line's own words. */
+const fitted = (emphasis: 'focus' | 'other') => ({ typeRole: LINE_TYPE[emphasis].nativeTypeRole, drawnText: LINE });
+
 describe('CookingLineRow (native)', () => {
     // A held row answers the touch the way every house control does: it shrinks, keeping its checkbox role and state.
     it('shrinks while it is held, like every house control, still a checkbox with its state', () => {
         press.pressed = true;
-        render(<CookingLineRow line={lineOf(true, vi.fn())} emphasis="other" />);
+        render(<CookingLineRow line={lineOf(true, vi.fn())} emphasis="other" {...fitted('other')} />);
 
         const row = screen.getByRole('checkbox', { name: LINE });
 
@@ -67,7 +71,7 @@ describe('CookingLineRow (native)', () => {
     });
 
     it('is one checkbox named by the line text, reporting its state', () => {
-        render(<CookingLineRow line={lineOf(false, vi.fn())} emphasis="focus" />);
+        render(<CookingLineRow line={lineOf(false, vi.fn())} emphasis="focus" {...fitted('focus')} />);
 
         const row = screen.getByRole('checkbox', { name: LINE });
 
@@ -76,7 +80,7 @@ describe('CookingLineRow (native)', () => {
     });
 
     it('reports ticked', () => {
-        render(<CookingLineRow line={lineOf(true, vi.fn())} emphasis="other" />);
+        render(<CookingLineRow line={lineOf(true, vi.fn())} emphasis="other" {...fitted('other')} />);
 
         expect(screen.getByRole('checkbox', { name: LINE }).getAttribute('aria-checked')).toBe('true');
     });
@@ -84,14 +88,16 @@ describe('CookingLineRow (native)', () => {
     // The box and the muted text are what a sighted cook sees of a tick: the check glyph is drawn only when ticked, and the
     // text turns from ink to muted ink. A leaf that hard-codes `checked` on the glyph, or on the colour, fails here.
     it('draws the check and mutes the text only when the line is ticked', () => {
-        const { unmount } = render(<CookingLineRow line={lineOf(false, vi.fn())} emphasis="other" />);
+        const { unmount } = render(
+            <CookingLineRow line={lineOf(false, vi.fn())} emphasis="other" {...fitted('other')} />,
+        );
         const open = screen.getByRole('checkbox', { name: LINE });
         const openColour = getComputedStyle(screen.getByText(LINE)).color;
 
         expect(glyphCount(open)).toBe(0);
         unmount();
 
-        render(<CookingLineRow line={lineOf(true, vi.fn())} emphasis="other" />);
+        render(<CookingLineRow line={lineOf(true, vi.fn())} emphasis="other" {...fitted('other')} />);
         const done = screen.getByRole('checkbox', { name: LINE });
 
         expect(glyphCount(done)).toBe(1);
@@ -100,7 +106,7 @@ describe('CookingLineRow (native)', () => {
 
     it('toggles on a press of the row and of its text', async () => {
         const onToggle = vi.fn();
-        render(<CookingLineRow line={lineOf(false, onToggle)} emphasis="other" />);
+        render(<CookingLineRow line={lineOf(false, onToggle)} emphasis="other" {...fitted('other')} />);
 
         await user.click(screen.getByRole('checkbox', { name: LINE }));
         await user.click(screen.getByText(LINE));
@@ -113,7 +119,7 @@ describe('CookingLineRow (native)', () => {
     // one whose own face counts (a nested Text inherits from a parent Text, so a parent in the display face is the risk).
     it('sets the focus line in the face of the readingLarge role', () => {
         const face = faceOf(nativeTokens.type.readingLarge);
-        render(<CookingLineRow line={lineOf(false, vi.fn())} emphasis="focus" />);
+        render(<CookingLineRow line={lineOf(false, vi.fn())} emphasis="focus" {...fitted('focus')} />);
 
         expect(getComputedStyle(screen.getByText(LINE)).fontFamily).toBe(face);
     });
@@ -121,12 +127,14 @@ describe('CookingLineRow (native)', () => {
     // The focus line is 28, pinned as a number rather than a role so a role change that moves its size fails here; every
     // other line is the readingBody role.
     it('sets the focus line at 28 and every other line in readingBody', () => {
-        const { unmount } = render(<CookingLineRow line={lineOf(false, vi.fn())} emphasis="focus" />);
+        const { unmount } = render(
+            <CookingLineRow line={lineOf(false, vi.fn())} emphasis="focus" {...fitted('focus')} />,
+        );
 
         expect(getComputedStyle(screen.getByText(LINE)).fontSize).toBe('28px');
         unmount();
 
-        render(<CookingLineRow line={lineOf(false, vi.fn())} emphasis="other" />);
+        render(<CookingLineRow line={lineOf(false, vi.fn())} emphasis="other" {...fitted('other')} />);
 
         expect(getComputedStyle(screen.getByText(LINE)).fontSize).toBe(
             `${String(nativeTokens.type.readingBody.fontSize)}px`,
@@ -138,7 +146,7 @@ describe('CookingLineRow (native)', () => {
         ['android', '48px'],
     ] as const)('is at least the platform touch floor tall on %s', (os, height) => {
         withPlatformOs(os, () => {
-            render(<CookingLineRow line={lineOf(false, vi.fn())} emphasis="other" />);
+            render(<CookingLineRow line={lineOf(false, vi.fn())} emphasis="other" {...fitted('other')} />);
 
             // The row is a Pressable around the laid-out row, so the floor is the least height it holds anywhere.
             expect(`${String(tallestMinHeight(screen.getByRole('checkbox', { name: LINE })))}px`).toBe(height);
@@ -151,7 +159,9 @@ describe('CookingLineRow (native)', () => {
         ['focus', '22px', '36px'],
         ['other', '18px', '28px'],
     ] as const)('draws the box and slot of the %s line by the role of its text', (emphasis, box, slot) => {
-        const { container } = render(<CookingLineRow line={lineOf(false, vi.fn())} emphasis={emphasis} />);
+        const { container } = render(
+            <CookingLineRow line={lineOf(false, vi.fn())} emphasis={emphasis} {...fitted(emphasis)} />,
+        );
         const drawn = container.querySelector(ARIA_HIDDEN_CONTENT);
         const glyphSlot = drawn?.parentElement;
 
@@ -161,5 +171,25 @@ describe('CookingLineRow (native)', () => {
 
         expect(resolvedStyle(drawn, 'width')).toBe(box);
         expect(resolvedStyle(glyphSlot, 'height')).toBe(slot);
+    });
+});
+
+// CL-651: the words drawn may carry soft hyphens and be a step smaller; the name is always the line itself.
+describe('CookingLineRow (native), fitted', () => {
+    it.each([
+        ['hanging', CookingLineRow],
+        ['inline', CookingLineRowInline],
+    ] as const)('draws the %s row in the role and words it is handed, named by the line alone', (_, Row) => {
+        render(
+            <Row
+                line={lineOf(false, vi.fn())}
+                emphasis="focus"
+                typeRole="readingBody"
+                drawnText={'Heat 1.5 tbsp. oil in a wi\u00adde pan.'}
+            />,
+        );
+
+        expect(screen.getByRole('checkbox', { name: LINE }).textContent).toContain('\u00ad');
+        expect(getComputedStyle(screen.getByText(/oil in a wi/)).fontSize).toBe('18px');
     });
 });

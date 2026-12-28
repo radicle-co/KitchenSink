@@ -1,8 +1,7 @@
-import { CATALOG_LANGUAGES } from '@kitchensink/recipe-core/locales/route-locales';
 import { describe, expect, it } from 'vitest';
 
 import { fitLine, fitRow, keepsHangingIndent, type LineRole } from '../fitLine.js';
-import { LINE_PATTERNS, softHyphenate } from '../softHyphenate.js';
+import { softHyphenate } from '../softHyphenate.js';
 import { wordWidthEm } from '../wordWidth.js';
 
 const SHY = '\u00ad';
@@ -75,10 +74,6 @@ describe('softHyphenate', () => {
         for (const piece of softHyphenate('wa\u0308'.repeat(12), 2).split(SHY)) {
             expect(piece).not.toMatch(/^\p{M}/u);
         }
-    });
-
-    it('has patterns for every language the app ships', () => {
-        expect(Object.keys(LINE_PATTERNS)).toEqual([...CATALOG_LANGUAGES]);
     });
 });
 

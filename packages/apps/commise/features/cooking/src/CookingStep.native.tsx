@@ -4,7 +4,7 @@
  * focus line, the "Then" lines, and, once every line is ticked, Up next (the next step's first line at the focus size,
  * then its other lines), in that reading order. The preview of the next step is not here: it is pinned in the foot.
  *
- * Which line is the focus and which are ticked is decided by the screen from cooking-core's line ticks; this leaf draws
+ * Which line is the focus and which are ticked is decided by the screen from cooking-core's line ticks; it draws
  * what it is handed and reports presses. The track is decoration: the place in the top bar says the same thing, so it is
  * hidden from assistive tech. Up next is read-only text, never a control.
  *
@@ -19,10 +19,11 @@ import { Text } from '@commise/ui/text';
 import type { FC } from 'react';
 import { styled, XStack, YStack } from 'tamagui';
 
-import { STEP_GUTTER } from './cookingLayout.js';
-import { CookingLineRow, CookingLineRowInline, LINE_GAP } from './CookingLineRow.native.js';
+import { LINE_GAP, STEP_GUTTER } from './cookingLayout.js';
+import { CookingLineRow, CookingLineRowInline } from './CookingLineRow.native.js';
 import type { CookingLineView, CookingStepProps } from './cookingViewProps.js';
 import { LINE_TYPE } from './focusLineType.js';
+import { useCookingLineFit } from './useCookingLineFit.native.js';
 
 /** Where a step sits against the current one. */
 type SegmentState = 'done' | 'now' | 'later';
@@ -53,10 +54,6 @@ function segmentState(step: number, current: number): SegmentState {
 
 /** Native's props: the shared ones, plus the screen's request that the focus line takes the screen-reader cursor. */
 export type NativeCookingStepProps = CookingStepProps & {
-    /** The width of a line row, in points. */
-    readonly rowWidth: number;
-    /** The system text scale. */
-    readonly textScale: number;
     readonly focusRequested?: boolean;
     readonly onFocusHandled?: () => void;
 };
@@ -77,9 +74,8 @@ export const CookingStep: FC<NativeCookingStepProps> = ({
     children,
     focusRequested = false,
     onFocusHandled,
-    rowWidth,
-    textScale,
 }) => {
+    const { rowWidth, textScale } = useCookingLineFit();
     const fit = (text: string, emphasis: 'focus' | 'other') =>
         fitLine(text, rowWidth, LINE_TYPE[emphasis].nativeTypeRole, textScale);
 

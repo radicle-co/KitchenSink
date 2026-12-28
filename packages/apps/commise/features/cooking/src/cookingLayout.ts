@@ -89,15 +89,19 @@ export function isTwoColumn(widthPx: number): boolean {
 /** The space each side of the native step body, between its column and a line row. */
 export const STEP_GUTTER = { px: 16, token: '$4' } as const;
 
+/** The space between a native line row's box and its words. */
+export const LINE_GAP = { px: 12, token: '$3' } as const;
+
 /**
- * The width of a native cooking line row: the step column (beside the ingredients column at two panes, and at most the
- * cooking column) less the step's gutters. Worked out from the window, so no row measures after layout.
+ * The width of a native cooking line row: the step column (beside the ingredients column at two panes, less the side safe
+ * areas, and at most the cooking column) less the step's gutters. Worked out from the window, so no row measures after layout.
  *
  * @param windowWidth - The window width in points.
+ * @param sideInsets - The left and right safe-area insets together, which the frame pads.
  * @returns The row width in points. Pure.
  */
-export function cookingRowWidth(windowWidth: number): number {
+export function cookingRowWidth(windowWidth: number, sideInsets: number): number {
     const column = isTwoColumn(windowWidth) ? windowWidth - INGREDIENTS_COLUMN.px : windowWidth;
 
-    return Math.min(column, COOKING_COLUMN.maxPx) - 2 * STEP_GUTTER.px;
+    return Math.min(column - sideInsets, COOKING_COLUMN.maxPx) - 2 * STEP_GUTTER.px;
 }

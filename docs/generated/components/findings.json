@@ -5,10 +5,10 @@
         "cross-platform-props-diverge": 33,
         "missing-component-doc": 163,
         "missing-module-doc": 24,
-        "platform-singleton": 123,
-        "ref-api": 24,
+        "platform-singleton": 125,
+        "ref-api": 25,
         "undeclared-kind": 177,
-        "undocumented-prop": 247
+        "undocumented-prop": 249
     },
     "findings": [
         {
@@ -6736,7 +6736,7 @@
             "message": "the web and native leaves declare different prop names",
             "evidence": [
                 "web: emphasis line",
-                "native: emphasis focusRequested line onFocusHandled"
+                "native: drawnText emphasis focusRequested line onFocusHandled typeRole"
             ]
         },
         {
@@ -6758,6 +6758,57 @@
             "evidence": [
                 "focusRequested",
                 "onFocusHandled"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresCooking/CookingLineRowInline",
+            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
+            "rule": "ref-api",
+            "severity": "violation",
+            "component": "featuresCooking/CookingLineRowInline",
+            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx",
+            "message": "refs are near-forbidden; permitted only to wrap an external non-declarative system",
+            "evidence": [
+                "useRef"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/CookingLineRowInline",
+            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "focusRequested",
+                "onFocusHandled"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresCooking/CookingLineText",
+            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineText.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "web"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/CookingLineText",
+            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineText.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "text"
             ]
         },
         {
@@ -6840,7 +6891,7 @@
             "message": "the web and native leaves declare different prop names",
             "evidence": [
                 "web: onLeave recipe",
-                "native: narrow onLeave previewInBody recipe short width"
+                "native: fontScale narrow onLeave previewInBody recipe short width"
             ]
         },
         {
@@ -6851,7 +6902,7 @@
             "message": "the web and native leaves declare different prop names",
             "evidence": [
                 "web: children focus label lineOf then ticked track upNext",
-                "native: children focus focusRequested label lineOf onFocusHandled then ticked track upNext"
+                "native: children focus focusRequested label lineOf onFocusHandled rowWidth textScale then ticked track upNext"
             ]
         },
         {

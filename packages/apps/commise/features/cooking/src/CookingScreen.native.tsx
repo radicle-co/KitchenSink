@@ -119,7 +119,6 @@ export const CookingScreen: FC<CookingScreenProps> = ({ read, recipeId, ...route
                     short={short}
                     previewInBody={previewInBody}
                     width={width}
-                    fontScale={fontScale}
                 />
             );
     }

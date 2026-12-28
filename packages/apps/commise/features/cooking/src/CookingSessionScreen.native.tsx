@@ -26,7 +26,7 @@ import { CookingStep } from './CookingStep.native.js';
 import { CookingTimerDock } from './CookingTimerDock.native.js';
 import { CookingTimerOffer } from './CookingTimerOffer.native.js';
 import { CookingTopBar } from './CookingTopBar.native.js';
-import { cookingRowWidth, isTwoColumn } from './cookingLayout.js';
+import { isTwoColumn } from './cookingLayout.js';
 import type { CookingRecipe } from './cookingViewProps.js';
 import { CookingIngredientsColumn } from './ingredients/CookingIngredientsColumn.native.js';
 import { CookingIngredientsSheet } from './ingredients/CookingIngredientsSheet.js';
@@ -53,10 +53,8 @@ export interface CookingSessionScreenProps {
     readonly short: boolean;
     /** Under 640 tall, in text: the Next preview is the last item of the scrolling step, not the foot's. */
     readonly previewInBody: boolean;
-    /** The window's width, for the swipe's far edge zone and the line rows. */
+    /** The window's width, for the swipe's far edge zone. */
     readonly width: number;
-    /** The system text scale, which the line rows are fitted at. */
-    readonly fontScale: number;
 }
 
 /**
@@ -71,7 +69,6 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
     short,
     previewInBody,
     width,
-    fontScale,
 }) => {
     const model = useCookingSessionScreen({ recipe, onLeave, holding: useHoldingTimer() });
     const onFootLayout = useReportDockHeight();
@@ -144,8 +141,6 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
                     <>
                         <CookingStep
                             {...model.step}
-                            rowWidth={cookingRowWidth(width)}
-                            textScale={fontScale}
                             focusRequested={focus.target === 'focusLine'}
                             onFocusHandled={focus.handled}
                         >

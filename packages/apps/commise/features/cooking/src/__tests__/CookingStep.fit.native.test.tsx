@@ -5,7 +5,16 @@
  */
 import { renderWithTamagui } from '@commise/ui/testing/tamagui';
 import { cleanup, screen } from '@testing-library/react';
+import { CATALOG_LANGUAGES } from '@kitchensink/recipe-core/locales/route-locales';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const viewport = vi.hoisted(() => ({ width: 390 }));
+
+vi.mock('react-native', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('react-native')>();
+
+    return { ...actual, useWindowDimensions: () => ({ ...actual.useWindowDimensions(), width: viewport.width }) };
+});
 
 import { cookingRowWidth } from '../cookingLayout.js';
 import { CookingStep } from '../CookingStep.native.js';
@@ -17,19 +26,16 @@ const SHY = '\u00ad';
 
 const line = (text: string): CookingLineView => ({ key: text, text, checked: false, onToggle: vi.fn() });
 
-const draw = (focus: string, rowWidth: number, scale: number) =>
-    renderWithTamagui(
-        <CookingStep
-            label="Step 2 of 4"
-            track={{ total: 4, position: 2 }}
-            focus={line(focus)}
-            then={[]}
-            rowWidth={rowWidth}
-            textScale={scale}
-        />,
+/** Draw the step in a window that leaves a line row this wide: the step's two gutters are 16 each. */
+const draw = (focus: string, rowWidth: number, scale: number) => {
+    viewport.width = rowWidth + 32;
+
+    return renderWithTamagui(
+        <CookingStep label="Step 2 of 4" track={{ total: 4, position: 2 }} focus={line(focus)} then={[]} />,
         'light',
         scale,
     );
+};
 
 /** The element that draws the line's words: the innermost one holding all of them and nothing else. */
 const textOf = (name: string): HTMLElement => {
@@ -57,7 +63,19 @@ describe('cookingRowWidth', () => {
         [820, 488],
         [1400, 648],
     ])('on a %d window is %d', (window, row) => {
-        expect(cookingRowWidth(window)).toBe(row);
+        expect(cookingRowWidth(window, 0)).toBe(row);
+    });
+
+    // In landscape the frame pads the side safe areas, which the row does not get; the two panes follow the window.
+    it('takes the side safe areas off the step column', () => {
+        expect(cookingRowWidth(874, 124)).toBe(418);
+    });
+});
+
+// Only English patterns are shipped (CL-651, staff P6): a new catalog language needs its own.
+describe('the hyphenation patterns', () => {
+    it('cover every language the app ships', () => {
+        expect(CATALOG_LANGUAGES).toEqual(['en']);
     });
 });
 
@@ -99,14 +117,13 @@ describe('CookingStep at large text (native)', () => {
     });
 
     it('fits Up next by the same rule', () => {
+        viewport.width = 360;
         renderWithTamagui(
             <CookingStep
                 label="Step 2 of 4"
                 track={{ total: 4, position: 2 }}
                 then={[]}
                 upNext={{ overline: 'Up next', lead: 'Add Worcestershire.', rest: ['Die Schwarzwälderkirschtorte.'] }}
-                rowWidth={328}
-                textScale={2}
             />,
             'light',
             2,

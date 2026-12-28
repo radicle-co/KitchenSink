@@ -10,9 +10,9 @@ import { cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { CookingStep, type NativeCookingStepProps } from '../CookingStep.native.js';
+import { CookingStep } from '../CookingStep.native.js';
 import { FOCUS_LINE_TYPE } from '../focusLineType.js';
-import type { CookingLineView, CookingTickedView } from '../cookingViewProps.js';
+import type { CookingLineView, CookingStepProps, CookingTickedView } from '../cookingViewProps.js';
 
 const user = userEvent.setup({ delay: null });
 
@@ -31,13 +31,10 @@ function line(text: string, checked = false): CookingLineView {
     return { key: text, text, checked, onToggle: vi.fn() };
 }
 
-function stepProps(overrides: Partial<NativeCookingStepProps> = {}): NativeCookingStepProps {
+function stepProps(overrides: Partial<CookingStepProps> = {}): CookingStepProps {
     return {
         label: 'Step 2 of 4',
         track: { total: 4, position: 2 },
-        // A default phone, where every line keeps its hanging indent.
-        rowWidth: 358,
-        textScale: 1,
         lineOf: 'Line 1 of 3',
         focus: line('Heat 1.5 tbsp. oil in a wide pan.'),
         then: [line('Add the onion.'), line('Cook it for 5 min.')],

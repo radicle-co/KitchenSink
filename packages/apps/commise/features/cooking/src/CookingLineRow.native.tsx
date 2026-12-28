@@ -7,7 +7,7 @@
  * house control and a screen reader says "checked" or "not checked". The row is named by the line's own text, because
  * the words it draws may carry soft hyphens and, in the inline layout, an empty view.
  *
- * Each line is set in its `LINE_TYPE` entry.
+ * Each line is drawn in the role and words it is handed, as `CookingStep` fitted them.
  *
  * Props → JSX, apart from taking the screen-reader cursor when the screen asks (`focusRequested`).
  *
@@ -25,17 +25,14 @@ import type { View } from 'react-native';
 import { XStack } from 'tamagui';
 
 import type { CookingLineRowProps } from './cookingViewProps.js';
-import { LINE_TYPE } from './focusLineType.js';
-
-/** The space between the box and the line's words, in either layout. */
-export const LINE_GAP = { px: 12, token: '$3' } as const;
+import { LINE_GAP } from './cookingLayout.js';
 
 /** Native's props: the shared ones, how the line is drawn, and the screen's request for the screen-reader cursor. */
 export type NativeCookingLineRowProps = CookingLineRowProps & {
     /** The role the words are drawn in, when the fit stepped it down. */
-    readonly typeRole?: LineRole;
+    readonly typeRole: LineRole;
     /** The words as drawn, with soft hyphens where one may break. The row is still named by the line's own text. */
-    readonly drawnText?: string;
+    readonly drawnText: string;
     readonly focusRequested?: boolean;
     readonly onFocusHandled?: () => void;
 };
@@ -45,7 +42,11 @@ type LineCheckboxProps = Pick<NativeCookingLineRowProps, 'line' | 'focusRequeste
     readonly children: ReactNode;
 };
 
-/** The row's one checkbox, named by the line's own text, around whichever layout draws it. */
+/**
+ * The row's one checkbox, named by the line's own text, around whichever layout draws it.
+ *
+ * @componentKind render
+ */
 const LineCheckbox: FC<LineCheckboxProps> = ({
     line: { text, checked, onToggle },
     focusRequested = false,
@@ -75,17 +76,12 @@ const LineCheckbox: FC<LineCheckboxProps> = ({
  *
  * @componentKind render
  */
-export const CookingLineRow: FC<NativeCookingLineRowProps> = ({
-    emphasis,
-    typeRole = LINE_TYPE[emphasis].nativeTypeRole,
-    drawnText,
-    ...checkbox
-}) => (
+export const CookingLineRow: FC<NativeCookingLineRowProps> = ({ typeRole, drawnText, ...checkbox }) => (
     <LineCheckbox {...checkbox}>
         <XStack minHeight={touchFloor()} gap={LINE_GAP.token} alignItems="flex-start" paddingVertical="$2">
             <CheckBoxGlyph checked={checkbox.line.checked} textRole={typeRole} />
             <Text typeRole={typeRole} color={checkbox.line.checked ? '$inkMuted' : '$ink'} flex={1}>
-                {drawnText ?? checkbox.line.text}
+                {drawnText}
             </Text>
         </XStack>
     </LineCheckbox>
@@ -98,12 +94,7 @@ export const CookingLineRow: FC<NativeCookingLineRowProps> = ({
  *
  * @componentKind render
  */
-export const CookingLineRowInline: FC<NativeCookingLineRowProps> = ({
-    emphasis,
-    typeRole = LINE_TYPE[emphasis].nativeTypeRole,
-    drawnText,
-    ...checkbox
-}) => {
+export const CookingLineRowInline: FC<NativeCookingLineRowProps> = ({ typeRole, drawnText, ...checkbox }) => {
     const textScale = useTextScale();
 
     return (
@@ -111,7 +102,7 @@ export const CookingLineRowInline: FC<NativeCookingLineRowProps> = ({
             <XStack minHeight={touchFloor()} paddingVertical="$2">
                 <Text typeRole={typeRole} color={checkbox.line.checked ? '$inkMuted' : '$ink'} flex={1}>
                     <XStack width={checkBoxSideAt(typeRole, textScale) + LINE_GAP.px} height={1} />
-                    {drawnText ?? checkbox.line.text}
+                    {drawnText}
                 </Text>
                 <XStack position="absolute" top="$2" left={0}>
                     <CheckBoxGlyph checked={checkbox.line.checked} textRole={typeRole} />

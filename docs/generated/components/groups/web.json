@@ -646,7 +646,7 @@
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/legal/sources",
             "patterns": [
-                "Headless hook — the frame takes the read's kind for the sea; `DataSourcesStates` draws its states"
+                "Headless hook — this frame holds the read's one state, which places the sea; `dataSourcesStateOf` draws its states"
             ],
             "platforms": [
                 "web"
@@ -664,7 +664,7 @@
                     "moduleTags": [
                         {
                             "name": "pattern",
-                            "text": "Headless hook — the frame takes the read's kind for the sea; `DataSourcesStates` draws its states"
+                            "text": "Headless hook — this frame holds the read's one state, which places the sea; `dataSourcesStateOf` draws its states"
                         }
                     ],
                     "description": "The public Data sources page on its read, with the header and the sea.",

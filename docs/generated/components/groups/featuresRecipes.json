@@ -4,16 +4,16 @@
     "packageName": "@commise/features-recipes",
     "layer": "feature",
     "coverage": {
-        "components": 211,
+        "components": 212,
         "implementations": 357,
         "props": 2456,
-        "documentedComponents": 211,
+        "documentedComponents": 212,
         "implementationsWithModuleDoc": 357,
         "implementationsWithComponentDoc": 247,
         "documentedProps": 1889,
         "implementationsWithKind": 282,
         "componentsWithPatternTag": 108,
-        "crossPlatformComponents": 146
+        "crossPlatformComponents": 145
     },
     "components": [
         {
@@ -6019,6 +6019,53 @@
             ]
         },
         {
+            "id": "featuresRecipes/dataSources/DataSourcesOffline",
+            "name": "DataSourcesOffline",
+            "group": "featuresRecipes",
+            "packageName": "@commise/features-recipes",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/recipes/src/dataSources",
+            "patterns": [],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "DataSourcesOffline",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/recipes/src/dataSources/DataSourcesOffline.tsx",
+                    "dir": "packages/apps/commise/features/recipes/src/dataSources",
+                    "moduleDoc": "dataSources/DataSourcesOffline — what the Data sources page says while the read waits for a connection, web.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "dataSources/DataSourcesOffline — what the Data sources page says while the read waits for a connection, web."
+                        }
+                    ],
+                    "description": "The offline slot with its words.",
+                    "tags": [
+                        {
+                            "name": "returns",
+                            "text": "The slot, with no Try again."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
             "id": "featuresRecipes/dataSources/DataSourcesPage",
             "name": "DataSourcesPage",
             "group": "featuresRecipes",
@@ -6318,7 +6365,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/dataSources",
             "patterns": [
-                "Headless hook — the frame takes only `recoveries` from the read; `DataSourcesStates` draws its states",
+                "Headless hook — this frame holds the read's one state; `dataSourcesStateOf` draws it",
                 "Template — the sheet and the pushed page share the read and its states and differ only in the frame"
             ],
             "platforms": [
@@ -6334,7 +6381,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/dataSources/DataSourcesScreen.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/dataSources",
-                    "moduleDoc": "dataSources/DataSourcesScreen — the Data sources page on its read, web (curated U25;\n`docs/design/ingredientSpecialization.md` §S16).\n\nThe orchestration component: it reads `GET /api/v1/foods/sources` straight from food-service (plan 002 S5) through\n`useDataSourcesView`, and nests `DataSourcesStates`. The heading and the intro show at once, whatever the read is\ndoing.",
+                    "moduleDoc": "dataSources/DataSourcesScreen — the Data sources page on its read, web (curated U25;\n`docs/design/ingredientSpecialization.md` §S16).\n\nThe orchestration component: it reads `GET /api/v1/foods/sources` straight from food-service (plan 002 S5) through\n`useDataSourcesView`, and nests the elements `dataSourcesStateOf` returns. The heading and the intro show at once,\nwhatever the read is doing.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -6342,7 +6389,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Headless hook — the frame takes only `recoveries` from the read; `DataSourcesStates` draws its states"
+                            "text": "Headless hook — this frame holds the read's one state; `dataSourcesStateOf` draws it"
                         }
                     ],
                     "description": "",
@@ -6497,59 +6544,15 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/dataSources",
             "patterns": [
-                "Headless hook — `useDataSourcesView` reads; this component draws, from no props",
                 "State — the read's state, a discriminated union (`dataSourcesViewOf`), selects the one leaf that draws it"
             ],
             "platforms": [
-                "web",
                 "native"
             ],
-            "crossPlatform": true,
-            "propsDiverge": true,
+            "crossPlatform": false,
+            "propsDiverge": false,
             "documented": true,
             "implementations": [
-                {
-                    "name": "DataSourcesStates",
-                    "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/recipes/src/dataSources/DataSourcesStates.tsx",
-                    "dir": "packages/apps/commise/features/recipes/src/dataSources",
-                    "moduleDoc": "dataSources/DataSourcesStates — the Data sources read's states, web (curated U25;\n`docs/design/ingredientSpecialization.md` §S16): the one leaf the read's state picks. The cook's page and the public\npage both nest it, so what a reader is told about the read cannot differ between them.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "dataSources/DataSourcesStates — the Data sources read's states, web (curated U25;"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Headless hook — `useDataSourcesView` reads; this component draws, from no props"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "State — the read's state, a discriminated union (`dataSourcesViewOf`), selects the one leaf that draws it"
-                        }
-                    ],
-                    "description": "The read's states under a frame's intro.",
-                    "tags": [
-                        {
-                            "name": "returns",
-                            "text": "The state's leaf."
-                        },
-                        {
-                            "name": "sideEffect",
-                            "text": "Reads the data sources."
-                        },
-                        {
-                            "name": "componentKind",
-                            "text": "orchestration"
-                        }
-                    ],
-                    "detectedBy": "react-docgen-typescript",
-                    "exportKind": "named",
-                    "props": [],
-                    "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [],
-                    "kind": "orchestration"
-                },
                 {
                     "name": "DataSourcesStates",
                     "platform": "native",

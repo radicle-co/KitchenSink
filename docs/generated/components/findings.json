@@ -2,10 +2,10 @@
     "schemaVersion": 2,
     "counts": {
         "boolean-prop-selects-subtree": 9,
-        "cross-platform-props-diverge": 34,
+        "cross-platform-props-diverge": 33,
         "missing-component-doc": 162,
         "missing-module-doc": 24,
-        "platform-singleton": 122,
+        "platform-singleton": 124,
         "ref-api": 26,
         "undeclared-kind": 177,
         "undocumented-prop": 247
@@ -3109,6 +3109,16 @@
             ]
         },
         {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresRecipes/dataSources/DataSourcesOffline",
+            "sourcePath": "packages/apps/commise/features/recipes/src/dataSources/DataSourcesOffline.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "web"
+            ]
+        },
+        {
             "rule": "cross-platform-props-diverge",
             "severity": "review",
             "component": "featuresRecipes/dataSources/DataSourcesPage",
@@ -3175,14 +3185,13 @@
             "evidence": []
         },
         {
-            "rule": "cross-platform-props-diverge",
+            "rule": "platform-singleton",
             "severity": "review",
             "component": "featuresRecipes/dataSources/DataSourcesStates",
-            "sourcePath": "packages/apps/commise/features/recipes/src/dataSources/DataSourcesStates.tsx",
-            "message": "the web and native leaves declare different prop names",
+            "sourcePath": "packages/apps/commise/features/recipes/src/dataSources/DataSourcesStates.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
             "evidence": [
-                "web: (none)",
-                "native: failures onRetry view"
+                "native"
             ]
         },
         {

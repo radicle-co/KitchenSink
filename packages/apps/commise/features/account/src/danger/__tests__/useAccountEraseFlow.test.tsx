@@ -55,6 +55,7 @@ function setup(over: { steps?: Partial<ErasureSteps>; recipes?: FlowRecipes } = 
     const onCancel = vi.fn();
     let read = over.recipes ?? complete([recipe('a'), recipe('b', { visibility: RecipeVisibility.PUBLIC })]);
     const view = renderHook(() => useAccountEraseFlow({ recipes: read, steps, onExitFailed, onCancel }), { wrapper });
+
     /** The app's read moves on. */
     const reads = (next: FlowRecipes): void => {
         read = next;

@@ -94,34 +94,43 @@ function setup() {
 const open = (): void => {
     fireEvent.click(screen.getByRole('button', { name: 'Erase my data' }));
 };
+
 /** The dialog's confirm: the last control of that name, after the row that opened the dialog. */
 const confirm = (): HTMLElement => screen.getAllByRole('button', { name: 'Erase my data', hidden: true }).at(-1)!;
 const blocked = (): boolean => confirm().hasAttribute('disabled') || confirm().getAttribute('aria-disabled') === 'true';
+
 const typePhrase = (): void => {
     fireEvent.change(screen.getByLabelText('Confirmation phrase'), { target: { value: PHRASE } });
 };
+
 const box = (id: string): HTMLElement | null => screen.queryByRole('checkbox', { name: `Recipe ${id}` });
+
 const ticked = (id: string): boolean => {
     const element = box(id);
 
     return element instanceof HTMLInputElement ? element.checked : element?.getAttribute('aria-checked') === 'true';
 };
+
 const tick = (id: string): void => {
     fireEvent.click(box(id)!);
 };
+
 const waiting = (): boolean => screen.queryByText(WAIT, { selector: '[role="status"], [aria-live]' }) !== null;
+
 const sentIds = async (erase: ReturnType<typeof setup>['erase']): Promise<readonly string[] | undefined> => {
     fireEvent.click(confirm());
     await vi.waitFor(() => expect(erase).toHaveBeenCalledTimes(1));
 
     return erase.mock.calls[0]?.[0].publishRecipeIds;
 };
+
 const reread = async (queryClient: ReturnType<typeof setup>['queryClient']): Promise<void> => {
     await act(async () => {
         void queryClient.invalidateQueries({ queryKey: recipeServiceKeys.recipeLists });
     });
     await afterTimers();
 };
+
 const listQuery = (queryClient: ReturnType<typeof setup>['queryClient']) =>
     queryClient.getQueryCache().find({ queryKey: recipeServiceKeys.recipeListInfinite({ pageSize: 100 }) });
 const pageCalls = (list: ReturnType<typeof setup>['list'], page: number): number =>

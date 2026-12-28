@@ -72,6 +72,25 @@ const textOf = (name: string): HTMLElement => {
 /** Whether the box is set inline at the start of the text, which the row does in a narrow column. */
 const isInline = (name: string): boolean => textOf(name).childElementCount > 0;
 
+/** The step with a focus line that moves on at a press, as a tick moves it. */
+const Ticking: FC = () => {
+    const [text, setText] = useState('Stir.');
+
+    return (
+        <>
+            <button
+                type="button"
+                onClick={() => {
+                    setText('Serve.');
+                }}
+            >
+                tick
+            </button>
+            <CookingStep label="Step 2 of 4" track={{ total: 4, position: 2 }} focus={line(text)} then={[]} />
+        </>
+    );
+};
+
 /** The step, drawn again on a press, as a change of window width draws it. */
 const Redrawn: FC = () => {
     const [drawn, setDrawn] = useState(0);
@@ -218,6 +237,16 @@ describe('CookingStep at large text (native)', () => {
             'focus',
         );
         expect(onFocusHandled).toHaveBeenCalledOnce();
+    });
+
+    // The screen-reader request after a tick goes to a mounted node, not to one that replaces it.
+    it('keeps the same checkbox when the focus moves to the next line', () => {
+        renderWithTamagui(<Ticking />, 'light');
+        const before = screen.getByRole('checkbox', { name: 'Stir.' });
+
+        fireEvent.click(screen.getByText('tick'));
+
+        expect(screen.getByRole('checkbox', { name: 'Serve.' })).toBe(before);
     });
 
     it('fits Up next by the same rule', () => {

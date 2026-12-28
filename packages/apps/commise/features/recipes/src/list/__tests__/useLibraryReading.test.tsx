@@ -172,6 +172,73 @@ describe('useLibraryReading while the list is covered', () => {
         return hook;
     };
 
+    // The cancel is aimed at the list's own read: another open read, such as the editor's, goes on.
+    it('cancels no other read when the list starts to rest with its own read open', async () => {
+        listRecipes.mockResolvedValue(answer('a'));
+        const hook = mount({ covered: false });
+        await flush();
+        holdReads();
+        await save();
+        void queryClient.query({ queryKey: ['other'], queryFn: () => new Promise(() => {}) }).catch(() => undefined);
+
+        hook.rerender({ covered: true });
+        await flush();
+
+        expect(queryClient.getQueryState(['other'])?.fetchStatus).toBe('fetching');
+    });
+
+    it('leaves an open read alone when the list mounts uncovered', async () => {
+        listRecipes.mockClear();
+        holdReads();
+        void queryClient.infiniteQuery(recipeQueries(client).library({ sortBy: 'updatedAt' })).catch(() => undefined);
+
+        mount({ covered: false });
+        await flush();
+
+        expect(listRecipes).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not fail on a return to the foreground after the stored read was removed', async () => {
+        await coveredList();
+        queryClient.removeQueries({ queryKey: recipeServiceKeys.recipeLibrary({ sortBy: 'updatedAt' }) });
+        focusManager.setFocused(false);
+
+        expect(() => focusManager.setFocused(true)).not.toThrow();
+    });
+
+    // Judged on the list's own stored read: a newer read of the same library under another sort must not rest it.
+    it('goes on reading while its own read is empty, although a newer read under another sort holds recipes', async () => {
+        listRecipes.mockResolvedValue(answer());
+        const hook = mount({ covered: false });
+        await flush(A_WHILE);
+        queryClient.setQueryData(recipeServiceKeys.recipeLibrary({ sortBy: 'title' }), {
+            pages: [{ ...answer('a'), nextFirstPage: 2 }],
+            pageParams: [1],
+        });
+        hook.rerender({ covered: true });
+        await flush();
+        listRecipes.mockClear();
+
+        await save();
+
+        expect(listRecipes).toHaveBeenCalledTimes(1);
+    });
+
+    it('reads an old stored list on mount when the host says nothing about cover', async () => {
+        listRecipes.mockClear();
+        queryClient.setQueryData(
+            recipeServiceKeys.recipeLibrary({ sortBy: 'updatedAt' }),
+            { pages: [{ ...answer('a'), nextFirstPage: 2 }], pageParams: [1] },
+            { updatedAt: 0 },
+        );
+        holdReads();
+
+        renderHook(() => useLibraryReading(recipeQueries(client).library({ sortBy: 'updatedAt' })), { wrapper });
+        await flush();
+
+        expect(listRecipes).toHaveBeenCalledTimes(1);
+    });
+
     it('does not read under the cover, and reads once on the return', async () => {
         const hook = await coveredList();
         listRecipes.mockResolvedValue(answer('new', 'a'));

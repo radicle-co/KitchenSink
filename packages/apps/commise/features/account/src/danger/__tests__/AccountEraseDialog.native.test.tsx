@@ -6,10 +6,15 @@
  * can't drift on behaviour or the destructive gate.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, screen, within } from '@testing-library/react';
+import { act, cleanup, screen, within } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
+import { MODAL_CLOSE_EVENT } from '@commise/ui/testing/modal-close-event';
 import { createElement, type ComponentProps, type ComponentType } from 'react';
-import type { ColorSchemeName, KeyboardAvoidingView as KeyboardAvoidingViewType } from 'react-native';
+import type {
+    ColorSchemeName,
+    KeyboardAvoidingView as KeyboardAvoidingViewType,
+    Modal as ModalType,
+} from 'react-native';
 import { role, roleDark } from '@commise/ui/colors';
 import { describeNativeFooter } from '@commise/ui/testing/dialog-actions-footer-native';
 import { pillOf } from '@commise/ui/testing/button-pill';
@@ -25,6 +30,9 @@ import { scaledTypeSize } from '@commise/ui/scaled-type';
 import { nativeTokens } from '@commise/ui/native';
 
 const PHRASE = 'ERASE MY DATA';
+
+// The window's last props, so a row can raise Android Back (`onRequestClose`): react-native-web raises none.
+const windowProps = vi.hoisted(() => ({ last: undefined as ComponentProps<typeof ModalType> | undefined }));
 
 // The real ScrollView and KeyboardAvoidingView, their elements marked: jsdom has no keyboard and no layout, so "the
 // field and the actions move clear of the keyboard" is asserted as "they sit in the keyboard avoider, in a scroll
@@ -44,6 +52,11 @@ vi.mock('react-native', async (importOriginal) => {
 
     return withSystemScheme({
         ...actual,
+        Modal: (props: ComponentProps<typeof ModalType>) => {
+            windowProps.last = props;
+
+            return createElement(actual.Modal, props);
+        },
         KeyboardAvoidingView: (props: ComponentProps<typeof KeyboardAvoidingViewType>) =>
             createElement('div', { 'data-keyboard-avoider': true }, createElement(actual.KeyboardAvoidingView, props)),
     });
@@ -242,8 +255,7 @@ describe('AccountEraseDialog (native) — confirm / cancel', () => {
 
     /**
      * ⛔ NO DISMISSAL MID-ERASURE, as on web. A dismissal unmounts the flow that chains the account leg and the
-     * sign-out off the recipe leg's answer. The hardware-back path (`onRequestClose`) follows the same rule; a
-     * react-native-web render cannot raise it, so only the Cancel control is driven here.
+     * sign-out off the recipe leg's answer. The hardware-back path (`onRequestClose`) follows the same rule.
      */
     it('⛔ Cancel does not dismiss while erasing', () => {
         const onCancel = vi.fn();
@@ -253,6 +265,25 @@ describe('AccountEraseDialog (native) — confirm / cancel', () => {
 
         expect(onCancel).not.toHaveBeenCalled();
         expect(screen.getByRole('button', { name: 'Cancel' }).getAttribute('aria-disabled')).toBe('true');
+    });
+
+    it('cancels once on a close request', () => {
+        const onCancel = vi.fn();
+        renderDialog({ onCancel });
+
+        act(() => windowProps.last?.onRequestClose?.(MODAL_CLOSE_EVENT));
+
+        expect(onCancel).toHaveBeenCalledTimes(1);
+    });
+
+    it('⛔ a close request does not dismiss while erasing', () => {
+        const onCancel = vi.fn();
+        renderDialog({ phrase: PHRASE, submitting: true, onCancel });
+
+        act(() => windowProps.last?.onRequestClose?.(MODAL_CLOSE_EVENT));
+
+        expect(windowProps.last?.onRequestClose).toBeDefined();
+        expect(onCancel).not.toHaveBeenCalled();
     });
 });
 

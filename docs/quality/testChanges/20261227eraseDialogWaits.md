@@ -115,6 +115,13 @@ TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/Accoun
 TEST-CHANGE: `packages/apps/commise/ui/src/testing/windowSnackbar.tsx`
 
 - kind: loosen
-- reason: the helper counts only the status elements beside the snackbar region, because a dialog can hold status regions of its own.
-- coverage: `src/testing/__tests__/windowSnackbar.test.tsx`: a window with its own status passes (red before), and a second slot beside the region still throws.
+- reason: the helper counts only the status elements beside the snackbar region, because a dialog can hold status regions of its own. It also requires the region to be a child of the window.
+- coverage: `src/testing/__tests__/windowSnackbar.test.tsx`: a window with its own status passes (red before), a second slot beside the region still throws, and two sibling statuses in the body of a window with no outlet throw (red before).
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/layout/__tests__/usePinnedFooter.test.tsx`
+
+- kind: assertionEdit
+- reason: the observer double records its targets, and a row is added for a footer with no pinned top row. No expected value of an older row changes.
+- coverage: this file. With the guard on the missing top node removed, the new row fails.
 - reviewer: qse

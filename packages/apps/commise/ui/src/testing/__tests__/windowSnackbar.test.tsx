@@ -34,4 +34,17 @@ describe('snackbarRegionOf', () => {
 
         expect(() => snackbarRegionOf(screen.getByRole('dialog'))).toThrow('found 3 status elements');
     });
+
+    it('refuses two sibling statuses in the body of a window with no outlet', () => {
+        render(
+            <div role="dialog">
+                <div>
+                    <div role="status">one</div>
+                    <div role="status">two</div>
+                </div>
+            </div>,
+        );
+
+        expect(() => snackbarRegionOf(screen.getByRole('dialog'))).toThrow('a child of its window');
+    });
 });

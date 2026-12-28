@@ -68,7 +68,11 @@ export function snackbarRegionOf(win: HTMLElement, options?: ByRoleOptions): HTM
         throw new Error(`Expected the slot and the region, found ${String(statuses.length)} status elements.`);
     }
 
-    if (region.parentElement?.lastElementChild !== region) {
+    if (region.parentElement !== win) {
+        throw new Error('Expected the snackbar region to be a child of its window.');
+    }
+
+    if (region.parentElement.lastElementChild !== region) {
         throw new Error('Expected the snackbar region to be the last element child of its window.');
     }
 

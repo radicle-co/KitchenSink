@@ -8,10 +8,13 @@
 import { useMessages, useRouteLocale } from '@commise/i18n/react';
 import type { Route } from 'next';
 import Link from 'next/link';
-import type { FC } from 'react';
+import { useRef, type FC } from 'react';
 
 import { webMessages } from '@/i18n/messages';
 import { signInPathFor, signUpPathFor } from '@/lib/signInReturn';
+
+import { usePageScrolled } from './usePageScrolled';
+import { useSharesOneRow } from './useSharesOneRow';
 
 /** Props for {@link PublicPageHeader}. */
 export interface PublicPageHeaderProps {
@@ -20,21 +23,44 @@ export interface PublicPageHeaderProps {
 }
 
 /**
+ * Three siblings, so that the fade can stand between the page and the floating capsule: a sentinel at the top of the
+ * page, the fade, and the capsule. The page's box is their direct parent. The look is in `globals.css`, keyed on the
+ * data attributes.
+ *
  * @param props - The page to come back to.
  * @returns The header.
- * @componentKind render
+ * @componentKind orchestration
  */
 export const PublicPageHeader: FC<PublicPageHeaderProps> = ({ returnPath }) => {
     const { publicPage, home } = useMessages(webMessages);
     const locale = useRouteLocale();
+    // Refs, because only the browser knows whether the page has moved and whether the row has wrapped.
+    // @pattern Observer
+    const sentinelRef = useRef<HTMLDivElement>(null);
+    const capsuleRef = useRef<HTMLElement>(null);
+    const logoRef = useRef<HTMLAnchorElement>(null);
+    const linksRef = useRef<HTMLDivElement>(null);
+    const scrolled = usePageScrolled(sentinelRef);
+    const oneRow = useSharesOneRow(capsuleRef, logoRef, linksRef);
 
     return (
-        <header>
-            <Link href={`/${locale}` as Route}>{home.title}</Link>
-            <div>
-                <Link href={signInPathFor(locale, returnPath) as Route}>{publicPage.signIn}</Link>
-                <Link href={signUpPathFor(locale, returnPath) as Route}>{publicPage.createAccount}</Link>
-            </div>
-        </header>
+        <>
+            <div ref={sentinelRef} aria-hidden="true" data-public-sentinel="" />
+            <div aria-hidden="true" data-public-fade="" data-one-row={oneRow} data-scrolled={scrolled} />
+            <header ref={capsuleRef} data-public-capsule="" data-one-row={oneRow}>
+                <Link ref={logoRef} href={`/${locale}` as Route} data-public-home="">
+                    <span aria-hidden="true" data-public-logo-mark="" />
+                    <span data-public-press="">{home.title}</span>
+                </Link>
+                <div ref={linksRef} data-public-links="">
+                    <Link href={signInPathFor(locale, returnPath) as Route}>
+                        <span data-public-press="">{publicPage.signIn}</span>
+                    </Link>
+                    <Link href={signUpPathFor(locale, returnPath) as Route}>
+                        <span data-public-press="">{publicPage.createAccount}</span>
+                    </Link>
+                </div>
+            </header>
+        </>
     );
 };

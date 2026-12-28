@@ -69,6 +69,7 @@ vi.mock('../../common/cdnInvalidation.js', async (importOriginal) => ({
 }));
 
 import { getRecipeDb as getRecipeDbMock } from '../../common/db.js';
+import { logger } from '../../common/logger.js';
 import {
     claimErasureJob,
     claimTestResetJob,
@@ -1480,6 +1481,52 @@ describe('handler', () => {
 
         const flip = rowControl.statements().find((s) => /update recipes set visibility/i.test(s.text));
         expect(flip?.params).toEqual([JSON.stringify([DONATE]), OWNER, JSON.stringify(PRIVATE_ONLY_SOURCE_KEYS)]);
+    });
+
+    describe('two removed recipes', () => {
+        beforeEach(() => {
+            const two = createFakeDb();
+            seedRecord(two, claimRow(), [REMOVED_1, REMOVED_2]);
+            control = two;
+            vi.mocked(getRecipeDbMock).mockReturnValue(two.db as never);
+        });
+
+        it('logs the number of objects deleted from each bucket, over all the recipes', async () => {
+            const logged = vi.spyOn(logger, 'info');
+            s3Send.mockImplementation((command: unknown) => {
+                if (commandName(command) !== 'ListObjectsV2') {
+                    return Promise.resolve({});
+                }
+
+                const { Bucket, Prefix } = listInput(command);
+                const names = Bucket === 'media-bucket' ? ['a', 'b'] : ['c'];
+
+                return Promise.resolve({
+                    IsTruncated: false,
+                    Contents: names.map((name) => ({ Key: `${Prefix}${name}` })),
+                });
+            });
+
+            await runHandler(makeErasureEvent({ ownerId: OWNER }));
+
+            expect(logged).toHaveBeenCalledWith(
+                'recipe account data erased',
+                expect.objectContaining({ deletedMedia: 4, deletedArchives: 2 }),
+            );
+        });
+
+        it('stops at the first failed recipe: the next one is not listed and the job is not completed', async () => {
+            s3Send.mockReset();
+            s3Send.mockRejectedValue(new Error('S3 down'));
+
+            await expect(runHandler(makeErasureEvent({ ownerId: OWNER }))).rejects.toThrow(/S3 failed to delete/);
+
+            expect(s3Send.mock.calls.map((call) => listInput(call[0]).Prefix)).toEqual([
+                `recipes/${OWNER}/${REMOVED_1}/`,
+                `recipes/${OWNER}/${REMOVED_1}/`,
+            ]);
+            expect(control.statements().some((s) => /status = 'completed'/i.test(s.text))).toBe(false);
+        });
     });
 
     describe('CDN invalidation (HAZ-051/067/039)', () => {

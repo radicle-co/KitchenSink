@@ -347,9 +347,9 @@
                     "props": [
                         {
                             "name": "line",
-                            "type": "string",
+                            "type": "string | undefined",
                             "typeDetail": null,
-                            "required": false,
+                            "required": true,
                             "defaultValue": null,
                             "description": "The line seen while the confirm action waits.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"

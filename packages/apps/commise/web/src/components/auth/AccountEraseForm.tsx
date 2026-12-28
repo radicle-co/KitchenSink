@@ -69,7 +69,12 @@ function donateBodyOf(
 ): ReactElement {
     switch (election.state) {
         case 'loading':
-            return <EraseRecipesWait loaded={election.loaded} total={election.total} />;
+            return (
+                <EraseRecipesWait
+                    loaded={election.loaded}
+                    {...(election.total === undefined ? {} : { total: election.total })}
+                />
+            );
         case 'failed':
             return <EraseRecipesFailed />;
         case 'complete':

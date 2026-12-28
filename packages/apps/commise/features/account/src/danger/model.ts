@@ -28,7 +28,7 @@ export interface DonatableRecipe {
  * leaf can draw or send a part of it.
  */
 export type EraseElection =
-    | { readonly state: 'loading'; readonly loaded: number; readonly total?: number | undefined }
+    | { readonly state: 'loading'; readonly loaded: number; readonly total?: number }
     | { readonly state: 'failed' }
     | ({ readonly state: 'complete' } & ErasureLists<DonatableRecipe>);
 
@@ -51,7 +51,7 @@ export type DeletedRecipesProps = { readonly groups: ErasureLists<DonatableRecip
 /** Props for the `EraseConfirmWait` leaves. */
 export interface ConfirmWaitProps {
     /** The line seen while the confirm action waits. */
-    readonly line?: string | undefined;
+    readonly line: string | undefined;
     /** What is heard besides it: the end of a shown wait, else empty. */
     readonly spoken: string;
 }

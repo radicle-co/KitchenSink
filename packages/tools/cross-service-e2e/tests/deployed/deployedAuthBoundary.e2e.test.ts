@@ -304,7 +304,9 @@ async function readSources(path: string, headers: Readonly<Record<string, string
 
     expect(Array.isArray(sources), url).toBe(true);
 
-    return Array.isArray(sources) ? sources : [];
+    const list: unknown[] = Array.isArray(sources) ? sources : [];
+
+    return list;
 }
 
 /**

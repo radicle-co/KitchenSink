@@ -34,11 +34,8 @@ describe.each([2, 1])('the per-address cap on the public read, behind %i proxies
 
     beforeEach(async () => {
         vi.stubEnv('FOOD_TRUSTED_PROXY_HOPS', String(hops));
-        vi.mocked(verifyClerkToken).mockImplementation(
-            (token: string) =>
-                new Promise((resolve) => {
-                    resolve(principalFor(token));
-                }),
+        vi.mocked(verifyClerkToken).mockImplementation((token: string) =>
+            Promise.resolve().then(() => principalFor(token)),
         );
         api = await bootMockedFoodsApi({ foodDao: {}, citedSources: { listCitedDatasets: () => Promise.resolve([]) } });
     });
@@ -51,7 +48,7 @@ describe.each([2, 1])('the per-address cap on the public read, behind %i proxies
     /** Use up one caller's window. */
     async function exhaust(address: string): Promise<void> {
         for (let request = 1; request <= PUBLIC_READ_PER_ADDRESS_LIMIT; request += 1) {
-            expect((await read(address)).status, `request ${request}`).toBe(200);
+            expect((await read(address)).status, `request ${String(request)}`).toBe(200);
         }
     }
 

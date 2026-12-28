@@ -613,8 +613,10 @@ describe('the cache key per route class (ADR-0020 trap 1 — the P0 data leak)',
         (uri) => {
             const food = distributionsByService(Template.fromStack(synthesize()))['food'];
             const serving =
-                (food.CacheBehaviors ?? []).find((candidate) => matchesPathPattern(candidate.PathPattern!, uri)) ??
-                food.DefaultCacheBehavior;
+                (food.CacheBehaviors ?? []).find(
+                    (candidate) =>
+                        candidate.PathPattern !== undefined && matchesPathPattern(candidate.PathPattern, uri),
+                ) ?? food.DefaultCacheBehavior;
 
             expect((serving.LambdaFunctionAssociations ?? []).map((association) => association.EventType)).toEqual([
                 'viewer-request',

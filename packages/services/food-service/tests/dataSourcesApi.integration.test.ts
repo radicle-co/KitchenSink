@@ -64,12 +64,7 @@ describe('GET /api/v1/foods/sources (booted Nest, read doubled)', () => {
         failure = undefined;
         listCitedDatasets.mockClear();
         mockVerify.mockReset();
-        mockVerify.mockImplementation(
-            (token: string) =>
-                new Promise((resolve) => {
-                    resolve(principalFor(token));
-                }),
-        );
+        mockVerify.mockImplementation((token: string) => Promise.resolve().then(() => principalFor(token)));
     });
 
     it('is reachable at its path, not answered by GET /:id as a malformed id', async () => {

@@ -290,7 +290,7 @@ describe('GET /api/v1/foods/sources (booted app + real Postgres)', () => {
         try {
             const rows = await new CitedSourcesDao(makeDb(pool)).listCitedDatasets();
 
-            expect(rows.map((row) => row.dataset).sort()).toEqual(['ciqual', 'cnf']);
+            expect(rows.map((row) => row.dataset).sort((a, b) => a.localeCompare(b))).toEqual(['ciqual', 'cnf']);
         } finally {
             await pool.end();
         }

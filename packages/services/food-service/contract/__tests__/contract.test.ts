@@ -251,7 +251,7 @@ describe('openapi coverage', () => {
                 .map(([method]) => `${method.toUpperCase()} ${path}`),
         );
 
-        expect(publicOperations.sort()).toStrictEqual([
+        expect([...publicOperations].sort((a, b) => a.localeCompare(b))).toStrictEqual([
             'GET /api/v1/foods/sources',
             'GET /health',
             'GET /health/ready',

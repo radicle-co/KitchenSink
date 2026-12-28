@@ -10,7 +10,7 @@ import { addressTrackerFor } from '../addressThrottler.guard.js';
 
 /** A request as the throttler passes it: the proxy's socket address and the forwarded chain. */
 function request(forwardedFor: string | undefined): Record<string, unknown> {
-    return { ip: '10.0.0.9', headers: forwardedFor === undefined ? {} : { 'x-forwarded-for': forwardedFor } };
+    return { ip: '203.0.113.9', headers: forwardedFor === undefined ? {} : { 'x-forwarded-for': forwardedFor } };
 }
 
 describe('addressTrackerFor', () => {
@@ -26,7 +26,7 @@ describe('addressTrackerFor', () => {
     });
 
     it('takes the socket address on a machine with no proxy, whatever the header says', () => {
-        expect(addressTrackerFor(request('198.51.100.7'), 0, 64)).toBe('address:10.0.0.9');
+        expect(addressTrackerFor(request('198.51.100.7'), 0, 64)).toBe('address:203.0.113.9');
     });
 
     it('counts one IPv6 network as one address, and another network apart', () => {

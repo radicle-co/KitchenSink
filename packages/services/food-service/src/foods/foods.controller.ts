@@ -62,7 +62,12 @@ import {
 import type { EditPendingResponse } from './publication.schema.js';
 import { requireId, requirePrincipal, requireRequesterId, requireUserUlid } from '../auth/requireCaller.js';
 import { apiError } from '../common/apiError.js';
-import { AdoptRateLimit, ResolveRateLimit, SearchRateLimit } from '../common/throttle/throttle.decorators.js';
+import {
+    AdoptRateLimit,
+    PublicReadRateLimit,
+    ResolveRateLimit,
+    SearchRateLimit,
+} from '../common/throttle/throttle.decorators.js';
 import {
     canonicalizeNutritionIds,
     isNutritionIdListError,
@@ -309,6 +314,7 @@ export class FoodsController {
      * decides what a caller-independent read may share (ADR-0020).
      */
     @Get('sources')
+    @PublicReadRateLimit()
     public async listDataSources(): Promise<DataSourcesResponse> {
         return this.citedSources.list();
     }

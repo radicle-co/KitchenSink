@@ -6891,7 +6891,7 @@
             "message": "the web and native leaves declare different prop names",
             "evidence": [
                 "web: onLeave recipe",
-                "native: fontScale narrow onLeave previewInBody recipe short width"
+                "native: narrow onLeave previewInBody recipe short width"
             ]
         },
         {
@@ -6902,7 +6902,7 @@
             "message": "the web and native leaves declare different prop names",
             "evidence": [
                 "web: children focus label lineOf then ticked track upNext",
-                "native: children focus focusRequested label lineOf onFocusHandled rowWidth textScale then ticked track upNext"
+                "native: children focus focusRequested label lineOf onFocusHandled then ticked track upNext"
             ]
         },
         {

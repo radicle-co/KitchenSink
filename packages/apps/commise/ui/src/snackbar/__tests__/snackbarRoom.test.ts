@@ -51,6 +51,7 @@ const button = (parent: Element, top: number): HTMLButtonElement => {
 const page = (content: number): HTMLElement => {
     scroller(root, content);
     const main = document.createElement('main');
+    main.dataset['snackbarPage'] = '';
     document.body.prepend(main);
 
     return main;
@@ -235,6 +236,7 @@ describe('snackbar room: the reveal', () => {
         control.focus();
         show();
         measured(control, () => boxAt(720, 760));
+        document.dispatchEvent(new Event('scroll'));
         show(BAR_HEIGHT + 40);
 
         expect(control.scrollIntoView).not.toHaveBeenCalled();
@@ -271,5 +273,215 @@ describe('snackbar room: the reveal', () => {
         undo.focus();
 
         expect(undo.scrollIntoView).not.toHaveBeenCalled();
+    });
+});
+
+/** A second scroller of the page, marked as a region. */
+const addRegion = (content: number): HTMLElement => {
+    const region = document.createElement('div');
+    region.dataset['snackbarRegion'] = '';
+    scroller(region, content);
+    document.body.append(region);
+
+    return region;
+};
+
+const moveBar = (top: number): void => {
+    measured(bar, () => boxAt(top, top + BAR_HEIGHT, 0, 400));
+    measured(bar.firstElementChild!, () => boxAt(top, top + BAR_HEIGHT, 16, 384));
+};
+
+describe('snackbar room: a bar or a page that changes at the same height', () => {
+    it('measures the bar where it is now, and reveals a control the move covered', () => {
+        const main = page(2000);
+        const control = button(main, 560);
+        control.focus();
+        show();
+
+        expect(control.scrollIntoView).not.toHaveBeenCalled();
+
+        moveBar(580);
+        show();
+
+        expect(control.scrollIntoView).toHaveBeenCalledTimes(1);
+    });
+
+    it('reveals a control a resize covered, and leaves one the cook had scrolled under the bar', () => {
+        const main = page(2000);
+        const control = button(main, 100);
+        control.focus();
+        show();
+        measured(control, () => boxAt(720, 760));
+        window.dispatchEvent(new Event('resize'));
+
+        expect(control.scrollIntoView).toHaveBeenCalledTimes(1);
+
+        document.dispatchEvent(new Event('scroll'));
+        window.dispatchEvent(new Event('resize'));
+
+        expect(control.scrollIntoView).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives a short page that arrives under the showing bar its room', () => {
+        page(400);
+        show();
+
+        document.querySelector('main')!.remove();
+        const main = page(760);
+        button(main, 720);
+        room.update(bar, BAR_HEIGHT, 1);
+
+        expect(roomOf(root)).toBe('88px');
+    });
+
+    it('drops the held room when the page changes with no bar showing, and keeps it when only a look happens', () => {
+        page(2000);
+        Object.defineProperty(root, 'scrollTop', { configurable: true, writable: true, value: 2088 - VIEWPORT });
+        show();
+        room.update(bar, 0);
+        room.update(bar, 0);
+
+        expect(roomOf(root)).toBe('88px');
+
+        room.update(bar, 0, 1);
+
+        expect(roomOf(root)).toBe('0px');
+    });
+});
+
+describe('snackbar room: what is page content', () => {
+    it('reads a region scroll the room has not seen yet', () => {
+        page(2000);
+        show();
+        const region = addRegion(2000);
+        region.dispatchEvent(new Event('scroll'));
+
+        expect(roomOf(region)).toBe('88px');
+    });
+
+    it('gives the document no room where no page is marked, as in cooking', () => {
+        scroller(root, 2000);
+        const region = addRegion(2000);
+        show();
+
+        expect(roomOf(root)).toBe('0px');
+        expect(roomOf(region)).toBe('88px');
+    });
+
+    it('gives no room and no reveal to a focused control outside the page and every region', () => {
+        page(400);
+        const menuItem = button(document.body, 700);
+        show();
+        menuItem.focus();
+
+        expect(menuItem.scrollIntoView).not.toHaveBeenCalled();
+        expect(roomOf(root)).toBe('0px');
+    });
+
+    it('keeps the document’s room free of a control that scrolls in a region', () => {
+        page(400);
+        const region = addRegion(400);
+        button(region, 700).focus();
+        show();
+
+        expect(roomOf(region)).toBe('88px');
+        expect(roomOf(root)).toBe('0px');
+    });
+
+    it('measures the bar across the drawn snackbar, not the full-width region', () => {
+        const main = page(2000);
+        const control = button(main, 700);
+        measured(control, () => boxAt(700, 740, 386, 398));
+        show();
+        control.focus();
+
+        expect(control.scrollIntoView).not.toHaveBeenCalled();
+    });
+});
+
+describe('snackbar room: what is a focus move', () => {
+    it('does not pull back the control when the window regains focus', () => {
+        const main = page(2000);
+        const control = button(main, 100);
+        show();
+        control.focus();
+        measured(control, () => boxAt(720, 760));
+        document.dispatchEvent(new Event('scroll'));
+        window.dispatchEvent(new Event('blur'));
+        control.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+
+        expect(control.scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('forgets a press once a focus move has used it', () => {
+        const main = page(2000);
+        const control = button(main, 700);
+        show();
+        control.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+        control.focus();
+        control.blur();
+        control.focus();
+
+        expect(control.scrollIntoView).toHaveBeenCalledTimes(1);
+    });
+
+    it('makes the room before it scrolls, so the last control has somewhere to go', () => {
+        const main = page(400);
+        const control = button(main, 700);
+        let atScroll = '';
+        control.scrollIntoView = vi.fn(() => {
+            atScroll = roomOf(root);
+        });
+        show();
+        root.style.setProperty('--snackbar-room', '0px');
+        control.focus();
+
+        expect(atScroll).toBe('88px');
+    });
+});
+
+describe('snackbar room: listeners', () => {
+    it('reads nothing on a resize or a focus move once the bar is gone and no room is held', () => {
+        const main = page(2000);
+        const region = addRegion(2000);
+        show();
+        region.remove();
+        room.update(bar, 0);
+        const read = vi.spyOn(root, 'scrollHeight', 'get');
+        window.dispatchEvent(new Event('resize'));
+        button(main, 100).focus();
+        document.dispatchEvent(new Event('scroll'));
+
+        expect(read).not.toHaveBeenCalled();
+    });
+});
+
+describe('snackbar room: only the marked page is page content', () => {
+    it('gives the document no room for an unmarked main under the bar', () => {
+        scroller(root, 2000);
+        const main = document.createElement('main');
+        document.body.prepend(main);
+        button(main, 720);
+        show();
+
+        expect(roomOf(root)).toBe('0px');
+    });
+
+    it('reveals a control once it is inside the marked page, and never before', () => {
+        scroller(root, 400);
+        const outside = button(document.body, 700);
+        show();
+        outside.focus();
+
+        expect(outside.scrollIntoView).not.toHaveBeenCalled();
+        expect(roomOf(root)).toBe('0px');
+
+        outside.blur();
+        const main = page(400);
+        const inside = button(main, 700);
+        inside.focus();
+
+        expect(inside.scrollIntoView).toHaveBeenCalledTimes(1);
+        expect(roomOf(root)).toBe('88px');
     });
 });

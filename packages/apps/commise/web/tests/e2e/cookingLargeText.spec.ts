@@ -66,7 +66,10 @@ async function problemsOf(locator: Locator): Promise<readonly string[]> {
     const unmarked = boxed.filter((next, index) => {
         const before = characters[characters.indexOf(next) - 1]?.char ?? '';
 
-        return index > 0 && startsLine(boxed[index - 1], next) && !/[\s\u00ad\u200b-]/u.test(before);
+        // A zero-width space marks a break only after a typed hyphen, dash or slash.
+        const marked = before === '\u200b' ? /[\p{Pd}/]\u200b$/u.test(text.slice(0, characters.indexOf(next))) : false;
+
+        return index > 0 && startsLine(boxed[index - 1], next) && !marked && !/[\s\u00ad-]/u.test(before);
     });
 
     return [
@@ -161,3 +164,25 @@ for (const { width, height, scale } of [
         });
     });
 }
+
+// Designer R2.8: the web reads the hanging threshold at the unstepped size, so this focus line has no indent.
+test.describe('a focus line with a very long word at 360 and 100% text', () => {
+    test.use({ viewport: { width: 360, height: 640 } });
+
+    test('drops the indent and adds no hyphen', async ({ page }) => {
+        await openCooking(page);
+        await page.getByRole('checkbox', { name: LINES[0] }).click();
+        await page.getByRole('checkbox', { name: LINES[1] }).click();
+
+        const row = page.getByRole('checkbox', { name: LINES[2] });
+        const later = await laterLineStarts(row);
+
+        expect(await problemsOf(row)).toEqual([]);
+        expect(await onOneLine(row, 'Schwarzwälderkirschtorte')).toBe(true);
+        expect(later.length).toBeGreaterThan(0);
+
+        for (const offset of later) {
+            expect(offset).toBeLessThan(-8);
+        }
+    });
+});

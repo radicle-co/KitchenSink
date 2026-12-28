@@ -108,7 +108,6 @@ describe('the last resort when a word is wider than estimated', () => {
 });
 
 describe('the widest word the web leaves whole', () => {
-    // 6.89 em. The narrowest page, less a scrollbar and the padding, holds 6.56; counting no scrollbar holds 7.11.
     // R2.7: a word wider than 8 em moves the row's hanging threshold, so the box never hangs beside a broken word.
     it('asks its query container for the widest word, and only then', () => {
         const { unmount, container } = render(<CookingLineRow line={lineOf('Kirschwasserbrandy')} emphasis="other" />);
@@ -121,6 +120,7 @@ describe('the widest word the web leaves whole', () => {
         expect(short.container.firstElementChild?.getAttribute('style')).toBeNull();
     });
 
+    // 6.89 em. The narrowest page, less a scrollbar and the padding, holds 6.56; counting no scrollbar holds 7.11.
     it('sets apart a word the narrowest row cannot hold', () => {
         render(<CookingLineRow line={lineOf('Mediterranean')} emphasis="other" />);
 

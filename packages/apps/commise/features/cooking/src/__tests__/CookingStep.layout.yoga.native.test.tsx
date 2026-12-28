@@ -3,8 +3,8 @@
  * text is laid out in. The words are measured in the app's own font file, not in the generated width table the fit
  * reads. A device run stays the authority.
  *
- * Red on planted defects (2026-12-28), each in `fitRow`: the words fitted to the whole row instead of the column
- * beside the box failed the 390 pt, 1.5x row; the role and words returned unfitted failed all three large-text rows.
+ * Red on planted defects (2026-12-28), each in `fitRow`: a row that hangs though a word misses the column beside the
+ * box failed the 390 pt, 1.5x row; the role and words returned unfitted failed all three large-text rows.
  */
 import { asLoadedFace, measureTextWidth } from '@commise/ui/testing/measure-text';
 import { renderWithTamagui, resolvedStyle } from '@commise/ui/testing/tamagui';

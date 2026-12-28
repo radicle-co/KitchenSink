@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest';
 
 import { hangingThresholdStyle, lineSegments, readingBodyEms, stepDownStyle } from '../webLineFit.js';
-import { wordWidthEm } from '../wordWidth.js';
 
 const SHY = '\u00ad';
 
@@ -51,11 +50,6 @@ describe('hangingThresholdStyle', () => {
     });
 
     it('grows the size so 8 em of it holds the widest word', () => {
-        const widest = wordWidthEm('Kirschwasserbrandy');
-
-        expect(hangingThresholdStyle('Add Kirschwasserbrandy.', 'readingBody')).toEqual({
-            fontSize: `${String(Math.ceil(((wordWidthEm('Kirschwasserbrandy.') * 18) / 8 / 16) * 1000) / 1000)}rem`,
-        });
-        expect(widest).toBeGreaterThan(8);
+        expect(hangingThresholdStyle('Add Kirschwasserbrandy.', 'readingBody')).toEqual({ fontSize: '1.404rem' });
     });
 });

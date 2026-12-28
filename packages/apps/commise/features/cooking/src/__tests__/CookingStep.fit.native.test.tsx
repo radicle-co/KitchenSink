@@ -184,6 +184,14 @@ describe('CookingStep at large text (native)', () => {
         expect(textOf('Die Schwarzwälderkirschtorte.').textContent).toContain(SHY);
     });
 
+    // Designer R2.8: native reads the column at the stepped-down size, so this focus line keeps its indent.
+    it('hangs a focus line whose long word fits the column once it steps down', () => {
+        draw('Die Schwarzwälderkirschtorte servieren.', 328, 1);
+
+        expect(isInline('Die Schwarzwälderkirschtorte servieren.')).toBe(false);
+        expect(textOf('Die Schwarzwälderkirschtorte servieren.').textContent).not.toContain(SHY);
+    });
+
     // The empty view holds the box's place at the start of the first line, and the box is drawn over it.
     it('holds the box and its gap open at the start of an inline line, and draws the box', () => {
         draw('Add Worcestershire.', 328, 2);

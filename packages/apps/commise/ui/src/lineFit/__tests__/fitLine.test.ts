@@ -1,7 +1,7 @@
 /** CL-651: where a cooking line may wrap, the role it is set in, where a wide word breaks, and the hanging indent. */
 import { describe, expect, it } from 'vitest';
 
-import { fitLine, fitRow, keepsHangingIndent, type LineRole } from '../fitLine.js';
+import { boxRoomAt, fitLine, fitRow, keepsHangingIndent, type LineRole } from '../fitLine.js';
 import { softHyphenate } from '../softHyphenate.js';
 import { wordWidthEm } from '../wordWidth.js';
 
@@ -108,6 +108,7 @@ describe('softHyphenate', () => {
         ['350-375°F/175-190°C', 358],
         ['350-375°F/175-190°C', 328],
         ['165-170°F/74-77°C', 288],
+        ['350-375°F/175-190°C', 288],
         ['1234567890123456789012345', 288],
     ])('adds no hyphen to %s on a %i row, so the amount reads as typed', (text, rowWidth) => {
         const drawn = fitLine(text, rowWidth, 'readingBody', 2).text;
@@ -161,6 +162,22 @@ describe('fitRow', () => {
         ['Donaudampfschifffahrt', 328, 1, 'readingLarge', 'readingLarge', false],
     ])('keeps %s whole on a %d row at %dx', (text, rowWidth, scale, role, typeRole, hanging) => {
         expect(fitRow(text, rowWidth, role, scale, 12)).toEqual({ hanging, typeRole, text });
+    });
+
+    // qse R1: the focus line steps down first, and the column is read at the stepped size.
+    it('keeps the indent when every word fits the column at the stepped-down size', () => {
+        expect(fitRow('Schwarzwälderkirschtorte', 328, 'readingLarge', 1, 12)).toEqual({
+            hanging: true,
+            typeRole: 'readingBody',
+            text: 'Schwarzwälderkirschtorte',
+        });
+    });
+
+    it('keeps the indent for a word exactly as wide as the column, and drops it a hundredth narrower', () => {
+        const row = wordWidthEm('Kirschwasserbrandy') * 36 + boxRoomAt('readingBody', 2, 12);
+
+        expect(fitRow('Kirschwasserbrandy', row, 'readingBody', 2, 12).hanging).toBe(true);
+        expect(fitRow('Kirschwasserbrandy', row - 0.01, 'readingBody', 2, 12).hanging).toBe(false);
     });
 
     // The column is 166 (170 beside the smaller box): under 8 em at 28, over 8 em at 18. The step down must not bring the indent back.

@@ -17,6 +17,9 @@ export type PrFact =
           readonly state: 'OPEN' | 'CLOSED' | 'MERGED';
           readonly isDraft: boolean;
           readonly headRefOid: string;
+          readonly number: number;
+          /** The pull request's base commit, which the merge base is taken from. */
+          readonly baseRefOid: string;
           /**
            * The latest `ci / CI verdict` run at the PR head decides; `unreadable` when the checks could not be read,
            * `unordered` when the runs could not be ordered by start time.
@@ -105,11 +108,18 @@ export interface Refusal {
 }
 
 export type ReadyVerdict =
-    | { readonly kind: 'ready' }
-    | { readonly kind: 'diagnosis'; readonly reason: string }
+    /** `head`, `pr` and `baseRefOid` are what the gate judged, so nothing later reads them a second time. */
+    | { readonly kind: 'ready'; readonly head: string; readonly pr: number; readonly baseRefOid: string }
+    | { readonly kind: 'diagnosis'; readonly head: string; readonly reason: string }
     | { readonly kind: 'refused'; readonly refusals: readonly Refusal[] };
 
 const refuse = (id: RefusalId, cause: string): Refusal => ({ id, cause, next: REFUSAL_NEXT[id] });
+
+/** A refused verdict with one refusal per cause, in the order they were found. */
+const refused = (refusals: readonly Refusal[]): ReadyVerdict => ({
+    kind: 'refused',
+    refusals: refusals.filter((refusal, index) => refusals.findIndex((other) => other.id === refusal.id) === index),
+});
 
 /** Whether a draft may run: exactly the one flow the run names changed its own file (R5). */
 const draftWaiver = (pr: Extract<PrFact, { kind: 'found' }>): boolean =>
@@ -207,31 +217,38 @@ export function readyVerdict(facts: ReadyFacts): ReadyVerdict {
     if (facts.git.kind === 'error') {
         refusals.push(
             refuse('gitUnreadable', `git could not say what the head or the working copy is (${facts.git.detail})`),
+            ...(facts.run === 'diagnosis' ? diagnosisRefusals(facts) : []),
         );
-    } else {
-        if (facts.git.dirty) {
-            refusals.push(refuse('dirtyWorkingCopy', 'the working copy has uncommitted changes'));
-        }
 
-        if (facts.run === 'normal') {
-            refusals.push(
-                ...(facts.git.detached
-                    ? [refuse('detachedHead', 'HEAD is not on a branch, so there is no pull request to find')]
-                    : prRefusals(facts.pr, facts.git.head)),
-            );
-        }
+        return refused(refusals);
+    }
+
+    const { head, dirty, detached } = facts.git;
+
+    if (dirty) {
+        refusals.push(refuse('dirtyWorkingCopy', 'the working copy has uncommitted changes'));
     }
 
     if (facts.run === 'diagnosis') {
         refusals.push(...diagnosisRefusals(facts));
+
+        return refusals.length > 0 ? refused(refusals) : { kind: 'diagnosis', head, reason: facts.reason.trim() };
     }
 
-    // One refusal per cause, in the order they were found.
-    const once = refusals.filter((refusal, index) => refusals.findIndex((other) => other.id === refusal.id) === index);
+    if (detached) {
+        refusals.push(refuse('detachedHead', 'HEAD is not on a branch, so there is no pull request to find'));
 
-    if (once.length > 0) {
-        return { kind: 'refused', refusals: once };
+        return refused(refusals);
     }
 
-    return facts.run === 'diagnosis' ? { kind: 'diagnosis', reason: facts.reason.trim() } : { kind: 'ready' };
+    // Every pull request fact but `found` is a refusal of its own, so there is nothing to hand on without one.
+    if (facts.pr.kind !== 'found') {
+        return refused([...refusals, ...prRefusals(facts.pr, head)]);
+    }
+
+    refusals.push(...prRefusals(facts.pr, head));
+
+    return refusals.length > 0
+        ? refused(refusals)
+        : { kind: 'ready', head, pr: facts.pr.number, baseRefOid: facts.pr.baseRefOid };
 }

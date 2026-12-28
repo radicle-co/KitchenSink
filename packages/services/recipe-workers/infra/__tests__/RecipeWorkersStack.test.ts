@@ -2190,8 +2190,8 @@ describe('RecipeWorkersStack — every queue denies non-TLS access', () => {
  *
  * `grantRecipeObjectErasure` narrows `s3:DeleteObject` to `recipes/*` at the object level — but `s3:ListBucket`
  * is a BUCKET-level action, and a bucket-level allow with no condition authorizes `ListObjectsV2` over EVERY
- * prefix of a bucket that also holds other tenants' media. `eraseRecipeObjects` always lists under
- * `recipes/{ownerId}/{recipeId}/`, so the authority it needs is exactly that subtree; AWS spells that as an
+ * prefix of a bucket that also holds other tenants' media. An erasure sweep always lists under
+ * `recipes/`, so the authority it needs is exactly that subtree; AWS spells that as an
  * `s3:prefix` condition on the list statement. Without it the two most destructive roles in the stack could
  * enumerate keys they can neither read nor delete — and enumeration is still disclosure.
  */
@@ -2232,7 +2232,7 @@ describe('RecipeWorkersStack — s3:ListBucket is conditioned on the recipe pref
 
             for (const statement of statements) {
                 // `s3:prefix` is the prefix parameter of the List call, so `recipes/*` admits exactly the
-                // per-recipe prefixes `eraseRecipeObjects` issues and refuses a bare or foreign-prefix listing.
+                // per-recipe prefixes an erasure sweep issues and refuses a bare or foreign-prefix listing.
                 expect(statement.Condition).toEqual({ StringLike: { 's3:prefix': ['recipes/*'] } });
             }
         },

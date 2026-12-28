@@ -120,6 +120,8 @@ export const EXPECTED_TABLES = [
     'recipe_version_pending_archives',
     'recipe_versions',
     'recipes',
+    // The cook's media-folder key (0106): erasure, the sweeper and the reset read it.
+    'owner_media_keys',
     'test_principals',
     'test_reset_jobs',
     'verification_spend',

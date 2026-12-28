@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { collectReadyFacts, type ExecResult, type ReadyFactsInput } from '../readyFacts.js';
+import { collectReadyFacts, readTree, type ExecResult, type ReadyFactsInput, mergeBaseOf } from '../readyFacts.js';
 import type { ReadyFacts } from '../readyGate.js';
 
 const HEAD = 'a'.repeat(40);
@@ -17,6 +17,7 @@ const T1 = '2026-12-14T11:00:00Z';
 
 const prJson = (over: Record<string, unknown> = {}, ciConclusion: string | null = 'SUCCESS'): string =>
     JSON.stringify({
+        number: 692,
         state: 'OPEN',
         isDraft: false,
         headRefOid: HEAD,
@@ -90,7 +91,16 @@ describe('collectReadyFacts, a normal run', () => {
             run: 'normal',
             inCi: false,
             git: { kind: 'ok', head: HEAD, dirty: false, detached: false },
-            pr: { kind: 'found', state: 'OPEN', isDraft: false, headRefOid: HEAD, ci: 'success', fetch: 'ok' },
+            pr: {
+                kind: 'found',
+                state: 'OPEN',
+                isDraft: false,
+                number: 692,
+                headRefOid: HEAD,
+                baseRefOid: BASE,
+                ci: 'success',
+                fetch: 'ok',
+            },
         });
     });
 
@@ -118,6 +128,30 @@ describe('collectReadyFacts, a normal run', () => {
         }
     });
 
+    it('reads an error when the pull request number is missing or is not a number', async () => {
+        // mutant: the number optional, so a ready verdict could name no pull request
+        for (const number of [undefined, '692', 0]) {
+            const facts = await collectReadyFacts(input(normalRules({ 'gh pr view': ok(prJson({ number })) })));
+            expect(facts, String(number)).toMatchObject({ pr: { kind: 'error' } });
+        }
+    });
+
+    it('asks gh for the pull request number', async () => {
+        const calls: string[] = [];
+        const facts = input(normalRules());
+
+        await collectReadyFacts({
+            ...facts,
+            exec: (command, args) => {
+                calls.push([command, ...args].join(' '));
+
+                return facts.exec(command, args);
+            },
+        });
+
+        expect(calls.find((call) => call.startsWith('gh pr view'))).toMatch(/--json [^ ]*\bnumber\b/u);
+    });
+
     it('maps the CI verdict check: success, failure, pending, and missing when there is no such check', async () => {
         const ci = async (check: unknown) =>
             prOf(await collectReadyFacts(input(normalRules({ 'gh pr view': withRollup([check]) })))).ci;
@@ -137,6 +171,24 @@ describe('collectReadyFacts, a normal run', () => {
         expect(await ci(verdict('COMPLETED', 'SUCCESS', T1), verdict('COMPLETED', 'FAILURE', T0))).toBe('success');
         expect(await ci(verdict('COMPLETED', 'SUCCESS', T0), verdict('COMPLETED', 'FAILURE', T1))).toBe('failure');
         expect(await ci(verdict('COMPLETED', 'SUCCESS', T0), verdict('IN_PROGRESS', '', T1))).toBe('pending');
+    });
+
+    // `gh` prints a queued run's missing `startedAt` as Go's zero time, so ordering by time alone would sort a queued
+    // rerun oldest and let the older success decide.
+    it('reads pending while any CI verdict run at the head is incomplete, whatever its start time says', async () => {
+        const ci = async (...checks: unknown[]) =>
+            prOf(await collectReadyFacts(input(normalRules({ 'gh pr view': withRollup(checks) })))).ci;
+        const queued = verdict('QUEUED', '', '0001-01-01T00:00:00Z');
+
+        expect(await ci(verdict('COMPLETED', 'SUCCESS', T1), queued)).toBe('pending');
+        expect(await ci(verdict('IN_PROGRESS', '', T0), verdict('COMPLETED', 'SUCCESS', T1))).toBe('pending');
+    });
+
+    it('reads a CI verdict entry with no status as pending, never as its conclusion', async () => {
+        const noStatus = { name: 'ci / CI verdict', conclusion: 'SUCCESS', startedAt: T0 };
+        const facts = await collectReadyFacts(input(normalRules({ 'gh pr view': withRollup([noStatus]) })));
+
+        expect(prOf(facts).ci).toBe('pending');
     });
 
     it('reads a CI verdict it cannot order as an error: equal start times, a missing time, a time that is no date', async () => {
@@ -178,7 +230,8 @@ describe('collectReadyFacts, a normal run', () => {
                 ...input(normalRules({ [rule]: fail('fatal: not a git repository') })),
                 exec: recordCalls(seen, normalRules({ [rule]: fail('fatal: not a git repository') })),
             });
-            expect(facts.git.kind).toBe('error');
+            expect(facts.git).toHaveProperty('kind', 'error');
+            expect(facts.git).toHaveProperty('detail', expect.stringContaining('not a git repository'));
             expect(facts).toMatchObject({ pr: { kind: 'notAsked' } });
             expect(seen.some((line) => line.startsWith('gh '))).toBe(false);
         }
@@ -231,6 +284,16 @@ describe('collectReadyFacts, a normal run', () => {
         expect(gh).toMatchObject({ pr: { kind: 'error', detail: 'HTTP 502: bad gateway' } });
         expect(ghSilent).toMatchObject({ pr: { kind: 'error', detail: 'gh exited 4' } });
         expect(git).toMatchObject({ git: { kind: 'error', detail: 'rev-parse HEAD: git exited 128' } });
+    });
+
+    it('carries the stderr of a failed git read into its error detail', async () => {
+        const facts = await collectReadyFacts(
+            input(normalRules({ 'git rev-parse HEAD': fail('fatal: not a git repository\n', 128) })),
+        );
+
+        expect(facts).toMatchObject({
+            git: { kind: 'error', detail: 'rev-parse HEAD: fatal: not a git repository' },
+        });
     });
 
     it('reports a draft that names one flow: its file and the files the branch changed, and decides nothing', async () => {
@@ -347,5 +410,25 @@ describe('collectReadyFacts, a diagnosis run', () => {
             }),
         );
         expect(facts).toMatchObject({ onOriginMain: false });
+    });
+});
+
+describe('readTree', () => {
+    it('reads a status of only a newline as clean', async () => {
+        const rules = normalRules({ 'git status --porcelain': ok('\n') });
+
+        expect(await readTree({ exec: exec(rules) })).toEqual({ kind: 'ok', head: HEAD, dirty: false });
+    });
+});
+
+describe('mergeBaseOf', () => {
+    const answering = (code: number, stdout: string) => ({ exec: () => Promise.resolve({ code, stdout, stderr: '' }) });
+
+    it('takes what git prints only when it is a commit', async () => {
+        const commit = 'c'.repeat(40);
+
+        await expect(mergeBaseOf(answering(0, `${commit}\n`), 'base', 'HEAD')).resolves.toBe(commit);
+        await expect(mergeBaseOf(answering(0, 'garbage\n'), 'base', 'HEAD')).resolves.toBeUndefined();
+        await expect(mergeBaseOf(answering(1, `${commit}\n`), 'base', 'HEAD')).resolves.toBeUndefined();
     });
 });

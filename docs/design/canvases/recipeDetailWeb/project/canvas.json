@@ -637,7 +637,7 @@
       "x": 2720,
       "y": 23002,
       "w": 1280,
-      "h": 2498,
+      "h": 1824,
       "title": "Recipe detail, public version, states (web, 1280)"
     },
     "RecipePublicVersionHiddenWeb1280.dc.html": {
@@ -686,7 +686,7 @@
       "x": 940,
       "y": 28475,
       "w": 390,
-      "h": 2846,
+      "h": 2092,
       "title": "Recipe detail, public version, states (web, 390)"
     },
     "RecipePublicVersionHiddenWeb390.dc.html": {
@@ -794,26 +794,12 @@
       "h": 1924,
       "title": "Recipe detail, private recipe saved from a web page (web, 1280)"
     },
-    "RecipePublicVersionReportSignInWeb1280.dc.html": {
-      "x": 4080,
-      "y": 41155,
-      "w": 1280,
-      "h": 900,
-      "title": "Recipe detail, written by Commise, signed-out report (web, 1280)"
-    },
     "RecipeDetailSourceWeb390.dc.html": {
       "x": 940,
       "y": 43902,
       "w": 390,
       "h": 3610,
       "title": "Recipe detail, private recipe saved from a web page (web, 390)"
-    },
-    "RecipePublicVersionReportSignInWeb390.dc.html": {
-      "x": 1410,
-      "y": 43902,
-      "w": 390,
-      "h": 844,
-      "title": "Recipe detail, written by Commise, signed-out report (web, 390)"
     },
     "RecipeHeldSaveDetailWeb1280.dc.html": {
       "x": 0,
@@ -884,6 +870,342 @@
       "w": 320,
       "h": 808,
       "title": "Recipe detail, the action area at 320 px (web, 320)"
+    },
+    "RecipeSignedOutWeb390.dc.html": {
+      "x": 0,
+      "y": 57009,
+      "w": 390,
+      "h": 2630,
+      "title": "Recipe, signed out (web, 390)"
+    },
+    "RecipeSignedOutWeb320.dc.html": {
+      "x": 470,
+      "y": 57009,
+      "w": 320,
+      "h": 2822,
+      "title": "Recipe, signed out (web, 320)"
+    },
+    "RecipeSignedOutWeb768.dc.html": {
+      "x": 870,
+      "y": 57009,
+      "w": 768,
+      "h": 2122,
+      "title": "Recipe, signed out (web, 768)"
+    },
+    "RecipeSignedOutWeb1024.dc.html": {
+      "x": 1718,
+      "y": 57009,
+      "w": 1024,
+      "h": 1668,
+      "title": "Recipe, signed out (web, 1024)"
+    },
+    "RecipeSignedOutWeb1280.dc.html": {
+      "x": 2822,
+      "y": 57009,
+      "w": 1280,
+      "h": 1644,
+      "title": "Recipe, signed out (web, 1280)"
+    },
+    "RecipeSignedOutScrolledWeb390.dc.html": {
+      "x": 4182,
+      "y": 57009,
+      "w": 390,
+      "h": 844,
+      "title": "Recipe, signed out, scrolled to the steps (web, 390)"
+    },
+    "RecipeSignedOutScrolledWeb768.dc.html": {
+      "x": 4652,
+      "y": 57009,
+      "w": 768,
+      "h": 1024,
+      "title": "Recipe, signed out, scrolled to the steps (web, 768)"
+    },
+    "RecipeSignedOutNoPhotoWeb390.dc.html": {
+      "x": 5500,
+      "y": 57009,
+      "w": 390,
+      "h": 2122,
+      "title": "Recipe, signed out, no photo (web, 390)"
+    },
+    "RecipeSignedOutNoPhotoWeb1280.dc.html": {
+      "x": 5970,
+      "y": 57009,
+      "w": 1280,
+      "h": 1498,
+      "title": "Recipe, signed out, no photo (web, 1280)"
+    },
+    "RecipeSignedOutCommiseWrittenWeb390.dc.html": {
+      "x": 7330,
+      "y": 57009,
+      "w": 390,
+      "h": 844,
+      "title": "Recipe, signed out, written by Commise (web, 390)"
+    },
+    "RecipeSignedOutAboutOpenWeb390.dc.html": {
+      "x": 7800,
+      "y": 57009,
+      "w": 390,
+      "h": 844,
+      "title": "Recipe, signed out, about this recipe open (web, 390)"
+    },
+    "RecipeSignedOutCommiseWrittenWeb1280.dc.html": {
+      "x": 8270,
+      "y": 57009,
+      "w": 1280,
+      "h": 800,
+      "title": "Recipe, signed out, written by Commise (web, 1280)"
+    },
+    "RecipeSignedOutAboutOpenWeb1280.dc.html": {
+      "x": 9630,
+      "y": 57009,
+      "w": 1280,
+      "h": 800,
+      "title": "Recipe, signed out, about this recipe open (web, 1280)"
+    },
+    "RecipeSignedOutSheetSaveWeb390.dc.html": {
+      "x": 0,
+      "y": 60211,
+      "w": 390,
+      "h": 844,
+      "title": "Recipe, signed out, after a tap on Save (web, 390)"
+    },
+    "RecipeSignedOutSheetSaveWeb768.dc.html": {
+      "x": 470,
+      "y": 60211,
+      "w": 768,
+      "h": 1024,
+      "title": "Recipe, signed out, after a tap on Save (web, 768)"
+    },
+    "RecipeSignedOutSheetSaveWeb1280.dc.html": {
+      "x": 1318,
+      "y": 60211,
+      "w": 1280,
+      "h": 800,
+      "title": "Recipe, signed out, after a tap on Save (web, 1280)"
+    },
+    "RecipeSignedOutSheetCopyWeb390.dc.html": {
+      "x": 2678,
+      "y": 60211,
+      "w": 390,
+      "h": 844,
+      "title": "Recipe, signed out, after a tap on Save a copy (web, 390)"
+    },
+    "RecipeSignedOutSheetRateWeb390.dc.html": {
+      "x": 3148,
+      "y": 60211,
+      "w": 390,
+      "h": 844,
+      "title": "Recipe, signed out, after a tap on Rate (web, 390)"
+    },
+    "RecipeSignedOutSheetReportWeb390.dc.html": {
+      "x": 3618,
+      "y": 60211,
+      "w": 390,
+      "h": 844,
+      "title": "Recipe, signed out, after a tap on Report a problem (web, 390)"
+    },
+    "RecipeSignedOutNotAvailableWeb390.dc.html": {
+      "x": 0,
+      "y": 61615,
+      "w": 390,
+      "h": 844,
+      "title": "Recipe, signed out, not available (web, 390)"
+    },
+    "RecipeSignedOutNotAvailableWeb768.dc.html": {
+      "x": 470,
+      "y": 61615,
+      "w": 768,
+      "h": 1024,
+      "title": "Recipe, signed out, not available (web, 768)"
+    },
+    "RecipeSignedOutNotAvailableWeb1280.dc.html": {
+      "x": 1318,
+      "y": 61615,
+      "w": 1280,
+      "h": 800,
+      "title": "Recipe, signed out, not available (web, 1280)"
+    },
+    "RecipeSignedOutUnavailableWeb390.dc.html": {
+      "x": 2678,
+      "y": 61615,
+      "w": 390,
+      "h": 844,
+      "title": "Recipe, signed out, could not load (web, 390)"
+    },
+    "RecipeSignedOutUnavailableWeb1280.dc.html": {
+      "x": 3148,
+      "y": 61615,
+      "w": 1280,
+      "h": 800,
+      "title": "Recipe, signed out, could not load (web, 1280)"
+    },
+    "RecipeSignedOutStatesWeb390.dc.html": {
+      "x": 4508,
+      "y": 61615,
+      "w": 390,
+      "h": 1462,
+      "title": "Recipe, signed out, small states (web, 390)"
+    },
+    "RecipeSignedOutOwnerNoteWeb390.dc.html": {
+      "x": 0,
+      "y": 63457,
+      "w": 390,
+      "h": 844,
+      "title": "Public recipe page, its owner (web, 390)"
+    },
+    "RecipeSignedOutSignedInWeb390.dc.html": {
+      "x": 470,
+      "y": 63457,
+      "w": 390,
+      "h": 844,
+      "title": "Public recipe page, a signed-in reader (web, 390)"
+    },
+    "RecipeSignedOutOwnerNoteWeb1280.dc.html": {
+      "x": 940,
+      "y": 63457,
+      "w": 1280,
+      "h": 800,
+      "title": "Public recipe page, its owner (web, 1280)"
+    },
+    "RecipeSignedOutSignedInWeb1280.dc.html": {
+      "x": 2300,
+      "y": 63457,
+      "w": 1280,
+      "h": 800,
+      "title": "Public recipe page, a signed-in reader (web, 1280)"
+    },
+    "RecipeSignedOutReturnSaveWeb390.dc.html": {
+      "x": 3660,
+      "y": 63457,
+      "w": 390,
+      "h": 844,
+      "title": "Recipe in the app, just signed in, Save offered (web, 390)"
+    },
+    "RecipeSignedOutReturnCopyWeb390.dc.html": {
+      "x": 4130,
+      "y": 63457,
+      "w": 390,
+      "h": 844,
+      "title": "Recipe in the app, just signed in, Save a copy offered (web, 390)"
+    },
+    "RecipeSignedOutReturnRateWeb390.dc.html": {
+      "x": 4600,
+      "y": 63457,
+      "w": 390,
+      "h": 844,
+      "title": "Recipe in the app, just signed in, Rate offered (web, 390)"
+    },
+    "RecipeSignedOutReturnSaveWeb768.dc.html": {
+      "x": 5070,
+      "y": 63457,
+      "w": 768,
+      "h": 1024,
+      "title": "Recipe in the app, just signed in, Save offered (web, 768)"
+    },
+    "RecipeSignedOutReturnRateWeb1280.dc.html": {
+      "x": 5918,
+      "y": 63457,
+      "w": 1280,
+      "h": 800,
+      "title": "Recipe in the app, just signed in, Rate offered (web, 1280)"
+    },
+    "RecipeSignedOutReturnGoneWeb390.dc.html": {
+      "x": 7278,
+      "y": 63457,
+      "w": 390,
+      "h": 844,
+      "title": "Recipe in the app, just signed in, recipe not available (web, 390)"
+    },
+    "RecipeSignedOutReturnGoneWeb1280.dc.html": {
+      "x": 7748,
+      "y": 63457,
+      "w": 1280,
+      "h": 800,
+      "title": "Recipe in the app, just signed in, recipe not available (web, 1280)"
+    },
+    "RecipeSignedOutLargeTextWeb390.dc.html": {
+      "x": 0,
+      "y": 64861,
+      "w": 390,
+      "h": 5923,
+      "title": "Recipe, signed out, text at 200% (web, 390)"
+    },
+    "RecipeSignedOutLargeTextWeb320.dc.html": {
+      "x": 470,
+      "y": 64861,
+      "w": 320,
+      "h": 7239,
+      "title": "Recipe, signed out, text at 200% (web, 320)"
+    },
+    "RecipeSignedOutLargeTextWeb1280.dc.html": {
+      "x": 870,
+      "y": 64861,
+      "w": 1280,
+      "h": 3171,
+      "title": "Recipe, signed out, text at 200% (web, 1280)"
+    },
+    "RecipeSignedOutSheetLargeTextWeb320.dc.html": {
+      "x": 2230,
+      "y": 64861,
+      "w": 320,
+      "h": 640,
+      "title": "Recipe, signed out, sheet with text at 200% (web, 320)"
+    },
+    "RecipeSignedOutUnavailableLargeTextWeb390.dc.html": {
+      "x": 2630,
+      "y": 64861,
+      "w": 390,
+      "h": 844,
+      "title": "Recipe, signed out, could not load, text at 200% (web, 390)"
+    },
+    "RecipeSignedOutReturnLargeTextWeb390.dc.html": {
+      "x": 3100,
+      "y": 64861,
+      "w": 390,
+      "h": 5397,
+      "title": "Recipe in the app, just signed in, text at 200% (web, 390)"
+    },
+    "RecipeSignedOutDarkWeb390.dc.html": {
+      "x": 0,
+      "y": 72480,
+      "w": 390,
+      "h": 2630,
+      "title": "Recipe, signed out, dark theme (web, 390)"
+    },
+    "RecipeSignedOutDarkWeb1280.dc.html": {
+      "x": 470,
+      "y": 72480,
+      "w": 1280,
+      "h": 1644,
+      "title": "Recipe, signed out, dark theme (web, 1280)"
+    },
+    "RecipeSignedOutSheetSaveDarkWeb390.dc.html": {
+      "x": 1830,
+      "y": 72480,
+      "w": 390,
+      "h": 844,
+      "title": "Recipe, signed out, after a tap on Save, dark theme (web, 390)"
+    },
+    "RecipeSignedOutNotAvailableDarkWeb390.dc.html": {
+      "x": 2300,
+      "y": 72480,
+      "w": 390,
+      "h": 844,
+      "title": "Recipe, signed out, not available, dark theme (web, 390)"
+    },
+    "RecipeSignedOutUnavailableDarkWeb1280.dc.html": {
+      "x": 2770,
+      "y": 72480,
+      "w": 1280,
+      "h": 800,
+      "title": "Recipe, signed out, could not load, dark theme (web, 1280)"
+    },
+    "RecipeSignedOutWordsWeb1280.dc.html": {
+      "x": 0,
+      "y": 75490,
+      "w": 1280,
+      "h": 4416,
+      "title": "Recipe, signed out, words and keys (web, 1280)"
     }
   },
   "order": [
@@ -999,9 +1321,7 @@
     "RecipeRefusalNoticeWeb1280.dc.html",
     "RecipeRefusalNoticeWeb390.dc.html",
     "RecipeDetailSourceWeb1280.dc.html",
-    "RecipePublicVersionReportSignInWeb1280.dc.html",
     "RecipeDetailSourceWeb390.dc.html",
-    "RecipePublicVersionReportSignInWeb390.dc.html",
     "RecipeHeldSaveDetailWeb1280.dc.html",
     "RecipeHeldSaveDetailWeb390.dc.html",
     "RecipeHeldSaveDetailLargeTextWeb390.dc.html",
@@ -1011,7 +1331,55 @@
     "RecipePublicVersionAboutOpenWeb390.dc.html",
     "RecipePublicVersionAboutHoverWeb1280.dc.html",
     "RecipePublicVersionAboutFocusWeb1280.dc.html",
-    "RecipeDetailActionsNarrowWeb320.dc.html"
+    "RecipeDetailActionsNarrowWeb320.dc.html",
+    "RecipeSignedOutWeb390.dc.html",
+    "RecipeSignedOutWeb320.dc.html",
+    "RecipeSignedOutWeb768.dc.html",
+    "RecipeSignedOutWeb1024.dc.html",
+    "RecipeSignedOutWeb1280.dc.html",
+    "RecipeSignedOutScrolledWeb390.dc.html",
+    "RecipeSignedOutScrolledWeb768.dc.html",
+    "RecipeSignedOutNoPhotoWeb390.dc.html",
+    "RecipeSignedOutNoPhotoWeb1280.dc.html",
+    "RecipeSignedOutCommiseWrittenWeb390.dc.html",
+    "RecipeSignedOutAboutOpenWeb390.dc.html",
+    "RecipeSignedOutCommiseWrittenWeb1280.dc.html",
+    "RecipeSignedOutAboutOpenWeb1280.dc.html",
+    "RecipeSignedOutSheetSaveWeb390.dc.html",
+    "RecipeSignedOutSheetSaveWeb768.dc.html",
+    "RecipeSignedOutSheetSaveWeb1280.dc.html",
+    "RecipeSignedOutSheetCopyWeb390.dc.html",
+    "RecipeSignedOutSheetRateWeb390.dc.html",
+    "RecipeSignedOutSheetReportWeb390.dc.html",
+    "RecipeSignedOutNotAvailableWeb390.dc.html",
+    "RecipeSignedOutNotAvailableWeb768.dc.html",
+    "RecipeSignedOutNotAvailableWeb1280.dc.html",
+    "RecipeSignedOutUnavailableWeb390.dc.html",
+    "RecipeSignedOutUnavailableWeb1280.dc.html",
+    "RecipeSignedOutStatesWeb390.dc.html",
+    "RecipeSignedOutOwnerNoteWeb390.dc.html",
+    "RecipeSignedOutSignedInWeb390.dc.html",
+    "RecipeSignedOutOwnerNoteWeb1280.dc.html",
+    "RecipeSignedOutSignedInWeb1280.dc.html",
+    "RecipeSignedOutReturnSaveWeb390.dc.html",
+    "RecipeSignedOutReturnCopyWeb390.dc.html",
+    "RecipeSignedOutReturnRateWeb390.dc.html",
+    "RecipeSignedOutReturnSaveWeb768.dc.html",
+    "RecipeSignedOutReturnRateWeb1280.dc.html",
+    "RecipeSignedOutReturnGoneWeb390.dc.html",
+    "RecipeSignedOutReturnGoneWeb1280.dc.html",
+    "RecipeSignedOutLargeTextWeb390.dc.html",
+    "RecipeSignedOutLargeTextWeb320.dc.html",
+    "RecipeSignedOutLargeTextWeb1280.dc.html",
+    "RecipeSignedOutSheetLargeTextWeb320.dc.html",
+    "RecipeSignedOutUnavailableLargeTextWeb390.dc.html",
+    "RecipeSignedOutReturnLargeTextWeb390.dc.html",
+    "RecipeSignedOutDarkWeb390.dc.html",
+    "RecipeSignedOutDarkWeb1280.dc.html",
+    "RecipeSignedOutSheetSaveDarkWeb390.dc.html",
+    "RecipeSignedOutNotAvailableDarkWeb390.dc.html",
+    "RecipeSignedOutUnavailableDarkWeb1280.dc.html",
+    "RecipeSignedOutWordsWeb1280.dc.html"
   ],
   "notes": {
     "row0": {
@@ -1095,6 +1463,55 @@
       "x": 0,
       "y": 54641,
       "text": "About this recipe, and the action area at 320 px",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "rowSignedOut1recipeDetailWeb": {
+      "x": 0,
+      "y": 56749,
+      "text": "Recipe, signed out: the page",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "rowSignedOut2recipeDetailWeb": {
+      "x": 0,
+      "y": 59951,
+      "text": "Recipe, signed out: after Save, Save a copy, Rate or Report a problem",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "rowSignedOut3recipeDetailWeb": {
+      "x": 0,
+      "y": 61355,
+      "text": "Recipe, signed out: messages",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "rowSignedOut4recipeDetailWeb": {
+      "x": 0,
+      "y": 63197,
+      "text": "Recipe, signed out: the owner, a signed-in person, and back from sign-in",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "rowSignedOut5recipeDetailWeb": {
+      "x": 0,
+      "y": 64601,
+      "text": "Recipe, signed out: text at 200%",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "rowSignedOut6recipeDetailWeb": {
+      "x": 0,
+      "y": 72220,
+      "text": "Recipe, signed out: dark theme (every board changes with the theme; these are always dark)",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "rowSignedOut7recipeDetailWeb": {
+      "x": 0,
+      "y": 75230,
+      "text": "Recipe, signed out: words and keys",
       "kind": "title1",
       "maxW": 2400
     }

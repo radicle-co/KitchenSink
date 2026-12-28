@@ -168,6 +168,12 @@ The footer moves **inside** the scroll region, as its last child, in both states
 - **The keyboard on web.** The Sheet's height already follows the visible box (`--sheet-visible-height`). So the
   observer sees the keyboard shrink the sheet, and the rule fires on web with no extra wiring. E2 I7's sideways
   phone case (the footer 135 and 154 px past the dialog) becomes a footer that scrolls.
+- **The web erase dialog (`features/account/src/danger/AccountEraseDialog.tsx`) follows the same rule, with nothing
+  pinned above its scroll region.** Its title scrolls with the body, so `usePinnedFooter({ top: 'none' })` measures no
+  top row. The dialog is the frame. The foot is the scroller's last child, always, and is `sticky bottom-0` while
+  pinned. The rule reads the height of the buttons' box, not of the whole foot. So a refused erase, which adds an error
+  line to the foot, never unpins it. At a window about 150 px high (a laptop at 400% zoom) the foot scrolls and the
+  phrase field can be brought whole into view (SC 2.4.11).
 
 ### 3.3 Native: `ui/src/sheet/BottomSheetPanel.native.tsx`
 
@@ -564,7 +570,7 @@ export interface DialogFrameProps {
     readonly title: string;
     /** `alert` for a yes-or-no question that interrupts (the delete and discard dialogs). `dialog` otherwise. Only the role changes. */
     readonly role: 'alert' | 'dialog';
-    /** Body and actions, in reading order. They scroll inside the card. */
+    /** Body and actions, in reading order. The body scrolls inside the card. */
     readonly children: ReactNode;
 }
 ```
@@ -575,16 +581,36 @@ export interface DialogFrameProps {
 | Scrim    | `flex: 1`, centred, `tint(palette.charcoal, 0.4)`. The padding on each edge is `Math.max(nativeTokens.spacing[4], the inset on that edge)`                                                                                                                                                                                                                     |
 | Keyboard | `ModalKeyboardAvoider` (below), `flex: 1`, `width: '100%'`, centred                                                                                                                                                                                                                                                                                            |
 | Card     | `width: '100%'` and `maxWidth: 480` (`DIALOG_CARD_MAX_WIDTH_DP`). One value serves all three. Two dialogs grow by 60 dp, which no phone shows. `maxHeight: '100%'` of the avoided box. `palette.white`, `nativeTokens.radius.lg`, and a 1 dp `nativeTokens.borderSubtle` border. Props: `role`, `aria-modal`, `accessibilityViewIsModal`, `aria-label={title}` |
-| Scroll   | `ScrollView` with `style={{ flexGrow: 0 }}` and `contentContainerStyle={{ padding: spacing[5], gap: spacing[3] }}`. **`keyboardShouldPersistTaps="handled"`**: with the keyboard up, the first tap on Erase presses Erase. It does not only close the keyboard                                                                                                 |
-| Title    | First in the scroll. `Text accessibilityRole="header"`, `fontSize.headingMd`, weight 600, `palette.charcoal`. It takes screen-reader focus on each show (`useScreenReaderFocusOnSignal(shownCount)`), the Sheet's rule                                                                                                                                         |
+| Scroll   | `ScrollView` with `style={{ flexGrow: 0 }}`. The padding (`spacing[5]`) and the gap (`spacing[3]`) belong to `DialogContent`. **`keyboardShouldPersistTaps="handled"`**: with the keyboard up, the first tap on Erase presses Erase. It does not only close the keyboard                                                                                       |
+| Title    | First in `DialogContent`, in the scroll. `Text accessibilityRole="header"`, `fontSize.headingMd`, weight 600, `palette.charcoal`. It takes screen-reader focus on each show (`useScreenReaderFocusOnSignal(shownCount)`), the Sheet's rule                                                                                                                     |
 
 **A shared avoider (new, internal).** `ui/src/modal/ModalKeyboardAvoider.native.tsx` is a `KeyboardAvoidingView` with
 `behavior="padding"` on both platforms (§3.3, E2 I6). The Sheet and `DialogFrame` both use it. It is not a package
 export.
 
-**No pinned footer in dialogs.** In all three dialogs, the actions come after what they act on. In the erase dialog
-they come after the phrase the cook must type. Reaching them by scrolling follows the task's order. B's rule is not
-needed here.
+**The footer follows the card (A7, designer ruling 2026-12-27).** The actions come after what they act on, and
+`DialogFooter` pins them under the scroller while the card has room. The footer is the last item of the scroller
+instead when it is taller than half the card AND the card does not show everything (content plus footer taller than
+the card): the house rule of §3.1 with nothing pinned above the scroller, because the title scrolls. Sideways, with the
+keyboard up, a pinned footer used to take the whole card and hide the phrase field. A short confirm dialog is as tall as
+its content, so its footer is over half of its own card, and it stays where it is: moving it would change nothing a
+person sees and would destroy the button that holds the screen-reader cursor. A card that fits is always 2 dp above the
+sum of its content and footer (its height counts two 1 dp borders), so the decision cannot flip back once it has moved.
+
+- **Parts.** `DialogCard` holds the heights of the card, the content and the footer for one opening and provides them
+  with the decision. `DialogContent` draws the title and the children and reports its height. `DialogBody` is the
+  scroller in `PinnedFooterScrollRegion`. `DialogFooter` reports its height from either place. `DialogCard` holds the
+  actions' width memento and provides it to the footer, so the height is the same in both places (§3.1). A host
+  composes ONE footer element and places it with `useDialogFooterScrolls()`: after the content inside `DialogBody`
+  when `true`, under the body when `false`.
+- **The pass before the move.** Pinned, a card at its floor reports a body that the move is about to change.
+  `isBodyHeightBeforeMove` keeps that height from the field reveal host: a pinned body whose card (the body, the
+  footer and 3 dp for the two borders) would already move the footer by the rule above. The host then checks a held
+  field once, at the height after the move.
+- **Answer lines.** The erase dialog's busy line and error line sit at the END OF THE CONTENT, under the phrase
+  field, so the footer holds only the two buttons and never changes height when an erase is refused. The error line
+  shows itself once when it mounts, and only after a press in this opening was refused; a dialog that opens with an old
+  error stays at its title.
 
 ### 9.3 Adoption
 

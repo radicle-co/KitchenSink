@@ -25,7 +25,7 @@ import { useState } from 'react';
 import { confirmsErasurePhrase, erasureListsOf, type ErasureElectionRecipe } from '../erasure.js';
 import { isErasureStepError, useErasureSequence, type ErasureSteps } from '../erasureSequence.js';
 import { accountDangerMessages } from './messages.js';
-import type { AccountEraseDialogProps, DonatableRecipe, DonateListProps, EraseElection } from './model.js';
+import type { AccountEraseDialogProps, DonatableRecipe, EraseElection, EraseElectionPartsInput } from './model.js';
 
 /** The viewer's recipes as the app's read reports them: all of them, or none and why. */
 export type EraseFlowRecipes =
@@ -64,8 +64,7 @@ export interface AccountEraseFlowInput {
 }
 
 /** The open dialog's props without `children`, and what the host draws the children from. */
-type AccountEraseFlowState = Omit<AccountEraseDialogProps, 'children'> &
-    Omit<DonateListProps, 'recipes'> & { readonly election: EraseElection };
+type AccountEraseFlowState = Omit<AccountEraseDialogProps, 'children'> & EraseElectionPartsInput;
 
 /**
  * The props of the open erasure dialog. The flow is mounted only while it is open, so `open` is always `true`.

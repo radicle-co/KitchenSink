@@ -45,6 +45,9 @@ export interface DonateListProps {
     readonly onToggleRecipe: (recipeId: string) => void;
 }
 
+/** The election and its ticks: what `eraseElectionParts` draws from. */
+export type EraseElectionPartsInput = Omit<DonateListProps, 'recipes'> & { readonly election: EraseElection };
+
 /** Props for the `EraseDeletedRecipes` leaves. */
 export type DeletedRecipesProps = { readonly groups: ErasureLists<DonatableRecipe>['deleted'] };
 

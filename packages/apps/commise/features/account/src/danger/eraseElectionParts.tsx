@@ -14,10 +14,7 @@ import { EraseDonateList } from './EraseDonateList.js';
 import { EraseDonateSection } from './EraseDonateSection.js';
 import { EraseRecipesFailed } from './EraseRecipesFailed.js';
 import { EraseRecipesWait } from './EraseRecipesWait.js';
-import type { DonateListProps, EraseElection } from './model.js';
-
-/** What the parts are drawn from. */
-type EraseElectionPartsInput = Omit<DonateListProps, 'recipes'> & { readonly election: EraseElection };
+import type { EraseElectionPartsInput } from './model.js';
 
 /** The body of the donate section. Pure. */
 function donateBodyOf({ election, selectedRecipeIds, onToggleRecipe }: EraseElectionPartsInput): ReactElement {

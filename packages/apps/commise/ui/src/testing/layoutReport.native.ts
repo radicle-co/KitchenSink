@@ -2,15 +2,16 @@
  * @module @commise/ui/testing/layout-report — report a height to the component that draws a node, as a device's layout
  * pass does.
  *
- * Tamagui's web build reads `onLayout` through an `IntersectionObserver`, which jsdom lacks, so a Tamagui box never
- * reports its size here (react-native-web's own `View` does, through `testing/resizeObserver`). This helper finds the
- * `onLayout` prop of the nearest component above a DOM node, as far as the components that draw that one node, and
- * calls it. That keeps the WIRING under test: which node reports which height. The height is the only part of the event
+ * Tamagui's web build reports a box's `onLayout` once, at mount, from `getBoundingClientRect` (`testing/boundingRects`
+ * serves that), so a box never reports a CHANGE of size here (react-native-web's own `View` does, through
+ * `testing/resizeObserver`). A footer that moves needs a size change after mount, and no platform double in
+ * `testing/` drives one for a Tamagui box, so this helper reads the `onLayout` prop off React's fiber: that of the
+ * nearest component above a DOM node, as far as the components that draw that one node, and calls it. That keeps the WIRING under test: which node reports which height. The height is the only part of the event
  * that the design system reads.
  *
  * @pattern Test Double (Stub) — serves a layout report from outside, to the handler a component declared
  */
-import { vi } from 'vitest';
+import { stubBoundingRects } from './boundingRects.js';
 
 /** The key React gives a DOM node for its fiber. */
 const FIBER_KEY_PREFIX = '__reactFiber$';
@@ -97,29 +98,39 @@ function dialogBoxHeightOf(laid: DialogBoxHeights, node: Element): number {
 
 /** A stub for `getBoundingClientRect` that serves the heights a test lays out. */
 interface BoxStub {
-    /** Serve no heights, and install the stub. Call it in `beforeEach`; `vi.restoreAllMocks` undoes it. */
+    /** Serve no heights, and install the stub. Call it in `beforeEach`. */
     readonly install: () => void;
+    /** Put `getBoundingClientRect` back. Call it in `afterEach`. */
+    readonly restore: () => void;
     /** Serve these heights from now on, to the nodes that are asked. */
     readonly set: (heights: DialogBoxHeights) => void;
 }
 
 /**
  * Make a stub that serves the dialog boxes' heights through `getBoundingClientRect`, which is what a Tamagui box reads
- * when it mounts. The one place that knows how a test lays boxes out, so each footer test does not repeat it.
+ * when it mounts. It is the house `stubBoundingRects` with a rule for the dialog's boxes, so there is one double of that
+ * API. The one place that knows how a test lays boxes out, so each footer test does not repeat it.
  *
- * @sideEffect `install` replaces `Element.prototype.getBoundingClientRect` with a spy.
+ * @sideEffect `install` replaces `Element.prototype.getBoundingClientRect` until `restore` is called.
  * @returns The stub.
  */
 export function boxStub(): BoxStub {
     const none: DialogBoxHeights = { card: 0, content: 0, footer: 0 };
     let laid = none;
+    let restoreRects: (() => void) | undefined;
 
     return {
         install: () => {
             laid = none;
-            vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function boxOf(this: Element) {
-                return new DOMRect(0, 0, 0, dialogBoxHeightOf(laid, this));
+            restoreRects = stubBoundingRects((node) => {
+                const height = dialogBoxHeightOf(laid, node);
+
+                return height === 0 ? undefined : { width: 0, height };
             });
+        },
+        restore: () => {
+            restoreRects?.();
+            restoreRects = undefined;
         },
         set: (heights) => {
             laid = heights;

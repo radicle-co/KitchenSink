@@ -96,7 +96,9 @@ describe('DialogBody', () => {
                         <Text>The body copy.</Text>
                     </DialogBody>,
                 ),
-            ).toThrow('DialogBody belongs inside a DialogFrame.');
+            ).toThrow(
+                'A dialog frame part (DialogBody, DialogContent, DialogFooter or useDialogFooterScrolls) belongs inside a DialogFrame.',
+            );
         } finally {
             quiet.mockRestore();
         }

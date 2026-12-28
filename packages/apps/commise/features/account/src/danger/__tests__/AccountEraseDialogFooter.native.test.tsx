@@ -18,7 +18,7 @@ import type { ComponentType, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { FieldRevealer } from '@commise/ui/field-reveal';
-import { boxStub, reportHeightOf } from '@commise/ui/testing/layout-report';
+import { boxStub, reportHeightOf, type DialogBoxHeights } from '@commise/ui/testing/layout-report';
 import { render } from '@commise/ui/testing/tamagui';
 
 const spy = vi.hoisted(() => ({ release: vi.fn<() => void>(), revealer: vi.fn<FieldRevealer>() }));
@@ -59,6 +59,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup();
+    boxes.restore();
     vi.restoreAllMocks();
     spy.revealer.mockReset();
     spy.release.mockReset();
@@ -107,7 +108,7 @@ const footerBox = (): HTMLElement => erase().closest('[role="dialog"]')?.lastEle
 const nearestRequests = (): number => spy.revealer.mock.calls.filter(([request]) => request.kind === 'nearest').length;
 
 /** Report the boxes' heights from the nodes on screen, as a layout pass does. */
-function layOut(heights: { readonly card: number; readonly content: number; readonly footer: number }): void {
+function layOut(heights: DialogBoxHeights): void {
     boxes.set(heights);
     const heading = screen.getByRole('heading', { name: 'Erase my data' });
 

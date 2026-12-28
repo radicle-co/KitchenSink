@@ -17,7 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DialogActions } from '../../dialogActions/DialogActions.native.js';
 import { touchFloor } from '../../layout/touchFloor.native.js';
 import type { HasScrollView } from '../../testing/markedScrollView.native.js';
-import { boxStub, reportHeightOf } from '../../testing/layoutReport.native.js';
+import { boxStub, reportHeightOf, type DialogBoxHeights } from '../../testing/layoutReport.native.js';
 import { reportResize } from '../../testing/resizeObserver.js';
 import { render, resolvedStyle } from '../../testing/tamaguiTesting.native.js';
 import { DialogBody } from '../DialogBody.native.js';
@@ -47,6 +47,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup();
+    boxes.restore();
     vi.restoreAllMocks();
     vi.useRealTimers();
 });
@@ -109,7 +110,7 @@ const footerBox = (): HTMLElement =>
 const footerScrolls = (): boolean => scrollRegion().contains(footerBox());
 
 /** Give the boxes these heights and report them from the nodes that are on screen, as a layout pass does. */
-function layOut(heights: { readonly card: number; readonly content: number; readonly footer: number }): void {
+function layOut(heights: DialogBoxHeights): void {
     boxes.set(heights);
     act(() => {
         reportHeightOf(card(), heights.card);

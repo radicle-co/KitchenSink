@@ -280,6 +280,10 @@ describe('DialogBody — the pass before the footer moves', () => {
         boxes.install();
     });
 
+    afterEach(() => {
+        boxes.restore();
+    });
+
     /** Report the card's, the content's and the footer's heights from the nodes on screen. */
     async function layOutBoxes(heights: DialogBoxHeights): Promise<void> {
         boxes.set(heights);

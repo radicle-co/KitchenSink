@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { nearestAncestorHolding } from '../../testing/ancestorHolding.js';
 import type { HasScrollView } from '../../testing/markedScrollView.native.js';
-import { boxStub, reportHeightOf } from '../../testing/layoutReport.native.js';
+import { boxStub, reportHeightOf, type DialogBoxHeights } from '../../testing/layoutReport.native.js';
 import { render } from '../../testing/tamaguiTesting.native.js';
 import { ConfirmDialog } from '../ConfirmDialog.js';
 import type { ConfirmDialogProps } from '../props.js';
@@ -37,6 +37,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup();
+    boxes.restore();
     vi.restoreAllMocks();
 });
 
@@ -60,7 +61,7 @@ const scrollRegion = (): HTMLElement => document.querySelector<HTMLElement>('[da
 const footerScrolls = (): boolean => scrollRegion().contains(keep());
 
 /** Report the three boxes' heights from the nodes on screen, as a layout pass does. */
-function layOut(heights: { readonly card: number; readonly content: number; readonly footer: number }): void {
+function layOut(heights: DialogBoxHeights): void {
     boxes.set(heights);
     act(() => {
         reportHeightOf(heading().closest('[role="alert"]') as HTMLElement, heights.card);

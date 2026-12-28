@@ -364,6 +364,13 @@ const PACKAGE_INTERNALS_PATTERN = {
         '!@kitchensink/*/runLedger',
         '!@kitchensink/*/appendLedger',
         '!@kitchensink/*/hostRoom',
+        // The planner's parts the zero-list and nothing-list guards in `repoGuards` run over the real tree (SELECT-R12).
+        '!@kitchensink/*/dependencyGraph',
+        '!@kitchensink/*/impactPolicy',
+        '!@kitchensink/*/planChange',
+        '!@kitchensink/*/repoModels',
+        '!@kitchensink/*/testSupport',
+        '!@kitchensink/*/workspaces',
         // `hostMemory` is the one reader of the machine's free memory, for the lane planners (the web door and local-sandbox).
         '!@kitchensink/*/hostMemory',
         // `registeredMobileScreens` gives the screen recorder's guard (mobile `screenTrace.integration.test.ts`) the selector's own

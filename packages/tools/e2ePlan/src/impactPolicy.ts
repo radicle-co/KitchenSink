@@ -35,7 +35,7 @@ export type FileImpact =
 
 /**
  * A file that is a test of the code and not part of it. The zero list below holds these ONLY because a guard
- * (`tests/e2eZeroList`) cruises the graphs with tests included and fails if any non-test file imports one.
+ * (`repoGuards`' `e2eZeroList`) cruises the graphs with tests included and fails if any non-test file imports one.
  */
 const TEST_FILE = picomatch(['**/__tests__/**', '**/*.test.*', '**/vitest*.config.*'], { dot: true });
 
@@ -51,7 +51,7 @@ export const isTestFile = (path: string): boolean => TEST_FILE(path);
  * The zero list: the ONLY paths that select no test.
  *
  * Markdown is prose. The two lane-packing timing tables are data for the runner, not for a screen. The recipe state
- * model's value file is read only by the repo guards and vitest tests (guarded in tests/e2eZeroList). The generated
+ * model's value file is read only by the repo guards and vitest tests (guarded in `repoGuards`' `e2eZeroList`). The generated
  * component and design docs are regenerated beside a source change and read by no screen and no suite (guarded in the
  * same file); only those two folders, not the rest of `docs/generated/`. A vitest test
  * or its config cannot change what a Playwright spec or a Maestro flow does. The repo-wide guards read files and run no
@@ -66,7 +66,7 @@ const IRRELEVANT = picomatch(
         // unattributable files. A new spec or flow is still selected by its own file.
         'packages/apps/commise/web/tests/e2e/testDurations.json',
         'packages/apps/commise/mobile/tests/e2e/maestroFlowSeconds.tsv',
-        // Named file, not a docs JSON rule. Its readers are guarded in tests/e2eZeroList.integration.test.ts.
+        // Named file, not a docs JSON rule. Its readers are guarded in `repoGuards`' `e2eZeroList.test.ts`.
         'docs/architecture/recipeStateModel.json',
         'docs/generated/components/**',
         'docs/generated/design/**',

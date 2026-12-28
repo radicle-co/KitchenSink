@@ -23,7 +23,13 @@
         "./maestroFlows": "./src/maestroFlows.ts",
         "./runLedger": "./src/runLedger.ts",
         "./appendLedger": "./src/appendLedger.ts",
-        "./hostRoom": "./src/hostRoom.ts"
+        "./hostRoom": "./src/hostRoom.ts",
+        "./dependencyGraph": "./src/dependencyGraph.ts",
+        "./impactPolicy": "./src/impactPolicy.ts",
+        "./planChange": "./src/planChange.ts",
+        "./repoModels": "./src/repoModels.ts",
+        "./testSupport": "./src/testSupport.ts",
+        "./workspaces": "./src/workspaces.ts"
     },
     "scripts": {
         "test": "vitest run",

@@ -3,6 +3,8 @@
  *
  * 1. No file that ships imports a test file. A path the selector zero-lists (a vitest test, a `__tests__` folder, a
  *    vitest config) is a path that cannot change what a screen does; one import from a shipped file breaks that.
+ * It runs in the repo guards' unit tier, which CI runs on every pull request: a reader added by any package must fail it.
+ *
  * 2. No source of the end-to-end suites reads a file the zero list names. A Playwright spec once screenshotted
  *    `docs/mockups/screens/*.html`; `docs/` as a whole is therefore not on the list. No path the list does name, under
  *    `docs/` or elsewhere, may become an input of a spec or a flow without a test here failing.
@@ -12,16 +14,19 @@ import { globSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { buildImportGraph } from '../src/dependencyGraph.js';
-import { isTestFile } from '../src/impactPolicy.js';
-import { planChange } from '../src/planChange.js';
-import { loadRepoModels, MOBILE_PROFILE, WEB_PROFILE } from '../src/repoModels.js';
-import { isTestSupportCandidate, testingDirs } from '../src/testSupport.js';
-import { readWorkspaces } from '../src/workspaces.js';
+import { buildImportGraph } from '@kitchensink/e2e-plan/dependencyGraph';
+import { isTestFile } from '@kitchensink/e2e-plan/impactPolicy';
+import { planChange } from '@kitchensink/e2e-plan/planChange';
+import { loadRepoModels, MOBILE_PROFILE, WEB_PROFILE } from '@kitchensink/e2e-plan/repoModels';
+import { isTestSupportCandidate, testingDirs } from '@kitchensink/e2e-plan/testSupport';
+import { readWorkspaces } from '@kitchensink/e2e-plan/workspaces';
 
 const repo = resolve(import.meta.dirname, '../../../..');
+
+// The graph tests build both apps' import graphs: seconds alone, far longer on a loaded runner.
+vi.setConfig({ testTimeout: 120_000 });
 
 /**
  * What git prints for a command in the repo. Exit 1 is `git grep`'s "no match"; any other failure is a broken search,
@@ -30,7 +35,6 @@ const repo = resolve(import.meta.dirname, '../../../..');
  * @sideEffect Runs git.
  */
 const git = (args: readonly string[]): string => {
-    // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is found on PATH in a developer shell and in CI
     const run = spawnSync('git', args, { cwd: repo, encoding: 'utf8' });
 
     if (run.status !== 0 && run.status !== 1) {
@@ -127,7 +131,7 @@ describe('the zero list, over the real tree', () => {
             'packages/tools/e2ePlan/__tests__/impactPolicy.test.ts',
             'packages/tools/e2ePlan/src/impactPolicy.ts',
             'packages/tools/e2ePlan/tests/e2eImpactClassification.integration.test.ts',
-            'packages/tools/e2ePlan/tests/e2eZeroList.integration.test.ts',
+            'packages/tools/repoGuards/__tests__/e2eZeroList.test.ts',
             'packages/tools/repoGuards/__tests__/maestroShardPartition.test.ts',
         ]);
     });

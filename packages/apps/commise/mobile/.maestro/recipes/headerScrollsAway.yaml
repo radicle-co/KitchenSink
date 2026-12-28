@@ -24,7 +24,7 @@ appId: ${APP_ID}
 # Halves A and B cover a draft that joins the list when the list is back on screen. The last part (issue #710) covers a
 # cook who waits for "Saved" first: the server then has the change while the editor still covers the list. (a) a new
 # draft, (b) an edit of one of this flow's drafts that is visible but not first, which moves it to the top, and (c) the
-# discard of a draft from a scrolled list, which leaves the rows above it on screen. Each gate is half B's: the swipes back
+# discard of a draft from a scrolled list, after which the list stays where it was. Each gate is half B's: the swipes back
 # are shorter than the way down by the same amounts, so a list that lost its place shows the header.
 - runFlow: ../auth/signin.yaml
 
@@ -211,7 +211,9 @@ appId: ${APP_ID}
 - tapOn: 'Edit recipe'
 - assertVisible: 'Close editor'
 - tapOn: 'Title'
-- eraseText: 200
+# It erases only before the caret, so the old end of the title can stay. The new text then stands first, so the matches
+# on 'Header Place Draft A renamed.*' hold.
+- eraseText: 40
 - inputText: 'Header Place Draft A renamed'
 - runFlow: common/dismissKeyboardIntro.yaml
 - extendedWaitUntil:
@@ -221,6 +223,13 @@ appId: ${APP_ID}
 - extendedWaitUntil:
       notVisible: 'Close editor'
       timeout: 20000
+# The page's Back scrolls away with the page, which the step to "Edit recipe" scrolled down.
+- runFlow:
+      file: common/scrollIntoTapView.yaml
+      env:
+          TARGET: 'Back to My recipes'
+          DIRECTION: UP
+          TIMEOUT: 20000
 - tapOn: 'Back to My recipes'
 - repeat:
       times: 1
@@ -255,9 +264,9 @@ appId: ${APP_ID}
 - runFlow: common/settleAfterScroll.yaml
 - assertVisible: 'Header Place Draft A renamed.*'
 
-# ── Part (c), and the clean-up: discard a draft from a scrolled list; the row above it stays, the draft is gone. ──
+# ── Part (c), and the clean-up: discard a draft from a scrolled list; the list stays where it was. ──
 - repeat:
-      times: 2
+      times: 3
       commands:
           - swipe:
                 start: 50%,70%
@@ -265,6 +274,9 @@ appId: ${APP_ID}
                 duration: 500
           - runFlow: common/settleAfterScroll.yaml
 - assertVisible: 'Header Place Draft C.*'
+- assertNotVisible:
+      text: 'My recipes'
+      label: '(c): the list is scrolled down before the draft opens'
 - tapOn: 'Header Place Draft B.*'
 - runFlow:
       file: common/scrollIntoTapView.yaml
@@ -279,6 +291,9 @@ appId: ${APP_ID}
 - assertNotVisible:
       text: 'Header Place Draft B.*'
       label: '(c): the discarded draft is gone from the scrolled list'
+- assertNotVisible:
+      text: 'My recipes'
+      label: '(c): the list kept its place after the discard'
 
 # Leave the library as found: discard the other two drafts through the editor's own header menu.
 - scrollUntilVisible:

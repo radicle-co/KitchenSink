@@ -68,6 +68,32 @@ describe('CookingLineRow at large text', () => {
     });
 });
 
+// A width estimate can be short (text above 200%, the fallback font). An unmarked break is then better than lost text.
+describe('the last resort when a word is wider than estimated', () => {
+    it.each(['focus', 'other'] as const)('breaks it on the %s row', (emphasis) => {
+        render(<CookingLineRow line={lineOf(LINE)} emphasis={emphasis} />);
+
+        expect(textOf(screen.getByRole('checkbox')).className).toContain('break-words');
+    });
+
+    it('breaks it on the Up next lead and rest', () => {
+        render(
+            <CookingStep
+                label="Step 2 of 6"
+                track={{ total: 6, position: 2 }}
+                then={[]}
+                upNext={{ overline: 'Up next · step 3', lead: LINE, rest: ['Stir.'] }}
+            />,
+        );
+
+        const block = screen.getByText('Up next · step 3').parentElement as HTMLElement;
+
+        expect([...block.querySelectorAll('p')].slice(1).map((line) => line.classList.contains('break-words'))).toEqual(
+            [true, true],
+        );
+    });
+});
+
 describe('Up next at large text', () => {
     it('steps its lead down by the width of its own block, and breaks a wide word with soft hyphens', () => {
         const lead = 'Add Worcestershire.';
@@ -81,13 +107,13 @@ describe('Up next at large text', () => {
         );
 
         const block = screen.getByText('Up next · step 3').parentElement;
-        const [first, second] = [...(block?.querySelectorAll('p') ?? [])].slice(1);
+        const [first, second] = [...(block?.querySelectorAll<HTMLElement>('p') ?? [])].slice(1);
 
         expect(block?.className).toContain('[container-type:inline-size]');
-        expect(first?.style.fontSize).toContain('100cqi - 0rem - 13.2');
-        expect(first?.textContent).toContain('\u00ad');
-        expect(second?.textContent).toContain('\u00ad');
-        expect(second?.style.fontSize).toBe('');
+        expect(first.style.fontSize).toContain('100cqi - 0rem - 13.2');
+        expect(first.textContent).toContain('\u00ad');
+        expect(second.textContent).toContain('\u00ad');
+        expect(second.style.fontSize).toBe('');
     });
 });
 

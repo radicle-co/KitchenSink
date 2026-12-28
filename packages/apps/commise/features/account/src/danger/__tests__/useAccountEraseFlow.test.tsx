@@ -140,12 +140,12 @@ describe('useAccountEraseFlow', () => {
             result.current.onConfirm();
         });
 
-        await waitFor(() =>
+        await waitFor(() => {
             expect(steps.eraseRecipes).toHaveBeenLastCalledWith({
                 confirmationPhrase: PHRASE,
                 publishRecipeIds: [],
-            }),
-        );
+            });
+        });
         await waitFor(() => {
             expect(result.current.submitting).toBe(false);
         });
@@ -154,12 +154,12 @@ describe('useAccountEraseFlow', () => {
             result.current.onConfirm();
         });
 
-        await waitFor(() =>
+        await waitFor(() => {
             expect(steps.eraseRecipes).toHaveBeenLastCalledWith({
                 confirmationPhrase: PHRASE,
                 publishRecipeIds: ['a'],
-            }),
-        );
+            });
+        });
     });
 
     it('sends only ticked recipes that are still offered', async () => {
@@ -176,9 +176,9 @@ describe('useAccountEraseFlow', () => {
             result.current.onConfirm();
         });
 
-        await waitFor(() =>
-            expect(steps.eraseRecipes).toHaveBeenCalledWith({ confirmationPhrase: PHRASE, publishRecipeIds: [] }),
-        );
+        await waitFor(() => {
+            expect(steps.eraseRecipes).toHaveBeenCalledWith({ confirmationPhrase: PHRASE, publishRecipeIds: [] });
+        });
     });
 
     it.each(['complete', 'failed'] as const)('says the wait ended when a waited-for read ends %s', (end) => {

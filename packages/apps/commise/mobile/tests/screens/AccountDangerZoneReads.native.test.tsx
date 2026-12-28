@@ -321,7 +321,9 @@ describe('the erase dialog — the first read', () => {
         list.mockResolvedValueOnce(pageOf([X, W], 1, true, 3)).mockResolvedValueOnce(pageOf([W], 2, false, 3));
         open();
         typePhrase();
-        await vi.waitFor(() => expect(box('W')).not.toBeNull());
+        await vi.waitFor(() => {
+            expect(box('W')).not.toBeNull();
+        });
         tick('W');
 
         expect(screen.getAllByRole('checkbox')).toHaveLength(2);
@@ -336,7 +338,9 @@ describe('the erase dialog — a re-read while it stays open', () => {
         list.mockResolvedValueOnce(pageOf([X, FOOD, hidden])).mockImplementation(refused);
         open();
         typePhrase();
-        await vi.waitFor(() => expect(box('X')).not.toBeNull());
+        await vi.waitFor(() => {
+            expect(box('X')).not.toBeNull();
+        });
         tick('X');
 
         await reread(queryClient);
@@ -360,7 +364,9 @@ describe('the erase dialog — a re-read while it stays open', () => {
             .mockImplementation(refused);
         open();
         typePhrase();
-        await vi.waitFor(() => expect(box('W')).not.toBeNull());
+        await vi.waitFor(() => {
+            expect(box('W')).not.toBeNull();
+        });
         tick('W');
 
         await reread(queryClient);
@@ -377,7 +383,9 @@ describe('the erase dialog — a re-read while it stays open', () => {
         list.mockResolvedValueOnce(pageOf([X])).mockReturnValue(held().answer);
         open();
         typePhrase();
-        await vi.waitFor(() => expect(box('X')).not.toBeNull());
+        await vi.waitFor(() => {
+            expect(box('X')).not.toBeNull();
+        });
 
         await reread(queryClient);
 
@@ -392,7 +400,9 @@ describe('the erase dialog — a re-read while it stays open', () => {
             .mockImplementation(refused);
         open();
         typePhrase();
-        await vi.waitFor(() => expect(box('W')).not.toBeNull());
+        await vi.waitFor(() => {
+            expect(box('W')).not.toBeNull();
+        });
         tick('X');
         tick('W');
 
@@ -416,7 +426,9 @@ describe('the erase dialog — a re-read while it stays open', () => {
             .mockResolvedValue(pageOf([W], 2, false, 3));
         open();
         typePhrase();
-        await vi.waitFor(() => expect(box('W')).not.toBeNull());
+        await vi.waitFor(() => {
+            expect(box('W')).not.toBeNull();
+        });
         tick('X');
         tick('W');
         await reread(queryClient);
@@ -459,7 +471,9 @@ describe('the erase dialog — each opening reads anew', () => {
         const { list, queryClient } = setup();
         list.mockResolvedValueOnce(pageOf([X])).mockReturnValueOnce(second.answer);
         open();
-        await vi.waitFor(() => expect(box('X')).not.toBeNull());
+        await vi.waitFor(() => {
+            expect(box('X')).not.toBeNull();
+        });
         await close();
         await reread(queryClient);
 
@@ -470,14 +484,18 @@ describe('the erase dialog — each opening reads anew', () => {
         expect(box('X')).toBeNull();
 
         await second.give(pageOf([NEW, X]));
-        await vi.waitFor(() => expect(box('NEW')).not.toBeNull());
+        await vi.waitFor(() => {
+            expect(box('NEW')).not.toBeNull();
+        });
     });
 
     it('L1-2: when that read fails, the old list is not sent', async () => {
         const { list, erase, queryClient } = setup();
         list.mockResolvedValueOnce(pageOf([X])).mockImplementation(refused);
         open();
-        await vi.waitFor(() => expect(box('X')).not.toBeNull());
+        await vi.waitFor(() => {
+            expect(box('X')).not.toBeNull();
+        });
         tick('X');
         await close();
         await reread(queryClient);
@@ -497,7 +515,9 @@ describe('the erase dialog — each opening reads anew', () => {
             .mockReturnValueOnce(old.answer)
             .mockReturnValueOnce(next.answer);
         open();
-        await vi.waitFor(() => expect(box('X')).not.toBeNull());
+        await vi.waitFor(() => {
+            expect(box('X')).not.toBeNull();
+        });
         await reread(queryClient);
         await close();
         await reread(queryClient);
@@ -510,7 +530,9 @@ describe('the erase dialog — each opening reads anew', () => {
         expect(box('X')).toBeNull();
 
         await next.give(pageOf([NEW, X]));
-        await vi.waitFor(() => expect(box('NEW')).not.toBeNull());
+        await vi.waitFor(() => {
+            expect(box('NEW')).not.toBeNull();
+        });
     });
 
     it('L1-3: the same when the close was during the second page', async () => {
@@ -536,7 +558,9 @@ describe('the erase dialog — each opening reads anew', () => {
         expect(box('X')).toBeNull();
 
         await next.give(pageOf([NEW, X], 1, true, 3));
-        await vi.waitFor(() => expect(box('NEW')).not.toBeNull());
+        await vi.waitFor(() => {
+            expect(box('NEW')).not.toBeNull();
+        });
         expect(box('W')).not.toBeNull();
     });
 });

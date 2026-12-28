@@ -3,8 +3,9 @@
  * 2.4.11): it measures, `snackbarCover` decides. The document and every `[data-snackbar-region]` are scrollers, each
  * with its own room.
  *
- * A focused control of the page is revealed when it was clear at the last look and the bar covers it now. One the cook
- * scrolled under the bar was covered at the last look, so it stays. Only page content counts: a control in a region or
+ * A focused control of the page is revealed when it was in sight at the last look and is under the bar, below it or
+ * below the fold now. One the cook scrolled there was already out of sight at the last look, so it stays. A first show
+ * reveals only what the bar itself covers, because nobody looked before it. Only page content counts: a control in a region or
  * in a `[data-snackbar-page]`, never one in a portalled menu or the page's chrome.
  *
  * It writes `--snackbar-block` on the document element (the padding the bar takes) and `--snackbar-room` on each
@@ -24,10 +25,10 @@ const PAGE = '[data-snackbar-page]';
 /** The controller one host holds. */
 export interface SnackbarRoom {
     /**
-     * The bar as it now stands: its region element, its height (0 when nothing is drawn) and how many times the page's
-     * chrome has registered or left, which is how a page change shows.
+     * The bar as it now stands: its region element and its height, 0 when nothing is drawn. Its box is measured, never
+     * told, so call this again whenever the bar may have moved.
      */
-    readonly update: (region: HTMLElement | null, height: number, pages?: number) => void;
+    readonly update: (region: HTMLElement | null, height: number) => void;
     /** Removes the listeners and every value written. */
     readonly dispose: () => void;
 }
@@ -48,8 +49,11 @@ export function createSnackbarRoom(): SnackbarRoom {
     const held = new Map<HTMLElement, number>();
     let region: HTMLElement | null = null;
     let height = 0;
-    let seenPages = 0;
+    // The page whose content the document's room was measured on.
+    let measured: Element | null = null;
     let under: Element | null = null;
+    // The control a smooth reveal is still scrolling to: those scroll events are not the cook's.
+    let revealing: Element | null = null;
     let pressed: Node | null = null;
     let away: Element | null = null;
 
@@ -82,10 +86,17 @@ export function createSnackbarRoom(): SnackbarRoom {
         return bar !== null && needsClearance(control.getBoundingClientRect(), bar);
     };
 
-    /** Records whether the bar covers the focused control now. */
+    /** Under the bar, or below it, off the screen included. */
+    const isOutOfSight = (control: HTMLElement): boolean => {
+        const bar = barBox();
+
+        return bar !== null && needsClearance(control.getBoundingClientRect(), { ...bar, bottom: Infinity });
+    };
+
+    /** Records whether the focused control is out of sight now. */
     const look = (): void => {
         const control = focused();
-        under = control !== null && isUnder(control) ? control : null;
+        under = control !== null && control !== revealing && isOutOfSight(control) ? control : null;
     };
 
     const evaluate = (scroller: HTMLElement): void => {
@@ -93,6 +104,17 @@ export function createSnackbarRoom(): SnackbarRoom {
         const control = focused();
         const isDocument = scroller === document.documentElement;
         const pages = isDocument ? [...document.querySelectorAll(PAGE)] : [scroller];
+
+        if (isDocument) {
+            // A new page's content starts from no room, so the old page's padding is never counted as content.
+            if (measured !== null && !measured.isConnected) {
+                held.set(scroller, 0);
+                scroller.style.setProperty('--snackbar-room', '0px');
+            }
+
+            measured = pages[0] ?? null;
+        }
+
         const next =
             pages.length === 0
                 ? 0
@@ -125,16 +147,20 @@ export function createSnackbarRoom(): SnackbarRoom {
         if (scroller !== null) {
             // The room first: without it the last control of a page has nowhere to scroll to.
             evaluate(scroller);
-            control.scrollIntoView({ block: 'nearest', behavior: scrollBehaviorOf() });
+            revealing = control;
             under = null;
+            control.scrollIntoView({ block: 'nearest', behavior: scrollBehaviorOf() });
         }
     };
 
-    /** After the bar or the page changed: reveals a control that was clear at the last look. */
-    const revealIfNewlyCovered = (): void => {
+    /**
+     * After the bar or the page changed: reveals a control that was in sight at the last look. On a first show, only
+     * one the bar covers.
+     */
+    const revealIfNewlyCovered = (first = false): void => {
         const control = focused();
 
-        if (control !== null && control !== under && isUnder(control)) {
+        if (control !== null && control !== under && (first ? isUnder(control) : isOutOfSight(control))) {
             reveal(control);
         } else {
             look();
@@ -152,21 +178,55 @@ export function createSnackbarRoom(): SnackbarRoom {
 
         if (scroller !== null) {
             evaluate(scroller);
-            look();
-            listen();
         }
+
+        look();
+        listen();
     };
 
     const onResize = (): void => {
         evaluateAll();
         revealIfNewlyCovered();
+        listen();
+    };
+
+    // Content that arrives, leaves or changes size says so itself: the page's own box may not change at all.
+    const content = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onResize);
+    const watched = new Set<Element>();
+
+    const watch = (on: boolean): void => {
+        const children = on
+            ? [...document.querySelectorAll(`${PAGE}, ${REGION}`)].flatMap((element) => [...element.children])
+            : [];
+        const wanted = new Set(children);
+
+        // Only the changes: `observe` always reports once, so observing everything again would never stop.
+        watched.forEach((element) => {
+            if (!wanted.has(element)) {
+                watched.delete(element);
+                content?.unobserve(element);
+            }
+        });
+        wanted.forEach((element) => {
+            if (!watched.has(element)) {
+                watched.add(element);
+                content?.observe(element);
+            }
+        });
+    };
+
+    // The cook moving the page, not a reveal's own smooth scroll.
+    const onCookAct = (): void => {
+        revealing = null;
     };
 
     // A press moves focus to what is pressed, and scrolling it then would move it from under the pointer.
     const onPointerDown = (event: Event): void => {
+        revealing = null;
         pressed = event.target instanceof Node ? event.target : null;
     };
     const onPressEnd = (): void => {
+        revealing = null;
         pressed = null;
     };
     // A window that regains focus says `focusin` for the control it left, which is no focus move.
@@ -205,6 +265,8 @@ export function createSnackbarRoom(): SnackbarRoom {
         toggle(showing, 'pointerdown', onPointerDown);
         toggle(showing, 'pointercancel', onPressEnd);
         toggle(showing, 'keydown', onPressEnd);
+        toggle(showing, 'wheel', onCookAct);
+        toggle(showing, 'touchstart', onCookAct);
 
         if (showing) {
             window.addEventListener('blur', onWindowBlur);
@@ -217,26 +279,32 @@ export function createSnackbarRoom(): SnackbarRoom {
         } else {
             window.removeEventListener('resize', onResize);
         }
+
+        watch(holding);
     }
 
     return {
-        update: (nextRegion, nextHeight, pages = seenPages) => {
-            // With no bar, a new page has none of the content that held the room.
-            if (nextHeight === 0 && pages !== seenPages) {
-                held.clear();
-            }
-
-            seenPages = pages;
+        update: (nextRegion, nextHeight) => {
+            const first = height <= 0;
             region = nextRegion;
             height = nextHeight;
+
+            if (height <= 0) {
+                away = null;
+                pressed = null;
+                revealing = null;
+            }
+
             document.documentElement.style.setProperty('--snackbar-block', `${String(blockOf(height))}px`);
             evaluateAll();
-            revealIfNewlyCovered();
+            revealIfNewlyCovered(first);
             listen();
         },
         dispose: () => {
             height = 0;
             under = null;
+            revealing = null;
+            measured = null;
             const scrollers = [...held.keys()];
             held.clear();
             listen();

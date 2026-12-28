@@ -32,12 +32,6 @@ export interface SnackbarPlacement extends PopupInsetsRegistry {
     readonly subscribe: (listener: () => void) => () => void;
     /** Re-reads the top page's chrome. Called as a snackbar shows. */
     readonly place: () => void;
-    /** Told at every re-placing, moved or not: the page under the bar may have changed. */
-    readonly subscribeLooks: (listener: () => void) => () => void;
-    /** How many times it has re-placed. */
-    readonly getLooks: () => number;
-    /** How many times a page's chrome has registered or left. */
-    readonly getPages: () => number;
 }
 
 /**
@@ -52,10 +46,7 @@ export function createSnackbarPlacement(): SnackbarPlacement {
     let bottom = SNACKBAR_GAP;
     let left = 0;
     let right = 0;
-    let looks = 0;
-    let pages = 0;
     const listeners = new Set<() => void>();
-    const lookListeners = new Set<() => void>();
 
     const place = (): void => {
         const top = topEntry(stack);
@@ -65,13 +56,14 @@ export function createSnackbarPlacement(): SnackbarPlacement {
         const nextLeft = column?.left ?? 0;
         const nextRight = column?.right ?? 0;
 
-        const moved = next !== bottom || nextLeft !== left || nextRight !== right;
+        if (next === bottom && nextLeft === left && nextRight === right) {
+            return;
+        }
 
-        looks += 1;
         bottom = next;
         left = nextLeft;
         right = nextRight;
-        [...(moved ? listeners : []), ...lookListeners].forEach((listener) => {
+        listeners.forEach((listener) => {
             listener();
         });
     };
@@ -80,15 +72,6 @@ export function createSnackbarPlacement(): SnackbarPlacement {
         getBottom: () => bottom,
         getLeft: () => left,
         getRight: () => right,
-        subscribeLooks: (listener) => {
-            lookListeners.add(listener);
-
-            return () => {
-                lookListeners.delete(listener);
-            };
-        },
-        getLooks: () => looks,
-        getPages: () => pages,
         subscribe: (listener) => {
             listeners.add(listener);
 
@@ -100,13 +83,11 @@ export function createSnackbarPlacement(): SnackbarPlacement {
         register: (entry) => {
             stack = registerOutlet(stack, entry);
             const stopWatching = entry.watch?.(place);
-            pages += 1;
             place();
 
             return () => {
                 stopWatching?.();
                 stack = unregisterOutlet(stack, entry.token);
-                pages += 1;
                 place();
             };
         },

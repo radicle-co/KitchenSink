@@ -68,8 +68,6 @@ export const SnackbarHost: FC<SnackbarHostProps> = ({ children, label, subject }
     const bottom = useSyncExternalStore(placement.subscribe, placement.getBottom, placement.getBottom);
     const left = useSyncExternalStore(placement.subscribe, placement.getLeft, placement.getLeft);
     const right = useSyncExternalStore(placement.subscribe, placement.getRight, placement.getRight);
-    const looks = useSyncExternalStore(placement.subscribeLooks, placement.getLooks, placement.getLooks);
-    const pages = useSyncExternalStore(placement.subscribeLooks, placement.getPages, placement.getPages);
     const { current, observeSubject, show } = queue;
 
     // The person the snackbars belong to: one effect, as the timer provider does it.
@@ -99,7 +97,7 @@ export const SnackbarHost: FC<SnackbarHostProps> = ({ children, label, subject }
     }, []);
     const top = topOutlet(outlets);
     // The page makes room only for a bar it draws itself: an open window's outlet takes it.
-    useSnackbarRoom(region, current === null || top !== undefined ? 0 : regionHeight, looks, pages);
+    useSnackbarRoom(region, current === null || top !== undefined ? 0 : regionHeight, bottom, left, right);
     const actionProps =
         action === undefined || current === null
             ? {}

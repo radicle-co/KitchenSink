@@ -6,9 +6,10 @@
  * region's, and a test below fails.
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { useContext, type JSX } from 'react';
+import { useContext, useEffect, type JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { PopupInsetsRegistryContext } from '../../popupInsets/popupInsetsRegistry.js';
 import { resizeObserver, reportResizeOf } from '../../testing/resizeObserver.js';
 import { SnackbarClearanceContext } from '../snackbarClearanceContext.js';
 import { SnackbarHost } from '../SnackbarHost.js';
@@ -71,5 +72,100 @@ describe('SnackbarHost (web): the clearance under an open window', () => {
         // A window's snackbar takes no page room.
         expect(blockNow()).toBe('0px');
         expect(document.documentElement.style.getPropertyValue('--snackbar-room')).toBe('0px');
+    });
+});
+
+describe('SnackbarHost (web): the room it asks for', () => {
+    const box = (top: number, height: number): DOMRect =>
+        ({ top, bottom: top + height, left: 0, right: 400, width: 400, height }) as DOMRect;
+    let chromeHeight = 0;
+    let moveChrome = (): void => undefined;
+
+    /** A bar 52 px tall that stands where the region's `bottom` puts it, and one button at 560 px. */
+    beforeEach(() => {
+        chromeHeight = 0;
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+            if (this.tagName === 'BUTTON' && this.textContent === 'Save') {
+                return box(560, 40);
+            }
+
+            const region = this.closest<HTMLElement>('[role="status"]');
+
+            return region === null || region.textContent === ''
+                ? box(0, 0)
+                : box(700 - Number.parseFloat(region.style.bottom), 52);
+        });
+    });
+
+    function Chrome(): null {
+        const registry = useContext(PopupInsetsRegistryContext);
+
+        useEffect(
+            () =>
+                registry?.register({
+                    token: 'page',
+                    depth: 1,
+                    read: () => ({ top: 0, bottom: chromeHeight }),
+                    watch: (changed) => {
+                        moveChrome = changed;
+
+                        return () => undefined;
+                    },
+                }),
+            [registry],
+        );
+
+        return null;
+    }
+
+    function Page(): JSX.Element {
+        const { show } = useSnackbar();
+
+        return (
+            <main data-snackbar-page="">
+                <button type="button" onClick={() => show({ message: 'Saved' })}>
+                    Save
+                </button>
+            </main>
+        );
+    }
+
+    const renderPage = () =>
+        render(
+            <SnackbarHost>
+                <Chrome />
+                <Page />
+            </SnackbarHost>,
+        );
+
+    it('reveals the focused control when the bar moves over it at the same height', () => {
+        renderPage();
+        const save = screen.getByRole('button', { name: 'Save' });
+        save.scrollIntoView = vi.fn();
+        save.focus();
+        fireEvent.click(save);
+        layOut();
+
+        expect(save.scrollIntoView).not.toHaveBeenCalled();
+
+        chromeHeight = 100;
+        act(() => {
+            moveChrome();
+        });
+
+        expect(save.scrollIntoView).toHaveBeenCalledTimes(1);
+    });
+
+    it('takes its values back when the host leaves', () => {
+        const { unmount } = renderPage();
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+        layOut();
+
+        expect(blockNow()).toBe('80px');
+
+        unmount();
+
+        expect(blockNow()).toBe('');
+        expect(document.documentElement.style.getPropertyValue('--snackbar-room')).toBe('');
     });
 });

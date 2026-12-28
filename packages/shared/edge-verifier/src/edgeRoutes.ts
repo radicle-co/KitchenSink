@@ -12,6 +12,8 @@
  * one namespace over — and a divergence here is not a deploy error, it is either an unauthenticated hole or
  * a silently broken GDPR fan-out.
  *
+ * A fourth kind of path has no verifier for another reason: it is public, {@link PUBLIC_READ_PATH_PATTERNS}.
+ *
  * ## The three exemptions, and what each one costs to get wrong (ADR-0020 traps 2 and 3)
  *
  *  1. **any `OPTIONS`** — CORS preflights carry no credentials BY SPECIFICATION. Rejecting them blocks every
@@ -66,6 +68,20 @@ export const EDGE_PRINCIPAL_HEADER = 'x-commise-principal';
  * of the decision is the belt to that braces.
  */
 export const PASSTHROUGH_PATH_PATTERNS = ['/health*', '/api/v1/internal/*', '/v1/internal/*'] as const;
+
+/**
+ * The reads anybody may make with no session, per service, as EXACT paths (ADR-0114). `EdgeStack` gives each a behavior
+ * with no verifier; how long its answer is kept is `EDGE_POLICY`'s, as for any path. The service itself opens the route
+ * for `GET` alone and counts its callers.
+ *
+ * ⛔ No wildcard, and no route that reads the caller (`edgeSharedCacheRoutes.test.ts`). The handler does not consult
+ * this list: no verifier runs on these paths at all.
+ */
+export const PUBLIC_READ_PATH_PATTERNS: Readonly<Record<'identity' | 'food' | 'recipe', readonly string[]>> = {
+    identity: [],
+    food: ['/api/v1/foods/sources', '/v1/foods/sources'],
+    recipe: [],
+};
 
 /** The one HTTP method exempt regardless of path — a CORS preflight, which carries no credentials by spec. */
 const PASSTHROUGH_METHOD = 'OPTIONS';

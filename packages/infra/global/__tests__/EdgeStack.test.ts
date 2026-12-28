@@ -38,7 +38,12 @@ import {
     edgeOriginHeaderFor,
     internalOriginForStage,
 } from '@radicle-co/infra-shared/alb';
-import { EDGE_PRINCIPAL_HEADER, PASSTHROUGH_PATH_PATTERNS } from '@kitchensink/edge-verifier/routes';
+import {
+    EDGE_PRINCIPAL_HEADER,
+    PASSTHROUGH_PATH_PATTERNS,
+    PUBLIC_READ_PATH_PATTERNS,
+    matchesPathPattern,
+} from '@kitchensink/edge-verifier/routes';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -198,12 +203,17 @@ function cacheKeyOf(
     };
 }
 
-/** Food's shared-cache paths (ADR-0020, plan 002 S3): nutrition and the catalog search, each with its `/v1` alias. */
+/**
+ * Food's shared-cache paths (ADR-0020, plan 002 S3, ADR-0114): nutrition, the catalog search and the data sources
+ * list, each with its `/v1` alias.
+ */
 const SHARED_FOOD_PATHS = [
     '/api/v1/foods/nutrition',
     '/v1/foods/nutrition',
     '/api/v1/foods/catalog/search',
     '/v1/foods/catalog/search',
+    '/api/v1/foods/sources',
+    '/v1/foods/sources',
 ] as const;
 
 /**
@@ -560,7 +570,7 @@ describe('the cache key per route class (ADR-0020 trap 1 — the P0 data leak)',
         },
     );
 
-    it('shares food on exactly the nutrition and catalog search paths, each an exact path, never a wildcard', () => {
+    it('shares food on exactly the nutrition, catalog search and data sources paths, each exact, never a wildcard', () => {
         const template = Template.fromStack(synthesize());
         const food = distributionsByService(template)['food']!;
         const shared = (food.CacheBehaviors ?? []).filter(
@@ -569,6 +579,33 @@ describe('the cache key per route class (ADR-0020 trap 1 — the P0 data leak)',
 
         expect(shared.map((behavior) => behavior.PathPattern).sort()).toEqual([...SHARED_FOOD_PATHS].sort());
     });
+
+    // ADR-0114: the data sources list needs no session. The network keeps one answer for everybody, and no function
+    // sits in its path, so a reader with no token reaches it.
+    it.each(['/api/v1/foods/sources', '/v1/foods/sources'])(
+        'serves %s with no verifier, from the same shared cache as nutrition',
+        (pattern) => {
+            const food = distributionsByService(Template.fromStack(synthesize()))['food']!;
+            const behavior = behaviorFor(food, pattern);
+
+            expect(behavior.CachePolicyId).toEqual(behaviorFor(food, '/api/v1/foods/nutrition').CachePolicyId);
+            expect(behavior.LambdaFunctionAssociations ?? []).toEqual([]);
+        },
+    );
+
+    it.each(['/api/v1/foods/search', '/api/v1/foods/01JABCDEFGHJKMNPQRSTVWXYZ0', '/api/v1/foods/sources/x'])(
+        'keeps the verifier on %s, which no public pattern may reach',
+        (uri) => {
+            const food = distributionsByService(Template.fromStack(synthesize()))['food']!;
+            const serving =
+                (food.CacheBehaviors ?? []).find((candidate) => matchesPathPattern(candidate.PathPattern!, uri)) ??
+                food.DefaultCacheBehavior;
+
+            expect((serving.LambdaFunctionAssociations ?? []).map((association) => association.EventType)).toEqual([
+                'viewer-request',
+            ]);
+        },
+    );
 
     it('shares no pattern on any service that a wildcard could widen to a route that reads the caller', () => {
         for (const [service, policy] of Object.entries(EDGE_POLICY)) {
@@ -630,18 +667,23 @@ describe('the passthrough list is enforced by TOPOLOGY, not only by the verifier
         },
     );
 
-    it('attaches the viewer-request verifier to every behavior that is NOT a passthrough', () => {
+    it('attaches the viewer-request verifier to every behavior that is neither a passthrough nor a public read', () => {
         const template = Template.fromStack(synthesize());
 
-        for (const config of Object.values(distributionsByService(template))) {
+        for (const [service, config] of Object.entries(distributionsByService(template))) {
+            const open: readonly string[] = [
+                ...PASSTHROUGH_PATH_PATTERNS,
+                ...PUBLIC_READ_PATH_PATTERNS[service as keyof typeof PUBLIC_READ_PATH_PATTERNS],
+            ];
+
             for (const behavior of behaviorsOf(config)) {
-                const isPassthrough = PASSTHROUGH_PATH_PATTERNS.some((pattern) => pattern === behavior.PathPattern);
+                const isOpen = open.some((pattern) => pattern === behavior.PathPattern);
                 const associations = behavior.LambdaFunctionAssociations ?? [];
 
                 expect(
                     associations.map((association) => association.EventType),
                     `${behavior.PathPattern ?? '(default)'} associations`,
-                ).toEqual(isPassthrough ? [] : ['viewer-request']);
+                ).toEqual(isOpen ? [] : ['viewer-request']);
             }
         }
     });

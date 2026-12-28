@@ -5,7 +5,8 @@
  * stub source adapter, and a worker `drain()` over the app's own DI). It then drives the API ONLY
  * through the typed client to prove end-to-end token attachment + status→typed-result/error mapping:
  *
- *   addByName (202) → drain → getById (RESOLVED) / getStatus / search ; unauthenticated → UnauthorizedError ;
+ *   addByName (202) → drain → getById (RESOLVED) / getStatus / search ; unauthenticated → UnauthorizedError, except the
+ *   public data sources list ;
  *   empty name → BadRequestError ; M2M token accepted (FR-047) ; queue ceiling → FetchUnavailableError (503).
  */
 import 'reflect-metadata';
@@ -44,6 +45,7 @@ import { FoodMetrics } from '../../src/observability/emfMetrics.js';
 import type { WorkerLogger } from '../../src/worker/workerLogger.js';
 import { makeCatalogFood } from '../__fixtures__/catalogFood.js';
 import { foodDb } from '../support/roleDb.js';
+import { bootFoodApp } from './harness.js';
 import { generateClerkKeypair, mintToken } from '../support/jwt.js';
 import { stub } from '../support/StubSourceAdapter.js';
 
@@ -217,14 +219,20 @@ describe('@kitchensink/food-service-client against the booted food service (e2e)
         stub.programResolve('Oats, raw');
         await drainUntilTerminal((await client.addByName('Oats, raw')).id);
 
-        const { sources } = await client.listSources();
+        // The service keeps the answer for a minute, so the read after the write asks a second app on the same database.
+        const later = await bootFoodApp({ clerkJwtKey: keypair.publicKeyPem, authorizedParties: [APP_AZP] });
+        const { sources } = await new FoodServiceClient({ baseUrl: later.baseUrl, token: userToken })
+            .listSources()
+            .finally(async () => later.close());
 
         expect(sources.map((source) => source.id)).toEqual(['usda']);
         expect(sources[0]?.licenceName).toBe('CC0 1.0 Universal');
     });
 
-    it('listSources surfaces a typed UnauthorizedError without a session token', async () => {
-        const error = await anonClient.listSources().catch((caught: unknown) => caught);
+    it('listSources needs no session token, and one food still surfaces a typed UnauthorizedError', async () => {
+        await expect(anonClient.listSources()).resolves.toHaveProperty('sources');
+
+        const error = await anonClient.getById(ulid()).catch((caught: unknown) => caught);
 
         expect(isUnauthorizedError(error)).toBe(true);
     });

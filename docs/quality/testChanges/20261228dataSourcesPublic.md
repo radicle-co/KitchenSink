@@ -20,3 +20,36 @@ TEST-CHANGE: `packages/services/food-service/tests/e2e/dataSources.e2e.test.ts`
   defects: no exclusion, the whole controller excluded, an exclusion for all methods, and the module without the kept
   answer each turn at least one row red.
 - reviewer: qse
+
+TEST-CHANGE: `packages/services/food-service/tests/e2e/foodServiceClient.e2e.test.ts`
+
+- kind: assertionEdit
+- reason: the list needs no session, so a client with no token now gets it. The service keeps the answer for a minute,
+  so the read after the catalog write asks a second app on the same database. No expected value of a signed-in row
+  changes.
+- coverage: the typed `UnauthorizedError` proof moves to one food, a route that stays closed, in the same row.
+- reviewer: qse
+
+TEST-CHANGE: `packages/infra/global/__tests__/EdgeStack.test.ts`
+
+- kind: assertionEdit
+- reason: food shares two more exact paths, and the data sources paths have no verifier.
+- coverage: the set of shared paths stays an equality. Every behavior outside the passthrough list and the public list
+  still has the verifier, and the food search, one food and a path below the list are named as verified.
+- reviewer: qse
+
+TEST-CHANGE: `packages/infra/global/__tests__/prodDeploySmokeDepth.test.ts`
+
+- kind: assertionEdit
+- reason: each path the edge shares is owed a preflight, so the expected lists gain the two data sources paths.
+- coverage: the same rules over two more paths.
+- reviewer: qse
+
+TEST-CHANGE: `packages/services/food-service/tests/load/dataSources.load.js`
+
+- kind: delete
+- reason: the scenario that expected `401` without a token goes, because the list is public. The remaining scenario asks
+  with no token at a constant rate below the per-address cap.
+- coverage: the refusals are the method rows of the integration and local e2e suites. The body check, its threshold and
+  the failure-rate threshold are unchanged, so a `429` fails the run.
+- reviewer: qse

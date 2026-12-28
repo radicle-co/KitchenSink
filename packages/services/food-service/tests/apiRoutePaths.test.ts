@@ -14,11 +14,13 @@
  * `/health` is deliberately NOT under the prefix — the shared ALB target-group health check and the prod
  * smoke tests dial `/health` at the root.
  */
+import { RequestMethod } from '@nestjs/common';
 import { PATH_METADATA } from '@nestjs/common/constants.js';
 import { describe, expect, it } from 'vitest';
 
 import { FoodsAdminController } from '../src/foods/admin/foodsAdmin.controller.js';
 import { FoodsController } from '../src/foods/foods.controller.js';
+import { PUBLIC_FOOD_ROUTES } from '../src/foods/publicFoodRoutes.js';
 import { ServiceErasureController } from '../src/foods/serviceErasure.controller.js';
 import { HealthController } from '../src/health/health.controller.js';
 
@@ -48,6 +50,15 @@ describe('food service route paths', () => {
 
         it('lists the canonical path first, so generated links/logs prefer it', () => {
             expect(controllerPaths(controller)[0]).toBe(`api/${legacyPath}`);
+        });
+    });
+
+    describe('the routes that need no session', () => {
+        it('are the data sources list at both spellings, for GET alone', () => {
+            expect(PUBLIC_FOOD_ROUTES).toEqual([
+                { path: 'api/v1/foods/sources', method: RequestMethod.GET },
+                { path: 'v1/foods/sources', method: RequestMethod.GET },
+            ]);
         });
     });
 

@@ -111,5 +111,5 @@ TEST-CHANGE: `packages/apps/commise/web/tests/e2e/accountDangerZone.spec.ts`
 - coverage: the same two tests (the 640 x 360 window and the 320 px width), run locally against the foot as it is now,
   which is the last item of the scroller, `sticky` while pinned. Red in both windows with the foot never sticky (the
   buttons scroll away, `toBeInViewport` fails) and with the scroll padding removed (the field is scrolled to the foot
-  and its bottom lies 36 px below the foot's top, the box comparison fails). The sources were restored.
+  and its bottom lies 32 to 36 px below the foot's top, the box comparison fails). The sources were restored.
 - reviewer: qse

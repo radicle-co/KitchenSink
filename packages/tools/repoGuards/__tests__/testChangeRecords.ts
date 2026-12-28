@@ -4,12 +4,11 @@
  *
  * Limits: it cannot prove who wrote a record or that it is honest (GATE and the reviewer's approval do that), and it
  * does not see a weaker assertion at the same count.
- *
- * @pattern Specification — the rule is pure over the diff's facts; git is read only at its edge.
  */
 
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 
+const MAIN = 'origin/main';
 const RECORDS = 'docs/quality/testChanges';
 /** Where a test lives: a change to such a path is a change to a test. */
 const TEST_PATHS: readonly RegExp[] = [
@@ -55,12 +54,11 @@ interface Changed {
     readonly to: string;
 }
 
-/** One way a change weakens a test, and the path a record must name. */
+/** One way a change weakens a test, and the paths a record may name. */
 interface Weakening {
-    readonly path: string;
-    /** A rename's other name, which a record may use too. */
-    readonly also?: string;
-    readonly kind: string;
+    /** The path first; after it, a rename's old name. */
+    readonly paths: readonly string[];
+    readonly kind: 'narrowing' | 'deleted' | 'skip' | 'assertions';
     readonly detail?: string;
 }
 
@@ -74,6 +72,8 @@ function gitIn(repo: string): Git {
             cwd: repo,
             encoding: 'utf8',
             maxBuffer: 1 << 26,
+            // A git hook's own variables would aim these calls at its repository, not at `repo`.
+            env: Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'))),
             stdio: ['ignore', 'pipe', 'pipe'],
         });
 }
@@ -84,7 +84,7 @@ function gitIn(repo: string): Git {
  *
  * @sideEffect Reads git history.
  */
-function judgedHead(repo: string, git: Git, main: string): string {
+function judgedHead(git: Git): string {
     const parents = git(['rev-list', '--parents', '-n', '1', 'HEAD']).trim().split(' ').slice(1);
 
     if (parents.length !== 2) {
@@ -93,14 +93,8 @@ function judgedHead(repo: string, git: Git, main: string): string {
 
     const [first = '', second = ''] = parents;
 
-    // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is found on PATH in a developer shell and in CI
-    const { status } = spawnSync('git', ['merge-base', '--is-ancestor', first, main], { cwd: repo });
-
-    if (status !== 0 && status !== 1) {
-        throw new Error(`git could not tell whether ${first} is on ${main}.`);
-    }
-
-    return status === 0 ? second : 'HEAD';
+    // No commit of the first parent is missing from main: it is main, and the second parent is the branch.
+    return git(['rev-list', '--count', `${MAIN}..${first}`]).trim() === '0' ? second : 'HEAD';
 }
 
 /** The blob of `path` at `rev`, or `absent`. */
@@ -145,7 +139,15 @@ function rowsOf(table: string): ReadonlyMap<string, ReadonlySet<string>> {
             .map((line) => {
                 const [id = '', screens = ''] = line.split('\t');
 
-                return [id, new Set(screens.split(',').map((screen) => screen.trim()))] as const;
+                return [
+                    id,
+                    new Set(
+                        screens
+                            .split(',')
+                            .map((screen) => screen.trim())
+                            .filter(Boolean),
+                    ),
+                ] as const;
             }),
     );
 }
@@ -166,7 +168,7 @@ function narrowedRows(before: string, after: string): readonly string[] {
 /** The row tables that lose a screen or a row, and any change to the narrowing entries. */
 function narrowings(git: Git, base: string, head: string, { from, to }: Changed): readonly Weakening[] {
     if (from === NARROWINGS || to === NARROWINGS) {
-        return [{ path: NARROWINGS, kind: 'narrowing' }];
+        return [{ paths: [NARROWINGS], kind: 'narrowing' }];
     }
 
     if (!ROW_TABLES.has(from)) {
@@ -177,14 +179,13 @@ function narrowings(git: Git, base: string, head: string, { from, to }: Changed)
         blobAt(git, rev, from) === 'absent' ? '' : git(['show', `${rev}:${from}`]);
     const rows = narrowedRows(contentAt(base), contentAt(head));
 
-    return rows.length > 0 ? [{ path: from, kind: 'narrowing', detail: rows.join(', ') }] : [];
+    return rows.length > 0 ? [{ paths: [from], kind: 'narrowing', detail: rows.join(', ') }] : [];
 }
 
 /** One changed test file that stays a test: the lines its diff adds and removes. */
 interface TestDiff {
-    readonly path: string;
-    /** The name it had, when the change renames it. */
-    readonly also: string | undefined;
+    /** Its name, then its old name when the change renames it. */
+    readonly paths: readonly string[];
     readonly added: readonly string[];
     readonly removed: readonly string[];
 }
@@ -199,8 +200,7 @@ function testDiff(git: Git, base: string, head: string, change: Changed): TestDi
     const lines = codeLines(git, base, head, change);
 
     return {
-        path: to,
-        also: from === to ? undefined : from,
+        paths: from === to ? [to] : [to, from],
         added: lines.filter((line) => line.startsWith('+')),
         removed: lines.filter((line) => line.startsWith('-')),
     };
@@ -223,7 +223,7 @@ function lostAssertions(diffs: readonly TestDiff[]): readonly Weakening[] {
     const net = counts.reduce((sum, { lost, gained }) => sum + lost - gained, 0);
 
     return net > 0
-        ? counts.filter(({ lost, gained }) => lost > gained).map(({ path }) => ({ path, kind: 'assertions' }))
+        ? counts.filter(({ lost, gained }) => lost > gained).map(({ paths }) => ({ paths, kind: 'assertions' }))
         : [];
 }
 
@@ -232,18 +232,18 @@ function weakenings(
     git: Git,
     base: string,
     head: string,
+    changed: readonly Changed[],
     covered: (paths: readonly string[]) => boolean,
 ): readonly Weakening[] {
-    const changed = changedPaths(git, base, head);
     const diffs = changed
         .filter(({ status, to }) => status !== 'D' && isTest(to))
         .map((change) => testDiff(git, base, head, change));
 
     return [
         ...changed.flatMap((change) => narrowings(git, base, head, change)),
-        ...changed.filter(isGone).map(({ from }) => ({ path: from, kind: 'deleted' })),
-        ...diffs.filter(({ added }) => added.some(isSkip)).map(({ path, also }) => ({ path, also, kind: 'skip' })),
-        ...lostAssertions(diffs.filter(({ path, also }) => !covered(also === undefined ? [path] : [path, also]))),
+        ...changed.filter(isGone).map(({ from }): Weakening => ({ paths: [from], kind: 'deleted' })),
+        ...diffs.filter(({ added }) => added.some(isSkip)).map(({ paths }): Weakening => ({ paths, kind: 'skip' })),
+        ...lostAssertions(diffs.filter(({ paths }) => !covered(paths))),
     ];
 }
 
@@ -265,9 +265,9 @@ function fieldsOf(entry: string): ReadonlyMap<string, string> {
  * The blob each recorded path names, from the record files this change adds. A line with a missing field, or an unknown
  * kind, is no record.
  */
-function records(git: Git, base: string, head: string): ReadonlyMap<string, readonly string[]> {
+function records(git: Git, head: string, changed: readonly Changed[]): ReadonlyMap<string, readonly string[]> {
     const found = new Map<string, string[]>();
-    const added = changedPaths(git, base, head).filter(
+    const added = changed.filter(
         ({ status, to }) => status === 'A' && to.startsWith(`${RECORDS}/`) && to.endsWith('.md'),
     );
 
@@ -301,12 +301,11 @@ function records(git: Git, base: string, head: string): ReadonlyMap<string, read
  * Every test change since the merge base with `main` that no record covers.
  *
  * @param repo - The repository's root.
- * @param main - The reference the change is measured against.
  * @returns One line per uncovered change and a last line with the count, or nothing.
  * @sideEffect Reads git history.
  * @throws Error when git fails, the clone is shallow or `main` is missing: the check never passes on what it cannot see.
  */
-export function testChangeProblems(repo: string, main = 'origin/main'): string[] {
+export function testChangeProblems(repo: string): string[] {
     const git = gitIn(repo);
 
     if (git(['rev-parse', '--is-shallow-repository']).trim() === 'true') {
@@ -314,22 +313,21 @@ export function testChangeProblems(repo: string, main = 'origin/main'): string[]
     }
 
     try {
-        git(['rev-parse', '--verify', '--quiet', main]);
+        git(['rev-parse', '--verify', '--quiet', MAIN]);
     } catch (cause) {
-        throw new Error(`${main} is not in this clone: run git fetch origin main.`, { cause });
+        throw new Error(`${MAIN} is not in this clone: run git fetch origin main.`, { cause });
     }
 
-    const head = judgedHead(repo, git, main);
-    const base = git(['merge-base', main, head]).trim();
-    const recorded = records(git, base, head);
+    const head = judgedHead(git);
+    const base = git(['merge-base', MAIN, head]).trim();
+    const changed = changedPaths(git, base, head);
+    const recorded = records(git, head, changed);
     const blobsNamed = (paths: readonly string[]) =>
         paths.flatMap((path) => (recorded.get(path) ?? []).map((blob) => ({ path, blob })));
     const covered = (paths: readonly string[]): boolean =>
         blobsNamed(paths).some(({ path, blob }) => blob === blobAt(git, head, path));
 
-    const problems = weakenings(git, base, head, covered).flatMap(({ path, also, kind, detail }) => {
-        const paths = also === undefined ? [path] : [path, also];
-
+    const problems = weakenings(git, base, head, changed, covered).flatMap(({ paths, kind, detail }) => {
         if (covered(paths)) {
             return [];
         }
@@ -341,7 +339,7 @@ export function testChangeProblems(repo: string, main = 'origin/main'): string[]
                 : `record blob ${stale.blob} is not the head's ${blobAt(git, head, stale.path)}`;
         const rows = detail === undefined ? '' : ` (${detail})`;
 
-        return [`${path}: ${kind}: ${why}${rows}`];
+        return [`${paths[0] ?? ''}: ${kind}: ${why}${rows}`];
     });
 
     return problems.length === 0

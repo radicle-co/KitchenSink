@@ -261,6 +261,20 @@ describe('the Recipes list while another screen covers it', () => {
         await flush();
         expect(libraryReads()).toBe(before);
     });
+
+    it('reads once on the return when the phone was offline under the editor and the rows are old', async () => {
+        await openEditor();
+        const before = libraryReads();
+        const later = Date.now() + 10 * 60_000;
+        vi.spyOn(Date, 'now').mockReturnValue(later);
+
+        await act(async () => onlineManager.setOnline(false));
+        await act(async () => onlineManager.setOnline(true));
+        press('Editor closes');
+        await flush();
+
+        expect(libraryReads()).toBe(before + 1);
+    });
 });
 
 describe('a deleted recipe on the return', () => {

@@ -3,12 +3,19 @@
  * it is handed: it drops the hanging indent in a narrow column, steps the focus line down to `readingBody`, and soft
  * hyphenates a word too wide even there.
  */
-import { renderWithTamagui } from '@commise/ui/testing/tamagui';
+import { checkBoxSideAt } from '@commise/ui/check-box-glyph';
+import { ARIA_HIDDEN_CONTENT, renderWithTamagui } from '@commise/ui/testing/tamagui';
 import { cleanup, screen } from '@testing-library/react';
 import { CATALOG_LANGUAGES } from '@kitchensink/recipe-core/locales/route-locales';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const viewport = vi.hoisted(() => ({ width: 390 }));
+const viewport = vi.hoisted(() => ({ width: 390, side: 0 }));
+
+vi.mock('react-native-safe-area-context', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('react-native-safe-area-context')>();
+
+    return { ...actual, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: viewport.side, right: viewport.side }) };
+});
 
 vi.mock('react-native', async (importOriginal) => {
     const actual = await importOriginal<typeof import('react-native')>();
@@ -16,11 +23,14 @@ vi.mock('react-native', async (importOriginal) => {
     return { ...actual, useWindowDimensions: () => ({ ...actual.useWindowDimensions(), width: viewport.width }) };
 });
 
-import { cookingRowWidth } from '../cookingLayout.js';
+import { cookingRowWidth, LINE_GAP } from '../cookingLayout.js';
 import { CookingStep } from '../CookingStep.native.js';
 import type { CookingLineView } from '../cookingViewProps.js';
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    viewport.side = 0;
+});
 
 const SHY = '\u00ad';
 
@@ -114,6 +124,26 @@ describe('CookingStep at large text (native)', () => {
 
         expect(screen.getByRole('checkbox', { name: 'Die Schwarzwälderkirschtorte.' })).toBeTruthy();
         expect(textOf('Die Schwarzwälderkirschtorte.').textContent).toContain(SHY);
+    });
+
+    // The empty view holds the box's place at the start of the first line, and the box is drawn over it.
+    it('holds the box and its gap open at the start of an inline line, and draws the box', () => {
+        draw('Add Worcestershire.', 328, 2);
+
+        const spacer = textOf('Add Worcestershire.').firstElementChild;
+
+        expect(spacer && getComputedStyle(spacer).width).toBe(
+            `${String(checkBoxSideAt('readingBody', 2) + LINE_GAP.px)}px`,
+        );
+        expect(screen.getByRole('checkbox').querySelector(ARIA_HIDDEN_CONTENT)).not.toBeNull();
+    });
+
+    // 358 holds the word at 56; less 62 of side safe area a side, it does not.
+    it('fits to the row the side safe areas leave', () => {
+        viewport.side = 62;
+        draw('temperature.', 358, 2);
+
+        expect(getComputedStyle(textOf('temperature.')).fontSize).toBe('36px');
     });
 
     it('fits Up next by the same rule', () => {

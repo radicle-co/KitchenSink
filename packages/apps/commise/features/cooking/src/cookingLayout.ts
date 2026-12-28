@@ -4,6 +4,7 @@
  * test pins that each class contains its number.
  */
 
+import { spacing } from '@commise/ui/tokens/scale';
 import { typeRole } from '@commise/ui/tokens/typography';
 
 /** The centred column every cooking screen uses at 600 and wider, with its complete web class. */
@@ -89,10 +90,10 @@ export function isTwoColumn(widthPx: number): boolean {
 }
 
 /** The space each side of the native step body, between its column and a line row. */
-export const STEP_GUTTER = { px: 16, token: '$4' } as const;
+export const STEP_GUTTER = { px: spacing[4], token: '$4' } as const;
 
 /** The space between a native line row's box and its words. */
-export const LINE_GAP = { px: 12, token: '$3' } as const;
+export const LINE_GAP = { px: spacing[3], token: '$3' } as const;
 
 /**
  * The width of a native cooking line row: the step column (beside the ingredients column at two panes, less the side safe

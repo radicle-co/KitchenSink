@@ -1,9 +1,10 @@
+/** CL-651 on the web: a row never cuts a word or breaks one unmarked, and gives up its hanging indent when its column is narrow. */
 import { checkBoxSideAt } from '@commise/ui/check-box-glyph';
 import { HANGING_INDENT_MIN_EM } from '@commise/ui/line-fit';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { LINE_GAP, STEP_GUTTER } from '../cookingLayout.js';
+import { LINE_GAP } from '../cookingLayout.js';
 import { CookingLineRow } from '../CookingLineRow.js';
 import { CookingStep } from '../CookingStep.js';
 import type { CookingLineView } from '../cookingViewProps.js';
@@ -15,7 +16,6 @@ const ROW_PADDING_PX = 16;
 const lostRem = (role: 'readingLarge' | 'readingBody'): string =>
     String((ROW_PADDING_PX + checkBoxSideAt(role, 1) + LINE_GAP.px) / 16);
 
-/** CL-651: a row never cuts a word or breaks one unmarked, and gives up its hanging indent when its column is narrow. */
 const LINE = 'Add Worcestershire.';
 
 const lineOf = (text: string): CookingLineView => ({ key: '0', text, checked: false, onToggle: vi.fn() });
@@ -115,15 +115,5 @@ describe('CookingLineRow step down in a hanging row', () => {
         expect(row.className).toContain(
             `@min-[calc(${String(HANGING_INDENT_MIN_EM)}em_+_${lost}rem)]:[--cooking-inset:${lost}rem]`,
         );
-    });
-});
-
-// Each pair is one length spelled twice: the number the fit subtracts, and the token the screen draws.
-describe('the native row gaps', () => {
-    it('draw the lengths the row width subtracts', () => {
-        expect([STEP_GUTTER, LINE_GAP]).toEqual([
-            { px: 16, token: '$4' },
-            { px: 12, token: '$3' },
-        ]);
     });
 });

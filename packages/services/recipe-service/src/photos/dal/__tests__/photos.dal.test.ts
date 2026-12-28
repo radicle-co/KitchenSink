@@ -16,6 +16,7 @@ import { RecipeErrorCode } from '@kitchensink/recipe-core';
 import { MAX_PHOTOS_PER_RECIPE, PhotosDal, type CreatePhotoInput, type SaveGuard } from '../photos.dal.js';
 import { isRecipeDomainError } from '../../photo.error.js';
 import type { RecipeDrizzle } from '../../../database/client.js';
+import type { RecipeTx } from '../../../database/unitOfWork.js';
 import { makeFakeDrizzle, type FakeDrizzle } from '../../../__testing__/makeFakeDrizzle.js';
 import { makeRecipePhotoRow } from '../../../__fixtures__/index.js';
 
@@ -111,6 +112,22 @@ describe('PhotosDal.create', () => {
         expect(statement).toEqual({ text: "select set_config('statement_timeout', $1, true)", params: ['1000ms'] });
     });
 
+    it('takes the time left when the transaction has its connection, not before', async () => {
+        let left = 4000;
+        const slowPool = {
+            transaction: <T>(run: (tx: RecipeTx) => Promise<T>): Promise<T> => {
+                left = 100;
+
+                return control.db.transaction(run);
+            },
+        } as unknown as RecipeDrizzle;
+        control.enqueue([], [{ count: 0 }], [makeRecipePhotoRow()]);
+
+        await new PhotosDal(slowPool).create(input('k'), guard({ remainingMs: () => left }));
+
+        expect(statements(control)[0]?.params).toEqual(['100ms']);
+    });
+
     // `lock_timeout = 0` means no limit.
     it('never sets a lock wait of zero', async () => {
         control.enqueue([], [{ count: 0 }], [makeRecipePhotoRow()]);
@@ -171,16 +188,35 @@ describe('PhotosDal.removeUnlessSaved', () => {
 
     it('removes, under the lock, when no row holds any of the names', async () => {
         const control = createFakeDb();
-        const remove = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+        let ranBefore = 0;
+        const remove = vi.fn<() => Promise<void>>(() => {
+            ranBefore = statements(control).length;
+
+            return Promise.resolve();
+        });
         control.enqueue([]);
 
         await expect(new PhotosDal(control.db).removeUnlessSaved(RECIPE_ID, NAMES, remove)).resolves.toBeUndefined();
 
         expect(remove).toHaveBeenCalledOnce();
+        // All three statements, the lock among them, ran before the removal.
+        expect(ranBefore).toBe(3);
         const [lockWait, lock, statement] = statements(control);
         expect(lockWait?.params).toEqual(['2000ms']);
         expect(lock?.text).toContain('pg_advisory_xact_lock');
         expect(statement?.params).toEqual(['1000ms']);
+    });
+
+    it('looks for each name in all three name columns of this recipe', async () => {
+        const control = createFakeDb();
+        control.enqueue([]);
+
+        await new PhotosDal(control.db).removeUnlessSaved(RECIPE_ID, NAMES, () => Promise.resolve());
+
+        const condition = control.calls.find((call) => call.method === 'where')?.args[0] as SQL;
+        const { sql, params } = new PgDialect().sqlToQuery(condition);
+        expect(sql).toMatch(/"recipe_id" = \$1 and .*"s3_key" in .* or .*"thumbnail_key" in .* or .*"large_key" in /u);
+        expect(params).toEqual([RECIPE_ID, ...NAMES, ...NAMES, ...NAMES]);
     });
 
     it("removes nothing and answers this upload's row when it was saved", async () => {

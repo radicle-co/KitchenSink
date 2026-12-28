@@ -88,3 +88,20 @@ describe('exists', () => {
         await expect(storage.exists('k', signal)).rejects.toBe(fault);
     });
 });
+
+describe('the time limit of a request', () => {
+    it.each<[string, () => Promise<unknown>]>([
+        [
+            'putObject',
+            () => storage.putObject({ s3Key: 'k', body: new Uint8Array(), contentType: 'image/jpeg' }, signal),
+        ],
+        ['exists', () => storage.exists('k', signal)],
+        ['deleteObject', () => storage.deleteObject('k', signal)],
+    ])('%s hands the signal to the store client', async (_name, call) => {
+        send.mockResolvedValue({});
+
+        await call();
+
+        expect(send.mock.calls[0]?.[1]).toEqual({ abortSignal: signal });
+    });
+});

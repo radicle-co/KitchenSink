@@ -67,37 +67,41 @@ export class PhotosDal {
      * @sideEffect Takes the lock, reads, and inserts one `recipe_photos` row.
      */
     public async create(input: CreatePhotoInput, guard: SaveGuard): Promise<RecipePhotoRow> {
-        return this.underRecipeLock(input.recipeId, guard.remainingMs(), async (tx) => {
-            // A repeat comes BEFORE the cap check, because it adds no photo and must not fail as "over the cap".
-            const existing = await this.loadByKey(tx, input.recipeId, input.s3Key);
+        return this.underRecipeLock(
+            input.recipeId,
+            () => guard.remainingMs(),
+            async (tx) => {
+                // A repeat comes BEFORE the cap check, because it adds no photo and must not fail as "over the cap".
+                const existing = await this.loadByKey(tx, input.recipeId, input.s3Key);
 
-            if (existing) {
-                return existing;
-            }
+                if (existing) {
+                    return existing;
+                }
 
-            const count = await this.countByRecipe(tx, input.recipeId);
+                const count = await this.countByRecipe(tx, input.recipeId);
 
-            if (count >= MAX_PHOTOS_PER_RECIPE) {
-                throw maxPhotosExceeded(input.recipeId, MAX_PHOTOS_PER_RECIPE);
-            }
+                if (count >= MAX_PHOTOS_PER_RECIPE) {
+                    throw maxPhotosExceeded(input.recipeId, MAX_PHOTOS_PER_RECIPE);
+                }
 
-            if (!(await guard.filesPresent())) {
-                throw new Error('A file of the photo is missing.');
-            }
+                if (!(await guard.filesPresent())) {
+                    throw new Error('A file of the photo is missing.');
+                }
 
-            guard.signal.throwIfAborted();
+                guard.signal.throwIfAborted();
 
-            const [row] = await tx
-                .insert(recipePhotos)
-                .values({ ...input, sortOrder: count })
-                .returning();
+                const [row] = await tx
+                    .insert(recipePhotos)
+                    .values({ ...input, sortOrder: count })
+                    .returning();
 
-            if (!row) {
-                throw new Error('PhotosDal.create: insert returned no photo row');
-            }
+                if (!row) {
+                    throw new Error('PhotosDal.create: insert returned no photo row');
+                }
 
-            return row;
-        });
+                return row;
+            },
+        );
     }
 
     /**
@@ -115,27 +119,31 @@ export class PhotosDal {
         names: readonly [string, ...string[]],
         remove: () => Promise<void>,
     ): Promise<RecipePhotoRow | undefined> {
-        return this.underRecipeLock(recipeId, REMOVAL_LOCK_WAIT_MS, async (tx) => {
-            const holders = await tx
-                .select()
-                .from(recipePhotos)
-                .where(
-                    and(
-                        eq(recipePhotos.recipeId, recipeId),
-                        or(
-                            inArray(recipePhotos.s3Key, names),
-                            inArray(recipePhotos.thumbnailKey, names),
-                            inArray(recipePhotos.largeKey, names),
+        return this.underRecipeLock(
+            recipeId,
+            () => REMOVAL_LOCK_WAIT_MS,
+            async (tx) => {
+                const holders = await tx
+                    .select()
+                    .from(recipePhotos)
+                    .where(
+                        and(
+                            eq(recipePhotos.recipeId, recipeId),
+                            or(
+                                inArray(recipePhotos.s3Key, names),
+                                inArray(recipePhotos.thumbnailKey, names),
+                                inArray(recipePhotos.largeKey, names),
+                            ),
                         ),
-                    ),
-                );
+                    );
 
-            if (holders.length === 0) {
-                await remove();
-            }
+                if (holders.length === 0) {
+                    await remove();
+                }
 
-            return holders.find((row) => row.s3Key === names[0]);
-        });
+                return holders.find((row) => row.s3Key === names[0]);
+            },
+        );
     }
 
     /**
@@ -234,12 +242,12 @@ export class PhotosDal {
      */
     private async underRecipeLock<T>(
         recipeId: string,
-        lockWaitMs: number,
+        lockWaitMs: () => number,
         fn: (tx: RecipeTx) => Promise<T>,
     ): Promise<T> {
         return this.db.transaction(async (tx) => {
             await tx.execute(
-                sql`select set_config('lock_timeout', ${`${String(Math.max(1, Math.ceil(lockWaitMs)))}ms`}, true)`,
+                sql`select set_config('lock_timeout', ${`${String(Math.max(1, Math.ceil(lockWaitMs())))}ms`}, true)`,
             );
             await tx.execute(
                 sql`SELECT pg_advisory_xact_lock(${ADVISORY_LOCK_CLASSES.recipePhoto}, hashtext(${recipeId}))`,

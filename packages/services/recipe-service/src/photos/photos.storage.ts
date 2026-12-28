@@ -74,7 +74,11 @@ export function createS3PhotoStorage(config: S3PhotoStorageConfig): PhotoStorage
         async readAtMost(s3Key: string, byteCount: number, signal: AbortSignal): Promise<Uint8Array | undefined> {
             try {
                 const response = await client.send(
-                    new GetObjectCommand({ Bucket: config.bucket, Key: s3Key, Range: `bytes=0-${byteCount - 1}` }),
+                    new GetObjectCommand({
+                        Bucket: config.bucket,
+                        Key: s3Key,
+                        Range: `bytes=0-${String(byteCount - 1)}`,
+                    }),
                     { abortSignal: signal },
                 );
 

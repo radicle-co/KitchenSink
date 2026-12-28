@@ -29,6 +29,7 @@ const SKIPS = [
     ['test.describe', 'fixme'],
     ['it', 'concurrent', 'skip'],
     ['describe', 'concurrent', 'skip'],
+    ['describe', 'concurrent', 'shuffle', 'skip'],
     ['test', 'sequential', 'skip'],
     ['test', 'describe', 'serial', 'only'],
 ].map((parts) => `${parts.join('.')}(`);

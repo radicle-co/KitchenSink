@@ -82,7 +82,9 @@ function stringsOf(source: string, onlyEnglish: boolean): readonly string[] {
             found.push([node.head.text, ...node.templateSpans.map((span) => span.literal.text)].join('${}'));
         }
 
-        ts.forEachChild(node, (child) => walk(child, english));
+        ts.forEachChild(node, (child) => {
+            walk(child, english);
+        });
     };
 
     walk(ts.createSourceFile('source.ts', source, ts.ScriptTarget.Latest, true), !onlyEnglish);
@@ -96,6 +98,7 @@ function stringsOf(source: string, onlyEnglish: boolean): readonly string[] {
  */
 export function loadCatalogue(repo: string): Catalogue {
     const read = (globs: readonly string[], onlyEnglish: boolean): readonly string[] =>
+        // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is the developer's own, from PATH, as in every guard
         execFileSync('git', ['ls-files', '-z', '--', ...globs.map((glob) => `:(glob)${glob}`)], {
             cwd: repo,
             encoding: 'utf8',
@@ -155,7 +158,7 @@ function asPattern(text: string): RegExp {
 
 /** The text a selector spells, with its escapes and wildcards removed. Pure. */
 const spelled = (text: string): string =>
-    text.replace(/^\(\?[is]+\)|\$\{[^}]*\}|\.[*+]\??/gu, '').replace(/\\(.)/gu, '$1');
+    text.replace(/(?:^\(\?[is]+\))|(?:\$\{[^}]*\})|(?:\.[*+]\??)/gu, '').replace(/\\(.)/gu, '$1');
 
 /** Why one text counts, or nothing. Pure. */
 function fault(text: string, catalogue: Catalogue, typed: readonly string[]): string | undefined {
@@ -189,7 +192,7 @@ function suspicion(text: string, catalogue: Catalogue): string | undefined {
     const matches = catalogue.entries.filter((entry) => pattern.test(entry.literal)).length;
 
     if (matches > 1) {
-        return `SUSPECT '${text}' matches ${matches} catalogue entries`;
+        return `SUSPECT '${text}' matches ${String(matches)} catalogue entries`;
     }
 
     const longer = catalogue.entries.some(

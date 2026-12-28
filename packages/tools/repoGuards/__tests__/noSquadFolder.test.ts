@@ -24,6 +24,7 @@ function readsSquadFolder(text: string): boolean {
 
 /** Every tracked file that can act: prose is left out, and so is a path deleted from the working tree. */
 function actingFiles(): readonly string[] {
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is the developer's own, from PATH, as in every guard
     return execFileSync('git', ['ls-files', '-z'], { cwd: repoRoot, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 })
         .split('\0')
         .filter((file) => file !== '' && file !== SELF && !/\.md$|^docs\/|^specs\//u.test(file))

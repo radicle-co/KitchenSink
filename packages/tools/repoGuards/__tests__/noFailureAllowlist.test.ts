@@ -24,14 +24,20 @@ const JUDGING = [
     'packages/apps/commise/mobile/tests/e2e',
 ];
 
+const LIST_NAMES = [
+    /(?<!un)known[-_ ]?(main[-_ ]?)?fail/iu,
+    /(expected|allowed)[-_ ]?fail/iu,
+    /fail(ure|ing)?[-_ ]?allow[-_ ]?list/iu,
+    /quarantin/iu,
+];
+
 /** Whether a file's path or text names a list of failures to be let through. Pure. */
 function namesFailureList(path: string, text: string): boolean {
-    return /(?<!un)known[-_ ]?(main[-_ ]?)?fail|(expected|allowed)[-_ ]?fail|fail(ure|ing)?[-_ ]?allow[-_ ]?list|quarantin/iu.test(
-        `${path}\n${text}`,
-    );
+    return LIST_NAMES.some((name) => name.test(`${path}\n${text}`));
 }
 
 const judgingFiles = (): readonly string[] =>
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is the developer's own, from PATH, as in every guard
     execFileSync('git', ['ls-files', '-z', '--', ...JUDGING], { cwd: repoRoot, encoding: 'utf8' })
         .split('\0')
         .filter((file) => file !== '' && !file.includes('__tests__') && existsSync(join(repoRoot, file)));

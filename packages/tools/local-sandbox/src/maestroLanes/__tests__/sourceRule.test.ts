@@ -2,45 +2,21 @@ import { mkdirSync, mkdtempSync, existsSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { APP_ENTRY } from '@kitchensink/e2e-plan/bundleCandidate';
 import type { PlanJson } from '@kitchensink/e2e-plan/runPlan';
 import { describe, expect, it, vi } from 'vitest';
 
-import { APP_ENTRY, absentFromBundle, bundleSources, runInGroup, withSourceRule } from '../sourceRule.js';
+import { bundleSources, runInGroup, withSourceRule } from '../sourceRule.js';
 
 const APP = APP_ENTRY;
 const ORPHAN = 'packages/apps/commise/mobile/src/orphan.ts';
 /** A file of the same package that ships, which shows the bundle lists that package by its repo path. */
 const SIBLING = 'packages/apps/commise/mobile/src/shipped.ts';
-const UI = 'packages/apps/commise/ui/src/thing.ts';
-
-describe('absentFromBundle', () => {
-    it('is true for a file the bundle does not list', () => {
-        expect(absentFromBundle([ORPHAN], [APP, SIBLING])).toBe(true);
-    });
-
-    it.each([
-        ['one of the files is listed', [ORPHAN, APP], [APP, SIBLING]],
-        [
-            'the map lists no source of the file`s package by its repo path',
-            [ORPHAN],
-            [APP, `node_modules/x/${SIBLING}`],
-        ],
-        ['the map lists nothing', [ORPHAN], []],
-        ['the map does not list the app entry, so its paths are not what we read them as', [ORPHAN], ['x/App.tsx']],
-        [
-            'the file`s package ships built files, which may be stale',
-            [UI],
-            [APP, 'packages/apps/commise/ui/dist/index.js'],
-        ],
-    ])('is false when %s', (_case, files, sources) => {
-        expect(absentFromBundle(files, sources)).toBe(false);
-    });
-});
 
 describe('bundleSources', () => {
     it('exports through the test app`s own script, and lists the sources as repo paths', async () => {
         const calls: (readonly string[])[] = [];
-        const sources = await bundleSources('ios', { A: 'b' }, '/repo', (command, args, options) => {
+        const sources = await bundleSources('ios', { A: 'b' }, '/repo', undefined, (command, args, options) => {
             const out = args.at(-1) ?? '';
 
             calls.push([command, ...args.slice(0, -1), JSON.stringify(options.env)]);
@@ -64,7 +40,7 @@ describe('bundleSources', () => {
             return Promise.reject(new Error('export failed'));
         });
 
-        await expect(bundleSources('android', {}, '/repo', run)).rejects.toThrow('export failed');
+        await expect(bundleSources('android', {}, '/repo', undefined, run)).rejects.toThrow('export failed');
         expect(out).not.toBe('');
         expect(existsSync(out)).toBe(false);
     });
@@ -82,6 +58,15 @@ describe('runInGroup', () => {
         // mutant: only the shell is killed, and its child lives on to write the file
         expect(existsSync(late)).toBe(false);
         rmSync(dir, { recursive: true, force: true });
+    });
+
+    it('kills the group when its signal aborts, and says what a failed command printed', async () => {
+        const abort = new AbortController();
+        const run = runInGroup('sleep', ['30'], { signal: abort.signal });
+
+        abort.abort();
+        await expect(run).rejects.toThrow(/exit/u);
+        await expect(runInGroup('sh', ['-c', 'echo broken >&2; exit 1'], {})).rejects.toThrow(/exit 1: broken/u);
     });
 
     it('resolves a command that succeeds, and rejects one that cannot start', async () => {
@@ -112,6 +97,7 @@ describe('withSourceRule', () => {
 
         expect(result.mobile).toEqual({ kind: 'some', ids: ['f'] });
         expect(result.skipped).toEqual(['docs/a.md', ORPHAN]);
+        expect(result.unbundled).toBeUndefined();
     });
 
     it('names the cleared files in order when the plan skipped nothing else', async () => {

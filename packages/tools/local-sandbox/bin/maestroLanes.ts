@@ -356,6 +356,7 @@ async function resolveSelection(
     env: Env,
     log: (line: string) => void,
     prBase: string | undefined,
+    signal: AbortSignal,
 ): Promise<ReadonlyMap<LanePlatform, PlatformChoice>> {
     const choices = new Map<LanePlatform, PlatformChoice>();
 
@@ -367,7 +368,7 @@ async function resolveSelection(
 
         try {
             const planned = await runPlan(REPO_ROOT, env, { platform, prBase });
-            const plan = await withSourceRule(planned, () => bundleSources(platform, env, REPO_ROOT), log);
+            const plan = await withSourceRule(planned, () => bundleSources(platform, env, REPO_ROOT, signal), log);
 
             plan.warnings.forEach((warning) => log(`warning: ${warning}`));
 
@@ -571,13 +572,7 @@ async function main(argv: readonly string[]): Promise<number> {
         report: (line) => process.stderr.write(`${line}\n`),
     });
 
-    // A one-off run runs only its own flows: the impact selector has nothing to say about them.
-    const prBase = verdict.kind === 'ready' ? verdict.baseRefOid : undefined;
-    const choices =
-        args.oneOffs === undefined
-            ? await resolveSelection(args, base, log, prBase)
-            : new Map<LanePlatform, PlatformChoice>();
-
+    // Registered before the selection, which can export the app bundle: a signal then kills the export too.
     const children = new Set<LaneChild>();
     let aborted = false;
 
@@ -601,6 +596,17 @@ async function main(argv: readonly string[]): Promise<number> {
 
     process.on('SIGINT', onSignal('SIGINT'));
     process.on('SIGTERM', onSignal('SIGTERM'));
+
+    // A one-off run runs only its own flows: the impact selector has nothing to say about them.
+    const prBase = verdict.kind === 'ready' ? verdict.baseRefOid : undefined;
+    const choices =
+        args.oneOffs === undefined
+            ? await resolveSelection(args, base, log, prBase, waiting.signal)
+            : new Map<LanePlatform, PlatformChoice>();
+
+    if (signalCode !== 0) {
+        return signalCode;
+    }
 
     // Sorts by age, and holds no `:` or `.` (a folder name on the Mac side of an rsync too).
     const runStamp = new Date().toISOString().replace(/[:.]/gu, '-');

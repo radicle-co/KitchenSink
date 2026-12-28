@@ -110,7 +110,7 @@ describe('resolveChange against a real repository', () => {
         const prBase = git('rev-parse', 'main');
         const result = await resolveChange({ repo: repo.root, stateRoot: state, ...local, prBase });
 
-        expect(result.base).toEqual({ kind: 'mergeBase', prBase });
+        expect(result.base).toEqual({ kind: 'mergeBase', prBase, commit: git('merge-base', prBase, 'HEAD') });
         expect(result.from).toBe(git('merge-base', prBase, 'HEAD'));
         expect(result.files).toEqual(['mine.ts']);
     });

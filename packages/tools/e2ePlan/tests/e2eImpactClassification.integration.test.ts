@@ -73,6 +73,13 @@ describe('the impact of a change, over the real tree', () => {
         expect(result.mobile.kind).toBe('all');
     });
 
+    it('never lets a bundle clear a deleted file, which no bundle lists whatever it did', () => {
+        const folder = 'packages/apps/commise/mobile/src/screens';
+
+        expect(models.isBundleCandidate?.(`${folder}/CollectionsScreen.tsx`)).toBe(true);
+        expect(models.isBundleCandidate?.(`${folder}/DeletedScreen.tsx`)).toBe(false);
+    });
+
     const COMPONENT_DOC = 'docs/generated/components/groups/featuresCooking.json';
     const DESIGN_DOC = 'docs/generated/design/tokens.json';
 

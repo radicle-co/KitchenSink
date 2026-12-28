@@ -51,6 +51,12 @@ describe('toPlanJson and parsePlanJson', () => {
         });
     });
 
+    it('refuses a merge base that is no commit, so an empty one is never recorded', () => {
+        const empty: PlanMeta = { base: { kind: 'mergeBase', commit: '' }, treeAtStart: 't1', previous: null };
+
+        expect(() => parsePlanJson(toPlanJson(plan, empty))).toThrow(/commit/u);
+    });
+
     it('refuses a plan with no base, so a reader never guesses what it was measured from', () => {
         const { base: _base, ...rest } = JSON.parse(toPlanJson(plan, ref)) as Record<string, unknown>;
 

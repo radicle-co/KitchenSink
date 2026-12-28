@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 
+import { COMMIT } from './commit.js';
 import type { GreenStamp } from './greenStamp.js';
 import { stampSchema } from './stampStore.js';
 import type { Plan, TierSelection } from './selection.js';
@@ -77,7 +78,7 @@ const tierSchema = z.discriminatedUnion('kind', [
 const baseSchema = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('ref'), ref: z.string() }),
     z.object({ kind: z.literal('stamp'), tree: z.string(), owed: z.array(z.string()) }),
-    z.object({ kind: z.literal('mergeBase'), commit: z.string() }),
+    z.object({ kind: z.literal('mergeBase'), commit: z.string().regex(COMMIT) }),
     z.object({ kind: z.literal('none'), reason: z.string() }),
 ]);
 

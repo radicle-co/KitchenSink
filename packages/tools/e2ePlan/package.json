@@ -18,6 +18,7 @@
         "./registeredMobileScreens": "./src/registeredMobileScreens.ts",
         "./hostMemory": "./src/hostMemory.ts",
         "./checkScope": "./src/checkScope.ts",
+        "./bundleCandidate": "./src/bundleCandidate.ts",
         "./commit": "./src/commit.ts",
         "./checkScopeGraph": "./src/checkScopeGraph.ts",
         "./laneCosts": "./src/laneCosts.ts",

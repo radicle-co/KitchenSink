@@ -18,8 +18,12 @@ export interface ResolveInput {
     readonly stateRoot?: string;
 }
 
+/** A base once measured: a merge base carries the commit the files were listed from. */
+export type ResolvedBase =
+    Exclude<Base, { kind: 'mergeBase' }> | (Extract<Base, { kind: 'mergeBase' }> & { readonly commit: string });
+
 export interface ResolvedChange {
-    readonly base: Base;
+    readonly base: ResolvedBase;
     /** Changed files. Empty for a `none` base, where the whole suite runs and no list is needed. */
     readonly files: readonly string[];
     /** The tree of the working tree now. A run that passes stamps this one. */
@@ -81,5 +85,11 @@ export async function resolveChange(input: ResolveInput): Promise<ResolvedChange
 
     const change = await changedFiles(input.repo, base.kind === 'ref' ? base.ref : base.prBase);
 
-    return { base, files: change.files, tree: change.tree, from: change.mergeBase, previous };
+    return {
+        base: base.kind === 'mergeBase' ? { ...base, commit: change.mergeBase } : base,
+        files: change.files,
+        tree: change.tree,
+        from: change.mergeBase,
+        previous,
+    };
 }

@@ -157,7 +157,7 @@ and the iOS door. The root door `e2e:plan` prints the selection and the reason f
 
 - A change to a leaf component runs the tests of its screens and not the suite. A change to a shared primitive, a layout
   or the navigator runs close to all of them, on purpose.
-- Editing a tool outside the app, the selector itself or a workflow file selects the whole suite, because no import
+- Editing a tool outside the app, the selector itself or, on web, a workflow file selects the whole suite, because no import
   reaches it. That is slow and safe. A further path that cannot change a test result joins the zero list only with a
   guard that proves it.
 - A new spec or flow must come with a registry row. Without one, the tier runs whole and the guard fails. Deleting a test

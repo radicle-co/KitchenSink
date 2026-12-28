@@ -8,7 +8,7 @@
  * a phone run given `--pr-base` measures from the merge base with it. Any other run with no stamp runs the whole suite,
  * and with a stamp and no change nothing runs.
  *
- * With `--json` it prints one object, `{ web, mobile, warnings }`, where a tier is `{ kind: 'all', reasons }` (run
+ * With `--json` it prints one object, `{ web, mobile, warnings, skipped?, unbundled? }` and how it was measured, where a tier is `{ kind: 'all', reasons }` (run
  * the whole tier; no list) or `{ kind: 'some', ids }` (run these; an empty list means run none).
  *
  * Fails SAFE: if the selector itself fails, it answers the full suite with a warning and exits 0.
@@ -16,13 +16,13 @@
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { onEmptyOf, parsePlatform, type Base } from '../src/greenStamp.js';
+import { onEmptyOf, parsePlatform } from '../src/greenStamp.js';
 import { planChange, type Models } from '../src/planChange.js';
 import { idsOf, renderPlan } from '../src/render.js';
 import { loadRepoModels } from '../src/repoModels.js';
 import { findRepoRoot } from '../src/repoRoot.js';
 import { tierLines, toPlanJson, type BaseJson, type PlanMeta } from '../src/planJson.js';
-import { resolveChange } from '../src/resolveChange.js';
+import { resolveChange, type ResolvedBase } from '../src/resolveChange.js';
 import { fullPlan, type Plan } from '../src/selection.js';
 
 const { values } = parseArgs({
@@ -66,11 +66,11 @@ async function main(): Promise<void> {
 
         changed = change.files.length;
         meta = {
-            base: baseJson(base, change.from),
+            base: baseJson(base),
             treeAtStart: change.tree,
             previous: change.previous ?? null,
         };
-        described = describeBase(base, change.from);
+        described = describeBase(base);
 
         if (base.kind === 'none' && process.env['FULL_SUITE'] !== '1') {
             plan = fullPlan(base.reason);
@@ -141,26 +141,25 @@ async function main(): Promise<void> {
 
 await main();
 
-function baseJson(base: Base, from: string | undefined): BaseJson {
+function baseJson(base: ResolvedBase): BaseJson {
     switch (base.kind) {
         case 'stamp':
             return { kind: 'stamp', tree: base.stamp.tree, owed: base.stamp.owed };
         case 'mergeBase':
-            // `resolveChange` measured the files from this commit, or threw.
-            return { kind: 'mergeBase', commit: from ?? '' };
+            return { kind: 'mergeBase', commit: base.commit };
         default:
             return base;
     }
 }
 
-function describeBase(base: Base, from: string | undefined): string {
+function describeBase(base: ResolvedBase): string {
     switch (base.kind) {
         case 'ref':
             return base.ref;
         case 'stamp':
             return `the last green run (${base.stamp.at})`;
         case 'mergeBase':
-            return `the merge base ${from ?? ''} with the pull request's base`;
+            return `the merge base ${base.commit} with the pull request's base`;
         default:
             return `no base (${base.reason})`;
     }

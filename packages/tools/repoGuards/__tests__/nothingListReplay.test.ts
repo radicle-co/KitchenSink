@@ -2,6 +2,7 @@
  * The new name rules never make a path select MORE than the planner did before them (SELECT-R12 item 4): a replay of
  * every path the merges of one month changed, against the old `classifyPath` read from git. It tests name rules only;
  * the import graph and the bundle check are not part of it.
+ * When a web rule changes on purpose, delete the web case: it pins the planner of one past commit.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

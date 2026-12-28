@@ -9,7 +9,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { classifyPath, DEVICE_WORKFLOWS } from '@kitchensink/e2e-plan/impactPolicy';
 import { NOTHING_FOLDERS, NOTHING_TOOL_PACKAGES } from '@kitchensink/e2e-plan/impactPolicy';
@@ -26,6 +26,11 @@ const escaped = NOTHING_FOLDERS.map((folder) => folder.replace('.', String.raw`\
 const FOLDERS = `(?:${escaped.join('|')})`;
 const TOOLS = `(?:${NOTHING_TOOL_PACKAGES.join('|')})`;
 
+/** The npm names of the tool packages on the list, read from their manifests. */
+const TOOL_NAMES = readWorkspaces(resolve(import.meta.dirname, '../../../..'))
+    .filter((workspace) => NOTHING_TOOL_PACKAGES.some((tool) => workspace.dir === `packages/tools/${tool}`))
+    .map((workspace) => workspace.name);
+
 const LISTED_PACKAGE = new RegExp(`^packages/tools/${TOOLS}/`, 'u');
 
 /** A listed folder or tool package, written as a path or a package name and not as prose. */
@@ -33,7 +38,7 @@ const LISTED = [
     // A quoted path or bare segment: 'docs/x', '../../docs', join(root, 'tooling').
     String.raw`['"\x60](?:\.{1,2}\/)*${FOLDERS}(?:\/|['"\x60])`,
     String.raw`(?:tools|\.\.)\/${TOOLS}\b`,
-    String.raw`@kitchensink\/(?:design-artifact|docgen-components|recipe-state-doc)\b`,
+    String.raw`(?:${TOOL_NAMES.join('|')})\b`,
 ];
 
 /** A shell or YAML path: "$ROOT/docs/x", cat specs/x. Unquoted, so it is prose anywhere else. */

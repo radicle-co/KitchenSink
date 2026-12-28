@@ -129,6 +129,34 @@ describe('RecipeWriteCacheObserver', () => {
         expect(client.getQueryState([...recipeServiceKeys.collections, 'list'])?.isInvalidated).toBe(true);
     });
 
+    it("keeps a deleted recipe in the stored list while its delete waits, and takes it out on the server's yes", async () => {
+        let answer = (_result: SendResult): void => undefined;
+        const { client, queue } = harness(
+            vi.fn(
+                () =>
+                    new Promise<SendResult>((resolve) => {
+                        answer = resolve;
+                    }),
+            ),
+        );
+        const key = [...recipeServiceKeys.recipeLists, 'mine'];
+        client.setQueryData(key, { data: [{ id: 'rec_1' }, { id: 'rec_2' }], total: 2 });
+        let sent: Promise<unknown> = Promise.resolve();
+
+        act(() => {
+            sent = queue().submitExclusive(write('delete', 'rec_1'));
+        });
+
+        expect(client.getQueryData(key)).toEqual({ data: [{ id: 'rec_1' }, { id: 'rec_2' }], total: 2 });
+
+        await act(async () => {
+            answer({ outcome: 'ok', serverId: 'rec_1', answer: { kind: 'recipeDeleted', id: 'rec_1' } });
+            await sent;
+        });
+
+        await waitFor(() => expect(client.getQueryData(key)).toEqual({ data: [{ id: 'rec_2' }], total: 1 }));
+    });
+
     it('leaves the cache alone for a refusal', async () => {
         const { client, queue } = harness(vi.fn(async () => ({ outcome: 'failed' as const, status: 409 })));
         client.setQueryData([...recipeServiceKeys.recipeLists, 'mine'], []);

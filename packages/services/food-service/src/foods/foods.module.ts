@@ -46,6 +46,7 @@ import { SearchGapDao } from './dao/searchGap.dao.js';
 import { CatalogOwnerReader } from './catalogOwnerReader.service.js';
 import { CitedSourcesService } from './citedSources.service.js';
 import { CitedSourcesDao } from './dao/citedSources.dao.js';
+import { KeptCitedDatasets } from './keptCitedDatasets.js';
 import { EnqueueEmitter } from './enqueue.emitter.js';
 import { FoodsController } from './foods.controller.js';
 import { FoodsService } from './foods.service.js';
@@ -158,11 +159,12 @@ import { UnconfiguredReferenceSealer } from './remote/UnconfiguredReferenceSeale
             useFactory: (db: FoodDrizzle): FoodForwardDao => new FoodForwardDao(db),
         },
         CatalogOwnerReader,
-        // The Data sources read (plan R55): its own Repository, which nothing else reads through.
+        // The Data sources read (plan R55): its own Repository, which nothing else reads through, kept for a minute.
         {
             provide: CitedSourcesService,
             inject: [DrizzleProvider],
-            useFactory: (db: FoodDrizzle): CitedSourcesService => new CitedSourcesService(new CitedSourcesDao(db)),
+            useFactory: (db: FoodDrizzle): CitedSourcesService =>
+                new CitedSourcesService(new KeptCitedDatasets(new CitedSourcesDao(db))),
         },
         // T-199b — the EMF recorder the read path publishes the SC-004/SC-005 local-store serve rate
         // through. A factory rather than a bare class provider because its only constructor parameter is

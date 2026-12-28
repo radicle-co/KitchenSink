@@ -3,6 +3,9 @@
  * (`docs/CODING_STANDARDS.md` section 7.1b). Each case runs real git in a throwaway repository.
  */
 
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -30,7 +33,8 @@ import {
     ONE,
     ROWS,
 } from './__fixtures__/testChangeRepo.js';
-import { testChangeProblems } from './testChangeRecords.js';
+import { repoRoot } from './serviceSources.js';
+import { ROW_TABLES, testChangeProblems } from './testChangeRecords.js';
 
 interface Change {
     readonly name: string;
@@ -178,6 +182,11 @@ describe.each(CHANGES)('$name', ({ before, after, path, problem }) => {
 
         expect(testChangeProblems(repo)).toEqual([]);
     });
+});
+
+// A table that moved would leave its narrowing check reading nothing.
+it.each([...ROW_TABLES])('reads a row table that exists: %s', (table) => {
+    expect(existsSync(join(repoRoot, table))).toBe(true);
 });
 
 describe('what a record covers', () => {

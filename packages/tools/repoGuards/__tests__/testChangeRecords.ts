@@ -24,7 +24,7 @@ const CHANGE_TEST_PATHS: readonly RegExp[] = [
 ];
 const isTest = (path: string): boolean => CHANGE_TEST_PATHS.some((pattern) => pattern.test(path));
 /** The tables that say which screens a spec or a flow reaches; a row that loses one runs the test less often. */
-const ROW_TABLES: ReadonlySet<string> = new Set([
+export const ROW_TABLES: ReadonlySet<string> = new Set([
     'packages/apps/commise/mobile/tests/e2e/maestroFlowScreens.tsv',
     'packages/apps/commise/web/tests/e2e/specScreens.tsv',
 ]);

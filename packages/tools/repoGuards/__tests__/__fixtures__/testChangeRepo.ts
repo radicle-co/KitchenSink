@@ -27,6 +27,10 @@ const SKIPS = [
     ['it', 'fails'],
     ['test', 'fixme'],
     ['test.describe', 'fixme'],
+    ['it', 'concurrent', 'skip'],
+    ['describe', 'concurrent', 'skip'],
+    ['test', 'sequential', 'skip'],
+    ['test', 'describe', 'serial', 'only'],
 ].map((parts) => `${parts.join('.')}(`);
 const X_SKIPS = ['it(', 'describe(', 'test('].map((name) => ['x', name].join(''));
 /** Python's ways, in the two file names pytest collects. */

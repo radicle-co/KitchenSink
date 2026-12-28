@@ -74,7 +74,40 @@ const IRRELEVANT = picomatch(
     { dot: true },
 );
 
-const GLOBAL: readonly { readonly matches: (path: string) => boolean; readonly reason: string }[] = [
+interface Rule {
+    readonly matches: (path: string) => boolean;
+    readonly reason: string;
+}
+
+/** Configuration and root files: they run everything wherever they sit, a folder on the nothing-list included. */
+const CONFIG_ANYWHERE: readonly Rule[] = [
+    { matches: picomatch('**/turbo.json', { dot: true }), reason: 'turbo configuration' },
+    { matches: picomatch('**/playwright.config.*', { dot: true }), reason: 'Playwright configuration' },
+    { matches: picomatch('**/.maestro/config.yaml', { dot: true }), reason: 'Maestro configuration' },
+    { matches: (path) => !path.includes('/'), reason: 'root configuration' },
+];
+
+/**
+ * The nothing-list (SELECT-R9): folders nothing the app, its build, the door or the local stack reads, which a guard
+ * in repoGuards proves. A change there selects no phone flow. The web tier keeps its own rules. A tool package's
+ * manifest stays off it, because the stack reads every manifest; service test and fixture folders match by a whole
+ * path segment.
+ */
+const NOTHING_LIST = picomatch(
+    [
+        'docs/**',
+        'specs/**',
+        '.specify/**',
+        '.claude/**',
+        'tooling/**',
+        'packages/tools/{designArtifact,docgen-components,recipeStateDoc}/**',
+        'packages/services/*/**/{tests,__tests__,__fixtures__}/**',
+    ],
+    { dot: true, ignore: ['packages/tools/*/package.json'] },
+);
+
+/** The kinds of path that run everything because no import graph of an app sees into them. */
+const SERVICE_LIKE: readonly Rule[] = [
     {
         matches: picomatch('packages/services/**', { dot: true }),
         reason: 'service source: the specs run against the local stack, and the import graph cannot see into a service',
@@ -87,26 +120,35 @@ const GLOBAL: readonly { readonly matches: (path: string) => boolean; readonly r
         matches: picomatch('packages/clients/**', { dot: true }),
         reason: 'service client: the specs run against the local stack, and the import graph cannot see into a service',
     },
-    { matches: picomatch('**/turbo.json', { dot: true }), reason: 'turbo configuration' },
-    { matches: picomatch('**/playwright.config.*', { dot: true }), reason: 'Playwright configuration' },
-    { matches: picomatch('**/.maestro/config.yaml', { dot: true }), reason: 'Maestro configuration' },
-    { matches: (path) => !path.includes('/'), reason: 'root configuration' },
 ];
 
+const globalFrom = (rules: readonly Rule[], path: string): { kind: 'global'; reason: string } | undefined => {
+    const hit = rules.find((rule) => rule.matches(path));
+
+    return hit === undefined ? undefined : { kind: 'global', reason: hit.reason };
+};
+
 /**
- * Settles a path from its name alone, if its name settles it.
+ * Settles a path from its name alone, if its name settles it. The rules run in a fixed order (SELECT-R9a), so that a
+ * narrower rule never wins over a wider one: the zero list and test files, configuration and root files, the
+ * nothing-list (phone tier only), then services, schemas and clients. A path no rule names goes to the import graph.
  *
  * @param path - Repo-relative path.
+ * @param tier - Whose answer: the nothing-list narrows the phone tier only.
  * @returns `irrelevant` or `global`, or undefined when only the import graph can say.
  */
-export function classifyPath(path: string): Extract<FileImpact, { kind: 'irrelevant' | 'global' }> | undefined {
+export function classifyPath(
+    path: string,
+    tier: TierName,
+): Extract<FileImpact, { kind: 'irrelevant' | 'global' }> | undefined {
     if (IRRELEVANT(path) || TEST_FILE(path)) {
         return { kind: 'irrelevant' };
     }
 
-    const hit = GLOBAL.find((rule) => rule.matches(path));
-
-    return hit === undefined ? undefined : { kind: 'global', reason: hit.reason };
+    return (
+        globalFrom(CONFIG_ANYWHERE, path) ??
+        (tier === 'mobile' && NOTHING_LIST(path) ? { kind: 'irrelevant' } : globalFrom(SERVICE_LIKE, path))
+    );
 }
 
 export interface SelectTierInput {

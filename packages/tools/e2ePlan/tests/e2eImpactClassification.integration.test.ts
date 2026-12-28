@@ -90,11 +90,11 @@ describe('the impact of a change, over the real tree', () => {
         expect(both).toEqual(alone);
     });
 
-    it('the generated infrastructure docs still select the full suite', async () => {
+    it('the generated infrastructure docs still select the full web suite, and no flow (nothing-list, R9)', async () => {
         const result = await plan(['docs/generated/infrastructure/manifest.json']);
 
         expect(result.web.kind).toBe('all');
-        expect(result.mobile.kind).toBe('all');
+        expect(result.mobile).toEqual({ kind: 'some', picks: [] });
     });
 
     it('a service file selects the full suite', async () => {

@@ -6,7 +6,7 @@
  */
 import { classifyPath, selectTier, type FileImpact, type TierName } from './impactPolicy.js';
 import type { Reached } from './reachability.js';
-import { fullPlan, type Plan } from './selection.js';
+import { fullPlan, type Plan, type TierSelection } from './selection.js';
 
 /** Everything the selector knows about one tier. */
 export interface TierModel {
@@ -44,6 +44,10 @@ export interface Models {
      */
     readonly isTestSupport: (file: string) => boolean;
 }
+
+type TierImpacts = Readonly<Record<TierName, Map<string, FileImpact>>>;
+
+const TIERS = ['web', 'mobile'] as const;
 
 const isEmpty = (reached: Reached): boolean => reached.screens.size + reached.tests.size + reached.roots.length === 0;
 
@@ -109,15 +113,22 @@ export async function planChange(
         return fullPlan('no changed files: the base may be wrong');
     }
 
-    const impacts = new Map<string, FileImpact>();
+    // One map per tier: a path may be settled for one tier (the nothing-list) and left to the graph for the other.
+    const impacts: TierImpacts = { web: new Map(), mobile: new Map() };
     const unsettled = files.filter((file) => {
-        const settled = classifyPath(file);
+        let open = false;
 
-        if (settled !== undefined) {
-            impacts.set(file, settled);
+        for (const tier of TIERS) {
+            const settled = classifyPath(file, tier);
+
+            if (settled === undefined) {
+                open = true;
+            } else {
+                impacts[tier].set(file, settled);
+            }
         }
 
-        return settled === undefined;
+        return open;
     });
 
     if (unsettled.length === 0) {
@@ -130,33 +141,41 @@ export async function planChange(
         models = await loadModels();
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-
         const settled = selectBoth(impacts, undefined);
-        const reasons = [
-            ...(settled.web.kind === 'all' ? settled.web.reasons : []),
-            `the selector could not build its model: ${message}`,
-        ];
+        const widen = (selection: TierSelection): TierSelection => ({
+            kind: 'all',
+            reasons: [
+                ...(selection.kind === 'all' ? selection.reasons : []),
+                `the selector could not build its model: ${message}`,
+            ],
+        });
 
         return {
-            web: { kind: 'all', reasons },
-            mobile: { kind: 'all', reasons },
+            web: widen(settled.web),
+            mobile: widen(settled.mobile),
             warnings: [`the selector failed (${message}); running everything`],
         };
     }
 
     for (const file of unsettled) {
-        impacts.set(file, impactOf(file, models));
+        const fromGraph = impactOf(file, models);
+
+        for (const tier of TIERS) {
+            if (!impacts[tier].has(file)) {
+                impacts[tier].set(file, fromGraph);
+            }
+        }
     }
 
     return selectBoth(impacts, models);
 }
 
-function selectBoth(impacts: ReadonlyMap<string, FileImpact>, models: Models | undefined): Plan {
+function selectBoth(impacts: TierImpacts, models: Models | undefined): Plan {
     const tier = (name: TierName) => {
         const model = models?.[name];
         const selection = selectTier({
             tier: name,
-            impacts,
+            impacts: impacts[name],
             coverage: model?.coverage ?? new Map(),
             screens: model?.screens ?? [],
             fullSuite: false,

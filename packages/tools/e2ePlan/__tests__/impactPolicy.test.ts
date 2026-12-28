@@ -23,11 +23,11 @@ describe('classifyPath', () => {
         'docs/generated/design/index.json',
         'docs/generated/design/tokens.json',
     ])('says %s cannot change a test result', (path) => {
-        expect(classifyPath(path)).toEqual({ kind: 'irrelevant' });
+        expect(classifyPath(path, 'mobile')).toEqual({ kind: 'irrelevant' });
     });
 
     it('names the recipe state model value file by its path, not by a docs JSON rule', () => {
-        expect(classifyPath('docs/architecture/other.json')).toBeUndefined();
+        expect(classifyPath('docs/architecture/other.json', 'web')).toBeUndefined();
     });
 
     it.each([
@@ -41,19 +41,13 @@ describe('classifyPath', () => {
         ['packages/apps/commise/web/playwright.config.ts', /Playwright/u],
         ['packages/apps/commise/mobile/.maestro/config.yaml', /Maestro/u],
     ])('says %s needs the whole suite', (path, reason) => {
-        const result = classifyPath(path);
+        const result = classifyPath(path, 'mobile');
 
         expect(result?.kind).toBe('global');
         expect(result?.kind === 'global' ? result.reason : '').toMatch(reason);
     });
 
     it.each([
-        'docs/mockups/screens/screenHome.html',
-        'docs/plans/x.png',
-        'specs/001-commise-recipe-app/mockup.json',
-        'docs/generated/infrastructure/manifest.json',
-        'docs/generated/componentsOther.json',
-        'docs/generated/designOther.json',
         'packages/tools/e2ePlan/src/planChange.ts',
         'packages/tools/e2e-fixtures/__fixtures__/make.ts',
         'packages/apps/commise/ui/src/testing/tamaguiTesting.native.tsx',
@@ -64,11 +58,23 @@ describe('classifyPath', () => {
         'packages/apps/commise/web/src/app/globals.css',
         '.github/workflows/_ci.yml',
     ])('leaves %s to the import graph', (path) => {
-        expect(classifyPath(path)).toBeUndefined();
+        expect(classifyPath(path, 'mobile')).toBeUndefined();
+    });
+
+    it.each([
+        'docs/mockups/screens/screenHome.html',
+        'docs/plans/x.png',
+        'specs/001-commise-recipe-app/mockup.json',
+        'docs/generated/infrastructure/manifest.json',
+        'docs/generated/componentsOther.json',
+        'docs/generated/designOther.json',
+    ])('nothing-list (R9): %s selects nothing on mobile, and web still asks the graph', (path) => {
+        expect(classifyPath(path, 'mobile')).toEqual({ kind: 'irrelevant' });
+        expect(classifyPath(path, 'web')).toBeUndefined();
     });
 
     it('does not treat a folder named docs inside a package as the docs folder', () => {
-        expect(classifyPath('packages/apps/commise/web/src/docs/Panel.tsx')).toBeUndefined();
+        expect(classifyPath('packages/apps/commise/web/src/docs/Panel.tsx', 'mobile')).toBeUndefined();
     });
 });
 

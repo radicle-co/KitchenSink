@@ -34,9 +34,7 @@ describe('bundleSources', () => {
 
     it('hands the export its abort signal', async () => {
         const { signal } = new AbortController();
-        const run = vi.fn((_command: string, _args: readonly string[], _options: { signal?: AbortSignal }) =>
-            Promise.resolve(),
-        );
+        const run = vi.fn<NonNullable<Parameters<typeof bundleSources>[4]>>(() => Promise.resolve());
 
         await bundleSources('android', {}, '/repo', signal, run);
 

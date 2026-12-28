@@ -368,6 +368,25 @@ describe('RecipesService.create', () => {
             ],
         });
     });
+
+    it('takes the same snapshot of a recipe whose cook erased their account (0104)', async () => {
+        const snapshotOf = async (authorErased: boolean): Promise<unknown> => {
+            const versions = makeFakeVersionsService();
+            const createSnapshot = vi.spyOn(versions, 'createSnapshot');
+            const dal = fakeRecipesDal({ create: vi.fn().mockResolvedValue(aggregate({ authorErased })) });
+
+            await makeRecipesService({ dal, versions, foodNutrition: nutritionGatewayDouble }).create(
+                principal(),
+                CREATE_DTO,
+                undefined,
+            );
+
+            return createSnapshot.mock.calls[0][0].snapshot;
+        };
+
+        expect(await snapshotOf(true)).toStrictEqual(await snapshotOf(false));
+    });
+
     it('⛔ FAILS the create when the version row cannot be written', async () => {
         // ⚠️ REWRITTEN (owner ruling 2026-09-06). This asserted the opposite — that a snapshot failure was
         // swallowed so the create still returned 201 — on the reasoning that "the recipe has already

@@ -50,6 +50,7 @@ import {
     MAX_RECIPE_TAGS,
     MAX_RECIPE_TITLE_LENGTH,
     MIN_RECIPE_INGREDIENT_QUANTITY,
+    SOURCE_LINK_INPUT_MAX_LENGTH,
     recipeCuisineSchema,
     recipeDescriptionSchema,
     recipeExpectedVersionSchema,
@@ -819,17 +820,25 @@ describe('createRecipeRequestSchema — the optional `statement` (ADR-0089)', ()
         expect(createAccepts({ statement: { ...WEB, citation } })).toBe(false);
     });
 
-    // zod runs a refinement after `.max` has already failed, so the citation reader sees whatever length arrives. A 99k-character
-    // citation used to cost about 2 s per request on POST, PATCH and the import route.
-    it.each([
-        ['a 1 MB run of "!"', `https://example.com/a${'!'.repeat(1_000_000)}`],
-        ['99k characters of address', `https://example.com/${'a'.repeat(99_000)}`],
-    ])('refuses an oversize citation (%s) quickly', (_name, citation) => {
-        const started = performance.now();
-        const result = recipeStatementSchema.safeParse({ kind: 'public_web', citation });
+    // zod runs a refinement after `.max` has already failed, so `parseSourceLink` is handed a citation of any length and must
+    // refuse it by length. That it does so before it runs a pattern is proved beside it, in `recipe-core`.
+    describe('a citation padded with trailing punctuation', () => {
+        const ADDRESS = 'https://example.com/a';
+        const paddedTo = (length: number) => ({ kind: 'public_web', citation: ADDRESS.padEnd(length, '!') });
+        const issueCodes = (statement: unknown) =>
+            recipeStatementSchema.safeParse(statement).error?.issues.map(({ code, path }) => [code, path.join('.')]);
 
-        expect(result.success).toBe(false);
-        expect(performance.now() - started).toBeLessThan(50);
+        it('is read as an address up to the input cap: only the stored length is refused', () => {
+            expect(issueCodes(paddedTo(SOURCE_LINK_INPUT_MAX_LENGTH))).toEqual([['too_big', 'citation']]);
+        });
+
+        // Stripped of its padding this IS a usable address, so the `custom` issue appears only when the length refused it.
+        it('is refused as a source one character past the cap', () => {
+            expect(issueCodes(paddedTo(SOURCE_LINK_INPUT_MAX_LENGTH + 1))).toEqual([
+                ['too_big', 'citation'],
+                ['custom', 'citation'],
+            ]);
+        });
     });
 
     // Rewritten for the Source row: the editor's link states a source and shows no wording, so a recipe's own web statement

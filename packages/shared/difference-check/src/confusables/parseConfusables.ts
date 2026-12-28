@@ -1,6 +1,5 @@
 /**
- * @module @kitchensink/difference-check/confusables: read Unicode's `confusables.txt` (UTS #39, version 16.0.0) into the
- * map the skeleton uses, and render that map as the committed module the runtime imports.
+ * @module @kitchensink/difference-check/confusables: read Unicode's `confusables.txt` (UTS #39) into a map, and render that map as the committed module the runtime imports.
  *
  * The runtime never reads the `.txt`: `tsc` does not copy it into `dist` and the service image copies only `dist`, so a
  * missing file would make every check an error while the tests stayed green. The `.txt` is the authority; the module is
@@ -54,7 +53,7 @@ export function parseConfusables(text: string): ConfusablesMap {
  * @param text - Any string.
  * @returns A quoted string literal.
  */
-function literalOf(text: string): string {
+export function literalOf(text: string): string {
     const escapes = Array.from(
         text,
         (character) => `\\u{${(character.codePointAt(0) ?? 0).toString(16).padStart(4, '0')}}`,

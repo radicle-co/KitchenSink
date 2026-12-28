@@ -556,8 +556,9 @@ confirmation, make it public, and read it signed out. Revoke it as staff and rea
   is empty, using augmented script sets: Han with Hiragana and Katakana, Han with Hangul, and Han with Bopomofo each
   count as one script, and Common and Inherited characters (digits, symbols) are ignored. A word in one script passes,
   so "Bibimbap (비빔밥)", "食べる", "350°F" and "½" are accepted. The bidi check comes first, on the raw text. Then default-ignorable code points (soft hyphen, zero-width space and
-  similar) are removed, and the mixed-script check reads the result. Both checks run before any fold, and the fold
-  removes default-ignorables too (`comparisonForm`). The saved text is never changed by either removal.
+  similar) are removed, and the mixed-script check reads the result. A Hangul filler (U+115F, U+1160, U+3164, U+FFA0) is
+  the exception: it shows as a blank, so it becomes a space. Both checks run before any fold, and the fold
+  removes default-ignorables too and reads a filler as a space (`comparisonForm`). The saved text is never changed by either removal.
 
 #### G. Credit, label and licence
 
@@ -616,7 +617,8 @@ confirmation, make it public, and read it signed out. Revoke it as staff and rea
 - **FR-053a**: 003B uses 027's checks (`027-FR-040` to `FR-042`), which work in any language: they read digits,
   fractions, unit symbols and digit times and temperatures, match every ingredient name to the cook's ingredient list
   exactly, keep the step count within ⌈n/2⌉ to 2n+1 for n source steps (the range is calibrated on the golden
-  fixtures) and the sentence count within a set range, and cut words with the platform's segmenter. The address and
+  fixtures) and the sentence count within a set range. The words of the wording check follow the fixed rule of ADR-0112, not the
+  platform's segmenter. The address and
   hidden-character rules apply unchanged. Verbs, equipment, safety words and number words are not
   machine-checked. The writer also reads the source step text (027-FR-035), so reuse of the source's wording is
   caught by the fingerprint check (027-FR-042), and the cook's review covers the parts the checks do not. A safety

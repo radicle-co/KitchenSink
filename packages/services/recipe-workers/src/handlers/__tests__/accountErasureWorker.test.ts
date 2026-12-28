@@ -18,10 +18,10 @@ import { PRIVATE_ONLY_SOURCE_KEYS, pseudonymizedAuthorHandle } from '@kitchensin
  * The load-bearing rules are pinned by RENDERING each `db.execute(sql\`…\`)` to real SQL via
  * {@link PgDialect} (the technique `recipes.dal.softDelete.test.ts` established) and asserting on the
  * predicate the database will actually evaluate. Return-value assertions cannot catch a dropped
- * `WHERE`, a re-introduced `deleted_at IS NULL` filter, or a missing clone-detach — rendering can.
+ * `WHERE`, a `deleted_at` term outside the kept set's negation, or a missing clone-detach — rendering can.
  *
  * The rules pinned here, each of which is a real production failure if broken:
- *   - tombstones are erased too (no `deleted_at` filter — data-model.md §Hard purge);
+ *   - a deletion never keeps a recipe, private or public (data-model.md §Hard purge);
  *   - other owners' `cloned_from_id` pointers are NULLed BEFORE the delete, or the delete throws on the
  *     `recipes_cloned_from_id_fkey` NO ACTION constraint (verified against real Postgres 16);
  *   - both the media AND the version-archive bucket are swept (verticals-8);
@@ -75,7 +75,9 @@ import {
     eraseOwnerObjects,
     eraseRecipeObjects,
     eraseRecipeRows,
+    eraseRowsForJob,
     handler,
+    isErasureJobNotActiveError,
     isInvalidErasureMessageError,
     isMisroutedErasureMessageError,
     isRegisteredTestPrincipal,
@@ -138,6 +140,8 @@ interface FakeDbControl {
     /** Force the Nth `execute` (0-based, across all executes) to reject. */
     readonly failExecuteAt: (index: number, error: Error) => void;
     readonly transactionCount: () => number;
+    /** How many `db.transaction(...)` callbacks rejected, outermost last. The fake cannot show the rollback itself. */
+    readonly rejectedTransactions: () => number;
 }
 
 /**
@@ -152,6 +156,7 @@ function createFakeDb(): FakeDbControl {
     let txDepth = 0;
     let transactions = 0;
     let executeCount = 0;
+    let rejected = 0;
 
     const execute = (statement: SQL): Promise<{ rows: unknown[] }> => {
         const index = executeCount++;
@@ -175,6 +180,9 @@ function createFakeDb(): FakeDbControl {
 
             try {
                 return await callback(db);
+            } catch (error) {
+                rejected += 1;
+                throw error;
             } finally {
                 txDepth -= 1;
             }
@@ -199,6 +207,7 @@ function createFakeDb(): FakeDbControl {
             failures.set(index, error);
         },
         transactionCount: (): number => transactions,
+        rejectedTransactions: (): number => rejected,
     };
 }
 
@@ -207,12 +216,12 @@ function createFakeDb(): FakeDbControl {
 const OWNER = '01JQ8N2X4RBV6WK3ZT5Y7A9C0P';
 const OWNER_2 = '01JQ8N2X4RBV6WK3ZT5Y7A9C1Q';
 
-/** The kept-set negation as rendered: a held recipe is not "truly public" (ADR-0105). Exact text, no regex. */
+/** The kept-set negation as rendered: a held or deleted recipe is not "truly public" (ADR-0105). Exact text, no regex. */
 const OWNER_ONLY_TEXT = (first: number, second: number): string =>
-    `owner_id = $${String(first)} AND NOT (visibility = 'public' AND status = 'published' AND NOT recipe_held_from_readers(recipes, $${String(second)}::jsonb))`;
+    `owner_id = $${String(first)} AND NOT (visibility = 'public' AND status = 'published' AND deleted_at IS NULL AND NOT recipe_held_from_readers(recipes, $${String(second)}::jsonb))`;
 /** The donate-flip as rendered: ONE held term replaces the private-only, evidence and correction-hold terms. */
 const FLIP_TEXT =
-    "UPDATE recipes SET visibility = 'public', status = 'published', updated_at = now() WHERE id IN (SELECT jsonb_array_elements_text($1::jsonb)::uuid) AND owner_id = $2 AND NOT recipe_holds_private_food(id) AND NOT recipe_held_from_readers(recipes, $3::jsonb) AND NOT recipe_needs_statement(id) AND NOT recipe_is_from_person(id)";
+    "UPDATE recipes SET visibility = 'public', status = 'published', updated_at = now() WHERE id IN (SELECT jsonb_array_elements_text($1::jsonb)::uuid) AND owner_id = $2 AND deleted_at IS NULL AND NOT recipe_holds_private_food(id) AND NOT recipe_held_from_readers(recipes, $3::jsonb) AND NOT recipe_needs_statement(id) AND NOT recipe_is_from_person(id)";
 
 beforeEach(() => {
     vi.clearAllMocks();
@@ -225,6 +234,26 @@ beforeEach(() => {
 afterEach(() => {
     delete process.env['STAGE'];
 });
+
+/**
+ * How many statements one {@link eraseRecipeRows} call issues, and where its recipe DELETE sits — MEASURED from the function
+ * itself, because the fake serves one positional queue and a hand-kept count silently starves the next statement.
+ */
+async function measureErase(): Promise<{ count: number; deleteAt: number }> {
+    const probe = createFakeDb();
+
+    await eraseRecipeRows(probe.db, OWNER, []);
+    const statements = probe.statements();
+    const deleteAt = statements.findIndex((statement) => /^delete from recipes/i.test(statement.text));
+
+    expect(deleteAt, 'the probe saw no recipe DELETE').toBeGreaterThan(-1);
+
+    return { count: statements.length, deleteAt };
+}
+
+/** The list UPDATE as rendered: ADDED to the job's list, never written over it. */
+const ADD_TO_LIST_TEXT =
+    "UPDATE account_erasure_jobs SET removed_recipe_ids = COALESCE(removed_recipe_ids, '[]'::jsonb) || $1::jsonb, updated_at = now() WHERE owner_id = $2 AND status IN ('queued', 'running')";
 
 /** Index in the {@link timeline} of the first entry matching `pattern`, or -1. */
 const timelineIndex = (pattern: RegExp): number => timeline.findIndex((entry) => pattern.test(entry));
@@ -301,16 +330,19 @@ describe('eraseRecipeRows (CR-002 / U3 — SCOPED, owner-only erasure)', () => {
     const REMOVED_B = '00000000-0000-4000-8000-0000000000d2';
     const DONATE_1 = '00000000-0000-4000-8000-00000000cd01';
 
-    /**
-     * Seed the fake DB so `eraseRecipeRows` reads a concrete removed set. Execute order inside the fn is:
-     * 0 author_handles tombstone, 1 flip, 2 removed-SELECT, 3 persist, 4 ratings, 5 detach, 6 delete,
-     * 7 collections-provenance, 8 collections, 9 scrub … — so the removed-SELECT (index 2) is the 3rd enqueued
-     * result.
-     */
+    let deleteAt = 0;
+
+    beforeAll(async () => {
+        ({ deleteAt } = await measureErase());
+    });
+
+    /** Seed the fake DB so the recipe DELETE returns these ids. */
     const seedRemoved = (control: FakeDbControl, ...ids: string[]): void => {
-        control.enqueue({ rows: [] }); // 0: author_handles tombstone
-        control.enqueue({ rows: [] }); // 1: flip
-        control.enqueue({ rows: ids.map((id) => ({ id })) }); // 2: removed-SELECT
+        for (let i = 0; i < deleteAt; i += 1) {
+            control.enqueue({ rows: [] });
+        }
+
+        control.enqueue({ rows: ids.map((id) => ({ id })) });
     };
 
     it('runs every statement inside ONE transaction so a crash cannot half-erase', async () => {
@@ -411,43 +443,52 @@ describe('eraseRecipeRows (CR-002 / U3 — SCOPED, owner-only erasure)', () => {
         expect(flip?.params).toEqual([JSON.stringify([DONATE_1]), OWNER, JSON.stringify(PRIVATE_ONLY_SOURCE_KEYS)]);
     });
 
-    it('computes the removed set on BOTH axes — owner AND NOT (public AND published)', async () => {
+    it('computes the removed set as the owner’s recipes NOT in the kept set, and returns the ids it deleted', async () => {
         const control = createFakeDb();
         seedRemoved(control, REMOVED_A);
 
         await eraseRecipeRows(control.db, OWNER, []);
 
-        const select = control.statements().find((s) => /select id from recipes/i.test(s.text));
+        const removal = control.statements().find((s) => /^delete from recipes/i.test(s.text));
 
-        // The two-axis rule: a recipe is community-visible ONLY when public AND published, so owner-only =
-        // the negation. Scoping by visibility alone (dropping the status axis) would wrongly SPARE a
-        // public-visibility DRAFT — leaving it orphaned under an erased owner. This pins both axes.
-        expect(select?.text).toMatch(/where owner_id = \$\d/i);
+        // The removed set is the negation of the kept set. Scoping by visibility alone (dropping the status axis) would
+        // wrongly SPARE a public-visibility DRAFT — leaving it orphaned under an erased owner.
         // ADR-0105: a recipe held from readers is not truly public, so it is in the removed set (qse TEST-CHANGE).
-        expect(select?.text).toBe(`SELECT id FROM recipes WHERE ${OWNER_ONLY_TEXT(1, 2)}`);
-        expect(select?.params).toEqual([OWNER, JSON.stringify(PRIVATE_ONLY_SOURCE_KEYS)]);
+        expect(removal?.text).toBe(`DELETE FROM recipes WHERE ${OWNER_ONLY_TEXT(1, 2)} RETURNING id`);
+        expect(removal?.params).toEqual([OWNER, JSON.stringify(PRIVATE_ONLY_SOURCE_KEYS)]);
+        // The ids come from the delete itself: a SELECT of their own could see other rows than the delete does.
+        expect(control.statements().some((s) => /^select id from recipes/i.test(s.text))).toBe(false);
     });
 
-    it('captures the removed id set on the job row, write-once (crash-convergence)', async () => {
+    it('adds the ids that the DELETE returned to the job’s list, after the delete and in its transaction', async () => {
         const control = createFakeDb();
         seedRemoved(control, REMOVED_A, REMOVED_B);
 
         await eraseRecipeRows(control.db, OWNER, []);
 
-        const persist = control
-            .statements()
-            .find((s) => /update account_erasure_jobs set removed_recipe_ids/i.test(s.text));
+        const statements = control.txStatements();
+        const removal = statements.findIndex((s) => /^delete from recipes/i.test(s.text));
+        const persist = statements.findIndex((s) =>
+            /^update account_erasure_jobs set removed_recipe_ids/i.test(s.text),
+        );
 
-        expect(persist).toBeDefined();
-        // The captured ids — the exact set the S3 sweep will use after the rows are gone.
-        expect(persist?.params[0]).toBe(JSON.stringify([REMOVED_A, REMOVED_B]));
-        // Write-once: the `IS NULL` guard stops a replay (whose freshly-computed set is empty) from
-        // clobbering the real set captured by the first attempt. Scoped to an active job.
-        expect(persist?.text).toMatch(/status in \('queued', 'running'\)/i);
-        expect(persist?.text).toMatch(/removed_recipe_ids is null/i);
+        expect(persist).toBeGreaterThan(removal);
+        expect(statements[persist]?.text).toBe(ADD_TO_LIST_TEXT);
+        expect(statements[persist]?.params).toEqual([JSON.stringify([REMOVED_A, REMOVED_B]), OWNER]);
     });
 
-    it('returns the removed id set for the caller’s scoped S3 sweep', async () => {
+    it('saves an EMPTY list too, so a cook with nothing to remove still has one', async () => {
+        const control = createFakeDb();
+        seedRemoved(control);
+
+        await eraseRecipeRows(control.db, OWNER, []);
+
+        const persist = control.statements().find((s) => /set removed_recipe_ids/i.test(s.text));
+
+        expect(persist?.params).toEqual(['[]', OWNER]);
+    });
+
+    it('returns the removed id set', async () => {
         const control = createFakeDb();
         seedRemoved(control, REMOVED_A, REMOVED_B);
 
@@ -582,7 +623,7 @@ describe('eraseRecipeRows (CR-002 / U3 — SCOPED, owner-only erasure)', () => {
         expect(detach?.params).toEqual([OWNER, keys, OWNER, keys]);
     });
 
-    it('deletes the removed set by the two-axis owner-only predicate, NOT owner-wide, and with NO deleted_at filter', async () => {
+    it('deletes the removed set by the two-axis owner-only predicate, NOT owner-wide', async () => {
         const control = createFakeDb();
         seedRemoved(control, REMOVED_A, REMOVED_B);
 
@@ -591,15 +632,14 @@ describe('eraseRecipeRows (CR-002 / U3 — SCOPED, owner-only erasure)', () => {
         const del = control.statements().find((s) => /^delete from recipes where/i.test(s.text));
 
         expect(control.statements().filter((s) => /^delete from recipes where/i.test(s.text))).toHaveLength(1);
-        // Scoped by the SAME owner-only predicate that defines the removed set (post-flip) — the mutation
+        // Scoped by the SAME predicate that defines the removed set (post-flip) — the mutation
         // that preserves truly-public + donated recipes. A plain `DELETE ... WHERE owner_id` (the OLD
-        // behaviour) would drop the `NOT (public AND published)` guard and delete the KEPT recipes too.
+        // behaviour) would drop the NOT-the-kept-set guard and delete the KEPT recipes too.
         expect(del?.text).toMatch(/delete from recipes where owner_id = \$\d/i);
-        expect(del?.text).toBe(`DELETE FROM recipes WHERE ${OWNER_ONLY_TEXT(1, 2)}`);
+        expect(del?.text).toBe(`DELETE FROM recipes WHERE ${OWNER_ONLY_TEXT(1, 2)} RETURNING id`);
         expect(del?.params).toEqual([OWNER, JSON.stringify(PRIVATE_ONLY_SOURCE_KEYS)]);
-        // Tombstones are erased too — a `deleted_at IS NULL` filter would leave a tombstoned owner-only
-        // recipe (and its cascade) behind while reporting success (data-model.md §Hard purge).
-        expect(del?.text).not.toMatch(/deleted_at/i);
+        // The exact text also places `deleted_at` INSIDE the negation: beside it, a deleted private recipe (and its
+        // cascade) would stay behind while the job reports success (data-model.md §Hard purge).
     });
 
     it('deletes ALL the owner’s collections (U3c — unchanged)', async () => {
@@ -955,13 +995,13 @@ describe('eraseRecipeRows (CR-002 / U3 — SCOPED, owner-only erasure)', () => {
 
 describe('erasure job lifecycle', () => {
     describe('claimErasureJob', () => {
-        it('claims the single active job for the owner, counts the attempt, and reads back the election + captured removed set', async () => {
+        it('claims the single active job for the owner, counts the attempt', async () => {
             const control = createFakeDb();
-            control.enqueue({ rows: [{ id: 'job-1', publishRecipeIds: ['rec-donate'], removedRecipeIds: null }] });
+            control.enqueue({ rows: [{ id: 'job-1' }] });
 
             const job = await claimErasureJob(control.db, OWNER);
 
-            expect(job).toEqual({ id: 'job-1', publishRecipeIds: ['rec-donate'], removedRecipeIds: null });
+            expect(job).toEqual({ id: 'job-1' });
 
             const [statement] = control.statements();
             expect(statement?.text).toMatch(/update account_erasure_jobs/i);
@@ -973,11 +1013,7 @@ describe('erasure job lifecycle', () => {
             // no-op. The `idx_erasure_jobs_active_owner` unique partial index guarantees this predicate
             // matches at most ONE row, which is why the message needs no jobId.
             expect(statement?.text).toMatch(/where owner_id = \$\d and status in \('queued', 'running'\)/i);
-            // The claim reads the DURABLE election (source of truth, not the message) AND the removed set a
-            // prior attempt captured (for crash-convergence) — both back off the row it claims.
-            expect(statement?.text).toMatch(/returning id/i);
-            expect(statement?.text).toMatch(/publish_recipe_ids as "publishrecipeids"/i);
-            expect(statement?.text).toMatch(/removed_recipe_ids as "removedrecipeids"/i);
+            expect(statement.text).toMatch(/returning id$/i);
             expect(statement?.params).toEqual([OWNER]);
         });
 
@@ -990,19 +1026,28 @@ describe('erasure job lifecycle', () => {
     });
 
     describe('markErasureJobCompleted', () => {
-        it('marks the claimed job completed and clears a stale last_error', async () => {
+        it('completes only a job that is not failed and whose whole list was swept, and saves the swept list', async () => {
             const control = createFakeDb();
+            control.enqueue({ rows: [{ id: 'job-1' }] });
 
-            await markErasureJobCompleted(control.db, 'job-1');
+            await markErasureJobCompleted(control.db, 'job-1', ['rec-1', 'rec-2'], OWNER);
 
             const [statement] = control.statements();
-            expect(statement?.text).toMatch(/update account_erasure_jobs/i);
-            expect(statement?.text).toMatch(/status = 'completed'/i);
-            // A retry that succeeds must not leave the previous attempt's error on a `completed` row,
-            // implying a failure that did not happen.
-            expect(statement?.text).toMatch(/last_error = null/i);
-            expect(statement?.text).toMatch(/where id = \$\d/i);
-            expect(statement?.params).toEqual(['job-1']);
+            expect(statement.text).toBe(
+                "UPDATE account_erasure_jobs SET status = 'completed', removed_recipe_ids = $1::jsonb, last_error = NULL, updated_at = now() WHERE id = $2 AND status <> 'failed' AND COALESCE(removed_recipe_ids, '[]'::jsonb) <@ $3::jsonb RETURNING id",
+            );
+            const swept = JSON.stringify(['rec-1', 'rec-2']);
+            expect(statement.params).toEqual([swept, 'job-1', swept]);
+        });
+
+        it('rejects by name when no row was completed', async () => {
+            const control = createFakeDb();
+            control.enqueue({ rows: [] });
+
+            const outcome = await markErasureJobCompleted(control.db, 'job-1', [], OWNER).catch((e: unknown) => e);
+
+            expect(isErasureJobNotActiveError(outcome)).toBe(true);
+            expect(outcome).toMatchObject({ ownerId: OWNER, during: 'completion' });
         });
     });
 
@@ -1228,67 +1273,54 @@ describe('eraseRecipeObjects (CR-002 / U3a — per-removed-recipe sweep)', () =>
 describe('handler', () => {
     let control: FakeDbControl;
 
-    /**
-     * How many statements one {@link eraseRecipeRows} call issues — MEASURED from the function itself in
-     * {@link beforeAll} below, because a hand-maintained count is exactly what rotted twice before.
-     */
-    let eraseStatementCount = 0;
+    let erase = { count: 0, deleteAt: 0 };
 
     // A removed recipe the default happy-path seeds, so there is exactly one recipe to sweep per bucket.
     const REMOVED_1 = '00000000-0000-4000-8000-0000000000e1';
     const REMOVED_2 = '00000000-0000-4000-8000-0000000000e2';
     const DONATE = '00000000-0000-4000-8000-00000000cd09';
 
-    /** The claim row shape (RETURNING id + the durable election + any captured removed set). */
+    /** The claim row (RETURNING id). `publishRecipeIds` is read only by {@link seedRecord}, for the choice row. */
     const claimRow = (
-        overrides: Partial<{ id: string; publishRecipeIds: string[] | null; removedRecipeIds: string[] | null }> = {},
+        overrides: Partial<{ id: string; publishRecipeIds: string[] | null }> = {},
     ): { rows: unknown[] } => ({
-        rows: [{ id: 'job-1', publishRecipeIds: null, removedRecipeIds: null, ...overrides }],
+        rows: [{ id: 'job-1', publishRecipeIds: null, ...overrides }],
     });
 
     /**
-     * Seed one record's happy path onto the shared FIFO results queue. Execute order per record: claim,
-     * then every statement `eraseRecipeRows` issues (the flip first, the removed-SELECT second), then
-     * mark-completed. Only the claim and the removed-SELECT need concrete rows; the rest fall back to
-     * `{ rows: [] }`, so the padding exists purely to keep the NEXT record's seeding aligned.
+     * Seed one record's happy path onto the shared FIFO results queue: claim, the two locks, the choice (the claim row's
+     * `publishRecipeIds`, which only this seeding reads), every statement of `eraseRecipeRows` (only its DELETE returns
+     * rows), the list read, then the completion.
      *
      * @param db - The fake db to seed.
      * @param claim - The claim row this record's `claimErasureJob` reads back.
-     * @param removedIds - The recipe ids this record's removed-SELECT returns.
-     * @param trailing - Extra fillers a caller needs after mark-completed.
+     * @param removedIds - The recipe ids this record's DELETE returns.
+     * @param listedIds - The ids every saved list of this cook holds when the run reads them.
      * @sideEffect Enqueues results onto the fake db's shared queue.
      */
-    const seedRecord = (db: FakeDbControl, claim: { rows: unknown[] }, removedIds: string[], trailing = 0): void => {
-        db.enqueue(claim); // claim
-        db.enqueue({ rows: [] }); // author_handles tombstone (0056) — the FIRST erase statement
-        db.enqueue({ rows: [] }); // flip
-        db.enqueue({ rows: removedIds.map((id) => ({ id })) }); // removed-SELECT
+    const seedRecord = (
+        db: FakeDbControl,
+        claim: { rows: unknown[] },
+        removedIds: string[],
+        listedIds: string[] = removedIds,
+    ): void => {
+        const [claimed] = claim.rows as Array<{ publishRecipeIds?: string[] }>;
 
-        // The remaining erase statements, plus mark-completed, plus whatever the caller asked for.
-        //
-        // ⛔ MEASURED, never counted by hand. This padding used to be a literal, and it rotted TWICE — 8→9
-        // when U14 added the knowledge-base sweep, 9→10 when 0026 added the memo sweep beside it. The FakeDb
-        // serves ONE positional queue, so a stale count silently STARVES THE NEXT RECORD: its removed-SELECT
-        // consumes the previous record's leftover padding and returns nothing, and the only symptom is two
-        // missing S3 prefixes in one assertion three hundred lines away. A literal cannot detect that the
-        // statement list grew; `eraseStatementCount` asks the function itself.
-        for (let i = 0; i < eraseStatementCount - 2 + trailing; i += 1) {
-            db.enqueue({ rows: [] });
+        db.enqueue(claim);
+        db.enqueue({ rows: [] }); // handle lock
+        db.enqueue({ rows: [{ id: 'job-1' }] }); // job lock
+        db.enqueue({ rows: [{ publishRecipeIds: claimed.publishRecipeIds ?? [] }] }); // the choice
+
+        for (let i = 0; i < erase.count; i += 1) {
+            db.enqueue({ rows: i === erase.deleteAt ? removedIds.map((id) => ({ id })) : [] });
         }
+
+        db.enqueue({ rows: listedIds.map((id) => ({ id })) });
+        db.enqueue({ rows: [{ id: 'job-1' }] });
     };
 
     beforeAll(async () => {
-        // Probe the real function against a throwaway fake: the removed-SELECT returns nothing, so no S3
-        // work follows, and what is left is the statement count this suite's positional seeding depends on.
-        const probe = createFakeDb();
-
-        await eraseRecipeRows(probe.db, OWNER, []);
-        eraseStatementCount = probe.statements().length;
-
-        expect(
-            eraseStatementCount,
-            'the probe issued no statements — the padding would be meaningless',
-        ).toBeGreaterThan(0);
+        erase = await measureErase();
     });
 
     beforeEach(() => {
@@ -1337,7 +1369,7 @@ describe('handler', () => {
         }
     });
 
-    it('flips DONATED recipes using the election from the ROW, not the message (durable row is source of truth)', async () => {
+    it('flips DONATED recipes using the choice found in the job rows, not the message', async () => {
         // The message carries an EMPTY election, but the claimed ROW carries [DONATE]. The flip must use the
         // ROW — so a stale/forged/empty message can neither delete a donated recipe nor donate one the owner
         // did not elect. Mutation: reading the election from the message would flip nothing here.
@@ -1458,7 +1490,12 @@ describe('handler', () => {
         const sweeps = timeline.filter((entry) => entry === 's3');
 
         expect(completed).toBeGreaterThanOrEqual(0);
-        expect(control.statements().find((s) => /status = 'completed'/i.test(s.text))?.params).toEqual(['job-1']);
+        const swept = JSON.stringify([REMOVED_1]);
+        expect(control.statements().find((s) => /status = 'completed'/i.test(s.text))?.params).toEqual([
+            swept,
+            'job-1',
+            swept,
+        ]);
         expect(sweeps).toHaveLength(2);
         expect(timeline.lastIndexOf('s3')).toBeLessThan(completed);
         expect(timeline.lastIndexOf('cdn')).toBeLessThan(completed);
@@ -1473,13 +1510,11 @@ describe('handler', () => {
         expect(statements[0]?.text).toMatch(/status = 'running'/i);
     });
 
-    it('converges on a crash replay: sweeps the CAPTURED removed set even after the rows are gone (U3a)', async () => {
-        // A redelivery of a still-`running` job AFTER the erase transaction committed: the rows are already
-        // deleted, so the removed-SELECT returns EMPTY — but the claim reads back the removed set captured
-        // on the row by the first attempt, and the sweep uses THAT. Without the capture, the removed
-        // recipes' S3 objects would be orphaned forever. This is the mutation that proves convergence.
+    it('converges on a crash replay: sweeps the SAVED list even after the rows are gone (U3a)', async () => {
+        // A redelivery of a still-`running` job AFTER the erase transaction committed: the DELETE returns nothing, and the
+        // saved list still names the recipe. Without reading it, the objects would be orphaned for ever.
         const replay = createFakeDb();
-        seedRecord(replay, claimRow({ removedRecipeIds: [REMOVED_1] }), []); // removed-SELECT empty; row carries the set
+        seedRecord(replay, claimRow(), [], [REMOVED_1]);
         vi.mocked(getRecipeDbMock).mockReturnValue(replay.db as never);
 
         await runHandler(makeErasureEvent({ ownerId: OWNER }));
@@ -1488,24 +1523,72 @@ describe('handler', () => {
         expect(prefixes).toEqual([`recipes/${OWNER}/${REMOVED_1}/`, `recipes/${OWNER}/${REMOVED_1}/`]);
     });
 
-    it('is a clean no-op over an already-erased owner (completed replay: no re-sweep, no second completion)', async () => {
-        // No ACTIVE job (the previous delivery completed it) but a `completed` row exists for this owner —
-        // the interlock authorizes the idempotent replay. The removed recipes were already swept on the
-        // original completion, so a completed replay sweeps NOTHING (there is no active row to read the
-        // captured set from) and marks nothing completed a second time.
+    it('sweeps exactly the ids of every saved list of this cook, read after the row transaction', async () => {
+        const all = createFakeDb();
+        seedRecord(all, claimRow(), [REMOVED_1], [REMOVED_1, REMOVED_2]);
+        vi.mocked(getRecipeDbMock).mockReturnValue(all.db);
+
+        await runHandler(makeErasureEvent({ ownerId: OWNER }));
+
+        const read = all.statements().find((s) => /^select distinct/i.test(s.text));
+        expect(read?.text).toBe(
+            'SELECT DISTINCT jsonb_array_elements_text(removed_recipe_ids) AS id FROM account_erasure_jobs WHERE owner_id = $1',
+        );
+        expect(read?.params).toEqual([OWNER]);
+        expect(all.txStatements().some((s) => /^select distinct/i.test(s.text))).toBe(false);
+        expect(timelineIndex(/^db:select distinct/i)).toBeGreaterThan(timelineIndex(/^db:delete from recipes/i));
+        const prefixes = s3Send.mock.calls.map((call) => listInput(call[0]).Prefix);
+        expect(prefixes).toEqual([
+            `recipes/${OWNER}/${REMOVED_1}/`,
+            `recipes/${OWNER}/${REMOVED_1}/`,
+            `recipes/${OWNER}/${REMOVED_2}/`,
+            `recipes/${OWNER}/${REMOVED_2}/`,
+        ]);
+    });
+
+    it('does not write last_error on a job that is no longer this run’s', async () => {
+        const gone = createFakeDb();
+        gone.enqueue(claimRow());
+        vi.mocked(getRecipeDbMock).mockReturnValue(gone.db);
+
+        const outcome = await runHandler(makeErasureEvent({ ownerId: OWNER })).catch((e: unknown) => e);
+
+        expect(isErasureJobNotActiveError(outcome)).toBe(true);
+        expect(outcome).toMatchObject({ during: 'rowStep' });
+        expect(gone.statements().some((s) => /set last_error/i.test(s.text))).toBe(false);
+    });
+
+    it('counts a message after `completed` as done, without a row step, a sweep or a CDN call', async () => {
         const replayControl = createFakeDb();
-        replayControl.enqueue({ rows: [] }); // claim: no active row
-        replayControl.enqueue({ rows: [{ exists: 1 }] }); // interlock: a (completed) row exists for the owner
+        replayControl.enqueue({ rows: [] }); // claim: no active job
+        replayControl.enqueue({ rows: [{ exists: 1 }] }); // a completed job exists
         vi.mocked(getRecipeDbMock).mockReturnValue(replayControl.db as never);
 
         await expect(runHandler(makeErasureEvent({ ownerId: OWNER }))).resolves.toBeUndefined();
 
-        // No active job → no captured set to read → the fresh removed-SELECT is empty → nothing to sweep.
+        // The claim and the completed check: nothing else, so no completion is sent either.
+        expect(replayControl.statements()).toHaveLength(2);
+        expect(replayControl.statements()[1]?.text).toBe(
+            "SELECT 1 FROM account_erasure_jobs WHERE owner_id = $1 AND status = 'completed' LIMIT 1",
+        );
+        expect(replayControl.transactionCount()).toBe(0);
         expect(s3Send).not.toHaveBeenCalled();
+        expect(cdnInvalidate).not.toHaveBeenCalled();
+    });
 
-        for (const statement of replayControl.statements()) {
-            expect(statement.text).not.toMatch(/status = 'completed'/i);
-        }
+    it('fails a message whose cook has only failed jobs, without a row step', async () => {
+        const failed = createFakeDb();
+        failed.enqueue({ rows: [] }); // claim: no active job
+        failed.enqueue({ rows: [] }); // no completed job
+        failed.enqueue({ rows: [{ exists: 1 }] }); // but a job exists
+        vi.mocked(getRecipeDbMock).mockReturnValue(failed.db);
+
+        const outcome = await runHandler(makeErasureEvent({ ownerId: OWNER })).catch((e: unknown) => e);
+
+        expect(isErasureJobNotActiveError(outcome)).toBe(true);
+        expect(outcome).toMatchObject({ during: 'claim' });
+        expect(failed.transactionCount()).toBe(0);
+        expect(s3Send).not.toHaveBeenCalled();
     });
 
     it('refuses to erase, issues NO destructive work, and FAILS the delivery when no job row exists for the owner in THIS DB', async () => {
@@ -1548,7 +1631,7 @@ describe('handler', () => {
     it('surfaces the ORIGINAL failure even when recording last_error also fails', async () => {
         const failing = createFakeDb();
         failing.enqueue(claimRow()); // 0 = claim
-        // 1 = flip (first erase statement) fails → whole erase tx rolls back; 2 = the last_error annotation.
+        // 1 = the handle lock fails → the row transaction rolls back; 2 = the last_error annotation.
         failing.failExecuteAt(1, new Error('deadlock detected'));
         failing.failExecuteAt(2, new Error('connection terminated'));
         vi.mocked(getRecipeDbMock).mockReturnValue(failing.db as never);
@@ -1614,6 +1697,58 @@ describe('handler', () => {
             `recipes/${OWNER_2}/${REMOVED_2}/`,
             `recipes/${OWNER_2}/${REMOVED_2}/`,
         ]);
+    });
+});
+
+describe('eraseRowsForJob — the row step belongs to an active job, and the choice is the cook’s last one', () => {
+    const CHOSEN = '00000000-0000-4000-8000-00000000cd07';
+    const HANDLE_LOCK = 'SELECT 1 FROM author_handles WHERE user_id = $1 FOR UPDATE';
+    const JOB_LOCK =
+        "SELECT id FROM account_erasure_jobs WHERE id = $1 AND owner_id = $2 AND status IN ('queued', 'running') FOR UPDATE";
+    const CHOICE =
+        "UPDATE account_erasure_jobs AS job SET publish_recipe_ids = COALESCE(( SELECT CASE WHEN EXISTS ( SELECT 1 FROM account_erasure_jobs AS used WHERE used.owner_id = job.owner_id AND used.id <> job.id AND used.removed_recipe_ids IS NOT NULL AND used.created_at >= asked.created_at ) THEN '[]'::jsonb ELSE asked.publish_recipe_ids END FROM account_erasure_jobs AS asked WHERE asked.owner_id = job.owner_id AND asked.trigger_source = 'user' ORDER BY asked.created_at DESC, asked.id DESC LIMIT 1), '[]'::jsonb), updated_at = now() WHERE job.id = $1 AND job.owner_id = $2 RETURNING job.publish_recipe_ids AS \"publishRecipeIds\"";
+
+    const seed = (control: FakeDbControl, lock: unknown[], choice: unknown[]): void => {
+        control.enqueue({ rows: [] }, { rows: lock }, { rows: choice });
+    };
+
+    it('locks the handle, then this job, then writes the choice on it, then runs the row step, in one transaction', async () => {
+        const control = createFakeDb();
+        seed(control, [{ id: 'job-1' }], [{ publishRecipeIds: [CHOSEN] }]);
+
+        await eraseRowsForJob(control.db, OWNER, 'job-1');
+
+        const [handle, lock, choice, ...rowStep] = control.statements();
+        expect(handle).toEqual({ text: HANDLE_LOCK, params: [OWNER] });
+        expect(lock).toEqual({ text: JOB_LOCK, params: ['job-1', OWNER] });
+        expect(choice).toEqual({ text: CHOICE, params: ['job-1', OWNER] });
+        expect(rowStep[0]?.text).toMatch(/^insert into author_handles/i);
+        expect(control.txStatements()).toHaveLength(control.statements().length);
+    });
+
+    it.each([[[CHOSEN]], [[]]])('donates exactly the choice that the job row returned: %j', async (choice) => {
+        const control = createFakeDb();
+        seed(control, [{ id: 'job-1' }], [{ publishRecipeIds: choice }]);
+
+        await eraseRowsForJob(control.db, OWNER, 'job-1');
+
+        const flip = control.statements().find((s) => /^update recipes set visibility/i.test(s.text));
+        expect(flip?.params[0]).toBe(JSON.stringify(choice));
+    });
+
+    it.each([
+        ['the job lock returns no row', [], [{ publishRecipeIds: [CHOSEN] }], 2],
+        ['the choice returns no row', [{ id: 'job-1' }], [], 3],
+    ])('rejects inside its transaction, with nothing donated or deleted, when %s', async (_l, lock, choice, sent) => {
+        const control = createFakeDb();
+        seed(control, lock, choice);
+
+        const outcome = await eraseRowsForJob(control.db, OWNER, 'job-1').catch((e: unknown) => e);
+
+        expect(isErasureJobNotActiveError(outcome)).toBe(true);
+        expect(outcome).toMatchObject({ ownerId: OWNER, during: 'rowStep' });
+        expect(control.rejectedTransactions()).toBe(1);
+        expect(control.statements()).toHaveLength(sent);
     });
 });
 

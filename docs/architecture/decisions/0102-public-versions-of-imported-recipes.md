@@ -2,6 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-27
+- **Amended by:** [ADR-0112](0112-fingerprint-format-1-defines-its-own-words.md): decision 6, the words of format 1 and
+  the normalised title. Every other part stands.
 - **Amends:** [ADR-0093](0093-imported-recipes-go-public-only-as-a-commise-written-version.md) §4, the bullet "The
   writer sees the recipe's facts only, never the source's wording" (decision 1). ADR-0093 §5, the bullet that makes a
   site paid when "Its domain is on the paid list" (decision 2). The same paid-list rule is stated in `016-FR-080` and

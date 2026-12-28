@@ -1305,7 +1305,7 @@ export class RecipesService {
 
         // W8-a.4 (IDOR): a recipe the caller can't see (private/draft, not owned) is 404 — indistinguishable
         // from a missing id — not 403, which would confirm the id exists. getById is the hottest such path.
-        if (!isRecipeViewableBy(aggregate.recipe, ownerId)) {
+        if (!isRecipeViewableBy(aggregate.recipe, { kind: 'user', id: ownerId })) {
             throw recipeNotFound(id);
         }
 
@@ -1342,7 +1342,7 @@ export class RecipesService {
     public async findReadableRecipe(viewerId: string, id: string): Promise<RecipeRow> {
         const recipe = await this.dal.findRowById(id);
 
-        if (!recipe || !isRecipeViewableBy(recipe, viewerId)) {
+        if (!recipe || !isRecipeViewableBy(recipe, { kind: 'user', id: viewerId })) {
             throw recipeNotFound(id);
         }
 
@@ -1973,7 +1973,7 @@ export class RecipesService {
         // owner may clone their own (even private/draft). Routes through the single in-memory viewability
         // predicate (the twin of the `readableBy` DAL predicate). An unreadable source (private/draft, not
         // owned) returns 404 — indistinguishable from a missing id (IDOR), not 403.
-        if (!isRecipeViewableBy(source.recipe, ownerId)) {
+        if (!isRecipeViewableBy(source.recipe, { kind: 'user', id: ownerId })) {
             throw recipeNotFound(id);
         }
 
@@ -2331,7 +2331,7 @@ export class RecipesService {
         // on `update`/`delete`/`setVisibility` (all reachable via a leaked clonedFromId/collection/version
         // reference). A recipe the caller CAN see but does not OWN (public, other-owner) still returns 403:
         // you can see it, you just can't modify it — not an oracle.
-        if (!isRecipeViewableBy(recipe, ownerId)) {
+        if (!isRecipeViewableBy(recipe, { kind: 'user', id: ownerId })) {
             throw recipeNotFound(recipe.id);
         }
 

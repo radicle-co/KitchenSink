@@ -32,6 +32,8 @@ export interface ActiveErasureJob {
     readonly id: string;
     /** The job's in-flight status. */
     readonly status: ActiveErasureJobStatus;
+    /** Whether the worker's row step has committed (the job holds a saved list): the choice on it can no longer change. */
+    readonly rowStepRan: boolean;
 }
 
 /**
@@ -77,7 +79,8 @@ export class ErasureJobsDal {
      * The R8 audit fields (`trigger_source`, `actor`, `confirmed_at`) are written HERE, at insert time,
      * because the row's creation IS the erasure confirmation — the phrase was validated (user path) or the
      * single-target token verified (service path) immediately before this call. `confirmed_at` is the DB
-     * clock at insert; the two never meaningfully diverge in the current single-step flow.
+     * clock at insert; the two never meaningfully diverge in the current single-step flow. A cook's later request on a job
+     * that still waits rewrites them ({@link ErasureJobsDal.replaceChoiceOnWaitingJob}).
      *
      * @param input - The owner, the DONATE election, and the R8 trigger source + actor.
      * @returns The new job's id, or `undefined` when an in-flight job already exists (conflict).
@@ -112,7 +115,11 @@ export class ErasureJobsDal {
      */
     public async findActiveJob(ownerId: string): Promise<ActiveErasureJob | undefined> {
         const rows = await this.db
-            .select({ id: accountErasureJobs.id, status: accountErasureJobs.status })
+            .select({
+                id: accountErasureJobs.id,
+                status: accountErasureJobs.status,
+                removedRecipeIds: accountErasureJobs.removedRecipeIds,
+            })
             .from(accountErasureJobs)
             .where(
                 and(
@@ -138,7 +145,32 @@ export class ErasureJobsDal {
             );
         }
 
-        return { id: row.id, status: row.status };
+        return { id: row.id, status: row.status, rowStepRan: row.removedRecipeIds !== null };
+    }
+
+    /**
+     * Put the cook's new choice on their job that still waits: `queued` or `running`, with no saved list, so the worker's row
+     * step has not run. The row then says that the cook asked. One statement, so it either waits for a running row step and
+     * then matches nothing, or is committed before that step reads the choice.
+     *
+     * @param ownerId - The cook asking.
+     * @param publishRecipeIds - The new choice, also when it is empty.
+     * @returns The id of the job that took the choice, or `undefined` when the job ended or its row step ran.
+     * @sideEffect Updates `account_erasure_jobs`.
+     */
+    public async replaceChoiceOnWaitingJob(
+        ownerId: string,
+        publishRecipeIds: readonly string[],
+    ): Promise<string | undefined> {
+        const result = await this.db.execute<{ id: string }>(sql`
+            UPDATE account_erasure_jobs
+            SET publish_recipe_ids = ${JSON.stringify([...publishRecipeIds])}::jsonb, trigger_source = 'user',
+                actor = ${ownerId}, confirmed_at = now()
+            WHERE owner_id = ${ownerId} AND status IN ('queued', 'running') AND removed_recipe_ids IS NULL
+            RETURNING id
+        `);
+
+        return result.rows[0]?.id;
     }
 
     /**

@@ -160,6 +160,7 @@ function rig(
             records.push(record);
         },
         staggerMs: 0,
+        treeMoved: () => Promise.resolve(undefined),
         log: (line) => {
             logs.push(line);
         },

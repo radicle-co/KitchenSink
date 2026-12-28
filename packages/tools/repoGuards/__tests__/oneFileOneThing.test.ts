@@ -157,13 +157,13 @@ const GOD_FILE_EXEMPTIONS: readonly GodFileExemption[] = [
             { file: 'packages/shared/db-schema-guard/src/roles/tablePolicy.errors.ts', classes: 2, components: 0 },
             { file: 'packages/services/food-service/src/foods/foods.errors.ts', classes: 12, components: 0 },
             // Extracted 2026-09-04 when the misrouted-delivery fix made the handler export two classes.
-            // Same ruling as its siblings above: the unit is "the refusals this worker can raise", and both
-            // are about one boundary — an SQS body that is not a usable erasure instruction, and a body
-            // naming an owner this database holds no job for. The handler re-exports them, so the split is
-            // invisible to importers.
+            // Same ruling as its siblings above: the unit is "the refusals this worker can raise", and all
+            // are about one boundary, a delivery the worker must not acknowledge — an SQS body that is not a
+            // usable erasure instruction, a body naming an owner this database holds no job for, and a job
+            // the run may not act on. The handler re-exports them, so the split is invisible to importers.
             {
                 file: 'packages/services/recipe-workers/src/handlers/accountErasureWorker.errors.ts',
-                classes: 2,
+                classes: 3,
                 components: 0,
             },
             // Added 2026-09-06 with `@kitchensink/db-schema-guard`. Same ruling: the unit is "the refusals a

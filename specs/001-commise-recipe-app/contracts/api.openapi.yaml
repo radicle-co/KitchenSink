@@ -2714,7 +2714,7 @@ components:
                         recipes (private, or public-visibility drafts) to PUBLISH — flip to public +
                         published and KEEP, attributed to a pseudonymous handle — instead of removing them.
                         An absent or empty list means "donate nothing": every owner-only recipe is removed.
-                        Recipes that are already truly public (public AND published) are kept regardless of
+                        Recipes that are already truly public (public, published and not deleted) are kept regardless of
                         this list. The server scopes the publish-flip to the caller's own recipes, so an id
                         the caller does not own is ignored. WARNING: a donated recipe becomes permanently
                         unremovable by the (erased) owner.

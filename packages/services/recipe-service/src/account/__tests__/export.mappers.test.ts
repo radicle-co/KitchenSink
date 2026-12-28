@@ -140,6 +140,12 @@ describe('mapRecipe', () => {
         expect(neverPublished.firstPublishedAt).toBeNull();
     });
 
+    it('exports a recipe whose cook erased their account key for key as any other (0104)', () => {
+        expect(mapRecipe(makeRecipeRow({ authorErased: true }))).toStrictEqual(
+            mapRecipe(makeRecipeRow({ authorErased: false })),
+        );
+    });
+
     it('leaves an active recipe deletedAt null', () => {
         expect(mapRecipe(makeRecipeRow()).deletedAt).toBeNull();
     });

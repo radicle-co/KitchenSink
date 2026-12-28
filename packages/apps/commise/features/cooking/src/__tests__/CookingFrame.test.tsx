@@ -59,6 +59,15 @@ describe('CookingFrame', () => {
         expect(screen.queryByText('Dock')).toBeNull();
     });
 
+    it('marks the step’s region as a snackbar scroller of its own, holding the body and not the foot', () => {
+        frame(false);
+
+        const region = screen.getByText('Body').closest('[data-snackbar-region]');
+
+        expect(region).not.toBeNull();
+        expect(region?.contains(screen.getByRole('button', { name: 'Next step' }))).toBe(false);
+    });
+
     it('lays the slots out top bar, body, the preview, then the actions, in DOM order', () => {
         frame(false);
 

@@ -44,7 +44,8 @@ export const CookingFrame: FC<CookingFrameProps> = ({ topBar, body, foot, busy, 
         <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col ${COOKING_COLUMN.webClassName}`}>
             {notice}
             {topBar}
-            <div data-cooking-scroll className="min-h-0 flex-1 overflow-y-auto">
+            {/* The room for the snackbar is this region's own: the document does not scroll here. */}
+            <div data-cooking-scroll data-snackbar-region className="min-h-0 flex-1 overflow-y-auto">
                 {body}
             </div>
             {foot === undefined ? null : (

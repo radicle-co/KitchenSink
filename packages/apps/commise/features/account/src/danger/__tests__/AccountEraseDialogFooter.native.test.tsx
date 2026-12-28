@@ -68,8 +68,8 @@ afterEach(() => {
 const baseProps = (overrides: Partial<AccountEraseDialogProps> = {}): AccountEraseDialogProps => ({
     open: true,
     children: null,
-    canConfirm: true,
-    waitsForRecipes: false,
+    disabled: false,
+    announcement: '',
     phrase: PHRASE,
     onPhraseChange: vi.fn(),
     onConfirm: vi.fn(),
@@ -94,7 +94,10 @@ function show(overrides: Partial<AccountEraseDialogProps> = {}): (next: Partial<
     const { rerender } = render(<AccountEraseDialog {...baseProps(current)} />);
 
     const change = (next: Partial<AccountEraseDialogProps>): void => {
-        current = { ...current, ...next };
+        // The waiting line is the caller's to state on each change.
+        const kept = { ...current };
+        delete kept.waitLine;
+        current = { ...kept, ...next };
         rerender(<AccountEraseDialog {...baseProps(current)} />);
     };
 
@@ -281,14 +284,14 @@ describe('the erase dialog’s waiting line', () => {
     };
 
     it('stands in the footer, before the buttons, only while the confirm action waits', () => {
-        const change = show({ waitsForRecipes: true, canConfirm: false });
+        const change = show({ waitLine: WAIT, disabled: true });
         const line = within(footerBox()).getByText(WAIT);
 
         expect(line.compareDocumentPosition(cancel()) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
             Node.DOCUMENT_POSITION_FOLLOWING,
         );
 
-        change({ waitsForRecipes: false, waitEnd: 'complete' });
+        change({ announcement: READY });
 
         expect(within(footerBox()).queryByText(WAIT)).toBeNull();
     });
@@ -298,7 +301,7 @@ describe('the erase dialog’s waiting line', () => {
         const region = spoken();
         const field = screen.getByLabelText('Confirmation phrase');
 
-        change({ waitsForRecipes: true, canConfirm: false });
+        change({ waitLine: WAIT, disabled: true });
         layOut({ card: 126, content: 300, footer: 152 });
 
         expect(erase().closest('[data-scroll-region]')).not.toBeNull();
@@ -306,7 +309,7 @@ describe('the erase dialog’s waiting line', () => {
         expect(region.textContent).toBe(WAIT);
         expect(footerBox().contains(region)).toBe(false);
 
-        change({ waitsForRecipes: false, waitEnd: 'complete' });
+        change({ announcement: READY });
         layOut({ card: 600, content: 300, footer: 100 });
 
         expect(erase().closest('[data-scroll-region]')).toBeNull();

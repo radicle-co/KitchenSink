@@ -8,8 +8,8 @@
  * explicit
  * Cancel button uses — one exit path, not two.
  *
- * The leaf decides nothing about the confirm action: its caller says whether it may be pressed (`canConfirm`) and
- * whether it waits for the recipes, so the two platforms cannot gate differently.
+ * The leaf decides nothing about the confirm action: its caller says whether it is
+ * `disabled` and why it waits (`waitLine`), so the two platforms cannot gate differently.
  *
  * The frame and type roles are the Close dialog's (`@commise/ui` `ConfirmDialog`): a `rounded-lg` `paper-overlay`
  * panel, a `section-title` title, a `body` / `inkMuted` description, the design-system `Input` and buttons. The
@@ -64,9 +64,9 @@ const FOOT_CLASS = ['flex shrink-0 flex-col', surfaceToneClass('paperOverlay')].
 export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     open,
     children,
-    canConfirm,
-    waitsForRecipes,
-    waitEnd,
+    disabled,
+    waitLine,
+    announcement,
     phrase,
     onPhraseChange,
     submitting = false,
@@ -83,8 +83,6 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     const { unpinned, frameRef, footerRef } = usePinnedFooter({ top: 'none' });
     const [foot, setFoot] = useState<HTMLElement | null>(null);
     const footHeight = useRenderedHeight(foot, 0);
-    const waitLine = waitsForRecipes ? erase.confirmWaits : undefined;
-    const waitEndText = waitEnd === 'failed' ? erase.recipesError : erase.recipesReady;
 
     // The waiting line makes the foot grow and can cover the focused field, and a foot that pins again when the wait
     // ends can too. The trigger is the measured height, not the line: the scroll padding that keeps the field clear is
@@ -95,7 +93,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
         const focused = document.activeElement;
 
         if (
-            (waitLine === undefined && waitEnd === undefined) ||
+            (waitLine === undefined && announcement === '') ||
             unpinned ||
             !(focused instanceof HTMLElement) ||
             !scroller?.contains(focused) ||
@@ -105,7 +103,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
         }
 
         focused.scrollIntoView({ block: 'nearest' });
-    }, [foot, footHeight, unpinned, waitEnd, waitLine]);
+    }, [announcement, foot, footHeight, unpinned, waitLine]);
 
     return (
         // ⛔ No dismissal while `submitting`: the caller's erasure is still in flight, and dismissing unmounts the
@@ -159,10 +157,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                                     </p>
                                 ) : null}
                                 <div ref={footerRef}>
-                                    <EraseConfirmWait
-                                        {...(waitLine === undefined ? {} : { line: waitLine })}
-                                        spoken={waitEnd === undefined ? '' : waitEndText}
-                                    />
+                                    <EraseConfirmWait line={waitLine} spoken={announcement} />
                                     <div className="px-6 pb-6 pt-2">
                                         <DialogActions sideBySideFrom={400}>
                                             <Button
@@ -181,7 +176,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                                                 icon="trash"
                                                 width="fill"
                                                 busy={submitting}
-                                                disabled={!canConfirm}
+                                                disabled={disabled}
                                                 onPress={onConfirm}
                                             >
                                                 {erase.confirm}

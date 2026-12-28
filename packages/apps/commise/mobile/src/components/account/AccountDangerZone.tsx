@@ -50,6 +50,7 @@ import {
     useAccountEraseControl,
     useAccountEraseFlow,
     useEraseAccount,
+    type EraseElection,
 } from '@commise/features-account/danger';
 import { useProfileServiceClient } from '../../hooks/useProfileServiceClient.js';
 import { ProfileGroup, ProfileRow, profileMessages } from '@commise/features-account/profile';
@@ -59,13 +60,41 @@ import { nativeTokens } from '@commise/ui/native';
 import { useTheme } from '@commise/ui/theme';
 import { isGoneError } from '@kitchensink/recipe-service-client';
 import { useAllOwnerRecipes, useRequestAccountErasure } from '@kitchensink/recipe-service-client/hooks';
-import type { JSX } from 'react';
+import type { JSX, ReactElement } from 'react';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useLeaveAfterClearingReviewRecord } from '../../hooks/useLeaveAfterClearingReviewRecord.js';
 import { useDeleteAccount } from '../../hooks/useDeleteAccount.js';
 import { SignOutButton } from './SignOutButton.js';
+
+/** The body of the donate section for each state of the read. Pure. */
+function donateBodyOf(
+    election: EraseElection,
+    selectedRecipeIds: readonly string[],
+    onToggleRecipe: (recipeId: string) => void,
+): ReactElement {
+    switch (election.state) {
+        case 'loading':
+            return <EraseRecipesWait loaded={election.loaded} total={election.total} />;
+        case 'failed':
+            return <EraseRecipesFailed />;
+        case 'complete':
+            return (
+                <EraseDonateList
+                    recipes={election.offered}
+                    selectedRecipeIds={selectedRecipeIds}
+                    onToggleRecipe={onToggleRecipe}
+                />
+            );
+
+        default: {
+            const unreachable: never = election;
+
+            return unreachable;
+        }
+    }
+}
 
 /**
  * The mounted-while-open erasure flow: owns the recipe fetch and the mobile-bound steps, and hands the rest to the
@@ -118,19 +147,7 @@ function AccountEraseFlow({
 
     return (
         <AccountEraseDialog {...dialog}>
-            <EraseDonateSection>
-                {election.state === 'loading' ? (
-                    <EraseRecipesWait loaded={election.loaded} total={election.total} />
-                ) : null}
-                {election.state === 'failed' ? <EraseRecipesFailed /> : null}
-                {election.state === 'complete' ? (
-                    <EraseDonateList
-                        recipes={election.offered}
-                        selectedRecipeIds={selectedRecipeIds}
-                        onToggleRecipe={onToggleRecipe}
-                    />
-                ) : null}
-            </EraseDonateSection>
+            <EraseDonateSection>{donateBodyOf(election, selectedRecipeIds, onToggleRecipe)}</EraseDonateSection>
             {election.state === 'complete' ? <EraseDeletedRecipes groups={election.deleted} /> : null}
         </AccountEraseDialog>
     );

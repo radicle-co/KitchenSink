@@ -25,6 +25,7 @@ import {
     SnackbarProbe,
 } from '@commise/ui/testing/window-snackbar';
 
+import { accountDangerMessages } from '../messages.js';
 import { AccountEraseDialog } from '../AccountEraseDialog.js';
 import { EraseDeletedRecipes } from '../EraseDeletedRecipes.js';
 import { EraseDonateList } from '../EraseDonateList.js';
@@ -34,6 +35,8 @@ import { EraseRecipesWait } from '../EraseRecipesWait.js';
 import type { AccountEraseDialogProps, DonatableRecipe } from '../model.js';
 import { makeDonatableRecipe } from '../__fixtures__/index.js';
 
+const WAIT = 'You can erase your data once your recipes have loaded.';
+const READY = 'Your recipes have loaded. You can erase your data now.';
 const PHRASE = 'ERASE MY DATA';
 
 afterEach(cleanup);
@@ -51,8 +54,8 @@ function renderDialog(overrides: Partial<AccountEraseDialogProps> = {}): Account
     const props: AccountEraseDialogProps = {
         open: true,
         children: null,
-        canConfirm: false,
-        waitsForRecipes: false,
+        disabled: true,
+        announcement: '',
         phrase: '',
         onPhraseChange: noop,
         onConfirm: noop,
@@ -110,13 +113,13 @@ describe('AccountEraseDialog (web) — donate election', () => {
 
 describe('AccountEraseDialog (web) — phrase gate', () => {
     it('disables confirm while the flow does not allow it, whatever is typed', () => {
-        renderDialog({ phrase: PHRASE, canConfirm: false });
+        renderDialog({ phrase: PHRASE, disabled: true });
 
         expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Erase my data' }).disabled).toBe(true);
     });
 
     it('enables confirm once the flow allows it', () => {
-        renderDialog({ phrase: PHRASE, canConfirm: true });
+        renderDialog({ phrase: PHRASE, disabled: false });
 
         expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Erase my data' }).disabled).toBe(false);
     });
@@ -135,7 +138,7 @@ describe('AccountEraseDialog (web) — confirm / cancel', () => {
     it('confirms erasure when the gate is satisfied', async () => {
         const user = userEvent.setup();
         const onConfirm = vi.fn();
-        renderDialog({ phrase: PHRASE, canConfirm: true, onConfirm });
+        renderDialog({ phrase: PHRASE, disabled: false, onConfirm });
 
         await user.click(screen.getByRole('button', { name: 'Erase my data' }));
 
@@ -483,7 +486,7 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
 
     it('scrolls the foot with the body when the waiting line and the buttons together are over half', () => {
         layout({ frame: 264, buttons: 100, measured: 200, whole: 200 });
-        renderDialog({ phrase: PHRASE, children: <EraseRecipesWait loaded={0} />, waitsForRecipes: true });
+        renderDialog({ phrase: PHRASE, children: <EraseRecipesWait loaded={0} />, waitLine: WAIT });
         report();
 
         // Kills: measuring the buttons alone, which leaves a foot that covers the field.
@@ -503,8 +506,8 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
         const base: AccountEraseDialogProps = {
             open: true,
             children: null,
-            canConfirm: true,
-            waitsForRecipes: false,
+            disabled: false,
+            announcement: '',
             phrase: PHRASE,
             onPhraseChange: noop,
             onConfirm: noop,
@@ -540,7 +543,7 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
     const growFootWhileFocused = (target: () => HTMLElement, frame: number): unknown[] => {
         layout({ frame, buttons: 132, whole: 132 });
         // The waiting line is what makes the foot grow while a field in the body has focus.
-        renderDialog({ phrase: PHRASE, children: <EraseRecipesWait loaded={0} />, waitsForRecipes: true });
+        renderDialog({ phrase: PHRASE, children: <EraseRecipesWait loaded={0} />, waitLine: WAIT });
         report();
         target().focus();
         scrolled.mockClear();
@@ -569,21 +572,21 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
         const base: AccountEraseDialogProps = {
             open: true,
             children: <EraseRecipesWait loaded={0} />,
-            canConfirm: false,
-            waitsForRecipes: true,
+            disabled: true,
+            announcement: '',
             phrase: PHRASE,
             onPhraseChange: noop,
             onConfirm: noop,
             onCancel: noop,
         };
         layout({ frame: 264, buttons: 100, measured: 200, whole: 200 });
-        const { rerender } = render(<AccountEraseDialog {...base} />);
+        const { rerender } = render(<AccountEraseDialog {...base} waitLine={WAIT} />);
         report();
         screen.getByLabelText('Confirmation phrase').focus();
         scrolled.mockClear();
 
         layout({ frame: 264, buttons: 100, whole: 100 });
-        rerender(<AccountEraseDialog {...base} waitsForRecipes={false} waitEnd="complete" />);
+        rerender(<AccountEraseDialog {...base} announcement={READY} />);
         report();
 
         expect(foot().className).toContain('sticky');
@@ -613,8 +616,8 @@ describe('AccountEraseDialog (web) — offers the snackbar an outlet', () => {
                 <AccountEraseDialog
                     open={open}
                     children={null}
-                    canConfirm={false}
-                    waitsForRecipes={false}
+                    disabled
+                    announcement=""
                     phrase=""
                     onPhraseChange={noop}
                     onConfirm={noop}
@@ -684,11 +687,8 @@ describe('AccountEraseDialog (web) — offers the snackbar an outlet', () => {
 });
 
 describe('AccountEraseDialog (web) — waiting for the recipes', () => {
-    const WAIT = 'You can erase your data once your recipes have loaded.';
-    const READY = 'Your recipes have loaded. You can erase your data now.';
-
     it('says why the confirm action waits', () => {
-        renderDialog({ children: <EraseRecipesWait loaded={0} />, waitsForRecipes: true });
+        renderDialog({ children: <EraseRecipesWait loaded={0} />, waitLine: WAIT });
 
         expect(screen.getByText(WAIT, { selector: '[role="status"]' })).toBeTruthy();
         const button = screen.getByRole('button', { name: 'Erase my data' });
@@ -710,13 +710,13 @@ describe('AccountEraseDialog (web) — waiting for the recipes', () => {
     });
 
     it('says the end of a wait once', () => {
-        renderDialog({ waitEnd: 'complete' });
+        renderDialog({ announcement: READY });
 
         expect(screen.getAllByText(READY)).toHaveLength(1);
     });
 
     it('says the failure, not that the recipes loaded, when the wait ends without them', () => {
-        renderDialog({ children: <EraseRecipesFailed />, waitEnd: 'failed' });
+        renderDialog({ children: <EraseRecipesFailed />, announcement: accountDangerMessages.en.erase.recipesError });
 
         expect(screen.queryByText(READY)).toBeNull();
         // One stands in the list's place, one is only heard.
@@ -731,8 +731,8 @@ describe('AccountEraseDialog (web) — waiting for the recipes', () => {
         const props: AccountEraseDialogProps = {
             open: true,
             children: null,
-            canConfirm: false,
-            waitsForRecipes: false,
+            disabled: true,
+            announcement: '',
             phrase: '',
             onPhraseChange: noop,
             onConfirm: noop,
@@ -742,10 +742,10 @@ describe('AccountEraseDialog (web) — waiting for the recipes', () => {
         const regions = Array.from(screen.getByRole('dialog').querySelectorAll('[aria-live], [role="status"]'));
         expect(regions.map((node) => node.textContent)).toEqual(['', '']);
 
-        rerender(<AccountEraseDialog {...props} waitsForRecipes />);
+        rerender(<AccountEraseDialog {...props} waitLine={WAIT} />);
         expect(regions.map((node) => node.textContent)).toEqual([WAIT, '']);
 
-        rerender(<AccountEraseDialog {...props} waitEnd="complete" />);
+        rerender(<AccountEraseDialog {...props} announcement={READY} />);
         expect(regions.map((node) => node.textContent)).toEqual(['', READY]);
     });
 
@@ -754,6 +754,7 @@ describe('AccountEraseDialog (web) — waiting for the recipes', () => {
 
         expect(screen.queryByText(WAIT)).toBeNull();
         expect(screen.queryByText(READY)).toBeNull();
+        expect(screen.getByRole('button', { name: 'Erase my data' }).getAttribute('aria-describedby')).toBeNull();
     });
 });
 

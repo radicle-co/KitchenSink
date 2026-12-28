@@ -47,8 +47,8 @@ function renderDialog(): void {
             children={
                 <EraseDonateList recipes={[makeDonatableRecipe()]} selectedRecipeIds={[]} onToggleRecipe={vi.fn()} />
             }
-            canConfirm={false}
-            waitsForRecipes={false}
+            disabled
+            announcement=""
             phrase=""
             onPhraseChange={vi.fn()}
             onConfirm={vi.fn()}

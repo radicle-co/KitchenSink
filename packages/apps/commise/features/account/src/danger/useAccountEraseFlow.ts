@@ -19,10 +19,12 @@
  * @pattern State — the dialog's phrase and election as one headless hook, with `onConfirm` as its one Command over
  *     `useErasureSequence`
  */
+import { useMessages } from '@commise/i18n/react';
 import { useState } from 'react';
 
 import { confirmsErasurePhrase, erasureListsOf, type ErasureElectionRecipe } from '../erasure.js';
 import { isErasureStepError, useErasureSequence, type ErasureSteps } from '../erasureSequence.js';
+import { accountDangerMessages } from './messages.js';
 import type { AccountEraseDialogProps, DonatableRecipe, DonateListProps, EraseElection } from './model.js';
 
 /** The viewer's recipes as the app's read reports them: all of them, or none and why. */
@@ -78,6 +80,7 @@ export function useAccountEraseFlow({
     onExitFailed,
     onCancel,
 }: AccountEraseFlowInput): AccountEraseFlowState {
+    const { erase } = useMessages(accountDangerMessages);
     const sequence = useErasureSequence(steps);
     const [phrase, setPhrase] = useState('');
     const [selectedRecipeIds, setSelectedRecipeIds] = useState<readonly string[]>([]);
@@ -122,14 +125,18 @@ export function useAccountEraseFlow({
         );
     };
 
+    let announcement = '';
+
+    if (waitShownWhileLoading && phraseConfirmed && election.state !== 'loading') {
+        announcement = election.state === 'failed' ? erase.recipesError : erase.recipesReady;
+    }
+
     return {
         open: true,
         election,
-        canConfirm,
-        waitsForRecipes,
-        ...(waitShownWhileLoading && phraseConfirmed && election.state !== 'loading'
-            ? { waitEnd: election.state }
-            : {}),
+        disabled: !canConfirm,
+        ...(waitsForRecipes ? { waitLine: erase.confirmWaits } : {}),
+        announcement,
         selectedRecipeIds,
         onToggleRecipe,
         phrase,

@@ -83,8 +83,8 @@ function renderDialog(overrides: Partial<AccountEraseDialogProps> = {}): Account
     const props: AccountEraseDialogProps = {
         open: true,
         children: null,
-        canConfirm: false,
-        waitsForRecipes: false,
+        disabled: true,
+        announcement: '',
         phrase: '',
         onPhraseChange: noop,
         onConfirm: noop,
@@ -141,13 +141,13 @@ describe('AccountEraseDialog (native) — donate election', () => {
 
 describe('AccountEraseDialog (native) — phrase gate', () => {
     it('disables confirm while the flow does not allow it, whatever is typed', () => {
-        renderDialog({ phrase: PHRASE, canConfirm: false });
+        renderDialog({ phrase: PHRASE, disabled: true });
 
         expect(screen.getByRole('button', { name: 'Erase my data' }).getAttribute('aria-disabled')).toBe('true');
     });
 
     it('enables confirm once the flow allows it', () => {
-        renderDialog({ phrase: PHRASE, canConfirm: true });
+        renderDialog({ phrase: PHRASE, disabled: false });
 
         expect(screen.getByRole('button', { name: 'Erase my data' }).getAttribute('aria-disabled')).not.toBe('true');
     });
@@ -175,7 +175,7 @@ describe('AccountEraseDialog (native) — phrase gate', () => {
 describe('AccountEraseDialog (native) — confirm / cancel', () => {
     it('confirms erasure when the gate is satisfied', () => {
         const onConfirm = vi.fn();
-        renderDialog({ phrase: PHRASE, canConfirm: true, onConfirm });
+        renderDialog({ phrase: PHRASE, disabled: false, onConfirm });
 
         fireEvent.click(screen.getByRole('button', { name: 'Erase my data' }));
 
@@ -482,8 +482,8 @@ describeNativeFooter({
             <AccountEraseDialog
                 open
                 children={null}
-                canConfirm={false}
-                waitsForRecipes={false}
+                disabled
+                announcement=""
                 phrase="ERASE MY DATA"
                 onPhraseChange={noop}
                 onConfirm={noop}
@@ -500,7 +500,7 @@ describe('AccountEraseDialog (native) — waiting for the recipes', () => {
     const READY = 'Your recipes have loaded. You can erase your data now.';
 
     it('says why the confirm action waits', () => {
-        renderDialog({ children: <EraseRecipesWait loaded={0} />, waitsForRecipes: true });
+        renderDialog({ children: <EraseRecipesWait loaded={0} />, waitLine: WAIT });
 
         // One is the line beside the buttons, one is only heard.
         const said = screen.getAllByText(WAIT);
@@ -523,13 +523,13 @@ describe('AccountEraseDialog (native) — waiting for the recipes', () => {
     });
 
     it('says the end of a wait once', () => {
-        renderDialog({ waitEnd: 'complete' });
+        renderDialog({ announcement: READY });
 
         expect(screen.getAllByText(READY)).toHaveLength(1);
     });
 
     it('says the failure, not that the recipes loaded, when the wait ends without them', () => {
-        renderDialog({ children: <EraseRecipesFailed />, waitEnd: 'failed' });
+        renderDialog({ children: <EraseRecipesFailed />, announcement: accountDangerMessages.en.erase.recipesError });
 
         expect(screen.queryByText(READY)).toBeNull();
         // One stands in the list's place, one is only heard.
@@ -544,8 +544,8 @@ describe('AccountEraseDialog (native) — waiting for the recipes', () => {
         const props: AccountEraseDialogProps = {
             open: true,
             children: null,
-            canConfirm: false,
-            waitsForRecipes: false,
+            disabled: true,
+            announcement: '',
             phrase: '',
             onPhraseChange: noop,
             onConfirm: noop,
@@ -555,10 +555,10 @@ describe('AccountEraseDialog (native) — waiting for the recipes', () => {
         const regions = Array.from(document.body.querySelectorAll('[aria-live], [role="status"]'));
         expect(regions.map((node) => node.textContent)).toEqual(['']);
 
-        rerender(<AccountEraseDialog {...props} waitsForRecipes />);
+        rerender(<AccountEraseDialog {...props} waitLine={WAIT} />);
         expect(regions.map((node) => node.textContent)).toEqual([WAIT]);
 
-        rerender(<AccountEraseDialog {...props} waitEnd="complete" />);
+        rerender(<AccountEraseDialog {...props} announcement={READY} />);
         expect(regions.map((node) => node.textContent)).toEqual([READY]);
     });
 

@@ -51,14 +51,14 @@ export type DeletedRecipesProps = { readonly groups: ErasureLists<DonatableRecip
 /** Props for the `EraseConfirmWait` leaves. */
 export interface ConfirmWaitProps {
     /** The line seen while the confirm action waits. */
-    readonly line?: string;
+    readonly line?: string | undefined;
     /** What is heard besides it: the end of a shown wait, else empty. */
     readonly spoken: string;
 }
 
 /**
  * Controlled prop contract for the account-ERASURE dialog: an irreversibility warning, the parts the host nests
- * as `children`, and the confirmation-phrase gate. `canConfirm` is decided once, in the flow, so both platforms gate
+ * as `children`, and the confirmation-phrase gate. `disabled` is decided once, in the flow, so both platforms gate
  * identically.
  */
 export interface AccountEraseDialogProps {
@@ -66,12 +66,12 @@ export interface AccountEraseDialogProps {
     readonly open: boolean;
     /** What the host nests between the warning and the phrase field: the parts of the donate election. */
     readonly children: ReactNode;
-    /** Whether the erasure may be confirmed now: the phrase is right, the read has ended and nothing is in flight. */
-    readonly canConfirm: boolean;
-    /** Whether only the read of the recipes keeps the confirm action waiting. */
-    readonly waitsForRecipes: boolean;
-    /** How a wait that was on the screen ended, so that it is said once. It selects no subtree. */
-    readonly waitEnd?: Exclude<EraseElection['state'], 'loading'>;
+    /** Whether the confirm action is disabled. */
+    readonly disabled: boolean;
+    /** Why the confirm action waits, seen and said as its description; absent when it does not wait. */
+    readonly waitLine?: string;
+    /** The end of a wait that was on the screen, heard once; else empty. */
+    readonly announcement: string;
     /** The confirmation phrase the user has typed so far (controlled). */
     readonly phrase: string;
     /** Report a change to the typed confirmation phrase. */
@@ -80,7 +80,7 @@ export interface AccountEraseDialogProps {
     readonly submitting?: boolean;
     /** Whether the last erasure attempt failed, so the dialog never silently stops (B17). */
     readonly submitError?: boolean;
-    /** Invoked when the user confirms; does nothing while `canConfirm` is false. */
+    /** Invoked when the user confirms; does nothing while `disabled` is true. */
     readonly onConfirm: () => void;
     /** Invoked when the user cancels (including Escape / backdrop dismiss on web). */
     readonly onCancel: () => void;

@@ -16,6 +16,7 @@ import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
 
 import type { ErasureSteps } from '../../erasureSequence.js';
 import { useAccountEraseFlow } from '../useAccountEraseFlow.js';
+import { accountDangerMessages } from '../messages.js';
 
 const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}>
@@ -99,7 +100,7 @@ describe('useAccountEraseFlow', () => {
     it('cannot confirm while the recipes load, whatever is typed, and says that it waits', () => {
         const { result, steps } = setup({ recipes: { state: 'loading', loaded: 0 } });
 
-        expect(result.current.waitsForRecipes).toBe(false);
+        expect(result.current.waitLine).toBeUndefined();
         act(() => {
             result.current.onPhraseChange(PHRASE);
         });
@@ -107,8 +108,8 @@ describe('useAccountEraseFlow', () => {
             result.current.onConfirm();
         });
 
-        expect(result.current.canConfirm).toBe(false);
-        expect(result.current.waitsForRecipes).toBe(true);
+        expect(result.current.disabled).toBe(true);
+        expect(result.current.waitLine).toBe(accountDangerMessages.en.erase.confirmWaits);
         expect(steps.eraseRecipes).not.toHaveBeenCalled();
     });
 
@@ -122,7 +123,7 @@ describe('useAccountEraseFlow', () => {
             result.current.onConfirm();
         });
 
-        expect(result.current.canConfirm).toBe(false);
+        expect(result.current.disabled).toBe(true);
         expect(steps.eraseRecipes).not.toHaveBeenCalled();
     });
 
@@ -179,10 +180,14 @@ describe('useAccountEraseFlow', () => {
         act(() => {
             result.current.onPhraseChange(PHRASE);
         });
-        expect(result.current.waitEnd).toBeUndefined();
+        expect(result.current.announcement).toBe('');
         reads(end === 'complete' ? complete([]) : { state: 'failed' });
 
-        expect(result.current.waitEnd).toBe(end);
+        expect(result.current.announcement).toBe(
+            end === 'complete'
+                ? accountDangerMessages.en.erase.recipesReady
+                : accountDangerMessages.en.erase.recipesError,
+        );
     });
 
     it('says no end of a wait that was not showing', () => {
@@ -196,7 +201,7 @@ describe('useAccountEraseFlow', () => {
         });
         reads(complete([]));
 
-        expect(result.current.waitEnd).toBeUndefined();
+        expect(result.current.announcement).toBe('');
     });
 
     it('takes back the end of a wait while the phrase is wrong', () => {
@@ -209,12 +214,12 @@ describe('useAccountEraseFlow', () => {
         act(() => {
             result.current.onPhraseChange('ERASE');
         });
-        expect(result.current.waitEnd).toBeUndefined();
+        expect(result.current.announcement).toBe('');
 
         act(() => {
             result.current.onPhraseChange(PHRASE);
         });
-        expect(result.current.waitEnd).toBe('complete');
+        expect(result.current.announcement).toBe(accountDangerMessages.en.erase.recipesReady);
     });
 
     it('does not wait, or say a wait ended, while an erase runs on a list that is read again', () => {
@@ -231,13 +236,13 @@ describe('useAccountEraseFlow', () => {
             reads({ state: 'loading', loaded: 0 });
         });
 
-        expect(result.current.waitsForRecipes).toBe(false);
+        expect(result.current.waitLine).toBeUndefined();
 
         act(() => {
             reads(complete([recipe('a')]));
         });
 
-        expect(result.current.waitEnd).toBeUndefined();
+        expect(result.current.announcement).toBe('');
     });
 
     it('forgets that it waited once the erase is pressed, also after the erase ends', async () => {
@@ -250,7 +255,7 @@ describe('useAccountEraseFlow', () => {
         act(() => {
             reads(complete([recipe('a')]));
         });
-        expect(result.current.waitEnd).toBe('complete');
+        expect(result.current.announcement).toBe(accountDangerMessages.en.erase.recipesReady);
 
         act(() => {
             result.current.onConfirm();
@@ -259,7 +264,7 @@ describe('useAccountEraseFlow', () => {
             expect(result.current.submitError).toBe(true);
         });
 
-        expect(result.current.waitEnd).toBeUndefined();
+        expect(result.current.announcement).toBe('');
     });
 
     it('toggles a recipe in and out of the election', () => {
@@ -305,7 +310,7 @@ describe('useAccountEraseFlow', () => {
             result.current.onConfirm();
         });
         await waitFor(() => expect(result.current.submitting).toBe(true));
-        expect(result.current.canConfirm).toBe(false);
+        expect(result.current.disabled).toBe(true);
         act(() => {
             result.current.onConfirm();
         });

@@ -15,7 +15,7 @@ export { EraseRecipesWait } from './EraseRecipesWait.js';
 
 export { accountDangerMessages } from './messages.js';
 export type { AccountCloseMessages, AccountDangerMessages, AccountEraseMessages } from './messages.js';
-export type { AccountEraseDialogProps, DonatableRecipe } from './model.js';
+export type { AccountEraseDialogProps, DonatableRecipe, EraseElection } from './model.js';
 export { closeConfirmOf, closeRowOf } from './closeAccount.js';
 export type { CloseConfirm, CloseFailure, CloseRow, CloseSequenceState } from './closeAccount.js';
 export { useAccountEraseControl } from './useAccountEraseControl.js';

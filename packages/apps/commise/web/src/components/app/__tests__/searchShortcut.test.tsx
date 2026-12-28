@@ -340,8 +340,8 @@ describe('hasOpenModal — the app’s real dialogs', () => {
             <AccountEraseDialog
                 open
                 children={null}
-                canConfirm={false}
-                waitsForRecipes={false}
+                disabled
+                announcement=""
                 phrase=""
                 onPhraseChange={noop}
                 onConfirm={noop}

@@ -8,16 +8,15 @@ import type { FC } from 'react';
 import { XStack } from 'tamagui';
 
 /**
- * The waiting line; nothing without one.
+ * The waiting line.
  *
  * @componentKind render
  */
-export const EraseConfirmWaitLine: FC<{ readonly line?: string }> = ({ line }) =>
-    line === undefined ? null : (
-        <XStack gap="$2" alignItems="flex-start" marginBottom="$2">
-            <Icon name="info" size={16} tone="inkMuted" />
-            <Text typeRole="meta" color="$ink" flex={1}>
-                {line}
-            </Text>
-        </XStack>
-    );
+export const EraseConfirmWaitLine: FC<{ readonly line: string }> = ({ line }) => (
+    <XStack gap="$2" alignItems="flex-start" marginBottom="$2">
+        <Icon name="info" size={16} tone="inkMuted" />
+        <Text typeRole="meta" color="$ink" flex={1}>
+            {line}
+        </Text>
+    </XStack>
+);

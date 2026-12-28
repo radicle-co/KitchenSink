@@ -118,9 +118,9 @@ const RevealedErrorLine: FC = () => {
  */
 const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
     children,
-    canConfirm,
-    waitsForRecipes,
-    waitEnd,
+    disabled,
+    waitLine,
+    announcement,
     phrase,
     onPhraseChange,
     submitting = false,
@@ -132,13 +132,10 @@ const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
     const footerScrolls = useDialogFooterScrolls();
     const [asked, setAsked] = useState(false);
     const answer = asked ? <RevealedErrorLine /> : <ErrorLine />;
-    const waitLine = waitsForRecipes ? erase.confirmWaits : undefined;
-    const waitEndText = waitEnd === 'failed' ? erase.recipesError : erase.recipesReady;
-    const heard = waitLine ?? (waitEnd === undefined ? '' : waitEndText);
 
     const footer = (
         <DialogFooter>
-            <EraseConfirmWaitLine {...(waitLine === undefined ? {} : { line: waitLine })} />
+            {waitLine === undefined ? null : <EraseConfirmWaitLine line={waitLine} />}
             <DialogActions sideBySideFrom={400}>
                 <Button variant="secondary" icon="x" width="fill" disabled={submitting} onPress={onCancel}>
                     {erase.cancel}
@@ -150,7 +147,7 @@ const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
                     icon="trash"
                     width="fill"
                     busy={submitting}
-                    disabled={!canConfirm}
+                    disabled={disabled}
                     onPress={() => {
                         setAsked(true);
                         onConfirm();
@@ -184,7 +181,7 @@ const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
                         {erase.phrasePrompt.replace('{phrase}', ACCOUNT_ERASURE_CONFIRMATION_PHRASE)}
                     </DesignText>
                     <PhraseField phrase={phrase} onPhraseChange={onPhraseChange} />
-                    <EraseConfirmWait spoken={heard} />
+                    <EraseConfirmWait spoken={waitLine ?? announcement} />
                     {submitting ? (
                         <LiveRegion politeness="polite" typeRole="meta" tone="inkMuted">
                             {erase.busyLabel}

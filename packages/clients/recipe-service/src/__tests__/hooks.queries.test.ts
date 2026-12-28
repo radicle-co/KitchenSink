@@ -24,8 +24,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, waitFor } from '@testing-library/react';
 import { onlineManager } from '@tanstack/react-query';
 
-import type { Recipe } from '@kitchensink/recipe-core';
-
 import { NotFoundError, SourceUnavailableError, UnauthorizedError } from '../errors.js';
 import {
     useAllOwnerRecipes,
@@ -987,13 +985,14 @@ describe('useAllOwnerRecipes', () => {
     it('keeps a lost list away from a paused re-read until a read has worked, with no count', async () => {
         const client = makeGuardedClient();
         const recipes = [makeRecipe({ id: 'r1' })];
-        let answer: (page: ReturnType<typeof makePaginatedResponse<Recipe>>) => void = () => undefined;
-        const later = new Promise<ReturnType<typeof makePaginatedResponse<Recipe>>>((resolve) => {
-            answer = resolve;
+        let release: () => void = () => undefined;
+        const held = new Promise<void>((resolve) => {
+            release = resolve;
         });
-        vi.spyOn(client, 'listRecipes')
-            .mockResolvedValueOnce(makePaginatedResponse(recipes, { hasMore: false, page: 1 }))
-            .mockReturnValue(later);
+        const list = vi.spyOn(client, 'listRecipes');
+        list.mockResolvedValueOnce(makePaginatedResponse(recipes, { hasMore: false, page: 1 })).mockReturnValue(
+            held.then(() => makePaginatedResponse(recipes, { hasMore: false, page: 1 })),
+        );
         const { result, queryClient } = renderRecipeHook(() => useAllOwnerRecipes(), { client });
         await waitFor(() => {
             expect(result.current).toEqual({ state: 'complete', recipes });
@@ -1007,11 +1006,11 @@ describe('useAllOwnerRecipes', () => {
 
         onlineManager.setOnline(true);
         await waitFor(() => {
-            expect(client.listRecipes).toHaveBeenCalledTimes(2);
+            expect(list).toHaveBeenCalledTimes(2);
         });
         expect(result.current).toEqual({ state: 'loading', loaded: 1 });
 
-        answer(makePaginatedResponse(recipes, { hasMore: false, page: 1 }));
+        release();
         await waitFor(() => {
             expect(result.current).toEqual({ state: 'complete', recipes });
         });

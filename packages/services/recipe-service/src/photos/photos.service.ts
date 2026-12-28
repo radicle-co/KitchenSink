@@ -2,16 +2,14 @@
  * T035 — recipe-photo orchestration for the presign → upload → confirm flow.
  *
  * Sits between the controller (which supplies the authenticated owner key) and the {@link PhotosDal} +
- * an injected {@link PhotoStoragePort} (the S3 presigner + object reads). It owns the rules the DAL and
+ * an injected {@link PhotoStoragePort} (the S3 presigner + object reads and writes). It owns the rules the DAL and
  * the storage layer do not:
  * - **`upload-url`** — presigns an S3 PUT for an ALLOWLISTED `ContentType` only (jpeg/png/webp),
  *   passing the 5 MB {@link MAX_UPLOAD_BYTES} bound and a generated owner+recipe-scoped object key.
- * - **`confirm`** — validates the uploaded object by MAGIC-BYTE signature (accepting jpeg/png/webp
- *   ONLY, NOT the client-sent Content-Type — HEIC/HEIF and everything else are rejected) AND an S3 HEAD
- *   size ≤ 5 MB, then generates a small cover-thumbnail rendition (FOLLOW-UP-CR-001-A) and inserts the
- *   row with the DETECTED content type plus the thumbnail key. The full-size object is served as-is via
- *   CloudFront; the thumbnail is the ONE derived variant, and thumbnail generation is best-effort (a
- *   failure degrades to no thumbnail, never a failed save). There is no processing state machine.
+ * - **`confirm`** — reads the uploaded object ONCE, accepts jpeg/png/webp up to 5 MB by MAGIC BYTES (never the
+ *   client-sent Content-Type), stores a small and a large copy made from it, and then inserts the row. It has one
+ *   deadline: after it no write and no save starts. A try that fails removes the upload's three names, unless the
+ *   row is saved, and a saved photo with a copy is answered as it is. There is no processing state machine.
  * - **response shaping** — persistence rows → the shared `RecipePhoto` wire contract
  *   (`{ id, recipeId, key, url, contentType, order, createdAt }`): the object is served as-is, the server
  *   resolves the full CDN `url`, and `order` is the 1-based display position.
@@ -24,6 +22,7 @@ import { randomUUID } from 'node:crypto';
 
 import {
     BadRequestException,
+    ConflictException,
     Inject,
     Injectable,
     Logger,
@@ -33,9 +32,11 @@ import {
     UnsupportedMediaTypeException,
 } from '@nestjs/common';
 import { fileTypeFromBuffer } from 'file-type';
+import pLimit from 'p-limit';
 import {
     ALLOWED_RECIPE_PHOTO_MIME_TYPES,
     cdnPathForKey,
+    isRecipePhotoCopyKey,
     MAX_RECIPE_PHOTO_UPLOAD_BYTES,
     recipePhotoKeyPrefix,
     recipePhotoLargeKey,
@@ -45,9 +46,10 @@ import {
     type RecipePhoto,
 } from '@kitchensink/recipe-core';
 
-import { PhotosDal, type CreatePhotoInput } from './dal/photos.dal.js';
+import { PhotosDal } from './dal/photos.dal.js';
 import { resolvePhotoView } from './photoView.js';
-import { generateThumbnail, THUMBNAIL_CONTENT_TYPE } from './photoThumbnail.js';
+import { isPhotoCopyError, makePhotoCopies, PHOTO_COPY_CONTENT_TYPE, type PhotoCopies } from './photoCopies.js';
+import { boundedBy } from '../common/boundedBy.js';
 import { RecipesService } from '../recipes/recipes.service.js';
 import type { RecipePhotoRow } from '../database/schema/index.js';
 
@@ -71,7 +73,7 @@ export const PHOTOS_CONFIG = 'PHOTOS_CONFIG';
 export type { CdnInvalidationPort };
 
 /**
- * The hard upload size limit: 5 MB, enforced at presign (bound) and at confirm (HEAD, authoritative).
+ * The hard upload size limit: 5 MB, enforced at presign (bound) and at confirm (the read, authoritative).
  * Re-exports the single recipe-core source (`MAX_RECIPE_PHOTO_UPLOAD_BYTES`) — also the client's
  * pre-transmission size guard (REQ-011) — under this module's existing local name so callers/tests are
  * unaffected; see that constant's own doc for why it lives in recipe-core, not here.
@@ -86,19 +88,19 @@ export const MAX_UPLOAD_BYTES = MAX_RECIPE_PHOTO_UPLOAD_BYTES;
  */
 export const ALLOWED_UPLOAD_CONTENT_TYPES = ALLOWED_RECIPE_PHOTO_MIME_TYPES;
 
-/** How many leading bytes to read from S3 for magic-byte sniffing (enough for the WebP `RIFF….WEBP`). */
-// file-type parses structure beyond the bare magic signature (e.g. PNG's IHDR chunk), so give it a
-// comfortable sniff window — its recommended read size — rather than the ~12 bytes of the raw signature.
-// A single small range-read per confirm; keeps a legitimately-formatted upload from being sniffed short.
-const MAGIC_BYTE_READ_LENGTH = 4100;
+/** The longest the last step may take, from its start to its save, in milliseconds. */
+const CONFIRM_DEADLINE_MS = 5000;
+
+/** The longest the storage calls made under the recipe's photo lock may take, in milliseconds. */
+const STORAGE_UNDER_LOCK_MS = 1500;
 
 /** Runtime configuration the photos vertical needs (the CloudFront base for the `RecipePhoto` cdn url). */
 export interface PhotosConfig {
     /** CloudFront distribution base URL that fronts the photo bucket. */
     readonly mediaCdnUrl: string;
-    /** Max longest-edge (px) for the generated cover thumbnail (FOLLOW-UP-CR-001-A). */
+    /** Max longest-edge (px) of a photo's small copy. */
     readonly thumbnailMaxPx: number;
-    /** JPEG quality (1–100) for the generated cover thumbnail. */
+    /** JPEG quality (1–100) of a photo's small copy. */
     readonly thumbnailQuality: number;
 }
 
@@ -120,11 +122,11 @@ export interface PresignedUpload {
     readonly expiresIn: number;
 }
 
-/** A thumbnail object to store: its key, JPEG bytes, and content type. */
+/** An object to store: its key, bytes, and content type. */
 export interface PutObjectInput {
-    /** The variant object key (under the owner erasure prefix). */
+    /** The object key (under the owner erasure prefix). */
     readonly s3Key: string;
-    /** The rendition bytes. */
+    /** The object's bytes. */
     readonly body: Uint8Array;
     /** The content type to store the object with (served as-is by CloudFront). */
     readonly contentType: string;
@@ -137,16 +139,14 @@ export interface PutObjectInput {
 export interface PhotoStoragePort {
     /** Presign an S3 PUT for a new photo object and return the upload URL + its expiry. */
     presignUpload(input: PresignUploadInput): Promise<PresignedUpload>;
-    /** Read the first `byteCount` bytes of an object (for magic-byte sniffing). */
-    readMagicBytes(s3Key: string, byteCount: number): Promise<Uint8Array>;
-    /** HEAD an object → its `ContentLength` in bytes (`undefined` when S3 omits it). */
-    headSize(s3Key: string): Promise<number | undefined>;
-    /** Read an object's full bytes (the confirmed original, to derive its thumbnail). */
-    getObject(s3Key: string): Promise<Uint8Array>;
-    /** Write an object (the generated thumbnail rendition). */
-    putObject(input: PutObjectInput): Promise<void>;
-    /** Delete an object (a photo's original or thumbnail, on photo delete — HAZ-051/067/039). */
-    deleteObject(s3Key: string): Promise<void>;
+    /** Read an object's first `byteCount` bytes, in one request. `undefined` when there is no such object. */
+    readAtMost(s3Key: string, byteCount: number, signal: AbortSignal): Promise<Uint8Array | undefined>;
+    /** Whether an object is stored. */
+    exists(s3Key: string, signal: AbortSignal): Promise<boolean>;
+    /** Write an object (a photo's copy). */
+    putObject(input: PutObjectInput, signal: AbortSignal): Promise<void>;
+    /** Delete an object. Deleting a name that holds nothing succeeds. */
+    deleteObject(s3Key: string, signal?: AbortSignal): Promise<void>;
 }
 
 /** The client's `upload-url` request: the file it intends to upload (for the allowlist + size pre-check). */
@@ -202,9 +202,26 @@ export async function detectImageContentType(
         : undefined;
 }
 
+/** The three names of one upload: the file, its small copy and its large copy. Pure. */
+function photoNames(s3Key: string, thumbnailKey = recipePhotoThumbnailKey(s3Key)): [string, string, string] {
+    return [s3Key, thumbnailKey, recipePhotoLargeKey(s3Key)];
+}
+
+/** One request's time: the signal that fires at its deadline, and when that is. */
+interface Deadline {
+    readonly signal: AbortSignal;
+    readonly at: number;
+}
+
 @Injectable()
 export class PhotosService {
     private readonly logger = new Logger(PhotosService.name);
+
+    /**
+     * One picture at a time per task: opening a picture is bounded by the task's memory and processor. The slot
+     * is held until the work really ends, also after the request that asked for it has given up.
+     */
+    private readonly pictureSlot = pLimit(1);
 
     public constructor(
         @Inject(PHOTOS_DAL) private readonly dal: PhotosDal,
@@ -272,93 +289,187 @@ export class PhotosService {
     }
 
     /**
-     * Confirm an uploaded object: validate it by magic-byte signature (jpeg/png/webp ONLY) and by an S3
-     * HEAD size ≤ 5 MB, then persist the metadata row with the DETECTED content type.
+     * Confirm an uploaded object: make and store its two copies, then persist the row with the DETECTED content
+     * type. A repeated call answers the photo that is saved already.
      *
-     * @throws `BadRequestException` when the key is not scoped to this owner+recipe.
-     * @throws `UnprocessableEntityException` (422) when the bytes are not a supported image (incl. HEIC).
+     * @throws `BadRequestException` when the key is not scoped to this owner+recipe, names a copy, or holds no file.
+     * @throws `UnprocessableEntityException` (422) when the file can never be read as a supported picture.
      * @throws `PayloadTooLargeException` (413) when the object exceeds 5 MB.
+     * @throws `ConflictException` (409) when the photo is saved and has no copy.
+     * @sideEffect Reads, writes and may delete S3 objects, and may insert one `recipe_photos` row.
      */
     public async confirm(ownerId: string, recipeId: string, key: string): Promise<RecipePhoto> {
-        await this.assertOwner(ownerId, recipeId);
+        const controller = new AbortController();
+        const deadline: Deadline = { signal: controller.signal, at: Date.now() + CONFIRM_DEADLINE_MS };
+        const timer = setTimeout(() => {
+            controller.abort();
+        }, CONFIRM_DEADLINE_MS);
 
-        if (!key.startsWith(recipePhotoKeyPrefix(ownerId, recipeId))) {
-            throw new BadRequestException('The upload key is not scoped to this recipe.');
+        try {
+            await boundedBy(deadline.signal, () => this.assertOwner(ownerId, recipeId));
+
+            if (!key.startsWith(recipePhotoKeyPrefix(ownerId, recipeId))) {
+                throw new BadRequestException('The upload key is not scoped to this recipe.');
+            }
+
+            if (isRecipePhotoCopyKey(key)) {
+                throw new BadRequestException('The upload key names a copy of a photo.');
+            }
+
+            const saved = await boundedBy(deadline.signal, () => this.dal.findByKey(recipeId, key));
+
+            return saved === undefined ? await this.saveOrRemove(recipeId, key, deadline) : this.answerSaved(saved);
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    /**
+     * Save a new upload, and leave nothing behind when that fails. When the removal finds that the row was saved
+     * after all, the answer is that photo.
+     *
+     * @sideEffect See {@link PhotosService.confirm}.
+     */
+    private async saveOrRemove(recipeId: string, key: string, deadline: Deadline): Promise<RecipePhoto> {
+        let row: RecipePhotoRow | undefined;
+
+        try {
+            row = await this.saveUpload(recipeId, key, deadline);
+        } catch (error) {
+            const savedAfterAll = await this.removeUpload(recipeId, key);
+
+            if (savedAfterAll === undefined) {
+                throw error;
+            }
+
+            return this.answerSaved(savedAfterAll);
         }
 
-        // A missing object (never uploaded, or deleted between PUT and confirm) makes the S3 SDK throw a
-        // raw `NoSuchKey`/`NotFound` the global filter can't classify — it would surface as a 500. Treat
-        // an unreadable/unsizable object as an unprocessable upload (422) instead.
-        const bytes = await this.readMagicBytesOrThrow(key);
-        const detected = await detectImageContentType(bytes);
-
-        if (detected === undefined) {
-            throw new UnprocessableEntityException(
-                'The uploaded object is not a supported image (accepted: JPEG, PNG, WebP).',
-            );
+        if (row === undefined) {
+            throw new BadRequestException('The uploaded file is not there. Upload it again.');
         }
-
-        const size = await this.headSizeOrThrow(key);
-
-        if (size === undefined) {
-            throw new UnprocessableEntityException('The uploaded object could not be sized.');
-        }
-
-        if (size > MAX_UPLOAD_BYTES) {
-            throw new PayloadTooLargeException(`The uploaded object exceeds the ${MAX_UPLOAD_BYTES}-byte limit.`);
-        }
-
-        // Generate the small cover-thumbnail rendition and persist its key so the cover projections serve
-        // it instead of the up-to-5 MB original (FOLLOW-UP-CR-001-A / SC-009). Best-effort: a thumbnail is
-        // an optimisation, not correctness, so a generation failure degrades to `undefined` (the cover
-        // falls back to the original) rather than failing the user's confirmed upload.
-        const thumbnailKey = await this.generateAndStoreThumbnail(key);
-
-        const input: CreatePhotoInput = {
-            recipeId,
-            s3Key: key,
-            contentType: detected,
-            sizeBytes: size,
-            ...(thumbnailKey !== undefined ? { thumbnailKey } : {}),
-        };
-        const row = await this.dal.create(input);
 
         return this.toPhotoResponse(row);
     }
 
     /**
-     * Read the confirmed original, resize it to a bounded cover thumbnail (sharp), and store the rendition
-     * BESIDE the original under the same owner erasure prefix ({@link recipePhotoThumbnailKey}). Returns
-     * the stored thumbnail key, or `undefined` when generation/storage fails — in which case the caller
-     * persists no `thumbnailKey` and the cover falls back to the original.
+     * Read, check, copy, store and save one upload.
      *
-     * Deliberately catch-all and non-fatal: neither a non-decodable-but-magic-valid image nor a transient
-     * S3 hiccup on the derived object should fail a save whose original already uploaded. The failure is
-     * logged (observable) but swallowed. A missing thumbnail is self-healing at the read layer via the
-     * `COALESCE(thumbnail_key, s3_key)` cover projection.
-     *
-     * @sideEffect Reads the original from S3 and writes the thumbnail object to S3.
+     * @returns The saved row, or `undefined` when no file was uploaded under the key.
+     * @sideEffect Reads and writes S3 objects, and inserts one `recipe_photos` row.
      */
-    private async generateAndStoreThumbnail(originalKey: string): Promise<string | undefined> {
-        try {
-            const original = await this.storage.getObject(originalKey);
-            const thumbnail = await generateThumbnail(original, {
-                maxPx: this.config.thumbnailMaxPx,
-                quality: this.config.thumbnailQuality,
-            });
-            const thumbnailKey = recipePhotoThumbnailKey(originalKey);
+    private async saveUpload(recipeId: string, key: string, deadline: Deadline): Promise<RecipePhotoRow | undefined> {
+        const { signal } = deadline;
+        const bytes = await boundedBy(signal, () => this.storage.readAtMost(key, MAX_UPLOAD_BYTES + 1, signal));
 
-            await this.storage.putObject({ s3Key: thumbnailKey, body: thumbnail, contentType: THUMBNAIL_CONTENT_TYPE });
-
-            return thumbnailKey;
-        } catch (error) {
-            this.logger.warn(
-                `Cover thumbnail generation failed for ${originalKey}; serving the original as cover. ` +
-                    `${error instanceof Error ? error.message : String(error)}`,
-            );
-
+        if (bytes === undefined) {
             return undefined;
         }
+
+        if (bytes.length > MAX_UPLOAD_BYTES) {
+            throw new PayloadTooLargeException(`The uploaded object exceeds the ${MAX_UPLOAD_BYTES}-byte limit.`);
+        }
+
+        const contentType = await detectImageContentType(bytes);
+
+        if (contentType === undefined) {
+            throw unsupportedPicture();
+        }
+
+        const copies = await this.makeCopies(bytes, signal);
+        const names = photoNames(key);
+        const [, thumbnailKey, largeKey] = names;
+
+        signal.throwIfAborted();
+        // Both writes have ended before anything is removed, also when one of them failed.
+        const writes = await Promise.allSettled(
+            [
+                { s3Key: thumbnailKey, body: copies.small },
+                { s3Key: largeKey, body: copies.large },
+            ].map((copy) => this.storage.putObject({ ...copy, contentType: PHOTO_COPY_CONTENT_TYPE }, signal)),
+        );
+        const failed = writes.find((write) => write.status === 'rejected');
+
+        if (failed !== undefined) {
+            throw failed.reason;
+        }
+
+        signal.throwIfAborted();
+
+        // Not bounded by the deadline: an insert that was sent is waited for, and its result counts.
+        return this.dal.create(
+            { recipeId, s3Key: key, thumbnailKey, largeKey, contentType, sizeBytes: bytes.length },
+            { signal, remainingMs: () => deadline.at - Date.now(), filesPresent: () => this.allStored(names) },
+        );
+    }
+
+    /**
+     * Make both copies, one picture at a time. Waiting for the slot counts in the deadline, and a picture whose
+     * deadline passed while it waited never starts.
+     *
+     * @throws `UnprocessableEntityException` when the file cannot be read as a picture.
+     */
+    private async makeCopies(bytes: Uint8Array, signal: AbortSignal): Promise<PhotoCopies> {
+        try {
+            return await boundedBy(signal, () =>
+                this.pictureSlot(() => {
+                    signal.throwIfAborted();
+
+                    return makePhotoCopies(bytes, {
+                        maxPx: this.config.thumbnailMaxPx,
+                        quality: this.config.thumbnailQuality,
+                    });
+                }),
+            );
+        } catch (error) {
+            throw isPhotoCopyError(error) ? unsupportedPicture() : error;
+        }
+    }
+
+    /** Whether every one of these names holds an object. @sideEffect One S3 request per name. */
+    private async allStored(names: readonly string[]): Promise<boolean> {
+        const signal = AbortSignal.timeout(STORAGE_UNDER_LOCK_MS);
+        const found = await Promise.all(
+            names.map((name) => boundedBy(signal, () => this.storage.exists(name, signal))),
+        );
+
+        return found.every(Boolean);
+    }
+
+    /**
+     * Remove the three names of a failed upload, unless a saved photo holds one of them.
+     *
+     * @returns The row of this upload when it was saved, else `undefined`.
+     * @sideEffect Takes the recipe's photo lock and deletes S3 objects.
+     */
+    private async removeUpload(recipeId: string, key: string): Promise<RecipePhotoRow | undefined> {
+        const names = photoNames(key);
+
+        try {
+            return await this.dal.removeUnlessSaved(recipeId, names, async () => {
+                await this.removeFiles(
+                    names,
+                    `a failed upload on recipe ${recipeId}`,
+                    AbortSignal.timeout(STORAGE_UNDER_LOCK_MS),
+                );
+            });
+        } catch (error) {
+            this.logger.error(`A failed upload on recipe ${recipeId} was not removed. ${messageOf(error)}`);
+            throw error;
+        }
+    }
+
+    /**
+     * The answer for a photo that is saved already.
+     *
+     * @throws `ConflictException` when it has no copy, so there is nothing to show.
+     */
+    private answerSaved(row: RecipePhotoRow): RecipePhoto {
+        if (row.thumbnailKey === null) {
+            throw new ConflictException('This photo has no copy to show.');
+        }
+
+        return this.toPhotoResponse(row);
     }
 
     /** List a recipe's photos, ordered, shaped into the `RecipePhoto` contract. Read-authorized. */
@@ -406,7 +517,7 @@ export class PhotosService {
      */
     private async invalidateDeletedPhoto(row: RecipePhotoRow): Promise<void> {
         const removed = await this.removeFiles(
-            [row.s3Key, row.thumbnailKey ?? recipePhotoThumbnailKey(row.s3Key), recipePhotoLargeKey(row.s3Key)],
+            photoNames(row.s3Key, row.thumbnailKey ?? undefined),
             `photo ${row.id} (recipe ${row.recipeId})`,
         );
 
@@ -433,8 +544,14 @@ export class PhotosService {
      * @returns The names that were removed.
      * @sideEffect Deletes from S3; a failure goes to Sentry and the error log.
      */
-    private async removeFiles(keys: readonly string[], subject: string): Promise<string[]> {
-        const outcomes = await Promise.allSettled(keys.map((key) => this.storage.deleteObject(key)));
+    private async removeFiles(keys: readonly string[], subject: string, signal?: AbortSignal): Promise<string[]> {
+        const outcomes = await Promise.allSettled(
+            keys.map((key) =>
+                signal === undefined
+                    ? this.storage.deleteObject(key)
+                    : boundedBy(signal, () => this.storage.deleteObject(key, signal)),
+            ),
+        );
 
         return keys.filter((_key, index) => {
             const outcome = outcomes[index];
@@ -471,33 +588,6 @@ export class PhotosService {
         return rows.map((row) => this.toPhotoResponse(row));
     }
 
-    /**
-     * Read the object's leading bytes, translating a missing/unreadable object into a 422 rather than
-     * letting the raw S3 error escape as a 500.
-     *
-     * @sideEffect Reads from S3.
-     */
-    private async readMagicBytesOrThrow(s3Key: string): Promise<Uint8Array> {
-        try {
-            return await this.storage.readMagicBytes(s3Key, MAGIC_BYTE_READ_LENGTH);
-        } catch {
-            throw new UnprocessableEntityException('The uploaded object could not be read for validation.');
-        }
-    }
-
-    /**
-     * HEAD the object for its size, translating a missing/unreadable object into a 422 rather than a 500.
-     *
-     * @sideEffect Reads from S3.
-     */
-    private async headSizeOrThrow(s3Key: string): Promise<number | undefined> {
-        try {
-            return await this.storage.headSize(s3Key);
-        } catch {
-            throw new UnprocessableEntityException('The uploaded object could not be sized.');
-        }
-    }
-
     /** Map a persisted `recipe_photos` row to the shared `RecipePhoto` contract (shared pure mapping). */
     private toPhotoResponse(row: RecipePhotoRow): RecipePhoto {
         return resolvePhotoView(row, this.config.mediaCdnUrl);
@@ -507,6 +597,13 @@ export class PhotosService {
 /** The message of a thrown value. Pure. */
 function messageOf(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
+}
+
+/** The one answer for a file that can never be read: the app offers no retry for it. Pure. */
+function unsupportedPicture(): UnprocessableEntityException {
+    return new UnprocessableEntityException(
+        'The uploaded object is not a supported image (accepted: JPEG, PNG, WebP).',
+    );
 }
 
 /** Narrowing allowlist check for the upload content type. Pure. */

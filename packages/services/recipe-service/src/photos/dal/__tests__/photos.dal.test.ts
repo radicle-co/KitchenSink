@@ -8,10 +8,12 @@
  * `sortOrder` assignment, recipe-scoped reads/deletes, and the reorder sort_order rewrite — without a
  * database (that path is covered by the integration spec).
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import type { SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { RecipeErrorCode } from '@kitchensink/recipe-core';
 
-import { MAX_PHOTOS_PER_RECIPE, PhotosDal } from '../photos.dal.js';
+import { MAX_PHOTOS_PER_RECIPE, PhotosDal, type CreatePhotoInput, type SaveGuard } from '../photos.dal.js';
 import { isRecipeDomainError } from '../../photo.error.js';
 import type { RecipeDrizzle } from '../../../database/client.js';
 import { makeFakeDrizzle, type FakeDrizzle } from '../../../__testing__/makeFakeDrizzle.js';
@@ -34,6 +36,42 @@ function setPayloads(control: FakeControl): Record<string, unknown>[] {
 
 const RECIPE_ID = '00000000-0000-4000-8000-00000000a001';
 
+/** A row to save, with both copy names worked from the key. */
+function input(s3Key: string, overrides: Partial<CreatePhotoInput> = {}): CreatePhotoInput {
+    return {
+        recipeId: RECIPE_ID,
+        s3Key,
+        thumbnailKey: `${s3Key}.thumb.jpg`,
+        largeKey: `${s3Key}.large.jpg`,
+        contentType: 'image/png',
+        sizeBytes: 10,
+        ...overrides,
+    };
+}
+
+/** A save whose files are all there and whose time is not up. */
+function guard(overrides: Partial<SaveGuard> = {}): SaveGuard {
+    return {
+        signal: new AbortController().signal,
+        remainingMs: () => 4000,
+        filesPresent: () => Promise.resolve(true),
+        ...overrides,
+    };
+}
+
+/** The statements a transaction ran by `execute`, as text and parameters, in order. */
+function statements(control: FakeControl): { text: string; params: unknown[] }[] {
+    const dialect = new PgDialect();
+
+    return control.calls
+        .filter((call) => call.method === 'execute')
+        .map((call) => {
+            const { sql, params } = dialect.sqlToQuery(call.args[0] as SQL);
+
+            return { text: sql, params };
+        });
+}
+
 describe('PhotosDal.create', () => {
     let control: FakeControl;
     let dal: PhotosDal;
@@ -43,123 +81,136 @@ describe('PhotosDal.create', () => {
         dal = new PhotosDal(control.db);
     });
 
-    it('appends the photo with sortOrder = current count and returns the inserted row', async () => {
+    it('appends the photo with sortOrder = current count, with both copy names', async () => {
         const inserted = makeRecipePhotoRow({ recipeId: RECIPE_ID, sortOrder: 3 });
-        // COUNT (3 existing) → INSERT returning
         control.enqueue([], [{ count: 3 }], [inserted]);
 
-        const result = await dal.create({
-            recipeId: RECIPE_ID,
-            s3Key: 'recipes/o/r/photos/new',
-            contentType: 'image/png',
-            sizeBytes: 4096,
-        });
+        await expect(dal.create(input('k'), guard())).resolves.toEqual(inserted);
 
-        expect(result).toEqual(inserted);
-
-        const payload = valuesPayloads(control)[0] as Record<string, unknown>;
-        expect(payload).toMatchObject({
-            recipeId: RECIPE_ID,
-            s3Key: 'recipes/o/r/photos/new',
-            contentType: 'image/png',
-            sizeBytes: 4096,
-            sortOrder: 3, // appended after the 3 existing photos
-        });
+        expect(valuesPayloads(control)).toEqual([
+            {
+                recipeId: RECIPE_ID,
+                s3Key: 'k',
+                thumbnailKey: 'k.thumb.jpg',
+                largeKey: 'k.large.jpg',
+                contentType: 'image/png',
+                sizeBytes: 10,
+                sortOrder: 3,
+            },
+        ]);
     });
 
-    it('inserts the first photo at sortOrder 0', async () => {
-        const inserted = makeRecipePhotoRow({ recipeId: RECIPE_ID, sortOrder: 0 });
-        control.enqueue([], [{ count: 0 }], [inserted]);
+    it('bounds the wait for the lock by the time left, and every later statement by 1 second', async () => {
+        control.enqueue([], [{ count: 0 }], [makeRecipePhotoRow()]);
 
-        await dal.create({ recipeId: RECIPE_ID, s3Key: 'k', contentType: 'image/jpeg', sizeBytes: 10 });
+        await dal.create(input('k'), guard({ remainingMs: () => 1234 }));
 
-        expect((valuesPayloads(control)[0] as Record<string, unknown>)['sortOrder']).toBe(0);
+        const [lockWait, lock, statement] = statements(control);
+        expect(lockWait).toEqual({ text: "select set_config('lock_timeout', $1, true)", params: ['1234ms'] });
+        expect(lock?.text).toContain('pg_advisory_xact_lock');
+        expect(statement).toEqual({ text: "select set_config('statement_timeout', $1, true)", params: ['1000ms'] });
+    });
+
+    // `lock_timeout = 0` means no limit.
+    it('never sets a lock wait of zero', async () => {
+        control.enqueue([], [{ count: 0 }], [makeRecipePhotoRow()]);
+
+        await dal.create(input('k'), guard({ remainingMs: () => -5 }));
+
+        expect(statements(control)[0]?.params).toEqual(['1ms']);
     });
 
     it('throws MAX_PHOTOS_EXCEEDED (and does NOT insert) when the recipe already has 10 photos', async () => {
         control.enqueue([], [{ count: MAX_PHOTOS_PER_RECIPE }]);
 
-        let caught: unknown;
+        await expect(dal.create(input('k'), guard())).rejects.toSatisfy(
+            (error) => isRecipeDomainError(error) && error.code === RecipeErrorCode.MAX_PHOTOS_EXCEEDED,
+        );
+        expect(valuesPayloads(control)).toEqual([]);
+    });
 
-        try {
-            await dal.create({ recipeId: RECIPE_ID, s3Key: 'k', contentType: 'image/jpeg', sizeBytes: 10 });
-        } catch (error) {
-            caught = error;
-        }
+    it('inserts nothing when a file of the photo is gone', async () => {
+        control.enqueue([], [{ count: 0 }]);
 
-        expect(isRecipeDomainError(caught) && caught.code).toBe(RecipeErrorCode.MAX_PHOTOS_EXCEEDED);
-        expect(control.calls.some((call) => call.method === 'insert')).toBe(false);
+        await expect(dal.create(input('k'), guard({ filesPresent: () => Promise.resolve(false) }))).rejects.toThrow(
+            'A file of the photo is missing.',
+        );
+        expect(valuesPayloads(control)).toEqual([]);
+    });
+
+    it('inserts nothing when the time ran out while it waited and checked', async () => {
+        const controller = new AbortController();
+        control.enqueue([], [{ count: 0 }]);
+        const filesPresent = async (): Promise<boolean> => {
+            controller.abort();
+
+            return true;
+        };
+
+        await expect(dal.create(input('k'), guard({ signal: controller.signal, filesPresent }))).rejects.toThrow(
+            'This operation was aborted',
+        );
+        expect(valuesPayloads(control)).toEqual([]);
+    });
+
+    it('answers a key it has stored with its row, without a file check or a write, even at the cap', async () => {
+        const existing = makeRecipePhotoRow({ recipeId: RECIPE_ID, s3Key: 'k' });
+        const filesPresent = vi.fn<SaveGuard['filesPresent']>();
+        control.enqueue([existing]);
+
+        await expect(dal.create(input('k'), guard({ filesPresent }))).resolves.toEqual(existing);
+        expect(filesPresent).not.toHaveBeenCalled();
+        expect(valuesPayloads(control)).toEqual([]);
+        expect(setPayloads(control)).toEqual([]);
     });
 });
 
-describe('PhotosDal.create — a retried confirm of the same object (audit finding 11)', () => {
-    const KEY = 'recipes/o/r/photos/already-confirmed';
+describe('PhotosDal.removeUnlessSaved', () => {
+    const NAMES = ['k', 'k.thumb.jpg', 'k.large.jpg'] as const;
 
-    it('returns the row that key already has, and inserts nothing', async () => {
-        const existing = makeRecipePhotoRow({ recipeId: RECIPE_ID, s3Key: KEY });
+    it('removes, under the lock, when no row holds any of the names', async () => {
         const control = createFakeDb();
-        control.enqueue([existing]);
+        const remove = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+        control.enqueue([]);
 
-        const result = await new PhotosDal(control.db).create({
-            recipeId: RECIPE_ID,
-            s3Key: KEY,
-            contentType: 'image/png',
-            sizeBytes: 10,
-        });
+        await expect(new PhotosDal(control.db).removeUnlessSaved(RECIPE_ID, NAMES, remove)).resolves.toBeUndefined();
 
-        expect(result).toEqual(existing);
-        expect(control.calls.some((call) => call.method === 'insert')).toBe(false);
+        expect(remove).toHaveBeenCalledOnce();
+        const [lockWait, lock, statement] = statements(control);
+        expect(lockWait?.params).toEqual(['2000ms']);
+        expect(lock?.text).toContain('pg_advisory_xact_lock');
+        expect(statement?.params).toEqual(['1000ms']);
     });
 
-    /** The thumbnail key is the original's key plus a suffix, so a retry writes the SAME object. If the first
-     * confirm degraded to no thumbnail, the retry's rendition must be recorded or it is an orphan. */
-    it("records the retry's thumbnail on the existing row when the first confirm had none", async () => {
-        const existing = makeRecipePhotoRow({ recipeId: RECIPE_ID, s3Key: KEY, thumbnailKey: null });
-        const healed = makeRecipePhotoRow({ ...existing, thumbnailKey: `${KEY}.thumb` });
+    it("removes nothing and answers this upload's row when it was saved", async () => {
         const control = createFakeDb();
-        control.enqueue([existing], [healed]);
+        const remove = vi.fn<() => Promise<void>>();
+        const saved = makeRecipePhotoRow({ s3Key: 'k' });
+        control.enqueue([saved]);
 
-        const result = await new PhotosDal(control.db).create({
-            recipeId: RECIPE_ID,
-            s3Key: KEY,
-            thumbnailKey: `${KEY}.thumb`,
-            contentType: 'image/png',
-            sizeBytes: 10,
-        });
-
-        expect(result).toEqual(healed);
-        expect(setPayloads(control)).toEqual([{ thumbnailKey: `${KEY}.thumb`, updatedAt: expect.any(Date) }]);
+        await expect(new PhotosDal(control.db).removeUnlessSaved(RECIPE_ID, NAMES, remove)).resolves.toEqual(saved);
+        expect(remove).not.toHaveBeenCalled();
     });
 
-    it('leaves an existing thumbnail alone', async () => {
-        const existing = makeRecipePhotoRow({ recipeId: RECIPE_ID, s3Key: KEY, thumbnailKey: `${KEY}.thumb` });
+    it('removes nothing and answers nothing when another row holds one of the names', async () => {
         const control = createFakeDb();
-        control.enqueue([existing]);
+        const remove = vi.fn<() => Promise<void>>();
+        control.enqueue([makeRecipePhotoRow({ s3Key: 'other', thumbnailKey: 'k' })]);
 
-        await new PhotosDal(control.db).create({
-            recipeId: RECIPE_ID,
-            s3Key: KEY,
-            thumbnailKey: `${KEY}.thumb`,
-            contentType: 'image/png',
-            sizeBytes: 10,
-        });
-
-        expect(setPayloads(control)).toEqual([]);
+        await expect(new PhotosDal(control.db).removeUnlessSaved(RECIPE_ID, NAMES, remove)).resolves.toBeUndefined();
+        expect(remove).not.toHaveBeenCalled();
     });
+});
 
-    it('answers the retry even when the recipe is already at the cap, because it adds no photo', async () => {
-        const existing = makeRecipePhotoRow({ recipeId: RECIPE_ID, s3Key: KEY });
+describe('PhotosDal.findByKey', () => {
+    it('answers the row of the upload, or nothing', async () => {
         const control = createFakeDb();
-        control.enqueue([existing], [{ count: MAX_PHOTOS_PER_RECIPE }]);
+        const dal = new PhotosDal(control.db);
+        const row = makeRecipePhotoRow({ s3Key: 'k' });
+        control.enqueue([row], []);
 
-        await expect(
-            new PhotosDal(control.db).create({
-                recipeId: RECIPE_ID,
-                s3Key: KEY,
-                contentType: 'image/png',
-                sizeBytes: 10,
-            }),
-        ).resolves.toEqual(existing);
+        await expect(dal.findByKey(RECIPE_ID, 'k')).resolves.toEqual(row);
+        await expect(dal.findByKey(RECIPE_ID, 'other')).resolves.toBeUndefined();
     });
 });
 

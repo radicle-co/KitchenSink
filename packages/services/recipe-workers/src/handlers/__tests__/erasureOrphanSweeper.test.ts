@@ -27,6 +27,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SQL } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { PgDialect } from 'drizzle-orm/pg-core';
 
 // Module-level `new S3Client({})` in the handler; the list/delete commands echo their input so the
@@ -117,7 +118,7 @@ interface JobSeed {
  * A schema-less Drizzle stub: the look-back read gives each seeded cook once, and the read of a cook's records gives
  * every job seeded for them.
  */
-function dbWithCompletedOwners(jobs: readonly (CompletedOwnerSeed & JobSeed)[]): { execute: ReturnType<typeof vi.fn> } {
+function dbWithCompletedOwners(jobs: readonly (CompletedOwnerSeed & JobSeed)[]) {
     const execute = vi.fn((statement: SQL) => {
         const { sql, params } = dialect.sqlToQuery(statement);
         const rows = sql.includes('owner_media_keys')
@@ -129,7 +130,7 @@ function dbWithCompletedOwners(jobs: readonly (CompletedOwnerSeed & JobSeed)[]):
         return Promise.resolve({ rows });
     });
 
-    return { execute };
+    return { db: { execute } as unknown as NodePgDatabase<Record<string, never>>, execute };
 }
 
 /**
@@ -188,7 +189,7 @@ describe('erasure-orphan-sweeper handler — it sweeps whenever invoked', () => 
     it.each(['sandbox', 'pr-91', 'prod'])('⛔ reads the database at 01:00 New York on %s', async (stage) => {
         vi.setSystemTime(SMALL_HOURS);
         process.env['STAGE'] = stage;
-        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([]) as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([]).db);
 
         await handler();
 
@@ -198,7 +199,7 @@ describe('erasure-orphan-sweeper handler — it sweeps whenever invoked', () => 
     it('does not need a STAGE to decide whether to sweep', async () => {
         delete process.env['STAGE'];
         // An unset STAGE counts as deployed, so the distribution id (set by the suite) is what lets it run.
-        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([]) as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([]).db);
 
         await handler();
 
@@ -209,9 +210,9 @@ describe('erasure-orphan-sweeper handler — it sweeps whenever invoked', () => 
 describe('readRecentlyCompletedOwners', () => {
     it('selects ONLY completed owners, within a bounded recent window, capped by the batch', async () => {
         const db = dbWithCompletedOwners([]);
-        vi.mocked(getRecipeDbMock).mockReturnValue(db as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(db.db);
 
-        await readRecentlyCompletedOwners(db as never);
+        await readRecentlyCompletedOwners(db.db);
 
         const [select] = executedSql(db.execute);
         expect(select).toContain('completed');
@@ -224,7 +225,7 @@ describe('readRecentlyCompletedOwners', () => {
     it('does NOT filter on queued or running — only completed owners are reconciled', async () => {
         const db = dbWithCompletedOwners([]);
 
-        await readRecentlyCompletedOwners(db as never);
+        await readRecentlyCompletedOwners(db.db);
 
         const [select] = executedSql(db.execute);
         expect(select).not.toContain('running');
@@ -234,7 +235,7 @@ describe('readRecentlyCompletedOwners', () => {
 
 describe('erasure-orphan-sweeper handler — the reconciliation path (both buckets)', () => {
     it('deletes an orphan left under a completed owner’s ARCHIVE prefix', async () => {
-        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]) as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]).db);
         s3WithOrphansAt(new Set([`${ARCHIVE}|recipes/own-1/own-1-rem/`]));
 
         await handler();
@@ -247,7 +248,7 @@ describe('erasure-orphan-sweeper handler — the reconciliation path (both bucke
         // A photo-upload presigned URL minted before erasure lands an object AFTER the synchronous media
         // sweep. The archive-only sweeper never listed the media bucket, so this object survived erasure
         // while the job read `completed`. The sweeper must reconcile the media bucket too.
-        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]) as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]).db);
         s3WithOrphansAt(new Set([`${MEDIA}|recipes/own-1/own-1-rem/`]));
 
         await handler();
@@ -257,7 +258,7 @@ describe('erasure-orphan-sweeper handler — the reconciliation path (both bucke
     });
 
     it('lists BOTH buckets under every completed owner’s prefix', async () => {
-        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]) as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]).db);
         s3WithOrphansAt(new Set());
 
         await handler();
@@ -267,9 +268,7 @@ describe('erasure-orphan-sweeper handler — the reconciliation path (both bucke
     });
 
     it('sweeps every completed owner returned, each under its own prefix', async () => {
-        vi.mocked(getRecipeDbMock).mockReturnValue(
-            dbWithCompletedOwners([completed('own-1'), completed('own-2')]) as never,
-        );
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1'), completed('own-2')]).db);
         s3WithOrphansAt(new Set([`${ARCHIVE}|recipes/own-2/own-2-rem/`]));
 
         await handler();
@@ -280,7 +279,7 @@ describe('erasure-orphan-sweeper handler — the reconciliation path (both bucke
     });
 
     it('is a no-op when no owner has completed recently', async () => {
-        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([]) as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([]).db);
         s3WithOrphansAt(new Set());
 
         await handler();
@@ -289,9 +288,7 @@ describe('erasure-orphan-sweeper handler — the reconciliation path (both bucke
     });
 
     it('is a no-op over completed owners whose prefixes are already clean (the common case)', async () => {
-        vi.mocked(getRecipeDbMock).mockReturnValue(
-            dbWithCompletedOwners([completed('own-1'), completed('own-2')]) as never,
-        );
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1'), completed('own-2')]).db);
         s3WithOrphansAt(new Set());
 
         await handler();
@@ -302,9 +299,7 @@ describe('erasure-orphan-sweeper handler — the reconciliation path (both bucke
     });
 
     it('keeps sweeping the remaining owners when one owner’s sweep fails', async () => {
-        vi.mocked(getRecipeDbMock).mockReturnValue(
-            dbWithCompletedOwners([completed('own-1'), completed('own-2')]) as never,
-        );
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1'), completed('own-2')]).db);
         let firstListSeen = false;
         s3Send.mockImplementation(async (command: unknown) => {
             if (isList(command)) {
@@ -327,14 +322,14 @@ describe('erasure-orphan-sweeper handler — the reconciliation path (both bucke
 
     it('requires the archive bucket rather than silently sweeping nothing', async () => {
         delete process.env['RECIPE_ARCHIVE_BUCKET'];
-        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]) as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]).db);
 
         await expect(handler()).rejects.toThrow(/RECIPE_ARCHIVE_BUCKET/);
     });
 
     it('requires the media bucket rather than silently leaving media orphans', async () => {
         delete process.env['RECIPE_MEDIA_BUCKET'];
-        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]) as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]).db);
 
         await expect(handler()).rejects.toThrow(/RECIPE_MEDIA_BUCKET/);
     });
@@ -346,7 +341,7 @@ describe('erasure-orphan-sweeper handler — a cook’s records', () => {
 
     it('sweeps a cook with two completed jobs once, over the ids of both', async () => {
         const db = dbWithCompletedOwners([completed('own-1', 'first'), completed('own-1', 'second')]);
-        vi.mocked(getRecipeDbMock).mockReturnValue(db as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(db.db);
         s3WithOrphansAt(new Set());
 
         await handler();
@@ -366,7 +361,7 @@ describe('erasure-orphan-sweeper handler — a cook’s records', () => {
             removed_media_keys: { rec: RECIPE_KEY },
             owner_media_key: OWNER_KEY,
         };
-        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([keyed]) as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([keyed]).db);
         s3WithOrphansAt(new Set([`${MEDIA}|recipes/${OWNER_KEY}/${RECIPE_KEY}/`]));
 
         await handler();
@@ -378,9 +373,7 @@ describe('erasure-orphan-sweeper handler — a cook’s records', () => {
 
     it('touches no object of a cook whose records it cannot read, and still sweeps the next', async () => {
         const unreadable = { ...completed('own-1', 'rec'), removed_media_keys: {} };
-        vi.mocked(getRecipeDbMock).mockReturnValue(
-            dbWithCompletedOwners([unreadable, completed('own-2', 'next')]) as never,
-        );
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([unreadable, completed('own-2', 'next')]).db);
         s3WithOrphansAt(new Set());
         const logged = vi.spyOn(logger, 'error');
 
@@ -397,7 +390,7 @@ describe('erasure-orphan-sweeper handler — a cook’s records', () => {
 describe('a cook whose records cannot be read', () => {
     it('logs the owner and the reason', async () => {
         const unreadable = { ...completed('own-1', 'rec'), removed_media_keys: {} };
-        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([unreadable]) as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([unreadable]).db);
         s3WithOrphansAt(new Set());
         const logged = vi.spyOn(logger, 'error');
 
@@ -413,7 +406,7 @@ describe('a cook whose records cannot be read', () => {
 
 describe('CDN invalidation of orphaned media (Finding 2 / HAZ-051/067)', () => {
     it('logs the owner and the reason of a failed invalidation', async () => {
-        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]) as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]).db);
         s3WithOrphansAt(new Set([`${MEDIA}|recipes/own-1/own-1-rem/`]));
         cdnInvalidate.mockRejectedValueOnce(new Error('CloudFront throttled'));
         const logged = vi.spyOn(logger, 'error');
@@ -428,7 +421,7 @@ describe('CDN invalidation of orphaned media (Finding 2 / HAZ-051/067)', () => {
     });
 
     it('invalidates the owner’s CDN prefix after deleting a MEDIA orphan', async () => {
-        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]) as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]).db);
         s3WithOrphansAt(new Set([`${MEDIA}|recipes/own-1/own-1-rem/`]));
 
         await handler();
@@ -440,7 +433,7 @@ describe('CDN invalidation of orphaned media (Finding 2 / HAZ-051/067)', () => {
     });
 
     it('does NOT invalidate CDN when only the ARCHIVE bucket had an orphan — archives are never served via CDN', async () => {
-        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]) as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]).db);
         s3WithOrphansAt(new Set([`${ARCHIVE}|recipes/own-1/own-1-rem/`]));
 
         await handler();
@@ -449,7 +442,7 @@ describe('CDN invalidation of orphaned media (Finding 2 / HAZ-051/067)', () => {
     });
 
     it('does NOT invalidate CDN on a clean tick — nothing deleted in either bucket', async () => {
-        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]) as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]).db);
         s3WithOrphansAt(new Set());
 
         await handler();
@@ -458,9 +451,7 @@ describe('CDN invalidation of orphaned media (Finding 2 / HAZ-051/067)', () => {
     });
 
     it('invalidates each owner’s own prefix independently across a multi-owner batch', async () => {
-        vi.mocked(getRecipeDbMock).mockReturnValue(
-            dbWithCompletedOwners([completed('own-1'), completed('own-2')]) as never,
-        );
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1'), completed('own-2')]).db);
         s3WithOrphansAt(new Set([`${MEDIA}|recipes/own-1/own-1-rem/`, `${MEDIA}|recipes/own-2/own-2-rem/`]));
 
         await handler();
@@ -472,7 +463,7 @@ describe('CDN invalidation of orphaned media (Finding 2 / HAZ-051/067)', () => {
 
     it('builds the CDN port from MEDIA_DISTRIBUTION_ID — the same config the adapter itself gates on', async () => {
         process.env['MEDIA_DISTRIBUTION_ID'] = 'E1234567890';
-        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]) as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]).db);
         s3WithOrphansAt(new Set([`${MEDIA}|recipes/own-1/own-1-rem/`]));
 
         try {
@@ -487,9 +478,7 @@ describe('CDN invalidation of orphaned media (Finding 2 / HAZ-051/067)', () => {
     });
 
     it('an invalidation failure is non-blocking — the tick still completes and the next owner is still swept', async () => {
-        vi.mocked(getRecipeDbMock).mockReturnValue(
-            dbWithCompletedOwners([completed('own-1'), completed('own-2')]) as never,
-        );
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1'), completed('own-2')]).db);
         s3WithOrphansAt(new Set([`${MEDIA}|recipes/own-1/own-1-rem/`, `${MEDIA}|recipes/own-2/own-2-rem/`]));
         cdnInvalidate.mockRejectedValueOnce(new Error('CloudFront throttled'));
 
@@ -513,9 +502,7 @@ describe('orphans-deleted metric (the resurrection-caught alarm signal)', () => 
 
     it('counts orphans across BOTH buckets — a nonzero value means a resurrection was caught', async () => {
         const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-        vi.mocked(getRecipeDbMock).mockReturnValue(
-            dbWithCompletedOwners([completed('own-1'), completed('own-2')]) as never,
-        );
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1'), completed('own-2')]).db);
         // own-1 has an archive orphan; own-2 has a media orphan — the total is 2 across both buckets.
         s3WithOrphansAt(new Set([`${ARCHIVE}|recipes/own-1/own-1-rem/`, `${MEDIA}|recipes/own-2/own-2-rem/`]));
 
@@ -528,7 +515,7 @@ describe('orphans-deleted metric (the resurrection-caught alarm signal)', () => 
 
     it('emits 0 on a clean tick, so the alarm has data instead of INSUFFICIENT_DATA', async () => {
         const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([]) as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([]).db);
         s3WithOrphansAt(new Set());
 
         await handler();

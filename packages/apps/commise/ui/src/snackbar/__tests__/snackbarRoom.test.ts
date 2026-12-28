@@ -806,3 +806,22 @@ describe('snackbar room: what is watched and forgotten', () => {
         expect(read).not.toHaveBeenCalled();
     });
 });
+
+describe('snackbar room: a second bar starts afresh', () => {
+    it.each([
+        ['above the window', () => boxAt(-60, -20)],
+        ['below the fold', () => boxAt(900, 940)],
+    ])('reveals a covered control that was %s when the first bar left', (_name, scrolledTo) => {
+        const main = page(2000);
+        const control = button(main, 100);
+        control.focus();
+        show();
+        measured(control, scrolledTo);
+        document.dispatchEvent(new Event('scroll'));
+        room.update(bar, 0);
+        measured(control, () => boxAt(730, 770));
+        show();
+
+        expect(control.scrollIntoView).toHaveBeenCalledTimes(1);
+    });
+});

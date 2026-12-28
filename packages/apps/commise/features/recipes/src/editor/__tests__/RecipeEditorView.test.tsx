@@ -688,6 +688,8 @@ describe('the conflict view', () => {
         const gutter = heading.closest(`.${EDITOR_GUTTER.split(' ')[0] ?? ''}`);
 
         expect(gutter?.className.split(/\s+/u)).toEqual(expect.arrayContaining(EDITOR_GUTTER.split(' ')));
+        // Save and Back end a long view, and no editor frame stands here to make the snackbar's room (#642).
+        expect(gutter?.className.split(/\s+/u)).toContain('pb-[var(--snackbar-room,0px)]');
     });
 });
 

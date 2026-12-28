@@ -10,7 +10,8 @@
  * counts: a control in a region or in a `[data-snackbar-page]`, never one in a portalled menu or the page's chrome.
  *
  * It writes `--snackbar-block` on the document element (the padding the bar takes) and `--snackbar-room` on each
- * scroller (the space added at its end), always as `<n>px`.
+ * scroller (the space added at its end), always as `<n>px`. A marked page uses `--snackbar-room` exactly once, above
+ * whatever holds its foot; a region gets it from the web app's global CSS.
  *
  * @pattern Mediator — one controller between the measured bar and the page's scrollers
  */
@@ -307,6 +308,11 @@ export function createSnackbarRoom(): SnackbarRoom {
             const firstShow = height <= 0;
             region = nextRegion;
             height = nextHeight;
+
+            // What was looked at under an earlier bar is stale: nothing listened since it left.
+            if (firstShow) {
+                under = null;
+            }
 
             if (height <= 0) {
                 away = null;

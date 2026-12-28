@@ -78,7 +78,7 @@ export const RecipeEditorView: FC<RecipeEditorViewProps> = (props) => {
         // The frame owns the page gutter (a focused task's `<main>` gives none): the conflict view is drawn before the
         // frame, so it takes the gutter here, as the load and error states do (E9).
         return (
-            <div className={EDITOR_GUTTER}>
+            <div className={`${EDITOR_GUTTER} pb-[var(--snackbar-room,0px)]`}>
                 <RecipeConflictView
                     server={conflict.server}
                     {...(conflict.base === undefined ? {} : { base: conflict.base })}

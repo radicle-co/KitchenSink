@@ -28,7 +28,7 @@ export interface DonatableRecipe {
  * leaf can draw or send a part of it.
  */
 export type EraseElection =
-    | { readonly state: 'loading'; readonly loaded: number; readonly total?: number }
+    | { readonly state: 'loading'; readonly loaded: number; readonly total?: number | undefined }
     | { readonly state: 'failed' }
     | ({ readonly state: 'complete' } & ErasureLists<DonatableRecipe>);
 

@@ -110,10 +110,7 @@ function AccountEraseFlow({
         <AccountEraseDialog {...dialog}>
             <EraseDonateSection>
                 {election.state === 'loading' ? (
-                    <EraseRecipesWait
-                        loaded={election.loaded}
-                        {...(election.total === undefined ? {} : { total: election.total })}
-                    />
+                    <EraseRecipesWait loaded={election.loaded} total={election.total} />
                 ) : null}
                 {election.state === 'failed' ? <EraseRecipesFailed /> : null}
                 {election.state === 'complete' ? (

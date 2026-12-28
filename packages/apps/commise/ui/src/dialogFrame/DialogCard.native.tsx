@@ -20,7 +20,7 @@ import { dialogFooterScrolls, type DialogFooterMeasure } from './dialogFooterRul
 import { DialogFrameProvider, type LayoutReport } from './dialogFrameContext.native.js';
 
 /** Props for {@link DialogCard}. */
-export interface DialogCardProps {
+interface DialogCardProps {
     /** The visible heading and the dialog's name. */
     readonly title: string;
     /** How many times the window has shown: each one moves the reading cursor onto the title. */

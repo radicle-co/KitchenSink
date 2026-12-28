@@ -15,7 +15,7 @@ import { DialogActionsWidthContext } from '../dialogActions/dialogActionsWidth.j
 import { useDialogFrame } from './dialogFrameContext.native.js';
 
 /** Props for {@link DialogFooter}. */
-export interface DialogFooterProps {
+interface DialogFooterProps {
     readonly children: ReactNode;
 }
 

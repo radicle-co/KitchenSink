@@ -72,7 +72,7 @@ describe('the shared step leaves an on-screen target where it is', () => {
  * @param source - The step's YAML.
  * @returns One message per unsettled swipe.
  */
-export function unsettledSwipes(file: string, source: string): readonly string[] {
+function unsettledSwipes(file: string, source: string): readonly string[] {
     return parseFlow(file, source).flatMap((document) =>
         [...commandLists(document)].flatMap((commands) =>
             commands.flatMap((command, index): string[] =>

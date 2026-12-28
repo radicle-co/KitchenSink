@@ -17,7 +17,7 @@ import type { DialogFooterMeasure } from './dialogFooterRule.js';
 export type LayoutReport = Pick<LayoutChangeEvent, 'nativeEvent'>;
 
 /** The card's title, its focus ref, and what the footer rule reads and is fed by. */
-export interface DialogFrameContextValue {
+interface DialogFrameContextValue {
     readonly title: string;
     /** Takes the reading cursor on each show. */
     readonly titleRef: Ref<TamaguiTextElement>;

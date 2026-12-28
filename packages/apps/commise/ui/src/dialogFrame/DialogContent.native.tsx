@@ -12,7 +12,7 @@ import { Text } from '../text/Text.native.js';
 import { useDialogFrame } from './dialogFrameContext.native.js';
 
 /** Props for {@link DialogContent}. */
-export interface DialogContentProps {
+interface DialogContentProps {
     readonly children: ReactNode;
 }
 

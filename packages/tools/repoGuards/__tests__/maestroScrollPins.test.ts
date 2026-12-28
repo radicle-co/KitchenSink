@@ -95,7 +95,7 @@ function governingScrollOf(file: string, commands: readonly unknown[], index: nu
  * @param source - The flow's YAML.
  * @returns One message per assert whose scroll leaves the target free to stop under the chrome.
  */
-export function unclearedScrolls(file: string, source: string): readonly string[] {
+function unclearedScrolls(file: string, source: string): readonly string[] {
     return parseFlow(file, source).flatMap((document) =>
         [...commandLists(document)].flatMap((commands) =>
             commands.flatMap((command, index): string[] => {

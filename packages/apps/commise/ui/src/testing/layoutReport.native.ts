@@ -81,7 +81,7 @@ export interface DialogBoxHeights {
  * @param node - The node whose rectangle is asked for.
  * @returns The node's height in dp.
  */
-export function dialogBoxHeightOf(laid: DialogBoxHeights, node: Element): number {
+function dialogBoxHeightOf(laid: DialogBoxHeights, node: Element): number {
     const role = node.getAttribute('role');
 
     if ((role === 'dialog' || role === 'alert') && node.getAttribute('aria-modal') !== 'true') {
@@ -96,7 +96,7 @@ export function dialogBoxHeightOf(laid: DialogBoxHeights, node: Element): number
 }
 
 /** A stub for `getBoundingClientRect` that serves the heights a test lays out. */
-export interface BoxStub {
+interface BoxStub {
     /** Serve no heights, and install the stub. Call it in `beforeEach`; `vi.restoreAllMocks` undoes it. */
     readonly install: () => void;
     /** Serve these heights from now on, to the nodes that are asked. */

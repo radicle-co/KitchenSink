@@ -29,7 +29,7 @@ import { isBodyHeightBeforeMove } from './dialogFooterRule.js';
 import { useDialogFrame, type LayoutReport } from './dialogFrameContext.native.js';
 
 /** Props for {@link DialogBody}. */
-export interface DialogBodyProps {
+interface DialogBodyProps {
     readonly children: ReactNode;
 }
 

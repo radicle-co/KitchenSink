@@ -76,3 +76,45 @@ TEST-CHANGE: `packages/apps/commise/web/src/components/app/__tests__/searchShort
 - reason: set-up only. The doubled read answers the new state. No expected value changes.
 - coverage: this test, and the read itself in `packages/apps/commise/web/src/components/auth/__tests__/accountEraseReads.test.tsx` and `packages/apps/commise/mobile/tests/screens/AccountDangerZoneReads.native.test.tsx`.
 - reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/mobile/.maestro/accountDangerZone.yaml`
+
+- kind: loosen
+- reason: the dialog gets more rows, so the scroll to the phrase field is longer and its time limit goes from 20 to 40 s.
+- coverage: the flow itself; the asserts after the scroll are unchanged.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/mobile/.maestro/accountErasure.yaml`
+
+- kind: loosen
+- reason: the dialog gets more rows, so the scroll to the phrase field is longer and its time limit goes from 20 to 40 s.
+- coverage: the flow itself; the asserts after the scroll are unchanged.
+- reviewer: qse
+
+TEST-CHANGE: `packages/tools/repoGuards/__tests__/maestroScrollPins.test.ts`
+
+- kind: assertionEdit
+- reason: the row that drops the centring line matches the new limit in the two flows.
+- coverage: this row: it still fails when the replacement finds nothing.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialogFooter.native.test.tsx`
+
+- kind: assertionEdit
+- reason: the dialog takes the read state. Rows are added for the waiting line in the footer and the one spoken region.
+- coverage: this file. The other expected values are unchanged.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialogReveal.native.test.tsx`
+
+- kind: assertionEdit
+- reason: set-up only. The dialog takes the read state. No expected value changes.
+- coverage: this file.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/testing/windowSnackbar.tsx`
+
+- kind: loosen
+- reason: the helper counts only the status elements beside the snackbar region, because a dialog can hold status regions of its own.
+- coverage: `src/testing/__tests__/windowSnackbar.test.tsx`: a window with its own status passes (red before), and a second slot beside the region still throws.
+- reviewer: qse

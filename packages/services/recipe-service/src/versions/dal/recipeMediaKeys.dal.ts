@@ -12,24 +12,7 @@ import { eq } from 'drizzle-orm';
 import { DrizzleProvider } from '../../database/database.module.js';
 import type { RecipeDrizzle } from '../../database/client.js';
 import { ownerMediaKeys, recipes } from '../../database/schema/index.js';
-
-/** A recipe that has no readable pair of media keys. The database gives every recipe and owner one, so it is a fault. */
-export class RecipeMediaKeysMissingError extends Error {
-    constructor(readonly recipeId: string) {
-        super(`no media keys for recipe ${recipeId}`);
-        this.name = 'RecipeMediaKeysMissingError';
-        Object.setPrototypeOf(this, RecipeMediaKeysMissingError.prototype);
-    }
-}
-
-/**
- * Type guard for {@link RecipeMediaKeysMissingError}.
- *
- * @param error - The value to check.
- * @returns True for a {@link RecipeMediaKeysMissingError}.
- */
-export const isRecipeMediaKeysMissingError = (error: unknown): error is RecipeMediaKeysMissingError =>
-    error instanceof RecipeMediaKeysMissingError;
+import { RecipeMediaKeysMissingError } from './recipeMediaKeys.error.js';
 
 /** The two keys that name a recipe's objects. */
 export interface RecipeMediaKeys {

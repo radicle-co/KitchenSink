@@ -1,7 +1,8 @@
 /** Unit tests for the media-keys read over a fake Drizzle select chain. The join itself is proven by the e2e. */
 import { describe, expect, it, vi } from 'vitest';
 
-import { isRecipeMediaKeysMissingError, RecipeMediaKeysDal } from '../recipeMediaKeys.dal.js';
+import { RecipeMediaKeysDal } from '../recipeMediaKeys.dal.js';
+import { isRecipeMediaKeysMissingError } from '../recipeMediaKeys.error.js';
 import type { RecipeDrizzle } from '../../../database/client.js';
 
 const OWNER_KEY = '6f1c2b7a-3d4e-4f5a-9b6c-7d8e9f0a1b2c';

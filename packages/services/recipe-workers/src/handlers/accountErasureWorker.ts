@@ -77,7 +77,7 @@ import {
  * per-removed-recipe sweep loses that: the recipe ids come from `recipes`, and after (2) those rows are
  * gone, so a replay could no longer learn which recipes' objects to sweep. So the removed ids are added to
  * `account_erasure_jobs.removed_recipe_ids` inside the very transaction that deletes the rows (2). Every run reads the
- * lists of ALL of the cook's jobs after that commit ({@link readRemovedRecipeIds}), so a later job also sweeps what an
+ * lists of ALL of the cook's jobs after that commit ({@link readErasureRecords}), so a later job also sweeps what an
  * earlier one could not, and `completed` requires all of them swept ({@link markErasureJobCompleted}).
  * (data-model.md's original S3-first order was forced by exactly this row-enumerated-keys constraint; we
  * keep rows-first by persisting the ids instead of inverting the order.)

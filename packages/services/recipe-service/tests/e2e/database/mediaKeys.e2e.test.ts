@@ -142,7 +142,7 @@ describe('the media keys of new recipes, as the service role', () => {
         await pool.query('DELETE FROM recipes WHERE owner_id = ANY($1)', [owners]);
         await pool.query('DELETE FROM owner_media_keys WHERE owner_id = ANY($1)', [owners]);
         await pool.end();
-        await booted?.close();
+        await booted.close();
     });
 
     it("makes the cook's row with the first recipe and leaves it alone on the second", async () => {

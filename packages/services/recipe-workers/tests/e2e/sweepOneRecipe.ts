@@ -18,10 +18,14 @@ export const sweepOneRecipe = async (
     recipeId: string,
 ): Promise<number> => {
     const prefix = recipeIdPrefix(ownerId, recipeId);
-    const [result] = await sweepRecipeObjects(client, [bucket], [{ recipeId, form: 'old', prefix }]);
+    const result = (await sweepRecipeObjects(client, [bucket], [{ recipeId, form: 'old', prefix }])).at(0);
 
-    if (!result || result.error !== undefined) {
-        throw result?.error ?? new Error('the sweep gave no result');
+    if (!result) {
+        throw new Error('the sweep gave no result');
+    }
+
+    if (result.error !== undefined) {
+        throw new Error('the sweep of one recipe failed', { cause: result.error });
     }
 
     return result.deleted;

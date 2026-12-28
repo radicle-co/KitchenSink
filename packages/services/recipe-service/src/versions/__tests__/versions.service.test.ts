@@ -366,7 +366,8 @@ describe('VersionsService.restore', () => {
             .fn()
             .mockResolvedValueOnce(undefined)
             .mockResolvedValueOnce({ versionNumber: 3, snapshot: TARGET_SNAPSHOT });
-        const recipes = fakeRecipes();
+        const update = vi.fn().mockResolvedValue(RESTORED_RECIPE);
+        const recipes = fakeRecipes({ update });
         const service = new VersionsService(
             fakeDal({ findByRecipeAndVersion: vi.fn().mockResolvedValue(undefined) }),
             recipes,
@@ -382,7 +383,7 @@ describe('VersionsService.restore', () => {
             [`recipes/${OWNER_KEY}/${RECIPE_KEY}/versions/3.json`],
             [`recipes/${OWNER}/${RECIPE_ID}/versions/3.json`],
         ]);
-        expect(recipes.update).toHaveBeenCalledWith(
+        expect(update).toHaveBeenCalledWith(
             PRINCIPAL,
             RECIPE_ID,
             expect.objectContaining({ title: 'Old Title' }),

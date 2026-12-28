@@ -86,7 +86,7 @@ export function recipeIdPrefix(ownerId: string, recipeId: string): string {
  * @returns The object key. Pure.
  */
 export function versionArchiveKeyUnder(recipePrefix: string, versionNumber: number): string {
-    return `${recipePrefix}versions/${versionNumber}.json`;
+    return `${recipePrefix}versions/${String(versionNumber)}.json`;
 }
 
 /**

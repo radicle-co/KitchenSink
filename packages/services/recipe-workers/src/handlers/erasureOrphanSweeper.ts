@@ -117,7 +117,7 @@ const s3 = new S3Client({});
  * @returns The recently-completed owners' ids.
  * @sideEffect Reads `account_erasure_jobs`.
  */
-export async function readRecentlyCompletedOwners(db: NodePgDatabase<Record<string, never>>): Promise<string[]> {
+export async function readRecentlyCompletedOwners(db: NodePgDatabase): Promise<string[]> {
     const result = await db.execute<{ owner_id: string }>(sql`
         SELECT owner_id
         FROM account_erasure_jobs

@@ -23,7 +23,7 @@ prefix. Each file below changes an import, a called name, an argument or a comme
 ## The media keys add a table and two columns
 
 The pinned schema rows gain the new columns. The two coverage guards count one more user-bearing table (16 to 17) and
-name it: kept by ruling for erasure, and left alone by the test reset.
+name it: kept, with a reason, for erasure, and left alone by the test reset.
 
 - TEST-CHANGE: `packages/services/recipe-service/src/database/__tests__/schema.test.ts`
 - TEST-CHANGE: `packages/services/recipe-service/src/database/__tests__/storageCapacity.test.ts`

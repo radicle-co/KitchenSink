@@ -42,7 +42,8 @@ export class ErasureMediaKeyError extends Error {
         readonly recipeId: string | null,
         problem: string,
     ) {
-        super(`${problem} for owner ${ownerId}${recipeId === null ? '' : `, recipe ${recipeId}`}`);
+        const recipe = recipeId === null ? '' : `, recipe ${recipeId}`;
+        super(`${problem} for owner ${ownerId}${recipe}`);
         this.name = 'ErasureMediaKeyError';
         Object.setPrototypeOf(this, ErasureMediaKeyError.prototype);
     }

@@ -51,7 +51,7 @@ describe('archived versions under both key forms (e2e, assembled app)', () => {
         }
 
         s3.destroy();
-        await booted?.close();
+        await booted.close();
     });
 
     /** A recipe whose version 1 the database no longer holds, with the two prefixes its objects may be under. */
@@ -81,13 +81,17 @@ describe('archived versions under both key forms (e2e, assembled app)', () => {
              FROM recipes r JOIN owner_media_keys o ON o.owner_id = r.owner_id WHERE r.id = $1`,
             [recipeId],
         );
-        const [row] = keys.rows;
+        const row = keys.rows.at(0);
+
+        if (!row) {
+            throw new Error('test setup: the recipe or its owner has no media key');
+        }
 
         return {
             url: `${booted.baseUrl}/api/v1/recipes/${recipeId}/versions/1`,
             recipeId,
             oldForm: recipeIdPrefix(OWNER, recipeId),
-            newForm: recipeMediaPrefix(parseMediaKey(row?.owner_key), parseMediaKey(row?.recipe_key)),
+            newForm: recipeMediaPrefix(parseMediaKey(row.owner_key), parseMediaKey(row.recipe_key)),
         };
     }
 

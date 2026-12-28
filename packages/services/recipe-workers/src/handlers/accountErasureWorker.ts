@@ -1440,7 +1440,7 @@ const deleteObjectsUnderPrefix = async (
             // policy denial) surfaces in the DLQ instead of being papered over.
             if (result.Errors && result.Errors.length > 0) {
                 throw failure(
-                    `${result.Errors.length} of ${objects.length} object(s), first ${result.Errors[0]?.Code ?? 'no code'}`,
+                    `${String(result.Errors.length)} of ${String(objects.length)} object(s), first ${result.Errors[0]?.Code ?? 'no code'}`,
                 );
             }
 

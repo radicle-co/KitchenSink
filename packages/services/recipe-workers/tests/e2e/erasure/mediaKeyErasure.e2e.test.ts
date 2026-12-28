@@ -161,8 +161,8 @@ describe('both key forms — the real erasure handlers on the real schema', () =
         const cook = await db.execute<{ media_key: string }>(
             sql`SELECT media_key FROM owner_media_keys WHERE owner_id = ${ownerId}`,
         );
-        const [row] = recipe.rows;
-        const [owner] = cook.rows;
+        const row = recipe.rows.at(0);
+        const owner = cook.rows.at(0);
 
         if (!row || !owner) {
             throw new Error('test setup: a recipe or its keys are missing');
@@ -368,7 +368,7 @@ describe('both key forms — the real erasure handlers on the real schema', () =
         expect((await job(jobId))?.status).toBe('running');
 
         const repair = [...(await readFile(ADR, 'utf8')).matchAll(/```sql\n([\s\S]*?)```/g)]
-            .map((match) => match[1] ?? '')
+            .map((match) => match.at(1) ?? '')
             .find((block) => block.includes('removed_media_keys'));
         await pool.query(repair ?? '', [COOK]);
         await erase();

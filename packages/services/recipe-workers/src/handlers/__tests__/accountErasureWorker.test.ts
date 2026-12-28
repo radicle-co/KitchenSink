@@ -1128,7 +1128,7 @@ describe('sweepRecipeObjects (CR-002 / U3a — per-removed-recipe sweep)', () =>
     /** Sweep the one prefix in one bucket, and give its result. */
     const sweep = async (send: unknown, bucket = 'media-bucket'): Promise<RecipeSweepResult> => {
         const prefix = { recipeId: REC, form: 'old', prefix: PFX } as const;
-        const [result] = await sweepRecipeObjects(asClient(send), [bucket], [prefix]);
+        const result = (await sweepRecipeObjects(asClient(send), [bucket], [prefix])).at(0);
 
         if (!result) {
             throw new Error('the sweep gave no result');
@@ -1653,7 +1653,7 @@ describe('handler', () => {
             ],
         });
         keyed.enqueue({ rows: [{ id: 'job-1' }] });
-        vi.mocked(getRecipeDbMock).mockReturnValue(keyed.db as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(keyed.db);
 
         return keyed;
     };
@@ -1699,7 +1699,7 @@ describe('handler', () => {
             return `${Bucket ?? ''} ${Prefix ?? ''}`;
         });
         const keyedPrefix = `recipes/${OWNER_MEDIA_KEY}/${RECIPE_MEDIA_KEY}/`;
-        expect(swept.sort((a, b) => a.localeCompare(b))).toEqual(
+        expect([...swept].sort((a, b) => a.localeCompare(b))).toEqual(
             [
                 `archive-bucket recipes/${OWNER}/${REMOVED_1}/`,
                 `archive-bucket ${keyedPrefix}`,
@@ -2443,7 +2443,7 @@ describe('handler — the test-principal reset path (ADR-0040)', () => {
     it('empties both key forms in both buckets and purges both CDN paths for a principal with a media key', async () => {
         const keyed = createFakeDb();
         seedReset(keyed, [{ media_key: OWNER_MEDIA_KEY }]);
-        vi.mocked(getRecipeDbMock).mockReturnValue(keyed.db as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(keyed.db);
 
         await runHandler(makeTestPrincipalResetEvent({ ownerId: OWNER }));
 

@@ -31,11 +31,13 @@ export class RecipeMediaKeysDal {
      * @sideEffect Reads `recipes` and `owner_media_keys`.
      */
     public async findByRecipe(recipeId: string): Promise<RecipeMediaKeys> {
-        const [row] = await this.db
-            .select({ ownerKey: ownerMediaKeys.mediaKey, recipeKey: recipes.mediaKey })
-            .from(recipes)
-            .innerJoin(ownerMediaKeys, eq(ownerMediaKeys.ownerId, recipes.ownerId))
-            .where(eq(recipes.id, recipeId));
+        const row = (
+            await this.db
+                .select({ ownerKey: ownerMediaKeys.mediaKey, recipeKey: recipes.mediaKey })
+                .from(recipes)
+                .innerJoin(ownerMediaKeys, eq(ownerMediaKeys.ownerId, recipes.ownerId))
+                .where(eq(recipes.id, recipeId))
+        ).at(0);
 
         if (!row) {
             throw new RecipeMediaKeysMissingError(recipeId);

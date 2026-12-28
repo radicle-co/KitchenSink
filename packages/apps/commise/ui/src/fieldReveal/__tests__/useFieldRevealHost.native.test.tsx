@@ -949,13 +949,14 @@ describe('useFieldRevealHost: a held focus checks once more when the iPhone keyb
         await heldThroughTheShrink(rendered);
         expect(seam.scrolls).toEqual([{ y: 132, animated: true }]);
 
-        // iOS stopped that scroll: the field ends on the area's edge (276 + 48 = 324), gap 0.
-        seam.measures = [{ top: 276, height: 48, offset: 100 }];
+        // iOS stopped that scroll, so the field stays 400 down the content (100 + 300 before, 124 + 276 now) and ends on
+        // the area's edge (276 + 48 = 324), gap 0.
+        seam.measures = [{ top: 276, height: 48, offset: 124 }];
         await keyboardUp();
 
         expect(seam.scrolls).toEqual([
             { y: 132, animated: true },
-            { y: 108, animated: true },
+            { y: 132, animated: true },
         ]);
     });
 
@@ -1003,7 +1004,7 @@ describe('useFieldRevealHost: a held focus checks once more when the iPhone keyb
         await keyboardUp();
         expect(seam.measured).toBe(measured);
 
-        seam.measures = [{ top: 276, height: 48, offset: 100 }];
+        seam.measures = [{ top: 276, height: 48, offset: 124 }];
         await act(async () => {
             close();
             await Promise.resolve();
@@ -1031,21 +1032,21 @@ describe('useFieldRevealHost: a held focus checks once more when the iPhone keyb
     it('K5b: the keyboard goes down and comes up again, and the second rise is repaired too', async () => {
         const rendered = iphone();
         await heldThroughTheShrink(rendered);
-        seam.measures = [{ top: 276, height: 48, offset: 100 }];
+        seam.measures = [{ top: 276, height: 48, offset: 124 }];
         await keyboardUp();
 
         // The area grows back (the keyboard went), then gets shorter again (it came up): a new shrink, a new event.
         await resize(rendered, 600);
         seam.measures = [{ top: 300, height: 48, offset: 100 }];
         await resize(rendered, 324);
-        seam.measures = [{ top: 276, height: 48, offset: 100 }];
+        seam.measures = [{ top: 276, height: 48, offset: 124 }];
         await keyboardUp();
 
         expect(seam.scrolls).toEqual([
             { y: 132, animated: true },
-            { y: 108, animated: true },
             { y: 132, animated: true },
-            { y: 108, animated: true },
+            { y: 132, animated: true },
+            { y: 132, animated: true },
         ]);
     });
 
@@ -1071,12 +1072,14 @@ describe('useFieldRevealHost: a held focus checks once more when the iPhone keyb
         const [, second] = seam.held;
 
         await act(async () => {
+            // The stale answer would scroll to 132. The field has since moved 12 dp down the content (a line of text
+            // appeared above it), so only the last answer, 144, is right.
             first?.({ top: 300, height: 48, offset: 100 });
-            second?.({ top: 276, height: 48, offset: 100 });
+            second?.({ top: 288, height: 48, offset: 124 });
             await Promise.resolve();
         });
 
-        expect(seam.scrolls).toEqual([{ y: 108, animated: true }]);
+        expect(seam.scrolls).toEqual([{ y: 144, animated: true }]);
     });
 
     it('K8: on Android the shorter area is checked as before and nothing listens', async () => {

@@ -29,8 +29,9 @@
  *
  * On the iPhone a held focus is also checked once more when the keyboard has finished rising (`keyboardDidShow`),
  * and only if the area got shorter since the last such event. While the keyboard rises, each step of the shrink can
- * stop the scroll the first check made, and by the end no frame moves. A keyboard change that leaves the area as tall
- * (emoji) checks nothing. Android listens to nothing: there the area shrinks AT that event.
+ * stop the scroll the first check made, and by the end no frame moves. A keyboard change with no shrink since the last
+ * such event (emoji) checks nothing. If a footer grew in between, the change does check, and the field the cook types
+ * in comes back into view. Android listens to nothing: there the area shrinks AT that event.
  *
  * A TARGET (`kind: 'target'`) is a field a refused Publish named: the host centres it in the visible area (`centreTarget`),
  * once, and then calls `onShown`, where the field moves the screen-reader cursor to itself. `onShown` runs whether or
@@ -40,7 +41,7 @@
  * It holds no ref of its own: it reads the host's scroller ref inside effects and event handlers, never in render.
  *
  * @pattern Facade — one headless hook over the `fitsBelow` Specification, the `revealReducer` State and the
- *     `measureField` Adapter
+ *     `measureField` Adapter, and an Observer: the iPhone's `keyboardDidShow`
  */
 import { useEffect, useEffectEvent, useReducer, useState, type RefObject } from 'react';
 import { Keyboard, Platform, type LayoutChangeEvent } from 'react-native';
@@ -82,7 +83,8 @@ type PendingRequest = Extract<RevealRequest, { readonly kind: 'arrival' | 'focus
  *
  * @param scroller - The host's ref to its `ScrollView`.
  * @returns The revealer, the scroller's layout handler and the space's props.
- * @sideEffect Measures a requesting field against the scroller, and scrolls it.
+ * @sideEffect Measures a requesting field against the scroller, and scrolls it. On the iPhone it also subscribes to
+ *     `keyboardDidShow` while mounted.
  */
 export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): FieldRevealHost {
     const [state, dispatch] = useReducer(revealReducer, REVEAL_CLOSED);

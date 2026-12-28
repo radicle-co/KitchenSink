@@ -188,6 +188,7 @@ export function usePinnedFooter<Control = never>(options: PinnedFooterOptions<Co
         if (pinnedTop !== null) {
             observer.observe(pinnedTop);
         }
+
         observer.observe(footer);
 
         if (viewport) {

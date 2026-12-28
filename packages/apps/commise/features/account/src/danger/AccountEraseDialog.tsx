@@ -17,6 +17,11 @@
  * "permanently" and "cannot be undone", so colour is never the only cue (`buildSpec.md` §10). It stays a Radix
  * `Dialog`, not the `AlertDialog` under `ConfirmDialog`, because it holds a form (the donate election and the phrase).
  *
+ * The foot (the buttons, with the busy line and the error line above them) is the scroller's last child, always. It is
+ * `sticky` at the bottom while the buttons are at most half of the dialog, and scrolls with the body when they are
+ * taller, so at a low window the phrase field can still be brought whole into view (`compactHeightLayout.md` §3.2). The
+ * rule reads the buttons, not the error line, so a refused press never unpins the foot.
+ *
  * @pattern Adapter over `@radix-ui/react-dialog` for the modal semantics, around a Specification —
  *     `confirmsErasurePhrase` — that is the whole gate on the destructive confirm.
  * @pattern The `recipesLoading` / `recipesError` booleans are DISPLAY DERIVATION of one donate-election slot, not a
@@ -125,7 +130,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                         put while this box scrolls. */}
                     <WindowScope footHeight={unpinned ? undefined : footHeight}>
                         <div
-                            className="flex min-h-0 flex-col overflow-y-auto rounded-lg [overflow-anchor:none]"
+                            className="flex min-h-0 flex-col overflow-y-auto rounded-lg"
                             style={unpinned ? undefined : { scrollPaddingBottom: `${String(footHeight)}px` }}
                         >
                             <div className="flex shrink-0 flex-col gap-4 px-6 pb-3 pt-6">

@@ -53,3 +53,10 @@ TEST-CHANGE: `packages/services/food-service/tests/load/dataSources.load.js`
 - coverage: the refusals are the method rows of the integration and local e2e suites. The body check, its threshold and
   the failure-rate threshold are unchanged, so a `429` fails the run.
 - reviewer: qse
+
+TEST-CHANGE: `packages/services/food-service/contract/__tests__/contract.test.ts`
+
+- kind: assertionEdit
+- reason: the data sources list is a public operation, so the published document marks it `security: []`.
+- coverage: the list of public operations stays an equality, so any other operation that loses its session fails the row.
+- reviewer: qse

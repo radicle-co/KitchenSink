@@ -7,6 +7,11 @@
 - **Drivers:** a person with no account who reads a shared recipe must be able to see which public food databases its
   nutrition numbers come from. The list of those databases was behind sign-in, like every food route.
 
+## Context
+
+Every food route but the health probe needed a session, and the production edge verified the token before the service
+saw the request. A person who reads a shared recipe has no session.
+
 ## Decision
 
 1. **The data sources list is public.** `GET /api/v1/foods/sources` and its `/v1` alias need no session and read no

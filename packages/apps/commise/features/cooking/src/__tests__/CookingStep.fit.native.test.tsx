@@ -34,7 +34,7 @@ const draw = (focus: string, rowWidth: number, scale: number) =>
 /** The element that draws the line's words: the innermost one holding all of them and nothing else. */
 const textOf = (name: string): HTMLElement => {
     const found = [...document.body.querySelectorAll<HTMLElement>('*')]
-        .filter((element) => element.textContent?.replaceAll(SHY, '') === name)
+        .filter((element) => element.textContent.replaceAll(SHY, '') === name)
         .filter((element) => element.style.fontSize !== '' || getComputedStyle(element).fontSize !== '')
         .at(-1);
 

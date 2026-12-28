@@ -82,6 +82,7 @@ export const CookingStep: FC<NativeCookingStepProps> = ({
 }) => {
     const fit = (text: string, emphasis: 'focus' | 'other') =>
         fitLine(text, rowWidth, LINE_TYPE[emphasis].nativeTypeRole, textScale);
+
     const rowOf = (line: CookingLineView, emphasis: 'focus' | 'other') => {
         const fitted = fitRow(line.text, rowWidth, LINE_TYPE[emphasis].nativeTypeRole, textScale, LINE_GAP.px);
         const Row = fitted.hanging ? CookingLineRow : CookingLineRowInline;
@@ -97,6 +98,7 @@ export const CookingStep: FC<NativeCookingStepProps> = ({
             />
         );
     };
+
     const lead = upNext === undefined ? undefined : fit(upNext.lead, 'focus');
 
     return (

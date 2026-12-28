@@ -21,6 +21,8 @@ const WIDE_WORD_EM = 6;
 export interface LineSegment {
     readonly text: string;
     readonly wide: boolean;
+    /** Where the piece starts in the line, which names it among the line's pieces. */
+    readonly start: number;
 }
 
 /**
@@ -30,16 +32,20 @@ export interface LineSegment {
  * @returns The segments in order; joined and without soft hyphens they are the line.
  */
 export function lineSegments(text: string): readonly LineSegment[] {
+    let start = 0;
+
     return text.split(BREAKS).reduce<LineSegment[]>((segments, word) => {
         const last = segments.at(-1);
+        const at = start;
+        start += word.length;
 
         if (wordWidthEm(word) > WIDE_WORD_EM) {
-            return [...segments, { text: softHyphenate(word, WIDE_WORD_EM), wide: true }];
+            return [...segments, { text: softHyphenate(word, WIDE_WORD_EM), wide: true, start: at }];
         }
 
         return last === undefined || last.wide
-            ? [...segments, { text: word, wide: false }]
-            : [...segments.slice(0, -1), { text: last.text + word, wide: false }];
+            ? [...segments, { text: word, wide: false, start: at }]
+            : [...segments.slice(0, -1), { ...last, text: last.text + word }];
     }, []);
 }
 

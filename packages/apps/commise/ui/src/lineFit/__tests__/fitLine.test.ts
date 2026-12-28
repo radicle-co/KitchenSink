@@ -64,6 +64,7 @@ describe('softHyphenate', () => {
         const pieces = softHyphenate(word, 3).split(SHY);
 
         expect(pieces.join('')).toBe(word);
+
         for (const piece of pieces) {
             expect(piece).not.toBe('');
             expect(wordWidthEm(`${piece}-`)).toBeLessThanOrEqual(3);

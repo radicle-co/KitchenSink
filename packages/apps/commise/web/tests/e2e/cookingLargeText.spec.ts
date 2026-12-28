@@ -18,44 +18,74 @@ const LINES = [
 ];
 const STEPS = [LINES.join(' '), LINES.join(' ')].map((instruction, index) => ({ stepNumber: index + 1, instruction }));
 
-/** What is wrong with the drawn words of one element, inside the box it may not leave. */
-const problemsOf = (locator: Locator): Promise<readonly string[]> =>
+/** One drawn character: what it is, and where its box sits. */
+interface Drawn {
+    readonly char: string;
+    readonly top: number;
+    readonly right: number;
+    readonly height: number;
+}
+
+/** The drawn characters of an element, in order, with its right edge. A soft hyphen keeps no box of its own. */
+const drawnIn = (locator: Locator): Promise<{ readonly limit: number; readonly characters: readonly Drawn[] }> =>
     locator.evaluate((element) => {
-        const problems: string[] = [];
-        const limit = element.getBoundingClientRect().right;
         const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-        let previous = '';
-        let top: number | undefined;
+        const characters: { char: string; top: number; right: number; height: number }[] = [];
 
         for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-            const text = node.textContent ?? '';
-
-            for (let index = 0; index < text.length; index++) {
-                const char = text.charAt(index);
+            Array.from(node.textContent ?? '').forEach((char, index) => {
                 const range = document.createRange();
                 range.setStart(node, index);
                 range.setEnd(node, index + 1);
                 // The last rect: the character after a drawn hyphen reports the hyphen's box first.
-                const rect = [...range.getClientRects()].filter((box) => box.width > 0).at(-1);
-
-                if (char !== '\u00ad' && rect !== undefined) {
-                    if (rect.right > limit + 0.5) {
-                        problems.push(`"${char}" runs past the edge of ${text}`);
-                    }
-
-                    if (top !== undefined && rect.top > top + rect.height / 2 && !/[\s\u00ad-]/u.test(previous)) {
-                        problems.push(`an unmarked break before "${char}" in ${text}`);
-                    }
-
-                    top = rect.top;
-                }
-
-                previous = char;
-            }
+                const box = [...range.getClientRects()].filter((rect) => rect.width > 0).at(-1);
+                characters.push({
+                    char,
+                    top: box?.top ?? Number.NaN,
+                    right: box?.right ?? Number.NaN,
+                    height: box?.height ?? Number.NaN,
+                });
+            });
         }
 
-        return problems;
+        return { limit: element.getBoundingClientRect().right, characters };
     });
+
+/** Whether `next` starts a line below `previous`. */
+const startsLine = (previous: Drawn, next: Drawn): boolean => next.top > previous.top + previous.height / 2;
+
+/** What is wrong with the drawn words of one element: a character past its edge, or an unmarked break. */
+async function problemsOf(locator: Locator): Promise<readonly string[]> {
+    const { limit, characters } = await drawnIn(locator);
+    const text = characters.map(({ char }) => char).join('');
+    const past = characters.filter(({ right }) => right > limit + 0.5);
+    const boxed = characters.filter(({ char, top }) => char !== '\u00ad' && !Number.isNaN(top));
+    const unmarked = boxed.filter((next, index) => {
+        const previous = boxed[index - 1];
+        const before = characters[characters.indexOf(next) - 1]?.char ?? '';
+
+        return previous !== undefined && startsLine(previous, next) && !/[\s\u00ad-]/u.test(before);
+    });
+
+    return [
+        ...past.map(({ char }) => `"${char}" runs past the edge of ${text}`),
+        ...unmarked.map(({ char }) => `an unmarked break before "${char}" in ${text}`),
+    ];
+}
+
+/** Whether a word is drawn on one line, which `temperature` and, from 360 wide, `Worcestershire` must be. */
+async function onOneLine(locator: Locator, word: string): Promise<boolean> {
+    const { characters } = await drawnIn(locator);
+    const shown = characters.filter(({ char }) => char !== '\u00ad');
+    const start = shown
+        .map(({ char }) => char)
+        .join('')
+        .indexOf(word);
+    const drawn = shown.slice(start, start + word.length);
+    const first = drawn[0];
+
+    return start >= 0 && first !== undefined && drawn.every((next) => !startsLine(first, next));
+}
 
 async function openCooking(page: Page): Promise<void> {
     await page.route('**/health', (request) =>
@@ -85,6 +115,12 @@ for (const { width, height, scale } of [
 
             for (const name of LINES) {
                 expect(await problemsOf(page.getByRole('checkbox', { name }))).toEqual([]);
+            }
+
+            expect(await onOneLine(page.getByRole('checkbox', { name: LINES[0] }), 'temperature')).toBe(true);
+
+            if (width >= 360) {
+                expect(await onOneLine(page.getByRole('checkbox', { name: LINES[1] }), 'Worcestershire')).toBe(true);
             }
 
             for (const name of LINES) {

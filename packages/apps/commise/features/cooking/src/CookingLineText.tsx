@@ -13,10 +13,9 @@ import type { FC } from 'react';
  * @componentKind render
  */
 export const CookingLineText: FC<{ readonly text: string }> = ({ text }) =>
-    lineSegments(text).map((segment, index) =>
+    lineSegments(text).map((segment) =>
         segment.wide ? (
-            // The segments of one line, in order; their place is their identity.
-            <span key={index} className="inline-block max-w-full hyphens-manual">
+            <span key={segment.start} className="inline-block max-w-full hyphens-manual">
                 {segment.text}
             </span>
         ) : (

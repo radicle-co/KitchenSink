@@ -27,7 +27,7 @@ describe('CookingLineRow at large text', () => {
         const row = screen.getByRole('checkbox', { name: LINE });
 
         expect(textOf(row).textContent).toContain('\u00ad');
-        expect(textOf(row).textContent?.replaceAll('\u00ad', '')).toBe(LINE);
+        expect(textOf(row).textContent.replaceAll('\u00ad', '')).toBe(LINE);
     });
 
     it.each([

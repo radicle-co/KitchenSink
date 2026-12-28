@@ -16,13 +16,14 @@ describe('stepDownStyle', () => {
 
 describe('lineSegments', () => {
     it('leaves a line of short words as one piece', () => {
-        expect(lineSegments('Stir the pan.')).toEqual([{ text: 'Stir the pan.', wide: false }]);
+        expect(lineSegments('Stir the pan.')).toEqual([{ text: 'Stir the pan.', wide: false, start: 0 }]);
     });
 
     it('sets apart, with soft hyphens, only a word that could be wider than a row', () => {
         const segments = lineSegments('Add Worcestershire now');
 
         expect(segments.map(({ wide }) => wide)).toEqual([false, true, false]);
+        expect(segments.map(({ start }) => start)).toEqual([0, 4, 18]);
         expect(segments[1]?.text).toContain(SHY);
         expect(segments.map(({ text }) => text.replaceAll(SHY, '')).join('')).toBe('Add Worcestershire now');
     });

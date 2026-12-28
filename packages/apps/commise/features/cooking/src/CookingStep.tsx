@@ -80,7 +80,7 @@ export const CookingStep: FC<CookingStepProps> = ({ label, track, lineOf, ticked
                     <CookingLineText text={upNext.lead} />
                 </p>
                 {upNext.rest.map((text, index) => (
-                    <p key={index} className="text-reading-body text-ink">
+                    <p key={index} className="break-words text-reading-body text-ink">
                         <CookingLineText text={text} />
                     </p>
                 ))}

@@ -91,11 +91,20 @@ function judgedHead(git: Git): string {
     return git(['rev-list', '--count', `${MAIN}..${first}`]).trim() === '0' ? second : 'HEAD';
 }
 
-/** The blob of `path` at `rev`, or `absent`. */
+/**
+ * The blob of `path` at `rev`, or `absent`.
+ *
+ * @sideEffect Runs git in the repository.
+ */
 function blobAt(git: Git, rev: string, path: string): string {
     return git(['ls-tree', rev, '--', path]).split(/\s+/u)[2] ?? 'absent';
 }
 
+/**
+ * Every path the change touches, with its status.
+ *
+ * @sideEffect Runs git in the repository.
+ */
 function changedPaths(git: Git, base: string, head: string): readonly Changed[] {
     const fields = git([...PLAIN_DIFF, '--name-status', '-z', base, head])
         .split('\0')
@@ -114,7 +123,11 @@ function changedPaths(git: Git, base: string, head: string): readonly Changed[] 
     return changed;
 }
 
-/** The added and removed code lines of one file's diff. */
+/**
+ * The added and removed code lines of one file's diff.
+ *
+ * @sideEffect Runs git in the repository.
+ */
 function codeLines(git: Git, base: string, head: string, { from, to }: Changed): readonly string[] {
     const paths = from === to ? [to] : [from, to];
     const patch = git([...PLAIN_DIFF, '-U0', base, head, '--', ...paths]).split('\n');
@@ -128,6 +141,8 @@ function codeLines(git: Git, base: string, head: string, { from, to }: Changed):
  * Each row's screens, by its spec or flow. It refuses what `parseCoverage` (e2ePlan's `coverageTable.ts`) refuses, since
  * a second row for a flow could hide a narrowing. That function is the home to switch to when e2ePlan next changes; an
  * export of its own today would select every device flow.
+ *
+ * @throws Error on a row that is not one id, a tab and screens, or on a second row for an id.
  */
 function rowsOf(table: string): ReadonlyMap<string, ReadonlySet<string>> {
     const rows = new Map<string, ReadonlySet<string>>();
@@ -171,7 +186,11 @@ function narrowedRows(before: string, after: string): readonly string[] {
         .map(([id]) => id);
 }
 
-/** The row tables that lose a screen or a row, and any change to the narrowing entries. */
+/**
+ * The row tables that lose a screen or a row, and any change to the narrowing entries.
+ *
+ * @sideEffect Runs git in the repository.
+ */
 function narrowings(git: Git, base: string, head: string, { from, to }: Changed): readonly Weakening[] {
     if (from === NARROWINGS || to === NARROWINGS) {
         return [{ path: NARROWINGS, kind: 'narrowing' }];
@@ -196,6 +215,11 @@ interface TestDiff {
     readonly removed: readonly string[];
 }
 
+/**
+ * The lines one changed test file gains and loses.
+ *
+ * @sideEffect Runs git in the repository.
+ */
 function testDiff(git: Git, base: string, head: string, change: Changed): TestDiff {
     const { to } = change;
 
@@ -229,7 +253,11 @@ function lostAssertions(diffs: readonly TestDiff[]): readonly Weakening[] {
         : [];
 }
 
-/** Every weakening the change makes, whether or not a record covers it. */
+/**
+ * Every weakening the change makes, whether or not a record covers it.
+ *
+ * @sideEffect Runs git in the repository.
+ */
 function weakenings(
     git: Git,
     base: string,
@@ -249,7 +277,11 @@ function weakenings(
     ];
 }
 
-/** The blob each recorded path names, from the record files this change adds. */
+/**
+ * The blob each recorded path names, from the record files this change adds.
+ *
+ * @sideEffect Runs git in the repository.
+ */
 function records(git: Git, head: string, changed: readonly Changed[]): ReadonlyMap<string, readonly string[]> {
     const found = new Map<string, string[]>();
     const added = changed.filter(

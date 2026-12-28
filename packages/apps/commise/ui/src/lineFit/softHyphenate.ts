@@ -8,8 +8,12 @@ import { hyphenateSync } from 'hyphen/en-us';
 import { SOFT_HYPHEN } from './breaks.js';
 import { wordWidthEm } from './wordWidth.js';
 
-/** A letter with its combining marks. Not `Intl.Segmenter`, which Hermes lacks. */
-const CLUSTERS = /\P{M}\p{M}*|\p{M}+/gu;
+/**
+ * One letter as a reader sees it: with its combining marks and skin tone, a whole flag, or a joined emoji. Not
+ * `Intl.Segmenter`, which Hermes lacks.
+ */
+const CLUSTERS =
+    /(?:[\u{1f1e6}-\u{1f1ff}]{2}|\P{M}[\p{M}\u{1f3fb}-\u{1f3ff}\u{e0020}-\u{e007f}]*)(?:\u200d\P{M}[\p{M}\u{1f3fb}-\u{1f3ff}]*)*|\p{M}+/gu;
 
 /** The fewest letters either side of a letter-by-letter break. */
 const EDGE = 2;

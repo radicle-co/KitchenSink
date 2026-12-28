@@ -93,15 +93,24 @@ export async function bundleSources(
 }
 
 /**
- * Whether the bundle proves that none of the files ships. A map without the app's entry is not one we can read, and a
- * package the bundle reads built files from (`dist`) may have built them before a file was added.
+ * Whether the bundle proves that none of the files ships. Every doubt says no: a map without the app's entry, a package
+ * the map lists no source of by its repo path (so a file of it would read as absent whatever it did), and a package the
+ * bundle reads built files from (`dist`), which may have been built before a file was added.
  */
 export function absentFromBundle(files: readonly string[], sources: readonly string[]): boolean {
     const listed = new Set(sources);
-    const built = (file: string): boolean =>
-        sources.some((source) => source.startsWith(`${file.split('/src/')[0]}/dist/`));
 
-    return listed.has(APP_ENTRY) && files.every((file) => !listed.has(file) && !built(file));
+    const cleared = (file: string): boolean => {
+        const [owner] = file.split('/src/');
+
+        return (
+            !listed.has(file) &&
+            sources.some((source) => source.startsWith(`${owner}/src/`)) &&
+            !sources.some((source) => source.startsWith(`${owner}/dist/`))
+        );
+    };
+
+    return listed.has(APP_ENTRY) && files.every(cleared);
 }
 
 /**

@@ -63,7 +63,7 @@ describe('bin/maestroLanes.ts: admission and the evidence line', () => {
         // mutant: the door never builds the bundle, or never takes the offer
         const run = runDoor(['--platform', 'android'], {
             plan: offered,
-            bundled: ['/packages/apps/commise/mobile/App.tsx'],
+            bundled: ['/packages/apps/commise/mobile/App.tsx', '/packages/apps/commise/mobile/src/shipped.ts'],
         });
 
         expect(run.stdout).toMatch(/android: no flow selected for .*orphan\.ts$/mu);

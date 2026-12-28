@@ -9,15 +9,22 @@ import { APP_ENTRY, absentFromBundle, bundleSources, runInGroup, withSourceRule 
 
 const APP = APP_ENTRY;
 const ORPHAN = 'packages/apps/commise/mobile/src/orphan.ts';
+/** A file of the same package that ships, which shows the bundle lists that package by its repo path. */
+const SIBLING = 'packages/apps/commise/mobile/src/shipped.ts';
 const UI = 'packages/apps/commise/ui/src/thing.ts';
 
 describe('absentFromBundle', () => {
     it('is true for a file the bundle does not list', () => {
-        expect(absentFromBundle([ORPHAN], [APP])).toBe(true);
+        expect(absentFromBundle([ORPHAN], [APP, SIBLING])).toBe(true);
     });
 
     it.each([
-        ['one of the files is listed', [ORPHAN, APP], [APP]],
+        ['one of the files is listed', [ORPHAN, APP], [APP, SIBLING]],
+        [
+            'the map lists no source of the file`s package by its repo path',
+            [ORPHAN],
+            [APP, `node_modules/x/${SIBLING}`],
+        ],
         ['the map lists nothing', [ORPHAN], []],
         ['the map does not list the app entry, so its paths are not what we read them as', [ORPHAN], ['x/App.tsx']],
         [
@@ -101,7 +108,7 @@ describe('withSourceRule', () => {
     const log = vi.fn();
 
     it('runs the narrowed set when the bundle holds none of the files, and names them as skipped', async () => {
-        const result = await withSourceRule(plan, () => Promise.resolve([APP]), log);
+        const result = await withSourceRule(plan, () => Promise.resolve([APP, SIBLING]), log);
 
         expect(result.mobile).toEqual({ kind: 'some', ids: ['f'] });
         expect(result.skipped).toEqual(['docs/a.md', ORPHAN]);
@@ -109,8 +116,9 @@ describe('withSourceRule', () => {
 
     it('names the cleared files in order when the plan skipped nothing else', async () => {
         const unsorted = { ...plan, skipped: undefined, unbundled: { files: ['b/src/x.ts', 'a/src/x.ts'], ids: [] } };
+        const sources = [APP, 'a/src/y.ts', 'b/src/y.ts'];
 
-        expect((await withSourceRule(unsorted, () => Promise.resolve([APP]), log)).skipped).toEqual([
+        expect((await withSourceRule(unsorted, () => Promise.resolve(sources), log)).skipped).toEqual([
             'a/src/x.ts',
             'b/src/x.ts',
         ]);
@@ -128,7 +136,7 @@ describe('withSourceRule', () => {
     });
 
     it('builds no bundle for a plan that offers nothing', async () => {
-        const bundle = vi.fn(() => Promise.resolve([APP]));
+        const bundle = vi.fn(() => Promise.resolve([APP, SIBLING]));
 
         await withSourceRule({ ...plan, unbundled: undefined }, bundle, log);
         expect(bundle).not.toHaveBeenCalled();

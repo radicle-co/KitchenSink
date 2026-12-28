@@ -1,5 +1,6 @@
 /**
- * @module lineFit/breaks — where a cooking line may break: the one spelling of the soft hyphen and of a word's end.
+ * @module lineFit/breaks — where a cooking line may break: the one spelling of the soft hyphen, the
+ * zero-width space and a word's end.
  */
 
 /** A break point that draws nothing. */

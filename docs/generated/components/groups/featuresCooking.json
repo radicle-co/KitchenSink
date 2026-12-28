@@ -923,7 +923,7 @@
                             "text": "CookingLineRow — one line of a cooking step, as the web checkbox the cook ticks."
                         }
                     ],
-                    "description": "The web cooking line row. The wrapper is the size container, set in the line's unstepped role (larger for a long word), so the hanging indent\nis kept only when the column beside the box holds 8 em and the line's widest word. Otherwise the box floats at the\nstart of the first line and later lines run under it.\n\n`break-words` is the last resort on every line, for a word wider than estimated (text above 200%, the fallback font):\nan unmarked break is better than text past the edge.",
+                    "description": "The web cooking line row. The wrapper is the size container, set in the line's unstepped role (larger for a long\nword), so the hanging indent is kept only when the column beside the box holds 8 em and the line's widest word.\nOtherwise the box floats at the start of the first line and later lines run under it.\n\n`break-words` is the last resort on every line, for a word wider than estimated (text above 200%, the fallback font):\nan unmarked break is better than text past the edge.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -996,7 +996,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "The words as drawn, with its break points.",
+                            "description": "The words as drawn, with their break points.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx"
                         },
                         {
@@ -1076,7 +1076,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "The words as drawn, with its break points.",
+                            "description": "The words as drawn, with their break points.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx"
                         },
                         {
@@ -3344,7 +3344,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/LineCheckbox.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "LineCheckbox — the one checkbox a native cooking line row is, around whichever layout draws it. It keeps its\nidentity when the layout changes, so a screen reader on the row keeps its place.\n\nThe press is the house `PressScale` with the checkbox role and its checked state, so a held row shrinks like every other\nhouse control and a screen reader says \"checked\" or \"not checked\". The row is named by the line's own text, because\nthe words it draws may carry soft hyphens and, in the inline layout, an empty view.\n\nProps → JSX, apart from taking the screen-reader cursor when the screen asks (`focusRequested`).",
+                    "moduleDoc": "LineCheckbox — the one checkbox a native cooking line row is, around whichever layout draws it. It keeps its\nidentity when the layout changes, so a screen reader on the row keeps its place.\n\nThe press is the house `PressScale` with the checkbox role and its checked state, so a held row shrinks like every other\nhouse control and a screen reader says \"checked\" or \"not checked\". The row is named by the line's own text, because\nthe words it draws may carry break points and, in the inline layout, an empty view.\n\nProps → JSX, apart from taking the screen-reader cursor when the screen asks (`focusRequested`).",
                     "moduleTags": [
                         {
                             "name": "module",

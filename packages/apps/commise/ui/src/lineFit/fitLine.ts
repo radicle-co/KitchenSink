@@ -54,8 +54,8 @@ export function fitLine(
 }
 
 /**
- * Whether the column alone lets a row keep its hanging indent, decided on the role the line has before any step down, so a smaller line never
- * brings the indent back.
+ * Whether the column alone lets a row keep its hanging indent, decided on the role the line has before any step down,
+ * so a smaller line never brings the indent back.
  *
  * @param columnWidth - The width beside the box, in points.
  * @param role - The line's unstepped role.

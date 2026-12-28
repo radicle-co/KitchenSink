@@ -127,6 +127,11 @@ describe('softHyphenate', () => {
         expect(softHyphenate('200°C(180°Cfan)', 236 / 36)).toBe('200°\u00adC\u00ad(180°C\u00adfan)');
     });
 
+    // A letter, `°` and `)` before a dash each leave a place to break; a minus sign does not.
+    it('breaks after a dash that follows a letter, a degree sign or a bracket', () => {
+        expect(softHyphenate('350°F-375°-(180)-190', 50)).toBe('350°F-\u200b375°-\u200b(180)-\u200b190');
+    });
+
     // A minus sign is not a place to break: the cook would read the next line without it.
     it('never breaks after a minus sign', () => {
         expect(fitLine('-20°C/-4°F/-18°C.', 288, 'readingBody', 2).text).toBe('-20°C/\u200b-4°F/\u200b-18°C.');

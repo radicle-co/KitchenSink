@@ -4,7 +4,7 @@
  *
  * The press is the house `PressScale` with the checkbox role and its checked state, so a held row shrinks like every other
  * house control and a screen reader says "checked" or "not checked". The row is named by the line's own text, because
- * the words it draws may carry soft hyphens and, in the inline layout, an empty view.
+ * the words it draws may carry break points and, in the inline layout, an empty view.
  *
  * Props → JSX, apart from taking the screen-reader cursor when the screen asks (`focusRequested`).
  */

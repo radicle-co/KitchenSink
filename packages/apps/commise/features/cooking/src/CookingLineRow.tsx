@@ -22,9 +22,9 @@ import { LINE_TYPE } from './focusLineType.js';
 export const COOKING_FOCUS_LINE_ID = 'cooking-focus-line';
 
 /**
- * The web cooking line row. The wrapper is the size container, set in the line's unstepped role (larger for a long word), so the hanging indent
- * is kept only when the column beside the box holds 8 em and the line's widest word. Otherwise the box floats at the
- * start of the first line and later lines run under it.
+ * The web cooking line row. The wrapper is the size container, set in the line's unstepped role (larger for a long
+ * word), so the hanging indent is kept only when the column beside the box holds 8 em and the line's widest word.
+ * Otherwise the box floats at the start of the first line and later lines run under it.
  *
  * `break-words` is the last resort on every line, for a word wider than estimated (text above 200%, the fallback font):
  * an unmarked break is better than text past the edge.

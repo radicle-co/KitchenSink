@@ -1,7 +1,7 @@
 /**
  * @module @commise/ui/line-fit/web — the web half of the line fit (CL-651). The server renders the page with no width to
  * measure, so the width test is left to CSS: the step down is a `font-size` that reads its container's width, and a word
- * that could be wider than a row is set apart so that it breaks, at a soft hyphen, only when it is.
+ * that could be wider than a row is set apart so that it breaks, at its break points, only when it is.
  *
  * @pattern Policy — the same word widths as native, applied by CSS instead of by a measured row
  */

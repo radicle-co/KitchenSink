@@ -225,12 +225,12 @@ describe('what a record covers', () => {
         expect(testChangeProblems(repo)).toEqual([]);
     });
 
-    it('names the line to write', () => {
+    it('says in the last line how to write a record', () => {
         const repo = repoWith({ [TEST]: TWO });
 
         commit(repo, { [TEST]: ONE });
 
-        expect(testChangeProblems(repo)[0]).toContain(line(TEST, blob(repo, TEST)).trim());
+        expect(testChangeProblems(repo).at(-1)).toContain('TEST-CHANGE: <path> blob=');
     });
 
     it('counts an assertion moved to another test file as no loss', () => {

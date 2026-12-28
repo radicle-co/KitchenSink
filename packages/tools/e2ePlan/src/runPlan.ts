@@ -21,7 +21,7 @@ const PLAN_BIN = resolve(import.meta.dirname, '../bin/plan.ts');
  * @param env - The environment the selector sees (`FULL_SUITE`, `TURBO_SCM_BASE`).
  * @param options - `platform`: the suite the door runs, which lets a local run measure from its green stamp;
  * `prBase`: the pull request's fetched base commit, which a phone run with no stamp measures from;
- * `timeoutMs`: how long to wait.
+ * `timeoutMs`: how long to wait; `signal`: aborting it stops the wait and kills the started command.
  * @returns The plan.
  * @throws When the bin cannot run, times out, or prints something that is not a plan. The caller must then run everything.
  */
@@ -32,9 +32,10 @@ export async function runPlan(
         readonly platform?: Platform;
         readonly prBase?: string;
         readonly timeoutMs?: number;
+        readonly signal?: AbortSignal;
     } = {},
 ): Promise<PlanJson> {
-    const { platform, prBase, timeoutMs = PLAN_TIMEOUT_MS } = options;
+    const { platform, prBase, signal, timeoutMs = PLAN_TIMEOUT_MS } = options;
     const { stdout } = await run(
         'npx',
         [
@@ -51,6 +52,7 @@ export async function runPlan(
             env: processEnv(env),
             timeout: timeoutMs,
             killSignal: 'SIGKILL',
+            ...(signal === undefined ? {} : { signal }),
             maxBuffer: 64 * 1024 * 1024,
         },
     );

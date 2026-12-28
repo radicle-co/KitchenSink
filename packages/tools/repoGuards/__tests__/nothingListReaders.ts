@@ -31,6 +31,11 @@ const TOOL_NAMES = readWorkspaces(resolve(import.meta.dirname, '../../../..'))
     .filter((workspace) => NOTHING_TOOL_PACKAGES.some((tool) => workspace.dir === `packages/tools/${tool}`))
     .map((workspace) => workspace.name);
 
+// An empty or short list would make the pattern below match every word, or miss a package.
+if (TOOL_NAMES.length !== NOTHING_TOOL_PACKAGES.length) {
+    throw new Error(`no manifest for one of ${NOTHING_TOOL_PACKAGES.join(', ')}`);
+}
+
 const LISTED_PACKAGE = new RegExp(`^packages/tools/${TOOLS}/`, 'u');
 
 /** A listed folder or tool package, written as a path or a package name and not as prose. */
@@ -82,7 +87,6 @@ export function nothingListReaders(repo: string): readonly string[] {
     ].filter((path) => existsSync(join(repo, path)));
 
     return (
-        // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is found on PATH; it is the developer's own
         execFileSync('git', ['ls-files', '-z', '--', ...roots], {
             cwd: repo,
             encoding: 'utf8',

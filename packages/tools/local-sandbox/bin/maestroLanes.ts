@@ -361,13 +361,18 @@ async function resolveSelection(
     const choices = new Map<LanePlatform, PlatformChoice>();
 
     for (const platform of args.platforms) {
+        // A stopped run asks for nothing more; the caller exits with the signal's code.
+        if (signal.aborted) {
+            break;
+        }
+
         if (args.selection !== 'changed' && args.selection !== 'all') {
             choices.set(platform, { selection: args.selection });
             continue;
         }
 
         try {
-            const planned = await runPlan(REPO_ROOT, env, { platform, prBase });
+            const planned = await runPlan(REPO_ROOT, env, { platform, prBase, signal });
             const plan = await withSourceRule(planned, () => bundleSources(platform, env, REPO_ROOT, signal), log);
 
             plan.warnings.forEach((warning) => log(`warning: ${warning}`));
@@ -378,6 +383,10 @@ async function resolveSelection(
 
             choices.set(platform, choiceOfPlan(plan));
         } catch (error) {
+            if (signal.aborted) {
+                break;
+            }
+
             log(`the impact selector failed on ${platform}, so every flow runs (${String(error)})`);
             choices.set(platform, { selection: 'all' });
         }

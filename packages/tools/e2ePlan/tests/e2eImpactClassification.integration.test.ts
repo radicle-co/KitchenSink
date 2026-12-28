@@ -67,6 +67,12 @@ describe('the impact of a change, over the real tree', () => {
         expect(result.mobile).toEqual({ kind: 'some', picks: [] });
     });
 
+    it('a .github file that is no workflow selects every flow', async () => {
+        const result = await plan(['.github/actions/awsAuth/action.yml']);
+
+        expect(result.mobile.kind).toBe('all');
+    });
+
     const COMPONENT_DOC = 'docs/generated/components/groups/featuresCooking.json';
     const DESIGN_DOC = 'docs/generated/design/tokens.json';
 

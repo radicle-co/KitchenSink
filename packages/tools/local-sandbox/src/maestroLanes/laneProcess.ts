@@ -12,6 +12,7 @@ import type { Env } from '@kitchensink/e2e-plan/stampRun';
 
 import type { LaneSpec } from './laneTypes.js';
 import { localeTag, type DeviceLocale } from './localeValues.js';
+import { PHASE_RECORD_FILE } from './phaseRecord.js';
 import { processGroup, type StopSignal } from './stopGroups.js';
 
 /** The file in a lane's state folder the runner records the screens its flows showed to. */
@@ -113,6 +114,7 @@ export function laneRunnerEnv(input: {
         // The runner appends the screens each flow showed (the test build logs them) and each flow's result here;
         // `checkScreens` reads it after the lanes exit.
         MAESTRO_SCREEN_RECORD: path.join(lane.stateDir, SCREEN_RECORD_FILE),
+        MAESTRO_PHASE_RECORD: path.join(lane.stateDir, PHASE_RECORD_FILE),
         MAESTRO_EVIDENCE_DIR: input.evidenceDir,
         E2E_POOL_NAMESPACE: 'local',
         // The five read-only role users are CI's shared ones; serving them by default is what keeps the role flows run

@@ -17,8 +17,13 @@ import { NEVER_LOST, type RunContext } from './laneTypes.js';
 
 /** The I/O a session needs. A real one wraps `child_process` and `fs`; a test scripts it. */
 export interface MacShell {
-    /** Runs a command to completion and returns its stdout. Rejects on a non-zero exit. */
-    run(command: string, args: readonly string[], env?: Readonly<Record<string, string>>): Promise<string>;
+    /** Runs a command to completion and returns its stdout. Rejects on a non-zero exit, or once `signal` ends it. */
+    run(
+        command: string,
+        args: readonly string[],
+        env?: Readonly<Record<string, string>>,
+        signal?: AbortSignal,
+    ): Promise<string>;
     /**
      * Starts a long-lived command (the tunnel). `exited` resolves with the command's exit code (a signal is `128 + n`)
      * and never rejects.
@@ -156,18 +161,20 @@ export class MacSession {
      * The Mac's host facts. The planner asks before {@link MacSession.open}, so there is no run ssh config yet: a plain one-off
      * connection, with the lane script put on the Mac first because it is the one place the facts are read.
      */
-    async facts(): Promise<MacHostFacts> {
+    async facts(signal?: AbortSignal): Promise<MacHostFacts> {
         const { shell, repoRoot } = this.options;
         const options = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20'];
-        await shell.run('ssh', [...options, this.host, remote('mkdir', '-p', macPathsOf().laneFolder)]);
-        await shell.run('scp', [
+        const run = (command: string, args: readonly string[]): Promise<string> =>
+            shell.run(command, args, undefined, signal);
+        await run('ssh', [...options, this.host, remote('mkdir', '-p', macPathsOf().laneFolder)]);
+        await run('scp', [
             ...options,
             path.join(repoRoot, MAC_DIR, 'laneHost.sh'),
             `${this.host}:${macPathsOf().laneHostScript}`,
         ]);
 
         return parseHostFacts(
-            await shell.run('ssh', [...options, this.host, remote('bash', macPathsOf().laneHostScript, 'facts')]),
+            await run('ssh', [...options, this.host, remote('bash', macPathsOf().laneHostScript, 'facts')]),
         );
     }
 

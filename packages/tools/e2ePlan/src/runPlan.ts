@@ -44,3 +44,6 @@ export async function runPlan(
 
     return parsePlanJson(stdout);
 }
+
+export type { BaseJson, PlanJson } from './planJson.js';
+export type { GreenStamp } from './greenStamp.js';

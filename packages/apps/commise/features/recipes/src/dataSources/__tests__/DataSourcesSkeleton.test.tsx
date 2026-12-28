@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 
+import { containerLimitsOf } from '../__fixtures__/containerLimitsOf.js';
 import { DataSourcesSkeleton } from '../DataSourcesSkeleton.js';
 
 afterEach(cleanup);
@@ -36,6 +37,8 @@ describe('DataSourcesSkeleton (web)', () => {
         const hidden = container.querySelector('[aria-hidden="true"]');
 
         expect(hidden?.className).toContain('@container');
+        // The one limit a placeholder changes at is the card's roomy one.
+        expect(containerLimitsOf(container)).toEqual([36]);
 
         for (const card of hidden?.children ?? []) {
             expect(card.className.split(' ')).toEqual(

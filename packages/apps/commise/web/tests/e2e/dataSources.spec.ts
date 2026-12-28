@@ -1,9 +1,10 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { signInWithTicket } from './utils/auth';
 import { route } from './utils/basePath';
 import { mockRecipeApi } from './utils/recipeApi';
 import { expectBackPinnedWhileScrolling, expectEyebrowBackAndNoBar } from './utils/pinnedBackBar';
+import { applyTextScale } from './utils/textScale';
 
 /**
  * Curated plan R55 (U25), through the real web app: a signed-in cook opens the Data sources page from Profile, at
@@ -78,27 +79,6 @@ test.describe('the Data sources page (curated plan R55)', () => {
         ).toHaveAttribute('href', 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/');
         await expect(ciqual).toContainText('Anses. 2025. Table de composition nutritionnelle des aliments Ciqual.');
         await expect(ciqual).toContainText('We converted some of its values to the units this app uses.');
-    });
-
-    test('at 320 px the page never scrolls sideways, even for a source named in one long word', async ({ page }) => {
-        await page.setViewportSize({ width: 320, height: 640 });
-        await signInWithTicket(page);
-        // The shell's identity and recipe reads; the food route below is registered later, so it wins.
-        await mockRecipeApi(page);
-        const longWord = {
-            ...SOURCES.sources[1],
-            id: 'livsmedelsverket',
-            shortName: 'Livsmedelsdatabasen',
-            name: 'Bundeslebensmittelschlüssel Livsmedelsdatabasen Matvaretabellen',
-        };
-        await page.route('**/api/v1/foods/sources', (request) =>
-            request.fulfill({ json: { sources: [SOURCES.sources[0], longWord] } }),
-        );
-
-        await page.goto(route('/legal/sources'));
-        await expect(page.getByRole('region', { name: 'Anses' })).toBeVisible();
-
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     });
 
     test('a failed read offers Try again, which reads again', async ({ page }) => {
@@ -222,4 +202,220 @@ test.describe('the Data sources page: the pinned back bar', () => {
             await expectEyebrowBackAndNoBar(page, 'Back to Profile');
         });
     });
+});
+
+/** The register's longest database name (CoFID), and its credit. */
+const LONGEST = {
+    ...SOURCES.sources[1],
+    id: 'cofid',
+    shortName: 'CoFID',
+    name: "McCance and Widdowson's Composition of Foods Integrated Dataset",
+    publisher: 'Public Health England',
+    edition: '2021',
+    attribution:
+        "Contains public sector information licensed under the Open Government Licence v3.0: McCance and Widdowson's Composition of Foods Integrated Dataset 2021.",
+    attributionLanguage: 'en',
+};
+
+/** A source named in one long word, with a web address in its credit. */
+const LONG_WORD = {
+    ...SOURCES.sources[1],
+    id: 'fsvo',
+    shortName: 'Livsmedelsdatabasen',
+    name: 'Bundeslebensmittelschlüssel Livsmedelsdatabasen Matvaretabellen',
+    publisher: 'Federal Food Safety and Veterinary Office',
+    attribution: 'Swiss Food Composition Database, https://naehrwertdaten.ch/.',
+};
+
+/** Livsmedelsverket: its Swedish credit holds a date. */
+const SWEDISH = {
+    ...SOURCES.sources[1],
+    id: 'livsmedelsverket',
+    shortName: 'Livsmedelsdatabasen',
+    name: 'Livsmedelsdatabasen',
+    publisher: 'Livsmedelsverket',
+    edition: '2026-07-01',
+    attribution: 'Livsmedelsverkets Livsmedelsdatabas version 2026-07-01.',
+    attributionLanguage: 'sv',
+};
+
+/** The signed-in page on these sources, at a window of this width and text scale, with its fonts loaded. */
+async function openSources(page: Page, sources: readonly object[], width: number, scale = 1): Promise<void> {
+    await page.setViewportSize({ width, height: 800 });
+    await signInWithTicket(page);
+    await mockRecipeApi(page);
+    await page.route('**/api/v1/foods/sources', (request) => request.fulfill({ json: { sources } }));
+    await page.goto(route('/legal/sources'));
+    await expect(page.getByRole('region').first()).toBeVisible();
+    await applyTextScale(page, scale);
+    await page.evaluate(() => document.fonts.ready);
+}
+
+/** The card of a publisher. */
+const cardOf = (page: Page, publisher: string): Locator => page.getByRole('region', { name: publisher });
+
+const USDA_PUBLISHER = SOURCES.sources[0].publisher;
+
+test.describe('the Data sources card', () => {
+    for (const [width, scale] of [
+        [390, 1],
+        [320, 2],
+    ] as const) {
+        test(`at ${width} and text scale ${scale}, each link is 44 px high or more and takes every touch on its middle line`, async ({
+            page,
+        }) => {
+            await openSources(page, SOURCES.sources, width, scale);
+            const links = await page.getByRole('region').getByRole('link').all();
+            expect(links).toHaveLength(4);
+
+            for (const link of links) {
+                await link.scrollIntoViewIfNeeded();
+                const found = await link.evaluate((node) => {
+                    const box = node.getBoundingClientRect();
+                    const middle = box.left + box.width / 2;
+                    const points = [box.top + 0.5, box.bottom - 0.5];
+
+                    for (let y = box.top + 2; y < box.bottom; y += 2) {
+                        points.push(y);
+                    }
+
+                    return {
+                        height: box.height,
+                        missed: points.filter((y) => document.elementFromPoint(middle, y)?.closest('a') !== node),
+                    };
+                });
+
+                expect(found.height).toBeGreaterThanOrEqual(44);
+                expect(found.missed).toEqual([]);
+            }
+        });
+    }
+
+    test('at 320 px and 200% text no text is larger than its box, and the page does not scroll sideways', async ({
+        page,
+    }) => {
+        const sources = [SOURCES.sources[0], LONGEST, LONG_WORD];
+        await openSources(page, sources, 320, 2);
+        await expect(cardOf(page, LONG_WORD.publisher)).toBeVisible();
+
+        for (const card of await page.getByRole('region').all()) {
+            const tooLarge = await card.evaluate((node) =>
+                [...node.querySelectorAll<HTMLElement>('h2, p, dt, dd, a')]
+                    .filter(
+                        (text) =>
+                            text.clientWidth > 0 &&
+                            (text.scrollWidth > text.clientWidth + 1 || text.scrollHeight > text.clientHeight + 1),
+                    )
+                    .map((text) => text.textContent),
+            );
+
+            expect(tooLarge).toEqual([]);
+        }
+
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    });
+
+    test('at 390 and 200% text each date stays on one line', async ({ page }) => {
+        await openSources(page, [SOURCES.sources[0], SWEDISH], 390, 2);
+
+        // The line boxes of each date span, card after card.
+        const lines = async (): Promise<readonly number[]> => {
+            const cards = await page.getByRole('region').all();
+            const boxes = await Promise.all(
+                cards.map((card) =>
+                    card.evaluate((node) =>
+                        [...node.querySelectorAll('.whitespace-nowrap')].map((date) => date.getClientRects().length),
+                    ),
+                ),
+            );
+
+            return boxes.flat();
+        };
+
+        // Four in the USDA edition; one in the Swedish edition and one in its credit.
+        expect(await lines()).toEqual([1, 1, 1, 1, 1, 1]);
+
+        // The row proves something only if a date would break without the rule.
+        await page.addStyleTag({ content: '.whitespace-nowrap { white-space: normal !important; }' });
+        expect(Math.max(...(await lines()))).toBeGreaterThan(1);
+    });
+
+    for (const [width, scale, beside] of [
+        [390, 1, true],
+        [320, 1, false],
+        [390, 2, false],
+    ] as const) {
+        test(`at ${width} and text scale ${scale}, a term stands ${beside ? 'beside' : 'above'} its value`, async ({
+            page,
+        }) => {
+            await openSources(page, SOURCES.sources, width, scale);
+            const card = cardOf(page, USDA_PUBLISHER);
+            const [term, value] = [card.getByRole('term').first(), card.getByRole('definition').first()];
+            const termBox = await term.boundingBox();
+            const valueBox = await value.boundingBox();
+
+            if (termBox === null || valueBox === null) {
+                throw new Error('the edition row is not drawn');
+            }
+
+            if (beside) {
+                expect(valueBox.x).toBeGreaterThanOrEqual(termBox.x + termBox.width - 1);
+                expect(Math.abs(valueBox.y - termBox.y)).toBeLessThanOrEqual(1);
+            } else {
+                expect(valueBox.y).toBeGreaterThanOrEqual(termBox.y + termBox.height - 1);
+                expect(Math.abs(valueBox.x - termBox.x)).toBeLessThanOrEqual(1);
+            }
+
+            // The license row: the link is taller than its words, so the words are what is measured.
+            const licenceTerm = await card
+                .getByRole('term')
+                .nth(1)
+                .evaluate((node) => {
+                    const range = document.createRange();
+                    range.selectNodeContents(node);
+
+                    return { top: range.getBoundingClientRect().top, bottom: range.getBoundingClientRect().bottom };
+                });
+            const wordsTop = await card
+                .getByRole('link', { name: /license for USDA/u })
+                .evaluate((node) => node.firstElementChild?.getClientRects()[0]?.top ?? Number.NaN);
+
+            expect(Math.abs(wordsTop - (beside ? licenceTerm.top : licenceTerm.bottom))).toBeLessThanOrEqual(
+                beside ? 1 : 3,
+            );
+        });
+    }
+
+    for (const width of [390, 1280]) {
+        test(`at ${width}, a placeholder is about as tall as the card that replaces it`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 800 });
+            await signInWithTicket(page);
+            await mockRecipeApi(page);
+            let release: () => void = () => undefined;
+            const held = new Promise<void>((resolve) => {
+                release = resolve;
+            });
+            await page.route('**/api/v1/foods/sources', async (request) => {
+                await held;
+                await request.fulfill({ json: SOURCES });
+            });
+            await page.goto(route('/legal/sources'));
+
+            // The placeholders are hidden from assistive technology, so they are read beside the caption.
+            const caption = page.getByRole('main').getByRole('status');
+            await expect(caption).toBeVisible();
+            const placeholders = await caption.evaluate((node) =>
+                [...(node.nextElementSibling?.children ?? [])].map((card) => card.getBoundingClientRect().height),
+            );
+            expect(placeholders).toHaveLength(3);
+
+            release();
+            const card = cardOf(page, USDA_PUBLISHER);
+            await expect(card).toBeVisible();
+            await page.evaluate(() => document.fonts.ready);
+            const height = await card.evaluate((node) => node.getBoundingClientRect().height);
+
+            expect(Math.abs(height - (placeholders[0] ?? 0))).toBeLessThanOrEqual(24);
+        });
+    }
 });

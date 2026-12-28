@@ -55,8 +55,16 @@ export const UNCARDED: Readonly<Record<string, string>> = {
         'Native-only Tamagui provider in a given scheme, reached through DesignSystemProvider. It draws nothing of its own, so a preview would be an empty box.',
     DialogActions:
         'The action row of a dialog or sheet, placed inside DialogFrame and the sheets and measuring the box it sits in.',
+    DialogBody:
+        'Native-only scrolling body of a DialogFrame: a scroller that holds the content and, when the card is too low, the footer. A part of DialogFrame, never placed on its own; the DialogFrame card draws it.',
+    DialogCard:
+        'Native-only card of a DialogFrame: it holds the heights of the card, the content and the footer for one opening and decides where the footer sits. It draws nothing of its own and is never placed on its own; the DialogFrame card draws it.',
+    DialogContent:
+        "Native-only content of a DialogFrame: the title first, then the host's children. A part of DialogFrame, never placed on its own; the DialogFrame card draws it.",
     DialogEngine:
         "Native-only engine of the centred dialog's card (Tamagui's Dialog inside the host's window). Screens place DialogFrame, which the DialogFrame card covers.",
+    DialogFooter:
+        'Native-only footer of a DialogFrame: under the body while the card has room, the last item of the scroller when it does not. A part of DialogFrame, never placed on its own; the DialogFrame card draws it.',
     KeyboardLift:
         "Native-only frame that lifts the Sheet's content above the keyboard. It has no look of its own and is placed only by the Sheet's engine.",
     LiveRegionText:

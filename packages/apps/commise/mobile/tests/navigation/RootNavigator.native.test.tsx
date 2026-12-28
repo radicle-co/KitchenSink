@@ -14,14 +14,16 @@
  *   its paste sheet (slice 8, which retired the paste and review screens);
  * - hardware Back: an open sheet gets first refusal; a press nothing claims is DECLINED by our provider so React
  *   Navigation's own handler takes it (that handler is native-only, so its pops are proven on device by Maestro);
+ * - every focused task's frame: it pads the home indicator and contains its own crash;
  * - the root crash boundary, and the snackbar above the measured tab bar.
  *
  * Rewritten for slice 3 from `AppRoot.shell`, `RecipesScreen` and `RecipesScreen.backGuard`, which tested the
  * hand-made stacks this replaces. The wizard's discard guard on Back is the editor screens' own (`RecipeCreateScreen`
  * suite); here only the order that lets it answer first is pinned.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { StackActions } from '@react-navigation/native';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -77,9 +79,16 @@ vi.mock('../../src/hooks/useUserProfile.js', () => ({
     useUserProfile: () => ({ isError: false, data: { user: { displayName: 'Eliza Mendes' } } }),
 }));
 
-const crash = vi.hoisted(() => ({ discover: false }));
+const crash = vi.hoisted(() => ({ discover: false, task: false }));
 /** Which tab-root screens were handed their scroll host's bind (blueprint A7), by stub name. */
 const bound = vi.hoisted(() => new Set<string>());
+
+/** What a task's stub does when a test crashes the task. */
+function throwIfTaskCrashes(): void {
+    if (crash.task) {
+        throw new Error('task crashed');
+    }
+}
 
 /** A stub screen: its name, and one button per callback it is handed. */
 function stub(name: string, callbacks: Record<string, (() => void) | undefined>) {
@@ -216,6 +225,8 @@ vi.mock('../../src/screens/RecipeDetailScreen.js', () => ({
 // intercept through the real hook, so the row below still presses real hardware Back and expects the same leave.
 vi.mock('../../src/screens/CookingModeScreen.js', () => ({
     CookingModeScreen: (props: { recipeId: string; onLeave: () => void; onEdit: () => void; onHome: () => void }) => {
+        throwIfTaskCrashes();
+
         useBackIntercept(() => {
             props.onLeave();
 
@@ -241,6 +252,11 @@ vi.mock('../../src/screens/profile.js', () => ({
         }),
 }));
 vi.mock('@commise/features-recipes/food-page/mobile', () => ({
+    FoodDetailScreen: (props: { foodId: string }) => {
+        throwIfTaskCrashes();
+
+        return stub(`Food ${props.foodId}`, {});
+    },
     YourFoodsScreen: (props: { back: { label: string; onPress: () => void } }) =>
         stub('Your foods screen', { [props.back.label]: props.back.onPress }),
 }));
@@ -260,8 +276,10 @@ vi.mock('../../src/screens/RecipeEditorScreen.js', () => ({
         openPaste?: boolean;
         onFinished: (id: string, finish: { outcome: string; privateRefused: string | undefined }) => void;
         onClose: () => void;
-    }) =>
-        props.recipeId === undefined
+    }) => {
+        throwIfTaskCrashes();
+
+        return props.recipeId === undefined
             ? stub(props.openPaste === true ? `Create wizard, pasting at ${props.section ?? 'top'}` : 'Create wizard', {
                   Publish: () => props.onFinished('fresh', { outcome: 'firstPublish', privateRefused: undefined }),
                   'Publish, Private refused': () =>
@@ -274,7 +292,8 @@ vi.mock('../../src/screens/RecipeEditorScreen.js', () => ({
                       props.onFinished(props.recipeId ?? '', { outcome: 'changesSaved', privateRefused: undefined }),
                   'Save changes, Private refused': () =>
                       props.onFinished(props.recipeId ?? '', { outcome: 'changesSaved', privateRefused: 'premium' }),
-              }),
+              });
+    },
 }));
 vi.mock('../../src/screens/CollectionFormScreen.js', () => ({
     CollectionFormScreen: () => stub('Collection form', {}),
@@ -292,6 +311,7 @@ afterEach(() => {
     clerk.set('user_1');
     back.restore();
     crash.discover = false;
+    crash.task = false;
 });
 
 function renderRoot(): void {
@@ -308,6 +328,17 @@ const tabNames = (): (string | null)[] =>
         .map((node) => node.getAttribute('aria-label'));
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 const showing = (name: string) => screen.queryByRole('heading', { name }) !== null;
+
+/** The nearest ancestor that pads its top by the status-bar inset: the screen's `ScreenFrame`. */
+const frameOf = (node: HTMLElement): HTMLElement | null => {
+    for (let up = node.parentElement; up !== null; up = up.parentElement) {
+        if (up.style.paddingTop === '47px') {
+            return up;
+        }
+    }
+
+    return null;
+};
 
 describe('the tabs', () => {
     it('starts on Home, with exactly Home, Recipes, Discover and You and no "Soon" tab', () => {
@@ -589,6 +620,63 @@ describe('focused tasks', () => {
     });
 });
 
+/** Every focused task: a new one must be listed here, which also puts it under the frame row below. */
+const TASKS = [
+    { name: 'RecipeCreate', params: undefined, heading: 'Create wizard' },
+    { name: 'RecipeEdit', params: { recipeId: 'lamb' }, heading: 'Edit lamb' },
+    { name: 'FoodDetail', params: { foodId: 'flour', from: 'editor' }, heading: 'Food flour' },
+    { name: 'CookingMode', params: { recipeId: 'lamb' }, heading: 'Cooking lamb' },
+];
+
+describe('a focused task’s frame', () => {
+    const open = (name: string, params: object | undefined): void => {
+        act(() => {
+            navigationRef.dispatch(StackActions.push(name, params));
+        });
+    };
+
+    it('is listed for every task on the root stack', () => {
+        renderRoot();
+
+        const tasks = navigationRef.getRootState()?.routeNames.filter((name) => name !== 'Tabs');
+
+        expect(tasks).toEqual(TASKS.map((task) => task.name));
+    });
+
+    it.each(TASKS)('pads the home indicator under $name', ({ name, params, heading }) => {
+        renderRoot();
+
+        open(name, params);
+
+        expect(frameOf(screen.getByRole('heading', { name: heading }))?.style.paddingBottom).toBe('34px');
+    });
+
+    it('leaves the bottom edge to the tab bar on a tab screen', () => {
+        renderRoot();
+
+        expect(frameOf(screen.getByRole('heading', { name: 'Home screen' }))?.style.paddingBottom).toBe('0px');
+    });
+
+    it.each(TASKS)('keeps a crash in $name in the task, with a way Home', ({ name, params }) => {
+        crash.task = true;
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        onTestFinished(() => {
+            spy.mockRestore();
+        });
+        renderRoot();
+
+        open(name, params);
+
+        expect(screen.getByText('We couldn’t load this.')).toBeTruthy();
+        expect(screen.queryByRole('heading', { name: 'Home screen', hidden: true })).not.toBeNull();
+
+        crash.task = false;
+        press('Back to Home');
+
+        expect(showing('Home screen')).toBe(true);
+    });
+});
+
 describe('a deleted recipe', () => {
     it('returns to the tab’s root', () => {
         renderRoot();
@@ -628,16 +716,7 @@ describe('the tab roots', () => {
  * the band would start under the status bar, and the top inset has to be added to it for real; this test fails first.
  */
 describe('the Recipes roots sit below the status bar', () => {
-    /** Whether some ancestor pads its top by the inset: the shell's ScreenFrame. */
-    const belowStatusBar = (node: HTMLElement): boolean => {
-        for (let up = node.parentElement; up !== null; up = up.parentElement) {
-            if (up.style.paddingTop === '47px') {
-                return true;
-            }
-        }
-
-        return false;
-    };
+    const belowStatusBar = (node: HTMLElement): boolean => frameOf(node) !== null;
 
     it('puts My recipes inside the top safe-area padding', () => {
         renderRoot();

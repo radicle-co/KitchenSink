@@ -92,8 +92,8 @@ permitted `nowrap` is on a short inline link inside a sentence (for example "Sig
 ⛔ Never `overflow-wrap: break-word` (Tailwind `break-words`) on a flex item. It lets min-content shrink to one
 character, which is the cause of E3. Use `overflow-wrap: anywhere` only on an unbroken user string (URL, email) in a
 block that is not a flex item.
-**Standing exception:** at 200% text size or iOS accessibility text sizes, `Button` can wrap its label to two
-balanced lines. That beats clipping.
+**Superseded:** `docs/CODING_STANDARDS.md` §11.3 replaces the former exception that let a `Button` label wrap at 200%
+text size. A button label never wraps.
 
 ### 1.2 Breakpoints
 

@@ -8,6 +8,7 @@
  * @pattern Adapter — `gh` and `git` behind one `exec` port, read into the plain facts of `readyGate.ts`
  * @sideEffect Runs `gh` and `git`, and fetches from origin.
  */
+import { isCommit } from '@kitchensink/e2e-plan/runLedger';
 import { z } from 'zod';
 
 import type { GitFact, PrFact, ReadyFacts } from './readyGate.js';
@@ -33,6 +34,7 @@ const CI_VERDICT_CHECK = 'ci / CI verdict';
 const PrJson = z.object({
     state: z.enum(['OPEN', 'CLOSED', 'MERGED']),
     isDraft: z.boolean(),
+    number: z.number().int().positive(),
     headRefOid: z.string().min(1),
     baseRefOid: z.string().min(1),
     statusCheckRollup: z
@@ -99,7 +101,7 @@ async function readPr(input: ReadyFactsInput): Promise<PrRead> {
         'pr',
         'view',
         '--json',
-        'state,isDraft,headRefOid,baseRefOid,statusCheckRollup',
+        'number,state,isDraft,headRefOid,baseRefOid,statusCheckRollup',
     ]);
 
     if (result.code !== 0) {
@@ -128,15 +130,31 @@ async function readPr(input: ReadyFactsInput): Promise<PrRead> {
         : { absent: { kind: 'error', detail: 'gh printed a PR this door does not understand' } };
 }
 
+/**
+ * @sideEffect Asks git.
+ * @returns The merge base of `ref` with `head`, or `undefined` when git cannot say.
+ */
+export async function mergeBaseOf(
+    port: Pick<ReadyFactsInput, 'exec'>,
+    ref: string,
+    head: string,
+): Promise<string | undefined> {
+    const base = await port.exec('git', ['merge-base', ref, head]);
+
+    const printed = base.stdout.trim();
+
+    return base.code === 0 && isCommit(printed) ? printed : undefined;
+}
+
 /** The files the branch changes against its merge base with the PR's base commit, or `unread`. */
 async function changedFilesOf(input: ReadyFactsInput, baseRefOid: string): Promise<readonly string[] | 'unreadable'> {
-    const base = await input.exec('git', ['merge-base', baseRefOid, 'HEAD']);
+    const base = await mergeBaseOf(input, baseRefOid, 'HEAD');
 
-    if (base.code !== 0) {
+    if (base === undefined) {
         return 'unreadable';
     }
 
-    const diff = await input.exec('git', ['diff', '--name-only', base.stdout.trim(), 'HEAD']);
+    const diff = await input.exec('git', ['diff', '--name-only', base, 'HEAD']);
 
     return diff.code === 0 ? diff.stdout.split('\n') : 'unreadable';
 }
@@ -158,20 +176,36 @@ async function changedFilesFor(
 const failureOf = (result: ExecResult): string =>
     result.stderr.trim().slice(0, 200) || `git exited ${String(result.code)}`;
 
-/** What git says about the head, the working copy and whether HEAD is on a branch. An unreadable one is an `error`. */
-async function readGit(input: ReadyFactsInput): Promise<GitFact> {
-    const [head, status, branch] = await Promise.all([
-        input.exec('git', ['rev-parse', 'HEAD']),
-        input.exec('git', ['status', '--porcelain']),
-        input.exec('git', ['symbolic-ref', '--quiet', 'HEAD']),
+/** HEAD and the tree as git says now, or why git could not say. */
+export type TreeNow =
+    | { readonly kind: 'ok'; readonly head: string; readonly dirty: boolean }
+    | { readonly kind: 'error'; readonly detail: string };
+
+/**
+ * @sideEffect Asks git.
+ * @returns HEAD and whether the working copy is dirty.
+ */
+export async function readTree(port: Pick<ReadyFactsInput, 'exec'>): Promise<TreeNow> {
+    const [head, status] = await Promise.all([
+        port.exec('git', ['rev-parse', 'HEAD']),
+        port.exec('git', ['status', '--porcelain']),
     ]);
 
     if (head.code !== 0) {
         return { kind: 'error', detail: `rev-parse HEAD: ${failureOf(head)}` };
     }
 
-    if (status.code !== 0) {
-        return { kind: 'error', detail: `status: ${failureOf(status)}` };
+    return status.code === 0
+        ? { kind: 'ok', head: head.stdout.trim(), dirty: status.stdout.trim() !== '' }
+        : { kind: 'error', detail: `status: ${failureOf(status)}` };
+}
+
+/** What git says about the head, the working copy and whether HEAD is on a branch. An unreadable one is an `error`. */
+async function readGit(input: ReadyFactsInput): Promise<GitFact> {
+    const [tree, branch] = await Promise.all([readTree(input), input.exec('git', ['symbolic-ref', '--quiet', 'HEAD'])]);
+
+    if (tree.kind === 'error') {
+        return tree;
     }
 
     // `symbolic-ref --quiet` exits 1 and prints nothing for a detached HEAD, and fails otherwise for a real error.
@@ -179,7 +213,7 @@ async function readGit(input: ReadyFactsInput): Promise<GitFact> {
         return { kind: 'error', detail: `symbolic-ref: ${failureOf(branch)}` };
     }
 
-    return { kind: 'ok', head: head.stdout.trim(), dirty: status.stdout.trim() !== '', detached: branch.code === 1 };
+    return { ...tree, detached: branch.code === 1 };
 }
 
 /**
@@ -236,7 +270,9 @@ export async function collectReadyFacts(input: ReadyFactsInput): Promise<ReadyFa
             kind: 'found',
             state: json.state,
             isDraft: json.isDraft,
+            number: json.number,
             headRefOid: json.headRefOid,
+            baseRefOid: json.baseRefOid,
             ci: ciOf(json),
             fetch: fetched.code === 0 ? 'ok' : 'failed',
             namedFlowFile: namedFlow === undefined ? undefined : input.flowFileOf(namedFlow),

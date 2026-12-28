@@ -2,7 +2,7 @@
 
 **Feature**: [spec.md](spec.md) | **Plan**: [plan.md](plan.md) | **Date**: 2026-11-09
 
-003A adds schema in recipe-service's database: the public-id tables `recipe_public_ids` and `recipe_retired_public_ids` with their trigger (Public id, U4, owner ruling 2026-11-21), and the media keys `owner_media_keys` and `recipes.media_key` (Photo addresses, U15). Each unit owns its migration. The erasure marker column comes from the closure plan's U3b migration. The other entities here are values computed at read time, wire shapes or tokens.
+003A adds schema in recipe-service's database: the public-id tables `recipe_public_ids` and `recipe_retired_public_ids` with their trigger (Public id, U4, owner ruling 2026-11-21), and the media keys `owner_media_keys` and `recipes.media_key` (Photo addresses, U15). Each unit owns its migration. The erasure marker column comes from 003A's own migration, `0104` (Erased owner). The other entities here are values computed at read time, wire shapes or tokens.
 The rule reads facts that already exist (visibility, status, deletion, source type, food bindings) and readings that
 other features will produce. Nothing is stored about a signed-out reader.
 
@@ -72,12 +72,13 @@ Validation:
 _(PR #481 review, 2026-11-26.)_ A photo's address is its stored key (ADR-0064): `recipes/{owner media key}/{recipe media key}/photos/{object id}`, and its thumbnail is the same plus `.thumb.jpg`. Its check copy (`020` data-model §1, `check_key`) is the same plus `.check.jpg`.
 
 - All three are random version 4 UUIDs (`gen_random_uuid()` in SQL, `randomUUID()` from `node:crypto` in Node), never v7, because a v7 UUID carries its creation time: `owner_media_keys.media_key` (one per owner id), `recipes.media_key` (one per recipe, `UNIQUE`), and the object id made at upload. `owner_media_keys` has no time column.
-- Every photo uses this form, signed in and signed out, and version archives use the same prefix. Neither the row id nor the owner id appears in it.
+- Migrations `0105` and `0106` make the keys. `0106` adds the table `owner_media_keys` (an `owner_id` and its `media_key`, nothing else) and the column `recipes.media_key`, fills both for existing rows, and has a trigger make the cook's row with the first recipe. `0105` adds `account_erasure_jobs.removed_media_keys`, an object from recipe id to that recipe's media key, or null for a recipe removed without one. Erasure, the sweeper, the test reset, the edge purge and version reads cover this form and the owner-id form.
+- Every photo uses this form, signed in and signed out, and version archives use the same prefix. Neither the row id nor the owner id appears in it. No writer uses this form until U15's second PR.
 - Before erasure, a cook's photos share their owner media key, which names no one. At erasure, each kept recipe gets fresh keys and fresh object ids (closure plan U3b, Photos).
 
 ## Erased owner
 
-**The erasure marker** is `recipes.author_erased boolean NOT NULL DEFAULT false`. It is set `true` once, as the last write of the recipe's own erasure transaction, after the scrub, the photo repoint and any renewal in that transaction (`016-FR-037`, closure plan U3b), and it is never cleared.
+**The erasure marker** is `recipes.author_erased boolean NOT NULL DEFAULT false`. It is set `true` once, as the last write of the recipe's own erasure transaction, after the scrub, the photo repoint and any renewal in that transaction (`016-FR-037`, closure plan U3b), and it is never cleared. The erasure marker column ships with 003A's own migration (recipe-service `0104`), with its CHECK and no writer. The database does not enforce set-once: that rule, the writer and the partial index on `owner_id` are owed by the closure plan's U3b.
 
 A CHECK ties it to an `erased_` owner token and NULL `author_handle` and `author_username`. It carries no user id and no time.
 

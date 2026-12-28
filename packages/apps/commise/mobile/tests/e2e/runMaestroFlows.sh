@@ -283,6 +283,7 @@ recipes:recipes/pasteList
 recipes:recipes/pasteListSettle
 recipes:recipes/pasteMatchChoose
 recipes:recipes/pastePublishOpenChoices
+recipes:recipes/scrollStepHeaderClear
 recipes:recipes/sourceFromPaste
 recipes:recipes/sourceStatement
 recipes:recipes/sourceStatementPaidSite
@@ -1774,6 +1775,42 @@ maestro_screen_record_start() {
     esac
 }
 
+# The phase file (the local lane orchestrator sets MAESTRO_PHASE_RECORD to a file; CI and a bare run leave it unset and
+# nothing is written). One row per timed phase: `timing<TAB><flow><TAB><phase><TAB><milliseconds>`, and for a failed
+# flow `step<TAB><flow><TAB><command>` and `error<TAB><flow><TAB><text>`. Time is whole seconds
+# times 1000, because the system `date` on macOS has no milliseconds.
+#
+# maestro_phase_record <flow> <phase> <milliseconds>
+#
+# @sideEffect Appends a row to MAESTRO_PHASE_RECORD.
+maestro_phase_record() {
+    [ -n "${MAESTRO_PHASE_RECORD:-}" ] || return 0
+    printf 'timing\t%s\t%s\t%s\n' "$1" "$2" "$3" >>"$MAESTRO_PHASE_RECORD"
+}
+
+# maestro_phase_failure <flow> <flow log>
+#
+# The first command the flow's output marks FAILED, and the error paragraph that follows the next blank line. A nested
+# flow prints its own FAILED line after the inner one, so those lines are passed over. With no failed command nothing
+# is written, and a failure with no step or no text never pairs with one on main.
+#
+# @sideEffect Appends `step` and `error` rows to MAESTRO_PHASE_RECORD.
+maestro_phase_failure() {
+    [ -n "${MAESTRO_PHASE_RECORD:-}" ] || return 0
+    awk -v flow="$1" '
+        { gsub(/\t/, " "); sub(/\r$/, "") }
+        step == "" && /\.\.\. FAILED$/ { sub(/^ */, ""); sub(/\.\.\. FAILED$/, ""); step = $0; next }
+        step != "" && !blank && /^ *$/ { blank = 1; next }
+        blank && /^ *$/ { if (text != "") exit; next }
+        blank && /^(====|Possible causes:)/ { exit }
+        blank { sub(/^ */, ""); text = (text == "" ? $0 : text " " $0) }
+        END {
+            if (step != "") printf "step\t%s\t%s\n", flow, step
+            if (text != "") printf "error\t%s\t%s\n", flow, text
+        }
+    ' "$2" >>"$MAESTRO_PHASE_RECORD"
+}
+
 # maestro_screen_record_result <flow> passed|failed|skipped
 #
 # @sideEffect Appends a result line to MAESTRO_SCREEN_RECORD.
@@ -2345,6 +2382,7 @@ maestro_run_flow_list() {
         esac
         maestro_screen_record_start
         maestro_alarm_stream_check_start "$f"
+        flow_started=$(date +%s)
         maestro_test_flow ${driver_args[@]+"${driver_args[@]}"} ${MAESTRO_FIXTURE_ENV_ARGS[@]+"${MAESTRO_FIXTURE_ENV_ARGS[@]}"} -e "APP_ID=${app_id}" --driver-host-port "$MAESTRO_DRIVER_PORT" "packages/apps/commise/mobile/.maestro/${f}.yaml" 2>&1 | tee "$flow_log"
         flow_rc=${PIPESTATUS[0]}
         # ⛔ iOS ONLY, ONCE: a driver that never started ran no step, so the flow is retried on a freshly reset driver. The
@@ -2354,11 +2392,13 @@ maestro_run_flow_list() {
             maestro_reset_driver
             maestro_scope_device_log
             : >"$flow_log"
-            maestro_test_flow ${MAESTRO_FIXTURE_ENV_ARGS[@]+"${MAESTRO_FIXTURE_ENV_ARGS[@]}"} -e "APP_ID=${app_id}" --driver-host-port "$MAESTRO_DRIVER_PORT" "packages/apps/commise/mobile/.maestro/${f}.yaml"
-            flow_rc=$?
+            maestro_test_flow ${MAESTRO_FIXTURE_ENV_ARGS[@]+"${MAESTRO_FIXTURE_ENV_ARGS[@]}"} -e "APP_ID=${app_id}" --driver-host-port "$MAESTRO_DRIVER_PORT" "packages/apps/commise/mobile/.maestro/${f}.yaml" 2>&1 | tee "$flow_log"
+            flow_rc=${PIPESTATUS[0]}
         fi
         # The alarm check's verdict counts BEFORE the record is written, so the record never vouches for a failed flow.
         maestro_alarm_stream_check_finish "$flow_rc" || flow_rc=1
+        maestro_phase_record "$f" flow $((($(date +%s) - flow_started) * 1000))
+        [ "$flow_rc" -eq 0 ] || maestro_phase_failure "$f" "$flow_log"
         maestro_screen_record_stop "$f" "$flow_rc"
         if [ -n "$role_lock_fd" ]; then
             flock -u "$role_lock_fd"

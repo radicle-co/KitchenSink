@@ -7,10 +7,12 @@
  * callback contracts, the submitting busy state, and the B17 failure surface.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 
+import { stubBoundingRects } from '@commise/ui/testing/bounding-rects';
+import { reportResizeOf, resizeObserver } from '@commise/ui/testing/resize-observer';
 import { expectWebFooter } from '@commise/ui/testing/dialog-actions-footer';
 import { FIELD_CLASS } from '@commise/ui/input';
 import { SnackbarHost } from '@commise/ui/snackbar';
@@ -19,6 +21,7 @@ import {
     expectProbeInside,
     expectProbeUndoReachable,
     showProbe,
+    snackbarRegionOf,
     SnackbarProbe,
 } from '@commise/ui/testing/window-snackbar';
 
@@ -234,6 +237,12 @@ describe('AccountEraseDialog (web) — submitting / error (B17: no silent stop)'
 
         expect(screen.queryByRole('alert')).toBeNull();
     });
+
+    it('shows no error when nothing has failed', () => {
+        renderDialog({ phrase: PHRASE });
+
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
 });
 
 /**
@@ -334,6 +343,153 @@ describe('AccountEraseDialog (web) — recipes that hold a private food (private
     });
 });
 
+// Stated layout: jsdom lays nothing out, so the browser's size reports are played by the test.
+let restoreRects: (() => void) | undefined;
+
+/**
+ * The dialog is the frame, the foot is the box two above the actions row, and the buttons' box is the one above it.
+ *
+ * @sideEffect Replaces `getBoundingClientRect` until `afterEach` restores it.
+ */
+function layout(sizes: { frame: number; buttons: number; whole: number }): void {
+    restoreRects?.();
+    restoreRects = stubBoundingRects((element) => {
+        if (element.getAttribute('role') === 'dialog') {
+            return { width: 320, height: sizes.frame };
+        }
+
+        if (element.querySelector(':scope > [data-dialog-actions]') !== null) {
+            return { width: 320, height: sizes.buttons };
+        }
+
+        return element.querySelector(':scope > * > [data-dialog-actions]') === null
+            ? undefined
+            : { width: 320, height: sizes.whole };
+    });
+}
+
+/** The browser reporting sizes to every watching observer. */
+const report = (): void => {
+    act(() => {
+        reportResizeOf(resizeObserver.observed);
+    });
+};
+
+afterEach(() => {
+    restoreRects?.();
+    restoreRects = undefined;
+    resizeObserver.observed.clear();
+});
+
+/**
+ * The actions stay on screen (owner ruling 2026-12-13) and never take the whole card (WCAG 2.4.11, designer must-fix
+ * 2026-12-28): at 200% text on a 320 px window the body outgrows the card, and a foot over half of the card scrolls as
+ * the LAST item of the scroller instead of covering the field. Else it is `sticky` at the scroller's bottom. The foot
+ * is the same node either way, so focus stays and the error is not read out twice. The rule reads the BUTTONS' height,
+ * not the error line's, so a refused press never unpins the foot.
+ *
+ * jsdom lays nothing out, so the heights are stated: the dialog is the frame, the foot and its buttons' box each report
+ * the height their role has in the case.
+ */
+describe('AccountEraseDialog (web) — the foot is the last item of the scroller', () => {
+    const scroller = (element: HTMLElement): HTMLElement | null => element.closest('.overflow-y-auto');
+
+    const foot = (): HTMLElement => {
+        const actions = screen.getByRole('button', { name: 'Cancel' }).closest('[data-dialog-actions]');
+
+        return actions?.parentElement?.parentElement as HTMLElement;
+    };
+
+    it('scrolls the phrase field with the body, and the field is not in the foot', () => {
+        renderDialog();
+
+        expect(scroller(screen.getByLabelText('Confirmation phrase'))).not.toBeNull();
+        expect(foot().contains(screen.getByLabelText('Confirmation phrase'))).toBe(false);
+    });
+
+    it('puts Cancel and Erase in the foot, and the foot last in the scroller, pinned in it', () => {
+        layout({ frame: 600, buttons: 132, whole: 132 });
+        renderDialog({ phrase: PHRASE });
+        report();
+
+        expect(foot().contains(screen.getByRole('button', { name: 'Cancel' }))).toBe(true);
+        expect(foot().contains(screen.getByRole('button', { name: 'Erase my data' }))).toBe(true);
+        expect(scroller(foot())?.lastElementChild).toBe(foot());
+        expect(foot().className).toContain('sticky');
+        expect(foot().className).toContain('bottom-0');
+    });
+
+    it('puts the busy line in the foot', () => {
+        renderDialog({ phrase: PHRASE, submitting: true });
+
+        expect(foot().contains(screen.getByText('Erasing…'))).toBe(true);
+    });
+
+    it('puts the error in the foot', () => {
+        renderDialog({ phrase: PHRASE, submitError: true });
+
+        expect(foot().contains(screen.getByRole('alert'))).toBe(true);
+    });
+
+    it('scrolls the foot with the body when the buttons are taller than half the dialog, as the same last item', () => {
+        layout({ frame: 250, buttons: 132, whole: 132 });
+        renderDialog({ phrase: PHRASE });
+        report();
+
+        expect(foot().className).not.toContain('sticky');
+        expect(scroller(foot())?.lastElementChild).toBe(foot());
+        expect(scroller(foot())?.style.scrollPaddingBottom).toBe('');
+    });
+
+    it('keeps the foot pinned, with scroll padding of its whole height, when the buttons are exactly half', () => {
+        layout({ frame: 264, buttons: 132, whole: 180 });
+        renderDialog({ phrase: PHRASE });
+        report();
+
+        expect(foot().className).toContain('sticky');
+        expect(scroller(foot())?.style.scrollPaddingBottom).toBe('180px');
+    });
+
+    it('stays pinned when the error arrives and the whole foot is over half, because only the buttons count', () => {
+        const base: AccountEraseDialogProps = {
+            open: true,
+            donatableRecipes: [],
+            selectedRecipeIds: [],
+            onToggleRecipe: noop,
+            phrase: PHRASE,
+            onPhraseChange: noop,
+            onConfirm: noop,
+            onCancel: noop,
+        };
+        layout({ frame: 264, buttons: 132, whole: 132 });
+        const { rerender } = render(<AccountEraseDialog {...base} />);
+        report();
+        expect(foot().className).toContain('sticky');
+
+        // The refused press adds the error line: the whole foot is now 180, over half of 264, the buttons still 132.
+        layout({ frame: 264, buttons: 132, whole: 180 });
+        rerender(<AccountEraseDialog {...base} submitError />);
+        report();
+
+        expect(screen.getByRole('alert')).toBeTruthy();
+        expect(foot().className).toContain('sticky');
+    });
+
+    it('keeps Cancel focused, and the same node, when the foot starts to scroll', () => {
+        layout({ frame: 600, buttons: 132, whole: 132 });
+        renderDialog({ phrase: PHRASE });
+        report();
+        const cancel = screen.getByRole('button', { name: 'Cancel' });
+        cancel.focus();
+
+        layout({ frame: 250, buttons: 132, whole: 132 });
+        report();
+
+        expect(screen.getByRole('button', { name: 'Cancel' })).toBe(cancel);
+        expect(document.activeElement).toBe(cancel);
+    });
+});
+
 describe('AccountEraseDialog (web) — offers the snackbar an outlet', () => {
     function WithHost({ open }: { readonly open: boolean }) {
         return (
@@ -361,6 +517,37 @@ describe('AccountEraseDialog (web) — offers the snackbar an outlet', () => {
         await expectProbeUndoReachable(screen.getByRole('dialog'));
     });
 
+    it('sits the snackbar 16 above the pinned foot, so it never covers Cancel or Erase', () => {
+        // Only the footer holds the buttons without the title, so only it reports a height; the dialog itself
+        // reports none.
+        const measure = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+            this: Element,
+        ) {
+            const holdsButtons =
+                this.querySelector('[data-dialog-actions]') !== null || this.hasAttribute('data-dialog-actions');
+
+            return new DOMRect(0, 0, 320, holdsButtons && this.querySelector('h2') === null ? 96 : 0);
+        });
+
+        try {
+            render(<WithHost open />);
+
+            // Kills: no footHeight (the snackbar covers the buttons), and measuring the whole dialog.
+            expect(snackbarRegionOf(screen.getByRole('dialog')).style.bottom).toBe('calc(96px + 1rem)');
+        } finally {
+            measure.mockRestore();
+        }
+    });
+
+    it('lifts the snackbar by nothing while the foot scrolls with the body, so it is not 16 above a foot it left', () => {
+        layout({ frame: 250, buttons: 132, whole: 132 });
+        render(<WithHost open />);
+        report();
+
+        // Kills: a lift by the foot's height while the foot is no longer pinned (no lift sets no bottom at all).
+        expect(snackbarRegionOf(screen.getByRole('dialog')).style.bottom).toBe('');
+    });
+
     it('hands the same snackbar back when it closes', () => {
         const { rerender } = render(<WithHost open />);
         showProbe();
@@ -372,7 +559,7 @@ describe('AccountEraseDialog (web) — offers the snackbar an outlet', () => {
     it('scrolls in an inner box, so the absolute outlet stays put while the content scrolls', () => {
         render(<WithHost open />);
         const dialog = screen.getByRole('dialog');
-        const scroller = screen.getByRole('heading', { level: 2 }).parentElement as HTMLElement;
+        const scroller = screen.getByRole('heading', { level: 2 }).parentElement?.parentElement as HTMLElement;
 
         // Kills: the dialog scrolling itself, which carries an absolutely placed snackbar away with the content.
         expect(dialog.className).not.toContain('overflow-y-auto');

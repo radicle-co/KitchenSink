@@ -5,11 +5,13 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 
-import { recipeMediaPrefix } from '@kitchensink/recipe-core';
+import { recipeIdPrefix } from '@kitchensink/recipe-core';
 
-import { eraseRecipeObjects, ownerMediaPrefix } from '../../../src/handlers/accountErasureWorker.js';
+import { ownerIdPrefix, readErasureRecords } from '../../../src/handlers/accountErasureWorker.js';
+import { removedRecipesOf } from '../../../src/common/removedRecipeObjects.js';
 import { readRecentlyCompletedOwners } from '../../../src/handlers/erasureOrphanSweeper.js';
 import { recipeWorkersDb } from '../roleDb.js';
+import { sweepOneRecipe } from '../sweepOneRecipe.js';
 
 /**
  * The archive-orphan sweep (the archive-resurrection backstop), against real Postgres + real S3
@@ -22,7 +24,7 @@ import { recipeWorkersDb } from '../roleDb.js';
  * owners against a real clock, and whether the REAL S3 prefix sweep deletes an orphan while sparing a
  * live owner's objects. It reconstructs the handler's real behaviour by driving the two exported
  * `db`/`client`-taking seams the handler composes (`readRecentlyCompletedOwners`, then
- * `eraseRecipeObjects` per owner), because the handler's own `getRecipeDb()` mints an RDS-IAM token no
+ * `sweepRecipeObjects` per removed recipe), because the handler's own `getRecipeDb()` mints an RDS-IAM token no
  * local Postgres can honour — the same seam-driving pattern the archive/erasure integration suites use.
  *
  * The properties it proves, each impossible to fake:
@@ -86,7 +88,7 @@ describe('erasure-orphan sweep — completed-owner reconciliation (integration)'
 
         // S3 has no owner-scoped DB teardown — clear every removed-recipe prefix this suite may have planted.
         for (const owner of ALL_OWNERS) {
-            await eraseRecipeObjects(s3, ARCHIVE_BUCKET, owner, ORPHAN_RECIPE);
+            await sweepOneRecipe(s3, ARCHIVE_BUCKET, owner, ORPHAN_RECIPE);
         }
     });
 
@@ -117,7 +119,7 @@ describe('erasure-orphan sweep — completed-owner reconciliation (integration)'
 
     /** Plant one object under an owner's REMOVED-recipe archive prefix — the shape a late archive PUT orphans. */
     async function plantArchiveObject(ownerId: string): Promise<string> {
-        const key = `${recipeMediaPrefix(ownerId, ORPHAN_RECIPE)}versions/1.json`;
+        const key = `${recipeIdPrefix(ownerId, ORPHAN_RECIPE)}versions/1.json`;
         await s3.send(new PutObjectCommand({ Bucket: ARCHIVE_BUCKET, Key: key, Body: '{"orphan":true}' }));
 
         return key;
@@ -125,7 +127,7 @@ describe('erasure-orphan sweep — completed-owner reconciliation (integration)'
 
     async function listPrefix(ownerId: string): Promise<string[]> {
         const listed = await s3.send(
-            new ListObjectsV2Command({ Bucket: ARCHIVE_BUCKET, Prefix: ownerMediaPrefix(ownerId) }),
+            new ListObjectsV2Command({ Bucket: ARCHIVE_BUCKET, Prefix: ownerIdPrefix(ownerId) }),
         );
 
         return (listed.Contents ?? []).flatMap((entry) => (entry.Key ? [entry.Key] : []));
@@ -136,9 +138,11 @@ describe('erasure-orphan sweep — completed-owner reconciliation (integration)'
         const owners = await readRecentlyCompletedOwners(db);
         let deleted = 0;
 
-        for (const { ownerId, removedRecipeIds } of owners) {
-            for (const recipeId of removedRecipeIds ?? []) {
-                deleted += await eraseRecipeObjects(s3, ARCHIVE_BUCKET, ownerId, recipeId);
+        for (const ownerId of owners) {
+            const { jobs } = await readErasureRecords(db, ownerId);
+
+            for (const { recipeId } of removedRecipesOf(ownerId, jobs)) {
+                deleted += await sweepOneRecipe(s3, ARCHIVE_BUCKET, ownerId, recipeId);
             }
         }
 
@@ -172,7 +176,7 @@ describe('erasure-orphan sweep — completed-owner reconciliation (integration)'
 
         const owners = await readRecentlyCompletedOwners(db);
 
-        expect(owners.map((o) => o.ownerId)).not.toContain(OWNER_STALE);
+        expect(owners).not.toContain(OWNER_STALE);
         // Because the sweep never selects it, an object under its prefix is left alone by this run.
         expect(await listPrefix(OWNER_STALE)).toEqual([survivor]);
     });

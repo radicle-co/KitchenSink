@@ -21,7 +21,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { PRIVATE_ONLY_SOURCE_KEYS_JSON, recipeMediaPrefix } from '@kitchensink/recipe-core';
+import { PRIVATE_ONLY_SOURCE_KEYS_JSON, recipeIdPrefix } from '@kitchensink/recipe-core';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 
@@ -30,42 +30,15 @@ const { dbHolder, cloudFrontSend } = vi.hoisted(() => ({
     cloudFrontSend: vi.fn(),
 }));
 
-vi.mock('../../../src/common/db.js', () => ({
-    getRecipeDb: (): NodePgDatabase => {
-        if (dbHolder.db === undefined) {
-            throw new Error('test setup: the recipe database handle was not initialised');
-        }
+vi.mock('../../../src/common/db.js', async () => (await import('./erasureHarness.js')).holderDbModule(dbHolder));
 
-        return dbHolder.db;
-    },
-}));
+vi.mock('@aws-sdk/client-cloudfront', async () =>
+    (await import('./erasureHarness.js')).cloudFrontModule(cloudFrontSend),
+);
 
-vi.mock('@aws-sdk/client-cloudfront', () => ({
-    CloudFrontClient: vi.fn(function () {
-        return { send: cloudFrontSend };
-    }),
-    CreateInvalidationCommand: vi.fn(function (input: unknown) {
-        return { input };
-    }),
-}));
-
-vi.mock('@aws-sdk/client-s3', async (importOriginal) => {
-    const actual = await importOriginal<typeof S3Module>();
-
-    class LocalStackS3Client extends actual.S3Client {
-        constructor(config: ConstructorParameters<typeof actual.S3Client>[0] = {}) {
-            super({
-                ...config,
-                endpoint: process.env['S3_ENDPOINT'],
-                forcePathStyle: true,
-                region: process.env['AWS_REGION'] ?? 'us-east-1',
-                credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
-            });
-        }
-    }
-
-    return { ...actual, S3Client: LocalStackS3Client };
-});
+vi.mock('@aws-sdk/client-s3', async (importOriginal) =>
+    (await import('./erasureHarness.js')).localStackS3Module(await importOriginal<typeof S3Module>()),
+);
 
 import {
     claimErasureJob,
@@ -138,7 +111,7 @@ describe('a repeated account erasure — the real handler on the real schema', (
 
     /** Both files of one recipe: a photo in the media bucket and a version in the archive bucket. */
     async function putFiles(ownerId: string, recipeId: string): Promise<void> {
-        const prefix = recipeMediaPrefix(ownerId, recipeId);
+        const prefix = recipeIdPrefix(ownerId, recipeId);
 
         await s3.send(new PutObjectCommand({ Bucket: MEDIA_BUCKET, Key: `${prefix}photo.jpg`, Body: 'p' }));
         await s3.send(new PutObjectCommand({ Bucket: ARCHIVE_BUCKET, Key: `${prefix}v1.json`, Body: 'v' }));
@@ -148,8 +121,8 @@ describe('a repeated account erasure — the real handler on the real schema', (
     function keysOf(ownerId: string, ...recipeIds: string[]): string[] {
         return recipeIds
             .flatMap((id) => [
-                `media:${recipeMediaPrefix(ownerId, id)}photo.jpg`,
-                `archive:${recipeMediaPrefix(ownerId, id)}v1.json`,
+                `media:${recipeIdPrefix(ownerId, id)}photo.jpg`,
+                `archive:${recipeIdPrefix(ownerId, id)}v1.json`,
             ])
             .sort((a, b) => a.localeCompare(b));
     }
@@ -260,9 +233,13 @@ describe('a repeated account erasure — the real handler on the real schema', (
 
     /** A run whose file step fails with the storage's own error. */
     async function runWithFailingFileStep(ownerId: string = COOK): Promise<void> {
+        // Both, because a recipe's two buckets are swept at the same time: one missing bucket would still empty the
+        // other, and a later run could then leave that one out and go unnoticed.
         process.env['RECIPE_MEDIA_BUCKET'] = MISSING_BUCKET;
+        process.env['RECIPE_ARCHIVE_BUCKET'] = MISSING_BUCKET;
         await expect(run(ownerId)).rejects.toMatchObject({ name: 'NoSuchBucket' });
         process.env['RECIPE_MEDIA_BUCKET'] = MEDIA_BUCKET;
+        process.env['RECIPE_ARCHIVE_BUCKET'] = ARCHIVE_BUCKET;
     }
 
     /**
@@ -325,7 +302,7 @@ describe('a repeated account erasure — the real handler on the real schema', (
         await s3.send(
             new PutObjectCommand({
                 Bucket: MEDIA_BUCKET,
-                Key: `${recipeMediaPrefix(COOK, deleted)}photo2.jpg`,
+                Key: `${recipeIdPrefix(COOK, deleted)}photo2.jpg`,
                 Body: 'p',
             }),
         );
@@ -337,7 +314,7 @@ describe('a repeated account erasure — the real handler on the real schema', (
         ] as const) {
             await db.execute(sql`
                 INSERT INTO recipe_photos (recipe_id, s3_key, content_type)
-                VALUES (${recipeId}, ${`${recipeMediaPrefix(ownerId, recipeId)}${file}`}, 'image/jpeg')
+                VALUES (${recipeId}, ${`${recipeIdPrefix(ownerId, recipeId)}${file}`}, 'image/jpeg')
             `);
         }
 
@@ -462,13 +439,15 @@ describe('a repeated account erasure — the real handler on the real schema', (
         expect((await job(jobId))?.status).toBe('queued');
 
         await abandon(jobId);
-        await expect(markErasureJobCompleted(db, jobId, [removed], COOK)).rejects.toMatchObject({
+        await expect(
+            markErasureJobCompleted(db, jobId, [{ recipeId: removed, mediaKey: null }], COOK),
+        ).rejects.toMatchObject({
             during: 'completion',
         });
         expect((await job(jobId))?.status).toBe('failed');
 
         const next = await ask(COOK, 'user');
-        await markErasureJobCompleted(db, next, [removed], COOK);
+        await markErasureJobCompleted(db, next, [{ recipeId: removed, mediaKey: null }], COOK);
         expect((await job(next))?.status).toBe('completed');
     });
 

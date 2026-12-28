@@ -13,12 +13,12 @@ import { exitOf } from './laneProcess.js';
 
 export function createIosShell(): IosShell {
     return {
-        run: (command, args, env) =>
+        run: (command, args, env, signal) =>
             new Promise<string>((resolve, reject) => {
                 execFile(
                     command,
                     [...args],
-                    { env: { ...process.env, ...env }, maxBuffer: 64 * 1024 * 1024 },
+                    { env: { ...process.env, ...env }, maxBuffer: 64 * 1024 * 1024, signal },
                     (error, stdout, stderr) => {
                         if (error === null) {
                             resolve(stdout);

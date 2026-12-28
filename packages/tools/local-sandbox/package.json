@@ -20,7 +20,8 @@
         "typecheck": "tsc --noEmit",
         "up": "tsx bin/up.ts",
         "down": "tsx bin/down.ts",
-        "defaultStackOnly": "tsx bin/defaultStackOnly.ts"
+        "defaultStackOnly": "tsx bin/defaultStackOnly.ts",
+        "test:mutation": "stryker run stryker.conf.json"
     },
     "devDependencies": {
         "@aws-sdk/cloudfront-signer": "^3.1138.0",
@@ -28,6 +29,8 @@
         "@kitchensink/remote-search-edge": "*",
         "@kitchensink/service-test-harness": "*",
         "@kitchensink/vitest": "*",
+        "@stryker-mutator/core": "^10.0.0",
+        "@stryker-mutator/vitest-runner": "^10.0.0",
         "@types/aws-lambda": "^8.10.0",
         "@types/node": "^24.13.3",
         "@types/pg": "^8.11.0",

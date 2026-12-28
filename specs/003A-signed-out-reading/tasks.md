@@ -37,8 +37,8 @@ goes through `@commise/i18n` (`publicRecipe.*` keys).
 ## Unit order
 
 U12 merges first, as its own PR. U0, U15 and U1 can be built beside it, in parallel, and merge after it. U2 needs U1,
-because T029 round-trips a token from U1's real signer. Then U4 (needs U12, U0, U1, U2, U15 and the closure plan's U3b
-migration), then U13 (needs U4), then U6 (needs U12 and U13). Then U7 (needs U6), U5 (needs U4) and U11 (needs U6), in
+because T029 round-trips a token from U1's real signer. Then U4 (needs U12, U0, U1, U2 and U15),
+then U13 (needs U4), then U6 (needs U12 and U13). Then U7 (needs U6), U5 (needs U4) and U11 (needs U6), in
 any order. U8 needs U5 and U6. U9 and U10 each need U6 and U7, because each is one PR with a native half. U14 is last
 and needs every other unit.
 
@@ -58,7 +58,7 @@ and needs every other unit.
     - It amends ADR-0020 and ADR-0040 and does not edit them (`adrHygiene`).
     - Run `staff-architect` on Opus on it, because it records one-way doors.
     - It lands with U4, the first unit that ships what it decides.
-- [ ] T003 Check the closure plan's U3b (016) status. U4 needs its migration (`author_erased`), and U13's in-app `publicId` in `getById` reads inside its snapshot. If U3b is not on main when U4 starts, U4 waits. Nothing else needs U3b directly: U13 and every later unit need U4, so U3b is covered through U4.
+- [ ] T003 Check the closure plan's U3b (016) status. The column U4 reads (`author_erased`) is on main (`0104`), so U4 does not wait for U3b. U13 ships the one snapshot of `getById` itself, and reads its in-app `publicId` inside it.
 
 ---
 
@@ -160,6 +160,11 @@ region rule only in the slice that also changes the routing that reads its answe
 
 ### U15: Photo keys without ids (before U4 and the closure plan's U3b worker)
 
+U15 ships in two PRs. The first is done: the two media-key columns and their defaults, and cleaners and version reads
+that know both key forms. No writer uses the new form yet, so T018, T020, T021 and T023 stay open. The second PR still
+owes: writers of the media-key form (`photos.service.ts`, the version archive), the `confirm` containment check, the
+upload row of the LOCAL e2e, a decision on per-preview database buckets, and a check that saved removed ids have keys.
+
 - [ ] T018 {U15} [P] Unit test in `RC/src/__tests__/recipeObjectKeys.test.ts`.
     - No key built for a seeded recipe contains its row id or owner id.
     - The `confirm` call refuses a key under another recipe's media key. Containment is pinned.
@@ -167,7 +172,7 @@ region rule only in the slice that also changes the routing that reads its answe
 - [x] T019 {U15} [P] Synth test: `MediaResponseHeadersPolicy`'s `RemoveHeadersConfig.Items` is exactly `[{ Header: 'Last-Modified' }, { Header: 'x-amz-version-id' }]`, and the nosniff and `Cache-Control` assertions still hold, in the existing `IG/__tests__/mediaDelivery.test.ts`.
 - [ ] T020 {U15} [P] Integration test (mocked): presign answers under the recipe's media key, in the new `RS/__tests__/integration/recipes/photos.integration.test.ts`.
 - [ ] T021 {U15} [P] LOCAL e2e: the migrated `recipes.media_key` and `owner_media_keys` columns, `UNIQUE`, defaults that make version 4 UUIDs, no time column on `owner_media_keys`. After the `confirm` call, the upload is under the two media keys. The test reset and the orphan sweeper empty the owner media prefix, in `RS/tests/e2e/database/mediaKeys.e2e.test.ts`.
-- [ ] T022 {U15} Write the migration for `recipes.media_key` and `owner_media_keys` in `RS/src/database/migrations/`, and the schema files.
+- [x] T022 {U15} Write the migration for `recipes.media_key` and `owner_media_keys` in `RS/src/database/migrations/`, and the schema files.
     - Defaults use `gen_random_uuid()`. `owner_media_keys` has no time column.
     - Take the next free recipe-service number at the time you cut the PR.
     - 003B also starts at 0101, so the second PR to merge renumbers.
@@ -281,7 +286,7 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
     - the routes in `contracts/publicAddressAndAppLinks.md`, in `RS/src/internalLookups/publicIdLookups.controller.ts` and `internalLookups.module.ts`
     - register `InternalLookupsModule` in `RS/src/app.module.ts`. Exclude its three routes from `AuthMiddleware` on their `api/v1/` paths, with the reason in the comment. The new controller declares no deprecated `v1/` alias, so there is no second spelling to exclude. Among the internal controllers, only `ServiceErasureController` declares one. The caller sends a secret, not a Clerk token, so without the exclusion every call answers `401`.
     - the lookups read `recipe_public_ids`, the retired table and the erasure marker through U4's `publicRead` DAL (T040). They keep no second DAL for those tables. The direction is one way: `internalLookups` imports from `publicRead`, and `publicRead` imports nothing from `internalLookups` (T047a guards it). Each lookup runs its own short read on the pool, not the public read's snapshot transaction. `publicIdForRow`, `publicIdState` and `noticeTarget` are each one SQL statement over the id, retired and marker tables, so no erasure can land between two reads.
-    - `publicId` on every in-app recipe response, inside the closure plan U3b snapshot in `getById`
+    - `publicId` on every in-app recipe response, inside one read snapshot of `getById`, which U13 ships itself
     - the same field joined into the one statement at `RS/src/search/dal/search.dal.ts:445-457`
     - the caller-secret guard, `RS/src/internalLookups/callerSecret.guard.ts`, and each caller's secret (`contracts/publicAddressAndAppLinks.md`, internal lookups). The web server and identity's notice intake each get one secret. The guard compares in constant time and accepts two values during a rotation. Add each secret to `RS/src/config/config.types.ts` and `loadConfig.ts`, with failing rows first in `loadConfig.test.ts`. Add it to Secrets Manager in `RS/infra/lib/RecipeServiceStack.ts`, with a failing row first in `RecipeServiceStack.test.ts`, and to the web host's environment. U13 only provisions identity's secret: 016's notice intake (L121-02) is the caller, and it owns the identity-side call and its test.
     - the shared `FR/publicRecipePath.ts` (Value Object, web and native), its `./public` entry in `packages/apps/commise/features/recipes/package.json` (a package-export barrel, `src/public/index.ts`), and `WEB/src/lib/appLinks.ts`. The public web origin lives beside the Value Object, so native never keeps its own copy. Native builds its links from `FR/publicRecipePath.ts` and needs no file of its own. If T056 finds a native file is needed, it names it there.
@@ -501,7 +506,7 @@ These tasks edit assertions in existing tests. Each unit's PR carries a test-cha
 
 - U12 merges first. U0, U1 and U15 have no unit dependency, so they are built beside U12 and merge after it.
 - U2 needs U1: T029 round-trips a token from U1's real signer through food's verifier.
-- U4 needs U12, U0, U1, U2, U15 and the closure plan's U3b. U13 needs U4. U6 needs U12 and U13.
+- U4 needs U12, U0, U1, U2 and U15. U13 needs U4. U6 needs U12 and U13.
 - U7 needs U6 (`PublicRecipeBody`, `publicDetailModel` and the association files). U5 needs U4. U11 needs U6.
 - U8 needs U5 (it extends U5's web ACL in `EdgeStack.ts`) and U6 (`publicRecipeLoader`).
 - U9 and U10 need U6 and U7. Each is one PR, and its native tasks (T062, T062a, T077) need U7's native view.

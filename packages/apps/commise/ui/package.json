@@ -58,6 +58,7 @@
         "./testing/footer-fit-types": "./src/testing/footerFitTypes.ts",
         "./testing/dialog-actions-footer": "./src/testing/dialogActionsFooter.ts",
         "./testing/dialog-actions-footer-native": "./src/testing/dialogActionsFooter.native.ts",
+        "./testing/layout-report": "./src/testing/layoutReport.native.ts",
         "./testing/window-snackbar": "./src/testing/windowSnackbar.tsx",
         "./testing/axe": "./src/testing/axe.ts",
         "./testing/axe-tags": "./src/testing/axeTags.ts",

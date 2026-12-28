@@ -43,7 +43,7 @@ import type { ChromeSurface } from '@commise/ui/chrome-surface';
 import type { Combobox } from '@commise/ui/combobox';
 import type { ConfirmDialog } from '@commise/ui/confirm-dialog';
 import type { CreateFab } from '@commise/ui/create-fab';
-import type { DialogFrame } from '@commise/ui/dialog-frame';
+import type { DialogBody, DialogContent, DialogFooter, DialogFrame } from '@commise/ui/dialog-frame';
 import type { DifficultyBadge } from '@commise/ui/difficulty-badge';
 import type { DurationField } from '@commise/ui/duration-field';
 import type { RevealSpacer } from '@commise/ui/field-reveal';
@@ -134,6 +134,9 @@ export interface CardComponents {
     readonly CondensedTitleBar: typeof CondensedTitleBar;
     readonly ConfirmDialog: typeof ConfirmDialog;
     readonly CreateFab: typeof CreateFab;
+    readonly DialogBody: typeof DialogBody;
+    readonly DialogContent: typeof DialogContent;
+    readonly DialogFooter: typeof DialogFooter;
     readonly DialogFrame: typeof DialogFrame;
     readonly DifficultyBadge: typeof DifficultyBadge;
     readonly DurationField: typeof DurationField;

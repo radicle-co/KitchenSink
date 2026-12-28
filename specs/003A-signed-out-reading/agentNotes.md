@@ -13,6 +13,8 @@ that are easy to get wrong:
   that it stays dark until 016 and 020 ship.
   It also stays dark until #664 is built (typed lines read numbers in the device's region) and its acceptance examples
   hold, and the CDN cost of region addresses is priced and accepted.
+  It also stays dark until the closure plan's U3b erasure worker ships. Nothing else sets `recipes.author_erased`, so
+  until then an erased cook's recipe would show under a pseudonym and not as "a former member".
 - **The web page is the only cache, and the CDN holds it.** The server renders the page with no ISR, and
   `Vercel-CDN-Cache-Control` caches it at the CDN (owner 2026-11-20, plan D1). The API is always `no-store`. Do not
   turn on `cacheComponents` for it: its default `expire` is a year.

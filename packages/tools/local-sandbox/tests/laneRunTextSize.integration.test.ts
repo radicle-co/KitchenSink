@@ -92,6 +92,7 @@ function rig(options: { lost?: Promise<Error>; aborted?: () => boolean } = {}): 
         recordTextSize: () => undefined,
         recordLocale: () => undefined,
         staggerMs: 0,
+        treeMoved: () => Promise.resolve(undefined),
         log: () => undefined,
     };
 

@@ -57,6 +57,8 @@ def one_line_per_command(command: str) -> str:
             quote = char
         elif char == "\n":
             char = " ; "
+        elif char == "`":
+            char = " ; "
         elif char == "#" and (index == 0 or command[index - 1] in " \t\n;&|("):
             end = command.find("\n", index)
             index = len(command) if end < 0 else end

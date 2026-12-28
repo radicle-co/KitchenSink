@@ -155,7 +155,7 @@ export const recipeServiceKeys = {
      * NOT stale these figures: they are derived from FOOD's data, which a recipe write does not change.
      */
     recipeNutrition: (recipeIds: readonly string[]) =>
-        [...RECIPE_NUTRITIONS, [...recipeIds].sort((a, b) => a.localeCompare(b))] as const,
+        [...RECIPE_NUTRITIONS, [...recipeIds].sort(byCodeUnits)] as const,
     /** Prefix over every `recipeNutrition(ids)` — the address for "every cached batch". */
     recipeNutritions: RECIPE_NUTRITIONS,
     /** Prefix over every `recipeSearch(params)` — the address for "every cached recipe search, whatever the terms". */

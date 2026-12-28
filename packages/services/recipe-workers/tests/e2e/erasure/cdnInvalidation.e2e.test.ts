@@ -6,13 +6,13 @@
  * handler end to end against local Postgres: the handler's own `getRecipeDb()` mints an RDS-IAM auth
  * token no local Postgres can honour. So this proves the SAME two real steps `processRecord` performs in
  * sequence, composed together against genuine backends:
- *   1. `eraseRecipeObjects` (real S3, LocalStack) actually removes every object under the owner's media
+ *   1. `sweepRecipeObjects` (real S3, LocalStack) actually removes every object under the owner's media
  *      prefix — re-used rather than re-asserted (the S3 sweep itself is already pinned by
  *      `s3Erasure.integration.test.ts`); this test's own assertion is that the objects are REALLY gone.
  *   2. `createCloudFrontInvalidation` (the real adapter, `@aws-sdk/client-cloudfront` MOCKED — LocalStack
  *      Community has no CloudFront support, `compose.test.yml`'s `SERVICES` is `s3,sqs` only)
  *      issues a `CreateInvalidationCommand` for EXACTLY `cdnPrefixInvalidationPath(ownerIdPrefix(ownerId))` — the
- *      identical prefix `eraseRecipeObjects` just swept, proving the two steps stay in lockstep rather
+ *      identical prefix `sweepRecipeObjects` just swept, proving the two steps stay in lockstep rather
  *      than independently drifting onto different owner-prefix strings.
  *
  * The worker's ORCHESTRATION (invalidate after the media sweep, before the archive sweep, non-terminal on
@@ -26,7 +26,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { CreateBucketCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { cdnPrefixInvalidationPath } from '@kitchensink/recipe-core';
 
-import { eraseRecipeObjects, ownerIdPrefix } from '../../../src/handlers/accountErasureWorker.js';
+import { ownerIdPrefix } from '../../../src/handlers/accountErasureWorker.js';
 
 const { cloudFrontSend } = vi.hoisted(() => ({ cloudFrontSend: vi.fn().mockResolvedValue({}) }));
 
@@ -40,6 +40,7 @@ vi.mock('@aws-sdk/client-cloudfront', () => ({
 }));
 
 import { createCloudFrontInvalidation } from '../../../src/common/cdnInvalidation.js';
+import { sweepOneRecipe } from '../sweepOneRecipe.js';
 
 const S3_ENDPOINT = process.env['S3_ENDPOINT'];
 const OWNER = '01JCDNERASE0000000000OWNER';
@@ -83,7 +84,7 @@ describe('account-erasure worker — CDN invalidation after the real media sweep
             }),
         );
 
-        const deleted = await eraseRecipeObjects(client, bucket, OWNER, 'r1');
+        const deleted = await sweepOneRecipe(client, bucket, OWNER, 'r1');
         expect(deleted).toBe(2);
 
         // Genuinely gone from S3 — not a mocked assertion.
@@ -110,7 +111,7 @@ describe('account-erasure worker — CDN invalidation after the real media sweep
         await client.send(
             new PutObjectCommand({ Bucket: bucket, Key: `${ownerIdPrefix(OWNER)}r2/cover.jpg`, Body: 'a' }),
         );
-        await eraseRecipeObjects(client, bucket, OWNER, 'r2');
+        await sweepOneRecipe(client, bucket, OWNER, 'r2');
 
         const cdn = createCloudFrontInvalidation({});
         await expect(cdn.invalidate([cdnPrefixInvalidationPath(ownerIdPrefix(OWNER))])).resolves.toBeUndefined();

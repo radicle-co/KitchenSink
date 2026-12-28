@@ -26,9 +26,11 @@
  *     (late presigned photo PUT).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 
 // Module-level `new S3Client({})` in the handler; the list/delete commands echo their input so the
-// real `eraseRecipeObjects` (reused from the erasure worker) runs against controllable responses.
+// real `sweepRecipeObjects` (reused from the erasure worker) runs against controllable responses.
 const { s3Send } = vi.hoisted(() => ({ s3Send: vi.fn() }));
 
 vi.mock('@aws-sdk/client-s3', () => ({
@@ -64,6 +66,7 @@ vi.mock('../../common/cdnInvalidation.js', async (importOriginal) => ({
 }));
 
 import { getRecipeDb as getRecipeDbMock } from '../../common/db.js';
+import { logger } from '../../common/logger.js';
 import { handler, readRecentlyCompletedOwners, SWEEP_BATCH_SIZE } from '../erasureOrphanSweeper.js';
 
 const ARCHIVE = 'commise-versions-test';
@@ -101,9 +104,30 @@ const completed = (owner_id: string, ...removedRecipeIds: string[]): CompletedOw
     removed_recipe_ids: removedRecipeIds.length > 0 ? removedRecipeIds : [`${owner_id}-rem`],
 });
 
-/** A schema-less Drizzle stub returning the given completed-owner rows for the SELECT. */
-function dbWithCompletedOwners(owners: CompletedOwnerSeed[]): { execute: ReturnType<typeof vi.fn> } {
-    const execute = vi.fn().mockResolvedValue({ rows: owners });
+const dialect = new PgDialect();
+
+/** What one erasure job of a cook holds. */
+interface JobSeed {
+    readonly removed_recipe_ids: string[] | null;
+    readonly removed_media_keys?: Record<string, unknown> | null;
+    readonly owner_media_key?: string | null;
+}
+
+/**
+ * A schema-less Drizzle stub: the look-back read gives each seeded cook once, and the read of a cook's records gives
+ * every job seeded for them.
+ */
+function dbWithCompletedOwners(jobs: readonly (CompletedOwnerSeed & JobSeed)[]): { execute: ReturnType<typeof vi.fn> } {
+    const execute = vi.fn((statement: SQL) => {
+        const { sql, params } = dialect.sqlToQuery(statement);
+        const rows = sql.includes('owner_media_keys')
+            ? jobs
+                  .filter((job) => job.owner_id === params[0])
+                  .map((job) => ({ removed_media_keys: null, owner_media_key: null, ...job }))
+            : [...new Set(jobs.map((job) => job.owner_id))].map((owner_id) => ({ owner_id }));
+
+        return Promise.resolve({ rows });
+    });
 
     return { execute };
 }
@@ -312,6 +336,60 @@ describe('erasure-orphan-sweeper handler — the reconciliation path (both bucke
         vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]) as never);
 
         await expect(handler()).rejects.toThrow(/RECIPE_MEDIA_BUCKET/);
+    });
+});
+
+describe('erasure-orphan-sweeper handler — a cook’s records', () => {
+    const OWNER_KEY = '6f1c2b7a-3d4e-4f5a-9b6c-7d8e9f0a1b2c';
+    const RECIPE_KEY = '0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d';
+
+    it('sweeps a cook with two completed jobs once, over the ids of both', async () => {
+        const db = dbWithCompletedOwners([completed('own-1', 'first'), completed('own-1', 'second')]);
+        vi.mocked(getRecipeDbMock).mockReturnValue(db as never);
+        s3WithOrphansAt(new Set());
+
+        await handler();
+
+        expect(listCalls().map((call) => `${call.Bucket} ${call.Prefix}`)).toEqual([
+            `${ARCHIVE} recipes/own-1/first/`,
+            `${MEDIA} recipes/own-1/first/`,
+            `${ARCHIVE} recipes/own-1/second/`,
+            `${MEDIA} recipes/own-1/second/`,
+        ]);
+        expect(executedSql(db.execute)[0]).toContain('GROUP BY owner_id');
+    });
+
+    it('sweeps a keyed recipe in both forms and purges both CDN paths', async () => {
+        const keyed = {
+            ...completed('own-1', 'rec'),
+            removed_media_keys: { rec: RECIPE_KEY },
+            owner_media_key: OWNER_KEY,
+        };
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([keyed]) as never);
+        s3WithOrphansAt(new Set([`${MEDIA}|recipes/${OWNER_KEY}/${RECIPE_KEY}/`]));
+
+        await handler();
+
+        expect(listCalls()).toContainEqual({ Bucket: ARCHIVE, Prefix: `recipes/${OWNER_KEY}/${RECIPE_KEY}/` });
+        expect(listCalls()).toHaveLength(4);
+        expect(cdnInvalidate).toHaveBeenCalledWith(['/recipes/own-1/*', `/recipes/${OWNER_KEY}/*`]);
+    });
+
+    it('touches no object of a cook whose records it cannot read, and still sweeps the next', async () => {
+        const unreadable = { ...completed('own-1', 'rec'), removed_media_keys: {} };
+        vi.mocked(getRecipeDbMock).mockReturnValue(
+            dbWithCompletedOwners([unreadable, completed('own-2', 'next')]) as never,
+        );
+        s3WithOrphansAt(new Set());
+        const logged = vi.spyOn(logger, 'error');
+
+        await handler();
+
+        expect(listCalls().map((call) => call.Prefix)).toEqual(['recipes/own-2/next/', 'recipes/own-2/next/']);
+        expect(logged).toHaveBeenCalledWith(
+            'erasure-orphan-sweeper: could not plan the sweep for an erased owner',
+            expect.objectContaining({ ownerId: 'own-1' }),
+        );
     });
 });
 

@@ -462,13 +462,15 @@ describe('a repeated account erasure — the real handler on the real schema', (
         expect((await job(jobId))?.status).toBe('queued');
 
         await abandon(jobId);
-        await expect(markErasureJobCompleted(db, jobId, [removed], COOK)).rejects.toMatchObject({
+        await expect(
+            markErasureJobCompleted(db, jobId, [{ recipeId: removed, mediaKey: null }], COOK),
+        ).rejects.toMatchObject({
             during: 'completion',
         });
         expect((await job(jobId))?.status).toBe('failed');
 
         const next = await ask(COOK, 'user');
-        await markErasureJobCompleted(db, next, [removed], COOK);
+        await markErasureJobCompleted(db, next, [{ recipeId: removed, mediaKey: null }], COOK);
         expect((await job(next))?.status).toBe('completed');
     });
 

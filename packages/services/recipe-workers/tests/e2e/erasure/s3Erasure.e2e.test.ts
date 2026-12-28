@@ -10,8 +10,9 @@ import {
 
 import { recipeIdPrefix, recipePhotoThumbnailKey } from '@kitchensink/recipe-core';
 
-import { eraseRecipeObjects, ownerIdPrefix } from '../../../src/handlers/accountErasureWorker.js';
+import { ownerIdPrefix } from '../../../src/handlers/accountErasureWorker.js';
 import { snapshotObjectKey } from '../../../src/handlers/versionArchiveWorker.js';
+import { sweepOneRecipe } from '../sweepOneRecipe.js';
 
 /**
  * S3-backed integration coverage for the recipe workers, exercised against a real S3 API (LocalStack
@@ -65,7 +66,7 @@ describe('recipe-workers S3 integration', () => {
         await putObject(client, bucket, `${recipeIdPrefix(OWNER_A, 'r1')}step-1.jpg`, 'a2');
         await putObject(client, bucket, `${recipeIdPrefix(OWNER_B, 'r9')}cover.jpg`, 'b1');
 
-        const deleted = await eraseRecipeObjects(client, bucket, OWNER_A, 'r1');
+        const deleted = await sweepOneRecipe(client, bucket, OWNER_A, 'r1');
 
         expect(deleted).toBe(2);
         expect(await listKeys(client, bucket, recipeIdPrefix(OWNER_A, 'r1'))).toEqual([]);
@@ -75,7 +76,7 @@ describe('recipe-workers S3 integration', () => {
         ]);
 
         // Idempotent replay over an already-swept recipe deletes nothing.
-        expect(await eraseRecipeObjects(client, bucket, OWNER_A, 'r1')).toBe(0);
+        expect(await sweepOneRecipe(client, bucket, OWNER_A, 'r1')).toBe(0);
     });
 
     it('erases the cover-thumbnail rendition together with its recipe (FOLLOW-UP-CR-001-A containment)', async () => {
@@ -91,7 +92,7 @@ describe('recipe-workers S3 integration', () => {
         await putObject(client, bucket, originalKey, 'original-bytes');
         await putObject(client, bucket, thumbnailKey, 'thumbnail-bytes');
 
-        const deleted = await eraseRecipeObjects(client, bucket, OWNER_C, 'r1');
+        const deleted = await sweepOneRecipe(client, bucket, OWNER_C, 'r1');
 
         // Both the original and its derived thumbnail were swept.
         expect(deleted).toBe(2);

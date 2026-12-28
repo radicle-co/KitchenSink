@@ -8,7 +8,6 @@ import pg from 'pg';
 
 import {
     claimErasureJob,
-    eraseRecipeObjects,
     eraseRecipeRows,
     erasureJobExistsForOwner,
     markErasureJobCompleted,
@@ -16,6 +15,7 @@ import {
     recordErasureJobError,
 } from '../../../src/handlers/accountErasureWorker.js';
 import { recipeWorkersDb } from '../roleDb.js';
+import { sweepOneRecipe } from '../sweepOneRecipe.js';
 
 /**
  * T137 (worker half) — the SCOPED account-erasure worker's DESTRUCTIVE seams against real Postgres + real
@@ -437,8 +437,8 @@ describe('account-erasure worker — scoped erasure on the real schema (T137 int
         };
 
         // Sweep ONLY the removed recipe's prefix, per bucket.
-        expect(await eraseRecipeObjects(s3, MEDIA_BUCKET, OWNER_A, REMOVED)).toBe(1);
-        expect(await eraseRecipeObjects(s3, ARCHIVE_BUCKET, OWNER_A, REMOVED)).toBe(1);
+        expect(await sweepOneRecipe(s3, MEDIA_BUCKET, OWNER_A, REMOVED)).toBe(1);
+        expect(await sweepOneRecipe(s3, ARCHIVE_BUCKET, OWNER_A, REMOVED)).toBe(1);
 
         // The removed recipe's prefix is empty in BOTH buckets...
         expect(await listKeys(MEDIA_BUCKET, recipeIdPrefix(OWNER_A, REMOVED))).toEqual([]);
@@ -449,11 +449,11 @@ describe('account-erasure worker — scoped erasure on the real schema (T137 int
         expect(await listKeys(MEDIA_BUCKET, ownerIdPrefix(OWNER_B))).toHaveLength(1);
 
         // Idempotent replay over an already-swept recipe deletes nothing.
-        expect(await eraseRecipeObjects(s3, MEDIA_BUCKET, OWNER_A, REMOVED)).toBe(0);
+        expect(await sweepOneRecipe(s3, MEDIA_BUCKET, OWNER_A, REMOVED)).toBe(0);
 
         // Clean up the objects this test created (no owner-scoped DB teardown covers S3).
-        await eraseRecipeObjects(s3, MEDIA_BUCKET, OWNER_A, KEPT);
-        await eraseRecipeObjects(s3, MEDIA_BUCKET, OWNER_B, B_RECIPE);
+        await sweepOneRecipe(s3, MEDIA_BUCKET, OWNER_A, KEPT);
+        await sweepOneRecipe(s3, MEDIA_BUCKET, OWNER_B, B_RECIPE);
     });
 
     it('claims → completes → replays clean, and resumes a job left running by a crash', async () => {

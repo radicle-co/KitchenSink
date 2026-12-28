@@ -75,6 +75,7 @@ const REFUSED: readonly (readonly [string, string])[] = [
     ['gh pr create -td', 'gh pr create --draft -td'],
     ['sudo gh pr create', 'sudo gh pr create --draft'],
     ['time gh pr create', 'time gh pr create --draft'],
+    [`ssh mac 'cd x && gh pr create --fill'`, `ssh mac 'cd x && gh pr create --draft --fill'`],
     // A command that cannot be read and names the creation.
     [`gh pr create --title 'unbalanced`, 'gh pr create --draft'],
 ];
@@ -108,6 +109,15 @@ const ALLOWED: readonly string[] = [
     'url=$(gh pr create --draft)',
     'url=`gh pr create --draft`',
     'gh pr ready 1',
+    'gh pr create --draft --body "Fixes the \\`foo\\` bug"',
+    'gh pr create --draft --body "$(cat notes) don\'t merge"',
+    'url="$(gh pr create --title "My title" --body "b" --draft)"',
+    `git commit -m 'document \`gh pr create\`'`,
+    `git commit -m 'explain $(gh pr create)'`,
+    `gh pr create --draft --body 'use \`gh pr create\`'`,
+    "cat > note <<'END-MSG'\ngh pr create\nEND-MSG",
+    'cat > note <<\\EOF\ngh pr create\nEOF',
+    `ssh mac 'grep "gh pr create" docs'`,
     // A known limit, pinned so that a change is seen: the hook reads `gh pr create` and `gh pr new` only.
     'gh api repos/o/r/pulls -f title=x -f head=y -f base=main',
 ];

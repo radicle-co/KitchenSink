@@ -8,7 +8,15 @@ import { parseArgs } from 'node:util';
 
 import { maestroSlotForShard } from '@kitchensink/e2e-fixtures/testPool';
 
-import { ANDROID_DEVICES, DEFAULT_ANDROID_DEVICE, isAndroidDevice, type AndroidDevice } from './androidDevice.js';
+import {
+    ANDROID_DEVICES,
+    DEFAULT_ANDROID_DEVICE,
+    androidAvdOf,
+    isAndroidDevice,
+    type AndroidAvd,
+    type AndroidDevice,
+    type AvdSettings,
+} from './androidDevice.js';
 import { DEFAULT_IOS_DEVICE, IOS_DEVICES, IOS_SIZED, isIosDevice, type IosDevice } from './iosLane.js';
 import type { LanePlatform, LaneSpec } from './laneTypes.js';
 import { DEVICE_LOCALES, isDeviceLocale, type DeviceLocale } from './localeValues.js';
@@ -340,6 +348,11 @@ function androidDeviceOf(raw: string): AndroidDevice {
 
 /** Where Android emulators run. The Mac is the default: nested emulators on WSL crashed Windows twice. */
 export type AndroidHost = 'mac' | 'wsl';
+
+/** The AVD a host is handed. Only the Mac host makes a sized AVD; the WSL host boots the shared one. Pure. */
+export function hostAvdOf(androidOn: AndroidHost, device: AndroidDevice, settings: AvdSettings): AndroidAvd {
+    return androidAvdOf(androidOn === 'mac' ? device : DEFAULT_ANDROID_DEVICE, settings);
+}
 
 /**
  * Why a run at this Android class cannot use this host, or `undefined` when it can. A sized class is made and deleted by

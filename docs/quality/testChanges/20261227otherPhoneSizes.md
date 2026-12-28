@@ -29,7 +29,8 @@ TEST-CHANGE: `packages/tools/local-sandbox/src/maestroLanes/__tests__/laneWiring
 TEST-CHANGE: `packages/tools/local-sandbox/src/maestroLanes/__tests__/lanePlanning.test.ts`
 
 - kind: assertionEdit
-- reason: The parsed arguments now carry `androidDevice`, so the exact expected object gained it.
+- reason: The parsed arguments now carry `androidDevice`, so the exact expected object gained it. The rows that parse
+  a new size also name a flow (`--flows home`), because a new size with no named flow is refused.
 - coverage: the same test.
 - reviewer: qse
 

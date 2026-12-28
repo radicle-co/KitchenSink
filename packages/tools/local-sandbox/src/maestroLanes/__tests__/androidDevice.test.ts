@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { makeSettings } from '../__fixtures__/macAndroidHostRig.js';
-import { ANDROID_DEVICES, androidAvdNames, androidAvdOf, isAndroidDevice } from '../androidDevice.js';
+import { ANDROID_DEVICES, androidAvdNames, androidAvdOf, isAndroidDevice, screenReadback } from '../androidDevice.js';
+import { hostAvdOf } from '../lanePlanning.js';
 
 const settings = makeSettings();
 
@@ -44,5 +45,26 @@ describe('the Android device classes', () => {
 
     it('lists every AVD name a run of any class can leave behind, the shared one first', () => {
         expect(androidAvdNames(settings)).toEqual(['ks_lane_lean', 'ks_size_320x568', 'ks_size_360x640']);
+    });
+});
+
+describe('the AVD a host is handed', () => {
+    it('is the sized one on the Mac, which can make it', () => {
+        expect(hostAvdOf('mac', 'phone-320x568', settings).name).toBe('ks_size_320x568');
+    });
+
+    it('is the shared one on the WSL host, which cannot', () => {
+        expect(hostAvdOf('wsl', 'phone-320x568', settings).name).toBe(settings.avd);
+    });
+});
+
+describe('a screen that does not answer', () => {
+    it('reads as unknown, which matches no class', () => {
+        const read = screenReadback(androidAvdOf('phone-320x568', settings), {
+            size: 'garbage',
+            density: 'Physical density: 320',
+        });
+
+        expect(read).toEqual({ reports: 'unknown at density 320', matches: false });
     });
 });

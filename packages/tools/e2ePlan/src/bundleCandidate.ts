@@ -6,11 +6,13 @@
 export const isBundleCandidatePath = (file: string): boolean => {
     // Segments, not one pattern: two repeated groups that both take `src/` backtrack on a hostile name.
     const [packages, group, ...rest] = file.split('/');
-    const inside = group === 'apps' && rest[0] === 'commise' ? rest.slice(1) : group === 'shared' ? rest : undefined;
+    const app = group === 'apps' && rest[0] === 'commise';
+    // The folders from the package's own on.
+    const inside = app ? rest.slice(1) : rest;
 
     return (
         packages === 'packages' &&
-        inside !== undefined &&
+        (app || group === 'shared') &&
         !inside.includes('') &&
         // After the package's own folder, and before the file itself.
         inside.slice(1, -1).includes('src') &&

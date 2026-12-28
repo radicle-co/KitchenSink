@@ -108,8 +108,8 @@ appId: ${APP_ID}
       centerElement: true
 - runFlow: common/settleAfterScroll.yaml
 - tapOn: 'Reset'
-# The note is proven gone HERE, while its spot is still on screen: after the scroll below it moves down, and a row under the
-# tab bar would read as not visible even if the tap had missed.
+# The note is proven gone HERE, while its spot is still on screen: after the scroll below it moves down, and a row under
+# the tab bar would read as not visible even if the tap had missed.
 - extendedWaitUntil:
       notVisible: 'Amounts scaled from 2 servings.*'
       timeout: 10000

@@ -7,15 +7,14 @@
  * tier and size select (`buttonSurfaceClass`, `docs/design/uiOverhaul/buildSpec.md` §1.10). Consumes the shared
  * {@link ButtonProps} contract; the native leaf (`Button.native.tsx`) mirrors it.
  *
- * The glyph is drawn at the 20 px inline size in `currentColor`, inside an `aria-hidden` slot: the visible label
+ * The glyph is drawn at the inline size in `currentColor`, inside an `aria-hidden` slot: the visible label
  * (`children`) owns the accessible name. The slot takes the label's colour unless `buttonGlyphClass` parts the two
  * (quiet, or a secondary under the `action` glyph tone). A ghost or quiet button may have no
  * glyph; then the slot exists only while busy, to hold the spinner.
  *
  * Two behaviours are shared with the native leaf but expressed in the web idiom:
- *  - **Touch target** — a `min-h-11` (44px) floor at base for comfortable touch, RESET at `md:` so the
- *    mouse density (`py-2.5`, ~40px) is unchanged on desktop. (The WCAG-AA bar 2.5.8/24px is already met;
- *    this is a comfort bump for touch, not a desktop change.)
+ *  - **Touch target** — the 44 px floor holds at every width and for every pointer (owner ruling B1; the geometry
+ *    is `surfaceClass.ts`).
  *  - **Busy** — the `busy` prop swaps the icon slot for a real spinner in place (no layout shift) and
  *    marks the control unavailable without disabling it natively (see `busyControlProps`); and the whole
  *    button is wrapped in {@link PressScale} for a motion-safe press-scale, which a busy button does not play.
@@ -37,7 +36,7 @@ import { Icon } from '../icon/Icon.js';
 import { PressScale } from '../pressScale/index.js';
 import { Spinner } from '../spinner/Spinner.js';
 import { busyControlProps } from './busyControlProps.js';
-import { BUTTON_LABEL_ROLE, glyphToneOf, surfaceOf, type ButtonProps } from './props.js';
+import { BUTTON_GLYPH_SIZE, BUTTON_LABEL_ROLE, glyphToneOf, surfaceOf, type ButtonProps } from './props.js';
 import { buttonGlyphClass, buttonSurfaceClass } from './surfaceClass.js';
 
 /**
@@ -83,7 +82,7 @@ export const Button: FC<ButtonProps> = (props) => {
                 {busy || icon === undefined ? (
                     <Spinner className="animate-spin" scaleWith={{ role: BUTTON_LABEL_ROLE }} />
                 ) : (
-                    <Icon name={icon} size={20} scaleWith={{ role: BUTTON_LABEL_ROLE }} />
+                    <Icon name={icon} size={BUTTON_GLYPH_SIZE} scaleWith={{ role: BUTTON_LABEL_ROLE }} />
                 )}
             </span>
         ) : null;

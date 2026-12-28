@@ -185,10 +185,12 @@ readers onto it, then delete the old key.
 | `rating`        | `#171B20` (`charcoal`)      | `#EBEFF2`                 |
 | `attention`     | `#8C5A00` (`warning-dark`)  | `#EFBA64`                 |
 | `attentionTint` | `rgba(245, 176, 65, 0.2)`   | `rgba(245, 176, 65, 0.2)` |
+| `accentTint`    | `#E9F1F9`                   | `#2A3D50`                 |
 | `danger`        | `#C05238` (`error`)         | `#E07A60`                 |
 | `dangerText`    | `#A53E27` (`error-dark`)    | `#EC8E76`                 |
 | `paperRaised`   | `#FFFFFF` (`snow`)          | `#212B36`                 |
 | `paperOverlay`  | `#FFFFFF` (`snow`)          | `#26313D`                 |
+| `raisedEdge`    | `#FFFFFF` (`snow`)          | `#39434D`                 |
 | `surfaceMuted`  | `#E9EDF2` (`pearl`)         | `#212B36`                 |
 | `inverse`       | `#171B20` (`charcoal`)      | `#EBEFF2`                 |
 | `inverseInk`    | `#FFFFFF` (`snow`)          | `#171B20`                 |
@@ -220,6 +222,8 @@ What each role is for:
 | `rating`        | filled stars only. **Never text.** The number beside the stars is `ink`.             |
 | `attention`     | "Choose a match" and other needs-attention text                                      |
 | `attentionTint` | the fill of a needs-attention state, under an `ink` or `attention` label             |
+| `accentTint`    | the fill of the credit row on a data source card                                     |
+| `raisedEdge`    | the 1 px edge of a raised card, seen in the dark theme only                          |
 | `danger`        | the fill of a destructive confirm button only                                        |
 | `dangerText`    | destructive actions and failures, as text                                            |
 | `paperRaised`   | a surface raised above `paper`, such as a choice panel                               |

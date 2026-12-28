@@ -39,7 +39,7 @@
 import { converter, wcagContrast } from 'culori';
 import { describe, expect, it } from 'vitest';
 
-import { chart, palette, role, semantic, tint } from '../colors.js';
+import { chart, mixOver, palette, role, roleDark, semantic, tint } from '../colors.js';
 
 const toOklch = converter('oklch');
 const toRgb = converter('rgb');
@@ -252,11 +252,12 @@ describe('colour roles (§1.4)', () => {
 
     // REWRITTEN: `dangerPressed` is a fifth role with no palette entry (a press step off `error`, like the dark theme's
     // own `danger`), so it joins the exemptions; every other role is still a palette entry.
-    it('draws every role but the five derived or press fills from a palette entry', () => {
+    it('draws every role but the six derived, press or literal fills from a palette entry', () => {
         const paletteValues = new Set<string>(Object.values(palette));
         const derived = new Set<keyof typeof role>([
             'selectedFill',
             'attentionTint',
+            'accentTint',
             'photoChip',
             'scrim',
             'dangerPressed',
@@ -297,6 +298,18 @@ describe('colour roles (§1.4)', () => {
 
         expect(Math.abs((fill?.h ?? Number.NaN) - (steel?.h ?? Number.NaN))).toBeLessThanOrEqual(10);
         expect(fill?.l ?? 0).toBeGreaterThan(toOklch(palette['steel-light'])?.l ?? 1);
+    });
+
+    // `accentTint` is a designer's literal, so the exemption above takes its check away: the value is pinned here.
+    it('pins accentTint in both themes', () => {
+        expect(role.accentTint).toBe('#E9F1F9');
+        expect(roleDark.accentTint).toBe('#2A3D50');
+    });
+
+    // The edge of a raised card shows only in the dark theme: in light it is the card's own colour.
+    it('draws raisedEdge as the card in light, and as ink at 12% over the raised card in dark', () => {
+        expect(role.raisedEdge).toBe(role.paperRaised);
+        expect(roleDark.raisedEdge.toLowerCase()).toBe(mixOver(roleDark.ink, roleDark.paperRaised, 0.12));
     });
 
     it('derives attentionTint from the warning fill at 20%', () => {

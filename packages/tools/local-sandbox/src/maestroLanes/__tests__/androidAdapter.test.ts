@@ -70,7 +70,7 @@ function scripted(answers: readonly (readonly [string, string, number])[], manif
                     return Promise.resolve({ code: 0, stdout: bootPolls >= 2 ? '1\r\n' : '' });
                 }
 
-                const answer = answers.find(([key]) => line.includes(key));
+                const answer = [...answers, ...SCREEN].find(([key]) => line.includes(key));
 
                 return Promise.resolve({ code: answer?.[2] ?? 0, stdout: answer?.[1] ?? '' });
             },
@@ -88,11 +88,23 @@ function scripted(answers: readonly (readonly [string, string, number])[], manif
     };
 }
 
+const DEVICE = {
+    device: 'phone',
+    avd: { name: 'ci_pixel6', config: ['hw.lcd.width=720', 'hw.lcd.height=1600', 'hw.lcd.density=280'] },
+    log: () => undefined,
+} as const;
+
+/** The readback of a booted emulator whose screen is the one `DEVICE` states. */
+const SCREEN: readonly (readonly [string, string, number])[] = [
+    ['wm size', 'Physical size: 720x1600\n', 0],
+    ['wm density', 'Physical density: 280\n', 0],
+];
+
 const adapter = (port: CommandPort) =>
     createAndroidAdapter({
         ...ORIGINS,
         repoRoot: '/repo',
-        avd: 'ci_pixel6',
+        ...DEVICE,
         localMaestro: LOCAL_MAESTRO,
         commands: port,
         bootTimeoutMs: 60_000,
@@ -249,7 +261,7 @@ describe('startDevice — boot an emulator the lane owns, then install the app',
             createAndroidAdapter({
                 ...ORIGINS,
                 repoRoot: '/repo',
-                avd: 'ci_pixel6',
+                ...DEVICE,
                 localMaestro: LOCAL_MAESTRO,
                 commands: port,
                 bootTimeoutMs: 0,
@@ -331,7 +343,7 @@ describe('prepareHost — the embedded-bundle test app, built only when its cont
         await createAndroidAdapter({
             ...ORIGINS,
             repoRoot: '/repo',
-            avd: 'ci_pixel6',
+            ...DEVICE,
             localMaestro: LOCAL_MAESTRO,
             commands: recording,
             bootTimeoutMs: 60_000,
@@ -396,7 +408,8 @@ describe('the lane AVD on this machine is built from the settings, not copied', 
         createAndroidAdapter({
             ...ORIGINS,
             repoRoot: '/repo',
-            avd: 'lean',
+            ...DEVICE,
+            avd: { ...DEVICE.avd, name: 'lean' },
             localMaestro: LOCAL_MAESTRO,
             commands: port,
             bootTimeoutMs: 60_000,

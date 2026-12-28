@@ -77,6 +77,7 @@ const lane: LaneSpec = {
 const adapter = (shell: IosShell): IosAdapter =>
     new IosAdapter({
         device: 'iphone',
+        log: () => undefined,
         shell,
         env: { LOCAL_MAESTRO_IOS_HOST: 'me@mac' },
         repoRoot: '/repo',

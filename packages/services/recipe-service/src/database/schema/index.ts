@@ -142,6 +142,7 @@ export type { RecipePhotoRow, NewRecipePhotoRow } from './photos.js';
 export { recipeRatings } from './ratings.js';
 export type { RecipeRatingRow, NewRecipeRatingRow } from './ratings.js';
 
+export { ownerMediaKeys } from './ownerMediaKeys.js';
 export { authorHandles } from './authorHandles.js';
 export type { AuthorHandleRow, AuthorHandleInsert } from './authorHandles.js';
 

@@ -90,6 +90,11 @@ export const accountErasureJobs = pgTable(
         // sweep. Ids are appended, never replaced. NULL means that the job's row step has not run.
         removedRecipeIds: jsonb('removed_recipe_ids').$type<string[]>(),
 
+        // 0105 — `{ recipe id: recipe media key | null }` for the same removed set, written in the same statement.
+        // `null` means the recipe was removed before it had a key that this job could keep. NULL (the column) means
+        // the job's writer did not record keys.
+        removedMediaKeys: jsonb('removed_media_keys').$type<Record<string, string | null>>(),
+
         // ── R8 audit fields (CR-002 / U4a — migration 0018) ────────────────────────────────────────────
         // WHO/WHAT triggered this erasure job and WHEN it was confirmed, recorded independently of the
         // mutable `status` column so the audit survives a status transition.
@@ -115,6 +120,10 @@ export const accountErasureJobs = pgTable(
         updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
     },
     (table) => [
+        check(
+            'erasure_jobs_removed_media_keys_check',
+            sql`${table.removedMediaKeys} IS NULL OR jsonb_typeof(${table.removedMediaKeys}) = 'object'`,
+        ),
         check('erasure_jobs_status_check', sql`${table.status} IN ('queued', 'running', 'completed', 'failed')`),
         // trigger_source is a two-value audit enum; the CHECK is the DB-level guard mirroring
         // ERASURE_TRIGGER_SOURCES (the authoritative union in @kitchensink/recipe-core).

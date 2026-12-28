@@ -197,6 +197,8 @@ export const recipes = pgTable(
         authorUsername: text('author_username'),
         // 0104 — the cook erased their account. True needs an erasure-token owner and no author name.
         authorErased: boolean('author_erased').notNull().default(false),
+        // 0106 — the random key of this recipe's folder of stored objects. It never leaves the service.
+        mediaKey: uuid('media_key').notNull().defaultRandom().unique('recipes_media_key_key'),
 
         currentVersion: integer('current_version').notNull().default(1),
 

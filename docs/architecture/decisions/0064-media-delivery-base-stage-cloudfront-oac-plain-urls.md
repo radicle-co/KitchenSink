@@ -93,6 +93,13 @@ and container image.
 **10. The presigning client asks for checksums only when an operation requires them.** `requestChecksumCalculation:
 'WHEN_REQUIRED'`, in a storage adapter, and the dev bucket default is removed so a missing bucket fails closed.
 
+**11. Media keys.** Every recipe has a random `recipes.media_key`, and every cook with a recipe has one random key in
+`owner_media_keys`. Both are version 4 UUIDs. They name the second form of an object's prefix,
+`recipes/{owner media key}/{recipe media key}/`, beside the first form, `recipes/{owner id}/{recipe id}/`. Every writer still
+uses the first form. Account erasure, the orphan sweeper, the test reset and the edge purge clean both forms, and an archived
+recipe version is read from the second form first. `recipeObjectKeys.ts` in `@kitchensink/recipe-core` is the one place that
+spells either form. No API response, export or version snapshot carries a media key.
+
 ## Consequences
 
 - The deploy order is global, then identity and recipe, then clients. A service deployed before the global app fails its deploy
@@ -112,3 +119,17 @@ and container image.
   remove the old object from the edge, not to publish the new one.
 - The mobile avatar upload sends the key, and previews the picked file while the save runs. The web avatar control is not part of
   this decision.
+- The `owner_media_keys` row stays after an account erasure until the account closure plan's erasure worker deletes it. It
+  holds the opaque owner id and a random key, and nothing else. Until then a public recipe that is kept still has its objects
+  under that key, and the orphan sweeper needs the key to find an object that arrives late.
+- An erasure job records the media key of every recipe it removes. For some seconds during a deploy or a rollback, a worker
+  that records no keys can remove a recipe under a job that already has some. Every later run for that cook is then refused,
+  loudly. While nothing writes the second form, `null` is the true value, and this repairs one cook (`$1` is the owner id):
+
+```sql
+UPDATE account_erasure_jobs SET removed_media_keys =
+    (SELECT jsonb_object_agg(e.id, 'null'::jsonb) FROM jsonb_array_elements_text(removed_recipe_ids) AS e(id)) || removed_media_keys
+WHERE owner_id = $1 AND removed_media_keys IS NOT NULL AND jsonb_array_length(removed_recipe_ids) > 0
+```
+
+Once anything writes the second form, nobody runs it, because `null` can then be false.

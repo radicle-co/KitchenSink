@@ -1,3 +1,36 @@
+/**
+ * @module lineFit/wordWidth — how wide a word of a cooking line is, in em of its own size, from the generated table.
+ *
+ * @pattern Adapter over the generated table — text in, em out
+ */
+import { ADVANCES, CHARS, KERN_PAIRS, KERNS, UNITS_PER_EM } from './lineWidths.generated.js';
+
+const advances: ReadonlyMap<string, number> = new Map(
+    Array.from(CHARS, (char, index) => [char, ADVANCES[index] ?? UNITS_PER_EM]),
+);
+
+const kerns: ReadonlyMap<string, number> = new Map(
+    KERNS.map((value, index) => [KERN_PAIRS.slice(index * 2, index * 2 + 2), value]),
+);
+
+/** Drawn only where a line breaks on it. */
+const SOFT_HYPHEN = '\u00ad';
+
+/**
+ * The width of one word in em. A character the table does not hold counts a whole em, so an unknown word steps down or
+ * breaks rather than overflows. Pure.
+ *
+ * @param word - One word, with any punctuation attached to it.
+ * @returns The width in em of the size the word is set at.
+ */
 export function wordWidthEm(word: string): number {
-    return word.length * 0;
+    let units = 0;
+    let previous = '';
+
+    for (const char of word.normalize('NFC').replaceAll(SOFT_HYPHEN, '')) {
+        units += (advances.get(char) ?? UNITS_PER_EM) + (kerns.get(previous + char) ?? 0);
+        previous = char;
+    }
+
+    return units / UNITS_PER_EM;
 }

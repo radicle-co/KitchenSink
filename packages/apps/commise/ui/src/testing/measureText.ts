@@ -51,13 +51,14 @@ export function asLoadedFace(face: string): LoadedFace {
 }
 
 /**
- * The parsed font for a registered face, read once.
+ * The parsed font for a registered face, read once. The width fit tests and the line-width table generator
+ * (`lineFit/lineWidthsSource.ts`) both read a face through it.
  * @sideEffect Reads the face's font file from disk, and caches the parsed font.
  * @param face - A face the app loads, for example `Inter_500Medium`.
  * @returns The parsed font.
  * @throws Error when the face is not one the app loads.
  */
-function fontOf(face: LoadedFace): opentype.Font {
+export function loadFont(face: LoadedFace): opentype.Font {
     const cached = fonts.get(face);
 
     if (cached !== undefined) {
@@ -98,7 +99,7 @@ function fontOf(face: LoadedFace): opentype.Font {
  * @returns The line's width in px, kerning applied.
  */
 export function measureTextWidth(text: string, face: LoadedFace, fontSize: number): number {
-    const font = fontOf(face);
+    const font = loadFont(face);
 
     return text === '' ? 0 : font.getAdvanceWidth(text, fontSize, { kerning: true });
 }

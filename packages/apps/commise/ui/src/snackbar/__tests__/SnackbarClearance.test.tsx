@@ -19,7 +19,7 @@ import { useSnackbar } from '../useSnackbar.js';
 /** jsdom lays nothing out: a status region is 52 px tall while it holds text, and empty otherwise. */
 beforeEach(() => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-        return { height: this.getAttribute('role') === 'status' && this.textContent !== '' ? 52 : 0 } as DOMRect;
+        return new DOMRect(0, 0, 0, this.getAttribute('role') === 'status' && this.textContent !== '' ? 52 : 0);
     });
 });
 
@@ -76,8 +76,8 @@ describe('SnackbarHost (web): the clearance under an open window', () => {
 });
 
 describe('SnackbarHost (web): the room it asks for', () => {
-    const box = (top: number, height: number): DOMRect =>
-        ({ top, bottom: top + height, left: 0, right: 400, width: 400, height }) as DOMRect;
+    const box = (top: number, height: number, left = 0, right = 400): DOMRect =>
+        new DOMRect(left, top, right - left, height);
     let chromeHeight = 0;
     let column = { left: 0, right: 0 };
     let moveChrome = (): void => undefined;
@@ -103,7 +103,7 @@ describe('SnackbarHost (web): the room it asks for', () => {
             const left = Number.parseFloat(region.style.left);
             const right = 400 - Number.parseFloat(region.style.right);
 
-            return this === region ? placed : ({ ...placed, left, right } as DOMRect);
+            return this === region ? placed : box(placed.top, placed.height, left, right);
         });
     });
 
@@ -152,19 +152,20 @@ describe('SnackbarHost (web): the room it asks for', () => {
     it('reveals the focused control when the bar moves over it at the same height', () => {
         renderPage();
         const save = screen.getByRole('button', { name: 'Save' });
-        save.scrollIntoView = vi.fn();
+        const scrolled = vi.fn();
+        save.scrollIntoView = scrolled;
         save.focus();
         fireEvent.click(save);
         layOut();
 
-        expect(save.scrollIntoView).not.toHaveBeenCalled();
+        expect(scrolled).not.toHaveBeenCalled();
 
         chromeHeight = 100;
         act(() => {
             moveChrome();
         });
 
-        expect(save.scrollIntoView).toHaveBeenCalledTimes(1);
+        expect(scrolled).toHaveBeenCalledTimes(1);
     });
 
     it.each([
@@ -174,20 +175,21 @@ describe('SnackbarHost (web): the room it asks for', () => {
         column = beside;
         renderPage();
         const save = screen.getByRole('button', { name: 'Save' });
-        save.scrollIntoView = vi.fn();
+        const scrolled = vi.fn();
+        save.scrollIntoView = scrolled;
         save.focus();
         chromeHeight = 100;
         fireEvent.click(save);
         layOut();
 
-        expect(save.scrollIntoView).not.toHaveBeenCalled();
+        expect(scrolled).not.toHaveBeenCalled();
 
         column = { left: 0, right: 0 };
         act(() => {
             moveChrome();
         });
 
-        expect(save.scrollIntoView).toHaveBeenCalledTimes(1);
+        expect(scrolled).toHaveBeenCalledTimes(1);
     });
 
     it('takes its values back when the host leaves', () => {

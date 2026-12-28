@@ -213,14 +213,13 @@ describe('ScrollHost (web)', () => {
             throw new Error('no section');
         }
 
-        section.scrollIntoView = vi.fn();
+        const scrolled = vi.fn();
+        section.scrollIntoView = scrolled;
         const focus = vi.spyOn(section, 'focus');
 
         api()[jump]('b');
 
-        expect(focus.mock.invocationCallOrder[0]).toBeLessThan(
-            vi.mocked(section.scrollIntoView).mock.invocationCallOrder[0] ?? 0,
-        );
+        expect(focus.mock.invocationCallOrder[0]).toBeLessThan(scrolled.mock.invocationCallOrder[0] ?? 0);
     });
 
     it('ignores an id with no element: no scroll, no hash', () => {

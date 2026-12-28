@@ -5,7 +5,7 @@
  * Mutation lens: reveal on show only, share one room between scrollers, keep a unitless 0, drop the pointer rule or the
  * clear-of-the-previous-bar rule, and a test below fails.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 import { reportResizeOf, resizeObserver } from '../../testing/resizeObserver.js';
 import { createSnackbarRoom, type SnackbarRoom } from '../snackbarRoom.js';
@@ -16,7 +16,7 @@ const BAR_TOP = 724;
 const BAR_HEIGHT = 60;
 
 const boxAt = (top: number, bottom: number, left = 20, right = 300): DOMRect =>
-    ({ top, bottom, left, right, width: right - left, height: bottom - top }) as DOMRect;
+    new DOMRect(left, top, right - left, bottom - top);
 
 const measured = (element: Element, box: () => DOMRect): void => {
     element.getBoundingClientRect = box;
@@ -35,15 +35,18 @@ const scroller = (element: HTMLElement, content: number): void => {
 
 const root = document.documentElement;
 let bar: HTMLElement;
+/** The drawn snackbar inside the bar's region. */
+let frame: HTMLElement;
 let room: SnackbarRoom;
 
 const roomOf = (element: HTMLElement): string => element.style.getPropertyValue('--snackbar-room');
 
 /** A button in `parent` at `top`, 40 px tall, whose `scrollIntoView` is recorded. */
-const button = (parent: Element, top: number): HTMLButtonElement => {
-    const control = document.createElement('button');
+const button = (parent: Element, top: number): HTMLButtonElement & { readonly scrolled: Mock } => {
+    const scrolled = vi.fn();
+    const control = Object.assign(document.createElement('button'), { scrolled });
     measured(control, () => boxAt(top, top + 40));
-    control.scrollIntoView = vi.fn();
+    control.scrollIntoView = scrolled;
     parent.append(control);
 
     return control;
@@ -64,7 +67,7 @@ const show = (height = BAR_HEIGHT): void => {
 
 beforeEach(() => {
     bar = document.createElement('div');
-    const frame = document.createElement('div');
+    frame = document.createElement('div');
     bar.append(frame);
     measured(bar, () => boxAt(BAR_TOP, BAR_TOP + BAR_HEIGHT, 0, 400));
     measured(frame, () => boxAt(BAR_TOP, BAR_TOP + BAR_HEIGHT, 16, 384));
@@ -201,7 +204,7 @@ describe('snackbar room: the reveal', () => {
         show();
         control.focus();
 
-        expect(control.scrollIntoView).toHaveBeenCalledWith(smooth);
+        expect(control.scrolled).toHaveBeenCalledWith(smooth);
     });
 
     it('jumps under reduced motion', () => {
@@ -211,7 +214,7 @@ describe('snackbar room: the reveal', () => {
         show();
         control.focus();
 
-        expect(control.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', behavior: 'auto' });
+        expect(control.scrolled).toHaveBeenCalledWith({ block: 'nearest', behavior: 'auto' });
     });
 
     it('brings the focused control into view when the bar is first measured over it', () => {
@@ -220,7 +223,7 @@ describe('snackbar room: the reveal', () => {
         control.focus();
         show();
 
-        expect(control.scrollIntoView).toHaveBeenCalledWith(smooth);
+        expect(control.scrolled).toHaveBeenCalledWith(smooth);
     });
 
     it('leaves a control clear of the bar where it is', () => {
@@ -229,7 +232,7 @@ describe('snackbar room: the reveal', () => {
         show();
         control.focus();
 
-        expect(control.scrollIntoView).not.toHaveBeenCalled();
+        expect(control.scrolled).not.toHaveBeenCalled();
     });
 
     it('never pulls back a control the cook scrolled under the bar, when the bar grows', () => {
@@ -241,7 +244,7 @@ describe('snackbar room: the reveal', () => {
         document.dispatchEvent(new Event('scroll'));
         show(BAR_HEIGHT + 40);
 
-        expect(control.scrollIntoView).not.toHaveBeenCalled();
+        expect(control.scrolled).not.toHaveBeenCalled();
     });
 
     it('does not move a control the pointer focused, and does move one focused by the keyboard', () => {
@@ -252,20 +255,20 @@ describe('snackbar room: the reveal', () => {
         control.dispatchEvent(new Event('pointerdown', { bubbles: true }));
         control.focus();
 
-        expect(control.scrollIntoView).not.toHaveBeenCalled();
+        expect(control.scrolled).not.toHaveBeenCalled();
 
         control.blur();
         other.dispatchEvent(new Event('pointerdown', { bubbles: true }));
         control.focus();
 
-        expect(control.scrollIntoView).toHaveBeenCalledTimes(1);
+        expect(control.scrolled).toHaveBeenCalledTimes(1);
 
         control.blur();
         control.dispatchEvent(new Event('pointerdown', { bubbles: true }));
         control.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true }));
         control.focus();
 
-        expect(control.scrollIntoView).toHaveBeenCalledTimes(2);
+        expect(control.scrolled).toHaveBeenCalledTimes(2);
     });
 
     it('never moves the snackbar’s own control', () => {
@@ -274,7 +277,7 @@ describe('snackbar room: the reveal', () => {
         show();
         undo.focus();
 
-        expect(undo.scrollIntoView).not.toHaveBeenCalled();
+        expect(undo.scrolled).not.toHaveBeenCalled();
     });
 });
 
@@ -294,7 +297,7 @@ const report = (node: Element): void => {
 
 const moveBar = (top: number): void => {
     measured(bar, () => boxAt(top, top + BAR_HEIGHT, 0, 400));
-    measured(bar.firstElementChild!, () => boxAt(top, top + BAR_HEIGHT, 16, 384));
+    measured(frame, () => boxAt(top, top + BAR_HEIGHT, 16, 384));
 };
 
 describe('snackbar room: a bar or a page that changes at the same height', () => {
@@ -304,12 +307,12 @@ describe('snackbar room: a bar or a page that changes at the same height', () =>
         control.focus();
         show();
 
-        expect(control.scrollIntoView).not.toHaveBeenCalled();
+        expect(control.scrolled).not.toHaveBeenCalled();
 
         moveBar(580);
         show();
 
-        expect(control.scrollIntoView).toHaveBeenCalledTimes(1);
+        expect(control.scrolled).toHaveBeenCalledTimes(1);
     });
 
     it('reveals a control a resize covered, and leaves one the cook had scrolled under the bar', () => {
@@ -320,13 +323,13 @@ describe('snackbar room: a bar or a page that changes at the same height', () =>
         measured(control, () => boxAt(720, 760));
         window.dispatchEvent(new Event('resize'));
 
-        expect(control.scrollIntoView).toHaveBeenCalledTimes(1);
+        expect(control.scrolled).toHaveBeenCalledTimes(1);
 
         document.dispatchEvent(new Event('wheel'));
         document.dispatchEvent(new Event('scroll'));
         window.dispatchEvent(new Event('resize'));
 
-        expect(control.scrollIntoView).toHaveBeenCalledTimes(1);
+        expect(control.scrolled).toHaveBeenCalledTimes(1);
     });
 
     it('gives the room to content that is replaced inside a page of the same height', () => {
@@ -420,7 +423,7 @@ describe('snackbar room: what is page content', () => {
         show();
         menuItem.focus();
 
-        expect(menuItem.scrollIntoView).not.toHaveBeenCalled();
+        expect(menuItem.scrolled).not.toHaveBeenCalled();
         expect(roomOf(root)).toBe('0px');
     });
 
@@ -441,7 +444,7 @@ describe('snackbar room: what is page content', () => {
         show();
         control.focus();
 
-        expect(control.scrollIntoView).not.toHaveBeenCalled();
+        expect(control.scrolled).not.toHaveBeenCalled();
     });
 });
 
@@ -456,7 +459,7 @@ describe('snackbar room: what is a focus move', () => {
         window.dispatchEvent(new Event('blur'));
         control.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
 
-        expect(control.scrollIntoView).not.toHaveBeenCalled();
+        expect(control.scrolled).not.toHaveBeenCalled();
     });
 
     it('forgets a press once a focus move has used it', () => {
@@ -468,7 +471,7 @@ describe('snackbar room: what is a focus move', () => {
         control.blur();
         control.focus();
 
-        expect(control.scrollIntoView).toHaveBeenCalledTimes(1);
+        expect(control.scrolled).toHaveBeenCalledTimes(1);
     });
 
     it('makes the room before it scrolls, so the last control has somewhere to go', () => {
@@ -530,7 +533,7 @@ describe('snackbar room: only the marked page is page content', () => {
         show();
         outside.focus();
 
-        expect(outside.scrollIntoView).not.toHaveBeenCalled();
+        expect(outside.scrolled).not.toHaveBeenCalled();
         expect(roomOf(root)).toBe('0px');
 
         outside.blur();
@@ -538,7 +541,7 @@ describe('snackbar room: only the marked page is page content', () => {
         const inside = button(main, 700);
         inside.focus();
 
-        expect(inside.scrollIntoView).toHaveBeenCalledTimes(1);
+        expect(inside.scrolled).toHaveBeenCalledTimes(1);
         expect(roomOf(root)).toBe('88px');
     });
 });
@@ -552,7 +555,7 @@ describe('snackbar room: covered at the last look includes out of sight', () => 
         measured(control, () => boxAt(900, 940));
         window.dispatchEvent(new Event('resize'));
 
-        expect(control.scrollIntoView).toHaveBeenCalledTimes(1);
+        expect(control.scrolled).toHaveBeenCalledTimes(1);
     });
 
     it('leaves alone a control the cook scrolled past the bar before a resize', () => {
@@ -564,7 +567,7 @@ describe('snackbar room: covered at the last look includes out of sight', () => 
         document.dispatchEvent(new Event('scroll'));
         window.dispatchEvent(new Event('resize'));
 
-        expect(control.scrollIntoView).not.toHaveBeenCalled();
+        expect(control.scrolled).not.toHaveBeenCalled();
     });
 
     it('does not pull a control that was off screen before the first show', () => {
@@ -573,7 +576,7 @@ describe('snackbar room: covered at the last look includes out of sight', () => 
         control.focus();
         show();
 
-        expect(control.scrollIntoView).not.toHaveBeenCalled();
+        expect(control.scrolled).not.toHaveBeenCalled();
     });
 
     it('keeps a control it is smoothly revealing uncovered while the bar grows', () => {
@@ -585,7 +588,7 @@ describe('snackbar room: covered at the last look includes out of sight', () => 
         document.dispatchEvent(new Event('scroll'));
         show(BAR_HEIGHT + 40);
 
-        expect(control.scrollIntoView).toHaveBeenCalledTimes(2);
+        expect(control.scrolled).toHaveBeenCalledTimes(2);
     });
 
     it.each(['wheel', 'touchstart', 'pointerdown', 'keydown'])(
@@ -599,7 +602,7 @@ describe('snackbar room: covered at the last look includes out of sight', () => 
             document.dispatchEvent(new Event('scroll'));
             show(BAR_HEIGHT + 40);
 
-            expect(control.scrollIntoView).toHaveBeenCalledTimes(1);
+            expect(control.scrolled).toHaveBeenCalledTimes(1);
         },
     );
 
@@ -614,7 +617,7 @@ describe('snackbar room: covered at the last look includes out of sight', () => 
         carousel.dispatchEvent(new Event('scroll'));
         show(BAR_HEIGHT + 40);
 
-        expect(control.scrollIntoView).not.toHaveBeenCalled();
+        expect(control.scrolled).not.toHaveBeenCalled();
     });
 
     it('forgets a press and a window blur when the bar leaves', () => {
@@ -627,7 +630,7 @@ describe('snackbar room: covered at the last look includes out of sight', () => 
         show();
         control.focus();
 
-        expect(control.scrollIntoView).toHaveBeenCalledTimes(1);
+        expect(control.scrolled).toHaveBeenCalledTimes(1);
     });
 
     it('does not move a control the pointer focused when the bar then grows', () => {
@@ -638,7 +641,7 @@ describe('snackbar room: covered at the last look includes out of sight', () => 
         control.focus();
         show(BAR_HEIGHT + 40);
 
-        expect(control.scrollIntoView).not.toHaveBeenCalled();
+        expect(control.scrolled).not.toHaveBeenCalled();
     });
 
     it('treats a press on a child of the control as a pointer focus', () => {
@@ -650,7 +653,7 @@ describe('snackbar room: covered at the last look includes out of sight', () => 
         icon.dispatchEvent(new Event('pointerdown', { bubbles: true }));
         control.focus();
 
-        expect(control.scrollIntoView).not.toHaveBeenCalled();
+        expect(control.scrolled).not.toHaveBeenCalled();
     });
 
     it('reveals again after a reveal whose scroll left the control covered', () => {
@@ -663,7 +666,7 @@ describe('snackbar room: covered at the last look includes out of sight', () => 
         control.focus();
         window.dispatchEvent(new Event('resize'));
 
-        expect(control.scrollIntoView).toHaveBeenCalledTimes(2);
+        expect(control.scrolled).toHaveBeenCalledTimes(2);
     });
 
     it('releases held room on a resize after the bar left', () => {
@@ -700,7 +703,7 @@ describe('snackbar room: content that changes is not a move by the cook or the b
         report(control);
         window.dispatchEvent(new Event('resize'));
 
-        expect(control.scrollIntoView).not.toHaveBeenCalled();
+        expect(control.scrolled).not.toHaveBeenCalled();
     });
 
     it('does reveal a control that its content pushed under the bar', () => {
@@ -711,7 +714,7 @@ describe('snackbar room: content that changes is not a move by the cook or the b
         measured(control, () => boxAt(720, 760));
         report(control);
 
-        expect(control.scrollIntoView).toHaveBeenCalledTimes(1);
+        expect(control.scrolled).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -729,7 +732,7 @@ describe('snackbar room: a control the cook scrolled away stays away', () => {
         measured(control, () => boxAt(720, 760));
         window.dispatchEvent(new Event('resize'));
 
-        expect(control.scrollIntoView).not.toHaveBeenCalled();
+        expect(control.scrolled).not.toHaveBeenCalled();
     });
 });
 
@@ -763,7 +766,7 @@ describe('snackbar room: what is watched and forgotten', () => {
         measured(control, () => boxAt(720, 760));
         control.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
 
-        expect(control.scrollIntoView).toHaveBeenCalledTimes(1);
+        expect(control.scrolled).toHaveBeenCalledTimes(1);
     });
 
     it('forgets a reveal in progress when the bar leaves', () => {
@@ -778,7 +781,7 @@ describe('snackbar room: what is watched and forgotten', () => {
         document.dispatchEvent(new Event('scroll'));
         show(BAR_HEIGHT + 40);
 
-        expect(control.scrollIntoView).toHaveBeenCalledTimes(1);
+        expect(control.scrolled).toHaveBeenCalledTimes(1);
     });
 
     it('removes the cook-act and window listeners once the bar is gone', () => {
@@ -822,7 +825,7 @@ describe('snackbar room: a second bar starts afresh', () => {
         measured(control, () => boxAt(730, 770));
         show();
 
-        expect(control.scrollIntoView).toHaveBeenCalledTimes(1);
+        expect(control.scrolled).toHaveBeenCalledTimes(1);
     });
 });
 

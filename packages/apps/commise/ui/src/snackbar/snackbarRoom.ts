@@ -176,14 +176,12 @@ export function createSnackbarRoom(): SnackbarRoom {
         }
     };
 
+    const regionOf = (target: EventTarget | null): HTMLElement | null =>
+        target instanceof HTMLElement && target.matches(REGION) ? target : null;
+
     const onScroll = (event: Event): void => {
         const { target } = event;
-        const scroller =
-            target === document
-                ? document.documentElement
-                : target instanceof HTMLElement && target.matches(REGION)
-                  ? target
-                  : null;
+        const scroller = target === document ? document.documentElement : regionOf(target);
 
         if (scroller !== null) {
             evaluate(scroller);
@@ -267,14 +265,6 @@ export function createSnackbarRoom(): SnackbarRoom {
         }
     };
 
-    const toggle = (on: boolean, type: string, listener: (event: Event) => void): void => {
-        if (on) {
-            document.addEventListener(type, listener, true);
-        } else {
-            document.removeEventListener(type, listener, true);
-        }
-    };
-
     let listening = false;
     let listeningForFocus = false;
 
@@ -286,29 +276,21 @@ export function createSnackbarRoom(): SnackbarRoom {
         // Only the changes: other code on the document must not see this add and remove listeners at every look.
         if (holding !== listening) {
             listening = holding;
-            toggle(holding, 'scroll', onScroll);
-
-            if (holding) {
-                window.addEventListener('resize', onResize);
-            } else {
-                window.removeEventListener('resize', onResize);
-            }
+            const method = holding ? 'addEventListener' : 'removeEventListener';
+            document[method]('scroll', onScroll, true);
+            window[method]('resize', onResize);
         }
 
         if (showing !== listeningForFocus) {
             listeningForFocus = showing;
-            toggle(showing, 'focusin', onFocusIn);
-            toggle(showing, 'pointerdown', onPointerDown);
-            toggle(showing, 'pointercancel', onPressEnd);
-            toggle(showing, 'keydown', onPressEnd);
-            toggle(showing, 'wheel', onCookAct);
-            toggle(showing, 'touchstart', onCookAct);
-
-            if (showing) {
-                window.addEventListener('blur', onWindowBlur);
-            } else {
-                window.removeEventListener('blur', onWindowBlur);
-            }
+            const method = showing ? 'addEventListener' : 'removeEventListener';
+            document[method]('focusin', onFocusIn, true);
+            document[method]('pointerdown', onPointerDown, true);
+            document[method]('pointercancel', onPressEnd, true);
+            document[method]('keydown', onPressEnd, true);
+            document[method]('wheel', onCookAct, true);
+            document[method]('touchstart', onCookAct, true);
+            window[method]('blur', onWindowBlur);
         }
 
         watch(holding);

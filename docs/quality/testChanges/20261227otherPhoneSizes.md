@@ -49,8 +49,7 @@ TEST-CHANGE: `packages/tools/local-sandbox/src/maestroLanes/__tests__/laneRun.te
 - coverage: `tests/laneRunDeviceClass.integration.test.ts` holds the other classes.
 - reviewer: qse
 
-TEST-CHANGE: `packages/tools/local-sandbox/src/maestroLanes/__tests__/androidAdapter.test.ts`,
-`packages/tools/local-sandbox/src/maestroLanes/__tests__/androidAdapterHost.test.ts`
+TEST-CHANGE: `packages/tools/local-sandbox/src/maestroLanes/__tests__/androidAdapter.test.ts`
 
 - kind: assertionEdit
 - reason: The adapter takes its class, its AVD and a log, and reads the screen back after boot, so the rigs supply them
@@ -58,8 +57,22 @@ TEST-CHANGE: `packages/tools/local-sandbox/src/maestroLanes/__tests__/androidAda
 - coverage: `androidAdapterHost.test.ts`, "the readback of a booted emulator".
 - reviewer: qse
 
-TEST-CHANGE: `packages/tools/local-sandbox/tests/laneRunLocale.integration.test.ts`,
-`packages/tools/local-sandbox/tests/laneRunTextSize.integration.test.ts`
+TEST-CHANGE: `packages/tools/local-sandbox/src/maestroLanes/__tests__/androidAdapterHost.test.ts`
+
+- kind: assertionEdit
+- reason: The adapter takes its class, its AVD and a log, and reads the screen back after boot, so the rigs supply them
+  and answer `wm size` and `wm density`. No expected value changed.
+- coverage: `androidAdapterHost.test.ts`, "the readback of a booted emulator".
+- reviewer: qse
+
+TEST-CHANGE: `packages/tools/local-sandbox/tests/laneRunLocale.integration.test.ts`
+
+- kind: assertionEdit
+- reason: The shared request literal gained the two required device classes, at their defaults. No assertion changed.
+- coverage: the same tests.
+- reviewer: qse
+
+TEST-CHANGE: `packages/tools/local-sandbox/tests/laneRunTextSize.integration.test.ts`
 
 - kind: assertionEdit
 - reason: The shared request literal gained the two required device classes, at their defaults. No assertion changed.

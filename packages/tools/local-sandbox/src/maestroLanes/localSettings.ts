@@ -48,7 +48,7 @@ const consumerPattern = z
     .refine((source) => compiles(source.replace('{name}', 'name')), { message: 'is not a pattern' });
 
 /** A sized AVD's name: the shape `androidLaneHost.sh delete-avd` accepts, so the shared lane AVD can never be one. */
-const sizedAvdName = z.string().regex(/^ks_size_[0-9]+x[0-9]+$/u);
+const sizedAvdName = z.string().regex(/^ks_size_\d+x\d+$/u);
 
 /** A sized AVD's screen: exactly the three config.ini keys it replaces in the lane AVD's hardware. */
 const sizedScreen = z

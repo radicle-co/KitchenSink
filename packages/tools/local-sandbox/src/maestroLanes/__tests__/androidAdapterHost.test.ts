@@ -49,11 +49,9 @@ function rig(
             polls += args.includes('sys.boot_completed') ? 1 : 0;
 
             const line = args.join(' ');
-            const wm = line.endsWith('wm size')
-                ? screen.size
-                : line.endsWith('wm density')
-                  ? screen.density
-                  : undefined;
+            const wm = Object.entries({ 'wm size': screen.size, 'wm density': screen.density }).find(([command]) =>
+                line.endsWith(command),
+            )?.[1];
 
             return Promise.resolve({
                 code: 0,

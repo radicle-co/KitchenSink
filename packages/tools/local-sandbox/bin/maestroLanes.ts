@@ -496,7 +496,7 @@ async function main(argv: readonly string[]): Promise<number> {
     // `ready-gate --flows a b`: only the gate, for the paths that start a run by themselves. Exit 2 is a refusal.
     if (argv[0] === 'ready-gate') {
         // The gate asks about the flows, not the device: a class left in the shell must not fail it.
-        const { E2E_IOS_DEVICE: _ios, E2E_ANDROID_DEVICE: _android, ...env } = process.env;
+        const env = { ...process.env, E2E_IOS_DEVICE: undefined, E2E_ANDROID_DEVICE: undefined };
         const gated = await readyVerdictFor(parseLaneArgs(['--platform', 'android', ...argv.slice(1)], env));
 
         return gated.kind === 'refused' ? 2 : 0;

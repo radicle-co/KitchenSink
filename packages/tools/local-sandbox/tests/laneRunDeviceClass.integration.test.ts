@@ -36,7 +36,9 @@ const makeAdapter = (platform: LanePlatform): DeviceAdapter => {
             deviceIdOf: (lane) => lane.device,
             read: (target) => Promise.resolve(sizes.get(target.id) ?? null),
             write: (target, size) => {
-                sizes.set(target.id, platform === 'ios' ? 'large' : size === 'largest' ? '2.0' : '1.0');
+                const scale = size === 'largest' ? '2.0' : '1.0';
+
+                sizes.set(target.id, platform === 'ios' ? 'large' : scale);
 
                 return Promise.resolve();
             },
@@ -124,7 +126,7 @@ async function run(classes: Pick<LaneRunRequest, 'iosDevice' | 'androidDevice'>)
     const { entries } = JSON.parse(readFileSync(historyFile, 'utf8')) as { entries: Record<string, unknown> };
     const recorded = Object.keys(entries)
         .map((key) => key.split('|').slice(0, 2).join('|'))
-        .sort();
+        .sort((a, b) => a.localeCompare(b));
 
     return { stamped, recorded };
 }

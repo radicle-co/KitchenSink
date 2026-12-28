@@ -327,7 +327,7 @@ describe('reap', () => {
         expect(alive(sized.pid)).toBe(false);
     });
 
-    it('kills nothing when one of the names is not allowed', async () => {
+    it('kills nothing when one of the names is not allowed', () => {
         const rig = makeRig();
         const lean = fakeEmulator('ks_lane_lean', '5572');
         mkdirSync(path.join(rig.home, 'ksAndroid/lanes'), { recursive: true });

@@ -3,9 +3,8 @@
  * a size limit and validated by magic bytes. There is no processing state machine.
  *
  * On confirm the service stores two copies beside the uploaded object (`s3_key`), under the same owner erasure
- * prefix: a small one (`thumbnail_key`) and a large one (`large_key`). Both columns are NULLABLE: a row written
- * before them has no value, and the cover projections `COALESCE(thumbnail_key, s3_key)` for it. The keys are
- * persisted (not recomputed) so the erasure sweep and the format can each evolve independently.
+ * prefix: a small one (`thumbnail_key`) and a large one (`large_key`). Both columns are NULLABLE, and a row without
+ * copies falls back to `s3_key`.
  *
  * The 10-photos-per-recipe cap is enforced in the service layer (COUNT + advisory lock), so
  * `max_photos_per_recipe` is an advisory CHECK (true) only.

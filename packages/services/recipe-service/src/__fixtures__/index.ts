@@ -220,9 +220,8 @@ export function makeRecipe(overrides: Partial<Recipe> = {}): Recipe {
 }
 
 /**
- * A persisted `recipe_photos` row (as Drizzle selects it). Photos carry a SINGLE stored object
- * (`s3Key`) served as-is via CloudFront — no variants, no processing state. `sizeBytes` is nullable in
- * the schema; the factory populates it so equality assertions are deterministic.
+ * A persisted `recipe_photos` row (as Drizzle selects it), without copies. There is no processing state.
+ * `sizeBytes` is nullable in the schema; the factory populates it so equality assertions are deterministic.
  */
 export function makeRecipePhotoRow(overrides: Partial<RecipePhotoRow> = {}): RecipePhotoRow {
     return {

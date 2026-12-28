@@ -755,7 +755,10 @@ const paths: Readonly<Record<string, Partial<Record<HttpMethod, Operation>>>> = 
                 '201': { description: 'The persisted photo.', schema: 'RecipePhoto' },
                 '403': NOT_OWNER,
                 '404': RECIPE_NOT_FOUND,
-                '409': { description: 'The recipe already has the maximum of 10 photos.', schema: 'ErrorResponse' },
+                '409': {
+                    description: 'The recipe already has the maximum of 10 photos, or the saved photo has no copy.',
+                    schema: 'ErrorResponse',
+                },
                 '413': { description: 'The stored object exceeds the 5 MB cap.', schema: 'ErrorResponse' },
                 '422': {
                     description: 'The stored bytes are not a servable jpeg, png, or webp.',

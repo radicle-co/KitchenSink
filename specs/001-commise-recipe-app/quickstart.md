@@ -3,9 +3,9 @@
 **Branch**: `001-commise-recipe-app` | **Date**: 2026-07-17 (refreshed for shipped v1 — T052) | **Spec**: [spec.md](./spec.md)
 **Related**: [plan.md](./plan.md) | [data-model.md](./data-model.md) | [research.md](./research.md)
 
-This guide gets the Commise Recipe backend running locally in under 10 minutes. It covers infrastructure (PostgreSQL + LocalStack S3/SQS via Docker Compose), environment configuration, migrations (0001–0011), seed data, the **photo processor flow** (presigned upload → confirm → sharp cover-thumbnail), the **background workers** (version-archive + account-erasure in `@kitchensink/recipe-workers`), the CI pipeline, and every test tier's commands.
+This guide gets the Commise Recipe backend running locally in under 10 minutes. It covers infrastructure (PostgreSQL + LocalStack S3/SQS via Docker Compose), environment configuration, migrations (0001–0011), seed data, the **photo processor flow** (presigned upload → confirm → two sharp copies), the **background workers** (version-archive + account-erasure in `@kitchensink/recipe-workers`), the CI pipeline, and every test tier's commands.
 
-Two backend workspaces make up the feature: the NestJS API (`@kitchensink/recipe-service`) and the async Lambda workers (`@kitchensink/recipe-workers`). Cover-thumbnail generation is **not** a separate worker — it runs synchronously inside the API's `PhotosService` (sharp/libvips) on photo confirm; see [Photo processor flow](#photo-processor-flow).
+Two backend workspaces make up the feature: the NestJS API (`@kitchensink/recipe-service`) and the async Lambda workers (`@kitchensink/recipe-workers`). The photo copies are **not** made by a separate worker — they are made synchronously inside the API's `PhotosService` (sharp/libvips) on photo confirm; see [Photo processor flow](#photo-processor-flow).
 
 ---
 
@@ -447,11 +447,11 @@ Recipe photos never pass through the API body — the client uploads directly to
 
 1. **Request an upload URL** — `POST …/photos/upload-url` `{ fileName, fileSize, contentType }` → `{ uploadUrl, key, expiresIn, maxBytes }`. The service pre-checks the 5 MB / 10-photo caps and returns a presigned S3 PUT.
 2. **PUT the bytes to S3** — the client `PUT`s the image straight to the `uploadUrl` (LocalStack `commise-photos` bucket locally). _LocalStack quirk:_ the S3 client is configured `requestChecksumCalculation: 'WHEN_REQUIRED'`, otherwise the presigned PUT fails an `x-amz-checksum-crc32` check under the aws-sdk v3 defaults.
-3. **Confirm** — `POST …/photos/confirm` `{ key, contentType }`. The service validates the object's **magic bytes** (jpeg/png/webp — the `file-type` library, not a hand-rolled sniff), records the `recipe_photos` row, and generates a **cover thumbnail**.
-4. **Cover thumbnail (synchronous, in-API)** — `photoThumbnail.ts` resizes the first photo with **sharp/libvips** to `THUMBNAIL_MAX_PX` longest edge (default 400) at `THUMBNAIL_QUALITY` JPEG (default 80) and stores it under `thumbnail_key` (migration `0011`). If generation fails (e.g. an S3 5xx, or a `sharp` arch mismatch on a deployed task), it logs and **serves the original as the cover** — the cover projection resolves `COALESCE(thumbnail_key, s3_key)`, so the card degrades gracefully rather than 500-ing. The gallery always serves full-size originals; only the **cover** is a thumbnail.
+3. **Confirm** — `POST …/photos/confirm` `{ key, contentType }`. The service reads the object, checks its **magic bytes** (jpeg/png/webp — the `file-type` library) and the 5 MB limit, makes both copies, stores them and records the `recipe_photos` row. A try that fails leaves no file behind.
+4. **Copies (synchronous, in-API)** — `photoCopies.ts` uses **sharp/libvips** to make a large JPEG (2048 px longest edge, quality 80; `large_key`) and from it a small one (`THUMBNAIL_MAX_PX`, default 400, at `THUMBNAIL_QUALITY`, default 80; `thumbnail_key`). Neither keeps the file's hidden data. The cover projection resolves `COALESCE(thumbnail_key, s3_key)`, so a row without copies shows `s3_key`.
 5. **Serve** — URLs are resolved against `CLOUDFRONT_URL` (a LocalStack stand-in locally).
 
-`sharp` is a native binary: it installs with a plain `npm i` for the local/Fargate `linux-x64` platform. On a deployed task the image build arch **must** match the task arch (`X86_64`) or every thumbnail falls back to the original (see release-readiness).
+`sharp` is a native binary: it installs with a plain `npm i` for the local/Fargate `linux-x64` platform. On a deployed task the image build arch **must** match the task arch (`X86_64`) or no photo can be saved (see release-readiness).
 
 ---
 

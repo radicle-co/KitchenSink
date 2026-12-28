@@ -10,7 +10,14 @@ import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { ADVISORY_LOCK_CLASSES } from '@kitchensink/db-schema-guard';
-import { recipePhotoKeyPrefix, recipePhotoLargeKey, recipePhotoThumbnailKey } from '@kitchensink/recipe-core';
+import {
+    recipePhotoKeyPrefix,
+    recipePhotoLargeKey,
+    recipePhotoSchema,
+    recipePhotoThumbnailKey,
+    recipeSchema,
+} from '@kitchensink/recipe-core';
+import { photoUploadUrlResponseSchema } from '@kitchensink/schema-recipe';
 
 import { bootRecipeApp, type BootedRecipeApp } from '../harness.js';
 import { recipeDb } from '../../support/roleDb.js';
@@ -58,7 +65,7 @@ async function newRecipe(): Promise<string> {
         }),
     });
 
-    return ((await response.json()) as { id: string }).id;
+    return recipeSchema.pick({ id: true }).parse(await response.json()).id;
 }
 
 /** Upload these bytes under a new name, or under none when `bytes` is absent. @sideEffect HTTP and S3 requests. */
@@ -72,7 +79,7 @@ async function upload(recipeId: string, bytes?: Uint8Array): Promise<string> {
             fileSize: Math.max(1, bytes?.length ?? 0),
         }),
     });
-    const { uploadUrl, key } = (await response.json()) as { uploadUrl: string; key: string };
+    const { uploadUrl, key } = photoUploadUrlResponseSchema.parse(await response.json());
 
     if (bytes !== undefined) {
         await fetch(uploadUrl, {
@@ -92,10 +99,14 @@ async function confirm(recipeId: string, key: string): Promise<{ status: number;
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ key, contentType: 'image/png' }),
     });
-    const body = (await response.json()) as { id?: string };
+    const id =
+        response.status === 201 ? recipePhotoSchema.pick({ id: true }).parse(await response.json()).id : undefined;
 
-    return { status: response.status, id: body.id };
+    return { status: response.status, id };
 }
+
+/** Order two texts. Pure. */
+const byText = (a: string, b: string): number => a.localeCompare(b);
 
 /** The names stored in a recipe's photo folder, with their change marks. @sideEffect One S3 request. */
 async function folder(recipeId: string): Promise<string[]> {
@@ -106,7 +117,7 @@ async function folder(recipeId: string): Promise<string[]> {
         }),
     );
 
-    return (listed.Contents ?? []).map((object) => `${object.Key} ${object.ETag}`).sort();
+    return (listed.Contents ?? []).map((object) => `${String(object.Key)} ${String(object.ETag)}`).sort(byText);
 }
 
 /** The names alone. */
@@ -122,7 +133,7 @@ async function rows(recipeId: string) {
 }
 
 /** The three names of one upload, sorted. */
-const allThree = (key: string): string[] => [key, recipePhotoThumbnailKey(key), recipePhotoLargeKey(key)].sort();
+const allThree = (key: string): string[] => [key, recipePhotoThumbnailKey(key), recipePhotoLargeKey(key)].sort(byText);
 
 beforeAll(async () => {
     booted = await bootRecipeApp({ databaseUrl: roleDb.appUrl, devAuthUserId: OWNER });
@@ -278,7 +289,8 @@ describe('two calls for one upload, one of them failing', () => {
         await vi.waitFor(
             async () => {
                 const { rowCount } = await admin.query(
-                    `SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted`,
+                    `SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND classid = $1::oid`,
+                    [ADVISORY_LOCK_CLASSES.recipePhoto],
                 );
                 expect(rowCount).toBeGreaterThan(0);
             },
@@ -320,6 +332,8 @@ describe('two calls for one upload, one of them failing', () => {
         expect(answer.status).toBe(500);
         expect(took).toBeLessThan(8500);
         expect(await rows(recipeId)).toEqual([]);
+        // Nothing is removed without the lock.
+        expect(await names(recipeId)).toEqual(allThree(key));
     });
 
     // An insert of the same name that is not committed yet makes this one wait on the unique index.

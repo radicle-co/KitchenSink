@@ -269,7 +269,8 @@ describe('the erase dialog — the first read', () => {
 describe('the erase dialog — a re-read while it stays open', () => {
     it('AE16: a failed re-read keeps the list, the deleted list and the tick', async () => {
         const { list, erase, queryClient } = setup();
-        list.mockResolvedValueOnce(pageOf([X, FOOD])).mockImplementation(refused);
+        const hidden = owned('hidden', { visibility: RecipeVisibility.PUBLIC, hiddenReason: 'moderation' });
+        list.mockResolvedValueOnce(pageOf([X, FOOD, hidden])).mockImplementation(refused);
         open();
         typePhrase();
         await vi.waitFor(() => expect(box('X')).not.toBeNull());
@@ -280,6 +281,8 @@ describe('the erase dialog — a re-read while it stays open', () => {
 
         expect(ticked('X')).toBe(true);
         expect(screen.getByText('These will be deleted')).toBeTruthy();
+        expect(screen.getByText('Recipe hidden')).toBeTruthy();
+        expect(box('hidden')).toBeNull();
         expect(screen.queryByText(FAILED)).toBeNull();
         expect(await sentIds(erase)).toEqual(['X']);
     });
@@ -352,7 +355,11 @@ describe('the erase dialog — a re-read while it stays open', () => {
         await reread(queryClient);
         await screen.findAllByText(FAILED);
 
-        await reread(queryClient);
+        await act(async () => {
+            focusManager.setFocused(false);
+            focusManager.setFocused(true);
+        });
+        await afterTimers();
 
         expect(listQuery(queryClient)?.state.status).toBe('error');
         expect(listQuery(queryClient)?.state.fetchStatus).toBe('fetching');

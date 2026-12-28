@@ -27,6 +27,8 @@ import { render, resolvedColour } from '@commise/ui/testing/tamagui';
 import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
 
+import { RecipeStatus, RecipeVisibility, type Recipe } from '@kitchensink/recipe-core';
+import { makeRecipe } from '@kitchensink/recipe-core/testing';
 import { GoneError } from '@kitchensink/recipe-service-client';
 import { useAllOwnerRecipes } from '@kitchensink/recipe-service-client/hooks';
 import { role, roleDark } from '@commise/ui/colors';
@@ -90,20 +92,16 @@ function renderZone(): ReturnType<typeof render> {
     return render(<AccountDangerZone />, { wrapper: wrapper as never });
 }
 
-const makeRecipe = (
-    id: string,
-    title: string,
-    visibility: 'public' | 'private',
-    status: 'draft' | 'published',
-): unknown => ({ id, title, visibility, status });
+const makeOwned = (id: string, title: string, visibility: 'public' | 'private'): Recipe =>
+    makeRecipe({
+        id,
+        title,
+        visibility: visibility === 'public' ? RecipeVisibility.PUBLIC : RecipeVisibility.PRIVATE,
+        status: RecipeStatus.PUBLISHED,
+    });
 
-function setRecipes(data: unknown[], state: { isLoading?: boolean; isError?: boolean } = {}): void {
-    useRecipesMock.mockReturnValue({
-        recipes: data,
-        isLoading: state.isLoading ?? false,
-        isError: state.isError ?? false,
-        isComplete: !(state.isLoading ?? false) && !(state.isError ?? false),
-    } as unknown as ReturnType<typeof useAllOwnerRecipes>);
+function setRecipes(recipes: readonly Recipe[]): void {
+    useRecipesMock.mockReturnValue({ state: 'complete', recipes });
 }
 
 const { close, erase } = accountDangerMessages.en;
@@ -305,10 +303,7 @@ describe('AccountDangerZone (native) — close (recoverable)', () => {
 
 describe('AccountDangerZone (native) — erase (irreversible)', () => {
     it('offers only owner-only recipes for the donate election', () => {
-        setRecipes([
-            makeRecipe('pub', 'Public Published', 'public', 'published'),
-            makeRecipe('priv', 'Private Published', 'private', 'published'),
-        ]);
+        setRecipes([makeOwned('pub', 'Public Published', 'public'), makeOwned('priv', 'Private Published', 'private')]);
         renderZone();
 
         fireEvent.click(screen.getByRole('button', { name: 'Erase my data' }));
@@ -319,7 +314,7 @@ describe('AccountDangerZone (native) — erase (irreversible)', () => {
 
     /** Drive the erasure flow to its confirmed state, with `priv` elected for donation. */
     function confirmErasure(): void {
-        setRecipes([makeRecipe('priv', 'Private Published', 'private', 'published')]);
+        setRecipes([makeOwned('priv', 'Private Published', 'private')]);
         renderZone();
 
         fireEvent.click(screen.getByRole('button', { name: 'Erase my data' }));

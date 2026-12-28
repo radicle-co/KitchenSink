@@ -45,27 +45,19 @@ export interface ConfirmWaitProps {
 /**
  * Controlled prop contract for the account-ERASURE dialog: an irreversibility warning, the optional
  * per-recipe donate election (owner-only recipes the caller may elect to publish instead of delete), and the
- * confirmation-phrase gate. The confirm action is enabled ONLY when the typed phrase confirms the erasure
- * (the leaf computes this via `confirmsErasurePhrase`, so both platforms gate identically) and no submit is
- * in flight.
+ * confirmation-phrase gate. `canConfirm` is decided once, in the flow, so both platforms gate identically.
  */
 export interface AccountEraseDialogProps {
     /** Whether the dialog is shown. When `false` the component renders nothing. */
     readonly open: boolean;
-    /** The owner-only recipes offered for donation (already filtered to eligible; may be empty). */
-    readonly donatableRecipes: readonly DonatableRecipe[];
-    /**
-     * The owner-only recipes the erasure DELETES because a line uses a food only the owner can see (ADR-0029 section 6).
-     * Listed under "These will be deleted" before the phrase, with no way to keep them. Absent is none.
-     */
-    readonly blockedRecipes?: readonly DonatableRecipe[];
-    /** Whether the owner's recipes are still loading (show a status, not the election yet). */
-    readonly recipesLoading?: boolean;
-    /**
-     * Whether loading the owner's recipes FAILED. Erasure must still proceed (the election is optional) — the
-     * dialog surfaces that nothing will be published rather than blocking the destructive action (B17).
-     */
-    readonly recipesError?: boolean;
+    /** The recipes to offer and the ones that will be deleted, or how far the read of them is. */
+    readonly election: EraseElection;
+    /** Whether the erasure may be confirmed now: the phrase is right, the read has ended and nothing is in flight. */
+    readonly canConfirm: boolean;
+    /** Whether only the read of the recipes keeps the confirm action waiting. */
+    readonly waitsForRecipes: boolean;
+    /** Whether a wait that was on the screen has ended, so that it is said once. */
+    readonly waitEnded: boolean;
     /** The ids currently elected for donation (a controlled selection the container owns). */
     readonly selectedRecipeIds: readonly string[];
     /** Toggle a recipe's donation election. */
@@ -78,7 +70,7 @@ export interface AccountEraseDialogProps {
     readonly submitting?: boolean;
     /** Whether the last erasure attempt failed, so the dialog never silently stops (B17). */
     readonly submitError?: boolean;
-    /** Invoked when the user confirms (only reachable while the phrase gate is satisfied). */
+    /** Invoked when the user confirms; does nothing while `canConfirm` is false. */
     readonly onConfirm: () => void;
     /** Invoked when the user cancels (including Escape / backdrop dismiss on web). */
     readonly onCancel: () => void;

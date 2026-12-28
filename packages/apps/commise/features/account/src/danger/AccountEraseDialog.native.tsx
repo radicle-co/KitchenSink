@@ -11,10 +11,8 @@
  * (`docs/design/compactHeightLayout.md` §9): sideways, the keyboard used to cover the phrase field and both actions,
  * with nothing to move them. Taps persist through the keyboard, so the first tap on Erase presses it.
  *
- * @pattern Adapter over `@commise/ui/dialog-frame` around the same `confirmsErasurePhrase` Specification, so the phrase
- *     gate is one rule rather than one per platform.
- * @pattern The `recipesLoading` / `recipesError` booleans are DISPLAY DERIVATION of one donate-election slot, exactly
- *     as on web — same dialog, same gate, same actions in every branch.
+ * @pattern Adapter over `@commise/ui/dialog-frame`.
+ * @pattern State — the `election` union draws one slot of the same dialog, with the same actions in every state.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -29,8 +27,10 @@ import { useTheme } from '@commise/ui/theme';
 import type { FC } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ACCOUNT_ERASURE_CONFIRMATION_PHRASE, confirmsErasurePhrase } from '../erasure.js';
-import { ErasePrivateFoodsNotice } from './ErasePrivateFoodsNotice.native.js';
+import { ACCOUNT_ERASURE_CONFIRMATION_PHRASE } from '../erasure.js';
+import { EraseConfirmWait } from './EraseConfirmWait.native.js';
+import { EraseDeletedRecipes } from './EraseDeletedRecipes.native.js';
+import { EraseRecipesWait } from './EraseRecipesWait.native.js';
 import { accountDangerMessages } from './messages.js';
 import type { AccountEraseDialogProps } from './model.js';
 
@@ -42,10 +42,10 @@ const ignoreDismissal = (): void => undefined;
  */
 export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     open,
-    donatableRecipes,
-    blockedRecipes = [],
-    recipesLoading = false,
-    recipesError = false,
+    election,
+    canConfirm,
+    waitsForRecipes,
+    waitEnded,
     selectedRecipeIds,
     onToggleRecipe,
     phrase,
@@ -56,7 +56,6 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     onCancel,
 }) => {
     const { erase } = useMessages(accountDangerMessages);
-    const canConfirm = confirmsErasurePhrase(phrase) && !submitting;
     const selected = new Set(selectedRecipeIds);
     // Colour from the theme at render (D15), as the web twin's role utilities.
     const { colors } = useTheme();
@@ -85,16 +84,17 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                 {erase.donateHeading}
             </Text>
             <Text style={body}>{erase.donateHelp}</Text>
-            {recipesLoading ? (
-                <Text accessibilityRole="text" style={body}>
-                    {erase.recipesLoadingLabel}
-                </Text>
-            ) : recipesError ? (
+            {election.state === 'loading' ? (
+                <EraseRecipesWait
+                    loaded={election.loaded}
+                    {...(election.total === undefined ? {} : { total: election.total })}
+                />
+            ) : election.state === 'failed' ? (
                 <Text style={body}>{erase.recipesError}</Text>
-            ) : donatableRecipes.length === 0 ? (
+            ) : election.offered.length === 0 ? (
                 <Text style={body}>{erase.donateEmpty}</Text>
             ) : (
-                donatableRecipes.map((recipe) => {
+                election.offered.map((recipe) => {
                     const checked = selected.has(recipe.id);
 
                     return (
@@ -114,7 +114,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                 })
             )}
 
-            <ErasePrivateFoodsNotice recipes={blockedRecipes} />
+            {election.state === 'complete' ? <EraseDeletedRecipes groups={election.deleted} /> : null}
 
             <Text style={body}>{erase.phrasePrompt.replace('{phrase}', ACCOUNT_ERASURE_CONFIRMATION_PHRASE)}</Text>
             <TextInput
@@ -126,11 +126,14 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                 style={[styles.input, { color: colors.ink, borderColor: colors.lineControl }]}
             />
 
+            <EraseConfirmWait waits={waitsForRecipes} ended={waitEnded} failed={election.state === 'failed'} />
+
             <DialogActions sideBySideFrom={400}>
                 <Button variant="secondary" icon="x" width="fill" disabled={submitting} onPress={onCancel}>
                     {erase.cancel}
                 </Button>
                 <Button
+                    {...(waitsForRecipes ? { description: erase.confirmWaits } : {})}
                     variant="destructive"
                     tone="confirm"
                     icon="trash"

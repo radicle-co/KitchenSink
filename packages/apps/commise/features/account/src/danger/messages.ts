@@ -52,10 +52,6 @@ export interface AccountEraseMessages {
     readonly donateHelp: string;
     /** Shown when the owner has no owner-only recipes to offer for donation. */
     readonly donateEmpty: string;
-    /** Heading of the list of recipes the erasure deletes because they hold a private food. */
-    readonly privateFoodsHeading: string;
-    /** Why those recipes cannot be shared. */
-    readonly privateFoodsHelp: string;
     /** Heading of the list of recipes the erasure deletes whatever is chosen. */
     readonly deletedHeading: string;
     /** How many recipes that list holds. */
@@ -134,8 +130,6 @@ export const accountDangerMessages: LocalizedMessages<AccountDangerMessages> = {
                 'Recipes you choose here become public and are permanently unremovable by you once your ' +
                 'account is erased. Everything you don’t choose is deleted.',
             donateEmpty: 'You have no private recipes to publish. Everything will be deleted.',
-            privateFoodsHeading: 'These will be deleted',
-            privateFoodsHelp: 'They use foods only you can see, so they can’t be shared.',
             deletedHeading: 'These will be deleted',
             deletedCount: {
                 one: '{count} recipe can’t be kept as it is.',

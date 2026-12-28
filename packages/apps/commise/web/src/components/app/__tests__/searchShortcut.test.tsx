@@ -339,7 +339,10 @@ describe('hasOpenModal — the app’s real dialogs', () => {
         return (
             <AccountEraseDialog
                 open
-                donatableRecipes={[]}
+                election={{ state: 'complete', offered: [], deleted: [] }}
+                canConfirm={false}
+                waitsForRecipes={false}
+                waitEnded={false}
                 selectedRecipeIds={[]}
                 onToggleRecipe={noop}
                 phrase=""

@@ -92,7 +92,7 @@ function AccountEraseFlow({
     };
 
     const flow = useAccountEraseFlow({
-        recipes: { recipes: recipes.recipes, isLoading: recipes.isLoading, isError: recipes.isError },
+        recipes,
         steps,
         onExitFailed,
         onCancel: onClose,

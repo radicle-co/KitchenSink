@@ -7,9 +7,7 @@
  * and the phrase gate. `onOpenChange(false)` (Escape + backdrop) maps onto the same `onCancel` the explicit
  * Cancel button uses — one exit path, not two.
  *
- * The confirm action is enabled ONLY when {@link confirmsErasurePhrase} accepts the typed phrase and no
- * submit is in flight — the SAME predicate the native leaf uses, so the two platforms gate identically and
- * neither can enable a confirmation the server would `400`.
+ * Whether the confirm action is enabled is `canConfirm`, decided once in the flow for both platforms.
  *
  * The frame and type roles are the Close dialog's (`@commise/ui` `ConfirmDialog`): a `rounded-lg` `paper-overlay`
  * panel, a `section-title` title, a `body` / `inkMuted` description, the design-system `Input` and buttons. The
@@ -17,11 +15,8 @@
  * "permanently" and "cannot be undone", so colour is never the only cue (`buildSpec.md` §10). It stays a Radix
  * `Dialog`, not the `AlertDialog` under `ConfirmDialog`, because it holds a form (the donate election and the phrase).
  *
- * @pattern Adapter over `@radix-ui/react-dialog` for the modal semantics, around a Specification —
- *     `confirmsErasurePhrase` — that is the whole gate on the destructive confirm.
- * @pattern The `recipesLoading` / `recipesError` booleans are DISPLAY DERIVATION of one donate-election slot, not a
- *     behaviour switch: every branch renders the same dialog with the same phrase gate and the same actions, so §11
- *     is satisfied without lifting them to the orchestration layer.
+ * @pattern Adapter over `@radix-ui/react-dialog` for the modal semantics.
+ * @pattern State — the `election` union draws one slot of the same dialog, with the same actions in every state.
  */
 import { Button } from '@commise/ui/button';
 import { DialogActions } from '@commise/ui/dialog-actions';
@@ -32,8 +27,11 @@ import { WindowScope } from '@commise/ui/window-scope';
 import * as Dialog from '@radix-ui/react-dialog';
 import type { FC, ReactNode } from 'react';
 
-import { ACCOUNT_ERASURE_CONFIRMATION_PHRASE, confirmsErasurePhrase } from '../erasure.js';
+import { ACCOUNT_ERASURE_CONFIRMATION_PHRASE } from '../erasure.js';
 import { useMessages } from '@commise/i18n/react';
+import { EraseConfirmWait } from './EraseConfirmWait.js';
+import { EraseDeletedRecipes } from './EraseDeletedRecipes.js';
+import { EraseRecipesWait } from './EraseRecipesWait.js';
 import { accountDangerMessages } from './messages.js';
 import type { AccountEraseDialogProps } from './model.js';
 
@@ -52,10 +50,10 @@ const CONTENT_CLASS = [
  */
 export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     open,
-    donatableRecipes,
-    blockedRecipes = [],
-    recipesLoading = false,
-    recipesError = false,
+    election,
+    canConfirm,
+    waitsForRecipes,
+    waitEnded,
     selectedRecipeIds,
     onToggleRecipe,
     phrase,
@@ -66,25 +64,25 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     onCancel,
 }) => {
     const { erase } = useMessages(accountDangerMessages);
-    const canConfirm = confirmsErasurePhrase(phrase) && !submitting;
     const selected = new Set(selectedRecipeIds);
 
     let donateBody: ReactNode;
 
-    if (recipesLoading) {
+    if (election.state === 'loading') {
         donateBody = (
-            <p role="status" className="text-meta text-ink-muted">
-                {erase.recipesLoadingLabel}
-            </p>
+            <EraseRecipesWait
+                loaded={election.loaded}
+                {...(election.total === undefined ? {} : { total: election.total })}
+            />
         );
-    } else if (recipesError) {
+    } else if (election.state === 'failed') {
         donateBody = <p className="text-meta text-ink-muted">{erase.recipesError}</p>;
-    } else if (donatableRecipes.length === 0) {
+    } else if (election.offered.length === 0) {
         donateBody = <p className="text-meta text-ink-muted">{erase.donateEmpty}</p>;
     } else {
         donateBody = (
             <ul className="flex flex-col gap-1">
-                {donatableRecipes.map((recipe) => (
+                {election.offered.map((recipe) => (
                     <li key={recipe.id}>
                         <label className="flex items-center gap-2 text-body text-ink">
                             <input
@@ -132,21 +130,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                                 {donateBody}
                             </section>
 
-                            {blockedRecipes.length === 0 ? null : (
-                                <section aria-labelledby="erase-blocked-heading" className="flex flex-col gap-2">
-                                    <h4 id="erase-blocked-heading" className="text-label text-ink">
-                                        {erase.privateFoodsHeading}
-                                    </h4>
-                                    <p className="text-meta text-ink-muted">{erase.privateFoodsHelp}</p>
-                                    <ul className="flex flex-col gap-1">
-                                        {blockedRecipes.map((recipe) => (
-                                            <li key={recipe.id} className="text-meta text-ink">
-                                                {recipe.title}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </section>
-                            )}
+                            {election.state === 'complete' ? <EraseDeletedRecipes groups={election.deleted} /> : null}
 
                             <div className="flex flex-col gap-2">
                                 <FieldLabel forId="erase-phrase" label={erase.phraseLabel} />
@@ -162,6 +146,12 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                                 />
                             </div>
 
+                            <EraseConfirmWait
+                                waits={waitsForRecipes}
+                                ended={waitEnded}
+                                failed={election.state === 'failed'}
+                            />
+
                             <DialogActions sideBySideFrom={400}>
                                 <Button
                                     variant="secondary"
@@ -173,6 +163,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                                     {erase.cancel}
                                 </Button>
                                 <Button
+                                    {...(waitsForRecipes ? { description: erase.confirmWaits } : {})}
                                     variant="destructive"
                                     tone="confirm"
                                     icon="trash"

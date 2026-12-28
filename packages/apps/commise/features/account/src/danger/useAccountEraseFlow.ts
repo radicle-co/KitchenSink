@@ -11,26 +11,42 @@
  * a lie, so it is NOT a submit error (B17) and is reported through `onExitFailed` instead, where the surface dismisses
  * the dead dialog and offers the sign-out as the recovery.
  *
- * ⛔ `recipesError` is `isError`, deliberately and not a loading error: a failed refresh blocks the donate election rather
- * than offering a list that may be stale, because erasure destroys every recipe the viewer is not shown.
+ * **The confirm waits for the recipes.** While they load it is not allowed, and `onConfirm` itself refuses, so a leaf
+ * that forgets to disable sends nothing. Only a ticked recipe that is offered now is sent: none after a failed read.
+ * The ticks themselves are never dropped, so a list that is read again holds them. A failed or running re-read of a
+ * list that is already whole changes nothing here (the app's read keeps it `complete`).
  *
  * @pattern State — the dialog's phrase and election as one headless hook, with `onConfirm` as its one Command over
  *     `useErasureSequence`
  */
 import { useState } from 'react';
 
-import { selectBlockedRecipes, selectDonatableRecipes, type ErasureElectionRecipe } from '../erasure.js';
+import { confirmsErasurePhrase, erasureListsOf, type ErasureElectionRecipe } from '../erasure.js';
 import { isErasureStepError, useErasureSequence, type ErasureSteps } from '../erasureSequence.js';
-import type { AccountEraseDialogProps, DonatableRecipe } from './model.js';
+import type { AccountEraseDialogProps, DonatableRecipe, EraseElection } from './model.js';
 
-/** The viewer's recipes as the app's read reports them: what the election needs, and the read's own state. */
-export interface EraseFlowRecipes {
-    /** The recipes the viewer owns. */
-    readonly recipes: readonly (ErasureElectionRecipe & DonatableRecipe)[];
-    /** Whether the read is still loading. */
-    readonly isLoading: boolean;
-    /** Whether the read FAILED. */
-    readonly isError: boolean;
+/** The viewer's recipes as the app's read reports them: all of them, or none and why. */
+export type EraseFlowRecipes =
+    | Exclude<EraseElection, { readonly state: 'complete' }>
+    | { readonly state: 'complete'; readonly recipes: readonly (ErasureElectionRecipe & DonatableRecipe)[] };
+
+/** What the dialog is told of each recipe: nothing beyond its id and title. */
+const listed = (rows: readonly DonatableRecipe[]): readonly DonatableRecipe[] =>
+    rows.map((recipe) => ({ id: recipe.id, title: recipe.title }));
+
+/** The read as the dialog draws it. Pure. */
+function electionOf(read: EraseFlowRecipes): EraseElection {
+    if (read.state !== 'complete') {
+        return read;
+    }
+
+    const { offered, deleted } = erasureListsOf(read.recipes);
+
+    return {
+        state: 'complete',
+        offered: listed(offered),
+        deleted: deleted.map((group) => ({ reason: group.reason, recipes: listed(group.recipes) })),
+    };
 }
 
 /** What the flow is given. */
@@ -62,10 +78,17 @@ export function useAccountEraseFlow({
     const [phrase, setPhrase] = useState('');
     const [selectedRecipeIds, setSelectedRecipeIds] = useState<readonly string[]>([]);
 
-    const listed = (rows: readonly DonatableRecipe[]): readonly DonatableRecipe[] =>
-        rows.map((recipe) => ({ id: recipe.id, title: recipe.title }));
-    const donatableRecipes = listed(selectDonatableRecipes(recipes.recipes));
-    const blockedRecipes = listed(selectBlockedRecipes(recipes.recipes));
+    const election = electionOf(recipes);
+    const phraseConfirmed = confirmsErasurePhrase(phrase);
+    const waitsForRecipes = phraseConfirmed && election.state === 'loading';
+    const canConfirm = phraseConfirmed && election.state !== 'loading' && !sequence.isPending;
+
+    // Whether the waiting line was on the screen when the read last ran. It stops following once the read ends.
+    const [waited, setWaited] = useState(false);
+
+    if (election.state === 'loading' && waited !== waitsForRecipes) {
+        setWaited(waitsForRecipes);
+    }
 
     const onToggleRecipe = (recipeId: string): void => {
         setSelectedRecipeIds((current) =>
@@ -74,8 +97,14 @@ export function useAccountEraseFlow({
     };
 
     const onConfirm = (): void => {
+        if (!canConfirm) {
+            return;
+        }
+
+        const offeredIds = new Set(election.state === 'complete' ? election.offered.map((recipe) => recipe.id) : []);
+
         sequence.mutate(
-            { confirmationPhrase: phrase, publishRecipeIds: selectedRecipeIds },
+            { confirmationPhrase: phrase, publishRecipeIds: selectedRecipeIds.filter((id) => offeredIds.has(id)) },
             {
                 // An observer callback: if the flow has unmounted there is no surface left to report to, and the
                 // sequence itself is unaffected.
@@ -90,10 +119,10 @@ export function useAccountEraseFlow({
 
     return {
         open: true,
-        donatableRecipes,
-        blockedRecipes,
-        recipesLoading: recipes.isLoading,
-        recipesError: recipes.isError,
+        election,
+        canConfirm,
+        waitsForRecipes,
+        waitEnded: waited && election.state !== 'loading',
         selectedRecipeIds,
         onToggleRecipe,
         phrase,

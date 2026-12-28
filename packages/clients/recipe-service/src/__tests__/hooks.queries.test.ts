@@ -883,7 +883,7 @@ describe('useSearchIngredients', () => {
 describe('useAllOwnerRecipes', () => {
     // The erasure donate-election (CR-002 / U4b) is the input to an IRREVERSIBLE action: any owner-only
     // recipe the user never sees is silently destroyed. So this hook MUST page the owner list to exhaustion,
-    // and MUST NOT report the list as ready until the final page is in.
+    // and MUST NOT hand out a recipe until the final page is in.
     it('pages the owner list to completion and flattens every page', async () => {
         const client = makeGuardedClient();
         const page1 = [makeRecipe({ id: 'r1' }), makeRecipe({ id: 'r2' })];
@@ -895,30 +895,65 @@ describe('useAllOwnerRecipes', () => {
 
         const { result } = renderRecipeHook(() => useAllOwnerRecipes(), { client });
 
-        await waitFor(() => expect(result.current.isComplete).toBe(true));
-        expect(result.current.isLoading).toBe(false);
-        expect(result.current.recipes.map((recipe) => recipe.id)).toEqual(['r1', 'r2', 'r3']);
-        expect(listRecipes).toHaveBeenNthCalledWith(1, { pageSize: 100, page: 1 });
-        expect(listRecipes).toHaveBeenNthCalledWith(2, { pageSize: 100, page: 2 });
+        await waitFor(() => expect(result.current).toEqual({ state: 'complete', recipes: [...page1, ...page2] }));
+        const signal = { signal: expect.any(AbortSignal) };
+        expect(listRecipes).toHaveBeenNthCalledWith(1, { pageSize: 100, page: 1 }, signal);
+        expect(listRecipes).toHaveBeenNthCalledWith(2, { pageSize: 100, page: 2 }, signal);
     });
 
-    it('stays loading (never reports complete) until the last page lands', async () => {
+    it('says how far it is while a page is owed, and hands out no recipe', async () => {
         const client = makeGuardedClient();
         vi.spyOn(client, 'listRecipes')
-            .mockResolvedValueOnce(makePaginatedResponse([makeRecipe({ id: 'r1' })], { hasMore: true, page: 1 }))
-            .mockResolvedValueOnce(makePaginatedResponse([makeRecipe({ id: 'r2' })], { hasMore: false, page: 2 }));
+            .mockResolvedValueOnce(
+                makePaginatedResponse([makeRecipe({ id: 'r1' })], { hasMore: true, page: 1, total: 2 }),
+            )
+            .mockReturnValue(new Promise(() => undefined));
 
         const { result } = renderRecipeHook(() => useAllOwnerRecipes(), { client });
 
-        // After the first page resolves there is still a page owed → not complete, still loading.
-        await waitFor(() => expect(result.current.recipes.length).toBeGreaterThan(0));
+        expect(result.current).toEqual({ state: 'loading', loaded: 0 });
+        await waitFor(() => expect(result.current).toEqual({ state: 'loading', loaded: 1, total: 2 }));
+    });
 
-        if (!result.current.isComplete) {
-            expect(result.current.isLoading).toBe(true);
-        }
+    it('hands the request the signal of its own query, so cancelling the query stops it', async () => {
+        const client = makeGuardedClient();
+        const listRecipes = vi.spyOn(client, 'listRecipes').mockReturnValue(new Promise(() => undefined));
 
-        await waitFor(() => expect(result.current.isComplete).toBe(true));
-        expect(result.current.recipes).toHaveLength(2);
+        const { queryClient } = renderRecipeHook(() => useAllOwnerRecipes(), { client });
+        await waitFor(() => expect(listRecipes).toHaveBeenCalled());
+        await queryClient.cancelQueries();
+
+        expect(listRecipes.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+    });
+
+    it('pages on through three pages that answer at once', async () => {
+        const client = makeGuardedClient();
+        const recipes = ['r1', 'r2', 'r3'].map((id) => makeRecipe({ id }));
+        vi.spyOn(client, 'listRecipes').mockImplementation(async (params) => {
+            const page = params?.page ?? 1;
+
+            return makePaginatedResponse(recipes.slice(page - 1, page), { hasMore: page < recipes.length, page });
+        });
+
+        const { result } = renderRecipeHook(() => useAllOwnerRecipes(), { client });
+
+        await waitFor(() => expect(result.current).toEqual({ state: 'complete', recipes }));
+    });
+
+    it('keeps each recipe once when two pages hold it, the first time it comes', async () => {
+        const client = makeGuardedClient();
+        const first = makeRecipe({ id: 'r1' });
+        const second = makeRecipe({ id: 'r2' });
+        const third = makeRecipe({ id: 'r3' });
+        vi.spyOn(client, 'listRecipes')
+            .mockResolvedValueOnce(makePaginatedResponse([first, second], { hasMore: true, page: 1 }))
+            .mockResolvedValueOnce(
+                makePaginatedResponse([{ ...second, title: 'A later copy' }, third], { hasMore: false, page: 2 }),
+            );
+
+        const { result } = renderRecipeHook(() => useAllOwnerRecipes(), { client });
+
+        await waitFor(() => expect(result.current).toEqual({ state: 'complete', recipes: [first, second, third] }));
     });
 
     it('surfaces an error without a partial-complete claim', async () => {
@@ -927,16 +962,13 @@ describe('useAllOwnerRecipes', () => {
 
         const { result } = renderRecipeHook(() => useAllOwnerRecipes(), { client });
 
-        await waitFor(() => expect(result.current.isError).toBe(true));
-        expect(result.current.isComplete).toBe(false);
-        expect(result.current.recipes).toEqual([]);
+        await waitFor(() => expect(result.current).toEqual({ state: 'failed' }));
     });
 
     it('STOPS paging when a page after the first fails, instead of re-fetching it forever', async () => {
-        // The pager is a `useEffect` keyed on `hasNextPage`/`isFetchingNextPage`. When page 2 fails, no page is
-        // appended, so `hasNextPage` stays true while `isFetchingNextPage` falls back to false — a dependency
-        // change that re-runs the effect and re-issues the SAME failing fetch. Unguarded that is an unbounded
-        // request storm against the API, and `isLoading` (which ORs in `hasNextPage`) never settles.
+        // The pager is a `useEffect`. When page 2 fails, no page is appended, so `hasNextPage` stays true while the
+        // query turns idle — a dependency change that re-runs the effect. Unguarded that re-issues the SAME failing
+        // fetch without end.
         const client = makeGuardedClient();
         const listRecipes = vi
             .spyOn(client, 'listRecipes')
@@ -945,27 +977,10 @@ describe('useAllOwnerRecipes', () => {
 
         const { result } = renderRecipeHook(() => useAllOwnerRecipes(), { client });
 
-        await waitFor(() => expect(result.current.isError).toBe(true));
+        await waitFor(() => expect(result.current).toEqual({ state: 'failed' }));
 
         // Page 1 + exactly one failed attempt at page 2. A loop shows up here as an ever-growing call count.
-        expect(listRecipes).toHaveBeenCalledTimes(2);
-        const callsAfterFailure = listRecipes.mock.calls.length;
         await new Promise((resolve) => setTimeout(resolve, 50));
-        expect(listRecipes.mock.calls.length).toBe(callsAfterFailure);
-    });
-
-    it('reports a mid-pager failure as ERROR, not as a permanent loading state', async () => {
-        // Both erasure dialogs branch `recipesLoading ? … : recipesError ? …`, so a composite `isLoading` that
-        // stays true through a failure makes the error branch unreachable and the donate election spins forever.
-        const client = makeGuardedClient();
-        vi.spyOn(client, 'listRecipes')
-            .mockResolvedValueOnce(makePaginatedResponse([makeRecipe({ id: 'r1' })], { hasMore: true, page: 1 }))
-            .mockRejectedValue(new Error('page 2 down'));
-
-        const { result } = renderRecipeHook(() => useAllOwnerRecipes(), { client });
-
-        await waitFor(() => expect(result.current.isError).toBe(true));
-        expect(result.current.isLoading).toBe(false);
-        expect(result.current.isComplete).toBe(false);
+        expect(listRecipes).toHaveBeenCalledTimes(2);
     });
 });

@@ -24,7 +24,7 @@ import {
 
 import { AccountEraseDialog } from '../AccountEraseDialog.js';
 import type { AccountEraseDialogProps } from '../model.js';
-import { makeDonatableRecipe } from '../__fixtures__/index.js';
+import { makeCompleteElection, makeDonatableRecipe } from '../__fixtures__/index.js';
 
 const PHRASE = 'ERASE MY DATA';
 
@@ -35,7 +35,10 @@ const noop = () => undefined;
 function renderDialog(overrides: Partial<AccountEraseDialogProps> = {}): AccountEraseDialogProps {
     const props: AccountEraseDialogProps = {
         open: true,
-        donatableRecipes: [],
+        election: makeCompleteElection(),
+        canConfirm: false,
+        waitsForRecipes: false,
+        waitEnded: false,
         selectedRecipeIds: [],
         onToggleRecipe: noop,
         phrase: '',
@@ -67,31 +70,31 @@ describe('AccountEraseDialog (web) — visibility', () => {
 
 describe('AccountEraseDialog (web) — donate election', () => {
     it('shows a loading status and no checkboxes while recipes load', () => {
-        renderDialog({ recipesLoading: true });
+        renderDialog({ election: { state: 'loading', loaded: 0 } });
 
         expect(screen.getByText('Loading your recipes')).toBeTruthy();
         expect(screen.queryByRole('checkbox')).toBeNull();
     });
 
     it('surfaces a non-blocking notice when the recipe list fails to load', () => {
-        renderDialog({ recipesError: true });
+        renderDialog({ election: { state: 'failed' } });
 
         expect(screen.getByText(/couldn’t load your recipes/i)).toBeTruthy();
         expect(screen.queryByRole('checkbox')).toBeNull();
     });
 
     it('shows the empty-state copy when there are no owner-only recipes', () => {
-        renderDialog({ donatableRecipes: [] });
+        renderDialog({ election: makeCompleteElection() });
 
         expect(screen.getByText(/no private recipes to publish/i)).toBeTruthy();
     });
 
     it('renders a checkbox per donatable recipe, reflecting the current selection', () => {
         renderDialog({
-            donatableRecipes: [
+            election: makeCompleteElection([
                 makeDonatableRecipe({ id: 'a', title: 'Ramen' }),
                 makeDonatableRecipe({ id: 'b', title: 'Miso Soup' }),
-            ],
+            ]),
             selectedRecipeIds: ['b'],
         });
 
@@ -102,7 +105,10 @@ describe('AccountEraseDialog (web) — donate election', () => {
     it('reports a recipe toggle upward with the recipe id', async () => {
         const user = userEvent.setup();
         const onToggleRecipe = vi.fn();
-        renderDialog({ donatableRecipes: [makeDonatableRecipe({ id: 'a', title: 'Ramen' })], onToggleRecipe });
+        renderDialog({
+            election: makeCompleteElection([makeDonatableRecipe({ id: 'a', title: 'Ramen' })]),
+            onToggleRecipe,
+        });
 
         await user.click(screen.getByRole('checkbox', { name: 'Ramen' }));
 
@@ -111,14 +117,14 @@ describe('AccountEraseDialog (web) — donate election', () => {
 });
 
 describe('AccountEraseDialog (web) — phrase gate', () => {
-    it('disables confirm until the exact phrase is typed', () => {
-        renderDialog({ phrase: 'erase my data' });
+    it('disables confirm while the flow does not allow it, whatever is typed', () => {
+        renderDialog({ phrase: PHRASE, canConfirm: false });
 
         expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Erase my data' }).disabled).toBe(true);
     });
 
-    it('enables confirm once the exact phrase is present', () => {
-        renderDialog({ phrase: PHRASE });
+    it('enables confirm once the flow allows it', () => {
+        renderDialog({ phrase: PHRASE, canConfirm: true });
 
         expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Erase my data' }).disabled).toBe(false);
     });
@@ -137,7 +143,7 @@ describe('AccountEraseDialog (web) — confirm / cancel', () => {
     it('confirms erasure when the gate is satisfied', async () => {
         const user = userEvent.setup();
         const onConfirm = vi.fn();
-        renderDialog({ phrase: PHRASE, onConfirm });
+        renderDialog({ phrase: PHRASE, canConfirm: true, onConfirm });
 
         await user.click(screen.getByRole('button', { name: 'Erase my data' }));
 
@@ -279,7 +285,10 @@ describe('AccountEraseDialog (web) — the shared dialog frame and type roles (W
     });
 
     it('uses no pre-overhaul type token anywhere in the dialog', () => {
-        renderDialog({ donatableRecipes: [makeDonatableRecipe({ id: 'a', title: 'Ramen' })], submitError: true });
+        renderDialog({
+            election: makeCompleteElection([makeDonatableRecipe({ id: 'a', title: 'Ramen' })]),
+            submitError: true,
+        });
 
         const dirty = Array.from(screen.getByRole('dialog').querySelectorAll('[class]')).filter((node) =>
             OLD_TOKENS.test(node.getAttribute('class') ?? ''),
@@ -308,8 +317,10 @@ describe('AccountEraseDialog (web) — the shared dialog frame and type roles (W
 describe('AccountEraseDialog (web) — recipes that hold a private food (private foods spec section 8)', () => {
     it('lists them under "These will be deleted", before the phrase, with no control to keep them', () => {
         renderDialog({
-            donatableRecipes: [makeDonatableRecipe({ id: 'a', title: 'Soup' })],
-            blockedRecipes: [makeDonatableRecipe({ id: 'b', title: 'My oat bake' })],
+            election: makeCompleteElection(
+                [makeDonatableRecipe({ id: 'a', title: 'Soup' })],
+                [{ reason: 'privateFood', recipes: [makeDonatableRecipe({ id: 'b', title: 'My oat bake' })] }],
+            ),
         });
 
         expect(screen.getByRole('heading', { name: 'These will be deleted' })).toBeTruthy();
@@ -320,7 +331,12 @@ describe('AccountEraseDialog (web) — recipes that hold a private food (private
     });
 
     it('with every private recipe blocked, the existing "everything will be deleted" line stands and the block lists them', () => {
-        renderDialog({ blockedRecipes: [makeDonatableRecipe({ id: 'b', title: 'My oat bake' })] });
+        renderDialog({
+            election: makeCompleteElection(
+                [],
+                [{ reason: 'privateFood', recipes: [makeDonatableRecipe({ id: 'b', title: 'My oat bake' })] }],
+            ),
+        });
 
         expect(screen.getByText('You have no private recipes to publish. Everything will be deleted.')).toBeTruthy();
         expect(screen.getByText('My oat bake')).toBeTruthy();
@@ -328,7 +344,7 @@ describe('AccountEraseDialog (web) — recipes that hold a private food (private
     });
 
     it('adds nothing when no recipe holds a private food', () => {
-        renderDialog({ donatableRecipes: [makeDonatableRecipe()] });
+        renderDialog({ election: makeCompleteElection([makeDonatableRecipe()]) });
 
         expect(screen.queryByText('These will be deleted')).toBeNull();
     });
@@ -341,7 +357,10 @@ describe('AccountEraseDialog (web) — offers the snackbar an outlet', () => {
                 <SnackbarProbe />
                 <AccountEraseDialog
                     open={open}
-                    donatableRecipes={[]}
+                    election={makeCompleteElection()}
+                    canConfirm={false}
+                    waitsForRecipes={false}
+                    waitEnded={false}
                     selectedRecipeIds={[]}
                     onToggleRecipe={noop}
                     phrase=""
@@ -378,5 +397,81 @@ describe('AccountEraseDialog (web) — offers the snackbar an outlet', () => {
         expect(dialog.className).not.toContain('overflow-y-auto');
         expect(scroller.className).toContain('overflow-y-auto');
         expect(dialog.contains(scroller)).toBe(true);
+    });
+});
+
+describe('AccountEraseDialog (web) — waiting for the recipes', () => {
+    const WAIT = 'You can erase your data once your recipes have loaded.';
+    const READY = 'Your recipes have loaded. You can erase your data now.';
+
+    it('says why the confirm action waits', () => {
+        renderDialog({ election: { state: 'loading', loaded: 0 }, waitsForRecipes: true });
+
+        expect(screen.getByText(WAIT)).toBeTruthy();
+        const button = screen.getByRole('button', { name: 'Erase my data' });
+        expect(document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent).toBe(WAIT);
+    });
+
+    it('holds no count before the first page', () => {
+        renderDialog({ election: { state: 'loading', loaded: 0 } });
+
+        expect(screen.queryByRole('progressbar')).toBeNull();
+    });
+
+    it('says how far it is, outside any live region, with a named bar', () => {
+        renderDialog({ election: { state: 'loading', loaded: 200, total: 300 } });
+
+        const bar = screen.getByRole('progressbar', { name: 'Loading your recipes' });
+        expect(bar.getAttribute('aria-valuenow')).toBe('200');
+        expect(screen.getByText('200 of 300').closest('[aria-live], [role="status"]')).toBeNull();
+    });
+
+    it('says the end of a wait once', () => {
+        renderDialog({ waitEnded: true });
+
+        expect(screen.getAllByText(READY)).toHaveLength(1);
+    });
+
+    it('says the failure, not that the recipes loaded, when the wait ends without them', () => {
+        renderDialog({ election: { state: 'failed' }, waitEnded: true });
+
+        expect(screen.queryByText(READY)).toBeNull();
+        expect(screen.getAllByText(/couldn’t load your recipes/i)).toHaveLength(2);
+    });
+
+    it('says nothing while there is no wait', () => {
+        renderDialog();
+
+        expect(screen.queryByText(WAIT)).toBeNull();
+        expect(screen.queryByText(READY)).toBeNull();
+    });
+});
+
+describe('AccountEraseDialog (web) — the deleted groups', () => {
+    const hidden = (id: string) => makeDonatableRecipe({ id, title: `Recipe ${id}` });
+
+    it('uses singular words for a group of one', () => {
+        renderDialog({ election: makeCompleteElection([], [{ reason: 'hidden', recipes: [hidden('a')] }]) });
+
+        expect(screen.getByText('1 recipe can’t be kept as it is.')).toBeTruthy();
+        expect(screen.getByText('It’s hidden, so only you can see it. A hidden recipe can’t be kept.')).toBeTruthy();
+    });
+
+    it('uses plural words for a group of two, and counts every group', () => {
+        renderDialog({
+            election: makeCompleteElection(
+                [],
+                [
+                    { reason: 'hidden', recipes: [hidden('a'), hidden('b')] },
+                    { reason: 'privateFood', recipes: [hidden('c')] },
+                ],
+            ),
+        });
+
+        expect(screen.getByText('3 recipes can’t be kept as they are.')).toBeTruthy();
+        expect(
+            screen.getByText('These are hidden, so only you can see them. A hidden recipe can’t be kept.'),
+        ).toBeTruthy();
+        expect(screen.getByText('It uses foods only you can see, so it can’t be shared.')).toBeTruthy();
     });
 });

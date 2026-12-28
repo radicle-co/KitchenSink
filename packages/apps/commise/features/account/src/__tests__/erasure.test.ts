@@ -158,6 +158,11 @@ describe('erasurePlaceOf: the one place of each recipe in the erasure', () => {
             { visibility: PRIVATE, status: PUBLISHED, holdsPrivateFood: true },
             privateFood,
         ],
+        [
+            'private draft with a private food',
+            { visibility: PRIVATE, status: DRAFT, holdsPrivateFood: true },
+            privateFood,
+        ],
         ['public and published, Hidden', { visibility: PUBLIC, status: PUBLISHED, hiddenReason: 'source' }, hidden],
         ['public draft, Hidden', { visibility: PUBLIC, status: DRAFT, hiddenReason: 'source' }, hidden],
         [

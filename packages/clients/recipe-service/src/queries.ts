@@ -386,7 +386,7 @@ export function recipeQueries(client: RecipeServiceClient) {
         listInfinite: (params: ListRecipesParams = {}) =>
             infiniteQueryOptions({
                 queryKey: recipeServiceKeys.recipeListInfinite(params),
-                queryFn: ({ pageParam }) => client.listRecipes({ ...params, page: pageParam }),
+                queryFn: ({ pageParam, signal }) => client.listRecipes({ ...params, page: pageParam }, { signal }),
                 initialPageParam: 1,
                 getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.page + 1 : undefined),
                 staleTime: RECIPE_STANDARD_STALE_TIME_MS,

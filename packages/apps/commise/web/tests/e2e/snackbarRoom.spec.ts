@@ -4,7 +4,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { signInWithTicket } from './utils/auth';
 import { route } from './utils/basePath';
-import { makeCollection, makeRecipeDetail, mockRecipeApi, readViewerAppId } from './utils/recipeApi';
+import { makeCollection, makeRecipeDetail, makeRecipeVersion, mockRecipeApi, readViewerAppId } from './utils/recipeApi';
 
 /**
  * The page makes room for the snackbar (issue 642, plan 0014 U2; the rows are qse's set, decisions/CLSNACK200-qse.md).
@@ -41,13 +41,16 @@ async function seed(page: Page, extra = 0): Promise<void> {
     await signInWithTicket(page);
     const viewerId = await readViewerAppId(page);
     const recipe = (id: string, title: string) =>
-        makeRecipeDetail({ id, ownerId: viewerId, title, steps: ROAST_STEPS });
+        makeRecipeDetail({ id, ownerId: viewerId, title, steps: ROAST_STEPS, currentVersion: 2 });
     const more = Array.from({ length: extra }, (_unused, index) =>
         recipe(`c0000000-0000-4000-8000-0000000001${String(index).padStart(2, '0')}`, `Stew ${String(index + 1)}`),
     );
 
     await mockRecipeApi(page, {
         viewerId,
+        recipeVersions: {
+            [SOUP_ID]: [1, 2].map((versionNumber) => makeRecipeVersion({ recipeId: SOUP_ID, versionNumber })),
+        },
         recipes: [recipe(ROAST_ID, 'Roast'), recipe(SOUP_ID, 'Soup'), recipe(LONG_ID, LONG_TITLE), ...more],
         collections: [
             makeCollection({
@@ -266,6 +269,20 @@ test('P7: the editor’s last field, reached with the bar showing, stays clear',
 
     await field.focus();
     await expectClearOfBar(field, page);
+});
+
+test('P7: after a version is restored, the row’s menu stays clear of the Undo bar', async ({ page }) => {
+    await setBrowserFontSize(page, 32);
+    await seed(page);
+    await page.goto(route(`/recipes/${SOUP_ID}/versions`));
+    const menu = page.getByRole('button', { name: 'More actions for version 1' });
+
+    await menu.press('Enter');
+    await page.getByRole('menuitem', { name: 'Restore this version' }).press('Enter');
+    await expect(undoButton(page)).toBeVisible();
+    await bar(page).hover();
+    await menu.focus();
+    await expectClearOfBar(menu, page);
 });
 
 for (const size of [

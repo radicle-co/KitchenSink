@@ -49,6 +49,7 @@ import type { RecipesService } from '../../recipes/recipes.service.js';
 import { isRecipeDomainError, notOwner, recipeNotFound } from '../../recipes/recipe.error.js';
 import { makeRecipePhotoRow } from '../../__fixtures__/index.js';
 import { makePhotoCopies, type PhotoCopies } from '../photoCopies.js';
+import { isDeadlineExceededError } from '../../common/boundedBy.js';
 
 // The real picture work, with a seam for the tests that end it by hand.
 vi.mock('../photoCopies.js', async (importOriginal) => {
@@ -292,7 +293,12 @@ describe('PhotosService.confirm', () => {
             expect.anything(),
         );
         expect(recipePhotoSchema.safeParse(response).success).toBe(true);
-        expect(response.order).toBe(row.sortOrder + 1);
+        expect(response).toMatchObject({
+            key: row.s3Key,
+            url: `${CONFIG.mediaCdnUrl}/${row.s3Key}`,
+            contentType: detected,
+            order: row.sortOrder + 1,
+        });
         expect(storage.deleteObject).not.toHaveBeenCalled();
     });
 
@@ -464,6 +470,32 @@ describe('PhotosService.confirm', () => {
         const storage = fakeStorage({ readAtMost: vi.fn().mockResolvedValue(GARBAGE) });
 
         await expect(serviceWith(dal, storage).confirm(OWNER, RECIPE_ID, keyFor())).rejects.toBe(blocked);
+    });
+
+    // The two limits run on the real clock: a store call that never answers must still give the lock back.
+    it('gives up on a check that never answers, so the save ends', async () => {
+        const storage = fakeStorage({ exists: vi.fn(() => new Promise<boolean>(() => undefined)) });
+        const create = vi.fn<PhotosDal['create']>(async (_input, guard) => {
+            await guard.filesPresent();
+
+            return makeRecipePhotoRow();
+        });
+
+        const error = await catchError(serviceWith(fakeDal({ create }), storage).confirm(OWNER, RECIPE_ID, keyFor()));
+
+        expect(isDeadlineExceededError(error)).toBe(true);
+        expect(deleted(storage)).toEqual(namesOf(keyFor()));
+    });
+
+    it('gives up on a removal that never answers, and keeps the first answer', async () => {
+        const storage = fakeStorage({
+            readAtMost: vi.fn().mockResolvedValue(GARBAGE),
+            deleteObject: vi.fn(() => new Promise<void>(() => undefined)),
+        });
+
+        const error = await catchError(serviceWith(fakeDal(), storage).confirm(OWNER, RECIPE_ID, keyFor()));
+
+        expect(error).toBeInstanceOf(UnprocessableEntityException);
     });
 
     it('tells the save whether all three files are still stored', async () => {
@@ -949,6 +981,23 @@ describe('PhotosService.confirm — the deadline and the one picture at a time',
 
         expect(storage.putObject).toHaveBeenCalledTimes(2);
         expect(remaining).toBe(1000);
+    });
+
+    it('waits for an insert that runs past the deadline, and answers the photo it saved', async () => {
+        vi.mocked(makePhotoCopies).mockResolvedValue(COPIES);
+        const inserted = deferred<ReturnType<typeof makeRecipePhotoRow>>();
+        const create = vi.fn(() => inserted.promise);
+        const storage = fakeStorage();
+        const row = makeRecipePhotoRow();
+        const call = start(serviceWith(fakeDal({ create }), storage), keyFor());
+
+        await pass(6000);
+        expect(call.outcome()).toBe('running');
+        inserted.resolve(row);
+        await pass(0);
+
+        expect(call.outcome()).toMatchObject({ id: row.id });
+        expect(storage.deleteObject).not.toHaveBeenCalled();
     });
 
     it('stops the writes at the deadline, and both have ended before the first removal', async () => {

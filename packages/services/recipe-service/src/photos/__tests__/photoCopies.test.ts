@@ -86,6 +86,9 @@ describe('makePhotoCopies — size, see-through and moving pictures', () => {
 
         expect(await sizeOf(large)).toEqual([900, 600]);
         expect(await sizeOf(small)).toEqual([400, 267]);
+        // A copy is a JPEG whatever the source is: these come from a PNG.
+        await expect(sharp(large).metadata()).resolves.toMatchObject({ format: 'jpeg' });
+        await expect(sharp(small).metadata()).resolves.toMatchObject({ format: 'jpeg' });
     });
 
     it('puts white behind a see-through picture, in both copies', async () => {

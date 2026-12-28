@@ -22,6 +22,8 @@ const catalogue: Catalogue = catalogueOf([
     'iPhone 15 case',
     'Lamb',
     'Copied from {owner}',
+    'Lamb chops',
+    'Saved {when}',
 ]);
 
 const check = (yaml: string, file = `${FLOW_ROOT}/a.yaml`) =>
@@ -70,9 +72,10 @@ describe('checkFlow', () => {
 
     it.each([
         ['two catalogue entries', "- tapOn: 'New collection'", 'matches 2 catalogue entries'],
-        ['the start of another', "- tapOn: 'iPhone 15'", 'starts another catalogue entry'],
+        ['the start of another', "- tapOn: 'Lamb'", 'starts another catalogue entry'],
     ])('suspects a tap text that matches %s, and does not count it for that', (_label, yaml, why) => {
         expect(check(yaml).suspects).toEqual([expect.stringContaining(why)]);
+        expect(check(yaml).counted).toEqual([]);
     });
 
     it('refuses an empty catalogue', () => {

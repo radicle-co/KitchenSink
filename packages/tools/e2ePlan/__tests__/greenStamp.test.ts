@@ -46,8 +46,41 @@ describe('chooseBase', () => {
         expect(chooseBase(local({ platform: undefined }))).toEqual({ kind: 'ref', ref: 'origin/main' });
     });
 
-    it('runs everything when there is no stamp', () => {
+    it('runs everything when there is no stamp and no PR base', () => {
         expect(chooseBase(local({ stamp: undefined }))).toMatchObject({ kind: 'none' });
+    });
+
+    it.each(['android', 'ios'] as const)(
+        'measures a %s run with no stamp from the merge base with the PR base (R2)',
+        (platform) => {
+            expect(chooseBase(local({ platform, stamp: undefined, prBase: 'f00d' }))).toEqual({
+                kind: 'mergeBase',
+                prBase: 'f00d',
+            });
+        },
+    );
+
+    it('keeps web as it was: a PR base does not give it a base', () => {
+        expect(chooseBase(local({ platform: 'web', stamp: undefined, prBase: 'f00d' }))).toMatchObject({
+            kind: 'none',
+        });
+    });
+
+    it('prefers a usable stamp to the PR base, because a later run picks from the last passed run', () => {
+        expect(chooseBase(local({ prBase: 'f00d' }))).toEqual({ kind: 'stamp', stamp });
+    });
+
+    it('measures from the PR base when the stamp`s tree is gone', () => {
+        expect(chooseBase(local({ prBase: 'f00d', stampTreeExists: false }))).toMatchObject({ kind: 'mergeBase' });
+    });
+
+    it('lets an explicit base and CI win over the PR base', () => {
+        expect(chooseBase(local({ prBase: 'f00d', explicitBase: 'x' }))).toEqual({ kind: 'ref', ref: 'x' });
+        expect(chooseBase(local({ prBase: 'f00d', ci: true }))).toEqual({ kind: 'ref', ref: 'origin/main' });
+    });
+
+    it('has no base on a detached HEAD, PR base or not', () => {
+        expect(chooseBase(local({ prBase: 'f00d', branch: undefined }))).toMatchObject({ kind: 'none' });
     });
 
     it('runs everything when the HEAD is detached, because no branch can key a stamp', () => {
@@ -67,6 +100,10 @@ describe('chooseBase', () => {
 describe('onEmptyOf', () => {
     it('runs everything on an empty diff against a ref, which looks like a wrong base', () => {
         expect(onEmptyOf({ kind: 'ref', ref: 'origin/main' })).toBe('full');
+    });
+
+    it('runs everything on an empty diff against a merge base: a pull request with no change is a wrong base', () => {
+        expect(onEmptyOf({ kind: 'mergeBase', prBase: 'f00d' })).toBe('full');
     });
 
     it('runs nothing on an empty diff against a stamp, which means nothing changed since the green run', () => {

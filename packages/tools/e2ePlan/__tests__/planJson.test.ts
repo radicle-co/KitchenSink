@@ -27,6 +27,10 @@ describe('toPlanJson and parsePlanJson', () => {
             { base: { kind: 'stamp', tree: 't0', owed: ['a/b'] }, treeAtStart: 't1', previous: null },
         ],
         [
+            'the merge base the change was measured from',
+            { base: { kind: 'mergeBase', commit: 'f'.repeat(40) }, treeAtStart: 't1', previous: null },
+        ],
+        [
             'no base, with the reason',
             { base: { kind: 'none', reason: 'no green run' }, treeAtStart: null, previous: null },
         ],

@@ -4,8 +4,9 @@
  *   npm run e2e:plan [-- --repo <path>] [-- --base <ref>] [-- --platform web|android|ios] [-- --json | --tier web|mobile]
  *
  * The change is measured from, in order: `--base` or `TURBO_SCM_BASE`; in CI or with no `--platform`, `origin/main`;
- * otherwise the tree of the last fully passing local run for this branch and platform (ADR-0086). With no such
- * stamp the whole suite runs, and with a stamp and no change nothing runs.
+ * otherwise the tree of the last fully passing local run for this branch and platform (ADR-0086); with no such stamp,
+ * a phone run given `--pr-base` measures from the merge base with it. Any other run with no stamp runs the whole suite,
+ * and with a stamp and no change nothing runs.
  *
  * With `--json` it prints one object, `{ web, mobile, warnings }`, where a tier is `{ kind: 'all', reasons }` (run
  * the whole tier; no list) or `{ kind: 'some', ids }` (run these; an empty list means run none).
@@ -28,6 +29,7 @@ const { values } = parseArgs({
     options: {
         repo: { type: 'string' },
         base: { type: 'string' },
+        'pr-base': { type: 'string' },
         json: { type: 'boolean', default: false },
         tier: { type: 'string' },
         platform: { type: 'string' },
@@ -53,16 +55,22 @@ async function main(): Promise<void> {
     let described = explicitBase ?? 'origin/main';
 
     try {
-        const change = await resolveChange({ repo, explicitBase, ci: Boolean(process.env['CI']), platform });
+        const change = await resolveChange({
+            repo,
+            explicitBase,
+            ci: Boolean(process.env['CI']),
+            platform,
+            prBase: values['pr-base'],
+        });
         const base = change.base;
 
         changed = change.files.length;
         meta = {
-            base: baseJson(base),
+            base: baseJson(base, change.from),
             treeAtStart: change.tree,
             previous: change.previous ?? null,
         };
-        described = describeBase(base);
+        described = describeBase(base, change.from);
 
         if (base.kind === 'none' && process.env['FULL_SUITE'] !== '1') {
             plan = fullPlan(base.reason);
@@ -133,14 +141,27 @@ async function main(): Promise<void> {
 
 await main();
 
-function baseJson(base: Awaited<ReturnType<typeof resolveChange>>['base']): BaseJson {
-    return base.kind === 'stamp' ? { kind: 'stamp', tree: base.stamp.tree, owed: base.stamp.owed } : base;
+function baseJson(base: Awaited<ReturnType<typeof resolveChange>>['base'], from: string | undefined): BaseJson {
+    switch (base.kind) {
+        case 'stamp':
+            return { kind: 'stamp', tree: base.stamp.tree, owed: base.stamp.owed };
+        case 'mergeBase':
+            // `resolveChange` measured the files from this commit, or threw.
+            return { kind: 'mergeBase', commit: from ?? '' };
+        default:
+            return base;
+    }
 }
 
-function describeBase(base: Awaited<ReturnType<typeof resolveChange>>['base']): string {
-    return base.kind === 'ref'
-        ? base.ref
-        : base.kind === 'stamp'
-          ? `the last green run (${base.stamp.at})`
-          : `no base (${base.reason})`;
+function describeBase(base: Awaited<ReturnType<typeof resolveChange>>['base'], from: string | undefined): string {
+    switch (base.kind) {
+        case 'ref':
+            return base.ref;
+        case 'stamp':
+            return `the last green run (${base.stamp.at})`;
+        case 'mergeBase':
+            return `the merge base ${from ?? ''} with the pull request's base`;
+        default:
+            return `no base (${base.reason})`;
+    }
 }

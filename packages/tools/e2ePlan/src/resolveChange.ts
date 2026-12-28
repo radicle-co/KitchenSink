@@ -12,6 +12,8 @@ export interface ResolveInput {
     readonly explicitBase?: string | undefined;
     readonly ci: boolean;
     readonly platform?: Platform | undefined;
+    /** The pull request's base commit, as the door fetched it. */
+    readonly prBase?: string | undefined;
     /** Where stamps live. Defaults to the machine's state folder. */
     readonly stateRoot?: string;
 }
@@ -63,6 +65,7 @@ export async function resolveChange(input: ResolveInput): Promise<ResolvedChange
         platform: input.platform,
         branch,
         stamp: previous,
+        prBase: input.prBase,
         stampTreeExists: previous !== undefined && (await treeExists(input.repo, previous.tree)),
     });
 
@@ -76,7 +79,7 @@ export async function resolveChange(input: ResolveInput): Promise<ResolvedChange
         return { base, ...change, from: base.stamp.tree, previous };
     }
 
-    const change = await changedFiles(input.repo, base.ref);
+    const change = await changedFiles(input.repo, base.kind === 'ref' ? base.ref : base.prBase);
 
     return { base, files: change.files, tree: change.tree, from: change.mergeBase, previous };
 }

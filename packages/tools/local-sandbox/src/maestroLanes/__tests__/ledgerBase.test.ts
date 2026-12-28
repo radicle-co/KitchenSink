@@ -21,6 +21,14 @@ describe('ledgerBaseOf', () => {
         });
     });
 
+    it('records the planner merge base as a merge base, which the evidence rule can accept (R2)', () => {
+        expect(ledgerBaseOf({ kind: 'mergeBase', commit: HEAD }, null)).toEqual({ kind: 'mergeBase', commit: HEAD });
+    });
+
+    it('reads a merge base that is no commit as none, so it is never evidence', () => {
+        expect(ledgerBaseOf({ kind: 'mergeBase', commit: 'main' }, null)).toMatchObject({ kind: 'none' });
+    });
+
     it('reads no base as none, with the planner reason', () => {
         expect(ledgerBaseOf({ kind: 'none', reason: 'no green run is recorded for b on android' }, null)).toEqual({
             kind: 'none',

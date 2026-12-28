@@ -348,11 +348,13 @@ async function selectFlows(base: Env, platform: LanePlatform, selector: string) 
  * everything and moves no stamp.
  *
  * @sideEffect Runs the selector once per platform.
+ * @param prBase - The pull request's fetched base commit; a diagnosis run has none and selects as before.
  */
 async function resolveSelection(
     args: LaneArgs,
     env: Env,
     log: (line: string) => void,
+    prBase: string | undefined,
 ): Promise<ReadonlyMap<LanePlatform, PlatformChoice>> {
     const choices = new Map<LanePlatform, PlatformChoice>();
 
@@ -363,7 +365,7 @@ async function resolveSelection(
         }
 
         try {
-            const plan = await runPlan(REPO_ROOT, env, { platform });
+            const plan = await runPlan(REPO_ROOT, env, { platform, prBase });
 
             plan.warnings.forEach((warning) => log(`warning: ${warning}`));
 
@@ -565,7 +567,9 @@ async function main(argv: readonly string[]): Promise<number> {
 
     // A one-off run runs only its own flows: the impact selector has nothing to say about them.
     const choices =
-        args.oneOffs === undefined ? await resolveSelection(args, base, log) : new Map<LanePlatform, PlatformChoice>();
+        args.oneOffs === undefined
+            ? await resolveSelection(args, base, log, verdict.kind === 'ready' ? verdict.baseRefOid : undefined)
+            : new Map<LanePlatform, PlatformChoice>();
 
     const children = new Set<LaneChild>();
     let aborted = false;

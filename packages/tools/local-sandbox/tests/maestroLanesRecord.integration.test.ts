@@ -40,6 +40,13 @@ describe('bin/maestroLanes.ts: admission and the evidence line', () => {
         expect(run.status).toBe(0);
     });
 
+    it('asks the selector to measure from the base commit of the pull request it gated', () => {
+        // mutant: the base dropped, so a phone run with no pass record runs the whole tier
+        const run = runDoor(['--platform', 'android']);
+
+        expect(run.plannerCalls()).toEqual([expect.stringContaining(`--pr-base ${'b'.repeat(40)} --platform android`)]);
+    });
+
     it('says a run that ran nothing is not evidence', () => {
         const run = runDoor(['--platform', 'android']);
 

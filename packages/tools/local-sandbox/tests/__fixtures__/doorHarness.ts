@@ -3,7 +3,7 @@
  * test reaches the door's own wiring without a device, a network or AWS.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -104,6 +104,7 @@ export function runDoor(argv: readonly string[], options: DoorOptions = {}) {
         ].join('\n'),
         npx: [
             '#!/bin/bash',
+            `echo "$*" >> ${root}/npx.log`,
             'case "$*" in',
             `  "tsx "*"/e2ePlan/bin/plan.ts --json --repo "*" --platform android"|"tsx "*"/e2ePlan/bin/plan.ts --json --repo "*" --platform ios") echo '${EMPTY_PLAN}' ;;`,
             '  *) echo "unexpected npx call: $*" >&2; exit 97 ;;',
@@ -144,6 +145,8 @@ export function runDoor(argv: readonly string[], options: DoorOptions = {}) {
         stderr: result.stderr,
         passRecordFolderMade: existsSync(path.join(state, 'kitchensink', 'e2eGreen')),
         stateFolderMade: existsSync(path.join(state, 'kitchensink', 'localMaestro')),
+        /** Each `npx` command line the door ran, which is how it asks the selector. */
+        plannerCalls: (): string[] => readFileSync(path.join(root, 'npx.log'), 'utf8').trim().split('\n'),
         ledgerFiles: (): string[] =>
             readdirSync(ledgerRoot, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.jsonl')),
     };

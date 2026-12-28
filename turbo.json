@@ -189,6 +189,16 @@
             "dependsOn": ["^build"],
             "outputs": []
         },
+        "@commise/ui#test": {
+            // The short button label test reads every app's message files, which live outside this package.
+            "dependsOn": ["^build"],
+            "inputs": [
+                "$TURBO_DEFAULT$",
+                "$TURBO_ROOT$/packages/apps/**/messages.ts",
+                "$TURBO_ROOT$/packages/apps/**/*Messages.ts"
+            ],
+            "outputs": []
+        },
         "@commise/features-recipes#test": {
             // The seed-variants parity test reads two files outside this package: the food seed and the
             // design mockup its calories come from. Without them as `$TURBO_ROOT$` inputs, a seed change

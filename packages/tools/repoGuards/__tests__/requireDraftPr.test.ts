@@ -53,6 +53,8 @@ const REFUSED: readonly (readonly [string, string])[] = [
     [`eval "gh pr create"`, `eval "gh pr create --draft"`],
     ['url=$(gh pr create)', 'url=$(gh pr create --draft)'],
     ['url="$(gh pr create)"', 'url="$(gh pr create --draft)"'],
+    ['url=`gh pr create`', 'url=`gh pr create --draft`'],
+    ['echo "`gh pr create`"', 'echo "`gh pr create --draft`"'],
     // The flag must be an argument of the creating command itself.
     ['gh pr create --body "use --draft next time"', 'gh pr create --draft --body "use --draft next time"'],
     ['gh pr create --title --draft', 'gh pr create --draft --title --draft'],
@@ -102,6 +104,7 @@ const ALLOWED: readonly string[] = [
     "cat > note <<'EOF'\ngh pr create\nEOF",
     `echo 'unbalanced`,
     'url=$(gh pr create --draft)',
+    'url=`gh pr create --draft`',
     'gh pr ready 1',
     // A known limit, pinned so that a change is seen: the hook reads `gh pr create` and `gh pr new` only.
     'gh api repos/o/r/pulls -f title=x -f head=y -f base=main',

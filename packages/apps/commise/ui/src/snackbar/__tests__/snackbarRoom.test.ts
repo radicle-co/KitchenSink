@@ -441,6 +441,17 @@ describe('snackbar room: what is a focus move', () => {
 });
 
 describe('snackbar room: listeners', () => {
+    it('removes what listens for a focus move once the bar is gone', () => {
+        page(2000);
+        show();
+        const removed = vi.spyOn(document, 'removeEventListener');
+        room.update(bar, 0);
+
+        expect(removed.mock.calls.map(([type]) => type)).toEqual(
+            expect.arrayContaining(['focusin', 'pointerdown', 'pointercancel', 'keydown']),
+        );
+    });
+
     it('reads nothing on a resize or a focus move once the bar is gone and no room is held', () => {
         const main = page(2000);
         const region = addRegion(2000);

@@ -264,6 +264,42 @@ test('P7: the editor’s last field, reached with the bar showing, stays clear',
     await expectClearOfBar(field, page);
 });
 
+test('P7: at the end of the editor, the action bar is clear of the snackbar', async ({ page }) => {
+    await seed(page);
+    await openCollection(page);
+    await remove(page, 'Roast');
+    await page.getByRole('link', { name: 'Recipes', exact: true }).press('Enter');
+    await page.getByRole('button', { name: 'New recipe' }).first().press('Enter');
+    await expect(page).toHaveURL(/\/recipes\/new/u);
+    await bar(page).hover();
+    const publish = page.getByRole('button', { name: 'Publish', exact: true });
+    await expect(publish).toBeVisible();
+    await scrollToEnd(page);
+
+    // What makes the row mean something: a pinned bar, a page that overflows, room, and the scroll at its end.
+    await expect(undoButton(page)).toBeVisible();
+    const pinned = await publish.evaluate((node) => {
+        const wrapper = node.closest('[role="group"]')?.parentElement;
+
+        return wrapper === null || wrapper === undefined ? '' : getComputedStyle(wrapper).position;
+    });
+    expect(pinned).toBe('sticky');
+    await expect.poll(async () => Number.parseFloat(await snackbarRoom(page))).toBeGreaterThan(0);
+    await scrollToEnd(page);
+    const end = await page.evaluate(() => ({
+        left: document.documentElement.scrollHeight - window.innerHeight - window.scrollY,
+        overflow: document.documentElement.scrollHeight - window.innerHeight,
+    }));
+    expect(end.overflow).toBeGreaterThan(0);
+    expect(end.left).toBeLessThanOrEqual(1);
+
+    // The pinned bar stands under the snackbar, and the last content above it.
+    const drawn = await boxOf(bar(page));
+    expect((await boxOf(publish)).y).toBeGreaterThanOrEqual(drawn.y + drawn.height - 1);
+    const last = await boxOf(page.getByRole('region', { name: 'Photos & publish' }));
+    expect(last.y + last.height).toBeLessThanOrEqual(drawn.y + 1);
+});
+
 test('P7: after a version is restored, the row’s menu stays clear of the Undo bar', async ({ page }) => {
     await setBrowserFontSize(page, 32);
     await seed(page);
@@ -328,6 +364,8 @@ for (const [name, size, font] of [
         expect(await boxOf(navigation)).toStrictEqual(bars);
 
         await page.goto(route(`/recipes/${ROAST_ID}/cook`));
+        // The page's own boxes settle once the step is drawn.
+        await expect(page.getByText(/^Stir the pot/u).first()).toBeVisible();
         const next = page.getByRole('navigation').getByRole('button', { name: /^Next step/u });
         const foot = await boxOf(next);
 

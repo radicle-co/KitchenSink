@@ -17,10 +17,7 @@ import { useId, type FC, type ReactNode } from 'react';
 import { dataSourcesMessages } from './messages.js';
 import { dataSourceCardModel, piecesAroundDates, type DataSourceCardProps, type DataSourceLink } from './model.js';
 
-/**
- * A link's box, and the box of a licence that is not a link: 12 px above and below one 20 px line is a 44 px target.
- * The words are underlined, so the affordance is not carried by colour alone (SC 1.4.1); the arrow is not.
- */
+/** A link's box, and the box of a licence that is not a link: 12 px above and below one 20 px line is a 44 px target. */
 const LINK_BOX = 'inline-block py-3 align-top text-label';
 
 /** The house link form, plus the outbound-tab glyph a screen reader never reads. */
@@ -37,6 +34,7 @@ const ExternalLink: FC<{ readonly link: DataSourceLink; readonly children: React
             aria-label={`${link.accessibleName} ${opensInNewTab}`}
             className={`${LINK_BOX} text-action-text`}
         >
+            {/* Underlined words, so the affordance is not carried by colour alone (SC 1.4.1); the arrow is not. */}
             <span className="underline decoration-current/45 underline-offset-4">{children}</span>
             {/* The no-break space keeps the arrow with the last word. */}
             <span aria-hidden="true">{'\u00a0↗'}</span>

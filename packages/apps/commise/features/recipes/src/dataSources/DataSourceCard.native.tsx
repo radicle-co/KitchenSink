@@ -74,6 +74,9 @@ const Row = styled(View, {
     } as const,
 });
 
+// The value takes what the term leaves, and wraps inside it.
+const ValueColumn = styled(View, { name: 'DataSourceValue', flexGrow: 1, flexShrink: 1, minWidth: 0 });
+
 /** A link's touch box, and the box of a licence that is not a link: one line of `label` in 48. */
 const TouchBox = styled(View, {
     name: 'DataSourceTouchBox',
@@ -107,7 +110,7 @@ const ExternalLink: FC<{
 );
 
 /**
- * One term and its value: beside each other, or the value under the term, as `layout` says.
+ * A term, in a column of the given width, or as wide as the row when there is none.
  *
  * @componentKind render
  */
@@ -136,9 +139,10 @@ export const DataSourceCard: FC<DataSourceCardNativeProps> = ({ source, onOpen =
     const { width, fontScale } = useWindowDimensions();
     const scale = cappedFontScale(fontScale);
     const layout = sourceCardLayoutOf(contentWidthOf(width), scale);
-    const termWidth = TERM_WIDTH[layout] === undefined ? undefined : TERM_WIDTH[layout] * scale;
-    const reach = layout === 'roomy' ? '$3' : '$2';
-    const valueColumn = { flexGrow: 1, flexShrink: 1, minWidth: 0 } as const;
+    const column = TERM_WIDTH[layout];
+    const termWidth = column === undefined ? undefined : column * scale;
+    // How far the credit's fill reaches past the text on each side.
+    const reach = layout === 'roomy' ? 12 : 8;
 
     return (
         <ToneScope tone="paperRaised">
@@ -152,9 +156,9 @@ export const DataSourceCard: FC<DataSourceCardNativeProps> = ({ source, onOpen =
                 <View marginTop="$4">
                     <Row layout={layout} divided paddingVertical="$3">
                         <TermColumn width={termWidth}>{messages.editionLabel}</TermColumn>
-                        <View {...valueColumn}>
+                        <ValueColumn>
                             <Text typeRole="meta">{source.edition}</Text>
-                        </View>
+                        </ValueColumn>
                     </Row>
                     {/* No padding of its own: the link brings the height, and the term gets the top of it. */}
                     <Row layout={layout} divided>
@@ -162,7 +166,7 @@ export const DataSourceCard: FC<DataSourceCardNativeProps> = ({ source, onOpen =
                             {messages.licenceLabel}
                         </TermColumn>
                         {/* Stacked, the value moves up by the link's padding, to stand directly under the term. */}
-                        <View {...valueColumn} marginTop={layout === 'stacked' ? -14 : undefined}>
+                        <ValueColumn marginTop={layout === 'stacked' ? -14 : undefined}>
                             {card.licence === null ? (
                                 <TouchBox>
                                     <Text typeRole="meta">{source.licenceName}</Text>
@@ -172,23 +176,23 @@ export const DataSourceCard: FC<DataSourceCardNativeProps> = ({ source, onOpen =
                                     {source.licenceName}
                                 </ExternalLink>
                             )}
-                        </View>
+                        </ValueColumn>
                     </Row>
                     <Row
                         layout={layout}
                         tinted
                         paddingVertical="$3"
-                        marginHorizontal={layout === 'roomy' ? -12 : -8}
+                        marginHorizontal={-reach}
                         paddingHorizontal={reach}
                     >
                         <TermColumn width={termWidth}>{messages.creditLabel}</TermColumn>
-                        <View {...valueColumn}>
+                        <ValueColumn>
                             {/* Its own `Text`, so it can carry its language: VoiceOver reads it in that language
                                 (WCAG 2.2 SC 3.1.2). `accessibilityLanguage` is iOS-only. */}
                             <Text typeRole="meta" accessibilityLanguage={source.attributionLanguage}>
                                 {source.attribution}
                             </Text>
-                        </View>
+                        </ValueColumn>
                     </Row>
                 </View>
                 {source.converted && (

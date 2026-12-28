@@ -4,8 +4,8 @@
  * @module @commise/features-recipes/dataSources — web Data sources LOADING state (render; design §S16).
  *
  * The read boundary's pending node: a polite status whose content is its visible caption, and three placeholder cards
- * about as tall as a source card (the card's container limits and heights), so the list does not jump when it lands. The placeholders are decorative and
- * honour `prefers-reduced-motion`. When the device is offline, the app's offline slot replaces this node rather than
+ * about as tall as a source card (the card's container limits and heights), so the list does not jump when it
+ * lands. The placeholders are decorative and honour `prefers-reduced-motion`. When the device is offline, the app's offline slot replaces this node rather than
  * sitting beside it (`@commise/query`'s `PendingSlot`).
  */
 import { useMessages } from '@commise/i18n/react';

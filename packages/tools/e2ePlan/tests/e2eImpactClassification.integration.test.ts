@@ -93,7 +93,7 @@ describe('the impact of a change, over the real tree', () => {
 
         expect(alone[tier].kind).toBe('some');
         expect(picked(alone[tier]).length).toBeGreaterThan(0);
-        expect(both).toEqual(alone);
+        expect(both).toEqual({ ...alone, skipped: [COMPONENT_DOC, DESIGN_DOC] });
     });
 
     it('the generated infrastructure docs still select the full web suite, and no flow (nothing-list, R9)', async () => {

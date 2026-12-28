@@ -137,8 +137,8 @@ export function recipePhotoOriginalKey(ownerId: string, recipeId: string, object
  * `.thumb.jpg`, not a sibling folder, on purpose: the variant is DERIVED from the original key by
  * appending, which is what makes {@link recipePhotoThumbnailKey}'s containment structural rather than
  * coincidental (see below). The `.jpg` records the format the recipe service writes the thumbnail in;
- * because the resolved key is persisted per row (`recipe_photos.thumbnail_key`), never recomputed from
- * the format, the service can evolve the format without orphaning existing objects.
+ * because the resolved key is persisted per row (`recipe_photos.thumbnail_key`), the service can evolve
+ * the format without orphaning existing objects. A delete works the name out only for a row that has none.
  */
 export const RECIPE_PHOTO_THUMBNAIL_SUFFIX = '.thumb.jpg';
 
@@ -161,4 +161,18 @@ export const RECIPE_PHOTO_THUMBNAIL_SUFFIX = '.thumb.jpg';
  */
 export function recipePhotoThumbnailKey(originalPhotoKey: string): string {
     return `${originalPhotoKey}${RECIPE_PHOTO_THUMBNAIL_SUFFIX}`;
+}
+
+/** The suffix of a recipe photo's large copy. Rows and public addresses hold this name, so it never changes. */
+const RECIPE_PHOTO_LARGE_SUFFIX = '.large.jpg';
+
+/**
+ * The key of a recipe photo's large copy, beside the original like {@link recipePhotoThumbnailKey}, so it is
+ * under the same owner erasure prefix.
+ *
+ * @param originalPhotoKey - The recipe photo's original object key.
+ * @returns The original key followed by {@link RECIPE_PHOTO_LARGE_SUFFIX}. Pure.
+ */
+export function recipePhotoLargeKey(originalPhotoKey: string): string {
+    return `${originalPhotoKey}${RECIPE_PHOTO_LARGE_SUFFIX}`;
 }

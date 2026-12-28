@@ -139,7 +139,7 @@ const AuthConfigSchema = z.object({
     // How many trusted proxies append to `X-Forwarded-For` in front of this task: 1 behind the ALB alone, 2 behind
     // CloudFront and the ALB. The auth shedder counts this many entries from the right to find the client, so the
     // value is set by the stack that builds the chain (`FoodServiceStack`). Digits only, because `z.coerce.number()`
-    // would read '' as 0. Optional here; `authShedderConfigFromEnv` refuses a deployed stage without it.
+    // would read '' as 0. Optional here; `trustedProxyHopsFromEnv` refuses a deployed stage without it.
     FOOD_TRUSTED_PROXY_HOPS: z
         .string()
         .regex(/^(?:0|[1-9]\d*)$/u, 'must be a whole number of proxies')

@@ -71,6 +71,17 @@ const LAMBDA_ASSET_CANDIDATES = ((): { readonly dir: string; readonly present: b
     return { dir: found ?? candidates[0]!, present: found !== undefined };
 })();
 
+/**
+ * The one lifecycle rule of the media and archive buckets (ADR-0064, decision 7): a deleted or replaced file can be
+ * removed for good after one day, and its lone delete marker too. No current file expires.
+ */
+const END_REPLACED_AND_DELETED_FILES: s3.LifecycleRule = {
+    id: 'ExpireNoncurrentVersions',
+    enabled: true,
+    noncurrentVersionExpiration: Duration.days(1),
+    expiredObjectDeleteMarker: true,
+};
+
 /** The construct-ID prefix of each database's bootstrap custom resource. */
 const SERVICE_RESOURCE_PREFIX: Readonly<Record<DatabaseService, string>> = {
     identity: 'Identity',
@@ -629,16 +640,7 @@ export class DataStack extends Stack {
                     maxAge: PREFLIGHT_MAX_AGE_SECONDS,
                 },
             ],
-            // Versioning is on, so a delete only adds a marker and the erased photo stays recoverable. Expire the
-            // noncurrent versions a day later and clear the markers, or erasure is not erasure (GDPR).
-            lifecycleRules: [
-                {
-                    id: 'ExpireNoncurrentVersions',
-                    enabled: true,
-                    noncurrentVersionExpiration: Duration.days(1),
-                    expiredObjectDeleteMarker: true,
-                },
-            ],
+            lifecycleRules: [END_REPLACED_AND_DELETED_FILES],
             removalPolicy: RemovalPolicy.DESTROY,
             autoDeleteObjects: true,
         });
@@ -669,12 +671,7 @@ export class DataStack extends Stack {
             enforceSSL: true,
             encryption: s3.BucketEncryption.S3_MANAGED,
             versioned: true,
-            lifecycleRules: [
-                {
-                    enabled: true,
-                    expiration: Duration.days(30),
-                },
-            ],
+            lifecycleRules: [END_REPLACED_AND_DELETED_FILES],
             removalPolicy: RemovalPolicy.DESTROY,
             autoDeleteObjects: true,
         });

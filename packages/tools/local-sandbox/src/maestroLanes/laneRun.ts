@@ -20,9 +20,10 @@ import { planLanes } from '@kitchensink/e2e-plan';
 import type { FlowResult } from '@kitchensink/e2e-plan/recordedScreens';
 import type { Env } from '@kitchensink/e2e-plan/stampRun';
 
+import { DEFAULT_ANDROID_DEVICE, type AndroidDevice } from './androidDevice.js';
 import { isDefaultDisplay } from './runKind.js';
 import { failureEvidenceDir, pruneFailureRuns } from './failureEvidence.js';
-import type { IosDevice } from './iosLane.js';
+import { DEFAULT_IOS_DEVICE, type IosDevice } from './iosLane.js';
 import { PHASE_RECORD_FILE } from './phaseRecord.js';
 import { flowResultLines, notPassed } from './flowResultLines.js';
 import type { HostLock } from './hostLock.js';
@@ -51,9 +52,17 @@ export interface LaneRunRequest {
     readonly textSize?: TextSize;
     /** Absent when the run names no locale: the door then makes no locale call at all. */
     readonly locale?: DeviceLocale;
-    /** `ipad` moves no iOS stamp: the pass record would later stand as iPhone evidence's base. */
-    readonly iosDevice?: IosDevice;
+    /** The device class of each platform's lanes. */
+    readonly iosDevice: IosDevice;
+    readonly androidDevice: AndroidDevice;
 }
+
+/**
+ * The green stamp carries no device class, so only a run at a platform's default class may move it: an iPad or a sized
+ * run proves nothing about the iPhone or the default phone.
+ */
+const classStamps = (request: LaneRunRequest, platform: LanePlatform): boolean =>
+    platform === 'ios' ? request.iosDevice === DEFAULT_IOS_DEVICE : request.androidDevice === DEFAULT_ANDROID_DEVICE;
 
 /** Whether a request's selection is a list of named flows, rather than `all` or one answer per platform. */
 const isNamedSelection = (selection: LaneRunRequest['selection']): selection is readonly string[] =>
@@ -64,10 +73,6 @@ export const selectionFor = (selection: LaneRunRequest['selection'], platform: L
 
 /** Whether a selection has anything to run. */
 export const hasWork = (selection: Selection): boolean => selection === 'all' || selection.length > 0;
-
-/** Whether a platform's run may move its stamp. */
-const stamps = (request: LaneRunRequest, platform: LanePlatform): boolean =>
-    platform !== 'ios' || request.iosDevice !== 'ipad';
 
 /** What a settled platform hands the green stamp: the flows its lanes were given and how each ended. */
 interface StampSettlement {
@@ -389,6 +394,8 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
         );
     }
 
+    /** Whether this run may move a platform's green stamp. */
+    const stampAllowed = (platform: LanePlatform): boolean => allDefault && classStamps(request, platform);
     let staged: StagedOneOffs | undefined;
 
     try {
@@ -444,7 +451,7 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
                       textSize,
                       locale,
                       allDefault,
-                      request,
+                      stampAllowed,
                       run,
                       plans.filter((plan) => plan.lanes.length > 0),
                       lanes,
@@ -458,8 +465,7 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
                 candidate.oneOffs.length === 0 &&
                 !deps.aborted() &&
                 outcome.settingsHeld &&
-                allDefault &&
-                stamps(request, candidate.adapter.platform),
+                stampAllowed(candidate.adapter.platform),
         )) {
             await deps.settleStamp({
                 platform: plan.adapter.platform,
@@ -489,7 +495,7 @@ async function runPlanned(
     textSize: TextSize,
     locale: DeviceLocale | undefined,
     allDefault: boolean,
-    request: LaneRunRequest,
+    stampAllowed: (platform: LanePlatform) => boolean,
     run: RunContext,
     plans: readonly PlatformPlan[],
     lanes: readonly LaneSpec[],
@@ -862,7 +868,7 @@ async function runPlanned(
         // A one-off is not part of the committed suite, so a run of one-offs earns the stamp nothing.
         for (const plan of plans.filter(
             (candidate) =>
-                candidate.oneOffs.length === 0 && outcomes.allowed && stamps(request, candidate.adapter.platform),
+                candidate.oneOffs.length === 0 && outcomes.allowed && stampAllowed(candidate.adapter.platform),
         )) {
             const { platform } = plan.adapter;
 

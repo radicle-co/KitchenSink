@@ -239,9 +239,10 @@ describe('openapi coverage', () => {
         expect(foodOpenApiDocument.coverage.componentCount).toBeGreaterThan(0);
     });
 
-    // The routes that must never quietly become authenticated (probes) or quietly become public (everything
-    // else). `security: []` is the explicit public marker; the document default covers the rest.
-    it('marks only the health probes public', () => {
+    // The routes that must never quietly become authenticated (the probes and the data sources list, ADR-0114) or
+    // quietly become public (everything else). `security: []` is the explicit public marker; the document default
+    // covers the rest.
+    it('marks only the health probes and the data sources list public', () => {
         const paths = foodOpenApiDocument.document['paths'] as Record<string, Record<string, { security: unknown[] }>>;
 
         const publicOperations = Object.entries(paths).flatMap(([path, methods]) =>
@@ -250,7 +251,11 @@ describe('openapi coverage', () => {
                 .map(([method]) => `${method.toUpperCase()} ${path}`),
         );
 
-        expect(publicOperations.sort()).toStrictEqual(['GET /health', 'GET /health/ready']);
+        expect([...publicOperations].sort((a, b) => a.localeCompare(b))).toStrictEqual([
+            'GET /api/v1/foods/sources',
+            'GET /health',
+            'GET /health/ready',
+        ]);
     });
 
     // Plan 002 S7.9: the progressive search replaced the on-demand live search (ADR-0055 point 9), so neither the path

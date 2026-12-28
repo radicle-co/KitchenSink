@@ -18,8 +18,13 @@ describe('runKindOf', () => {
         // mutant: an iPad run recorded as a tier, which would be read as iOS device evidence (po 2026-12-27)
         ['ready', { selection: 'all', iosDevice: 'ipad' }, 'oneOff'],
         ['ready', { selection: 'all', iosDevice: 'iphone' }, 'tier'],
+        // mutant: a pass at another size recorded as a tier, which would prove the default phone
+        ['ready', { selection: 'all', iosDevice: 'iphone-se' }, 'oneOff'],
+        ['ready', { selection: 'all', androidDevice: 'phone-320x568' }, 'oneOff'],
+        ['ready', { selection: 'all', androidDevice: 'phone-360x640' }, 'oneOff'],
+        ['ready', { selection: 'all', androidDevice: 'phone' }, 'tier'],
     ] as const)('for a %s verdict and %o gives %s', (verdict, args, kind) => {
-        expect(runKindOf(verdict, args)).toBe(kind);
+        expect(runKindOf(verdict, { iosDevice: 'iphone', androidDevice: 'phone', ...args })).toBe(kind);
     });
 });
 

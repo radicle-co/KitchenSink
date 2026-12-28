@@ -210,5 +210,8 @@ export function glyphToneOf(props: ButtonProps): ButtonGlyphTone {
     return props.glyphTone === 'action' && !dimmed ? 'action' : 'label';
 }
 
+/** The size of a button's glyph beside its label, before it grows with the label. */
+export const BUTTON_GLYPH_SIZE = 20;
+
 /** The type role of a button's label. The label and its glyph (`Icon`'s `scaleWith`) both read it. */
 export const BUTTON_LABEL_ROLE = 'cardTitle' satisfies TypeRole;

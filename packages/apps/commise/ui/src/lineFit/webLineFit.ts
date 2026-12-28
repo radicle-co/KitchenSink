@@ -8,6 +8,7 @@
 import { pxToRemUnit } from '../tokens/emit.js';
 import { typeRole } from '../tokens/typography.js';
 import { BREAKS } from './breaks.js';
+import { HANGING_INDENT_MIN_EM, type LineRole } from './fitLine.js';
 import { softHyphenate } from './softHyphenate.js';
 import { wordWidthEm } from './wordWidth.js';
 
@@ -46,6 +47,26 @@ export function lineSegments(text: string, wideEm: number): readonly LineSegment
             ? [...segments, { text: word, wide: false, start: at }]
             : [...segments.slice(0, -1), { ...last, text: last.text + word }];
     }, []);
+}
+
+/**
+ * The font size of a line row's query container, when a word is wider than 8 em: the row's container query counts its
+ * hanging threshold in em of this size, so it asks for the widest word too. The line sets its own type size. Pure.
+ *
+ * @param text - The line.
+ * @param role - The role the line has when its words fit.
+ * @returns The size, or nothing when the class's own size already holds every word.
+ */
+export function hangingThresholdStyle(text: string, role: LineRole): { readonly fontSize: string } | undefined {
+    const widestEm = Math.max(0, ...text.split(BREAKS).map(wordWidthEm));
+
+    if (widestEm <= HANGING_INDENT_MIN_EM) {
+        return undefined;
+    }
+
+    const rem = (widestEm * typeRole[role].size) / HANGING_INDENT_MIN_EM / 16;
+
+    return { fontSize: `${String(Math.ceil(rem * 1000) / 1000)}rem` };
 }
 
 /**

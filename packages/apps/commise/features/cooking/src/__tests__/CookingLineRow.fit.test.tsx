@@ -40,6 +40,19 @@ describe('CookingLineRow at large text', () => {
         expect(textOf(row).textContent.replaceAll('\u00ad', '')).toBe(LINE);
     });
 
+    // P76: the break points of an amount are drawn text only, so the name is the line as stored.
+    it('names an amount by the line itself, though the drawn word carries break points', () => {
+        const amount = 'Bake at 350-375°F/175-190°C.';
+
+        render(<CookingLineRow line={lineOf(amount)} emphasis="other" />);
+
+        const row = screen.getByRole('checkbox', { name: amount });
+
+        expect(textOf(row).textContent).toContain('\u200b');
+        expect(textOf(row).textContent).not.toContain('\u00ad');
+        expect(row.getAttribute('aria-label')).not.toMatch(/[\u00ad\u200b]/u);
+    });
+
     it.each([
         ['focus', 'text-reading-large', 'readingLarge'],
         ['other', 'text-reading-body', 'readingBody'],
@@ -96,6 +109,18 @@ describe('the last resort when a word is wider than estimated', () => {
 
 describe('the widest word the web leaves whole', () => {
     // 6.89 em. The narrowest page, less a scrollbar and the padding, holds 6.56; counting no scrollbar holds 7.11.
+    // R2.7: a word wider than 8 em moves the row's hanging threshold, so the box never hangs beside a broken word.
+    it('asks its query container for the widest word, and only then', () => {
+        const { unmount, container } = render(<CookingLineRow line={lineOf('Kirschwasserbrandy')} emphasis="other" />);
+
+        expect(container.firstElementChild?.getAttribute('style')).toContain('font-size');
+        unmount();
+
+        const short = render(<CookingLineRow line={lineOf('Stir it in.')} emphasis="other" />);
+
+        expect(short.container.firstElementChild?.getAttribute('style')).toBeNull();
+    });
+
     it('sets apart a word the narrowest row cannot hold', () => {
         render(<CookingLineRow line={lineOf('Mediterranean')} emphasis="other" />);
 

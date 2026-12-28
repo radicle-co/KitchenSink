@@ -9,7 +9,7 @@
  */
 import { CheckBoxGlyph } from '@commise/ui/check-box-glyph';
 import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
-import { stepDownStyle } from '@commise/ui/line-fit/web';
+import { stepDownStyle, hangingThresholdStyle } from '@commise/ui/line-fit/web';
 import { PRESS_FILL_CLASS } from '@commise/ui/surface-tone';
 import type { CSSProperties, FC } from 'react';
 
@@ -39,7 +39,10 @@ export const CookingLineRow: FC<CookingLineRowProps> = ({ line, emphasis }) => {
     };
 
     return (
-        <div className={`[container-type:inline-size] ${LINE_TYPE[emphasis].webClassName}`}>
+        <div
+            className={`[container-type:inline-size] ${LINE_TYPE[emphasis].webClassName}`}
+            style={hangingThresholdStyle(line.text, LINE_TYPE[emphasis].nativeTypeRole)}
+        >
             <button
                 type="button"
                 id={emphasis === 'focus' ? COOKING_FOCUS_LINE_ID : undefined}

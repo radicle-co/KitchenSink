@@ -66,15 +66,16 @@ export function keepsHangingIndent(columnWidth: number, role: LineRole, scale: n
 }
 
 /**
- * How a cooking line row draws: whether it keeps its hanging indent, then the role and the words, fitted to the width
- * they are drawn in. In a hanging row that is the column beside the box, whose size follows the role.
+ * How a cooking line row draws: the role and the words, fitted to the whole row, then whether it keeps its hanging
+ * indent. It does only when the column beside the box holds 8 em and every word of the line, so no word is hyphenated
+ * to keep an indent.
  *
  * @param text - The line.
  * @param rowWidth - The whole row's width, in points.
  * @param role - The role the line has when its words fit.
  * @param scale - The system text scale.
  * @param gap - The space between the box and the words, in points.
- * @returns The layout, the role, and the text with soft hyphens in the words that cannot fit.
+ * @returns The layout, the role, and the text with its break points.
  */
 export function fitRow(
     text: string,
@@ -84,17 +85,11 @@ export function fitRow(
     gap: number,
 ): { readonly hanging: boolean; readonly typeRole: LineRole; readonly text: string } {
     const columnOf = (drawn: LineRole): number => rowWidth - boxRoomAt(drawn, scale, gap);
-    const hanging = keepsHangingIndent(columnOf(role), role, scale);
+    const fitted = fitLine(text, rowWidth, role, scale);
+    const size = sizeOf(fitted.typeRole, scale);
+    const hanging =
+        keepsHangingIndent(columnOf(role), role, scale) &&
+        text.split(BREAKS).every((word) => wordWidthEm(word) * size <= columnOf(fitted.typeRole));
 
-    if (!hanging) {
-        return { hanging, ...fitLine(text, rowWidth, role, scale) };
-    }
-
-    const fitted = fitLine(text, columnOf(role), role, scale);
-
-    // Stepped down, the box is smaller, so the column is wider: fit the words to that one.
-    return {
-        hanging,
-        ...(fitted.typeRole === role ? fitted : fitLine(text, columnOf(fitted.typeRole), fitted.typeRole, scale)),
-    };
+    return { hanging, ...fitted };
 }

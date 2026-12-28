@@ -1,7 +1,8 @@
 /** CL-651: the web half of the line fit, a CSS step down and the words set apart to break. */
 import { describe, expect, it } from 'vitest';
 
-import { lineSegments, readingBodyEms, stepDownStyle } from '../webLineFit.js';
+import { hangingThresholdStyle, lineSegments, readingBodyEms, stepDownStyle } from '../webLineFit.js';
+import { wordWidthEm } from '../wordWidth.js';
 
 const SHY = '\u00ad';
 
@@ -40,5 +41,21 @@ describe('lineSegments', () => {
 
         expect(others).toEqual([]);
         expect(segment.wide).toBe(true);
+    });
+});
+
+// R2.7: the row's container query counts 8 em of this size, so the query also asks for the widest word.
+describe('hangingThresholdStyle', () => {
+    it('leaves the size alone when every word is under 8 em', () => {
+        expect(hangingThresholdStyle('Stir it in.', 'readingBody')).toBeUndefined();
+    });
+
+    it('grows the size so 8 em of it holds the widest word', () => {
+        const widest = wordWidthEm('Kirschwasserbrandy');
+
+        expect(hangingThresholdStyle('Add Kirschwasserbrandy.', 'readingBody')).toEqual({
+            fontSize: `${String(Math.ceil(((wordWidthEm('Kirschwasserbrandy.') * 18) / 8 / 16) * 1000) / 1000)}rem`,
+        });
+        expect(widest).toBeGreaterThan(8);
     });
 });

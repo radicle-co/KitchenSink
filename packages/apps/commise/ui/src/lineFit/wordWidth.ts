@@ -3,7 +3,7 @@
  *
  * @pattern Adapter over the generated table — text in, em out
  */
-import { SOFT_HYPHEN } from './breaks.js';
+import { SOFT_HYPHEN, ZERO_WIDTH_SPACE } from './breaks.js';
 import { ADVANCES, CHARS, KERN_PAIRS, KERNS, UNITS_PER_EM } from './lineWidths.generated.js';
 
 const advances: ReadonlyMap<string, number> = new Map(
@@ -25,7 +25,11 @@ export function wordWidthEm(word: string): number {
     let units = 0;
     let previous = '';
 
-    for (const char of word.normalize('NFC').replaceAll(SOFT_HYPHEN, '').replaceAll('\ufeff', '')) {
+    for (const char of word
+        .normalize('NFC')
+        .replaceAll(SOFT_HYPHEN, '')
+        .replaceAll('\ufeff', '')
+        .replaceAll(ZERO_WIDTH_SPACE, '')) {
         units += (advances.get(char) ?? UNITS_PER_EM) + (kerns.get(previous + char) ?? 0);
         previous = char;
     }

@@ -4,7 +4,7 @@
  */
 import { hyphenateSync } from 'hyphen/en-us';
 
-import { SOFT_HYPHEN } from './breaks.js';
+import { SOFT_HYPHEN, ZERO_WIDTH_SPACE } from './breaks.js';
 import { wordWidthEm } from './wordWidth.js';
 
 /**
@@ -26,16 +26,32 @@ function betweenLetters(piece: string): string {
         .join('');
 }
 
+/** After a typed hyphen, dash or slash, where a word may break with no added mark. */
+const TYPED_BREAKS = /(?<=[\p{Pd}/])(?=.)/u;
+
+/** A soft hyphen beside a digit or a typed hyphen, where a drawn hyphen would read as a range. */
+const BESIDE_AMOUNT = /(?<=[\p{N}\p{Pd}])\u00ad|\u00ad(?=[\p{N}\p{Pd}])/gu;
+
 /**
- * The word with a soft hyphen at each point it may break. Pure.
+ * The word with the points it may break: a zero-width space after each typed hyphen or slash, and a soft hyphen inside
+ * a part that is still too wide. A soft hyphen never touches a digit or a typed hyphen, so a run of digits stays whole
+ * here and breaks only as the platform breaks it. Pure.
  *
  * @param word - One word, with any punctuation attached to it.
  * @param maxEm - The widest a piece may be, its hyphen included, in em of the size it is set at.
- * @returns The word, unchanged but for the soft hyphens.
+ * @returns The word, unchanged but for the break points.
  */
 export function softHyphenate(word: string, maxEm: number): string {
-    return hyphenateSync(word, { hyphenChar: SOFT_HYPHEN })
-        .split(SOFT_HYPHEN)
-        .map((piece) => (wordWidthEm(`${piece}-`) > maxEm ? betweenLetters(piece) : piece))
-        .join(SOFT_HYPHEN);
+    return word
+        .split(TYPED_BREAKS)
+        .map((part) =>
+            wordWidthEm(part) <= maxEm
+                ? part
+                : hyphenateSync(part, { hyphenChar: SOFT_HYPHEN })
+                      .split(SOFT_HYPHEN)
+                      .map((piece) => (wordWidthEm(`${piece}-`) > maxEm ? betweenLetters(piece) : piece))
+                      .join(SOFT_HYPHEN),
+        )
+        .join(ZERO_WIDTH_SPACE)
+        .replaceAll(BESIDE_AMOUNT, '');
 }

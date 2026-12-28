@@ -2,6 +2,9 @@
  * @module lineFit/breaks — where a cooking line may break: the one spelling of the soft hyphen and of a word's end.
  */
 
+/** A break point that draws nothing. */
+export const ZERO_WIDTH_SPACE = '\u200b';
+
 /** Drawn only where a line breaks on it. */
 export const SOFT_HYPHEN = '\u00ad';
 

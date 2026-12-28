@@ -15,6 +15,7 @@ const LINES = [
     'Bring the butter to room temperature.',
     'Add Worcestershire.',
     'Die Schwarzwälderkirschtorte servieren.',
+    'Bake at 350-375°F/175-190°C.',
 ];
 const STEPS = [LINES.join(' '), LINES.join(' ')].map((instruction, index) => ({ stepNumber: index + 1, instruction }));
 
@@ -65,7 +66,7 @@ async function problemsOf(locator: Locator): Promise<readonly string[]> {
     const unmarked = boxed.filter((next, index) => {
         const before = characters[characters.indexOf(next) - 1]?.char ?? '';
 
-        return index > 0 && startsLine(boxed[index - 1], next) && !/[\s\u00ad-]/u.test(before);
+        return index > 0 && startsLine(boxed[index - 1], next) && !/[\s\u00ad\u200b-]/u.test(before);
     });
 
     return [

@@ -103,6 +103,36 @@ describe('softHyphenate', () => {
         }
     });
 
+    // P76: a hyphen between digits reads as a range, so the fit never adds one to an amount.
+    it.each([
+        ['350-375°F/175-190°C', 358],
+        ['350-375°F/175-190°C', 328],
+        ['165-170°F/74-77°C', 288],
+        ['1234567890123456789012345', 288],
+    ])('adds no hyphen to %s on a %i row, so the amount reads as typed', (text, rowWidth) => {
+        const drawn = fitLine(text, rowWidth, 'readingBody', 2).text;
+
+        expect(drawn).not.toContain(SHY);
+        expect(drawn.replaceAll('\u200b', '')).toBe(text);
+    });
+
+    it('lets a too-wide temperature break after its typed hyphens and slash, with no added mark', () => {
+        expect(fitLine('350-375°F/175-190°C', 358, 'readingBody', 2).text).toBe(
+            '350-\u200b375°F/\u200b175-\u200b190°C',
+        );
+    });
+
+    it('breaks letters away from a digit and a typed hyphen only', () => {
+        const drawn = softHyphenate('Schwarzwälder-2Kirschtorte', 3);
+
+        expect(drawn).toContain(SHY);
+        expect(drawn).not.toMatch(/[\p{N}-]\u00ad|\u00ad[\p{N}-]/u);
+    });
+
+    it('leaves an amount that fits exactly as typed', () => {
+        expect(fitLine('350°F/180°C', 358, 'readingBody', 2).text).toBe('350°F/180°C');
+    });
+
     it('keeps a combining mark with its letter', () => {
         for (const piece of softHyphenate('wa\u0308'.repeat(12), 2).split(SHY)) {
             expect(piece).not.toMatch(/^\p{M}/u);
@@ -123,18 +153,14 @@ describe('keepsHangingIndent', () => {
 });
 
 describe('fitRow', () => {
-    // In a hanging row the words are drawn beside the box: the row less the box and the 12 gap.
+    // R2.7: a hanging row keeps its indent only when every word fits the column beside the box.
     it.each<[string, number, number, LineRole, LineRole, boolean]>([
-        ['Kirschwasserbrandy', 288, 1, 'readingLarge', 'readingBody', false],
-        ['Kirschwasserbrandy', 361, 2, 'readingBody', 'readingBody', true],
-        ['Donaudampfschifffahrt', 328, 1, 'readingLarge', 'readingBody', false],
-    ])('fits %s on a %d row at %dx to the column it is drawn in', (text, rowWidth, scale, role, typeRole, broken) => {
-        const fitted = fitRow(text, rowWidth, role, scale, 12);
-
-        expect(fitted.hanging).toBe(true);
-        expect(fitted.typeRole).toBe(typeRole);
-        expect(fitted.text.includes(SHY)).toBe(broken);
-        expect(plain(fitted.text)).toBe(text);
+        ['Kirschwasserbrandy', 288, 1, 'readingLarge', 'readingLarge', false],
+        ['Kirschwasserbrandy', 358, 2, 'readingBody', 'readingBody', false],
+        ['Kirschwasserbrandy', 370, 2, 'readingBody', 'readingBody', false],
+        ['Donaudampfschifffahrt', 328, 1, 'readingLarge', 'readingLarge', false],
+    ])('keeps %s whole on a %d row at %dx', (text, rowWidth, scale, role, typeRole, hanging) => {
+        expect(fitRow(text, rowWidth, role, scale, 12)).toEqual({ hanging, typeRole, text });
     });
 
     // The column is 166 (170 beside the smaller box): under 8 em at 28, over 8 em at 18. The step down must not bring the indent back.

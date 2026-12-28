@@ -16,12 +16,13 @@
  * Ownership is ALWAYS the app-user ULID, never the Clerk `sub` (D2).
  */
 import { forwardRef, Inject, Injectable } from '@nestjs/common';
-import { recipeIdPrefix, versionArchiveKeyUnder } from '@kitchensink/recipe-core';
+import { recipeIdPrefix, recipeMediaPrefix, versionArchiveKeyUnder } from '@kitchensink/recipe-core';
 import type { RecipeSnapshot, RecipeVersion } from '@kitchensink/recipe-core';
 
 import { VersionsDal, type CreateSnapshotInput } from './dal/versions.dal.js';
 import type { RecipeTx } from '../database/unitOfWork.js';
 import { PendingArchivesDal } from './dal/pendingArchives.dal.js';
+import { RecipeMediaKeysDal } from './dal/recipeMediaKeys.dal.js';
 import { VERSION_ARCHIVE_READER, type VersionArchiveReader } from './versionArchive.storage.js';
 import { upgradeStoredSnapshot } from './snapshotUpgrade.js';
 import { VersionLineRestorer } from './versionLine.restorer.js';
@@ -46,14 +47,6 @@ export interface RestoreVersionResult {
 
 /** DI token for the version DAL — provided by `VersionsModule` via `useFactory` over the Drizzle client. */
 export const VERSIONS_DAL = 'VERSIONS_DAL';
-
-/**
- * Deterministic S3 object key for a version archive: one immutable object per recipe/version, in the owner-id
- * form that writers use. The scheme lives in `@kitchensink/recipe-core`; this only maps the row onto it. Pure.
- */
-export function versionArchiveKey(row: RecipeVersionRow): string {
-    return versionArchiveKeyUnder(recipeIdPrefix(row.createdBy, row.recipeId), row.versionNumber);
-}
 
 /** Map a persisted `recipe_versions` row to the `RecipeVersion` wire contract. Pure. */
 function toRecipeVersion(row: RecipeVersionRow): RecipeVersion {
@@ -98,6 +91,7 @@ export class VersionsService {
         @Inject(VERSION_ARCHIVE_READER) private readonly archiveReader: VersionArchiveReader,
         // Plan 002 R52 — decides what each snapshot line is restored as, and refuses a line it cannot restore.
         private readonly lineRestorer: VersionLineRestorer,
+        @Inject(RecipeMediaKeysDal) private readonly mediaKeys: RecipeMediaKeysDal,
     ) {}
 
     /**
@@ -142,11 +136,9 @@ export class VersionsService {
         }
 
         // W8-a.7: the version was pruned past the DB retention window → read it back TRANSPARENTLY from the
-        // S3 archive, keyed under the recipe OWNER's prefix (where the archive worker wrote it). The user
-        // never sees S3; Preview/Compare therefore work for ALL versions, not just the last-10 DB window.
-        const archived = await this.archiveReader.read(
-            versionArchiveKeyUnder(recipeIdPrefix(recipe.ownerId, recipeId), versionNumber),
-        );
+        // S3 archive. The user never sees S3; Preview/Compare therefore work for ALL versions, not just the last-10
+        // DB window.
+        const archived = await this.readArchived(recipeId, recipe.ownerId, versionNumber);
 
         if (archived) {
             return archived;
@@ -189,9 +181,7 @@ export class VersionsService {
         if (target) {
             snapshot = target.snapshot as RecipeSnapshot;
         } else {
-            const archived = await this.archiveReader.read(
-                versionArchiveKeyUnder(recipeIdPrefix(current.ownerId, recipeId), versionNumber),
-            );
+            const archived = await this.readArchived(recipeId, current.ownerId, versionNumber);
 
             if (!archived) {
                 throw recipeNotFound(recipeId);
@@ -240,6 +230,26 @@ export class VersionsService {
             restoredFromVersion: versionNumber,
             currentVersion: updated.currentVersion,
         };
+    }
+
+    /**
+     * An archived version, under whichever key form holds it: the media-key form first, then the owner-id form.
+     * Only a missing object falls through; any other storage error is thrown.
+     *
+     * @sideEffect Reads Postgres and the archive bucket.
+     */
+    private async readArchived(
+        recipeId: string,
+        ownerId: string,
+        versionNumber: number,
+    ): Promise<RecipeVersion | undefined> {
+        const { ownerKey, recipeKey } = await this.mediaKeys.findByRecipe(recipeId);
+        const prefixes = [recipeMediaPrefix(ownerKey, recipeKey), recipeIdPrefix(ownerId, recipeId)] as const;
+
+        return (
+            (await this.archiveReader.read(versionArchiveKeyUnder(prefixes[0], versionNumber))) ??
+            (await this.archiveReader.read(versionArchiveKeyUnder(prefixes[1], versionNumber)))
+        );
     }
 
     /**

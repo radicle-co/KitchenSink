@@ -3,7 +3,7 @@
  *
  * Written BEFORE the module (TDD red → green). This exists because the key scheme was one piece of
  * knowledge with THREE representations that had already drifted apart:
- *   - `recipe-service` `versionArchiveKey`      → `…/versions/{versionNumber}.json`
+ *   - `recipe-service`, a builder of its own    → `…/versions/{versionNumber}.json`
  *   - `recipe-workers` `snapshotObjectKey`      → `…/versions/{versionId}.json`   ← disagreed
  *   - `recipe-workers` `ownerIdPrefix`       → `recipes/{ownerId}/`            ← the erasure sweep
  *

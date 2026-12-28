@@ -43,3 +43,11 @@ the worker's own, because the storage's message can name an object.
 - TEST-CHANGE: `packages/services/recipe-workers/tests/e2e/erasure/erasureOrphanSweep.e2e.test.ts`
 - TEST-CHANGE: `packages/services/recipe-workers/tests/e2e/erasure/repeatedErasure.e2e.test.ts`
 - TEST-CHANGE: `packages/services/recipe-workers/tests/e2e/erasure/s3Erasure.e2e.test.ts`
+
+## Version reads ask both key forms
+
+The two `versionArchiveKey(row)` rows of `versions.service.test.ts` are deleted with the function; their two strings
+are asserted in `recipeObjectKeys.test.ts`. The archive fallback row now answers no object for the media-key form
+first, and every construction passes a media-keys reader.
+
+- TEST-CHANGE: `packages/services/recipe-service/src/versions/__tests__/versions.service.test.ts`

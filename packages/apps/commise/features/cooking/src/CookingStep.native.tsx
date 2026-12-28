@@ -9,8 +9,6 @@
  * hidden from assistive tech. Up next is read-only text, never a control.
  *
  * It also fits Up next's read-only text to the row width it reads from the device (CL-651).
- *
- * @pattern Policy — Up next is fitted by the shared line-fit rule
  */
 import { Button } from '@commise/ui/button';
 import { fitLine } from '@commise/ui/line-fit';
@@ -60,7 +58,7 @@ export type NativeCookingStepProps = CookingStepProps & {
 /**
  * The native step body.
  *
- * @componentKind orchestration
+ * @componentKind render
  */
 export const CookingStep: FC<NativeCookingStepProps> = ({
     label,
@@ -134,14 +132,16 @@ export const CookingStep: FC<NativeCookingStepProps> = ({
                     <Text typeRole={lead.typeRole} color="$ink">
                         {lead.text}
                     </Text>
-                    {upNext.rest
-                        .map((text) => fit(text, 'other'))
-                        .map(({ typeRole, text }, index) => (
+                    {upNext.rest.map((text, index) => {
+                        const fitted = fit(text, 'other');
+
+                        return (
                             // The next step's later lines in order; their index is their identity within Up next.
-                            <Text key={`${String(index)}:${text}`} typeRole={typeRole} color="$ink">
-                                {text}
+                            <Text key={`${String(index)}:${text}`} typeRole={fitted.typeRole} color="$ink">
+                                {fitted.text}
                             </Text>
-                        ))}
+                        );
+                    })}
                 </YStack>
             )}
         </YStack>

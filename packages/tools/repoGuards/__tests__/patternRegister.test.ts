@@ -462,7 +462,6 @@ const MIXED_KIND_IDS: readonly string[] = [
     'designSystem/sheet/Sheet',
     'featuresAccount/danger/AccountEraseDialog',
     'featuresCooking/CookingLineRow',
-    'featuresCooking/CookingStep',
     'featuresRecipes/collections/CollectionListFrame',
     'featuresRecipes/form/IngredientRow',
     'featuresRecipes/import/ImportModeChoice',
@@ -471,8 +470,8 @@ const MIXED_KIND_IDS: readonly string[] = [
     'featuresRecipes/versions/VersionPreviewModal',
 ];
 
-// TEST-CHANGE (CL-651): CookingStep and CookingLineRow joined MIXED_KIND_IDS. The native row picks its layout and the
-// native step body fits Up next, so both are orchestration; the web leaves stay render.
+// TEST-CHANGE (CL-651): CookingLineRow joined MIXED_KIND_IDS. The native row picks its layout and is orchestration; the
+// web leaf stays render.
 // TEST-CHANGE (KINDS): RedactedAnalytics (Vercel's `Analytics` is not ours), RecipeHero (its photo parts take no
 // children) and RecipeNutritionSlot (it switches on a reading it is handed) left DECLARED_ORCHESTRATION: read from
 // their bodies, none performs an orchestration act, so each is now `@componentKind render`.

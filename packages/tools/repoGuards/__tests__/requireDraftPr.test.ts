@@ -65,6 +65,12 @@ const REFUSED: readonly (readonly [string, string])[] = [
     ['cd x && gh pr create --fill 2>&1 | tail -3', 'add --draft'],
     ['if true; then gh pr create; fi', 'add --draft'],
     ['gh pr create \\\n  --fill', 'add --draft'],
+    ['gh pr create --body-file - <<EOF\n--draft\nEOF', 'add --draft'],
+    // A flag that takes a value consumes the rest of its cluster.
+    ['gh pr create -bd', 'add --draft'],
+    ['gh pr create -td', 'add --draft'],
+    ['sudo gh pr create', 'sudo gh pr create --draft'],
+    ['time gh pr create', 'time gh pr create --draft'],
     // A command that cannot be read and names the creation.
     [`gh pr create --title 'unbalanced`, 'add --draft'],
 ];
@@ -95,6 +101,10 @@ const ALLOWED: readonly string[] = [
     'ls # gh pr create',
     "cat > note <<'EOF'\ngh pr create\nEOF",
     `echo 'unbalanced`,
+    'url=$(gh pr create --draft)',
+    'gh pr ready 1',
+    // A known limit, pinned so that a change is seen: the hook reads `gh pr create` and `gh pr new` only.
+    'gh api repos/o/r/pulls -f title=x -f head=y -f base=main',
 ];
 
 describe('requireDraftPr', () => {

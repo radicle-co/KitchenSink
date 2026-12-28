@@ -222,6 +222,7 @@
         "@expo-google-fonts/manrope": "^0.4.2",
         "@kitchensink/eslint": "*",
         "@kitchensink/prettier": "*",
+        "@kitchensink/recipe-core": "*",
         "@kitchensink/typescript": "*",
         "@kitchensink/vitest": "*",
         "@stryker-mutator/core": "^10.0.0",

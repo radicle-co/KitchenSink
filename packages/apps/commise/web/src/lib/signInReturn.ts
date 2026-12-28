@@ -61,7 +61,7 @@ const PATH_END = new Set(['/', '?', '#']);
  * @param basePath - The preview basePath (`''` when there is none).
  * @returns The path without the basePath, or `undefined` when a basePath is set and `raw` is exactly it.
  */
-function withoutBasePath(raw: string, basePath: string): string | undefined {
+export function withoutBasePath(raw: string, basePath: string): string | undefined {
     if (basePath === '') {
         return raw;
     }

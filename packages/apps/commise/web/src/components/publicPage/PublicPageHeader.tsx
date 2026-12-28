@@ -4,6 +4,7 @@
  * @module publicPage/PublicPageHeader — the header of a web page that anybody may read (003A-DATASOURCES2): the logo
  * with the name, "Sign in" and "Create account". It imports nothing from the sign-in library.
  */
+import { authSurfaceMessages } from '@commise/features-account';
 import { useMessages, useRouteLocale } from '@commise/i18n/react';
 import type { Route } from 'next';
 import Link from 'next/link';
@@ -31,10 +32,11 @@ export interface PublicPageHeaderProps {
  *
  * @param props - The page to come back to.
  * @returns The header.
- * @componentKind orchestration
+ * @componentKind render
  */
 export const PublicPageHeader: FC<PublicPageHeaderProps> = ({ returnPath }) => {
-    const { publicPage, home } = useMessages(webMessages);
+    const { home } = useMessages(webMessages);
+    const { signInAction, createAccountAction } = useMessages(authSurfaceMessages);
     const locale = useRouteLocale();
     const sentinelRef = useRef<HTMLDivElement>(null);
     const capsuleRef = useRef<HTMLElement>(null);
@@ -54,10 +56,10 @@ export const PublicPageHeader: FC<PublicPageHeaderProps> = ({ returnPath }) => {
                 </Link>
                 <div ref={linksRef} data-public-links="">
                     <Link href={signInPathFor(locale, returnPath) as Route}>
-                        <span data-public-press="">{publicPage.signIn}</span>
+                        <span data-public-press="">{signInAction}</span>
                     </Link>
                     <Link href={signUpPathFor(locale, returnPath) as Route}>
-                        <span data-public-press="">{publicPage.createAccount}</span>
+                        <span data-public-press="">{createAccountAction}</span>
                     </Link>
                 </div>
             </header>

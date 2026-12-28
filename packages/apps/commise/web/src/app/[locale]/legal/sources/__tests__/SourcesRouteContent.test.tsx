@@ -19,9 +19,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const session = vi.hoisted(() => {
     const listeners = new Set<() => void>();
     const state = { isSignedIn: true };
+    /** `realProfileClient`: whether the shell reads the profile with web's own client factory. */
+    const options = { realProfileClient: false };
 
     return {
         state,
+        options,
         subscribe: (listener: () => void) => {
             listeners.add(listener);
 
@@ -51,9 +54,18 @@ vi.mock('next/navigation', async (importOriginal) => ({
     useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
     usePathname: () => '/en-US/legal/sources',
 }));
-vi.mock('@/lib/identityServiceClient', () => ({
-    createProfileServiceClient: () => ({ getMe: () => new Promise(() => undefined) }),
-}));
+vi.mock('@/lib/identityServiceClient', async (importOriginal) => {
+    const real = await importOriginal<typeof import('@/lib/identityServiceClient')>();
+
+    return {
+        createProfileServiceClient: (token: Parameters<typeof real.createProfileServiceClient>[0]) =>
+            session.options.realProfileClient
+                ? real.createProfileServiceClient(token)
+                : { getMe: () => new Promise(() => undefined) },
+    };
+});
+const navigateTo = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/navigation', () => ({ navigateTo }));
 vi.mock('@/hooks/useUserSettings', () => ({ useUserSettings: () => ({ data: { searchShortcut: true } }) }));
 
 const { default: page } = await import('../page');
@@ -74,6 +86,8 @@ const SOURCE: DataSourceView = {
 
 beforeEach(() => {
     session.state.isSignedIn = true;
+    session.options.realProfileClient = false;
+    navigateTo.mockClear();
 });
 
 afterEach(() => {
@@ -151,6 +165,22 @@ describe('/legal/sources frames', () => {
     });
 });
 
+describe('/legal/sources when the session yields no token', () => {
+    it('stays on the page, and shows the public frame once the session turns off', async () => {
+        window.history.pushState({}, '', '/en-US/legal/sources');
+        session.options.realProfileClient = true;
+        const { redraw } = await draw();
+
+        // The shell's profile read has asked for a token by now and got none.
+        await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+        setSession(false);
+        await redraw();
+
+        expect(navigateTo).not.toHaveBeenCalled();
+        expect(signIn()).toBeTruthy();
+    });
+});
+
 describe('/legal/sources focus when the frame changes', () => {
     it('F1: a session ends with focus in the page: the title takes it, and keeps it', async () => {
         const { redraw } = await draw();
@@ -206,9 +236,11 @@ describe('/legal/sources focus when the frame changes', () => {
  */
 describe('/legal/sources, the public frame', () => {
     /** Draws the public page over a server that answers `respond`, and counts what the page asked it. */
-    async function drawPublic(respond: () => Response): Promise<{ readonly asked: () => number }> {
+    async function drawPublic(
+        respond: (input: RequestInfo | URL) => Response,
+    ): Promise<{ readonly asked: () => number }> {
         session.state.isSignedIn = false;
-        const fetch = vi.fn(() => Promise.resolve().then(respond));
+        const fetch = vi.fn((input: RequestInfo | URL) => Promise.resolve().then(() => respond(input)));
         const result = await pageResult();
 
         render(
@@ -218,7 +250,7 @@ describe('/legal/sources, the public frame', () => {
             )(result),
         );
 
-        return { asked: () => fetch.mock.calls.length };
+        return { asked: () => fetch.mock.calls.filter(([input]) => String(input).includes('/foods/sources')).length };
     }
 
     const sea = (): Element[] => [...document.querySelectorAll('[data-public-sea]')];

@@ -228,7 +228,9 @@ describe('the dialog footer moves into the scroller', () => {
         layOut({ card: 400, content: 300, footer: 152 });
 
         expect(footerScrolls()).toBe(false);
-        expect(resolvedStyle(scrollRegion().parentElement as HTMLElement, 'minHeight')).toBe(`${touchFloor()}px`);
+        expect(resolvedStyle(scrollRegion().parentElement as HTMLElement, 'minHeight')).toBe(
+            `${String(touchFloor())}px`,
+        );
     });
 
     it('F12: close and open again, and the first render holds the footer pinned, though the last opening moved it', () => {

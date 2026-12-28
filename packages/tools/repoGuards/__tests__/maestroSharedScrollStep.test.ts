@@ -730,7 +730,7 @@ describe('scrollStepHeaderClear asserts its row is on screen, then under the hea
         for (const document of parseFlow(file, text)) {
             for (const commands of commandLists(document)) {
                 const call = commands.findLastIndex(
-                    (step) => isRecord(step) && String(JSON.stringify(step['runFlow'])).includes(SHARED_STEP),
+                    (step) => isRecord(step) && JSON.stringify(step['runFlow'] ?? null).includes(SHARED_STEP),
                 );
 
                 if (call >= 2) {

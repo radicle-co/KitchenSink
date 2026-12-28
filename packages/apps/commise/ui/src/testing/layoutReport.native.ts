@@ -26,7 +26,7 @@ const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
  * @returns The handler.
  * @throws Error when no component that draws only this node declares one.
  */
-function layoutHandlerAbove(node: Element): (event: unknown) => unknown {
+function layoutHandlerAbove(node: Element): (event: unknown) => void {
     const key = Object.keys(node).find((name) => name.startsWith(FIBER_KEY_PREFIX));
     let fiber: unknown = key === undefined ? undefined : Reflect.get(node, key);
 
@@ -42,7 +42,9 @@ function layoutHandlerAbove(node: Element): (event: unknown) => unknown {
         const handler = isRecord(props) ? props['onLayout'] : undefined;
 
         if (typeof handler === 'function') {
-            return (event) => Reflect.apply(handler, undefined, [event]);
+            return (event) => {
+                Reflect.apply(handler, undefined, [event]);
+            };
         }
 
         fiber = fiber['return'];

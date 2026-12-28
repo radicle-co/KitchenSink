@@ -6,7 +6,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { FOCUS_RING_CLASS } from '../../focusRing/focusRingClass.js';
-import { blockOf, coveredByBar, nextSnackbarRoom, type CoverRect, type SnackbarRoomInput } from '../snackbarCover.js';
+import {
+    blockOf,
+    coveredByBar,
+    needsClearance,
+    nextSnackbarRoom,
+    type CoverRect,
+    type SnackbarRoomInput,
+} from '../snackbarCover.js';
 import { SNACKBAR_GAP } from '../props.js';
 
 const bar: CoverRect = { top: 500, bottom: 560, left: 16, right: 366 };
@@ -55,6 +62,27 @@ describe('coveredByBar', () => {
     it('is false for an empty bar, which covers nothing', () => {
         expect(coveredByBar(box({}), { ...bar, bottom: bar.top })).toBe(false);
         expect(coveredByBar(box({}), { ...bar, left: 60, right: 60 })).toBe(false);
+    });
+});
+
+describe('needsClearance', () => {
+    it('is true for a box 5 px above the bar, which does not cover it', () => {
+        const near = box({ top: 455, bottom: 495 });
+
+        expect(coveredByBar(near, bar)).toBe(false);
+        expect(needsClearance(near, bar)).toBe(true);
+    });
+
+    it('is false for a box exactly the clearance above the bar', () => {
+        expect(needsClearance(box({ top: 448, bottom: 488 }), bar)).toBe(false);
+    });
+
+    it('is false beside the bar', () => {
+        expect(needsClearance(box({ top: 455, bottom: 495, left: 400, right: 500 }), bar)).toBe(false);
+    });
+
+    it('is false for an empty bar', () => {
+        expect(needsClearance(box({ top: 455, bottom: 495 }), { ...bar, bottom: bar.top })).toBe(false);
     });
 });
 

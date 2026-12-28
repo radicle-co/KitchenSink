@@ -48,6 +48,26 @@ export function coveredByBar(rect: CoverRect, bar: CoverRect): boolean {
     );
 }
 
+/**
+ * Whether a box, for example a focused control's, needs moving: it lies under the bar or within the clearance above it,
+ * where its focus ring and the house gap would not fit (designer D107).
+ *
+ * @param rect - The box.
+ * @param bar - The bar's box.
+ * @returns True when the box meets the bar raised by the clearance. An empty bar needs none.
+ */
+export function needsClearance(rect: CoverRect, bar: CoverRect): boolean {
+    return (
+        bar.bottom > bar.top &&
+        coveredByBar(rect, {
+            top: bar.top - CLEARANCE_ABOVE_BAR,
+            bottom: bar.bottom,
+            left: bar.left,
+            right: bar.right,
+        })
+    );
+}
+
 /** One scroller as measured, for {@link nextSnackbarRoom}. */
 export interface SnackbarRoomInput {
     /** The room the scroller holds now. */

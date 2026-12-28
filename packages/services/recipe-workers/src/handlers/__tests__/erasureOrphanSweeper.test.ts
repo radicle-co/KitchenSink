@@ -405,7 +405,7 @@ describe('a cook whose records cannot be read', () => {
 
         expect(logged).toHaveBeenCalledWith('erasure-orphan-sweeper: could not plan the sweep for an erased owner', {
             ownerId: 'own-1',
-            error: expect.stringContaining('no erasure job records a media key entry'),
+            error: 'no erasure job records a media key entry, recipe rec',
         });
         logged.mockRestore();
     });

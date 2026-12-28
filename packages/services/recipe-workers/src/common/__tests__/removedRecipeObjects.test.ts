@@ -67,8 +67,9 @@ describe('removedRecipesOf', () => {
         const error = thrownBy(() => removedRecipesOf(OWNER, [job(['a', 'b'], { a: RECIPE_KEY })]));
 
         expect(isErasureMediaKeyError(error)).toBe(true);
-        expect(String(error)).toContain('b');
+        expect(String(error)).toContain('recipe b');
         expect(String(error)).not.toContain(RECIPE_KEY);
+        expect(String(error)).not.toContain(OWNER);
     });
 
     it.each([

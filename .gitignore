@@ -209,3 +209,9 @@ yalc.lock
 # Stryker (mutation testing) temp dir and reports, per workspace
 .stryker-tmp/
 **/reports/mutation/
+
+# The replay test writes the frozen planner it compares with here, and removes it.
+.replay-*/
+
+# Personal Claude Code settings.
+.claude/settings.local.json

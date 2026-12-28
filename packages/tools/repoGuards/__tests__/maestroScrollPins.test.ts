@@ -20,18 +20,6 @@ import {
     flow,
 } from './maestroFlowYaml.js';
 
-/**
- * A scroll that must clear pinned chrome names that chrome in its own selector (AE3 and the erase dialog, iOS
- * 2026-12-13 and 2026-12-14). `scrollUntilVisible` stops when the element first counts as visible, and iOS counts one
- * drawn under the pinned footer as visible, so a bare scroll leaves the target under the chrome and the assert that
- * follows fails.
- * Maestro's `above` compares TOP edges, so a flow that asserts a target `above` a footer scrolls to an element whose
- * `above` names the same footer: the scroll then keeps going until that element clears it.
- *
- * Pure, over the flow source. A scroll run is the scrolls directly before an assert, and the last of them is the one
- * whose selector must carry the assert's `above`.
- */
-
 /** The `above` of a selector, a text or an id, or undefined. Pure. */
 const aboveOf = (selector: unknown): string | undefined => {
     const above = isRecord(selector) ? selector['above'] : undefined;
@@ -85,6 +73,12 @@ function governingScrollOf(file: string, commands: readonly unknown[], index: nu
 /**
  * Every `assertVisible` that carries `above:` and whose governing scroll does not name the same element in its own
  * `above`. Pure.
+ *
+ * Why: a scroll that must clear pinned chrome names that chrome in its own selector (AE3 and the erase dialog, iOS
+ * 2026-12-13 and 2026-12-14). `scrollUntilVisible` stops when the element first counts as visible, and iOS counts one
+ * drawn under the pinned footer as visible, so a bare scroll leaves the target under the chrome and the assert that
+ * follows fails. Maestro's `above` compares TOP edges, so a flow that asserts a target `above` a footer scrolls to an
+ * element whose `above` names the same footer: the scroll then keeps going until that element clears it.
  *
  * The governing scroll is the first `scrollUntilVisible` met walking back from the assert over steps that only read the
  * screen, a swipe or a gated `runFlow`. Any other step (a tap, typing, a key, an ungated `runFlow`) ends the walk with
@@ -424,8 +418,8 @@ describe.each(['accountDangerZone.yaml', 'accountErasure.yaml'])('%s centres the
  */
 function pasteProofProblems(source: string): readonly string[] {
     const found = footerAssertIn('recipes/pasteMatchChoose.yaml', source, 'Paste a list', 'Preview');
-    const selector =
-        found === undefined ? undefined : (found.commands[found.index] as Record<string, unknown>)['assertVisible'];
+    const step = found?.commands[found.index];
+    const selector = isRecord(step) ? step['assertVisible'] : undefined;
     const below = isRecord(selector) && isRecord(selector['below']) ? selector['below']['id'] : undefined;
     const next = found?.commands[found.index + 1];
 

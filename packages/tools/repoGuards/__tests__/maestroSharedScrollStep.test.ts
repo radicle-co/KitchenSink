@@ -19,6 +19,17 @@ import {
     parseFlow,
 } from './maestroFlowYaml.js';
 
+/** The `runFlow` blocks at the top level of a flow source, in order. Pure. */
+const topLevelBlocks = (source: string): ReadonlyArray<Record<string, unknown>> => {
+    const steps = parseAllDocuments(source).at(-1)?.toJS() as unknown;
+
+    return (Array.isArray(steps) ? steps : []).flatMap((step: unknown) => {
+        const run = isRecord(step) ? step['runFlow'] : undefined;
+
+        return isRecord(run) ? [run] : [];
+    });
+};
+
 /** The flows (paths under the flow root) that may pass `TALL_LIFT`. Closed: a new caller is a reviewed change. */
 const TALL_LIFT_CALLERS = ['accountErasure.yaml'] as const;
 
@@ -35,12 +46,7 @@ const MAIN_LIFT_PERCENT = 10;
  */
 describe('the shared step leaves an on-screen target where it is', () => {
     const source = readFileSync(join(REPO_ROOT, SHARED_STEP_FILE), 'utf8');
-    const steps = parseAllDocuments(source).at(-1)?.toJS() as unknown;
-    const blocks = (Array.isArray(steps) ? steps : []).flatMap((step: unknown) => {
-        const run = isRecord(step) ? step['runFlow'] : undefined;
-
-        return isRecord(run) && Array.isArray(run['commands']) ? [run] : [];
-    });
+    const blocks = topLevelBlocks(source).filter((run) => Array.isArray(run['commands']));
 
     const scrollBlocks = blocks.filter((block) => JSON.stringify(block['commands']).includes('scrollUntilVisible'));
 
@@ -127,14 +133,11 @@ describe('every swipe in the shared step settles before the next command', () =>
  */
 describe('the shared step lifts the target clear of the tab bar', () => {
     const source = readFileSync(join(REPO_ROOT, SHARED_STEP_FILE), 'utf8');
-    const steps = parseAllDocuments(source).at(-1)?.toJS() as unknown;
-    const clearance = (Array.isArray(steps) ? steps : []).flatMap((step: unknown) => {
-        const run = isRecord(step) ? step['runFlow'] : undefined;
-
-        const when = isRecord(run) ? run['when'] : undefined;
+    const clearance = topLevelBlocks(source).filter((run) => {
+        const when = run['when'];
         const visible = isRecord(when) ? when['visible'] : undefined;
 
-        return isRecord(run) && isRecord(visible) && visible['id'] === 'appTabBar' ? [run] : [];
+        return isRecord(visible) && visible['id'] === 'appTabBar';
     });
 
     /** The tab-bar block for a mode: the default (no `TALL_LIFT` passed) or the tall one (a caller passed it). */
@@ -248,32 +251,10 @@ describe('the shared step lifts the target clear of the tab bar', () => {
     });
 });
 
-/**
- * The shared step also clears the editor's PINNED HEADER. iOS counts a target covered by the header as visible, and
- * Android clips its bounds to the scroller, so a target can be "on screen" and under the header. The editor's scroller
- * carries the testID `pinnedHeaderScroller`; a screen opts in by carrying it, and the step never needs to change for
- * another screen. The LAST block of the step runs when the scroller is on screen and the target's top is NOT below the
- * scroller's top. It makes one swipe with the finger moving DOWN (which moves the content down, away from the header),
- * then asserts the target is below the scroller, with a label that names the target and the scroller, so a failure
- * says what happened. It has no direction gate and no "target not visible" gate: a target that is already on screen but
- * covered is the case it exists for.
- *
- * Each rule is a pure function over the step's source, so the rules are proven on a good fixture and on one mutant per
- * rule, and then applied to the real step.
- */
+/** The testID of the editor's pinned-header scroller, which a screen carries to opt in to the header clearance. */
 const HEADER_ID = 'pinnedHeaderScroller';
 
 type Direction = 'UP' | 'DOWN';
-
-const topLevelBlocks = (source: string): ReadonlyArray<Record<string, unknown>> => {
-    const steps = parseAllDocuments(source).at(-1)?.toJS() as unknown;
-
-    return (Array.isArray(steps) ? steps : []).flatMap((step: unknown) => {
-        const run = isRecord(step) ? step['runFlow'] : undefined;
-
-        return isRecord(run) ? [run] : [];
-    });
-};
 
 /**
  * Whether a block's `when` lets the block run for a direction. Reads `${DIRECTION == 'X'}` and `${DIRECTION !=
@@ -414,7 +395,19 @@ const HEADER_RULE_BREAKS: ReadonlyArray<readonly [string, (view: HeaderView) => 
     ['final-assert-names-target-and-scroller', (view) => !finalAssertNamesBoth(view)],
 ];
 
-/** The rule names the step breaks for the pinned header, empty when it holds them all. Pure. */
+/**
+ * The shared step also clears the editor's PINNED HEADER. iOS counts a target covered by the header as visible, and
+ * Android clips its bounds to the scroller, so a target can be "on screen" and under the header. The editor's scroller
+ * carries the testID `pinnedHeaderScroller`; a screen opts in by carrying it, and the step never needs to change for
+ * another screen. The LAST block of the step runs when the scroller is on screen and the target's top is NOT below the
+ * scroller's top. It makes one swipe with the finger moving DOWN (which moves the content down, away from the header),
+ * then asserts the target is below the scroller, with a label that names the target and the scroller, so a failure
+ * says what happened. It has no direction gate and no "target not visible" gate: a target that is already on screen but
+ * covered is the case it exists for.
+ *
+ * The rule names the step breaks for the pinned header, empty when it holds them all. Each rule is proven on a good
+ * fixture and on one mutant. Pure.
+ */
 function headerProblems(source: string): readonly string[] {
     const blocks = topLevelBlocks(source);
     const header = blocks.filter((candidate) => JSON.stringify(candidate['when'] ?? {}).includes(HEADER_ID));

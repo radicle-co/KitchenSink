@@ -4,7 +4,7 @@ import { HANGING_INDENT_MIN_EM } from '@commise/ui/line-fit';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { LINE_GAP } from '../cookingLayout.js';
+import { LINE_GAP, WEB_LINE_GUTTER } from '../cookingLayout.js';
 import { CookingLineRow } from '../CookingLineRow.js';
 import { CookingStep } from '../CookingStep.js';
 import type { CookingLineView } from '../cookingViewProps.js';
@@ -91,6 +91,27 @@ describe('the last resort when a word is wider than estimated', () => {
         expect([...block.querySelectorAll('p')].slice(1).map((line) => line.classList.contains('break-words'))).toEqual(
             [true, true],
         );
+    });
+});
+
+describe('the widest word the web leaves whole', () => {
+    // 6.89 em. The narrowest page, less a scrollbar and the padding, holds 6.56; counting no scrollbar holds 7.11.
+    it('sets apart a word the narrowest row cannot hold', () => {
+        render(<CookingLineRow line={lineOf('Mediterranean')} emphasis="other" />);
+
+        expect(screen.getByText(/Medi/).className).toContain('hyphens-manual');
+    });
+});
+
+describe('the web line padding', () => {
+    it('pads the step and the row with the class the wide-word width subtracts', () => {
+        const { container } = render(
+            <CookingStep label="Step 2 of 6" track={{ total: 6, position: 2 }} focus={lineOf(LINE)} then={[]} />,
+        );
+
+        expect(container.querySelector('section')?.className.split(' ')).toContain(WEB_LINE_GUTTER.webClassName);
+        expect(screen.getByRole('checkbox').className.split(' ')).toContain(WEB_LINE_GUTTER.webClassName);
+        expect(WEB_LINE_GUTTER).toEqual({ px: 8, webClassName: 'px-2' });
     });
 });
 

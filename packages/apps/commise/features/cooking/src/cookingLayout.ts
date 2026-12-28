@@ -107,3 +107,6 @@ export function cookingRowWidth(windowWidth: number, sideInsets: number): number
 
     return Math.min(column - sideInsets, COOKING_COLUMN.maxPx) - 2 * STEP_GUTTER.px;
 }
+
+/** The web step's and line row's side padding (`px-2`), which the wide-word width subtracts. */
+export const WEB_LINE_GUTTER = { px: spacing[2], webClassName: 'px-2' } as const;

@@ -10,7 +10,7 @@
         "documentedComponents": 26,
         "implementationsWithModuleDoc": 45,
         "implementationsWithComponentDoc": 45,
-        "documentedProps": 161,
+        "documentedProps": 163,
         "implementationsWithKind": 45,
         "componentsWithPatternTag": 13,
         "crossPlatformComponents": 20
@@ -987,7 +987,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "",
+                            "description": "Whether the line is ticked: the box draws its check and the words mute.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx"
                         },
                         {
@@ -1026,7 +1026,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src",
             "patterns": [
-                "Strategy — the other layout of the same line, picked by `fitRow`"
+                "Strategy — the inline layout of a line, which `CookingStep` picks over the hanging one"
             ],
             "platforms": [
                 "native"
@@ -1047,11 +1047,11 @@
                             "text": "CookingLineRowInline — the layout of one native cooking line with no hanging indent, for a narrow column: the"
                         }
                     ],
-                    "description": "The native cooking line with the box inline.",
+                    "description": "The native cooking line with the box inline.\n\nOrchestration because the design system's `Text` is handed an element child, the spacer.",
                     "tags": [
                         {
                             "name": "pattern",
-                            "text": "Strategy — the other layout of the same line, picked by `fitRow`"
+                            "text": "Strategy — the inline layout of a line, which `CookingStep` picks over the hanging one"
                         },
                         {
                             "name": "componentKind",
@@ -1067,7 +1067,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "",
+                            "description": "Whether the line is ticked: the box draws its check and the words mute.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx"
                         },
                         {

@@ -14,6 +14,11 @@ import { wordWidthEm } from '../wordWidth.js';
 const face = bodyFontFace.normal;
 
 describe('wordWidthEm', () => {
+    // Neither is drawn: a soft hyphen until a line breaks on it, and a byte order mark never.
+    it.each(['\u00adtemperature', '\ufefftemperature'])('gives %j the width of the word alone', (word) => {
+        expect(wordWidthEm(word)).toBeCloseTo(5.8, 2);
+    });
+
     // The font file itself is the oracle: the table must give what the face gives, kerning included.
     it.each(['temperature.', 'Worcestershire', 'Schwarzwälderkirschtorte', 'AVATAR', 'To.', '½–⅓'])(
         'measures %s as the face does',

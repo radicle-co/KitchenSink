@@ -8,7 +8,7 @@
         "platform-singleton": 126,
         "ref-api": 24,
         "undeclared-kind": 177,
-        "undocumented-prop": 249
+        "undocumented-prop": 247
     },
     "findings": [
         {
@@ -6740,16 +6740,6 @@
             ]
         },
         {
-            "rule": "undocumented-prop",
-            "severity": "gap",
-            "component": "featuresCooking/CookingLineRow",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx",
-            "message": "props carry no JSDoc description",
-            "evidence": [
-                "checked"
-            ]
-        },
-        {
             "rule": "platform-singleton",
             "severity": "review",
             "component": "featuresCooking/CookingLineRowInline",
@@ -6757,16 +6747,6 @@
             "message": "a package that ships to both platforms has only one leaf of this component",
             "evidence": [
                 "native"
-            ]
-        },
-        {
-            "rule": "undocumented-prop",
-            "severity": "gap",
-            "component": "featuresCooking/CookingLineRowInline",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRowInline.native.tsx",
-            "message": "props carry no JSDoc description",
-            "evidence": [
-                "checked"
             ]
         },
         {

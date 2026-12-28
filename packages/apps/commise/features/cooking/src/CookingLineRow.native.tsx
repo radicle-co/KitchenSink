@@ -16,6 +16,7 @@ import { LINE_GAP } from './cookingLayout.js';
 
 /** What a native line layout draws. */
 export interface CookingLineLayoutProps {
+    /** Whether the line is ticked: the box draws its check and the words mute. */
     readonly checked: boolean;
     /** The role the words are drawn in, when the fit stepped it down. */
     readonly typeRole: LineRole;

@@ -9,6 +9,7 @@ import { ARIA_HIDDEN_CONTENT, renderWithTamagui } from '@commise/ui/testing/tama
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { CATALOG_LANGUAGES } from '@kitchensink/recipe-core/locales/route-locales';
 import { useState, type FC } from 'react';
+import { AccessibilityInfo } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const viewport = vi.hoisted(() => ({ width: 390, side: 0 }));
@@ -22,7 +23,12 @@ vi.mock('react-native-safe-area-context', async (importOriginal) => {
 vi.mock('react-native', async (importOriginal) => {
     const actual = await importOriginal<typeof import('react-native')>();
 
-    return { ...actual, useWindowDimensions: () => ({ ...actual.useWindowDimensions(), width: viewport.width }) };
+    return {
+        ...actual,
+        // react-native-web does not implement it; the focus move is asserted as the call it makes.
+        AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: vi.fn() },
+        useWindowDimensions: () => ({ ...actual.useWindowDimensions(), width: viewport.width }),
+    };
 });
 
 import { cookingRowWidth, LINE_GAP, STEP_GUTTER } from '../cookingLayout.js';
@@ -171,7 +177,6 @@ describe('CookingStep at large text (native)', () => {
         expect(screen.getByRole('checkbox').querySelector(ARIA_HIDDEN_CONTENT)).not.toBeNull();
     });
 
-    // 358 holds the word at 56; less 62 of side safe area a side, it does not.
     it('fits to the row the side safe areas leave', () => {
         // One side of 12 would leave 346, which holds the 341 wide word; both leave 334, which does not.
         viewport.side = 12;
@@ -192,6 +197,27 @@ describe('CookingStep at large text (native)', () => {
 
         expect(isInline('Add Worcestershire.')).toBe(true);
         expect(screen.getByRole('checkbox')).toBe(before);
+    });
+
+    it('moves the screen-reader cursor to the focus line when the screen asks, and says it has', () => {
+        const onFocusHandled = vi.fn();
+        renderWithTamagui(
+            <CookingStep
+                label="Step 2 of 4"
+                track={{ total: 4, position: 2 }}
+                focus={line('Stir.')}
+                then={[line('Serve.')]}
+                focusRequested
+                onFocusHandled={onFocusHandled}
+            />,
+            'light',
+        );
+
+        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledExactlyOnceWith(
+            screen.getByRole('checkbox', { name: 'Stir.' }),
+            'focus',
+        );
+        expect(onFocusHandled).toHaveBeenCalledOnce();
     });
 
     it('fits Up next by the same rule', () => {

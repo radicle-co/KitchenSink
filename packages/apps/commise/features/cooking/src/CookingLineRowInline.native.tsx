@@ -16,7 +16,9 @@ import type { CookingLineLayoutProps } from './CookingLineRow.native.js';
 /**
  * The native cooking line with the box inline.
  *
- * @pattern Strategy — the other layout of the same line, picked by `fitRow`
+ * Orchestration because the design system's `Text` is handed an element child, the spacer.
+ *
+ * @pattern Strategy — the inline layout of a line, which `CookingStep` picks over the hanging one
  *
  * @componentKind orchestration
  */

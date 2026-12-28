@@ -13,6 +13,7 @@ import { stepDownStyle } from '@commise/ui/line-fit/web';
 import { PRESS_FILL_CLASS } from '@commise/ui/surface-tone';
 import type { CSSProperties, FC } from 'react';
 
+import { WEB_LINE_GUTTER } from './cookingLayout.js';
 import { CookingLineText } from './CookingLineText.js';
 import type { CookingLineRowProps } from './cookingViewProps.js';
 import { LINE_TYPE } from './focusLineType.js';
@@ -47,7 +48,7 @@ export const CookingLineRow: FC<CookingLineRowProps> = ({ line, emphasis }) => {
                 aria-label={line.text}
                 style={boxLimit}
                 onClick={line.onToggle}
-                className={`block min-h-11 w-full [--cooking-inset:1rem] items-start rounded-md px-2 py-2 text-start [&>:first-child]:float-start [&>:first-child]:me-3 [&>:first-child]:max-h-(--cooking-line) ${LINE_TYPE[emphasis].webHangingClassName} ${PRESS_FILL_CLASS.pointer} ${FOCUS_RING_CLASS.inset}`}
+                className={`block min-h-11 w-full [--cooking-inset:1rem] items-start rounded-md ${WEB_LINE_GUTTER.webClassName} py-2 text-start [&>:first-child]:float-start [&>:first-child]:me-3 [&>:first-child]:max-h-(--cooking-line) ${LINE_TYPE[emphasis].webHangingClassName} ${PRESS_FILL_CLASS.pointer} ${FOCUS_RING_CLASS.inset}`}
             >
                 <CheckBoxGlyph checked={line.checked} textRole={LINE_TYPE[emphasis].nativeTypeRole} />
                 <span

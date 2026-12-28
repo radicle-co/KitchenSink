@@ -1,6 +1,6 @@
 # Test change: cooking lines are fitted to their row (CL-651)
 
-At large text a cooking line now keeps every word whole. The native row is split into a checkbox and two layouts, and
+At large text no word of a cooking line is cut or broken unmarked. The native row is split into a checkbox and two layouts, and
 the pattern register follows that split.
 
 ## The native row's rows
@@ -12,17 +12,6 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingLineRo
   checkbox is its own component around a layout. A local helper composes the two under the old names. No `expect` line
   changed its value. One block is new.
 - coverage: the same file.
-- reviewer: qse
-
-## The native row lengths
-
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingLineRow.fit.test.tsx`
-
-- kind: delete
-- reason: A row that restated two constants was added and removed inside this PR. A row that compares each length with
-  its spacing token replaces it.
-- coverage: `packages/apps/commise/features/cooking/src/__tests__/CookingStep.fit.native.test.tsx`, "the native row
-  lengths". It fails when a number and its token differ.
 - reviewer: qse
 
 ## The pattern register

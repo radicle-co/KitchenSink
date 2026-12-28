@@ -25,7 +25,7 @@ export function wordWidthEm(word: string): number {
     let units = 0;
     let previous = '';
 
-    for (const char of word.normalize('NFC').replaceAll(SOFT_HYPHEN, '')) {
+    for (const char of word.normalize('NFC').replaceAll(SOFT_HYPHEN, '').replaceAll('\ufeff', '')) {
         units += (advances.get(char) ?? UNITS_PER_EM) + (kerns.get(previous + char) ?? 0);
         previous = char;
     }

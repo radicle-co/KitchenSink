@@ -11,6 +11,7 @@ import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
 import { stepDownStyle } from '@commise/ui/line-fit/web';
 import type { FC } from 'react';
 
+import { WEB_LINE_GUTTER } from './cookingLayout.js';
 import { CookingLineRow } from './CookingLineRow.js';
 import { CookingLineText } from './CookingLineText.js';
 import type { CookingLineView, CookingStepProps, CookingStepTrackProps } from './cookingViewProps.js';
@@ -51,7 +52,7 @@ const OtherLines: FC<{ readonly lines: readonly CookingLineView[] }> = ({ lines 
  * @componentKind render
  */
 export const CookingStep: FC<CookingStepProps> = ({ label, track, lineOf, ticked, focus, then, upNext, children }) => (
-    <section aria-label={label} className="flex flex-col gap-4 px-2 py-4">
+    <section aria-label={label} className={`flex flex-col gap-4 py-4 ${WEB_LINE_GUTTER.webClassName}`}>
         <CookingStepTrack {...track} />
         {ticked === undefined ? null : (
             <div className="flex flex-col gap-1">

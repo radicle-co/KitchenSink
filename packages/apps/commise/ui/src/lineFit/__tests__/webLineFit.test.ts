@@ -1,7 +1,7 @@
 /** CL-651: the web half of the line fit, a CSS step down and the words set apart to break. */
 import { describe, expect, it } from 'vitest';
 
-import { lineSegments, stepDownStyle } from '../webLineFit.js';
+import { lineSegments, readingBodyEms, stepDownStyle } from '../webLineFit.js';
 
 const SHY = '\u00ad';
 
@@ -12,6 +12,12 @@ describe('stepDownStyle', () => {
             fontSize: 'clamp(1.125rem, calc((100cqi - 0rem - 13.20rem + 0.01px) * 1000), 1.75rem)',
             lineHeight: 'clamp(1.75rem, calc((100cqi - 0rem - 13.20rem + 0.01px) * 1000), 2.25rem)',
         });
+    });
+});
+
+describe('readingBodyEms', () => {
+    it('gives a width in em of the 18 px role at the web text scale', () => {
+        expect(readingBodyEms(236, 2)).toBeCloseTo(6.56, 2);
     });
 });
 

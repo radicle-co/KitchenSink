@@ -79,9 +79,16 @@ vi.mock('../../src/hooks/useUserProfile.js', () => ({
     useUserProfile: () => ({ isError: false, data: { user: { displayName: 'Eliza Mendes' } } }),
 }));
 
-const crash = vi.hoisted(() => ({ discover: false, cooking: false }));
+const crash = vi.hoisted(() => ({ discover: false, task: false }));
 /** Which tab-root screens were handed their scroll host's bind (blueprint A7), by stub name. */
 const bound = vi.hoisted(() => new Set<string>());
+
+/** What a task's stub does when a test crashes the task. */
+function throwIfTaskCrashes(): void {
+    if (crash.task) {
+        throw new Error('task crashed');
+    }
+}
 
 /** A stub screen: its name, and one button per callback it is handed. */
 function stub(name: string, callbacks: Record<string, (() => void) | undefined>) {
@@ -218,9 +225,7 @@ vi.mock('../../src/screens/RecipeDetailScreen.js', () => ({
 // intercept through the real hook, so the row below still presses real hardware Back and expects the same leave.
 vi.mock('../../src/screens/CookingModeScreen.js', () => ({
     CookingModeScreen: (props: { recipeId: string; onLeave: () => void; onEdit: () => void; onHome: () => void }) => {
-        if (crash.cooking) {
-            throw new Error('cooking crashed');
-        }
+        throwIfTaskCrashes();
 
         useBackIntercept(() => {
             props.onLeave();
@@ -247,7 +252,11 @@ vi.mock('../../src/screens/profile.js', () => ({
         }),
 }));
 vi.mock('@commise/features-recipes/food-page/mobile', () => ({
-    FoodDetailScreen: (props: { foodId: string }) => stub(`Food ${props.foodId}`, {}),
+    FoodDetailScreen: (props: { foodId: string }) => {
+        throwIfTaskCrashes();
+
+        return stub(`Food ${props.foodId}`, {});
+    },
     YourFoodsScreen: (props: { back: { label: string; onPress: () => void } }) =>
         stub('Your foods screen', { [props.back.label]: props.back.onPress }),
 }));
@@ -267,8 +276,10 @@ vi.mock('../../src/screens/RecipeEditorScreen.js', () => ({
         openPaste?: boolean;
         onFinished: (id: string, finish: { outcome: string; privateRefused: string | undefined }) => void;
         onClose: () => void;
-    }) =>
-        props.recipeId === undefined
+    }) => {
+        throwIfTaskCrashes();
+
+        return props.recipeId === undefined
             ? stub(props.openPaste === true ? `Create wizard, pasting at ${props.section ?? 'top'}` : 'Create wizard', {
                   Publish: () => props.onFinished('fresh', { outcome: 'firstPublish', privateRefused: undefined }),
                   'Publish, Private refused': () =>
@@ -281,7 +292,8 @@ vi.mock('../../src/screens/RecipeEditorScreen.js', () => ({
                       props.onFinished(props.recipeId ?? '', { outcome: 'changesSaved', privateRefused: undefined }),
                   'Save changes, Private refused': () =>
                       props.onFinished(props.recipeId ?? '', { outcome: 'changesSaved', privateRefused: 'premium' }),
-              }),
+              });
+    },
 }));
 vi.mock('../../src/screens/CollectionFormScreen.js', () => ({
     CollectionFormScreen: () => stub('Collection form', {}),
@@ -299,7 +311,7 @@ afterEach(() => {
     clerk.set('user_1');
     back.restore();
     crash.discover = false;
-    crash.cooking = false;
+    crash.task = false;
 });
 
 function renderRoot(): void {
@@ -645,18 +657,20 @@ describe('a focused task’s frame', () => {
         expect(frameOf(screen.getByRole('heading', { name: 'Home screen' }))?.style.paddingBottom).toBe('0px');
     });
 
-    it('keeps a task’s crash in the task, with a way Home', () => {
-        crash.cooking = true;
+    it.each(TASKS)('keeps a crash in $name in the task, with a way Home', ({ name, params }) => {
+        crash.task = true;
         const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-        onTestFinished(() => spy.mockRestore());
+        onTestFinished(() => {
+            spy.mockRestore();
+        });
         renderRoot();
 
-        open('CookingMode', { recipeId: 'lamb' });
+        open(name, params);
 
         expect(screen.getByText('We couldn’t load this.')).toBeTruthy();
         expect(screen.queryByRole('heading', { name: 'Home screen', hidden: true })).not.toBeNull();
 
-        crash.cooking = false;
+        crash.task = false;
         press('Back to Home');
 
         expect(showing('Home screen')).toBe(true);

@@ -273,6 +273,7 @@ describe('a footer that moves around the error line', () => {
 describe('the erase dialog’s waiting line', () => {
     const WAIT = 'You can erase your data once your recipes have loaded.';
     const READY = 'Your recipes have loaded. You can erase your data now.';
+
     const spoken = (): HTMLElement => {
         const [region] = Array.from(document.body.querySelectorAll<HTMLElement>('[aria-live="polite"]'));
 

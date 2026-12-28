@@ -19,3 +19,13 @@ prefix. Each file below changes an import, a called name, an argument or a comme
 - TEST-CHANGE: packages/services/recipe-workers/tests/e2e/erasure/repeatedErasure.e2e.test.ts
 - TEST-CHANGE: packages/services/recipe-workers/tests/e2e/erasure/s3Erasure.e2e.test.ts
 - TEST-CHANGE: packages/services/recipe-workers/tests/e2e/erasure/testPrincipalReset.e2e.test.ts
+
+## The media keys add a table and two columns
+
+The pinned schema rows gain the new columns. The two coverage guards count one more user-bearing table (16 to 17) and
+name it: kept by ruling for erasure, and left alone by the test reset.
+
+- TEST-CHANGE: packages/services/recipe-service/src/database/**tests**/schema.test.ts
+- TEST-CHANGE: packages/services/recipe-service/src/database/**tests**/storageCapacity.test.ts
+- TEST-CHANGE: packages/tools/repoGuards/**tests**/erasureSweepCoverage.test.ts
+- TEST-CHANGE: packages/tools/repoGuards/**tests**/testResetSweepCoverage.test.ts

@@ -85,6 +85,11 @@ const EXEMPT_FROM_TEST_RESET: ReadonlyMap<string, string> = new Map([
             'the reset and let a redelivery read as misrouted',
     ],
     [
+        'owner_media_keys',
+        "the random key of the principal's media folder: the reset reads it to empty that folder, and the next run " +
+            'of the same pool slot reuses the row; it holds no other data',
+    ],
+    [
         'recipe_versions',
         '`created_by` is reached by the ON DELETE CASCADE from `recipes`, which the purge deletes owner-wide; ' +
             'recipe mutations are owner-only, so a version created by the principal belongs to one of its own ' +
@@ -100,7 +105,7 @@ const EXEMPT_FROM_TEST_RESET: ReadonlyMap<string, string> = new Map([
  * user-bearing table is forced to make BOTH decisions. Measured at 13 on 2026-09-13 (ADR-0040's 0044 and 0045 took
  * it from 11). Red on a legitimate addition is the accepted cost — raise it in that same change.
  */
-const EXPECTED_USER_BEARING_TABLES = 16;
+const EXPECTED_USER_BEARING_TABLES = 17;
 
 describe('test-principal purge coverage (ADR-0040)', () => {
     it('mutates every user-bearing table, or exempts it for a written reason', () => {

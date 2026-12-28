@@ -567,8 +567,9 @@ describe('the erase dialog — a re-read while it stays open', () => {
     });
 
     it('AE8: a press that runs keeps its choice through a failed re-read; refused, the dialog waits', async () => {
+        useFalseClock();
         const refusal = Promise.withResolvers<never>();
-        const { erase, fail } = await openWithTick();
+        const { erase, fail, recover } = await openWithTick();
         erase.mockReturnValue(refusal.promise);
         expect(await sentIds(erase)).toEqual(['X']);
 
@@ -584,6 +585,12 @@ describe('the erase dialog — a re-read while it stays open', () => {
         });
         nothingToChoose();
         expect(erase).toHaveBeenCalledTimes(1);
+
+        recover();
+        await after(REREAD_MS);
+        await vi.waitFor(() => {
+            expect(ticked('X')).toBe(true);
+        });
     });
 
     it('AE9: a slow try after a failure is not started again', async () => {

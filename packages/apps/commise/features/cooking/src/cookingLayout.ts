@@ -4,8 +4,8 @@
  * test pins that each class contains its number.
  */
 
-import { spacing } from '@commise/ui/tokens/scale';
-import { typeRole } from '@commise/ui/tokens/typography';
+import { emsAcross } from '@commise/ui/line-fit';
+import { spacing } from '@commise/ui/scale';
 
 /** The centred column every cooking screen uses at 600 and wider, with its complete web class. */
 export const COOKING_COLUMN = { maxPx: 680, webClassName: 'max-w-[680px]' } as const;
@@ -109,8 +109,14 @@ export function cookingRowWidth(windowWidth: number, sideInsets: number): number
     return Math.min(column - sideInsets, COOKING_COLUMN.maxPx) - 2 * STEP_GUTTER.px;
 }
 
+/** The narrowest web page: 320 CSS px (WCAG 1.4.10) less an allowance for a classic scrollbar. */
+const NARROWEST_WEB_PAGE_PX = 320 - 20;
+
+/** The step's and the row's padding, .5rem each side, at 200% text. */
+const WEB_LINE_PADDING_PX = 4 * spacing[4];
+
 /**
- * The narrowest web row a cook can have: 300 CSS px at 200% text, less the step's and the row's padding (.5rem each
- * side), in em of `readingBody`. A word no wider than this never has to break, so the web sets only wider words apart.
+ * The widest word, in em of `readingBody` at 200% text, that the narrowest web row always holds. A word no wider never
+ * has to break, so the web sets only wider words apart.
  */
-export const WIDE_WORD_EM = (300 - 2 * 32) / (typeRole.readingBody.size * 2);
+export const WIDE_WORD_EM = emsAcross(NARROWEST_WEB_PAGE_PX - WEB_LINE_PADDING_PX, 'readingBody', 2);

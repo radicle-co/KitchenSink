@@ -76,7 +76,10 @@ export const CookingStep: FC<CookingStepProps> = ({ label, track, lineOf, ticked
         {upNext === undefined ? null : (
             <div className="mx-2 flex flex-col gap-2 pt-2 [container-type:inline-size]">
                 <p className="text-label text-action-text">{upNext.overline}</p>
-                <p className={`text-ink ${FOCUS_LINE_TYPE.webClassName}`} style={stepDownStyle(upNext.lead)}>
+                <p
+                    className={`break-words text-ink ${FOCUS_LINE_TYPE.webClassName}`}
+                    style={stepDownStyle(upNext.lead)}
+                >
                     <CookingLineText text={upNext.lead} />
                 </p>
                 {upNext.rest.map((text, index) => (

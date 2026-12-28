@@ -23,6 +23,9 @@ export const HANGING_INDENT_MIN_EM = 8;
 /** The size a role is drawn at under a system text scale. Pure. */
 const sizeOf = (role: LineRole, scale: number): number => typeRole[role].size * grownScale(role, scale);
 
+/** A width in em of a role's size under a text scale. Pure. */
+export const emsAcross = (width: number, role: LineRole, scale: number): number => width / sizeOf(role, scale);
+
 /**
  * The role a line is set in and the text to draw.
  *

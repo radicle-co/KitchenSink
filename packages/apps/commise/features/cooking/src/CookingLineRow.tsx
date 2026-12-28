@@ -22,7 +22,8 @@ export const COOKING_FOCUS_LINE_ID = 'cooking-focus-line';
 
 /**
  * The web cooking line row. The wrapper is the size container, set in the line's unstepped role, so the hanging indent
- * is kept only when the column beside the box holds 8 em. Below that the box floats at the start of the first line and
+ * is kept only when the column beside the box holds 8 em. `break-words` is the last resort on every line, for a word
+ * wider than estimated (text above 200%, the fallback font): an unmarked break is better than text past the edge. Below that the box floats at the start of the first line and
  * later lines run under it.
  *
  * @componentKind render
@@ -48,7 +49,7 @@ export const CookingLineRow: FC<CookingLineRowProps> = ({ line, emphasis }) => {
             >
                 <CheckBoxGlyph checked={line.checked} textRole={LINE_TYPE[emphasis].nativeTypeRole} />
                 <span
-                    className={`block min-w-0 flex-1 font-body ${LINE_TYPE[emphasis].webClassName} ${line.checked ? 'text-ink-muted' : 'text-ink'}`}
+                    className={`block min-w-0 flex-1 break-words font-body ${LINE_TYPE[emphasis].webClassName} ${line.checked ? 'text-ink-muted' : 'text-ink'}`}
                     style={stepped}
                 >
                     <CookingLineText text={line.text} />

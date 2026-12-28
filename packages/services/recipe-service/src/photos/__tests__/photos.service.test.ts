@@ -161,8 +161,8 @@ function fakeCdn(overrides: Partial<CdnInvalidationPort> = {}): CdnInvalidationP
 /** A promise that the test settles by hand. */
 function deferred<T>(): { readonly promise: Promise<T>; readonly resolve: (value: T) => void } {
     let resolve!: (value: T) => void;
-    const promise = new Promise<T>((done) => {
-        resolve = done;
+    const promise = new Promise<T>((_resolve) => {
+        resolve = _resolve;
     });
 
     return { promise, resolve };
@@ -262,8 +262,8 @@ function serviceWith(dal: PhotosDal, storage: PhotoStoragePort): PhotosService {
 }
 
 /** The names a storage double was told to delete. */
-function deleted(storage: PhotoStoragePort): string[] {
-    return vi.mocked(storage.deleteObject).mock.calls.map(([name]) => name);
+function deleted(storage: StorageDouble): string[] {
+    return storage.deleteObject.mock.calls.map(([name]) => name);
 }
 
 describe('PhotosService.confirm', () => {
@@ -368,19 +368,22 @@ describe('PhotosService.confirm', () => {
         ['the large copy', '.large.jpg'],
     ])('answers 400 for the name of %s, and reads and removes nothing', async (_what, suffix) => {
         const storage = fakeStorage();
-        const dal = fakeDal();
+        const findByKey = vi.fn<PhotosDal['findByKey']>();
+        const removeUnlessSaved = vi.fn<PhotosDal['removeUnlessSaved']>();
+        const dal = fakeDal({ findByKey, removeUnlessSaved });
 
         const error = await catchError(serviceWith(dal, storage).confirm(OWNER, RECIPE_ID, `${keyFor()}${suffix}`));
 
         expect(error).toBeInstanceOf(BadRequestException);
         expect(storage.readAtMost).not.toHaveBeenCalled();
-        expect(dal.findByKey).not.toHaveBeenCalled();
-        expect(dal.removeUnlessSaved).not.toHaveBeenCalled();
+        expect(findByKey).not.toHaveBeenCalled();
+        expect(removeUnlessSaved).not.toHaveBeenCalled();
     });
 
     it('answers a photo that is saved already, without touching its files', async () => {
         const row = makeRecipePhotoRow({ recipeId: RECIPE_ID, s3Key: keyFor(), thumbnailKey: `${keyFor()}.thumb.jpg` });
-        const dal = fakeDal({ findByKey: vi.fn().mockResolvedValue(row) });
+        const removeUnlessSaved = vi.fn<PhotosDal['removeUnlessSaved']>();
+        const dal = fakeDal({ findByKey: vi.fn().mockResolvedValue(row), removeUnlessSaved });
         const storage = fakeStorage();
 
         const response = await serviceWith(dal, storage).confirm(OWNER, RECIPE_ID, keyFor());
@@ -388,7 +391,7 @@ describe('PhotosService.confirm', () => {
         expect(response.id).toBe(row.id);
         expect(storage.readAtMost).not.toHaveBeenCalled();
         expect(storage.putObject).not.toHaveBeenCalled();
-        expect(dal.removeUnlessSaved).not.toHaveBeenCalled();
+        expect(removeUnlessSaved).not.toHaveBeenCalled();
     });
 
     it('answers 409 for a saved photo that has no copy', async () => {
@@ -534,8 +537,14 @@ describe('PhotosService.confirm', () => {
 
     // The two limits run on the real clock: a store call that never answers must still give the lock back.
     it('gives up on a check that never answers, so the save ends', async () => {
+        // Measured from the stalled call, so the time of the picture work does not count.
+        let askedAt = 0;
         const storage = fakeStorage({
-            exists: vi.fn<PhotoStoragePort['exists']>(() => new Promise<boolean>(() => undefined)),
+            exists: vi.fn<PhotoStoragePort['exists']>(() => {
+                askedAt ||= Date.now();
+
+                return new Promise<boolean>(() => undefined);
+            }),
         });
         const create = vi.fn<PhotosDal['create']>(async (_input, guard) => {
             await guard.filesPresent();
@@ -543,27 +552,30 @@ describe('PhotosService.confirm', () => {
             return savedRow();
         });
 
-        const startedAt = Date.now();
-
         const error = await catchError(serviceWith(fakeDal({ create }), storage).confirm(OWNER, RECIPE_ID, keyFor()));
 
         expect(isDeadlineExceededError(error)).toBe(true);
         // The check's own limit of 1.5 s, not the request's deadline of 5 s.
-        expect(Date.now() - startedAt).toBeLessThan(3000);
+        expect(Date.now() - askedAt).toBeLessThan(3000);
         expect(deleted(storage)).toEqual(namesOf(keyFor()));
     });
 
     it('gives up on a removal that never answers, and keeps the first answer', async () => {
+        // Measured from the stalled call, so the time of the picture work does not count.
+        let askedAt = 0;
         const storage = fakeStorage({
             readAtMost: vi.fn().mockResolvedValue(GARBAGE),
-            deleteObject: vi.fn<PhotoStoragePort['deleteObject']>(() => new Promise<void>(() => undefined)),
+            deleteObject: vi.fn<PhotoStoragePort['deleteObject']>(() => {
+                askedAt ||= Date.now();
+
+                return new Promise<void>(() => undefined);
+            }),
         });
-        const startedAt = Date.now();
 
         const error = await catchError(serviceWith(fakeDal(), storage).confirm(OWNER, RECIPE_ID, keyFor()));
 
         // The removal's own limit of 1.5 s.
-        expect(Date.now() - startedAt).toBeLessThan(3000);
+        expect(Date.now() - askedAt).toBeLessThan(3000);
         expect(error).toBeInstanceOf(UnprocessableEntityException);
     });
 
@@ -667,7 +679,7 @@ async function deleteRow(s3Key: string, thumbnailKey: string | null, failing = n
     return {
         deleted: deleteObject.mock.calls.map(([key]) => key),
         cleared: invalidate.mock.calls.map(([paths]) => paths),
-        reported: mockCaptureException.mock.calls.map(([error]) => error),
+        reported: mockCaptureException.mock.calls.map(([error]): unknown => error),
     };
 }
 
@@ -738,7 +750,7 @@ describe('PhotosService.delete (HAZ-051/067/039 — S3 delete + CDN invalidation
         const outcome = await deleteRow(
             keyFor('orig'),
             null,
-            new Map(failures.map((failure, index) => [`/${String(NAMES[index])}`, failure])),
+            new Map(failures.map((failure, index) => [`/${NAMES[index]}`, failure])),
         );
 
         expect(outcome).toEqual({ deleted: NAMES, cleared: [], reported: failures });
@@ -976,20 +988,27 @@ describe('PhotosService.confirm — the deadline and the one picture at a time',
             return call.promise;
         });
 
-        return { started: () => calls.length, end: (call) => calls[call]?.resolve(COPIES) };
+        return {
+            started: () => calls.length,
+            end: (call) => {
+                calls.at(call)?.resolve(COPIES);
+            },
+        };
     }
 
     /** Start a confirm, and read its outcome later. */
     function start(service: PhotosService, key: string): { outcome: () => unknown } {
         let outcome: unknown = 'running';
-        service.confirm(OWNER, RECIPE_ID, key).then(
-            (photo) => {
-                outcome = photo;
-            },
-            (error: unknown) => {
+
+        const settle = async (): Promise<void> => {
+            try {
+                outcome = await service.confirm(OWNER, RECIPE_ID, key);
+            } catch (error) {
                 outcome = error;
-            },
-        );
+            }
+        };
+
+        void settle();
 
         return { outcome: () => outcome };
     }

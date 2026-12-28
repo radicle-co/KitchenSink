@@ -90,10 +90,12 @@ export class PhotosDal {
 
                 guard.signal.throwIfAborted();
 
-                const [row] = await tx
+                const inserted = await tx
                     .insert(recipePhotos)
                     .values({ ...input, sortOrder: count })
                     .returning();
+                // `at`, so the type says the insert can return no row.
+                const row = inserted.at(0);
 
                 if (!row) {
                     throw new Error('PhotosDal.create: insert returned no photo row');
@@ -246,13 +248,14 @@ export class PhotosDal {
         fn: (tx: RecipeTx) => Promise<T>,
     ): Promise<T> {
         return this.db.transaction(async (tx) => {
-            await tx.execute(
-                sql`select set_config('lock_timeout', ${`${String(Math.max(1, Math.ceil(lockWaitMs())))}ms`}, true)`,
-            );
+            // Read here, with the connection in hand.
+            const lockWait = `${String(Math.max(1, Math.ceil(lockWaitMs())))}ms`;
+            const statementLimit = `${String(STATEMENT_LIMIT_MS)}ms`;
+            await tx.execute(sql`select set_config('lock_timeout', ${lockWait}, true)`);
             await tx.execute(
                 sql`SELECT pg_advisory_xact_lock(${ADVISORY_LOCK_CLASSES.recipePhoto}, hashtext(${recipeId}))`,
             );
-            await tx.execute(sql`select set_config('statement_timeout', ${`${String(STATEMENT_LIMIT_MS)}ms`}, true)`);
+            await tx.execute(sql`select set_config('statement_timeout', ${statementLimit}, true)`);
 
             return fn(tx);
         });

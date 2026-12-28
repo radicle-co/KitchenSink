@@ -103,7 +103,7 @@ describe('recipe_photos.s3_key is unique (integration)', () => {
             await dal.create(input(s3Key), guard);
         }
 
-        const again = await dal.create(input(String(keys[9])), guard);
+        const again = await dal.create(input(keys[9]), guard);
 
         expect(again.s3Key).toBe(keys[9]);
         expect(await db.select().from(recipePhotos).where(eq(recipePhotos.recipeId, recipeId))).toHaveLength(10);

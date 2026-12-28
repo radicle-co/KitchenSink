@@ -11,6 +11,7 @@ import { useRouteLocale } from '@commise/i18n/react';
 import type { FC } from 'react';
 
 import { PublicPageHeader } from '@/components/publicPage/PublicPageHeader';
+import { PublicSeaAtFoot, PublicSeaBehindList } from '@/components/publicPage/PublicSea';
 
 import { PublicDataSourcesPage } from './PublicDataSourcesPage';
 
@@ -20,13 +21,19 @@ import { PublicDataSourcesPage } from './PublicDataSourcesPage';
 export const PublicSourcesContent: FC = () => {
     const { view, failures, recoveries, onRetry } = useDataSourcesView();
     const locale = useRouteLocale();
+    // With a list the sea stands behind its first card; with none it ends the page, below the words.
+    const listed = view.kind === 'loaded';
 
     return (
-        <>
+        <div data-public-page="" className="[--public-page-top:var(--color-capsule-fade-data-sources)]">
             <PublicPageHeader returnPath={`/${locale}/legal/sources`} />
             <PublicDataSourcesPage headingFocusSignal={recoveries}>
-                <DataSourcesStates view={view} failures={failures} onRetry={onRetry} />
+                <div data-public-list="">
+                    {listed && <PublicSeaBehindList />}
+                    <DataSourcesStates view={view} failures={failures} onRetry={onRetry} />
+                </div>
             </PublicDataSourcesPage>
-        </>
+            {!listed && <PublicSeaAtFoot />}
+        </div>
     );
 };

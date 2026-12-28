@@ -4,14 +4,14 @@
     "packageName": "@commise/web",
     "layer": "app",
     "coverage": {
-        "components": 95,
-        "implementations": 95,
+        "components": 97,
+        "implementations": 97,
         "props": 110,
-        "documentedComponents": 93,
-        "implementationsWithModuleDoc": 73,
-        "implementationsWithComponentDoc": 67,
+        "documentedComponents": 95,
+        "implementationsWithModuleDoc": 75,
+        "implementationsWithComponentDoc": 70,
         "documentedProps": 67,
-        "implementationsWithKind": 45,
+        "implementationsWithKind": 47,
         "componentsWithPatternTag": 40,
         "crossPlatformComponents": 0
     },
@@ -4182,7 +4182,7 @@
                             "text": "publicPage/PublicPageHeader — the header of a web page that anybody may read (003A-DATASOURCES2): the logo"
                         }
                     ],
-                    "description": "",
+                    "description": "Three siblings, so that the fade can stand between the page and the floating capsule: a sentinel at the top of the\npage, the fade, and the capsule. The page's box is their direct parent. The look is in `globals.css`, keyed on the\ndata attributes.",
                     "tags": [
                         {
                             "name": "param",
@@ -4194,7 +4194,7 @@
                         },
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4210,6 +4210,102 @@
                             "declaredIn": "packages/apps/commise/web/src/components/publicPage/PublicPageHeader.tsx"
                         }
                     ],
+                    "usesRefApi": [
+                        "useRef"
+                    ],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "web/components/publicPage/PublicSeaAtFoot",
+            "name": "PublicSeaAtFoot",
+            "group": "web",
+            "packageName": "@commise/web",
+            "layer": "app",
+            "dir": "packages/apps/commise/web/src/components/publicPage",
+            "patterns": [],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "PublicSeaAtFoot",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/web/src/components/publicPage/PublicSea.tsx",
+                    "dir": "packages/apps/commise/web/src/components/publicPage",
+                    "moduleDoc": "publicPage/PublicSea — the still sea of a public web page: three waves, drawn once, with no motion and nothing\nfor a screen reader. Its two places are two components; `globals.css` sets where each stands.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "publicPage/PublicSea — the still sea of a public web page: three waves, drawn once, with no motion and nothing"
+                        }
+                    ],
+                    "description": "The sea that ends a page with no list, below the words.",
+                    "tags": [
+                        {
+                            "name": "returns",
+                            "text": "The sea."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "web/components/publicPage/PublicSeaBehindList",
+            "name": "PublicSeaBehindList",
+            "group": "web",
+            "packageName": "@commise/web",
+            "layer": "app",
+            "dir": "packages/apps/commise/web/src/components/publicPage",
+            "patterns": [],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "PublicSeaBehindList",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/web/src/components/publicPage/PublicSea.tsx",
+                    "dir": "packages/apps/commise/web/src/components/publicPage",
+                    "moduleDoc": "publicPage/PublicSea — the still sea of a public web page: three waves, drawn once, with no motion and nothing\nfor a screen reader. Its two places are two components; `globals.css` sets where each stands.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "publicPage/PublicSea — the still sea of a public web page: three waves, drawn once, with no motion and nothing"
+                        }
+                    ],
+                    "description": "The sea behind the first card of a list.",
+                    "tags": [
+                        {
+                            "name": "returns",
+                            "text": "The sea."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "render"

@@ -26,13 +26,24 @@ export const PublicDataSourcesPage: FC<PublicDataSourcesPageProps> = ({ children
     const headingId = useId();
 
     return (
-        <main className="mx-auto flex w-full max-w-reading flex-col gap-4 px-4 pb-12">
-            <LargeTitleHeader headingId={headingId} title={messages.title} focusSignal={headingFocusSignal} />
-            <div className="flex flex-col gap-2">
-                <p className="text-body text-ink">{messages.intro}</p>
-                <p className="text-body text-ink-muted">{messages.closeMatchNote}</p>
+        <main className="overflow-x-clip">
+            <div
+                className={
+                    'mx-auto flex w-full max-w-reading flex-col gap-8 px-5 pt-4 pb-14 ' +
+                    'min-[40rem]:max-w-none min-[40rem]:gap-12 min-[40rem]:px-10 min-[40rem]:pt-11 min-[40rem]:pb-16 ' +
+                    'min-[62.5rem]:grid min-[62.5rem]:max-w-[1200px] min-[62.5rem]:grid-cols-[380px_1fr] ' +
+                    'min-[62.5rem]:items-start min-[62.5rem]:gap-x-12'
+                }
+            >
+                <div className="flex flex-col gap-3 min-[62.5rem]:sticky min-[62.5rem]:top-28">
+                    <LargeTitleHeader headingId={headingId} title={messages.title} focusSignal={headingFocusSignal} />
+                    <div className="flex flex-col gap-2">
+                        <p className="text-body text-ink">{messages.intro}</p>
+                        <p className="text-body text-ink-muted">{messages.closeMatchNote}</p>
+                    </div>
+                </div>
+                {children}
             </div>
-            {children}
         </main>
     );
 };

@@ -8,9 +8,10 @@
  * focus that is not lost stays where it is.
  */
 import { LocaleProvider } from '@commise/i18n/react';
+import { createAppQueryClient } from '@commise/query';
 import { FoodServiceClient, type DataSourceView } from '@kitchensink/food-service-client';
 import { FoodServiceProvider } from '@kitchensink/food-service-client/hooks';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -192,5 +193,72 @@ describe('/legal/sources focus when the frame changes', () => {
         await redraw();
 
         expect(document.activeElement).toBe(title());
+    });
+});
+
+/**
+ * The public page's frame and its states. jsdom lays nothing out, so what is asked is the structure the stylesheet reads:
+ * one box holds the header and the page, and the sea stands behind the list or, with no list, at the foot.
+ */
+describe('/legal/sources, the public frame', () => {
+    /** Draws the public page over a server that answers `respond`, and counts what the page asked it. */
+    async function drawPublic(respond: () => Response): Promise<{ readonly asked: () => number }> {
+        session.state.isSignedIn = false;
+        const fetch = vi.fn(async () => respond());
+        const result = await pageResult();
+
+        render(
+            <LocaleProvider locale="en-US">
+                <QueryClientProvider client={createAppQueryClient()}>
+                    <FoodServiceProvider
+                        client={new FoodServiceClient({ baseUrl: 'https://food.test', fetch })}
+                        subject={undefined}
+                    >
+                        {result}
+                    </FoodServiceProvider>
+                </QueryClientProvider>
+            </LocaleProvider>,
+        );
+
+        return { asked: () => fetch.mock.calls.length };
+    }
+
+    const sea = (): Element[] => [...document.querySelectorAll('[data-public-sea]')];
+
+    it('holds the header and the page in one box, with the sea hidden from a screen reader behind the list', async () => {
+        await drawPublic(() => Response.json({ sources: [SOURCE] }));
+        await screen.findByRole('heading', { level: 2, name: SOURCE.publisher });
+
+        const box = document.querySelector('[data-public-capsule]')?.parentElement;
+
+        expect(box?.hasAttribute('data-public-page')).toBe(true);
+        expect(screen.getByRole('main').parentElement).toBe(box);
+        expect(sea().map((part) => part.getAttribute('data-public-sea'))).toEqual(['list']);
+        expect(sea()[0]?.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('after 429 shows the failure with Try again, puts the sea at the foot, and asks once', async () => {
+        const { asked } = await drawPublic(() => new Response('', { status: 429 }));
+
+        await screen.findByRole('button', { name: 'Try again' });
+
+        expect(sea().map((part) => part.getAttribute('data-public-sea'))).toEqual(['foot']);
+        expect(asked()).toBe(1);
+    });
+
+    it('offline says that it loads on its own, with no Try again', async () => {
+        onlineManager.setOnline(false);
+
+        try {
+            await drawPublic(() => {
+                throw new TypeError('Failed to fetch');
+            });
+
+            expect(await screen.findByText('Waiting for a connection. This loads on its own.')).toBeTruthy();
+            expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+            expect(sea().map((part) => part.getAttribute('data-public-sea'))).toEqual(['foot']);
+        } finally {
+            onlineManager.setOnline(true);
+        }
     });
 });

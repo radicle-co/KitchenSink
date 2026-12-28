@@ -3,10 +3,10 @@
     "counts": {
         "boolean-prop-selects-subtree": 9,
         "cross-platform-props-diverge": 33,
-        "missing-component-doc": 166,
+        "missing-component-doc": 165,
         "missing-module-doc": 24,
         "platform-singleton": 122,
-        "ref-api": 25,
+        "ref-api": 26,
         "undeclared-kind": 177,
         "undocumented-prop": 247
     },
@@ -8039,12 +8039,14 @@
             ]
         },
         {
-            "rule": "missing-component-doc",
-            "severity": "gap",
+            "rule": "ref-api",
+            "severity": "violation",
             "component": "web/components/publicPage/PublicPageHeader",
             "sourcePath": "packages/apps/commise/web/src/components/publicPage/PublicPageHeader.tsx",
-            "message": "the component declaration has no JSDoc summary",
-            "evidence": []
+            "message": "refs are near-forbidden; permitted only to wrap an external non-declarative system",
+            "evidence": [
+                "useRef"
+            ]
         },
         {
             "rule": "missing-component-doc",

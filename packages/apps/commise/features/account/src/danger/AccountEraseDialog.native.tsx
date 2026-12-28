@@ -122,9 +122,9 @@ const ErrorLine: FC = () => {
 };
 
 /**
- * The error line of a press that was just refused: the same line, and it shows itself once when it mounts. It is its own
- * component, and not a flag on {@link ErrorLine}, because a prop that switches a behaviour on is banned
- * (`docs/CODING_STANDARDS.md` §11.1): the dialog chooses between the two from its own state.
+ * The error line of a press that was just refused: the same line, and it shows itself once, at its first layout
+ * report. It is its own component, and not a flag on {@link ErrorLine}, because a prop that switches a behaviour on is
+ * banned (`docs/CODING_STANDARDS.md` §11.1): the dialog chooses between the two from its own state.
  *
  * @sideEffect Asks the reveal host, once, to show the line if it is hidden.
  * @componentKind orchestration

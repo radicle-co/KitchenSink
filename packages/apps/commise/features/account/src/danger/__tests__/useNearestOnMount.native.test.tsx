@@ -45,6 +45,7 @@ function mounted() {
             <Line />
         </hostFor.Host>,
     );
+
     const report = (height = 40): void => {
         act(() => {
             reportHeightOf(rendered.getByTestId('line'), height);

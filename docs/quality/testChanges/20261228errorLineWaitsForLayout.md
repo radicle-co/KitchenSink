@@ -24,9 +24,23 @@ TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/Accoun
 - kind: assertionEdit
 - reason: Every row that counts `nearest` requests now reports a layout for the box around the line first (L5). Without
   that report, the rows that expect no request pass with any code. No `expect` line changed its value.
-  One row has one new `expect`: the row about the first refused press. It expects no request before the line reports. One row is new: L1. It expects no request while the refused erase's
+  One row has one new `expect`: the row about the first refused press. It expects no request before the line reports.
+  One row is new: L1. It expects no request while the refused erase's
   line is mounted and has not reported. In the row about closing and opening the dialog again, the reopened line also
   reports its layout, so the row fails if the answer from the first opening survives the close.
 - coverage: the same file. The red run is the commit before the hook changes. In that run, L1 and the row about the
   first refused press failed.
 - reviewer: qse
+
+## The mutants
+
+Each mutant breaks the green code once. The named row fails with the named `expect`. Then the code goes back.
+
+- Send at mount: the hook's rows L1 and L4 and the dialog's L1 fail. In L1 the `expect` is
+  `expect(revealer).not.toHaveBeenCalled()`. It got one call.
+- Send at every report: hook row L3 fails. Its `expect` is `toHaveBeenCalledTimes(1)`. It got three calls.
+- No release: hook row L4 fails. Its `expect` is `toHaveBeenCalledTimes(1)` on the release. It got no call.
+- The dialog does not wire `onLayout`: four footer rows fail, among them F9, "asks once when a press is refused",
+  and the row about closing and opening the dialog. Each expects one request and gets none.
+- The answer is kept above the opening: only the row about closing and opening the dialog fails. Its last `expect` is
+  `nearestRequests()` equal to 1. It got 2.

@@ -108,7 +108,8 @@ TEST-CHANGE: `packages/apps/commise/web/tests/e2e/accountDangerZone.spec.ts`
   scroll height is replaced by what a person sees. With the phrase field scrolled into view it is whole and the warning is
   not in the viewport at all. With the warning scrolled into view the field is not whole. Cancel and "Erase my data" are
   whole each time. No class and no path into the markup.
-- coverage: the same two tests (the 640 x 360 window and the 320 px width), red twice in both windows on a local run:
-  once with the body's `overflow-y-auto` removed, and once with the footer moved inside the scrolling box. Both failed on
-  `toBeInViewport` with ratio 0, and the sources were restored.
+- coverage: the same two tests (the 640 x 360 window and the 320 px width), run locally against the foot as it is now,
+  which is the last item of the scroller, `sticky` while pinned. Red in both windows with the foot never sticky (the
+  buttons scroll away, `toBeInViewport` fails) and with the scroll padding removed (the field is scrolled to the foot
+  and its bottom lies 36 px below the foot's top, the box comparison fails). The sources were restored.
 - reviewer: qse

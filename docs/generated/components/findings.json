@@ -3,10 +3,10 @@
     "counts": {
         "boolean-prop-selects-subtree": 9,
         "cross-platform-props-diverge": 33,
-        "missing-component-doc": 163,
+        "missing-component-doc": 166,
         "missing-module-doc": 24,
         "platform-singleton": 122,
-        "ref-api": 24,
+        "ref-api": 25,
         "undeclared-kind": 177,
         "undocumented-prop": 247
     },
@@ -7151,14 +7151,6 @@
             ]
         },
         {
-            "rule": "missing-component-doc",
-            "severity": "gap",
-            "component": "web/app/[locale]/legal/sources/DataSourcesRoute",
-            "sourcePath": "packages/apps/commise/web/src/app/[locale]/legal/sources/page.tsx",
-            "message": "the component declaration has no JSDoc summary",
-            "evidence": []
-        },
-        {
             "rule": "missing-module-doc",
             "severity": "gap",
             "component": "web/app/[locale]/legal/sources/DataSourcesRoute",
@@ -7177,6 +7169,32 @@
             ]
         },
         {
+            "rule": "ref-api",
+            "severity": "violation",
+            "component": "web/app/[locale]/legal/sources/FocusSurvivesFrame",
+            "sourcePath": "packages/apps/commise/web/src/app/[locale]/legal/sources/focusOnFrameChange.tsx",
+            "message": "refs are near-forbidden; permitted only to wrap an external non-declarative system",
+            "evidence": [
+                "useRef"
+            ]
+        },
+        {
+            "rule": "missing-component-doc",
+            "severity": "gap",
+            "component": "web/app/[locale]/legal/sources/PublicDataSourcesPage",
+            "sourcePath": "packages/apps/commise/web/src/app/[locale]/legal/sources/PublicDataSourcesPage.tsx",
+            "message": "the component declaration has no JSDoc summary",
+            "evidence": []
+        },
+        {
+            "rule": "missing-component-doc",
+            "severity": "gap",
+            "component": "web/app/[locale]/legal/sources/PublicSourcesContent",
+            "sourcePath": "packages/apps/commise/web/src/app/[locale]/legal/sources/PublicSourcesContent.tsx",
+            "message": "the component declaration has no JSDoc summary",
+            "evidence": []
+        },
+        {
             "rule": "missing-module-doc",
             "severity": "gap",
             "component": "web/app/[locale]/legal/sources/SourcesContent",
@@ -7193,6 +7211,14 @@
             "evidence": [
                 "packages/apps/commise/web/src/app/[locale]/legal/sources/SourcesContent.tsx#SourcesContent"
             ]
+        },
+        {
+            "rule": "missing-component-doc",
+            "severity": "gap",
+            "component": "web/app/[locale]/legal/sources/SourcesRouteContent",
+            "sourcePath": "packages/apps/commise/web/src/app/[locale]/legal/sources/SourcesRouteContent.tsx",
+            "message": "the component declaration has no JSDoc summary",
+            "evidence": []
         },
         {
             "rule": "missing-component-doc",
@@ -8011,6 +8037,14 @@
             "evidence": [
                 "packages/apps/commise/web/src/components/home/SubscriptionNudge.tsx#SubscriptionNudge"
             ]
+        },
+        {
+            "rule": "missing-component-doc",
+            "severity": "gap",
+            "component": "web/components/publicPage/PublicPageHeader",
+            "sourcePath": "packages/apps/commise/web/src/components/publicPage/PublicPageHeader.tsx",
+            "message": "the component declaration has no JSDoc summary",
+            "evidence": []
         },
         {
             "rule": "missing-component-doc",

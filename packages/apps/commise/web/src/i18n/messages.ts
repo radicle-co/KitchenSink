@@ -97,6 +97,11 @@ export interface WebMessages {
             readonly replaceInputLabel: string;
         };
     };
+    /** The header of a page that anybody may read. */
+    readonly publicPage: {
+        readonly signIn: string;
+        readonly createAccount: string;
+    };
     /**
      * A route's document metadata, read by its `generateMetadata`: the browser tab's title, and the description a
      * search result or a shared link shows.
@@ -161,6 +166,7 @@ export const webMessages: LocalizedMessages<WebMessages> = {
                 replaceInputLabel: 'Choose a replacement photo',
             },
         },
+        publicPage: { signIn: 'Sign in', createAccount: 'Create account' },
         pageMetadata: {
             dataSources: {
                 title: 'Data sources · Commise',

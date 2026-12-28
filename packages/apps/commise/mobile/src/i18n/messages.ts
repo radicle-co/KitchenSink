@@ -20,8 +20,8 @@ export interface MobileMessages {
     /** Copy for the sign-in / sign-up surface (U2). All auth copy is localized (repo mandate). */
     /**
      * The sign-in and sign-up screens' copy. The sentences both platforms say (brand line, sign-up prompt and link, the
-     * action labels, the two email messages) are `authSurfaceMessages` in `@commise/features-account`; call sites read them per locale with
-     * `useMessages(authSurfaceMessages)` and they are deliberately NOT part of this dictionary.
+     * action labels, the two email messages) are `authSurfaceMessages` in `@commise/features-account`; call sites
+     * read them per locale with `useMessages(authSurfaceMessages)` and they are deliberately NOT part of this dictionary.
      */
     readonly auth: {
         /** Brand wordmark shown atop the sign-in / sign-up screens. */

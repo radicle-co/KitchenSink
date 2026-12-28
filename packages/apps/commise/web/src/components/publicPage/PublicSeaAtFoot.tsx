@@ -1,5 +1,6 @@
 /**
- * @module publicPage/PublicSeaAtFoot — the still sea that ends a page with no list, below the words. `globals.css` sets where it stands.
+ * @module publicPage/PublicSeaAtFoot — the still sea that ends a page with no list, below the words.
+ * `globals.css` sets where it stands.
  */
 import type { FC } from 'react';
 

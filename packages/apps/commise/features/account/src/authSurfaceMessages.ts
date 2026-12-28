@@ -1,7 +1,9 @@
 /**
  * @module @commise/features-account/authSurfaceMessages — the words both sign-in surfaces say, authored once.
  *
- * The web header of a public page reads the two action labels too. The two platforms draw sign-in differently, and that stays: web hands Clerk's hosted form its words through
+ * The web header of a public page reads the two action labels too.
+ *
+ * The two platforms draw sign-in differently, and that stays: web hands Clerk's hosted form its words through
  * `<ClerkProvider localization>`, while mobile draws its own forms. But the brand line, the sign-up prompt and link, and
  * the two email messages are the same sentences, and each app used to author them. They are authored here; web maps them
  * onto Clerk's localization keys and mobile re-exposes them in its `auth` block. The Clerk error-code tables stay in each

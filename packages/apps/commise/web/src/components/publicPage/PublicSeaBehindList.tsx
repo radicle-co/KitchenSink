@@ -1,5 +1,6 @@
 /**
- * @module publicPage/PublicSeaBehindList — the still sea behind the first card of a list. `globals.css` sets where it stands.
+ * @module publicPage/PublicSeaBehindList — the still sea behind the first card of a list.
+ * `globals.css` sets where it stands.
  */
 import type { FC } from 'react';
 

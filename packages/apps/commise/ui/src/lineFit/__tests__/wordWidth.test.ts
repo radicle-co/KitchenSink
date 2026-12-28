@@ -1,4 +1,5 @@
 // @vitest-environment node
+/** CL-651: the generated width table measures a word as the font file does, and is not stale. */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 

@@ -1,3 +1,4 @@
+/** CL-651: the web half of the line fit, a CSS step down and the words set apart to break. */
 import { describe, expect, it } from 'vitest';
 
 import { lineSegments, stepDownStyle } from '../webLineFit.js';

@@ -1,3 +1,4 @@
+/** CL-651: where a cooking line may wrap, the role it is set in, where a wide word breaks, and the hanging indent. */
 import { describe, expect, it } from 'vitest';
 
 import { fitLine, fitRow, keepsHangingIndent, type LineRole } from '../fitLine.js';

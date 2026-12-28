@@ -1,3 +1,8 @@
+/**
+ * CL-651 (issue #651): at large text no word of a cooking line runs past its row, and a word breaks only where a soft
+ * hyphen is drawn. Only a real layout answers this: the component tiers lay nothing out. The recipe API is mocked, as in
+ * `cookingMode.spec.ts`.
+ */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { signInWithTicket } from './utils/auth';
@@ -5,11 +10,6 @@ import { route } from './utils/basePath';
 import { makeRecipeDetail, mockRecipeApi, readViewerAppId } from './utils/recipeApi';
 import { applyTextScale } from './utils/textScale';
 
-/**
- * CL-651 (issue #651): at large text no word of a cooking line runs past its row, and a word breaks only where a soft
- * hyphen is drawn. Only a real layout answers this: the component tiers lay nothing out. The recipe API is mocked, as in
- * `cookingMode.spec.ts`.
- */
 const ID = 'c0000000-0000-4000-8000-0000000000b1';
 const LINES = [
     'Bring the butter to room temperature.',
@@ -22,6 +22,7 @@ const STEPS = [LINES.join(' '), LINES.join(' ')].map((instruction, index) => ({ 
 interface Drawn {
     readonly char: string;
     readonly top: number;
+    readonly left: number;
     readonly right: number;
     readonly height: number;
 }
@@ -30,7 +31,7 @@ interface Drawn {
 const drawnIn = (locator: Locator): Promise<{ readonly limit: number; readonly characters: readonly Drawn[] }> =>
     locator.evaluate((element) => {
         const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-        const characters: { char: string; top: number; right: number; height: number }[] = [];
+        const characters: { char: string; top: number; left: number; right: number; height: number }[] = [];
 
         for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
             Array.from(node.textContent ?? '').forEach((char, index) => {
@@ -42,6 +43,7 @@ const drawnIn = (locator: Locator): Promise<{ readonly limit: number; readonly c
                 characters.push({
                     char,
                     top: box?.top ?? Number.NaN,
+                    left: box?.left ?? Number.NaN,
                     right: box?.right ?? Number.NaN,
                     height: box?.height ?? Number.NaN,
                 });
@@ -61,10 +63,9 @@ async function problemsOf(locator: Locator): Promise<readonly string[]> {
     const past = characters.filter(({ right }) => right > limit + 0.5);
     const boxed = characters.filter(({ char, top }) => char !== '\u00ad' && !Number.isNaN(top));
     const unmarked = boxed.filter((next, index) => {
-        const previous = boxed[index - 1];
         const before = characters[characters.indexOf(next) - 1]?.char ?? '';
 
-        return previous !== undefined && startsLine(previous, next) && !/[\s\u00ad-]/u.test(before);
+        return index > 0 && startsLine(boxed[index - 1] as Drawn, next) && !/[\s\u00ad-]/u.test(before);
     });
 
     return [
@@ -84,7 +85,16 @@ async function onOneLine(locator: Locator, word: string): Promise<boolean> {
     const drawn = shown.slice(start, start + word.length);
     const first = drawn[0];
 
-    return start >= 0 && first !== undefined && drawn.every((next) => !startsLine(first, next));
+    return start >= 0 && drawn.length > 0 && drawn.every((next) => !startsLine(first as Drawn, next));
+}
+
+/** How far each later line of a row starts from where its first line starts. Negative is further out. */
+async function laterLineStarts(row: Locator): Promise<readonly number[]> {
+    const { characters } = await drawnIn(row);
+    const inked = characters.filter(({ char, top }) => char.trim() !== '' && char !== '\u00ad' && !Number.isNaN(top));
+    const starts = inked.filter((next, index) => index > 0 && startsLine(inked[index - 1] as Drawn, next));
+
+    return starts.map(({ left }) => left - (inked[0] as Drawn).left);
 }
 
 async function openCooking(page: Page): Promise<void> {
@@ -123,11 +133,26 @@ for (const { width, height, scale } of [
                 expect(await onOneLine(page.getByRole('checkbox', { name: LINES[1] }), 'Worcestershire')).toBe(true);
             }
 
+            // At 100% the box hangs beside every line; at 200% the column is narrow and later lines run under it.
+            const later = await laterLineStarts(page.getByRole('checkbox', { name: LINES[0] }));
+
+            expect(later.length).toBeGreaterThan(0);
+
+            for (const offset of later) {
+                if (scale === 1) {
+                    expect(Math.abs(offset)).toBeLessThan(2);
+                } else {
+                    expect(offset).toBeLessThan(-8);
+                }
+            }
+
             for (const name of LINES) {
                 await page.getByRole('checkbox', { name }).click();
             }
 
             const upNext = page.getByRole('region', { name: /^Step 1 of 2/u }).getByRole('paragraph');
+
+            await expect(upNext.filter({ hasText: /^Up next/u })).toBeVisible();
 
             for (const paragraph of await upNext.all()) {
                 expect(await problemsOf(paragraph)).toEqual([]);

@@ -11,7 +11,6 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 
-import '@commise/ui/testing/resize-observer';
 import { stubBoundingRects } from '@commise/ui/testing/bounding-rects';
 import { reportResizeOf, resizeObserver } from '@commise/ui/testing/resize-observer';
 import { expectWebFooter } from '@commise/ui/testing/dialog-actions-footer';

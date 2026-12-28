@@ -221,6 +221,35 @@ async function scrollFieldPartlyUnderFoot(page: Page, dialog: Locator, phrase: L
 }
 
 /**
+ * Bring the body to its end by the wheel (a person's scroll, with no helper that moves the scroller again), then press
+ * the middle of the visible part of "Erase my data" with a real mouse click.
+ */
+async function pressEraseFromTheEnd(page: Page, dialog: Locator): Promise<void> {
+    const erase = dialog.getByRole('button', { name: 'Erase my data' });
+    await dialog.hover();
+
+    // The scroller is the dialog's one descendant that scrolls on its own: found by its computed style, not its class.
+    const restOfBody = (): Promise<number> =>
+        dialog.evaluate((card) => {
+            const scroller = [...card.querySelectorAll('*')].find(
+                (node) => getComputedStyle(node).overflowY === 'auto',
+            );
+
+            return scroller === undefined ? 0 : scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
+        });
+
+    for (let step = 0; step < 300 && (await restOfBody()) >= 1; step += 1) {
+        await page.mouse.wheel(0, 40);
+    }
+
+    const button = await erase.boundingBox();
+    const card = await dialog.boundingBox();
+    const top = Math.max(button?.y ?? 0, card?.y ?? 0);
+    const bottom = Math.min((button?.y ?? 0) + (button?.height ?? 0), (card?.y ?? 0) + (card?.height ?? 0));
+    await page.mouse.click((button?.x ?? 0) + (button?.width ?? 0) / 2, (top + bottom) / 2);
+}
+
+/**
  * The erase dialog keeps its actions on screen at 200% zoom (WCAG 1.4.4, 1.4.10; owner ruling 2026-12-13): in a short
  * window (a 1280 x 720 window at 200%, and the 320 px reflow width) the body outgrows the card, so the body scrolls and
  * Cancel and "Erase my data" stay whole in the viewport, wherever the body is scrolled to, because they are pinned at
@@ -330,8 +359,7 @@ for (const { name, width, height, scale } of LOW_WINDOWS) {
 
         // From the end of the dialog, press Erase: the refused erase's whole error line shows with no scroll. Without
         // `overflow-anchor: none` the browser holds the buttons still and pushes the new line above the card.
-        await cancel.scrollIntoViewIfNeeded();
-        await erase.click();
+        await pressEraseFromTheEnd(page, dialog);
         const alert = dialog.getByRole('alert');
         await expect(alert).toBeVisible({ timeout: 30_000 });
         const line = await alert.boundingBox();

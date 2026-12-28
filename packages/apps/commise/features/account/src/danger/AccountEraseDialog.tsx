@@ -185,11 +185,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                                     />
                                 </div>
                             </div>
-                            <div
-                                ref={setFoot}
-
-                                className={`${FOOT_CLASS}${unpinned ? '' : ' sticky bottom-0'}`}
-                            >
+                            <div ref={setFoot} className={`${FOOT_CLASS}${unpinned ? '' : ' sticky bottom-0'}`}>
                                 {submitting ? (
                                     <p className="px-6 pt-2 text-meta text-ink-muted">{erase.busyLabel}</p>
                                 ) : null}

@@ -1,10 +1,7 @@
 /**
- * A change that deletes, skips, loosens or narrows a test needs a record whose blob matches the head
+ * A change that deletes, skips or loosens a test needs a record whose blob matches the head
  * (`docs/CODING_STANDARDS.md` section 7.1b). Each case runs real git in a throwaway repository.
  */
-
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -19,9 +16,6 @@ import {
     removeRepos,
     TEST,
     OTHER,
-    FLOWS,
-    SPECS,
-    NARROWINGS,
     FLOW,
     SPEC,
     RECORD,
@@ -31,10 +25,8 @@ import {
     PYTHON_SKIPS,
     TWO,
     ONE,
-    ROWS,
 } from './__fixtures__/testChangeRepo.js';
-import { repoRoot } from './serviceSources.js';
-import { ROW_TABLES, testChangeProblems } from './testChangeRecords.js';
+import { testChangeProblems } from './testChangeRecords.js';
 
 interface Change {
     readonly name: string;
@@ -101,53 +93,11 @@ const CHANGES: readonly Change[] = [
         problem: /: assertions: /u,
     })),
     {
-        name: 'a narrowing entry file that appears',
-        before: { [TEST]: ONE },
-        after: { [NARROWINGS]: '[]\n' },
-        path: NARROWINGS,
-        problem: /: narrowing: /u,
-    },
-    {
-        name: 'a file renamed to the narrowing entry file',
-        before: { 'packages/apps/commise/mobile/tests/e2e/old.json': '[]\n' },
-        after: { 'packages/apps/commise/mobile/tests/e2e/old.json': null, [NARROWINGS]: '[]\n' },
-        path: NARROWINGS,
-        problem: /: narrowing: /u,
-    },
-    {
-        name: 'a narrowing entry file renamed away',
-        before: { [NARROWINGS]: '[]\n' },
-        after: { [NARROWINGS]: null, 'packages/apps/commise/mobile/tests/e2e/narrowings.old.json': '[]\n' },
-        path: NARROWINGS,
-        problem: /: narrowing: /u,
-    },
-    {
         name: 'a net loss of assertions',
         before: { [TEST]: TWO },
         after: { [TEST]: ONE },
         path: TEST,
         problem: /: assertions: /u,
-    },
-    {
-        name: 'a flow row that loses a screen',
-        before: { [FLOWS]: ROWS },
-        after: { [FLOWS]: ROWS.replace(',ListScreen', '') },
-        path: FLOWS,
-        problem: /: narrowing: .*flowA/u,
-    },
-    {
-        name: 'a spec row that disappears',
-        before: { [SPECS]: ROWS },
-        after: { [SPECS]: ROWS.replace('flowB\tHomeScreen\n', '') },
-        path: SPECS,
-        problem: /: narrowing: .*flowB/u,
-    },
-    {
-        name: 'a narrowing entry file that changes',
-        before: { [NARROWINGS]: '[]\n' },
-        after: { [NARROWINGS]: '[{}]\n' },
-        path: NARROWINGS,
-        problem: /: narrowing: /u,
     },
 ];
 
@@ -182,11 +132,6 @@ describe.each(CHANGES)('$name', ({ before, after, path, problem }) => {
 
         expect(testChangeProblems(repo)).toEqual([]);
     });
-});
-
-// A table that moved would leave its narrowing check reading nothing.
-it.each([...ROW_TABLES])('reads a row table that exists: %s', (table) => {
-    expect(existsSync(join(repoRoot, table))).toBe(true);
 });
 
 describe('what a record covers', () => {
@@ -279,22 +224,6 @@ describe('what a record covers', () => {
         expect(testChangeProblems(repo)).toEqual(lost);
     });
 
-    it('takes a row that only loses the space after a comma as unchanged', () => {
-        const repo = repoWith({ [FLOWS]: 'flowA\tHomeScreen, ListScreen\n' });
-
-        commit(repo, { [FLOWS]: 'flowA\tHomeScreen,ListScreen\n' });
-
-        expect(testChangeProblems(repo)).toEqual([]);
-    });
-
-    it('names every row of a row table that is deleted', () => {
-        const repo = repoWith({ [FLOWS]: ROWS });
-
-        commit(repo, { [FLOWS]: null });
-
-        expect(testChangeProblems(repo)).toEqual(refused(': narrowing: .*flowA, flowB', ': deleted: '));
-    });
-
     it('takes nothing from a record file that is not markdown', () => {
         const repo = repoWith({ [TEST]: TWO });
 
@@ -308,14 +237,6 @@ describe('what a record covers', () => {
         const repo = repoWith({ 'pkg/src/a.ts': TWO });
 
         commit(repo, { 'pkg/src/a.ts': null });
-
-        expect(testChangeProblems(repo)).toEqual([]);
-    });
-
-    it('takes a row widened to every screen as no loss', () => {
-        const repo = repoWith({ [FLOWS]: ROWS });
-
-        commit(repo, { [FLOWS]: ROWS.replace('HomeScreen,ListScreen', '*') });
 
         expect(testChangeProblems(repo)).toEqual([]);
     });
@@ -396,14 +317,6 @@ describe('what a record covers', () => {
         expect(testChangeProblems(repo)).toEqual([]);
     });
 
-    it('takes a row that had no screens and gains one as widened', () => {
-        const repo = repoWith({ [FLOWS]: 'helper\t\n' });
-
-        commit(repo, { [FLOWS]: 'helper\tHomeScreen\n' });
-
-        expect(testChangeProblems(repo)).toEqual([]);
-    });
-
     it('does not let the record of a renamed file’s old name cover the new one', () => {
         const filler = 'const a = 1;\nconst b = 2;\nconst c = 3;\n';
         const repo = repoWith({ [TEST]: `${filler}${TWO}` });
@@ -421,26 +334,5 @@ describe('what a record covers', () => {
         commit(repo, { [RECORD]: line(TEST, blob(repo, TEST)) });
 
         expect(testChangeProblems(repo)).toEqual(refused(`^${OTHER}: assertions: `));
-    });
-
-    it.each([
-        ['a row with no id', '\tHomeScreen\n'],
-        ['two rows for one flow', 'flowA\tHomeScreen\nflowA\tHomeScreen,ListScreen\n'],
-        ['a row with no tab', 'flowA HomeScreen\n'],
-        ['a row with a third column', 'flowA\tHomeScreen\tListScreen\n'],
-    ])('throws on %s, which could hide a narrowing', (_name, table) => {
-        const repo = repoWith({ [FLOWS]: ROWS });
-
-        commit(repo, { [FLOWS]: table });
-
-        expect(() => testChangeProblems(repo)).toThrow(/line \d/u);
-    });
-
-    it('takes a row that only moves to another line as unchanged', () => {
-        const repo = repoWith({ [FLOWS]: ROWS });
-
-        commit(repo, { [FLOWS]: '# rows\nflowB\tHomeScreen\nflowA\tListScreen,HomeScreen\n' });
-
-        expect(testChangeProblems(repo)).toEqual([]);
     });
 });

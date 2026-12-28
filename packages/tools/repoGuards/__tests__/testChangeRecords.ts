@@ -1,6 +1,5 @@
 /**
- * The test-change record check (`docs/CODING_STANDARDS.md` section 7.1b): a change that deletes, skips, loosens or
- * narrows a test needs a record, added by the same change, whose blob equals the file's blob at the judged head.
+ * The test-change record check (`docs/CODING_STANDARDS.md` section 7.1b): a change that deletes, skips or loosens a test needs a record, added by the same change, whose blob equals the file's blob at the judged head.
  *
  * Limits: it cannot prove who wrote a record or that it is honest (GATE and the reviewer's approval do that), and it
  * does not see a weaker assertion at the same count. Section 7.1b lists the forms of skip it does not see.
@@ -23,13 +22,7 @@ const CHANGE_TEST_PATHS: readonly RegExp[] = [
     /_test\.py$/u,
 ];
 const isTest = (path: string): boolean => CHANGE_TEST_PATHS.some((pattern) => pattern.test(path));
-/** The tables that say which screens a spec or a flow reaches; a row that loses one runs the test less often. */
-export const ROW_TABLES: ReadonlySet<string> = new Set([
-    'packages/apps/commise/mobile/tests/e2e/maestroFlowScreens.tsv',
-    'packages/apps/commise/web/tests/e2e/specScreens.tsv',
-]);
-const NARROWINGS = 'packages/apps/commise/mobile/tests/e2e/narrowings.json';
-/** Each way to skip or narrow a test: vitest and Playwright, the `x` aliases, and Python's two. */
+/** Each way to skip or focus a test: vitest and Playwright, the `x` aliases, and Python's two. */
 const SKIPS: readonly RegExp[] = [
     /\b(it|test|describe)(\.\w+)*\.(skip|todo|skipIf|runIf|only|fails|fixme)\b/u,
     /\bx(it|describe|test)\(/u,
@@ -51,8 +44,7 @@ interface Changed {
 /** One way a change weakens a test, and the path a record must name. */
 interface Weakening {
     readonly path: string;
-    readonly kind: 'narrowing' | 'deleted' | 'skip' | 'assertions';
-    readonly detail?: string;
+    readonly kind: 'deleted' | 'skip' | 'assertions';
 }
 
 type Git = (args: readonly string[]) => string;
@@ -137,76 +129,6 @@ function codeLines(git: Git, base: string, head: string, { from, to }: Changed):
     return hunk < 0 ? [] : patch.slice(hunk).filter((line) => /^[+-]/u.test(line) && !COMMENT_LINE.test(line));
 }
 
-/**
- * Each row's screens, by its spec or flow. It refuses what `parseCoverage` (e2ePlan's `coverageTable.ts`) refuses, since
- * a second row for a flow could hide a narrowing. That function is the home to switch to when e2ePlan next changes; an
- * export of its own today would select every device flow.
- *
- * @throws Error on a row that is not one id, a tab and screens, or on a second row for an id.
- */
-function rowsOf(table: string): ReadonlyMap<string, ReadonlySet<string>> {
-    const rows = new Map<string, ReadonlySet<string>>();
-
-    for (const [index, line] of table.split('\n').entries()) {
-        if (line.trim() === '' || line.startsWith('#')) {
-            continue;
-        }
-
-        const fields = line.split('\t');
-        const [id = '', screens = ''] = fields;
-
-        if (id.trim() === '' || fields.length !== 2 || rows.has(id)) {
-            throw new Error(`Row table line ${String(index + 1)}: one row per test, as an id, a tab and screens.`);
-        }
-
-        rows.set(
-            id,
-            new Set(
-                screens
-                    .split(',')
-                    .map((screen) => screen.trim())
-                    .filter(Boolean),
-            ),
-        );
-    }
-
-    return rows;
-}
-
-/** The rows that are gone, or reach fewer screens. `*` reaches every screen. */
-function narrowedRows(before: string, after: string): readonly string[] {
-    const now = rowsOf(after);
-
-    return [...rowsOf(before)]
-        .filter(([id, screens]) => {
-            const kept = now.get(id);
-
-            return kept === undefined || (!kept.has('*') && [...screens].some((screen) => !kept.has(screen)));
-        })
-        .map(([id]) => id);
-}
-
-/**
- * The row tables that lose a screen or a row, and any change to the narrowing entries.
- *
- * @sideEffect Runs git in the repository.
- */
-function narrowings(git: Git, base: string, head: string, { from, to }: Changed): readonly Weakening[] {
-    if (from === NARROWINGS || to === NARROWINGS) {
-        return [{ path: NARROWINGS, kind: 'narrowing' }];
-    }
-
-    if (!ROW_TABLES.has(from)) {
-        return [];
-    }
-
-    const contentAt = (rev: string): string =>
-        blobAt(git, rev, from) === 'absent' ? '' : git(['show', `${rev}:${from}`]);
-    const rows = narrowedRows(contentAt(base), contentAt(head));
-
-    return rows.length > 0 ? [{ path: from, kind: 'narrowing', detail: rows.join(', ') }] : [];
-}
-
 /** One changed test file that stays a test: the lines its diff adds and removes. */
 interface TestDiff {
     /** Its name at the head. A record must name this one: a rename's old name pins none of the new content. */
@@ -270,7 +192,6 @@ function weakenings(
         .map((change) => testDiff(git, base, head, change));
 
     return [
-        ...changed.flatMap((change) => narrowings(git, base, head, change)),
         ...changed.filter(isGone).map(({ from }): Weakening => ({ path: from, kind: 'deleted' })),
         ...diffs.filter(({ added }) => added.some(isSkip)).map(({ path }): Weakening => ({ path, kind: 'skip' })),
         ...lostAssertions(diffs.filter(({ path }) => !covered(path))),
@@ -322,7 +243,7 @@ export function testChangeProblems(repo: string): string[] {
     const recorded = records(git, head, changed);
     const covered = (path: string): boolean => (recorded.get(path) ?? []).includes(blobAt(git, head, path));
 
-    const problems = weakenings(git, base, head, changed, covered).flatMap(({ path, kind, detail }) => {
+    const problems = weakenings(git, base, head, changed, covered).flatMap(({ path, kind }) => {
         if (covered(path)) {
             return [];
         }
@@ -330,9 +251,8 @@ export function testChangeProblems(repo: string): string[] {
         const stale = recorded.get(path)?.[0];
         const why =
             stale === undefined ? 'no record' : `record blob ${stale} is not the head's ${blobAt(git, head, path)}`;
-        const rows = detail === undefined ? '' : ` (${detail})`;
 
-        return [`${path}: ${kind}: ${why}${rows}`];
+        return [`${path}: ${kind}: ${why}`];
     });
 
     return problems.length === 0

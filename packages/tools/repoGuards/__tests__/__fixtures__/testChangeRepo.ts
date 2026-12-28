@@ -9,13 +9,10 @@ import { expect } from 'vitest';
 
 const TEST = 'pkg/__tests__/a.test.ts';
 const OTHER = 'pkg/__tests__/b.test.ts';
-const FLOWS = 'packages/apps/commise/mobile/tests/e2e/maestroFlowScreens.tsv';
-const SPECS = 'packages/apps/commise/web/tests/e2e/specScreens.tsv';
-const NARROWINGS = 'packages/apps/commise/mobile/tests/e2e/narrowings.json';
 const RECORD = 'docs/quality/testChanges/20260101fixture.md';
 const FLOW = 'packages/apps/commise/mobile/.maestro/recipes/list.yaml';
 const SPEC = 'packages/apps/commise/web/tests/e2e/list.spec.ts';
-/** Each way to skip or narrow a test, built from parts so this file does not itself read as adding one. */
+/** Each way to skip a test, built from parts so this file does not itself read as adding one. */
 const SKIPS = [
     ['it', 'skip'],
     ['describe', 'skip'],
@@ -43,7 +40,6 @@ const PYTHON_SKIPS = [
 
 const TWO = 'expect(a).toBe(1);\nexpect(b).toBe(2);\n';
 const ONE = 'expect(a).toBe(1);\n';
-const ROWS = '# rows\nflowA\tHomeScreen,ListScreen\nflowB\tHomeScreen\n';
 
 const repos: string[] = [];
 
@@ -140,9 +136,6 @@ export {
     tempFolder,
     TEST,
     OTHER,
-    FLOWS,
-    SPECS,
-    NARROWINGS,
     FLOW,
     SPEC,
     RECORD,
@@ -152,5 +145,4 @@ export {
     PYTHON_SKIPS,
     TWO,
     ONE,
-    ROWS,
 };

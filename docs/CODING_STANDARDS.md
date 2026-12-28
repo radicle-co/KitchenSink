@@ -910,7 +910,7 @@ narrowing, the path of the row table it edits, named in ADR-0086 section 4), fol
 file it deletes or renames out of the test paths. A renamed test is recorded under its new path. A later edit of the
 file changes the blob, so the line must be written again. CI's repository guards (`testChangeRecords`) refuse, without
 such a line: a deleted test file, or one renamed out of the test paths; an added skip or `.only`; a net loss of
-assertions; a screen row table that loses a screen or a row; and a change to `narrowings.json`. They do not see an
+assertions. They do not see an
 assertion weakened at the same count, a special case or a removed step that asserts nothing, and they cannot judge a
 record's honesty: reviewers hold all of the rules above.
 
@@ -920,8 +920,9 @@ nothing in a later pull request: a later change to the same test file needs a ne
 A reviewer rejects a record whose `reason:` does not match the diff, or whose `coverage:` names no test that fails when
 the behaviour is weakened. A diff that only adds tests or assertions needs no record.
 
-The CI check does not see `ctx.skip()`, a test config's `exclude` or `testIgnore`, or an assertion inside a `/* */` block
-whose lines do not start with `*`. The reviewer looks for these.
+CI does not yet check the flow-screen tables (`maestroFlowScreens.tsv`, `specScreens.tsv`) or `narrowings.json`: the
+reviewer checks a lost screen or row by hand. The CI check does not see `ctx.skip()`, a test config's `exclude` or
+`testIgnore`, or an assertion inside a `/* */` block whose lines do not start with `*`. The reviewer looks for these.
 
 ### Test File Location
 

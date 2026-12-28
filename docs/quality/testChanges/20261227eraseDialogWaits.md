@@ -125,3 +125,31 @@ TEST-CHANGE: `packages/apps/commise/ui/src/layout/__tests__/usePinnedFooter.test
 - reason: the observer double records its targets, and a row is added for a footer with no pinned top row. No expected value of an older row changes.
 - coverage: this file. With the guard on the missing top node removed, the new row fails.
 - reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/web/src/components/auth/__tests__/accountEraseReads.test.tsx`
+
+- kind: assertionEdit
+- reason: a failed or paused re-read of a whole list is now a wait. The two rows where a failed re-read kept the list, the row where a grown list failed, and the row where a running re-read made the button wait are rewritten to it.
+- coverage: this file. A failed re-read on one page and on two pages waits and keeps the tick after the next read; a grown list that fails on its new page waits and then has both ticks; each row fails when its named fault is put in the read hook.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/mobile/tests/screens/AccountDangerZoneReads.native.test.tsx`
+
+- kind: assertionEdit
+- reason: a failed or paused re-read of a whole list is now a wait. The two rows where a failed re-read kept the list, the row where a grown list failed, and the row where a running re-read made the button wait are rewritten to it.
+- coverage: this file. A failed re-read on one page and on two pages waits and keeps the tick after the next read; a grown list that fails on its new page waits and then has both ticks; each row fails when its named fault is put in the read hook.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/useAccountEraseFlow.test.tsx`
+
+- kind: assertionEdit
+- reason: the read no longer reports failed after a whole list, so the row takes the loading state and expects that nothing is sent.
+- coverage: this row: it fails when confirm accepts a loading list. The row for a failed first read is in the dialog read tests.
+- reviewer: qse
+
+TEST-CHANGE: `packages/clients/recipe-service/src/__tests__/hooks.queries.test.ts`
+
+- kind: assertionEdit
+- reason: rows are added for a paused re-read and for the read that starts again after a failure.
+- coverage: this file. No expected value of an older row changes.
+- reviewer: qse

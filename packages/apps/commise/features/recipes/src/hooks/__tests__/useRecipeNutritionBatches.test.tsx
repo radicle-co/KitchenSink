@@ -425,8 +425,8 @@ describe('useRecipeNutritionBatches — failure', () => {
 // after each save or delete, in front of the cook.
 describe('useRecipeNutritionBatches: known figures stay while a changed list loads', () => {
     const [ONE, TWO] = PAGE_ONE;
-    const THREE = PAGE_TWO[0] ?? '';
-    const both = [ONE ?? '', TWO ?? ''];
+    const THREE = PAGE_TWO[0];
+    const both = [ONE, TWO];
 
     /** A client whose answers after the first are held open. */
     const heldAfterFirst = () => {
@@ -465,23 +465,26 @@ describe('useRecipeNutritionBatches: known figures stay while a changed list loa
 
         const latest = await change(client, both, [...both, THREE]);
 
-        expect(latest()(ONE ?? '')).toEqual(figure(both));
+        expect(latest()(ONE)).toEqual(figure(both));
         expect(latest()(THREE)).toEqual({ status: 'pending' });
     });
 
     it('keeps every figure when one recipe is removed', async () => {
         const { client } = heldAfterFirst();
 
-        const latest = await change(client, both, [ONE ?? '']);
+        const latest = await change(client, both, [ONE]);
 
-        expect(latest()(ONE ?? '')).toEqual(figure([ONE ?? '']));
+        expect(latest()(ONE)).toEqual(figure([ONE]));
     });
 
     it('shows nothing, not a skeleton, for a recipe the real answer leaves out', async () => {
         const { client, next } = heldAfterFirst();
         const latest = await change(client, both, [...both, THREE]);
 
-        await act(async () => next.resolve(respond(both)));
+        await act(async () => {
+            next.resolve(respond(both));
+            await Promise.resolve();
+        });
         await waitForStatus([...both, THREE], 'success');
 
         expect(latest()(THREE)).toEqual(figure(both));
@@ -499,28 +502,34 @@ describe('useRecipeNutritionBatches: known figures stay while a changed list loa
         const { client, next } = heldAfterFirst();
         const latest = await change(client, both, [...both, THREE]);
 
-        await act(async () => next.reject(new Error('food service unavailable')));
+        await act(async () => {
+            next.reject(new Error('food service unavailable'));
+            await Promise.resolve();
+        });
         await waitForStatus([...both, THREE], 'error');
 
-        expect(latest()(ONE ?? '')).toEqual({ status: 'failed' });
+        expect(latest()(ONE)).toEqual({ status: 'failed' });
     });
 
     it('replaces a kept figure with the one the new answer brings', async () => {
         const { client, next } = heldAfterFirst();
         const latest = await change(client, both, [...both, THREE]);
 
-        await act(async () => next.resolve(respond([...both, THREE], 515)));
+        await act(async () => {
+            next.resolve(respond([...both, THREE], 515));
+            await Promise.resolve();
+        });
         await waitForStatus([...both, THREE], 'success');
 
-        expect(latest()(ONE ?? '')).toEqual(figure([...both, THREE], 515));
+        expect(latest()(ONE)).toEqual(figure([...both, THREE], 515));
     });
 
     it.each([
-        ['stored first', [100, 200]],
-        ['stored last', [200, 100]],
-    ] as const)('takes a figure from the newest answer when it is %s', async (_name, ages) => {
+        { stored: 'stored first', ages: [100, 200] },
+        { stored: 'stored last', ages: [200, 100] },
+    ] as const)('takes a figure from the newest answer when it is $stored', ({ ages }) => {
         const cached = [
-            { ids: [ONE ?? ''], at: ages[0], calories: ages[0] },
+            { ids: [ONE], at: ages[0], calories: ages[0] },
             { ids: both, at: ages[1], calories: ages[1] },
         ];
 
@@ -530,9 +539,9 @@ describe('useRecipeNutritionBatches: known figures stay while a changed list loa
 
         const { client } = heldAfterFirst();
         const { Host, latest } = recordingHost();
-        render(wrap(client, <Host pages={[[ONE ?? '', THREE]]} />));
+        render(wrap(client, <Host pages={[[ONE, THREE]]} />));
 
-        expect(latest()(ONE ?? '')).toEqual(figure([ONE ?? ''], 200));
+        expect(latest()(ONE)).toEqual(figure([ONE], 200));
     });
 });
 

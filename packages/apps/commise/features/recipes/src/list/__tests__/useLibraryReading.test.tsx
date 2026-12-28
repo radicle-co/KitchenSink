@@ -10,12 +10,12 @@ import {
     applyRecipeDeleted,
     RecipeServiceProvider,
 } from '@kitchensink/recipe-service-client/hooks';
-import { recipeQueries, recipeServiceKeys } from '@kitchensink/recipe-service-client';
+import { recipeQueries, recipeServiceKeys, type RecipeServiceClient } from '@kitchensink/recipe-service-client';
 import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
 import { focusManager, onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
 import { useLibraryReading } from '../useLibraryReading.js';
 
@@ -81,12 +81,12 @@ describe('useLibraryReading while the list is covered', () => {
         hasMore: false,
     });
     type Answer = ReturnType<typeof answer>;
-    const listRecipes = () => vi.spyOn(client, 'listRecipes');
+    let listRecipes: MockInstance<RecipeServiceClient['listRecipes']>;
 
     /** Every read stays open until the test answers it. */
     const holdReads = (): ((value: Answer) => Promise<void>)[] => {
         const held: ((value: Answer) => Promise<void>)[] = [];
-        listRecipes().mockImplementation(
+        listRecipes.mockImplementation(
             () =>
                 new Promise((resolve) => {
                     held.push(async (value) => {
@@ -140,12 +140,15 @@ describe('useLibraryReading while the list is covered', () => {
 
     /** A save, through the app's own cache rule. */
     const save = async (): Promise<void> => {
-        act(() => applyRecipeCreated(queryClient));
+        act(() => {
+            applyRecipeCreated(queryClient);
+        });
         await flush();
     };
 
     beforeEach(() => {
         vi.useFakeTimers();
+        listRecipes = vi.spyOn(client, 'listRecipes');
         drawn = [];
         queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, networkMode: 'offlineFirst' } } });
     });
@@ -159,7 +162,7 @@ describe('useLibraryReading while the list is covered', () => {
 
     /** A mounted, settled, then covered list of one recipe. */
     const coveredList = async (): Promise<ReturnType<typeof mount>> => {
-        const reads = listRecipes().mockResolvedValue(answer('a'));
+        const reads = listRecipes.mockResolvedValue(answer('a'));
         const hook = mount({ covered: false });
         await flush();
         hook.rerender({ covered: true });
@@ -171,17 +174,17 @@ describe('useLibraryReading while the list is covered', () => {
 
     it('does not read under the cover, and reads once on the return', async () => {
         const hook = await coveredList();
-        listRecipes().mockResolvedValue(answer('new', 'a'));
+        listRecipes.mockResolvedValue(answer('new', 'a'));
 
         await save();
         await flush(A_WHILE);
 
-        expect(client.listRecipes).not.toHaveBeenCalled();
+        expect(listRecipes).not.toHaveBeenCalled();
 
         returnTo(hook);
         await flush();
 
-        expect(client.listRecipes).toHaveBeenCalledTimes(1);
+        expect(listRecipes).toHaveBeenCalledTimes(1);
         expect(drawn.at(-1)).toEqual(['new', 'a']);
     });
 
@@ -192,7 +195,7 @@ describe('useLibraryReading while the list is covered', () => {
         expect(returnTo(hook)).toEqual(['a']);
         await flush(A_WHILE);
 
-        expect(client.listRecipes).not.toHaveBeenCalled();
+        expect(listRecipes).not.toHaveBeenCalled();
     });
 
     it.each(['fetching', 'paused'] as const)(
@@ -200,7 +203,7 @@ describe('useLibraryReading while the list is covered', () => {
         async (state) => {
             // `online` mode is what parks a read before its first try, so it can wait for the network.
             queryClient.setDefaultOptions({ queries: { retry: false, networkMode: 'online' } });
-            const reads = listRecipes().mockResolvedValue(answer('a'));
+            const reads = listRecipes.mockResolvedValue(answer('a'));
             const hook = mount({ covered: false });
             await flush();
             const held = holdReads();
@@ -220,13 +223,13 @@ describe('useLibraryReading while the list is covered', () => {
             returnTo(hook);
             await flush();
 
-            expect(client.listRecipes).toHaveBeenCalledTimes(1);
+            expect(listRecipes).toHaveBeenCalledTimes(1);
             expect(drawn.at(-1)).toEqual(['new', 'a']);
         },
     );
 
     it('reads once on the return when a read was open as the list was covered, though nothing was saved', async () => {
-        const reads = listRecipes().mockResolvedValue(answer('a'));
+        const reads = listRecipes.mockResolvedValue(answer('a'));
         const hook = mount({ covered: false });
         await flush();
         const held = holdReads();
@@ -241,11 +244,11 @@ describe('useLibraryReading while the list is covered', () => {
         returnTo(hook);
         await flush();
 
-        expect(client.listRecipes).toHaveBeenCalledTimes(1);
+        expect(listRecipes).toHaveBeenCalledTimes(1);
     });
 
     const comeBack = {
-        'the app comes to the foreground': async (_hook: ReturnType<typeof mount>) => {
+        'the app comes to the foreground': async () => {
             focusManager.setFocused(false);
             focusManager.setFocused(true);
             await flush();
@@ -262,11 +265,34 @@ describe('useLibraryReading while the list is covered', () => {
         await flush(A_WHILE);
 
         await event(hook);
-        expect(client.listRecipes).not.toHaveBeenCalled();
+        expect(listRecipes).not.toHaveBeenCalled();
         returnTo(hook);
         await flush();
 
-        expect(client.listRecipes).toHaveBeenCalledTimes(1);
+        expect(listRecipes).toHaveBeenCalledTimes(1);
+    });
+
+    it('judges the age when the device is back online, not when it went offline', async () => {
+        const hook = await coveredList();
+        hook.rerender({ covered: true, offline: true });
+        await flush(A_WHILE);
+        hook.rerender({ covered: true });
+
+        returnTo(hook);
+        await flush();
+
+        expect(listRecipes).toHaveBeenCalledTimes(1);
+    });
+
+    it('reads on the return when the list is uncovered while still offline with old rows', async () => {
+        const hook = await coveredList();
+        hook.rerender({ covered: true, offline: true });
+        await flush(A_WHILE);
+
+        hook.rerender({ covered: false, offline: true });
+        await flush();
+
+        expect(listRecipes).toHaveBeenCalledTimes(1);
     });
 
     it.each(Object.entries(comeBack))('reads nothing when %s with a young list', async (_name, event) => {
@@ -276,11 +302,11 @@ describe('useLibraryReading while the list is covered', () => {
         returnTo(hook);
         await flush();
 
-        expect(client.listRecipes).not.toHaveBeenCalled();
+        expect(listRecipes).not.toHaveBeenCalled();
     });
 
     it('reads again when a new mount finds an old stored list, as it did', async () => {
-        const reads = listRecipes().mockResolvedValue(answer('a'));
+        const reads = listRecipes.mockResolvedValue(answer('a'));
         mount({ covered: false }).unmount();
         await flush();
         mount({ covered: false }).unmount();
@@ -306,7 +332,7 @@ describe('useLibraryReading while the list is covered', () => {
     });
 
     it('loads a list that was first drawn under a cover', async () => {
-        listRecipes().mockResolvedValue(answer('a'));
+        listRecipes.mockResolvedValue(answer('a'));
         const hook = mount({ covered: true });
         await flush();
 
@@ -314,7 +340,7 @@ describe('useLibraryReading while the list is covered', () => {
     });
 
     it('reads under the cover while the library is empty, so the first recipe is there on the return', async () => {
-        const reads = listRecipes().mockResolvedValue(answer());
+        const reads = listRecipes.mockResolvedValue(answer());
         const hook = mount({ covered: false });
         await flush();
         hook.rerender({ covered: true });
@@ -329,7 +355,7 @@ describe('useLibraryReading while the list is covered', () => {
 
     it('does not show a recipe that was deleted long after the list was covered', async () => {
         const hook = await coveredList();
-        listRecipes().mockResolvedValue(answer('a', 'gone'));
+        listRecipes.mockResolvedValue(answer('a', 'gone'));
         await save();
         returnTo(hook);
         await flush();
@@ -338,20 +364,24 @@ describe('useLibraryReading while the list is covered', () => {
         holdReads();
         await flush(TEN_MINUTES);
 
-        act(() => applyRecipeDeleted(queryClient, 'gone'));
+        act(() => {
+            applyRecipeDeleted(queryClient, 'gone');
+        });
 
         expect(returnTo(hook)).toEqual(['a']);
     });
 
     it('does not bring a deleted recipe back through the previous order', async () => {
-        listRecipes().mockResolvedValue(answer('a', 'gone'));
+        listRecipes.mockResolvedValue(answer('a', 'gone'));
         const hook = mount({ covered: false });
         await flush();
         holdReads();
         hook.rerender({ covered: false, sortBy: 'title' });
         await flush();
 
-        act(() => applyRecipeDeleted(queryClient, 'gone'));
+        act(() => {
+            applyRecipeDeleted(queryClient, 'gone');
+        });
         await flush();
         hook.rerender({ covered: false, sortBy: 'title' });
 

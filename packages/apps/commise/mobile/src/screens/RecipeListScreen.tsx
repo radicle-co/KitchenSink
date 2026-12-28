@@ -160,7 +160,9 @@ function LibraryBody({
     // `isRefetching` is false while a read waits for the network, so the spinner stops there too.
     const pull = (): void => {
         setPulled(true);
-        void query.refetch().finally(() => setPulled(false));
+        void query.refetch().finally(() => {
+            setPulled(false);
+        });
     };
 
     const refreshNotice = useRefreshNotice(query, { onRecovered });

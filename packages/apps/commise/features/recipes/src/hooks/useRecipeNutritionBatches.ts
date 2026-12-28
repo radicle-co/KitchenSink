@@ -24,8 +24,8 @@
  *
  * ⚠️ PAGES ARE BATCHED SEPARATELY, and that is a decision rather than an accident of the signature. An infinite
  * surface (discovery) accumulates results; batching every accumulated id as ONE request would change the id set — and
- * therefore the query key — on every "load more", so the whole set would be re-fetched. One query per page keeps each page's answer and asks food only about the recipes
- * that are new. A non-paged surface passes a single page.
+ * therefore the query key — on every "load more", so the whole set would be re-fetched. One query per page keeps each
+ * page's answer and asks food only about the recipes that are new. A non-paged surface passes a single page.
  *
  * ⚠️ THE CAP IS THE CONTRACT'S, and this hook does NOT truncate to it. A page above the published 500-id maximum is
  * refused by the client before the round trip (REQ-IF-008 forbids silent truncation), the query fails, and every card
@@ -40,7 +40,7 @@ import { recipeQueries, recipeServiceKeys } from '@kitchensink/recipe-service-cl
 import { useRecipeServiceClient } from '@kitchensink/recipe-service-client/hooks';
 import { MAX_NUTRITION_RECIPE_IDS, type RecipeNutritionResponse } from '@kitchensink/schema-recipe';
 
-import type { RecipeNutritionBatchReading } from '../nutrition/model.js';
+import { selectRecipeCalorieState, type RecipeNutritionBatchReading } from '../nutrition/model.js';
 
 /**
  * Resolve the batch reading covering ONE recipe.
@@ -113,17 +113,21 @@ function pagesFromSignature(signature: string): readonly (readonly string[])[] {
 type BatchResult = Pick<QueryObserverResult<RecipeNutritionResponse>, 'data' | 'status' | 'isPlaceholderData'>;
 
 /**
- * Read one page's query as a batch reading. Pure, and TOTAL over every query state.
+ * Read one page's query as the batch reading for one of its recipes. Pure, and TOTAL over every query state.
  *
  * Data first, on purpose: a query keeps its last data through a background refetch and through a failed one, and a
- * card that has a figure keeps showing it. Only with NO data does an error become `failed`.
+ * card that has a figure keeps showing it. Only with NO data does an error become `failed`. A placeholder holds only the
+ * known figures, so a recipe it lacks is still being asked about.
  *
- * @param result - The page's query observer result (only its data and status are read).
+ * @param result - The page's query observer result.
+ * @param recipeId - The recipe whose card reads it.
  * @returns The reading a card renders.
  */
-function toBatchReading(result: BatchResult): RecipeNutritionBatchReading {
+function toBatchReading(result: BatchResult, recipeId: string): RecipeNutritionBatchReading {
     if (result.data !== undefined) {
-        return { status: 'settled', response: result.data };
+        const unknownYet = result.isPlaceholderData && selectRecipeCalorieState(result.data, recipeId) === null;
+
+        return unknownYet ? { status: 'pending' } : { status: 'settled', response: result.data };
     }
 
     return result.status === 'error' ? { status: 'failed' } : { status: 'pending' };
@@ -138,13 +142,15 @@ function toBatchReading(result: BatchResult): RecipeNutritionBatchReading {
  * @returns Them as a response, or `undefined` when none is known.
  */
 function knownFigures(client: QueryClient, recipeIds: readonly string[]): RecipeNutritionResponse | undefined {
-    const newestFirst = client
+    const oldestFirst = client
         .getQueryCache()
         .findAll({ queryKey: recipeServiceKeys.recipeNutritions })
-        .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)
+        .sort((a, b) => a.state.dataUpdatedAt - b.state.dataUpdatedAt)
         .map((query) => query.state.data as RecipeNutritionResponse | undefined);
+    // A later entry replaces an earlier one, so the newest answer wins.
+    const figures = new Map(oldestFirst.flatMap((batch) => Object.entries(batch?.nutrition ?? {})));
     const known = recipeIds.flatMap((recipeId) => {
-        const figure = newestFirst.find((batch) => batch?.nutrition[recipeId] !== undefined)?.nutrition[recipeId];
+        const figure = figures.get(recipeId);
 
         return figure === undefined ? [] : [[recipeId, figure] as const];
     });
@@ -188,15 +194,11 @@ export function useRecipeNutritionBatches(recipeIdPages: readonly (readonly stri
                     return;
                 }
 
-                const reading = toBatchReading(result);
-
                 for (const recipeId of page) {
                     // First page wins: a recipe that appeared on page one keeps page one's reading even if a later
                     // page repeats it, so its chip never falls back to a skeleton.
                     if (!byRecipeId.has(recipeId)) {
-                        // A placeholder holds only the known figures, so a recipe it lacks is still being asked about.
-                        const unknownYet = result.isPlaceholderData && result.data?.nutrition[recipeId] === undefined;
-                        byRecipeId.set(recipeId, unknownYet ? { status: 'pending' } : reading);
+                        byRecipeId.set(recipeId, toBatchReading(result, recipeId));
                     }
                 }
             });

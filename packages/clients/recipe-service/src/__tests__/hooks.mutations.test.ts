@@ -26,7 +26,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, waitFor } from '@testing-library/react';
-import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import { onlineManager, type QueryClient, type QueryKey } from '@tanstack/react-query';
 
 import type { RecipeDetail } from '@kitchensink/recipe-core';
 import type { CreateRecipeRequest } from '@kitchensink/schema-recipe';
@@ -88,6 +88,7 @@ import {
     makeRestoreVersionResponse,
     makeUploadUrlResponse,
 } from '../__fixtures__/recipes.js';
+import { applyRecipeDeleted } from '../hooks/recipeWriteCache.js';
 import type { CacheProbeName } from './utils/cacheProbes.js';
 import {
     PROBE_COLLECTION_ID,
@@ -497,9 +498,15 @@ describe('useDeleteRecipe: the deleted recipe leaves every stored list at once (
 
     /** Delete `id` and wait for the hook's success. */
     const remove = async (harness: ReturnType<typeof renderDelete>, id: string): Promise<void> => {
-        act(() => harness.result.current.mutate(id));
-        await waitFor(() => expect(harness.result.current.variables).toBe(id));
-        await waitFor(() => expect(harness.result.current.isSuccess).toBe(true));
+        act(() => {
+            harness.result.current.mutate(id);
+        });
+        await waitFor(() => {
+            expect(harness.result.current.variables).toBe(id);
+        });
+        await waitFor(() => {
+            expect(harness.result.current.isSuccess).toBe(true);
+        });
     };
 
     it('takes the row out of every sort order and lowers each total by one', async () => {
@@ -546,7 +553,9 @@ describe('useDeleteRecipe: the deleted recipe leaves every stored list at once (
         harness.queryClient.setQueryData(LIBRARY_BY_EDIT, { pages: [page(['gone', 'kept'], 2)], pageParams: [1] });
 
         await remove(harness, 'gone');
-        act(() => harness.result.current.reset());
+        act(() => {
+            harness.result.current.reset();
+        });
         await remove(harness, 'gone');
 
         expect(stored(harness.queryClient, LIBRARY_BY_EDIT)).toEqual([{ ids: ['kept'], total: 1 }]);
@@ -557,14 +566,16 @@ describe('useDeleteRecipe: the deleted recipe leaves every stored list at once (
         harness.queryClient.setQueryData(LIBRARY_BY_EDIT, { pages: [page(['gone', 'kept'], 2)], pageParams: [1] });
         let atSuccess: unknown;
 
-        act(() =>
+        act(() => {
             harness.result.current.mutate('gone', {
                 onSuccess: () => {
                     atSuccess = stored(harness.queryClient, LIBRARY_BY_EDIT);
                 },
-            }),
-        );
-        await waitFor(() => expect(harness.result.current.isSuccess).toBe(true));
+            });
+        });
+        await waitFor(() => {
+            expect(harness.result.current.isSuccess).toBe(true);
+        });
 
         expect(atSuccess).toEqual([{ ids: ['kept'], total: 1 }]);
     });
@@ -573,7 +584,7 @@ describe('useDeleteRecipe: the deleted recipe leaves every stored list at once (
         const harness = renderDelete();
         const { queryClient } = harness;
         queryClient.setQueryData(LIBRARY_BY_EDIT, { pages: [page(['gone', 'kept'], 2)], pageParams: [1] });
-        let answer = (_value: unknown): void => undefined;
+        let answer: (value: unknown) => void = () => undefined;
         const oldRead = queryClient
             .fetchQuery({
                 queryKey: LIBRARY_BY_EDIT,
@@ -594,14 +605,51 @@ describe('useDeleteRecipe: the deleted recipe leaves every stored list at once (
         expect(stored(queryClient, LIBRARY_BY_EDIT)).toEqual([{ ids: ['kept'], total: 1 }]);
     });
 
+    // A read with nothing stored yet, and one waiting for the network, hold no rows to edit: only the cancel stops them.
+    it('cancels the FIRST read of a list that started before the delete and is still open', async () => {
+        const { queryClient } = renderDelete();
+        let answer: (value: unknown) => void = () => undefined;
+        const read = queryClient.prefetchQuery({
+            queryKey: LIBRARY_BY_EDIT,
+            queryFn: () =>
+                new Promise((resolve) => {
+                    answer = resolve;
+                }),
+        });
+
+        applyRecipeDeleted(queryClient, 'gone');
+        answer(page(['gone', 'kept'], 2));
+        await read;
+
+        expect(queryClient.getQueryData(LIBRARY_BY_EDIT)).toBeUndefined();
+    });
+
+    it('cancels a list read that waits for the network, so it never runs', async () => {
+        const { queryClient } = renderDelete();
+        const queryFn = vi.fn(() => Promise.resolve(page(['gone', 'kept'], 2)));
+        onlineManager.setOnline(false);
+        void queryClient.prefetchQuery({ queryKey: LIBRARY_BY_EDIT, queryFn });
+
+        applyRecipeDeleted(queryClient, 'gone');
+        onlineManager.setOnline(true);
+        await queryClient.resumePausedMutations();
+
+        expect(queryClient.getQueryState(LIBRARY_BY_EDIT)?.fetchStatus).toBe('idle');
+        expect(queryFn).not.toHaveBeenCalled();
+    });
+
     it('changes nothing when the server refuses the delete', async () => {
         const harness = renderMutation(() => useDeleteRecipe());
         const before = { pages: [page(['gone', 'kept'], 2)], pageParams: [1] };
         harness.queryClient.setQueryData(LIBRARY_BY_EDIT, before);
         vi.spyOn(harness.client, 'deleteRecipe').mockRejectedValue(new ForbiddenError('Not the owner', 'NOT_OWNER'));
 
-        act(() => harness.result.current.mutate('gone'));
-        await waitFor(() => expect(harness.result.current.isError).toBe(true));
+        act(() => {
+            harness.result.current.mutate('gone');
+        });
+        await waitFor(() => {
+            expect(harness.result.current.isError).toBe(true);
+        });
 
         expect(harness.queryClient.getQueryData(LIBRARY_BY_EDIT)).toBe(before);
     });

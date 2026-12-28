@@ -20,13 +20,13 @@ import type { LibraryRead } from './useRecipeLibraryControls.js';
 
 /**
  * @param read - The library read from `useRecipeLibraryControls`.
- * @param options - `covered`: another screen covers this list; `offline`: the device is offline. Both default `false`.
+ * @param options - `covered`: another screen covers this list; `offline`: the device is offline. Without options, neither.
  * @returns The reading, and the query it came from.
  * @sideEffect Subscribes to, and fetches, the library query; while covered it cancels and marks it instead.
  */
 export function useLibraryReading(
     read: LibraryRead,
-    { covered = false, offline = false }: { readonly covered?: boolean; readonly offline?: boolean } = {},
+    { covered, offline }: { readonly covered: boolean; readonly offline: boolean } = { covered: false, offline: false },
 ) {
     const { resting, hasRested } = useCoveredLibraryRead(read, covered, offline);
     const query = useInfiniteQuery({

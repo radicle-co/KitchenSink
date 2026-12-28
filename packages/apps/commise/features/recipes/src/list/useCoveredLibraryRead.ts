@@ -13,7 +13,7 @@
  * the end of a time offline, marks a read older than its staleness window, because something may have changed on another
  * device. The host says when the device is offline: a feature does not read connectivity itself.
  *
- * @pattern Observer — the query's own out-of-date mark, set while its subscription is paused
+ * @pattern Observer — focus events and the host's offline signal mark the resting read as out of date
  */
 import { focusManager, hashKey, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
@@ -26,8 +26,9 @@ import type { LibraryRead } from './useRecipeLibraryControls.js';
  *
  * @sideEffect Marks a query in the cache.
  */
-const mark = (queryClient: QueryClient, queryHash: string): void =>
+const mark = (queryClient: QueryClient, queryHash: string): void => {
     queryClient.getQueryCache().get(queryHash)?.invalidate();
+};
 
 /**
  * Mark a stored read that is older than its staleness window.
@@ -100,7 +101,9 @@ export function useCoveredLibraryRead(
             return;
         }
 
-        return () => markIfOld(queryClient, keyHash, staleTime);
+        return () => {
+            markIfOld(queryClient, keyHash, staleTime);
+        };
     }, [resting, offline, keyHash, staleTime, queryClient]);
 
     return { resting, hasRested };

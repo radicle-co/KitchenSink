@@ -7,7 +7,7 @@
  * says under the editor, under a screen of the tab's stack and on another tab. The other screens are stubbed down to the
  * writes they make, through the app's own cache rules.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { onlineManager, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { createElement, type ReactNode } from 'react';
@@ -16,7 +16,7 @@ import { Text, View } from 'react-native';
 import { createAppQueryClient } from '@commise/query';
 import { renderWithRecipeClient } from '@commise/test-utils';
 import type { Recipe } from '@kitchensink/recipe-core';
-import { ForbiddenError, recipeQueries } from '@kitchensink/recipe-service-client';
+import { ForbiddenError, recipeQueries, type RecipeServiceClient } from '@kitchensink/recipe-service-client';
 import {
     applyRecipeCreated,
     applyRecipeUpdated,
@@ -163,6 +163,8 @@ let client: ReturnType<typeof createFakeRecipeServiceClient>;
 let queryClient: QueryClient;
 /** Set to make the next list answers fail: the server refusing, which the app does not retry. */
 let failing = false;
+let listRecipes: MockInstance<RecipeServiceClient['listRecipes']>;
+let deleteRecipe: MockInstance<RecipeServiceClient['deleteRecipe']>;
 
 beforeEach(() => {
     server.recipes = [PASTA, TACOS];
@@ -171,8 +173,8 @@ beforeEach(() => {
     failing = false;
     client = createFakeRecipeServiceClient();
     queryClient = createAppQueryClient('browser');
-    vi.spyOn(client, 'deleteRecipe').mockResolvedValue(undefined);
-    vi.spyOn(client, 'listRecipes').mockImplementation(async (params) => {
+    deleteRecipe = vi.spyOn(client, 'deleteRecipe').mockResolvedValue(undefined);
+    listRecipes = vi.spyOn(client, 'listRecipes').mockImplementation(async (params) => {
         if (server.held) {
             await new Promise<void>((resolve) => server.answers.push(resolve));
         }
@@ -194,7 +196,7 @@ afterEach(() => {
 
 /** The list's own reads: every list read that is not Home's recent page. */
 const libraryReads = (): number =>
-    vi.mocked(client.listRecipes).mock.calls.filter(([params]) => params?.pageSize !== HOME_PAGE_SIZE).length;
+    listRecipes.mock.calls.filter(([params]) => params?.pageSize !== HOME_PAGE_SIZE).length;
 
 const press = (name: string): void => void fireEvent.click(screen.getByRole('button', { name }));
 const tab = (name: string): void =>
@@ -202,9 +204,10 @@ const tab = (name: string): void =>
 const row = (title: string): HTMLElement | null => screen.queryByRole('link', { name: title });
 const spinner = (): HTMLElement | null => screen.queryByText('Spinner turning');
 
-/** Let what is started finish. */
-const flush = async (): Promise<void> => {
+/** Make a change, if any, and let what is started finish. */
+const flush = async (change?: () => void): Promise<void> => {
     await act(async () => {
+        change?.();
         await new Promise((resolve) => setTimeout(resolve, 0));
     });
 };
@@ -243,7 +246,9 @@ describe('the Recipes list while another screen covers it', () => {
         await flush();
         const before = libraryReads();
 
-        await act(async () => applyRecipeCreated(queryClient));
+        await flush(() => {
+            applyRecipeCreated(queryClient);
+        });
         await flush();
         expect(libraryReads()).toBe(before);
 
@@ -273,8 +278,12 @@ describe('the Recipes list while another screen covers it', () => {
         const later = Date.now() + 10 * 60_000;
         vi.spyOn(Date, 'now').mockReturnValue(later);
 
-        await act(async () => onlineManager.setOnline(false));
-        await act(async () => onlineManager.setOnline(true));
+        await flush(() => {
+            onlineManager.setOnline(false);
+        });
+        await flush(() => {
+            onlineManager.setOnline(true);
+        });
         press('Editor closes');
         await flush();
 
@@ -305,7 +314,11 @@ describe('a deleted recipe on the return', () => {
         await deleteTacos();
         failing = true;
         server.held = false;
-        await act(async () => server.answers.splice(0).forEach((answer) => answer()));
+        await flush(() => {
+            server.answers.splice(0).forEach((answer) => {
+                answer();
+            });
+        });
         await flush();
 
         press('Pull to refresh');
@@ -321,7 +334,11 @@ describe('a deleted recipe on the return', () => {
         await flush();
         server.held = true;
         // The server says yes and the phone drops at once.
-        vi.mocked(client.deleteRecipe).mockImplementation(async () => onlineManager.setOnline(false));
+        deleteRecipe.mockImplementation(() => {
+            onlineManager.setOnline(false);
+
+            return Promise.resolve();
+        });
         press('Delete this recipe');
         await flush();
 
@@ -366,7 +383,9 @@ describe('a covered list that a delete leaves empty', () => {
 
         press('Home deletes the pasta');
 
-        await waitFor(() => expect(libraryReads()).toBe(before + 1));
+        await waitFor(() => {
+            expect(libraryReads()).toBe(before + 1);
+        });
     });
 
     // A newer Home read with recipes keeps the LIBRARY "populated" while this list is empty, so only the list's own read
@@ -378,7 +397,9 @@ describe('a covered list that a delete leaves empty', () => {
         const before = libraryReads();
 
         press('Home deletes the pasta');
-        await waitFor(() => expect(libraryReads()).toBe(before + 1));
+        await waitFor(() => {
+            expect(libraryReads()).toBe(before + 1);
+        });
         await flush();
         server.held = true;
         tab('Recipes');
@@ -408,7 +429,11 @@ describe('the spinner', () => {
         expect(spinner()).not.toBeNull();
 
         failing = outcome === 'fails';
-        await act(async () => server.answers.splice(0).forEach((answer) => answer()));
+        await flush(() => {
+            server.answers.splice(0).forEach((answer) => {
+                answer();
+            });
+        });
         await flush();
         expect(spinner()).toBeNull();
     });
@@ -442,15 +467,22 @@ describe('the spinner', () => {
 
     it('stops while the pulled read waits for the network, and turns again when it goes on', async () => {
         await openList();
-        vi.mocked(client.listRecipes).mockRejectedValue(new TypeError('Network request failed'));
+        listRecipes.mockRejectedValue(new TypeError('Network request failed'));
 
         onlineManager.setOnline(false);
         press('Pull to refresh');
-        await waitFor(() => expect(spinner()).toBeNull(), { timeout: 5_000 });
+        await waitFor(
+            () => {
+                expect(spinner()).toBeNull();
+            },
+            { timeout: 5_000 },
+        );
         expect(queryClient.isFetching()).toBe(0);
 
-        vi.mocked(client.listRecipes).mockReturnValue(new Promise(() => {}));
-        await act(async () => onlineManager.setOnline(true));
+        listRecipes.mockReturnValue(new Promise(() => {}));
+        await flush(() => {
+            onlineManager.setOnline(true);
+        });
         await flush();
 
         expect(spinner()).not.toBeNull();
@@ -480,15 +512,17 @@ describe('an edit that cannot be read yet', () => {
     it('keeps the old title offline, and shows the new one once the phone is online', async () => {
         await openEditor();
         press('Editor renames the pasta');
-        vi.mocked(client.listRecipes).mockRejectedValue(new TypeError('Network request failed'));
+        listRecipes.mockRejectedValue(new TypeError('Network request failed'));
         onlineManager.setOnline(false);
 
         press('Editor closes');
         await flush();
         expect(row('Weeknight Pasta')).not.toBeNull();
 
-        vi.mocked(client.listRecipes).mockResolvedValue(makeRecipePage(server.recipes));
-        await act(async () => onlineManager.setOnline(true));
+        listRecipes.mockResolvedValue(makeRecipePage(server.recipes));
+        await flush(() => {
+            onlineManager.setOnline(true);
+        });
 
         expect(await screen.findByRole('link', { name: 'Sunday Pasta' }, { timeout: 5_000 })).toBeTruthy();
     });

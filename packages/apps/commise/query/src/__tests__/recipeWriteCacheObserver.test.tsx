@@ -71,7 +71,7 @@ describe('RecipeWriteCacheObserver', () => {
                 answer: { kind: 'recipeWritten', detail },
             })),
         );
-        client.setQueryData([...recipeServiceKeys.recipeLists, 'mine'], []);
+        client.setQueryData([...recipeServiceKeys.recipeLists, 'mine'], { data: [], total: 0 });
 
         await act(async () => {
             await queue().submitExclusive(write('update', 'rec_1'));
@@ -90,7 +90,7 @@ describe('RecipeWriteCacheObserver', () => {
                 answer: { kind: 'recipeWritten', detail },
             })),
         );
-        client.setQueryData([...recipeServiceKeys.recipeLists, 'mine'], []);
+        client.setQueryData([...recipeServiceKeys.recipeLists, 'mine'], { data: [], total: 0 });
 
         await act(async () => {
             await queue().submitExclusive(write('create', 'local:recipe:a'));
@@ -114,7 +114,7 @@ describe('RecipeWriteCacheObserver', () => {
                 answer: { kind: 'recipeDeleted', id: 'rec_1' },
             })),
         );
-        client.setQueryData([...recipeServiceKeys.recipeLists, 'mine'], []);
+        client.setQueryData([...recipeServiceKeys.recipeLists, 'mine'], { data: [], total: 0 });
         client.setQueryData([...recipeServiceKeys.recipeSearches, 'soup'], []);
         client.setQueryData([...recipeServiceKeys.collections, 'list'], []);
 
@@ -130,7 +130,7 @@ describe('RecipeWriteCacheObserver', () => {
     });
 
     it("keeps a deleted recipe in the stored list while its delete waits, and takes it out on the server's yes", async () => {
-        let answer = (_result: SendResult): void => undefined;
+        let answer: (result: SendResult) => void = () => undefined;
         const send = vi.fn(
             () =>
                 new Promise<SendResult>((resolve) => {
@@ -145,7 +145,9 @@ describe('RecipeWriteCacheObserver', () => {
         act(() => {
             sent = queue().submitExclusive(write('delete', 'rec_1'));
         });
-        await waitFor(() => expect(send).toHaveBeenCalled());
+        await waitFor(() => {
+            expect(send).toHaveBeenCalled();
+        });
 
         expect(client.getQueryData(key)).toEqual({ data: [{ id: 'rec_1' }, { id: 'rec_2' }], total: 2 });
 
@@ -154,12 +156,14 @@ describe('RecipeWriteCacheObserver', () => {
             await sent;
         });
 
-        await waitFor(() => expect(client.getQueryData(key)).toEqual({ data: [{ id: 'rec_2' }], total: 1 }));
+        await waitFor(() => {
+            expect(client.getQueryData(key)).toEqual({ data: [{ id: 'rec_2' }], total: 1 });
+        });
     });
 
     it('leaves the cache alone for a refusal', async () => {
         const { client, queue } = harness(vi.fn(async () => ({ outcome: 'failed' as const, status: 409 })));
-        client.setQueryData([...recipeServiceKeys.recipeLists, 'mine'], []);
+        client.setQueryData([...recipeServiceKeys.recipeLists, 'mine'], { data: [], total: 0 });
 
         await act(async () => {
             await queue().submitExclusive(write('update', 'rec_1'));

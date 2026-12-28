@@ -9,6 +9,7 @@ import type { QueryClient } from '@tanstack/react-query';
 
 import type { RecipeDetail } from '@kitchensink/recipe-core';
 
+import type { LibraryChunk } from '../libraryChunk.js';
 import { recipeServiceKeys } from '../queries.js';
 import { forgetSavedCopy } from './useCloneRecipe.js';
 
@@ -46,10 +47,7 @@ export async function applyRecipeUpdated(queryClient: QueryClient, detail: Recip
 }
 
 /** A page or chunk of a stored list read: every shape under `recipeLists` holds rows and the library's `total`. */
-interface StoredPage {
-    readonly data?: readonly { readonly id: string }[];
-    readonly total: number;
-}
+type StoredPage = Pick<LibraryChunk, 'data' | 'total'>;
 
 /** A stored list read: one page, or an infinite read's pages. */
 type StoredList = StoredPage | { readonly pages: readonly StoredPage[] };
@@ -59,10 +57,10 @@ type StoredList = StoredPage | { readonly pages: readonly StoredPage[] };
  * so all of them go down. Pure.
  */
 function withoutRecipe(list: StoredList, id: string): StoredList | null {
-    const holds = (page: StoredPage): boolean => page.data?.some((recipe) => recipe.id === id) ?? false;
+    const holds = (page: StoredPage): boolean => page.data.some((recipe) => recipe.id === id);
     const strip = (page: StoredPage): StoredPage => ({
         ...page,
-        data: page.data?.filter((recipe) => recipe.id !== id),
+        data: page.data.filter((recipe) => recipe.id !== id),
         total: page.total - 1,
     });
 

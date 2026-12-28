@@ -235,12 +235,16 @@ async function pressEraseFromTheEnd(page: Page, dialog: Locator): Promise<void> 
                 (node) => getComputedStyle(node).overflowY === 'auto',
             );
 
-            return scroller === undefined ? 0 : scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
+            return scroller === undefined
+                ? Number.POSITIVE_INFINITY
+                : scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
         });
 
     for (let step = 0; step < 300 && (await restOfBody()) >= 1; step += 1) {
         await page.mouse.wheel(0, 40);
     }
+
+    expect(await restOfBody()).toBeLessThan(1);
 
     const button = await erase.boundingBox();
     const card = await dialog.boundingBox();

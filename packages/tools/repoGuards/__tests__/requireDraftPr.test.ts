@@ -1,0 +1,130 @@
+/**
+ * The repository hook `.claude/hooks/requireDraftPr.py` refuses a `gh` command that would open a pull request ready for
+ * review. It runs as a PreToolUse hook on Bash: the command arrives as JSON on stdin, and exit 2 refuses it.
+ */
+
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import { repoRoot } from './serviceSources.js';
+
+const HOOK = join(repoRoot, '.claude/hooks/requireDraftPr.py');
+
+/** Runs the hook on one stdin text, with nothing of this process's environment but the path to python3. */
+function hook(stdin: string): { status: number | null; stderr: string } {
+    return spawnSync('python3', ['-I', HOOK], {
+        input: stdin,
+        encoding: 'utf8',
+        env: { PATH: process.env['PATH'] },
+        timeout: 10_000,
+    });
+}
+
+const bash = (command: string): string => JSON.stringify({ tool_name: 'Bash', tool_input: { command } });
+
+/** `[command, the command the refusal asks for]`. */
+const REFUSED: readonly (readonly [string, string])[] = [
+    ['gh pr create', 'gh pr create --draft'],
+    ['gh pr new --fill', 'gh pr new --draft --fill'],
+    // Every false or unknown value of the flag.
+    ['gh pr create --draft=false', 'gh pr create --draft'],
+    ['gh pr create --draft=0', 'gh pr create --draft'],
+    ['gh pr create --draft=no', 'gh pr create --draft'],
+    ['gh pr create --draft=f', 'gh pr create --draft'],
+    ['gh pr create -d=false', 'gh pr create --draft'],
+    ['gh pr create --draft --draft=false', 'gh pr create --draft'],
+    // `gh` by its basename, behind any wrapper, with global flags.
+    ['/usr/bin/gh pr create', '/usr/bin/gh pr create --draft'],
+    ['./gh pr create', './gh pr create --draft'],
+    ['GH_TOKEN=x gh pr create', 'GH_TOKEN=x gh pr create --draft'],
+    ['env A=1 B=2 gh pr create', 'env A=1 B=2 gh pr create --draft'],
+    ['command gh pr create', 'command gh pr create --draft'],
+    ['exec gh pr create', 'exec gh pr create --draft'],
+    ['nohup gh pr create', 'nohup gh pr create --draft'],
+    ['direnv exec /tmp/w gh pr create', 'direnv exec /tmp/w gh pr create --draft'],
+    ['timeout 60 rtk gh pr create', 'timeout 60 rtk gh pr create --draft'],
+    ['gh -R owner/repo pr create', 'add --draft'],
+    ['gh --repo=owner/repo pr create', 'add --draft'],
+    ['gh pr -R owner/repo create', 'add --draft'],
+    [`bash -c 'gh pr create'`, `bash -c 'gh pr create --draft'`],
+    [`zsh -lc "cd x && gh pr create"`, `zsh -lc "cd x && gh pr create --draft"`],
+    [`eval "gh pr create"`, `eval "gh pr create --draft"`],
+    ['url=$(gh pr create)', 'url=$(gh pr create --draft)'],
+    ['url="$(gh pr create)"', 'url="$(gh pr create --draft)"'],
+    // The flag must be an argument of the creating command itself.
+    ['gh pr create --body "use --draft next time"', 'add --draft'],
+    ['gh pr create --title --draft', 'add --draft'],
+    ['gh pr create -b -d', 'add --draft'],
+    ['gh pr create; echo --draft', 'add --draft'],
+    ['gh pr create | grep -d skip x', 'add --draft'],
+    ['gh pr create\nls --draft', 'add --draft'],
+    ['gh pr create # --draft', 'add --draft'],
+    ['gh pr create -- --draft', 'add --draft'],
+    ['cd x && gh pr create --fill 2>&1 | tail -3', 'add --draft'],
+    ['if true; then gh pr create; fi', 'add --draft'],
+    ['gh pr create \\\n  --fill', 'add --draft'],
+    // A command that cannot be read and names the creation.
+    [`gh pr create --title 'unbalanced`, 'add --draft'],
+];
+
+const ALLOWED: readonly string[] = [
+    'gh pr create --draft',
+    'gh pr create -d --fill',
+    'gh pr create -fd',
+    'gh pr new --draft',
+    'gh pr create --draft=true',
+    'gh pr create --draft=1',
+    'gh pr create --draft=t',
+    'gh pr create --draft=T',
+    'gh pr create --draft=TRUE',
+    'gh pr create --draft=True',
+    'gh pr create -d=true',
+    'gh pr create --title "a; b" --draft',
+    'gh pr create --title "#751" --draft',
+    'gh pr create --draft --body "$(cat <<\'EOF\'\nrun `gh pr create` here; it\'s "fine"\nEOF\n)"',
+    'gh pr create --draft --body-file - <<EOF\ngh pr create\nEOF\n',
+    'gh pr create \\\n  --draft',
+    'gh pr create --help',
+    'gh pr view 1',
+    'gh pr list --search create',
+    'gh issue create --title x',
+    'git commit -m "gh pr create"',
+    'grep -rn "gh pr create" docs',
+    'ls # gh pr create',
+    "cat > note <<'EOF'\ngh pr create\nEOF",
+    `echo 'unbalanced`,
+];
+
+describe('requireDraftPr', () => {
+    it.each(REFUSED)('refuses %j', (command, asked) => {
+        const { status, stderr } = hook(bash(command));
+
+        expect(status).toBe(2);
+        expect(stderr).toContain(asked);
+    });
+
+    it.each(ALLOWED)('allows %j', (command) => {
+        expect(hook(bash(command))).toMatchObject({ status: 0, stderr: '' });
+    });
+
+    // It runs on every Bash call, so input it cannot read is refused only when that input names a creation.
+    const UNREADABLE = ['', 'not json', '[]', '{}', '{"tool_input":{}}', '{"tool_input":{"command":1}}'];
+
+    it.each([
+        'not json: gh pr create',
+        '["gh pr new"]',
+        '{"tool_input":{"command":["gh pr create"]}}',
+        '{"note":"pr create"}',
+    ])('refuses the unreadable input %j, which names a creation', (stdin) => {
+        const { status, stderr } = hook(stdin);
+
+        expect(status).toBe(2);
+        expect(stderr).toContain('requireDraftPr');
+    });
+
+    it.each(UNREADABLE)('lets the unreadable input %j pass, which names none', (stdin) => {
+        expect(hook(stdin).status).toBe(0);
+    });
+});

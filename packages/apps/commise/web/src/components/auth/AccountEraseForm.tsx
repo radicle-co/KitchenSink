@@ -7,7 +7,8 @@
  * personal data. Distinct from CLOSURE (`AccountCloseForm`). This is
  * the orchestrational half of the orchestration/render split: it owns the recipe fetch (the donate-election
  * source), the erasure mutation ("Command"), and the ephemeral form state. It nests the parts of the election in the
- * pure, cross-platform `AccountEraseDialog` (`@commise/features-account/danger`). The recipe fetch is deferred until the flow opens — a settings-page viewer who never erases pays for
+ * pure, cross-platform `AccountEraseDialog` (`@commise/features-account/danger`). The recipe fetch is deferred until
+ * the flow opens — a settings-page viewer who never erases pays for
  * no recipe list.
  *
  * The confirmation phrase sent is the viewer's typed input (guaranteed by the dialog's gate to satisfy

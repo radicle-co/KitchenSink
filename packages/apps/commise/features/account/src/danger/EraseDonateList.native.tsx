@@ -1,5 +1,6 @@
 /**
- * @module @commise/features-account/danger — `EraseDonateList` (native): the recipes a cook may keep public, as checkbox rows, or the line that says there are none.
+ * @module @commise/features-account/danger — `EraseDonateList` (native): the recipes a cook may keep public, as
+ * checkbox rows, or the line that says there are none.
  */
 import { useMessages } from '@commise/i18n/react';
 import { CheckBoxGlyph } from '@commise/ui/check-box-glyph';
@@ -25,28 +26,26 @@ export const EraseDonateList: FC<DonateListProps> = ({ recipes, selectedRecipeId
             {erase.donateEmpty}
         </Text>
     ) : (
-        <>
-            {recipes.map((recipe) => {
-                const checked = selected.has(recipe.id);
+        recipes.map((recipe) => {
+            const checked = selected.has(recipe.id);
 
-                return (
-                    <Pressable
-                        key={recipe.id}
-                        accessibilityRole="checkbox"
-                        accessibilityLabel={recipe.title}
-                        accessibilityState={{ checked }}
-                        aria-checked={checked}
-                        onPress={() => {
-                            onToggleRecipe(recipe.id);
-                        }}
-                    >
-                        <XStack gap="$2" alignItems="flex-start" paddingVertical="$1">
-                            <CheckBoxGlyph checked={checked} textRole="meta" />
-                            <Text typeRole="meta">{recipe.title}</Text>
-                        </XStack>
-                    </Pressable>
-                );
-            })}
-        </>
+            return (
+                <Pressable
+                    key={recipe.id}
+                    accessibilityRole="checkbox"
+                    accessibilityLabel={recipe.title}
+                    accessibilityState={{ checked }}
+                    aria-checked={checked}
+                    onPress={() => {
+                        onToggleRecipe(recipe.id);
+                    }}
+                >
+                    <XStack gap="$2" alignItems="flex-start" paddingVertical="$1">
+                        <CheckBoxGlyph checked={checked} textRole="meta" />
+                        <Text typeRole="meta">{recipe.title}</Text>
+                    </XStack>
+                </Pressable>
+            );
+        })
     );
 };

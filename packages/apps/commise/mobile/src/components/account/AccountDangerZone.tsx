@@ -31,7 +31,8 @@
  * `role="alert"` does not announce on iOS.
  *
  * @pattern Orchestration half of the orchestration/render split for both danger actions — it owns the recipe fetch
- *     and the close and erasure Commands, and hands each to the shared cross-platform render half.
+ *     and the close and erasure Commands. It hands the close to `ConfirmDialog`, and nests the election's parts in the
+ *     pure cross-platform `AccountEraseDialog`.
  */
 import { useAuth } from '@clerk/expo';
 import { useMessages } from '@commise/i18n/react';

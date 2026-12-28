@@ -2,9 +2,10 @@
  * @module @commise/features-account/danger/model — platform-neutral prop contracts for the account
  * danger-zone building blocks (CR-002 / U4b). The web (`AccountEraseDialog.tsx`, Radix `Dialog`) and native
  * (`AccountEraseDialog.native.tsx`, RN primitives) leaves implement the SAME {@link AccountEraseDialogProps}
- * surface, so the two platform renders can never drift on shape. The flow hook owns the phrase and election gate; the host nests the parts of the election in the dialog.
+ * surface, so the two platform renders can never drift on shape. The flow hook owns the phrase and election gate; the
+ * host nests the parts of the election in the dialog.
  *
- * Every component here is CONTROLLED and RENDER: it owns no remote state and performs no mutation.
+ * No component here owns remote state or performs a mutation.
  * The composing app container owns the recipe fetch, the erasure mutation ("Command"), and the ephemeral
  * form state (open flag, typed phrase, the selected-id set), and passes them in as data + callbacks. Account
  * CLOSURE (recoverable) is intentionally NOT a component here — it is a plain confirmation the app renders
@@ -57,7 +58,8 @@ export interface ConfirmWaitProps {
 
 /**
  * Controlled prop contract for the account-ERASURE dialog: an irreversibility warning, the parts the host nests
- * as `children`, and the confirmation-phrase gate. `canConfirm` is decided once, in the flow, so both platforms gate identically.
+ * as `children`, and the confirmation-phrase gate. `canConfirm` is decided once, in the flow, so both platforms gate
+ * identically.
  */
 export interface AccountEraseDialogProps {
     /** Whether the dialog is shown. When `false` the component renders nothing. */
@@ -68,7 +70,7 @@ export interface AccountEraseDialogProps {
     readonly canConfirm: boolean;
     /** Whether only the read of the recipes keeps the confirm action waiting. */
     readonly waitsForRecipes: boolean;
-    /** How a wait that was on the screen ended, so that it is said once. It selects words only. */
+    /** How a wait that was on the screen ended, so that it is said once. It selects no subtree. */
     readonly waitEnd?: Exclude<EraseElection['state'], 'loading'>;
     /** The confirmation phrase the user has typed so far (controlled). */
     readonly phrase: string;

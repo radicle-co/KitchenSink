@@ -4,7 +4,8 @@
  * A controlled `Dialog` built on `@radix-ui/react-dialog` — Radix owns focus-trapping, Escape-to-dismiss,
  * backdrop-click dismiss, and the `role="dialog"` + `aria-labelledby`/`aria-describedby` wiring from its
  * `Title`/`Description` parts, so this leaf only supplies the Commise visual language and the phrase gate. The
- * host nests the donate election in it. `onOpenChange(false)` (Escape + backdrop) maps onto the same `onCancel` the explicit
+ * host nests the donate election in it. `onOpenChange(false)` (Escape + backdrop) maps onto the same `onCancel` the
+ * explicit
  * Cancel button uses — one exit path, not two.
  *
  * The leaf decides nothing about the confirm action: its caller says whether it may be pressed (`canConfirm`) and
@@ -14,7 +15,8 @@
  * panel, a `section-title` title, a `body` / `inkMuted` description, the design-system `Input` and buttons. The
  * warning is not painted red end to end; a `dangerText` glyph stands beside it, and its words already say
  * "permanently" and "cannot be undone", so colour is never the only cue (`buildSpec.md` §10). It stays a Radix
- * `Dialog`, not the `AlertDialog` under `ConfirmDialog`, because it holds a form (the phrase, and the election the host nests).
+ * `Dialog`, not the `AlertDialog` under `ConfirmDialog`, because it holds a form (the phrase, and the election the
+ * host nests).
  *
  * The foot (the buttons, with the busy line, the error line and the waiting line above them) is the scroller's last
  * child, always. It is `sticky` at the bottom while the waiting line and the buttons are at most half of the dialog,

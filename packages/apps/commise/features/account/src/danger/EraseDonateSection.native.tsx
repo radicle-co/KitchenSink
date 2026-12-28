@@ -1,5 +1,6 @@
 /**
- * @module @commise/features-account/danger — `EraseDonateSection` (native): the heading and help of the choice to keep recipes public, around what the host nests.
+ * @module @commise/features-account/danger — `EraseDonateSection` (native): the heading and help of the choice to
+ * keep recipes public, around what the host nests.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Text } from '@commise/ui/text';

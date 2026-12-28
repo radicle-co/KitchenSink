@@ -30,11 +30,11 @@ export type EraseFlowRecipes =
     | Exclude<EraseElection, { readonly state: 'complete' }>
     | { readonly state: 'complete'; readonly recipes: readonly (ErasureElectionRecipe & DonatableRecipe)[] };
 
-/** What the dialog is told of each recipe: nothing beyond its id and title. */
+/** What the flow hands on of each recipe: nothing beyond its id and title. */
 const listed = (rows: readonly DonatableRecipe[]): readonly DonatableRecipe[] =>
     rows.map((recipe) => ({ id: recipe.id, title: recipe.title }));
 
-/** The read as the dialog draws it. Pure. */
+/** The read as the host draws it. Pure. */
 function electionOf(read: EraseFlowRecipes): EraseElection {
     if (read.state !== 'complete') {
         return read;
@@ -62,7 +62,7 @@ export interface AccountEraseFlowInput {
 }
 
 /** The open dialog's props without `children`, and what the host draws the children from. */
-type AccountEraseFlow = Omit<AccountEraseDialogProps, 'children'> &
+type AccountEraseFlowState = Omit<AccountEraseDialogProps, 'children'> &
     Omit<DonateListProps, 'recipes'> & { readonly election: EraseElection };
 
 /**
@@ -77,7 +77,7 @@ export function useAccountEraseFlow({
     steps,
     onExitFailed,
     onCancel,
-}: AccountEraseFlowInput): AccountEraseFlow {
+}: AccountEraseFlowInput): AccountEraseFlowState {
     const sequence = useErasureSequence(steps);
     const [phrase, setPhrase] = useState('');
     const [selectedRecipeIds, setSelectedRecipeIds] = useState<readonly string[]>([]);

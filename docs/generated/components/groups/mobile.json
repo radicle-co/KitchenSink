@@ -57,7 +57,7 @@
             "layer": "app",
             "dir": "packages/apps/commise/mobile/src/components/account",
             "patterns": [
-                "Orchestration half of the orchestration/render split for both danger actions — it owns the recipe fetch\n    and the close and erasure Commands, and hands each to the shared cross-platform render half."
+                "Orchestration half of the orchestration/render split for both danger actions — it owns the recipe fetch\n    and the close and erasure Commands. It hands the close to `ConfirmDialog`, and nests the election's parts in the\n    pure cross-platform `AccountEraseDialog`."
             ],
             "platforms": [
                 "web"
@@ -79,7 +79,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Orchestration half of the orchestration/render split for both danger actions — it owns the recipe fetch\n    and the close and erasure Commands, and hands each to the shared cross-platform render half."
+                            "text": "Orchestration half of the orchestration/render split for both danger actions — it owns the recipe fetch\n    and the close and erasure Commands. It hands the close to `ConfirmDialog`, and nests the election's parts in the\n    pure cross-platform `AccountEraseDialog`."
                         }
                     ],
                     "description": "The account danger-zone controls (close + erase) for the mobile account surface.\n\nOne zone per cook (ADR-0054): a zone that stayed mounted would show the next cook this one's confirmation and\noutcome, and would take the next cook's client.",

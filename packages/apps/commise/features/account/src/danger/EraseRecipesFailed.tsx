@@ -1,5 +1,6 @@
 /**
- * @module @commise/features-account/danger — `EraseRecipesFailed` (web): the line that stands where the recipes would, when their list could not load.
+ * @module @commise/features-account/danger — `EraseRecipesFailed` (web): the line that stands where the recipes
+ * would, when their list could not load.
  */
 import { useMessages } from '@commise/i18n/react';
 import type { FC } from 'react';

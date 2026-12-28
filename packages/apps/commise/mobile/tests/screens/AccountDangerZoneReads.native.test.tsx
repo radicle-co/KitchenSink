@@ -205,6 +205,14 @@ describe('the erase dialog — the first read', () => {
         expect(box('food')).toBeNull();
     });
 
+    it('draws the line of a list that never loads, before any phrase is typed', async () => {
+        const { list } = setup();
+        list.mockImplementation(refused);
+        open();
+
+        expect(await screen.findByText(FAILED)).toBeTruthy();
+    });
+
     it('AE3: a failed first page says so, and the press sends no recipe', async () => {
         const { list, erase } = setup();
         list.mockImplementation(refused);

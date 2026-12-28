@@ -1,5 +1,6 @@
 /**
- * @module @commise/features-account/danger — `EraseDonateList` (web): the recipes a cook may keep public, as checkboxes, or the line that says there are none.
+ * @module @commise/features-account/danger — `EraseDonateList` (web): the recipes a cook may keep public, as
+ * checkboxes, or the line that says there are none.
  */
 import { useMessages } from '@commise/i18n/react';
 import type { FC } from 'react';

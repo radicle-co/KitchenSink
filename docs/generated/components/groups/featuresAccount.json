@@ -42,7 +42,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/account/src/danger/AccountEraseDialog.tsx",
                     "dir": "packages/apps/commise/features/account/src/danger",
-                    "moduleDoc": "@commise/features-account/danger/AccountEraseDialog — the WEB account-erasure dialog (CR-002 / U4b).\n\nA controlled `Dialog` built on `@radix-ui/react-dialog` — Radix owns focus-trapping, Escape-to-dismiss,\nbackdrop-click dismiss, and the `role=\"dialog\"` + `aria-labelledby`/`aria-describedby` wiring from its\n`Title`/`Description` parts, so this leaf only supplies the Commise visual language and the phrase gate. The\nhost nests the donate election in it. `onOpenChange(false)` (Escape + backdrop) maps onto the same `onCancel` the explicit\nCancel button uses — one exit path, not two.\n\nThe leaf decides nothing about the confirm action: its caller says whether it may be pressed (`canConfirm`) and\nwhether it waits for the recipes, so the two platforms cannot gate differently.\n\nThe frame and type roles are the Close dialog's (`@commise/ui` `ConfirmDialog`): a `rounded-lg` `paper-overlay`\npanel, a `section-title` title, a `body` / `inkMuted` description, the design-system `Input` and buttons. The\nwarning is not painted red end to end; a `dangerText` glyph stands beside it, and its words already say\n\"permanently\" and \"cannot be undone\", so colour is never the only cue (`buildSpec.md` §10). It stays a Radix\n`Dialog`, not the `AlertDialog` under `ConfirmDialog`, because it holds a form (the phrase, and the election the host nests).\n\nThe foot (the buttons, with the busy line, the error line and the waiting line above them) is the scroller's last\nchild, always. It is `sticky` at the bottom while the waiting line and the buttons are at most half of the dialog,\nand scrolls with the body when they are taller, so at a low window the phrase field can still be brought whole into\nview (`compactHeightLayout.md` §3.2). The rule does not read the error line, so a refused press never unpins the\nfoot. The scroller opts out of scroll anchoring: else the browser holds the buttons still when the error line appears\nabove them, and on a window about 150 px high the whole line is pushed out of view.",
+                    "moduleDoc": "@commise/features-account/danger/AccountEraseDialog — the WEB account-erasure dialog (CR-002 / U4b).\n\nA controlled `Dialog` built on `@radix-ui/react-dialog` — Radix owns focus-trapping, Escape-to-dismiss,\nbackdrop-click dismiss, and the `role=\"dialog\"` + `aria-labelledby`/`aria-describedby` wiring from its\n`Title`/`Description` parts, so this leaf only supplies the Commise visual language and the phrase gate. The\nhost nests the donate election in it. `onOpenChange(false)` (Escape + backdrop) maps onto the same `onCancel` the\nexplicit\nCancel button uses — one exit path, not two.\n\nThe leaf decides nothing about the confirm action: its caller says whether it may be pressed (`canConfirm`) and\nwhether it waits for the recipes, so the two platforms cannot gate differently.\n\nThe frame and type roles are the Close dialog's (`@commise/ui` `ConfirmDialog`): a `rounded-lg` `paper-overlay`\npanel, a `section-title` title, a `body` / `inkMuted` description, the design-system `Input` and buttons. The\nwarning is not painted red end to end; a `dangerText` glyph stands beside it, and its words already say\n\"permanently\" and \"cannot be undone\", so colour is never the only cue (`buildSpec.md` §10). It stays a Radix\n`Dialog`, not the `AlertDialog` under `ConfirmDialog`, because it holds a form (the phrase, and the election the\nhost nests).\n\nThe foot (the buttons, with the busy line, the error line and the waiting line above them) is the scroller's last\nchild, always. It is `sticky` at the bottom while the waiting line and the buttons are at most half of the dialog,\nand scrolls with the body when they are taller, so at a low window the phrase field can still be brought whole into\nview (`compactHeightLayout.md` §3.2). The rule does not read the error line, so a refused press never unpins the\nfoot. The scroller opts out of scroll anchoring: else the browser holds the buttons still when the error line appears\nabove them, and on a window about 150 px high the whole line is pushed out of view.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -157,7 +157,7 @@
                             ],
                             "required": false,
                             "defaultValue": null,
-                            "description": "How a wait that was on the screen ended, so that it is said once. It selects words only.",
+                            "description": "How a wait that was on the screen ended, so that it is said once. It selects no subtree.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
@@ -294,7 +294,7 @@
                             ],
                             "required": false,
                             "defaultValue": null,
-                            "description": "How a wait that was on the screen ended, so that it is said once. It selects words only.",
+                            "description": "How a wait that was on the screen ended, so that it is said once. It selects no subtree.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
@@ -576,11 +576,11 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/account/src/danger/EraseDonateList.tsx",
                     "dir": "packages/apps/commise/features/account/src/danger",
-                    "moduleDoc": "@commise/features-account/danger — `EraseDonateList` (web): the recipes a cook may keep public, as checkboxes, or the line that says there are none.",
+                    "moduleDoc": "@commise/features-account/danger — `EraseDonateList` (web): the recipes a cook may keep public, as\ncheckboxes, or the line that says there are none.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/features-account/danger — `EraseDonateList` (web): the recipes a cook may keep public, as checkboxes, or the line that says there are none."
+                            "text": "@commise/features-account/danger — `EraseDonateList` (web): the recipes a cook may keep public, as"
                         }
                     ],
                     "description": "The list.",
@@ -630,11 +630,11 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/account/src/danger/EraseDonateList.native.tsx",
                     "dir": "packages/apps/commise/features/account/src/danger",
-                    "moduleDoc": "@commise/features-account/danger — `EraseDonateList` (native): the recipes a cook may keep public, as checkbox rows, or the line that says there are none.",
+                    "moduleDoc": "@commise/features-account/danger — `EraseDonateList` (native): the recipes a cook may keep public, as\ncheckbox rows, or the line that says there are none.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/features-account/danger — `EraseDonateList` (native): the recipes a cook may keep public, as checkbox rows, or the line that says there are none."
+                            "text": "@commise/features-account/danger — `EraseDonateList` (native): the recipes a cook may keep public, as"
                         }
                     ],
                     "description": "The list. It returns its rows without a box.",
@@ -702,11 +702,11 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/account/src/danger/EraseDonateSection.tsx",
                     "dir": "packages/apps/commise/features/account/src/danger",
-                    "moduleDoc": "@commise/features-account/danger — `EraseDonateSection` (web): the heading and help of the choice to keep recipes public, around what the host nests.",
+                    "moduleDoc": "@commise/features-account/danger — `EraseDonateSection` (web): the heading and help of the choice to keep\nrecipes public, around what the host nests.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/features-account/danger — `EraseDonateSection` (web): the heading and help of the choice to keep recipes public, around what the host nests."
+                            "text": "@commise/features-account/danger — `EraseDonateSection` (web): the heading and help of the choice to keep"
                         }
                     ],
                     "description": "The section.",
@@ -728,11 +728,11 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/account/src/danger/EraseDonateSection.native.tsx",
                     "dir": "packages/apps/commise/features/account/src/danger",
-                    "moduleDoc": "@commise/features-account/danger — `EraseDonateSection` (native): the heading and help of the choice to keep recipes public, around what the host nests.",
+                    "moduleDoc": "@commise/features-account/danger — `EraseDonateSection` (native): the heading and help of the choice to\nkeep recipes public, around what the host nests.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/features-account/danger — `EraseDonateSection` (native): the heading and help of the choice to keep recipes public, around what the host nests."
+                            "text": "@commise/features-account/danger — `EraseDonateSection` (native): the heading and help of the choice to"
                         }
                     ],
                     "description": "The section. It returns a fragment.",
@@ -772,11 +772,11 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/account/src/danger/EraseRecipesFailed.tsx",
                     "dir": "packages/apps/commise/features/account/src/danger",
-                    "moduleDoc": "@commise/features-account/danger — `EraseRecipesFailed` (web): the line that stands where the recipes would, when their list could not load.",
+                    "moduleDoc": "@commise/features-account/danger — `EraseRecipesFailed` (web): the line that stands where the recipes\nwould, when their list could not load.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/features-account/danger — `EraseRecipesFailed` (web): the line that stands where the recipes would, when their list could not load."
+                            "text": "@commise/features-account/danger — `EraseRecipesFailed` (web): the line that stands where the recipes"
                         }
                     ],
                     "description": "The line.",
@@ -798,11 +798,11 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/account/src/danger/EraseRecipesFailed.native.tsx",
                     "dir": "packages/apps/commise/features/account/src/danger",
-                    "moduleDoc": "@commise/features-account/danger — `EraseRecipesFailed` (native): the line that stands where the recipes would, when their list could not load.",
+                    "moduleDoc": "@commise/features-account/danger — `EraseRecipesFailed` (native): the line that stands where the recipes\nwould, when their list could not load.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/features-account/danger — `EraseRecipesFailed` (native): the line that stands where the recipes would, when their list could not load."
+                            "text": "@commise/features-account/danger — `EraseRecipesFailed` (native): the line that stands where the recipes"
                         }
                     ],
                     "description": "The line.",

@@ -133,6 +133,14 @@ describe('fitRow', () => {
         expect(plain(fitted.text)).toBe(text);
     });
 
+    // The column is 152: under 8 em at 28, over 8 em at 18. The step down must not bring the indent back.
+    it('decides the hanging indent on the unstepped size', () => {
+        expect(fitRow('Worcestershire', 200, 'readingLarge', 1, 12)).toMatchObject({
+            hanging: false,
+            typeRole: 'readingBody',
+        });
+    });
+
     it('fits a line with no hanging indent to the whole row', () => {
         expect(fitRow('Worcestershire', 270, 'readingLarge', 2, 12)).toEqual({
             hanging: false,

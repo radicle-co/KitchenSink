@@ -421,6 +421,121 @@ describe('useRecipeNutritionBatches — failure', () => {
     });
 });
 
+// #710: a new set of ids is a new query key, so without the cache every figure on screen would turn into a skeleton
+// after each save or delete, in front of the cook.
+describe('useRecipeNutritionBatches: known figures stay while a changed list loads', () => {
+    const [ONE, TWO] = PAGE_ONE;
+    const THREE = PAGE_TWO[0] ?? '';
+    const both = [ONE ?? '', TWO ?? ''];
+
+    /** A client whose answers after the first are held open. */
+    const heldAfterFirst = () => {
+        const next = deferred<RecipeNutritionResponse>();
+        let calls = 0;
+        const client = makeClient(async (ids) => {
+            calls += 1;
+
+            return calls === 1 ? respond(ids) : next.promise;
+        });
+
+        return { client, next };
+    };
+
+    /** Show the pages, wait for their answer, then show the changed ones. */
+    async function change(
+        client: RecipeServiceClient,
+        from: readonly string[],
+        to: readonly string[],
+    ): Promise<() => RecipeNutritionLookup> {
+        const { Host, latest } = recordingHost();
+        const view = render(wrap(client, <Host pages={[from]} />));
+        await waitForStatus(from, 'success');
+        view.rerender(wrap(client, <Host pages={[to]} />));
+
+        return latest;
+    }
+
+    const figure = (ids: readonly string[], calories?: number) => ({
+        status: 'settled',
+        response: respond(ids, calories),
+    });
+
+    it('keeps the figures it has when one recipe is added, and shows the new card as pending', async () => {
+        const { client } = heldAfterFirst();
+
+        const latest = await change(client, both, [...both, THREE]);
+
+        expect(latest()(ONE ?? '')).toEqual(figure(both));
+        expect(latest()(THREE)).toEqual({ status: 'pending' });
+    });
+
+    it('keeps every figure when one recipe is removed', async () => {
+        const { client } = heldAfterFirst();
+
+        const latest = await change(client, both, [ONE ?? '']);
+
+        expect(latest()(ONE ?? '')).toEqual(figure([ONE ?? '']));
+    });
+
+    it('shows nothing, not a skeleton, for a recipe the real answer leaves out', async () => {
+        const { client, next } = heldAfterFirst();
+        const latest = await change(client, both, [...both, THREE]);
+
+        await act(async () => next.resolve(respond(both)));
+        await waitForStatus([...both, THREE], 'success');
+
+        expect(latest()(THREE)).toEqual(figure(both));
+    });
+
+    it('is pending for every card when no figure is known', () => {
+        const { client } = heldAfterFirst();
+        const { Host, latest } = recordingHost();
+        render(wrap(client, <Host pages={[[THREE]]} />));
+
+        expect(latest()(THREE)).toEqual({ status: 'pending' });
+    });
+
+    it('is FAILED when the read of the changed set fails', async () => {
+        const { client, next } = heldAfterFirst();
+        const latest = await change(client, both, [...both, THREE]);
+
+        await act(async () => next.reject(new Error('food service unavailable')));
+        await waitForStatus([...both, THREE], 'error');
+
+        expect(latest()(ONE ?? '')).toEqual({ status: 'failed' });
+    });
+
+    it('replaces a kept figure with the one the new answer brings', async () => {
+        const { client, next } = heldAfterFirst();
+        const latest = await change(client, both, [...both, THREE]);
+
+        await act(async () => next.resolve(respond([...both, THREE], 515)));
+        await waitForStatus([...both, THREE], 'success');
+
+        expect(latest()(ONE ?? '')).toEqual(figure([...both, THREE], 515));
+    });
+
+    it.each([
+        ['stored first', [100, 200]],
+        ['stored last', [200, 100]],
+    ] as const)('takes a figure from the newest answer when it is %s', async (_name, ages) => {
+        const cached = [
+            { ids: [ONE ?? ''], at: ages[0], calories: ages[0] },
+            { ids: both, at: ages[1], calories: ages[1] },
+        ];
+
+        for (const { ids, at, calories } of cached) {
+            queryClient.setQueryData(recipeServiceKeys.recipeNutrition(ids), respond(ids, calories), { updatedAt: at });
+        }
+
+        const { client } = heldAfterFirst();
+        const { Host, latest } = recordingHost();
+        render(wrap(client, <Host pages={[[ONE ?? '', THREE]]} />));
+
+        expect(latest()(ONE ?? '')).toEqual(figure([ONE ?? ''], 200));
+    });
+});
+
 /**
  * `toRecipeNutritionPages` — the entry point for a surface whose recipes did NOT arrive in pages (a
  * collection's member list). The published cap is the caller's problem: over it the request schema refuses

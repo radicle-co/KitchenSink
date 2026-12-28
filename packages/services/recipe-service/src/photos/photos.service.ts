@@ -348,6 +348,8 @@ export class PhotosService {
                 throw error;
             }
 
+            this.logger.warn(`A try failed on recipe ${recipeId}, but its photo is saved. ${messageOf(error)}`);
+
             return this.answerSaved(savedAfterAll);
         }
 

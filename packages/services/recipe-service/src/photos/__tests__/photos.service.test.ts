@@ -452,10 +452,15 @@ describe('PhotosService.confirm', () => {
             create: vi.fn().mockRejectedValue(new Error('the answer was lost')),
             removeUnlessSaved: vi.fn().mockResolvedValue(row),
         });
+        const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
 
         await expect(serviceWith(dal, fakeStorage()).confirm(OWNER, RECIPE_ID, keyFor())).resolves.toMatchObject({
             id: row.id,
         });
+        // The fault is not the cook's answer, so the log is where it stays.
+        const lines = warn.mock.calls.map(([line]) => String(line));
+        warn.mockRestore();
+        expect(lines).toEqual([expect.stringContaining('the answer was lost')]);
     });
 
     it('keeps the first answer when a file cannot be removed, and reports it', async () => {

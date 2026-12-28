@@ -2,7 +2,7 @@
  * @module @commise/features-account/danger/model — platform-neutral prop contracts for the account
  * danger-zone building blocks (CR-002 / U4b). The web (`AccountEraseDialog.tsx`, Radix `Dialog`) and native
  * (`AccountEraseDialog.native.tsx`, RN primitives) leaves implement the SAME {@link AccountEraseDialogProps}
- * surface, so the two platform renders can never drift on shape or on the phrase/election gate they enforce.
+ * surface, so the two platform renders can never drift on shape. The flow hook owns the phrase and election gate.
  *
  * Every component here is CONTROLLED and RENDER: it owns no remote state and performs no mutation.
  * The composing app container owns the recipe fetch, the erasure mutation ("Command"), and the ephemeral
@@ -37,12 +37,10 @@ export type DeletedRecipesProps = { readonly groups: ErasureLists<DonatableRecip
 
 /** Props for the `EraseConfirmWait` leaves. */
 export interface ConfirmWaitProps {
-    /** Whether the waiting line shows. */
-    readonly waits: boolean;
-    /** Whether a shown wait has ended. */
-    readonly ended: boolean;
-    /** Whether it ended without the recipes. */
-    readonly failed: boolean;
+    /** The line seen while the confirm action waits. */
+    readonly line?: string;
+    /** What is heard besides it: the end of a shown wait, else empty. */
+    readonly spoken: string;
 }
 
 /**

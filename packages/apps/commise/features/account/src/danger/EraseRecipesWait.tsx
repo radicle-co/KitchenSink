@@ -4,6 +4,7 @@
  */
 import { fillTemplate } from '@commise/i18n';
 import { useMessages } from '@commise/i18n/react';
+import { LiveRegion } from '@commise/ui/live-region';
 import { ProgressBar } from '@commise/ui/progress-bar';
 import type { FC } from 'react';
 
@@ -20,9 +21,9 @@ export const EraseRecipesWait: FC<RecipesWaitProps> = ({ loaded, total }) => {
 
     return (
         <div className="flex flex-col gap-1">
-            <p role="status" className="text-meta text-ink-muted">
+            <LiveRegion politeness="polite" announceOnMount className="text-meta text-ink-muted">
                 {erase.recipesLoadingLabel}
-            </p>
+            </LiveRegion>
             {total === undefined ? null : (
                 <>
                     <p className="text-meta text-ink-muted">

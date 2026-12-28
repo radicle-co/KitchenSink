@@ -1,8 +1,8 @@
 /**
  * @module @commise/features-account/danger/AccountEraseDialog.native — the NATIVE account-erasure dialog
  * (CR-002 / U4b). The React Native leaf of `AccountEraseDialog` — the
- * SAME controlled, render contract, phrase gate, and donate election as the web leaf, so the two
- * platforms can never drift on behaviour or on which inputs enable the destructive confirm.
+ * SAME controlled, render contract and donate election as the web leaf, so the two platforms can never drift
+ * on behaviour. The flow hook decides when the destructive confirm is enabled.
  *
  * Renders nothing while `open` is false: the frame returns early rather than toggling `Modal`'s `visible`, because
  * under `react-native-web` a `Modal` keeps its portal content mounted across a `visible` toggle.
@@ -177,15 +177,19 @@ const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
         });
     }
 
+    const waitLine = waitsForRecipes ? erase.confirmWaits : undefined;
+    const waitEndText = election.state === 'failed' ? erase.recipesError : erase.recipesReady;
+    const heard = waitLine ?? (waitEnded ? waitEndText : '');
+
     const footer = (
         <DialogFooter>
-            {waitsForRecipes ? <EraseConfirmWaitLine /> : null}
+            {waitLine === undefined ? null : <EraseConfirmWaitLine line={waitLine} />}
             <DialogActions sideBySideFrom={400}>
                 <Button variant="secondary" icon="x" width="fill" disabled={submitting} onPress={onCancel}>
                     {erase.cancel}
                 </Button>
                 <Button
-                    {...(waitsForRecipes ? { description: erase.confirmWaits } : {})}
+                    {...(waitLine === undefined ? {} : { description: waitLine })}
                     variant="destructive"
                     tone="confirm"
                     icon="trash"
@@ -233,7 +237,7 @@ const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
                         {erase.phrasePrompt.replace('{phrase}', ACCOUNT_ERASURE_CONFIRMATION_PHRASE)}
                     </DesignText>
                     <PhraseField phrase={phrase} onPhraseChange={onPhraseChange} />
-                    <EraseConfirmWait waits={waitsForRecipes} ended={waitEnded} failed={election.state === 'failed'} />
+                    <EraseConfirmWait spoken={heard} />
                     {submitting ? (
                         <LiveRegion politeness="polite" typeRole="meta" tone="inkMuted">
                             {erase.busyLabel}

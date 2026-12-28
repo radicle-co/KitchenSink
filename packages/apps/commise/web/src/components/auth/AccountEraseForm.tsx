@@ -33,7 +33,7 @@
  * would be a lie; the only outstanding action is leaving the session.
  *
  * @pattern Orchestration half of the orchestration/render split — it owns the deferred recipe fetch and the erasure
- *     Command, and hands both to the pure cross-platform `AccountEraseDialog`, which owns the phrase gate.
+ *     Command, and hands both to the pure cross-platform `AccountEraseDialog`. The flow hook owns the phrase gate.
  */
 import { useAuth } from '@clerk/nextjs';
 import { useMessages } from '@commise/i18n/react';

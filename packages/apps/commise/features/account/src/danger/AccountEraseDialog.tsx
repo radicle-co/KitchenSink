@@ -85,6 +85,8 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     const { unpinned, frameRef, footerRef } = usePinnedFooter({ top: 'none' });
     const [foot, setFoot] = useState<HTMLElement | null>(null);
     const footHeight = useRenderedHeight(foot, 0);
+    const waitLine = waitsForRecipes ? erase.confirmWaits : undefined;
+    const waitEndText = election.state === 'failed' ? erase.recipesError : erase.recipesReady;
 
     let donateBody: ReactNode;
 
@@ -182,9 +184,8 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                                     </p>
                                 ) : null}
                                 <EraseConfirmWait
-                                    waits={waitsForRecipes}
-                                    ended={waitEnded}
-                                    failed={election.state === 'failed'}
+                                    {...(waitLine === undefined ? {} : { line: waitLine })}
+                                    spoken={waitEnded ? waitEndText : ''}
                                 />
                                 <div ref={footerRef} className="px-6 pb-6 pt-2">
                                     <DialogActions sideBySideFrom={400}>
@@ -198,7 +199,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                                             {erase.cancel}
                                         </Button>
                                         <Button
-                                            {...(waitsForRecipes ? { description: erase.confirmWaits } : {})}
+                                            {...(waitLine === undefined ? {} : { description: waitLine })}
                                             variant="destructive"
                                             tone="confirm"
                                             icon="trash"

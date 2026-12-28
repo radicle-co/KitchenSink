@@ -3,12 +3,9 @@
  * the wait is over. Two regions, both mounted and empty before there is anything to say: one is seen, one is only
  * heard, so neither ever switches between the two.
  */
-import { useMessages } from '@commise/i18n/react';
 import { Icon } from '@commise/ui/icon';
 import { LiveRegion } from '@commise/ui/live-region';
 import type { FC } from 'react';
-
-import { accountDangerMessages } from './messages.js';
 import type { ConfirmWaitProps } from './model.js';
 
 /**
@@ -16,23 +13,18 @@ import type { ConfirmWaitProps } from './model.js';
  *
  * @componentKind render
  */
-export const EraseConfirmWait: FC<ConfirmWaitProps> = ({ waits, ended, failed }) => {
-    const { erase } = useMessages(accountDangerMessages);
-    const end = failed ? erase.recipesError : erase.recipesReady;
-
-    return (
-        <div className={waits ? 'flex items-start gap-2 px-6 pt-2' : 'contents'}>
-            {waits ? (
-                <span aria-hidden="true" className="shrink-0 text-ink-muted">
-                    <Icon name="info" size={16} />
-                </span>
-            ) : null}
-            <LiveRegion politeness="polite" className="text-meta text-ink">
-                {waits ? erase.confirmWaits : ''}
-            </LiveRegion>
-            <LiveRegion politeness="polite" visuallyHidden>
-                {ended ? end : ''}
-            </LiveRegion>
-        </div>
-    );
-};
+export const EraseConfirmWait: FC<ConfirmWaitProps> = ({ line, spoken }) => (
+    <div className={line === undefined ? 'contents' : 'flex items-start gap-2 px-6 pt-2'}>
+        {line === undefined ? null : (
+            <span aria-hidden="true" className="shrink-0 text-ink-muted">
+                <Icon name="info" size={16} />
+            </span>
+        )}
+        <LiveRegion politeness="polite" className="text-meta text-ink">
+            {line ?? ''}
+        </LiveRegion>
+        <LiveRegion politeness="polite" visuallyHidden>
+            {spoken}
+        </LiveRegion>
+    </div>
+);

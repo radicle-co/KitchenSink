@@ -20,6 +20,10 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import { buttonWidthAt } from '../../testing/buttonWidth.js';
+import { grownScale } from '../../text/scaledType.js';
+import { nativeTokens } from '../../tokens/native.js';
+import { BUTTON_GLYPH_SIZE, BUTTON_LABEL_ROLE } from '../props.js';
+import { BUTTON_OUTLINE_WIDTH } from '../surfacePaint.native.js';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../../../../../', import.meta.url));
 
@@ -163,6 +167,25 @@ describe('the short label reader', () => {
     });
 });
 
+describe('the Button width a label needs', () => {
+    const width = (icon: boolean, outlined: boolean): number => buttonWidthAt('Keep', 2, { icon, outlined });
+
+    it('adds the grown glyph and its gap for an icon', () => {
+        const glyph = BUTTON_GLYPH_SIZE * grownScale(BUTTON_LABEL_ROLE, 2);
+
+        expect(width(true, false) - width(false, false)).toBeCloseTo(glyph + nativeTokens.spacing[2], 5);
+    });
+
+    it('adds both sides of the outline', () => {
+        expect(width(false, true) - width(false, false)).toBeCloseTo(2 * BUTTON_OUTLINE_WIDTH, 5);
+    });
+
+    // Measured in the shipped font: a dropped padding, face or size moves it.
+    it('is the measured width of a whole Button', () => {
+        expect(width(true, false)).toBeCloseTo(152.3125, 1);
+    });
+});
+
 describe('the short labels of the apps', () => {
     const files = globSync(MESSAGE_FILES, { cwd: REPO_ROOT, exclude: ['**/node_modules/**'] });
     const messages = files.flatMap((file) => messagesIn(file, readFileSync(path.join(REPO_ROOT, file), 'utf8')));
@@ -199,6 +222,8 @@ describe('the short labels of the apps', () => {
 
         // A vacuous pass would hide the rule.
         expect(widths).not.toEqual([]);
+        // A layout value that became a string would make a width NaN, which passes every comparison below.
+        expect(widths.filter(({ width }) => !Number.isFinite(width))).toEqual([]);
         // Unlisted and too wide, listed and grown, or listed and now fitting: each fails.
         expect(
             widths.filter(({ width, ceiling }) =>

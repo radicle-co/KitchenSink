@@ -91,6 +91,25 @@ describe('sourceCardLayoutOf', () => {
 });
 
 describe('piecesAroundDates', () => {
+    it.each([
+        [
+            '2026-04-30 release',
+            [
+                { at: 0, text: '2026-04-30', isDate: true },
+                { at: 10, text: ' release', isDate: false },
+            ],
+        ],
+        [
+            'Release of 2026-04',
+            [
+                { at: 0, text: 'Release of ', isDate: false },
+                { at: 11, text: '2026-04', isDate: true },
+            ],
+        ],
+    ])('cuts %s into exactly its pieces, none of them empty', (text, pieces) => {
+        expect(piecesAroundDates(text)).toEqual(pieces);
+    });
+
     const USDA_EDITION = 'SR Legacy 2018-04, Foundation 2026-04-30, FNDDS 2021-2023, Branded 2026-04-30';
 
     it.each([

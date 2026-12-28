@@ -193,6 +193,10 @@ describe('FullScreenSheet (native) — tone', () => {
         expect(screen.getByText('reads:paper')).toBeTruthy();
     });
 
+    it('paints the paper surface when no tone is given', () => {
+        expect(fillOf()).toBe(rgb(role.paper));
+    });
+
     it('paints the canvas when the tone is canvas, the ground a raised card stands on', () => {
         expect(fillOf('canvas')).toBe(rgb(role.canvas));
     });

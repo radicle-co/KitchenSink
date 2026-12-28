@@ -64,6 +64,14 @@ describe('DataSourcesSkeleton (native)', () => {
         }
     });
 
+    it('rounds the placeholders like the card and spaces them apart', () => {
+        const { container } = render(<DataSourcesSkeleton />);
+        const hidden = container.querySelector(ARIA_HIDDEN_CONTENT) as Element;
+
+        expect(resolvedStyle(hidden, 'gap')).toBe('12px');
+        expect(resolvedStyle(hidden.firstElementChild as Element, 'borderTopLeftRadius')).toBe('24px');
+    });
+
     it('sets the caption in the meta role, and grows it with the system text size to the 2× cap', () => {
         const spec = nativeTokens.type.meta;
         renderWithTamagui(<DataSourcesSkeleton />, 'light', 3.1);

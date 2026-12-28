@@ -202,9 +202,9 @@ describe('DataSourceCard (native)', () => {
 
     // The credit's fill reaches past the text and gives the reach back as padding; the card pads more when roomy.
     it.each([
-        [390, '8px', '20px'],
-        [1024, '12px', '28px'],
-    ])('at a %d point window lets the credit fill reach %s past the text', (width, reach, padding) => {
+        [390, '8px', '20px', '20px', '8px'],
+        [1024, '12px', '28px', '24px', '12px'],
+    ])('at a %d point window lets the credit fill reach %s past the text', (width, reach, padding, top, bottom) => {
         env.width = width;
         render(<DataSourceCard source={makeDataSource()} onOpen={vi.fn()} />);
 
@@ -212,9 +212,22 @@ describe('DataSourceCard (native)', () => {
 
         expect(resolvedStyle(credit, 'marginInline')).toBe(`-${reach}`);
         expect(resolvedStyle(credit, 'paddingInline')).toBe(reach);
-        expect(resolvedStyle(cardOf(makeDataSource().publisher), 'paddingInline')).toBe(padding);
+        const card = cardOf(makeDataSource().publisher);
+        expect(resolvedStyle(card, 'paddingInline')).toBe(padding);
+        expect(resolvedStyle(card, 'paddingTop')).toBe(top);
+        expect(resolvedStyle(card, 'paddingBottom')).toBe(bottom);
         // The License term stands on the first line of its link.
         expect(resolvedStyle(rowOf('License').firstElementChild as Element, 'paddingTop')).toBe('14px');
+    });
+
+    // The value takes what the term leaves, and shrinks to it, so a long value wraps.
+    it('rounds the card and lets each value take the rest of its row', () => {
+        render(<DataSourceCard source={makeDataSource()} onOpen={vi.fn()} />);
+        const value = rowOf('Edition').lastElementChild as Element;
+
+        expect(resolvedStyle(cardOf(makeDataSource().publisher), 'borderTopLeftRadius')).toBe('24px');
+        expect(resolvedStyle(value, 'flexGrow')).toBe('1');
+        expect(resolvedStyle(value, 'flexShrink')).toBe('1');
     });
 
     it('draws no empty website wrapper', () => {

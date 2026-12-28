@@ -143,6 +143,29 @@ describe('DataSourceCard (web)', () => {
         ]);
     });
 
+    // jsdom applies no style sheet, so the look is held by the class names that carry it.
+    it('paints the card, divides its rows and places the values with its classes', () => {
+        render(<DataSourceCard source={makeDataSource()} />);
+        const classesOf = (element: Element | null | undefined): readonly string[] =>
+            element?.className.split(' ') ?? [];
+        const [edition, licence] = screen.getAllByRole('definition');
+
+        expect(classesOf(screen.getByRole('heading').parentElement)).toEqual(
+            expect.arrayContaining(['bg-paper-raised', 'rounded-xl', 'shadow-md', 'ring-1', 'ring-raised-edge']),
+        );
+        expect(classesOf(edition?.parentElement)).toEqual(
+            expect.arrayContaining([
+                'grid',
+                'border-t',
+                'border-line-divider',
+                '@min-[20rem]/source:grid-cols-[4rem_minmax(0,1fr)]',
+                '@min-[36rem]/source:grid-cols-[5rem_minmax(0,1fr)]',
+            ]),
+        );
+        expect(classesOf(edition)).toEqual(expect.arrayContaining(['min-w-0', 'text-meta', 'text-ink']));
+        expect(classesOf(licence)).toEqual(expect.arrayContaining(['-mt-3', '@min-[20rem]/source:mt-0']));
+    });
+
     it('says the values were converted for a source the service marks converted', () => {
         render(<DataSourceCard source={CIQUAL_SOURCE} />);
 

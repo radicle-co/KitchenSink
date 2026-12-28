@@ -17,16 +17,16 @@
 All windows below are **bounded** — the residual self-expires. That bounded residual is the accepted
 Art. 17 posture; the only unbounded hazard is a **manual RDS snapshot** (§4).
 
-| Copy                                              | Retention (verified)                                                | Source                                                                                          |
-| ------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| **RDS automated backups** (point-in-time)         | **7 days**                                                          | `packages/infra/global/lib/platform/DataStack.ts:148` (`backupRetention: Duration.days(7)`)     |
-| **RDS manual snapshots**                          | **UNBOUNDED** until deleted                                         | operator-created; **not** governed by `backupRetention` — see §4                                |
-| **SQS deletion / erasure queues**                 | 14 days (message retention) / 4 days (DLQ)                          | `DataStack.ts:257,263`; `RecipeWorkersStack.ts:184,206`                                         |
-| **S3 versioned buckets** (recipe media/versions)  | removed for good one day after the delete, normally within two days | `DataStack.ts`                                                                                  |
-| **CloudWatch logs** — identity, identity-webhooks | 1 month                                                             | `IdentityServiceStack.ts:176`, `WebhooksStack.ts:167,344,350`                                   |
-| **CloudWatch logs** — recipe-workers              | 2 weeks                                                             | `RecipeWorkersStack.ts:175`                                                                     |
-| **Sentry**                                        | per project retention (Sentry-side setting)                         | out-of-repo; confirm in the Sentry org settings                                                 |
-| **Vercel Web Analytics** (web page views)         | **24 h** visitor hash, then aggregate-only — see §1a                | `packages/apps/commise/web/src/lib/analyticsRedaction.ts` (redaction); retention is Vercel-side |
+| Copy                                              | Retention (verified)                                                       | Source                                                                                          |
+| ------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **RDS automated backups** (point-in-time)         | **7 days**                                                                 | `packages/infra/global/lib/platform/DataStack.ts:148` (`backupRetention: Duration.days(7)`)     |
+| **RDS manual snapshots**                          | **UNBOUNDED** until deleted                                                | operator-created; **not** governed by `backupRetention` — see §4                                |
+| **SQS deletion / erasure queues**                 | 14 days (message retention) / 4 days (DLQ)                                 | `DataStack.ts:257,263`; `RecipeWorkersStack.ts:184,206`                                         |
+| **S3 versioned buckets** (recipe media/versions)  | can be removed for good one day after the delete, normally within two days | `DataStack.ts`                                                                                  |
+| **CloudWatch logs** — identity, identity-webhooks | 1 month                                                                    | `IdentityServiceStack.ts:176`, `WebhooksStack.ts:167,344,350`                                   |
+| **CloudWatch logs** — recipe-workers              | 2 weeks                                                                    | `RecipeWorkersStack.ts:175`                                                                     |
+| **Sentry**                                        | per project retention (Sentry-side setting)                                | out-of-repo; confirm in the Sentry org settings                                                 |
+| **Vercel Web Analytics** (web page views)         | **24 h** visitor hash, then aggregate-only — see §1a                       | `packages/apps/commise/web/src/lib/analyticsRedaction.ts` (redaction); retention is Vercel-side |
 
 **Logs already minimize going forward.** As of the observability-scrub change, person-linked ids
 (Clerk `sub`, app ULID) are **pseudonymized** at the log/Sentry boundary (`anon_<hash>`), so _new_

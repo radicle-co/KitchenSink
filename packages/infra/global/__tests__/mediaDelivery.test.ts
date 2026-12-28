@@ -322,11 +322,11 @@ describe('bucket CORS for the browser PUT', () => {
 });
 
 describe.each(['prod', 'sandbox'])('bucket lifecycle on %s', (stage) => {
-    const propertiesOf = (logicalId: string): ResourceProperties | undefined =>
-        resourcesById(dataTemplate(stage))[logicalId]?.Properties;
+    const propertiesOf = (logicalId: string): ResourceProperties =>
+        resourcesById(dataTemplate(stage))[logicalId].Properties;
 
     it('expires noncurrent photo versions after one day and removes lone delete markers (GDPR)', () => {
-        expect(propertiesOf('MediaBucketBCBB02BA')?.LifecycleConfiguration.Rules).toEqual([
+        expect(propertiesOf('MediaBucketBCBB02BA').LifecycleConfiguration.Rules).toEqual([
             {
                 Id: 'ExpireNoncurrentVersions',
                 Status: 'Enabled',
@@ -337,7 +337,7 @@ describe.each(['prod', 'sandbox'])('bucket lifecycle on %s', (stage) => {
     });
 
     it('gives the archive exactly the photo rule, so no archived recipe version expires', () => {
-        expect(propertiesOf('ArchiveBucket9DECBF5D')?.LifecycleConfiguration.Rules).toEqual([
+        expect(propertiesOf('ArchiveBucket9DECBF5D').LifecycleConfiguration.Rules).toEqual([
             {
                 Id: 'ExpireNoncurrentVersions',
                 Status: 'Enabled',
@@ -350,8 +350,8 @@ describe.each(['prod', 'sandbox'])('bucket lifecycle on %s', (stage) => {
     it('keeps versions and blocks public access on the archive', () => {
         const archive = propertiesOf('ArchiveBucket9DECBF5D');
 
-        expect(archive?.VersioningConfiguration).toEqual({ Status: 'Enabled' });
-        expect(archive?.PublicAccessBlockConfiguration).toEqual({
+        expect(archive.VersioningConfiguration).toEqual({ Status: 'Enabled' });
+        expect(archive.PublicAccessBlockConfiguration).toEqual({
             BlockPublicAcls: true,
             BlockPublicPolicy: true,
             IgnorePublicAcls: true,

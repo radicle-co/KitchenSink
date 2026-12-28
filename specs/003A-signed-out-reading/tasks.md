@@ -373,7 +373,7 @@ without credentials.
     - No query string or header changes the answer.
     - If `contentOpen` closes, no remote call runs.
 - [ ] T060 {U5} [US5] Synth tests:
-    - `packages/shared/edge-verifier/src/__tests__/edgeRoutes.test.ts`: `PUBLIC_READ_PATH_PATTERNS` is recipe only, and the global list of the handler does not change.
+    - `packages/shared/edge-verifier/src/__tests__/edgeRoutes.test.ts`: `PUBLIC_READ_PATH_PATTERNS` gains recipe's entry beside food's (ADR-0114), and the global list of the handler does not change.
     - `EdgeStack.test.ts`: the behaviour exists only on recipe, with no function and `CACHING_DISABLED`.
     - `EdgeStack.test.ts`: it forwards no `Authorization`, cookie or query.
     - `edgeSharedCacheRoutes.test.ts`: the public path is not a shared-cache path.
@@ -403,7 +403,7 @@ without credentials.
 **Independent test**: synth and unit tests. The limits themselves are proven in production only.
 
 - [ ] T064 {U5} [US5] Synth test: the WAF web ACL on the recipe behaviour only, per plan.md's Guards, in the existing `IG/__tests__/EdgeStack.test.ts`.
-- [ ] T065 {U5} [US5] Implement the recipe-only behaviour and the WAF web ACL in `IG/lib/platform/EdgeStack.ts`, and `PUBLIC_READ_PATH_PATTERNS` in `packages/shared/edge-verifier/src/edgeRoutes.ts`.
+- [ ] T065 {U5} [US5] Implement the recipe-only behaviour and the WAF web ACL in `IG/lib/platform/EdgeStack.ts`, and recipe's entry in `PUBLIC_READ_PATH_PATTERNS` (`packages/shared/edge-verifier/src/edgeRoutes.ts`, one list per service).
 - [ ] T066 {U8} [US5] Unit and synth tests for the rate exemption.
     - The web host's environment holds one secret, and `publicRecipeLoader` sends one header, in `WEB/tests/lib/publicRecipeLoader.test.ts`.
     - One WAF scope-down statement matches the current and the previous value, in the existing `IG/__tests__/EdgeStack.test.ts`, after T064.

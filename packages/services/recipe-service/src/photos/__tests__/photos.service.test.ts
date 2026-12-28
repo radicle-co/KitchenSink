@@ -365,32 +365,26 @@ describe('PhotosService.list', () => {
     });
 });
 
-/** Every object name the storage was asked to delete, in call order: original, small, large. */
-function deletedKeys(storage: PhotoStoragePort): string[] {
-    return vi.mocked(storage.deleteObject).mock.calls.map(([key]) => key);
-}
-
-/** The paths of each clearing request, one entry per request. */
-function clearedPaths(cdn: CdnInvalidationPort): string[][] {
-    return vi.mocked(cdn.invalidate).mock.calls.map(([paths]) => paths);
-}
-
 /** Delete one photo whose row holds these names, and return what was removed and cleared. */
 async function deleteRow(s3Key: string, thumbnailKey: string | null) {
     const row = makeRecipePhotoRow({ id: 'p-1', recipeId: RECIPE_ID, s3Key, thumbnailKey });
-    const storage = fakeStorage();
-    const cdn = fakeCdn();
+    const deleteObject = vi.fn<PhotoStoragePort['deleteObject']>().mockResolvedValue(undefined);
+    const invalidate = vi.fn<CdnInvalidationPort['invalidate']>().mockResolvedValue(undefined);
     const service = new PhotosService(
         fakeDal({ delete: vi.fn().mockResolvedValue(row) }),
-        storage,
+        fakeStorage({ deleteObject }),
         CONFIG,
         fakeRecipes(),
-        cdn,
+        fakeCdn({ invalidate }),
     );
 
     await service.delete(OWNER, RECIPE_ID, 'p-1');
 
-    return { deleted: deletedKeys(storage), cleared: clearedPaths(cdn) };
+    // Names in call order (original, small, large), and one entry per clearing request.
+    return {
+        deleted: deleteObject.mock.calls.map(([key]) => key),
+        cleared: invalidate.mock.calls.map(([paths]) => paths),
+    };
 }
 
 describe('PhotosService.delete (HAZ-051/067/039 — S3 delete + CDN invalidation)', () => {
@@ -499,19 +493,27 @@ describe('PhotosService.delete (HAZ-051/067/039 — S3 delete + CDN invalidation
     it('does not fail the request when CDN invalidation fails after a successful S3 delete', async () => {
         const row = makeRecipePhotoRow({ id: 'p-1', recipeId: RECIPE_ID, s3Key: keyFor('orig'), thumbnailKey: null });
         const del = vi.fn().mockResolvedValue(row);
-        const storage = fakeStorage();
-        const cdn = fakeCdn({ invalidate: vi.fn().mockRejectedValue(new Error('CloudFront throttled')) });
-        const service = new PhotosService(fakeDal({ delete: del }), storage, CONFIG, fakeRecipes(), cdn);
+        const deleteObject = vi.fn<PhotoStoragePort['deleteObject']>().mockResolvedValue(undefined);
+        const invalidate = vi
+            .fn<CdnInvalidationPort['invalidate']>()
+            .mockRejectedValue(new Error('CloudFront throttled'));
+        const service = new PhotosService(
+            fakeDal({ delete: del }),
+            fakeStorage({ deleteObject }),
+            CONFIG,
+            fakeRecipes(),
+            fakeCdn({ invalidate }),
+        );
 
         // The origin object is genuinely gone; only the CDN edge cache may still serve it until TTL expiry
         // (the accepted HAZ-039 residual) — that must not surface as a failed delete request to the caller.
         await expect(service.delete(OWNER, RECIPE_ID, 'p-1')).resolves.toBeUndefined();
-        expect(deletedKeys(storage)).toEqual([
+        expect(deleteObject.mock.calls.map(([key]) => key)).toEqual([
             row.s3Key,
             recipePhotoThumbnailKey(row.s3Key),
             recipePhotoLargeKey(row.s3Key),
         ]);
-        expect(cdn.invalidate).toHaveBeenCalledTimes(1);
+        expect(invalidate).toHaveBeenCalledTimes(1);
     });
 });
 

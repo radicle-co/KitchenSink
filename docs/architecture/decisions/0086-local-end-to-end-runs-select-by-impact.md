@@ -98,6 +98,14 @@ declared in the selector's policy, and a repo guard derives the set and fails wh
 a declared workflow runs every flow. The web tier keeps the rules above for all these paths. The run names each changed
 file it selected no flow for.
 
+A phone run that would select every flow only because the graph cannot place a source file asks the app's bundle. The
+selector says which files those are and what to run without them. The lane door exports the release bundle with the test
+app's build flags. If the bundle lists none of the files, the door runs the smaller set and names the files. Every doubt
+keeps every flow: another reason to run everything, a graph blind spot, a deleted file, a file that is not source code
+under the `src/` folder of an app, a shared package or a client, a package the bundle reads built files from, an export
+that fails or takes more than three minutes, or a source map without the app's entry. A module loaded by a path built at
+run time is not in the source map, and that is a stated blind spot.
+
 Zero is decided per tier. A tier selects nothing for a file only if the file provably belongs to the other platform.
 It sits in the other app's folder, or it is a web leaf whose `.native` twin this tier's graph holds, or the reverse. A
 file that this tier's graph does not hold, and that is not provably the other platform's, runs this tier whole. An empty

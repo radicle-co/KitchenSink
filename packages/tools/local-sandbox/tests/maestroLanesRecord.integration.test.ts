@@ -54,6 +54,36 @@ describe('bin/maestroLanes.ts: admission and the evidence line', () => {
         expect(run.stdout).toMatch(/android: no flow selected for docs\/a\.md$/mu);
     });
 
+    const offered = {
+        mobile: { kind: 'all', reasons: ['orphan'] },
+        unbundled: { files: ['packages/apps/commise/mobile/src/orphan.ts'], ids: [] },
+    };
+
+    it('runs what the selector offered when the built bundle holds none of the unplaced files', () => {
+        // mutant: the door never builds the bundle, or never takes the offer
+        const run = runDoor(['--platform', 'android'], {
+            plan: offered,
+            bundled: ['/packages/apps/commise/mobile/App.tsx'],
+        });
+
+        expect(run.stdout).toMatch(/android: no flow selected for .*orphan\.ts$/mu);
+        expect(run.status).toBe(0);
+    });
+
+    it('keeps every flow, and says why, when the bundle cannot be built', () => {
+        // iOS, so the whole tier stops at the room read of a Mac that does not answer and starts no lane.
+        const run = runDoor(['--platform', 'ios', '--no-wait'], {
+            plan: offered,
+            env: {
+                MAESTRO_LOCAL_RECIPE_HOST_PORT: '3110',
+                MAESTRO_LOCAL_IDENTITY_HOST_PORT: '3111',
+                MAESTRO_LOCAL_FOOD_HOST_PORT: '3112',
+            },
+        });
+
+        expect(run.stdout).toMatch(/the app bundle could not be built, so every flow runs/u);
+    });
+
     it('says a run that ran nothing is not evidence', () => {
         const run = runDoor(['--platform', 'android']);
 

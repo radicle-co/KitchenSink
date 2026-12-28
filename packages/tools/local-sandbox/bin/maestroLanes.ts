@@ -94,6 +94,7 @@ import { createRerunDoor } from '../src/maestroLanes/rerunDoor.js';
 import { emptyUsage, laneProcesses, parsePs, recordSample, summarizeUsage } from '../src/maestroLanes/laneUsage.js';
 import type { CommandPort, DeviceAdapter, LanePlatform, LaneSpec } from '../src/maestroLanes/laneTypes.js';
 import { processGroup } from '../src/maestroLanes/stopGroups.js';
+import { bundleSources, withSourceRule } from '../src/maestroLanes/sourceRule.js';
 import { refusalForUnknownFlows } from '../src/maestroLanes/unknownFlows.js';
 import { startService } from '../src/maestroLanes/serviceProcess.js';
 import { CONSUMER_PLAN_RELATIVE, readConsumerPlan } from '../src/queueConsumers.js';
@@ -365,7 +366,8 @@ async function resolveSelection(
         }
 
         try {
-            const plan = await runPlan(REPO_ROOT, env, { platform, prBase });
+            const planned = await runPlan(REPO_ROOT, env, { platform, prBase });
+            const plan = await withSourceRule(planned, () => bundleSources(platform, env, REPO_ROOT), log);
 
             plan.warnings.forEach((warning) => log(`warning: ${warning}`));
 

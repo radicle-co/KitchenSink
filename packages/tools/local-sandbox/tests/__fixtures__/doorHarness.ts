@@ -52,6 +52,10 @@ export interface DoorOptions {
     readonly env?: Readonly<Record<string, string>>;
     /** Fields laid over the ready pull request, or `none` when the branch has no pull request. */
     readonly pr?: 'none' | Readonly<Record<string, unknown>>;
+    /** Fields laid over the selector's plan. */
+    readonly plan?: Readonly<Record<string, unknown>>;
+    /** The sources the app's exported bundle lists; unset, `expo export` fails. */
+    readonly bundled?: readonly string[];
 }
 
 /**
@@ -107,7 +111,13 @@ export function runDoor(argv: readonly string[], options: DoorOptions = {}) {
             '#!/bin/bash',
             `echo "$*" >> ${root}/npx.log`,
             'case "$*" in',
-            `  "tsx "*"/e2ePlan/bin/plan.ts --json --repo "*" --platform android"|"tsx "*"/e2ePlan/bin/plan.ts --json --repo "*" --platform ios") echo '${EMPTY_PLAN}' ;;`,
+            `  "tsx "*"/e2ePlan/bin/plan.ts --json --repo "*" --platform android"|"tsx "*"/e2ePlan/bin/plan.ts --json --repo "*" --platform ios") echo '${JSON.stringify({ ...JSON.parse(EMPTY_PLAN), ...options.plan })}' ;;`,
+            ...(options.bundled === undefined
+                ? []
+                : [
+                      // The last argument is the output folder.
+                      `  "expo export "*) echo '${JSON.stringify({ sources: options.bundled })}' > "\${@: -1}/app.js.map" ;;`,
+                  ]),
             '  *) echo "unexpected npx call: $*" >&2; exit 97 ;;',
             'esac',
             '',

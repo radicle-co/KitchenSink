@@ -1,5 +1,6 @@
 /**
- * The test-change record check (`docs/CODING_STANDARDS.md` section 7.1b): a change that deletes, skips or loosens a test needs a record, added by the same change, whose blob equals the file's blob at the judged head.
+ * The test-change record check (`docs/CODING_STANDARDS.md` section 7.1b): a change that deletes, skips or loosens a
+ * test needs a record, added by the same change, whose blob equals the file's blob at the judged head.
  *
  * Limits: it cannot prove who wrote a record or that it is honest (GATE and the reviewer's approval do that), and it
  * does not see a weaker assertion at the same count. Section 7.1b lists the forms of skip it does not see.

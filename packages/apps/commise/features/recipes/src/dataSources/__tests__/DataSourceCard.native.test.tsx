@@ -2,9 +2,8 @@
  * The native Data sources card (plan R55, design §S16), rendered through react-native-web under jsdom.
  *
  * The native leaf hands a link to the OS (`Linking.openURL`), which dispatches any scheme it is given, so the address
- * gate is the boundary here: a source whose address is not http(s) gets no tap target at all. React Native has no
- * language per span, so the credit cannot carry its `lang` on this platform (recorded in §S16); it is still shown word
- * for word.
+ * gate is the boundary here: a source whose address is not http(s) gets no tap target at all. The credit is shown word
+ * for word, and carries its language through `accessibilityLanguage`, which iOS reads and Android has no form of.
  */
 import { role, roleDark } from '@commise/ui/colors';
 import { elevationBoxShadow } from '@commise/ui/testing/elevation-shadow';
@@ -15,14 +14,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-const env = vi.hoisted(() => ({ width: 390 }));
+const env = vi.hoisted(() => ({ width: 390, fontScale: 1 }));
 
 vi.mock('react-native', async (importOriginal) => {
     const actual = await importOriginal<typeof import('react-native')>();
 
     return {
         ...actual,
-        useWindowDimensions: () => ({ ...actual.useWindowDimensions(), width: env.width, fontScale: 1 }),
+        useWindowDimensions: () => ({ ...actual.useWindowDimensions(), ...env }),
     };
 });
 
@@ -48,7 +47,7 @@ import { DataSourceCard } from '../DataSourceCard.native.js';
 
 afterEach(() => {
     cleanup();
-    env.width = 390;
+    Object.assign(env, { width: 390, fontScale: 1 });
 });
 
 const CIQUAL_CREDIT = 'Anses. 2025. Table de composition nutritionnelle des aliments Ciqual.';
@@ -178,19 +177,52 @@ describe('DataSourceCard (native)', () => {
         expect(sizesAt(3.1)).toEqual([(heading ?? 0) * 1.5, ...rest.map((size) => size * 2)]);
     });
 
-    // 390 points is 358 of content: beside. 320 is 288: stacked (`sourceCardLayoutOf`).
+    // `sourceCardLayoutOf` reads the content width over the CAPPED text scale: 358 of content is beside, 288 and 358 at
+    // twice the text size are stacked, 992 is roomy, and 992 at the capped 2 is beside, with a column twice as wide.
     it.each([
-        [390, '64px', '0'],
-        [320, 'auto', '-14px'],
-    ])('at a %d point window sets the term frame %s wide and moves the licence value %s', (width, term, moved) => {
+        [390, 1, '64px', '0', 'row'],
+        [320, 1, 'auto', '-14px', 'column'],
+        [390, 2, 'auto', '-14px', 'column'],
+        [1024, 1, '80px', '0', 'row'],
+        [1024, 3.1, '128px', '0', 'row'],
+    ])(
+        'at a %d point window and text scale %d sets the term frame %s wide and moves the licence value %s',
+        (width, fontScale, term, moved, direction) => {
+            Object.assign(env, { width, fontScale });
+            render(<DataSourceCard source={makeDataSource()} onOpen={vi.fn()} />);
+
+            const [termFrame, valueFrame] = [...rowOf('License').children];
+
+            expect(resolvedStyle(rowOf('License'), 'flexDirection')).toBe(direction);
+            expect(resolvedStyle(termFrame as Element, 'width')).toBe(term);
+            expect(resolvedStyle(valueFrame as Element, 'marginTop')).toBe(moved);
+            expect(resolvedStyle(touchBoxOf(USDA_LICENCE), 'marginTop')).toBe('0');
+        },
+    );
+
+    // The credit's fill reaches past the text and gives the reach back as padding; the card pads more when roomy.
+    it.each([
+        [390, '8px', '20px'],
+        [1024, '12px', '28px'],
+    ])('at a %d point window lets the credit fill reach %s past the text', (width, reach, padding) => {
         env.width = width;
         render(<DataSourceCard source={makeDataSource()} onOpen={vi.fn()} />);
 
-        const [termFrame, valueFrame] = [...rowOf('License').children];
+        const credit = rowOf('Credit');
 
-        expect(resolvedStyle(termFrame as Element, 'width')).toBe(term);
-        expect(resolvedStyle(valueFrame as Element, 'marginTop')).toBe(moved);
-        expect(resolvedStyle(touchBoxOf(USDA_LICENCE), 'marginTop')).toBe('0');
+        expect(resolvedStyle(credit, 'marginInline')).toBe(`-${reach}`);
+        expect(resolvedStyle(credit, 'paddingInline')).toBe(reach);
+        expect(resolvedStyle(cardOf(makeDataSource().publisher), 'paddingInline')).toBe(padding);
+        // The License term stands on the first line of its link.
+        expect(resolvedStyle(rowOf('License').firstElementChild as Element, 'paddingTop')).toBe('14px');
+    });
+
+    it('draws no empty website wrapper', () => {
+        const source = makeDataSource({ homepage: 'tel:+1', converted: false });
+        render(<DataSourceCard source={source} onOpen={vi.fn()} />);
+
+        // The heading, the name and the rows.
+        expect(cardOf(source.publisher).childElementCount).toBe(3);
     });
 
     // `buildSpec.md` §9.2, as on web: the heading is the PUBLISHER, the dataset's name under it.

@@ -20,7 +20,11 @@ import { dataSourceCardModel, piecesAroundDates, type DataSourceCardProps, type 
 /** A link's box, and the box of a licence that is not a link: 12 px above and below one 20 px line is a 44 px target. */
 const LINK_BOX = 'inline-block py-3 align-top';
 
-/** The house link form, plus the outbound-tab glyph a screen reader never reads. */
+/**
+ * The house link form, plus the outbound-tab glyph a screen reader never reads.
+ *
+ * @componentKind render
+ */
 const ExternalLink: FC<{ readonly link: DataSourceLink; readonly children: ReactNode }> = ({ link, children }) => {
     const { opensInNewTab } = useMessages(dataSourcesMessages);
 
@@ -61,6 +65,8 @@ const WithWholeDates: FC<{ readonly text: string }> = ({ text }) =>
 /**
  * One term and its value (§9.2): the term stands above its value in a card narrower than 20rem, and beside it from
  * there, with more room from 36rem. The limits are `sourceCardLayoutOf`'s, in the units a text scale moves.
+ *
+ * @componentKind render
  */
 const Entry: FC<{ readonly term: string; readonly className: string; readonly children: ReactNode }> = ({
     term,

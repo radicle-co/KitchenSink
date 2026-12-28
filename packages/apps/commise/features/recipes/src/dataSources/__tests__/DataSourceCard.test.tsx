@@ -9,13 +9,15 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 
+import { containerLimitsOf } from '../__fixtures__/containerLimitsOf.js';
 import { CIQUAL_SOURCE, SWISS_SOURCE, makeDataSource } from '../__fixtures__/makeDataSource.js';
 import { DataSourceCard } from '../DataSourceCard.js';
+import { sourceCardLayoutOf } from '../model.js';
 
 afterEach(cleanup);
 
 describe('DataSourceCard (web)', () => {
-    // `buildSpec.md` §9.2: the heading is the PUBLISHER, the dataset's name under it in `body` 600.
+    // `buildSpec.md` §9.2: the heading is the PUBLISHER, the dataset's name under it.
     it('is a region named by its heading, the publisher, with the dataset name under it', () => {
         render(<DataSourceCard source={makeDataSource()} />);
 
@@ -123,10 +125,22 @@ describe('DataSourceCard (web)', () => {
         for (const link of screen.getAllByRole('link')) {
             const [words, arrow] = [...link.children];
 
-            expect(words?.className).toContain('underline');
+            expect(words?.className.split(' ')).toContain('underline');
             expect(arrow?.textContent).toBe('\u00a0↗');
-            expect(link.className).not.toContain('underline');
+            expect(link.className.split(' ')).not.toContain('underline');
         }
+    });
+
+    // jsdom lays nothing out: this ties the container limits in the classes to the widths the model changes at.
+    it('changes its layout at the widths the model names, 16 points to the rem', () => {
+        const { container } = render(<DataSourceCard source={makeDataSource()} />);
+        const limits = containerLimitsOf(container);
+
+        expect(limits).toEqual([20, 36]);
+        expect(limits.map((rem) => [sourceCardLayoutOf(rem * 16 - 1, 1), sourceCardLayoutOf(rem * 16, 1)])).toEqual([
+            ['stacked', 'beside'],
+            ['beside', 'roomy'],
+        ]);
     });
 
     it('says the values were converted for a source the service marks converted', () => {

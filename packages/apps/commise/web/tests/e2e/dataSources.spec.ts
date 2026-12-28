@@ -275,7 +275,7 @@ test.describe('the Data sources card', () => {
         [390, 1],
         [320, 2],
     ] as const) {
-        test(`at ${width} and text scale ${scale}, each link is 44 px high or more and takes every touch on its middle line`, async ({
+        test(`at ${String(width)} and text scale ${String(scale)}, each link is 44 px high or more and takes every touch on its middle line`, async ({
             page,
         }) => {
             await openSources(page, SOURCES.sources, width, scale);
@@ -283,7 +283,7 @@ test.describe('the Data sources card', () => {
             expect(links).toHaveLength(4);
 
             for (const link of links) {
-                await link.scrollIntoViewIfNeeded();
+                await link.evaluate((node) => node.scrollIntoView({ block: 'center' }));
                 const found = await link.evaluate((node) => {
                     const box = node.getBoundingClientRect();
                     const middle = box.left + box.width / 2;
@@ -359,7 +359,7 @@ test.describe('the Data sources card', () => {
         [320, 1, false],
         [390, 2, false],
     ] as const) {
-        test(`at ${width} and text scale ${scale}, a term stands ${beside ? 'beside' : 'above'} its value`, async ({
+        test(`at ${String(width)} and text scale ${String(scale)}, a term stands ${beside ? 'beside' : 'above'} its value`, async ({
             page,
         }) => {
             await openSources(page, SOURCES.sources, width, scale);
@@ -388,17 +388,44 @@ test.describe('the Data sources card', () => {
         });
     }
 
+    for (const [width, reach, valueStart] of [
+        [390, 8, 76],
+        [1280, 12, 92],
+    ] as const) {
+        test(`at ${String(width)}, the credit fill reaches ${String(reach)} px past the terms`, async ({ page }) => {
+            await openSources(page, SOURCES.sources, width);
+            const card = cardOf(page, USDA_PUBLISHER);
+            const editionTerm = await card.getByRole('term').first().boundingBox();
+            const creditTerm = await card.getByRole('term').nth(2).boundingBox();
+            const creditValue = await card.getByRole('definition').nth(2).boundingBox();
+            const fill = await card
+                .getByRole('term')
+                .nth(2)
+                .evaluate((node) => {
+                    const row = node.parentElement ?? node;
+
+                    return { x: row.getBoundingClientRect().x, color: getComputedStyle(row).backgroundColor };
+                });
+
+            if (editionTerm === null || creditTerm === null || creditValue === null) {
+                throw new Error('the rows are not drawn');
+            }
+
+            expect(fill.color).not.toBe('rgba(0, 0, 0, 0)');
+            expect(Math.abs(creditTerm.x - editionTerm.x)).toBeLessThanOrEqual(1);
+            expect(Math.abs(creditTerm.x - fill.x - reach)).toBeLessThanOrEqual(1);
+            expect(Math.abs(creditValue.x - creditTerm.x - valueStart)).toBeLessThanOrEqual(1);
+        });
+    }
+
     for (const width of [390, 1280]) {
-        test(`at ${width}, a placeholder is about as tall as the card that replaces it`, async ({ page }) => {
+        test(`at ${String(width)}, a placeholder is about as tall as the card that replaces it`, async ({ page }) => {
             await page.setViewportSize({ width, height: 800 });
             await signInWithTicket(page);
             await mockRecipeApi(page);
-            let release: () => void = () => undefined;
-            const held = new Promise<void>((resolve) => {
-                release = resolve;
-            });
+            const held = Promise.withResolvers<void>();
             await page.route('**/api/v1/foods/sources', async (request) => {
-                await held;
+                await held.promise;
                 await request.fulfill({ json: SOURCES });
             });
             await page.goto(route('/legal/sources'));
@@ -411,7 +438,7 @@ test.describe('the Data sources card', () => {
             );
             expect(placeholders).toHaveLength(3);
 
-            release();
+            held.resolve();
             const card = cardOf(page, USDA_PUBLISHER);
             await expect(card).toBeVisible();
             await page.evaluate(() => document.fonts.ready);

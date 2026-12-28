@@ -1438,8 +1438,8 @@ from the code, and a device check is owed. Keyboard closed: the live panel's bud
 | Container                 | a page in `AppShell`                    | a full-screen sheet                           | **moved**                      | No router. It returns the cook to the same place                      |
 | Way out                   | the browser's back                      | × in the header, and Android back             | added on native                | A modal needs an exit that shows                                      |
 | Licence and website links | a new tab                               | the system browser, through `openExternalUrl` | kept, a mechanism per platform | The house adapter. Every link that leaves the app leaves the same way |
-| The term beside its value | from 24rem of width                     | always stacked                                | **collapsed** on a phone       | A phone is narrower than 24rem at 200% text                           |
-| `lang` on the credit      | yes                                     | not available                                 | **dropped**, recorded          | React Native has no language per span                                 |
+| The term beside its value | from 20rem of card width                | from 320 points over the text scale           | kept, one rule                 | `sourceCardLayoutOf`: stacked below it, on a phone at large text      |
+| `lang` on the credit      | yes                                     | iOS, through `accessibilityLanguage`          | kept on iOS                    | Android has no language per span                                      |
 | Hover on a link           | none needed, the underline always shows | press                                         | collapsed                      | Never hover alone                                                     |
 
 **320 CSS px:** no sideways page scroll on any of these surfaces. E1b measures the new frames.

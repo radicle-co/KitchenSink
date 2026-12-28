@@ -2348,7 +2348,7 @@ saved on one platform shows on the other (Playwright and Maestro, one sandbox us
 `content-reading`, back to Profile, H1 "Data sources" (`largeTitle`, wrap:2). Each source card: H2 publisher, the
 dataset name in `body`, then a `dl`. A `dt` stacks above its `dd` in a card narrower than `20rem`, stands beside it from
 there, and has a wider column from `36rem`. The credit row is tinted `accentTint`. External links are underlined, show
-"↗", carry the visually hidden text "(opens in a new tab)" and open in a new tab (E33). The card is specified in
+"↗", have "(opens in a new tab)" in their accessible name and open in a new tab (E33). The card is specified in
 `ingredientSpecialization.md` §S16.
 
 ### 9.3 The 404 and the crash page

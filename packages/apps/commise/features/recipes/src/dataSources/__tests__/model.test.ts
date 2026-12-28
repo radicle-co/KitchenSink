@@ -100,6 +100,8 @@ describe('piecesAroundDates', () => {
         ['a text that ends with a date', 'Release of 2026-04', ['2026-04']],
         ['a text without one', 'FoodData Central', []],
         ['a web identifier that holds digits and hyphens', 'https://doi.org/10.25826/Data20251217-134202-0', []],
+        ['a longer number that ends like a year and month', 'Lot 12025-04', []],
+        ['a year and month that runs on into a longer number', 'Lot 2025-041', []],
     ])('keeps every letter of %s and marks its dates', (_what, text, dates) => {
         const pieces = piecesAroundDates(text);
 

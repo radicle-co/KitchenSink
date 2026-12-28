@@ -1,6 +1,6 @@
 /**
- * @module @commise/ui/snackbar — what the showing snackbar covers, as pure rules both platforms read (plan 0014, #642,
- * WCAG 2.4.11). The web and native hosts measure; these decide.
+ * @module @commise/ui/snackbar — what the showing snackbar covers, as pure rules (plan 0014, #642,
+ * WCAG 2.4.11). A host measures; these decide.
  *
  * @pattern Specification — pure predicates and sizes over measured boxes
  */
@@ -80,7 +80,7 @@ export interface SnackbarRoomInput {
     readonly viewport: number;
     /** The scrollable height, INCLUDING the held room. */
     readonly contentHeight: number;
-    /** The bar covers the control that needs revealing ({@link coveredByBar}). */
+    /** The bar covers the control that needs revealing ({@link needsClearance}). */
     readonly controlCovered: boolean;
     /** The bar covers some of the scroller's content ({@link coveredByBar}). */
     readonly contentCovered: boolean;

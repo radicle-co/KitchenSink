@@ -152,7 +152,7 @@ export function createSnackbarRoom(): SnackbarRoom {
     return {
         update: (nextRegion, nextHeight) => {
             const previous = bar;
-            const rose = blockOf(nextHeight) > blockOf(height);
+            const rose = nextHeight > height;
             region = nextRegion;
             height = nextHeight;
             bar = barBox();

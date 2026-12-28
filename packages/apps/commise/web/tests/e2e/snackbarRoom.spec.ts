@@ -7,7 +7,7 @@ import { route } from './utils/basePath';
 import { makeCollection, makeRecipeDetail, makeRecipeVersion, mockRecipeApi, readViewerAppId } from './utils/recipeApi';
 
 /**
- * The page makes room for the snackbar (issue 642, plan 0014 U2; the rows are qse's set, decisions/CLSNACK200-qse.md).
+ * The page makes room for the snackbar (issue 642).
  * A control that holds focus sits, ring and all, the designer's 12 px gap above the bar. The component tests stub every
  * rectangle, so only a browser can see the geometry.
  *

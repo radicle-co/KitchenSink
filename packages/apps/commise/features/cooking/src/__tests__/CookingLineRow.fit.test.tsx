@@ -79,3 +79,15 @@ describe('Up next at large text', () => {
         expect(second?.style.fontSize).toBe('');
     });
 });
+
+describe('CookingLineRow box beside a stepped-down line', () => {
+    // A floated box taller than one drawn line would indent the second line too.
+    it('is never taller than the line it floats beside', () => {
+        render(<CookingLineRow line={lineOf(LINE)} emphasis="focus" />);
+
+        const row = screen.getByRole('checkbox');
+
+        expect(row.className).toContain('[&>:first-child]:max-h-(--cooking-line)');
+        expect(row.style.getPropertyValue('--cooking-line')).toContain('100cqi - 1rem - 13.2');
+    });
+});

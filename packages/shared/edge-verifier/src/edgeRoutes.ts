@@ -71,11 +71,12 @@ export const PASSTHROUGH_PATH_PATTERNS = ['/health*', '/api/v1/internal/*', '/v1
 
 /**
  * The reads anybody may make with no session, per service, as EXACT paths (ADR-0114). `EdgeStack` gives each a behavior
- * with no verifier; how long its answer is kept is `EDGE_POLICY`'s, as for any path. The service itself opens the route
- * for `GET` alone and counts its callers.
+ * with no verifier that lets reads through only; how long its answer is kept is `EDGE_POLICY`'s, as for any path. The
+ * service itself opens the route for `GET` and `HEAD` alone and counts its callers.
  *
- * ⛔ No wildcard, and no route that reads the caller (`edgeSharedCacheRoutes.test.ts`). The handler does not consult
- * this list: no verifier runs on these paths at all.
+ * ⛔ No route that reads the caller (`edgeSharedCacheRoutes.test.ts`). Food's paths and every shared path are exact. A
+ * route with parameters in its path needs a reviewed pattern, and a guard over every `GET` route the pattern reaches.
+ * The handler does not consult this list: no verifier runs on these paths at all.
  */
 export const PUBLIC_READ_PATH_PATTERNS: Readonly<Record<'identity' | 'food' | 'recipe', readonly string[]>> = {
     identity: [],

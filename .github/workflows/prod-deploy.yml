@@ -1668,8 +1668,8 @@ jobs:
                   image=$(aws ecs describe-task-definition --task-definition "$task_def" \
                     --query 'taskDefinition.containerDefinitions[0].image' --output text)
                   # Food enables CORS (plan 002 S4), so every preflight must ADMIT the web origin, the edge-cached
-                  # nutrition, catalog search and data sources paths included, the per-caller authored search (plan 002 S3), and the
-                  # progressive search and remote pick the apps call (plan 002 S7, ADR-0055).
+                  # nutrition, catalog search and data sources paths included, the per-caller authored search (plan
+                  # 002 S3), and the progressive search and remote pick the apps call (plan 002 S7, ADR-0055).
                   packages/services/recipe-service/infra/node_modules/.bin/tsx packages/services/recipe-service/infra/smoke/deployedSmoke.ts \
                     --base-url "https://food.${DOMAIN_NAME}" \
                     --web-origin "https://${DOMAIN_NAME}" \

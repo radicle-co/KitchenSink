@@ -302,11 +302,26 @@ describe('one distribution per service, originating from the internal ALB name',
         }
     });
 
-    it('allows every method an API needs, not just the cacheable ones', () => {
+    it('lets only reads through on a public read, so a forged write never reaches the service’s guard', () => {
+        const food = distributionsByService(Template.fromStack(synthesize()))['food']!;
+        const publicReads = behaviorsOf(food).filter((behavior) =>
+            PUBLIC_READ_PATH_PATTERNS.food.includes(behavior.PathPattern ?? ''),
+        );
+
+        expect(publicReads).toHaveLength(PUBLIC_READ_PATH_PATTERNS.food.length);
+
+        for (const behavior of publicReads) {
+            expect(behavior.AllowedMethods).toEqual(['GET', 'HEAD', 'OPTIONS']);
+        }
+    });
+
+    it('allows every method an API needs everywhere else, not just the cacheable ones', () => {
         const distributions = distributionsByService(Template.fromStack(synthesize()));
 
         for (const config of Object.values(distributions)) {
-            for (const behavior of behaviorsOf(config)) {
+            for (const behavior of behaviorsOf(config).filter(
+                (candidate) => !PUBLIC_READ_PATH_PATTERNS.food.includes(candidate.PathPattern ?? ''),
+            )) {
                 // A default of GET/HEAD only would answer 405 to every write — and to the erasure POST.
                 expect(behavior.AllowedMethods).toEqual(
                     expect.arrayContaining(['GET', 'HEAD', 'OPTIONS', 'PUT', 'POST', 'PATCH', 'DELETE']),

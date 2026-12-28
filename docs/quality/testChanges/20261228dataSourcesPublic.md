@@ -60,3 +60,11 @@ TEST-CHANGE: `packages/services/food-service/contract/__tests__/contract.test.ts
 - reason: the data sources list is a public operation, so the published document marks it `security: []`.
 - coverage: the list of public operations stays an equality, so any other operation that loses its session fails the row.
 - reviewer: qse
+
+TEST-CHANGE: `packages/infra/global/__tests__/EdgeStack.test.ts`
+
+- kind: assertionEdit
+- reason: the two public paths take `GET`, `HEAD` and `OPTIONS` only, so the row that wanted every method on every
+  behavior now leaves them out.
+- coverage: a new row holds the two paths to exactly those three methods, and every other behavior still allows all.
+- reviewer: qse

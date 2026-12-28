@@ -43,13 +43,9 @@ describe('GET /api/v1/foods/sources (booted Nest, read doubled)', () => {
     /** What the doubled read answers; each case may replace it. */
     let rows: CitedDataset[] = [];
     let failure: Error | undefined;
-    const listCitedDatasets = vi.fn(async (): Promise<CitedDataset[]> => {
-        if (failure !== undefined) {
-            throw failure;
-        }
-
-        return rows;
-    });
+    const listCitedDatasets = vi.fn((): Promise<CitedDataset[]> =>
+        failure === undefined ? Promise.resolve(rows) : Promise.reject(failure),
+    );
     let api: MockedFoodsApi;
 
     // An app per case: the read is kept for a minute, so a shared app would hand one case the answer of another.
@@ -68,7 +64,7 @@ describe('GET /api/v1/foods/sources (booted Nest, read doubled)', () => {
         failure = undefined;
         listCitedDatasets.mockClear();
         mockVerify.mockReset();
-        mockVerify.mockImplementation(async (token: string) => principalFor(token));
+        mockVerify.mockImplementation((token: string) => new Promise((resolve) => resolve(principalFor(token))));
     });
 
     it('is reachable at its path, not answered by GET /:id as a malformed id', async () => {
@@ -115,6 +111,18 @@ describe('GET /api/v1/foods/sources (booted Nest, read doubled)', () => {
         expect(res.status).toBe(401);
         expect(apiErrorSchema.safeParse(res.body).success).toBe(true);
         expect(listCitedDatasets).not.toHaveBeenCalled();
+    });
+
+    it('counts no forged HEAD against the address, so a cook behind it is still served', async () => {
+        const headers = { 'x-forwarded-for': '198.51.100.7, 203.0.113.2' };
+
+        for (let request = 1; request <= 101; request += 1) {
+            expect((await api.call('HEAD', PATH, { token: 'forged', headers })).status).toBe(200);
+        }
+
+        const cook = await api.call('GET', '/api/v1/foods/not-an-id', { token: 'author', headers });
+
+        expect(cook.status).toBe(400);
     });
 
     it('writes no rate-limit header, because the network keeps this answer for everybody', async () => {

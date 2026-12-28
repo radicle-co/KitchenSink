@@ -54,10 +54,12 @@ describe('food service route paths', () => {
     });
 
     describe('the routes that need no session', () => {
-        it('are the data sources list at both spellings, for GET alone', () => {
+        it('are the data sources list at both spellings, for GET and HEAD alone', () => {
             expect(PUBLIC_FOOD_ROUTES).toEqual([
                 { path: 'api/v1/foods/sources', method: RequestMethod.GET },
+                { path: 'api/v1/foods/sources', method: RequestMethod.HEAD },
                 { path: 'v1/foods/sources', method: RequestMethod.GET },
+                { path: 'v1/foods/sources', method: RequestMethod.HEAD },
             ]);
         });
     });

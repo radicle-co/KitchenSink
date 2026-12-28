@@ -25,7 +25,9 @@
  *
  * @pattern Fitness function — an architectural invariant made executable over the real tree
  */
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
@@ -105,6 +107,16 @@ describe('no shared edge path reaches a route that reads the caller (plan 002 S3
         expect(publicReads.map(([service]) => service)).toEqual(['food']);
         expect(servingRoutes(routes, 'Get', '/api/v1/foods/sources')[0]?.where).toBe('FoodsController.listDataSources');
         expect(servingRoutes(routes, 'Get', '/v1/foods/sources')[0]?.where).toBe('FoodsController.listDataSources');
+    });
+
+    it('opens at the network exactly the paths the food service leaves without a session', () => {
+        const source = readFileSync(
+            fileURLToPath(new URL('../../../services/food-service/src/foods/publicFoodRoutes.ts', import.meta.url)),
+            'utf8',
+        );
+        const excluded = new Set([...source.matchAll(/path: '([^']+)'/gu)].map((match) => `/${match[1]!}`));
+
+        expect([...excluded]).toEqual(PUBLIC_READ_PATH_PATTERNS.food);
     });
 
     it.each(publicReads)('holds for the public reads of %s in the real tree', (service, patterns) => {

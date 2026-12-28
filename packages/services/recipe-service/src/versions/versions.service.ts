@@ -244,11 +244,12 @@ export class VersionsService {
         versionNumber: number,
     ): Promise<RecipeVersion | undefined> {
         const { ownerKey, recipeKey } = await this.mediaKeys.findByRecipe(recipeId);
-        const prefixes = [recipeMediaPrefix(ownerKey, recipeKey), recipeIdPrefix(ownerId, recipeId)] as const;
+        const newForm = recipeMediaPrefix(ownerKey, recipeKey);
+        const oldForm = recipeIdPrefix(ownerId, recipeId);
 
         return (
-            (await this.archiveReader.read(versionArchiveKeyUnder(prefixes[0], versionNumber))) ??
-            (await this.archiveReader.read(versionArchiveKeyUnder(prefixes[1], versionNumber)))
+            (await this.archiveReader.read(versionArchiveKeyUnder(newForm, versionNumber))) ??
+            (await this.archiveReader.read(versionArchiveKeyUnder(oldForm, versionNumber)))
         );
     }
 

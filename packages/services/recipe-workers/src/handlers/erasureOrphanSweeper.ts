@@ -28,7 +28,7 @@ import { readErasureRecords, sweepRecipeObjects } from './accountErasureWorker.j
  * buckets under each removed recipe's prefixes — so each of them (the owner-id form and, for a recipe with a media
  * key, the media-key form) MUST be empty forever after. Anything under one is therefore an orphan and is safe to delete. **Scoped erasure
  * (CR-002 / U3a) makes the per-recipe scoping load-bearing here, not a nicety:** an erased owner now KEEPS
- * their truly-public + donated recipes, whose media legitimately lives under the same owner prefix. Sweeping the whole OWNER prefix — as this sweeper used to — would
+ * their truly-public + donated recipes, whose media legitimately lives under the same owner prefix. Sweeping the whole OWNER prefix would
  * delete that kept media on the next tick, destroying the very content U3a preserved. So this reconciles
  * exactly the removed recipes the cook's erasure jobs recorded (`removed_recipe_ids`, `removed_media_keys`), never
  * the owner prefix. An owner still `queued`/`running`/`failed` has NOT had a successful sweep, so it is skipped

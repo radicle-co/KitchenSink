@@ -113,7 +113,7 @@ export function versionArchiveKeyUnder(recipePrefix: string, versionNumber: numb
  * @returns The owner+recipe-scoped, slash-terminated photo-object prefix. Pure.
  */
 export function recipePhotoKeyPrefix(ownerId: string, recipeId: string): string {
-    return `${ownerIdPrefix(ownerId)}${recipeId}/photos/`;
+    return `${recipeIdPrefix(ownerId, recipeId)}photos/`;
 }
 
 /**

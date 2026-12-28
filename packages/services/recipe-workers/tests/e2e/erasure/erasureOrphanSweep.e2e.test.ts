@@ -24,7 +24,7 @@ import { sweepOneRecipe } from '../sweepOneRecipe.js';
  * owners against a real clock, and whether the REAL S3 prefix sweep deletes an orphan while sparing a
  * live owner's objects. It reconstructs the handler's real behaviour by driving the two exported
  * `db`/`client`-taking seams the handler composes (`readRecentlyCompletedOwners`, then
- * `sweepRecipeObjects` per owner), because the handler's own `getRecipeDb()` mints an RDS-IAM token no
+ * `sweepRecipeObjects` per removed recipe), because the handler's own `getRecipeDb()` mints an RDS-IAM token no
  * local Postgres can honour — the same seam-driving pattern the archive/erasure integration suites use.
  *
  * The properties it proves, each impossible to fake:

@@ -6,7 +6,7 @@
  * handler end to end against local Postgres: the handler's own `getRecipeDb()` mints an RDS-IAM auth
  * token no local Postgres can honour. So this proves the SAME two real steps `processRecord` performs in
  * sequence, composed together against genuine backends:
- *   1. `sweepRecipeObjects` (real S3, LocalStack) actually removes every object under the owner's media
+ *   1. `sweepRecipeObjects` (real S3, LocalStack) actually removes every object under a removed recipe's media
  *      prefix — re-used rather than re-asserted (the S3 sweep itself is already pinned by
  *      `s3Erasure.integration.test.ts`); this test's own assertion is that the objects are REALLY gone.
  *   2. `createCloudFrontInvalidation` (the real adapter, `@aws-sdk/client-cloudfront` MOCKED — LocalStack

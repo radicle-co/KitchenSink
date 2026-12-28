@@ -1,7 +1,7 @@
 import { CATALOG_LANGUAGES } from '@kitchensink/recipe-core/locales/route-locales';
 import { describe, expect, it } from 'vitest';
 
-import { fitLine, keepsHangingIndent, type LineRole } from '../fitLine.js';
+import { fitLine, fitRow, keepsHangingIndent, type LineRole } from '../fitLine.js';
 import { LINE_PATTERNS, softHyphenate } from '../softHyphenate.js';
 import { wordWidthEm } from '../wordWidth.js';
 
@@ -90,5 +90,29 @@ describe('keepsHangingIndent', () => {
         [288, 'readingBody', 2, true],
     ])('on a %d column in %s at %dx is %s', (column, role, scale, keeps) => {
         expect(keepsHangingIndent(column, role, scale)).toBe(keeps);
+    });
+});
+
+describe('fitRow', () => {
+    // In a hanging row the words are drawn beside the box: the row less the box and the 12 gap.
+    it.each<[string, number, number, LineRole, LineRole, boolean]>([
+        ['Kirschwasserbrandy', 288, 1, 'readingLarge', 'readingBody', false],
+        ['Kirschwasserbrandy', 361, 2, 'readingBody', 'readingBody', true],
+        ['Donaudampfschifffahrt', 328, 1, 'readingLarge', 'readingBody', false],
+    ])('fits %s on a %d row at %dx to the column it is drawn in', (text, rowWidth, scale, role, typeRole, broken) => {
+        const fitted = fitRow(text, rowWidth, role, scale, 12);
+
+        expect(fitted.hanging).toBe(true);
+        expect(fitted.typeRole).toBe(typeRole);
+        expect(fitted.text.includes(SHY)).toBe(broken);
+        expect(plain(fitted.text)).toBe(text);
+    });
+
+    it('fits a line with no hanging indent to the whole row', () => {
+        expect(fitRow('Worcestershire', 270, 'readingLarge', 2, 12)).toEqual({
+            hanging: false,
+            typeRole: 'readingBody',
+            text: 'Worcestershire',
+        });
     });
 });

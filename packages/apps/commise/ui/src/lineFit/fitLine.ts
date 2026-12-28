@@ -62,3 +62,7 @@ export function fitLine(
 export function keepsHangingIndent(columnWidth: number, role: LineRole, scale: number): boolean {
     return columnWidth >= HANGING_INDENT_MIN_EM * sizeOf(role, scale);
 }
+
+export function fitRow(text: string, rowWidth: number, role: LineRole, scale: number, gap: number) {
+    return { hanging: rowWidth * scale * gap < 0, typeRole: role, text };
+}

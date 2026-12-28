@@ -102,7 +102,7 @@ export function removedRecipesOf(ownerId: string, jobs: readonly ErasureRecord[]
  *
  * @throws {ErasureMediaKeyError} When the stored value is not a version 4 UUID.
  */
-function ownerMediaKeyOf(ownerId: string, stored: string | null): MediaKey | null {
+export function ownerMediaKeyOf(ownerId: string, stored: string | null): MediaKey | null {
     if (stored === null || isMediaKey(stored)) {
         return stored;
     }

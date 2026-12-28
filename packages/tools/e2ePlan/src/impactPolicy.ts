@@ -110,7 +110,8 @@ const NOTHING_LIST = picomatch(
 
 /**
  * The workflow files that reach a device run (SELECT-R13): a door or runner script names them, they build the phone app
- * or run flows, or they call one that does. `repoGuards` derives that set and fails when this list differs either way.
+ * or run flows, or they call one that does. So are the workflows those call or wait on, whose deploys the flows run
+ * against. `repoGuards` derives that set and fails when this list differs either way.
  */
 export const DEVICE_WORKFLOWS: readonly string[] = [
     '.github/workflows/_ci-heavy.yml',
@@ -121,7 +122,11 @@ export const DEVICE_WORKFLOWS: readonly string[] = [
     '.github/workflows/ci-pr.yml',
     '.github/workflows/deployedE2e.yml',
     '.github/workflows/deployedE2eTiers.yml',
+    '.github/workflows/deployInfra.yml',
+    '.github/workflows/previewDomain.yml',
     '.github/workflows/recipe-loadtest.yml',
+    '.github/workflows/sandbox-identity-deploy.yml',
+    '.github/workflows/sandboxPreview.yml',
 ];
 
 const WORKFLOW = picomatch('.github/workflows/*.{yml,yaml}', { dot: true });
@@ -150,8 +155,8 @@ const globalFrom = (rules: readonly Rule[], path: string): { kind: 'global'; rea
 
 /**
  * Settles a path from its name alone, if its name settles it. The rules run in a fixed order (SELECT-R9a), so that a
- * narrower rule never wins over a wider one: the zero list and test files, configuration and root files, the
- * nothing-list (phone tier only), then services, schemas and clients. A path no rule names goes to the import graph.
+ * narrower rule never wins over a wider one: the zero list and test files, workflows (phone tier only),
+ * configuration and root files, the nothing-list (phone tier only), then services, schemas and clients. A path no rule names goes to the import graph.
  *
  * @param path - Repo-relative path.
  * @param tier - Whose answer: the nothing-list narrows the phone tier only.

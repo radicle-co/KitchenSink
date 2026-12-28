@@ -95,14 +95,14 @@ the design and document tool packages (`designArtifact`, `docgen-components`, `r
 and the test and fixture folders of a service. A repo guard fails when a source those readers hold names a listed path
 and the guard does not record why. The second is a GitHub workflow that reaches no device run. The workflows that do are
 declared in the selector's policy, and a repo guard derives the set and fails when the two differ either way. A change to
-a declared workflow runs every flow. The web tier keeps the rules above for all these paths. The run names each changed
+a declared workflow runs every flow. A workflow reaches a device run when it builds the app or runs a flow, calls one that does, or is one that such a workflow calls or waits on, because the flows run against what it deploys. The web tier keeps the rules above for all these paths. The run names each changed
 file it selected no flow for.
 
 A phone run that would select every flow only because the graph cannot place a source file asks the app's bundle. The
 selector says which files those are and what to run without them. The lane door exports the release bundle with the test
 app's build flags. If the bundle lists none of the files, the door runs the smaller set and names the files. Every doubt
 keeps every flow: another reason to run everything, a graph blind spot, a deleted file, a file that is not source code
-under the `src/` folder of an app, a shared package or a client, a package the bundle reads built files from, an export
+under the `src/` folder of an app or a shared package, a package the bundle reads built files from, an export
 that fails or takes more than three minutes, or a source map without the app's entry. A module loaded by a path built at
 run time is not in the source map, and that is a stated blind spot.
 

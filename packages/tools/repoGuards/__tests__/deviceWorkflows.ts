@@ -1,6 +1,7 @@
 /**
  * Which workflow files reach a device run (SELECT-R13, the workflow rule): those a door, runner or stack script names,
- * those with a step that builds the phone app or runs a flow, and every workflow that calls one of them.
+ * those with a step that builds the phone app or runs a flow, and every workflow that calls one of them. Then, downward:
+ * what those call and what a device job waits on, and what that calls, because the flows run against what they deploy.
  *
  * @pattern Specification — a pure fixpoint over the workflow texts and the script texts
  */
@@ -18,9 +19,14 @@ interface Job {
 /**
  * @param workflows - Repo-relative workflow path to its YAML text.
  * @param scripts - The text of each door, runner and stack file, comments removed.
+ * @param waitedOn - The workflows a device job waits on by name, which no `uses:` shows.
  * @returns The workflow paths that reach a device run, sorted.
  */
-export function deviceWorkflows(workflows: ReadonlyMap<string, string>, scripts: readonly string[]): readonly string[] {
+export function deviceWorkflows(
+    workflows: ReadonlyMap<string, string>,
+    scripts: readonly string[],
+    waitedOn: readonly string[] = [],
+): readonly string[] {
     const jobs = new Map(
         [...workflows].map(([path, text]) => [
             path,
@@ -49,6 +55,13 @@ export function deviceWorkflows(workflows: ReadonlyMap<string, string>, scripts:
         [...jobs.keys()]
             .filter((path) => callees(path).some((callee) => found.has(callee)))
             .forEach((path) => found.add(path));
+    }
+
+    waitedOn.forEach((path) => found.add(path));
+
+    // A set walks what is added to it while it is walked, so this reaches every callee of a callee.
+    for (const path of found) {
+        callees(path).forEach((callee) => found.add(callee));
     }
 
     return [...found].sort((a, b) => a.localeCompare(b));

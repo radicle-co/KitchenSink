@@ -23,6 +23,9 @@ const SCRIPT_ROOTS = [
     'infra',
 ];
 
+/** The workflows a device job waits on with `gh run list`, which the workflow texts do not show as a call. */
+const WAITED_ON = ['.github/workflows/sandbox-identity-deploy.yml'];
+
 const tracked = (...paths: readonly string[]): readonly string[] =>
     // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is found on PATH; it is the developer's own
     execFileSync('git', ['ls-files', '-z', '--', ...paths], { cwd: repo, encoding: 'utf8' })
@@ -42,7 +45,11 @@ describe('the workflows that reach a device run', () => {
             .filter((file) => file !== 'packages/tools/e2ePlan/src/impactPolicy.ts')
             .map((file) => withoutComments(file, read(file)));
 
-        expect(deviceWorkflows(workflows, scripts)).toEqual([...DEVICE_WORKFLOWS].sort((a, b) => a.localeCompare(b)));
+        // A renamed workflow would otherwise stay on the list and match nothing.
+        expect(WAITED_ON.filter((file) => !workflows.has(file))).toEqual([]);
+        expect(deviceWorkflows(workflows, scripts, WAITED_ON)).toEqual(
+            [...DEVICE_WORKFLOWS].sort((a, b) => a.localeCompare(b)),
+        );
     });
 
     const heavy = '.github/workflows/heavy.yml';
@@ -65,6 +72,31 @@ describe('the workflows that reach a device run', () => {
             '.github/workflows/mid.yml',
             '.github/workflows/top.yml',
         ]);
+    });
+
+    it('includes every workflow a device workflow calls, because the flows run against what it deploys', () => {
+        const preview = '.github/workflows/preview.yml';
+        const infra = '.github/workflows/infra.yml';
+        const workflows = new Map([
+            ['.github/workflows/top.yml', `jobs:\n  a:\n    uses: ./${preview}\n  b:\n    uses: ./${heavy}\n`],
+            [heavy, step('npm run maestro:lanes')],
+            [preview, call('infra.yml')],
+            [infra, step('npx cdk deploy')],
+            [other, call('infra.yml')],
+        ]);
+
+        // `other` calls what a device workflow calls, and reaches no device run itself.
+        expect(deviceWorkflows(workflows, [])).toEqual([heavy, infra, preview, '.github/workflows/top.yml']);
+    });
+
+    it('includes a workflow a device job waits on, and what that one calls', () => {
+        const waited = '.github/workflows/deploy.yml';
+        const workflows = new Map([
+            [waited, call('infra.yml')],
+            ['.github/workflows/infra.yml', step('npx cdk deploy')],
+        ]);
+
+        expect(deviceWorkflows(workflows, [], [waited])).toEqual([waited, '.github/workflows/infra.yml']);
     });
 
     it('finds nothing for a workflow no script names and no step reaches, so a declared one would be stale', () => {

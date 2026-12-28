@@ -26,6 +26,13 @@ function hook(stdin: string): { status: number | null; stderr: string } {
 
 const bash = (command: string): string => JSON.stringify({ tool_name: 'Bash', tool_input: { command } });
 
+/** `gh pr create`'s flags that take a value: the word after one, or the rest of its short cluster, is that value. */
+const VALUE_FLAGS = [
+    ...['title', 'body', 'body-file', 'base', 'head', 'assignee', 'label', 'milestone', 'project', 'reviewer'],
+    ...['template', 'recover', 'repo'],
+].map((name) => [`--${name}`, '--draft'] as const);
+const SHORT_VALUE_FLAGS = [...'tbFBHalmprTR'].map((letter) => [`-${letter}`, '-d'] as const);
+
 /** `[command, the command the refusal asks for]`. */
 const REFUSED: readonly (readonly [string, string])[] = [
     ['gh pr create', 'gh pr create --draft'],
@@ -59,8 +66,6 @@ const REFUSED: readonly (readonly [string, string])[] = [
     ['echo "`gh pr create`"', 'echo "`gh pr create --draft`"'],
     // The flag must be an argument of the creating command itself.
     ['gh pr create --body "use --draft next time"', 'gh pr create --draft --body "use --draft next time"'],
-    ['gh pr create --title --draft', 'gh pr create --draft --title --draft'],
-    ['gh pr create -b -d', 'gh pr create --draft -b -d'],
     ['gh pr create; echo --draft', 'gh pr create --draft; echo --draft'],
     ['gh pr create | grep -d skip x', 'gh pr create --draft | grep -d skip x'],
     ['gh pr create\nls --draft', 'gh pr create --draft\nls --draft'],
@@ -73,9 +78,27 @@ const REFUSED: readonly (readonly [string, string])[] = [
     // A flag that takes a value consumes the rest of its cluster.
     ['gh pr create -bd', 'gh pr create --draft -bd'],
     ['gh pr create -td', 'gh pr create --draft -td'],
+    ['gh pr create -Fd', 'gh pr create --draft -Fd'],
+    // A here-string is no here-document: the line after it still runs.
+    ['cat <<<EOF\ngh pr create\nEOF', 'cat <<<EOF\ngh pr create --draft\nEOF'],
+    ['gh pr create\t# --draft', 'gh pr create --draft\t# --draft'],
+    // A known false refusal, pinned so that a change is seen.
+    ['echo gh pr create', 'echo gh pr create --draft'],
     ['sudo gh pr create', 'sudo gh pr create --draft'],
     ['time gh pr create', 'time gh pr create --draft'],
     [`ssh mac 'cd x && gh pr create --fill'`, `ssh mac 'cd x && gh pr create --draft --fill'`],
+    // A value is not a flag.
+    ...[...VALUE_FLAGS, ...SHORT_VALUE_FLAGS].map(
+        ([flag, value]) => [`gh pr create ${flag} ${value}`, `gh pr create --draft ${flag} ${value}`] as const,
+    ),
+    [`sh -c 'gh pr create'`, `sh -c 'gh pr create --draft'`],
+    [`dash -c 'gh pr create'`, `dash -c 'gh pr create --draft'`],
+    // A backslash is plain text inside single quotes.
+    [`echo 'a\\' "$(gh pr create)"`, `echo 'a\\' "$(gh pr create --draft)"`],
+    ['gh pr \\\ncreate', 'add --draft'],
+    // A comment ends at its line, at the start of the command or after an operator.
+    ['# open it\ngh pr create', '# open it\ngh pr create --draft'],
+    ['ls;# now\ngh pr create', 'ls;# now\ngh pr create --draft'],
     // A command that cannot be read and names the creation.
     [`gh pr create --title 'unbalanced`, 'gh pr create --draft'],
 ];
@@ -98,6 +121,15 @@ const ALLOWED: readonly string[] = [
     'gh pr create --draft --body-file - <<EOF\ngh pr create\nEOF\n',
     'gh pr create \\\n  --draft',
     'gh pr create --help',
+    "x=$(echo 'a\\' ; gh pr create --draft)",
+    // An apostrophe in a comment opens no quote.
+    "# don't\ngh pr create --draft",
+    "ls;# don't\ngh pr create --draft",
+    'gh pr create -h',
+    'x=$(gh pr create --draft --title "a)b")',
+    'x=$(echo $(gh pr create --draft))',
+    'x=$(echo \\) ; gh pr create --draft)',
+    'gh pr create --draft --body-file - <<-EOF\n\tgh pr create\n\tEOF',
     'gh pr view 1',
     'gh pr list --search create',
     'gh issue create --title x',

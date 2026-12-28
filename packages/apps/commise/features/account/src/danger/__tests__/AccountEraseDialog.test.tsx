@@ -324,7 +324,7 @@ describe('AccountEraseDialog (web) — recipes that hold a private food (private
         });
 
         expect(screen.getByRole('heading', { name: 'These will be deleted' })).toBeTruthy();
-        expect(screen.getByText('They use foods only you can see, so they can’t be shared.')).toBeTruthy();
+        expect(screen.getByText('It uses foods only you can see, so it can’t be shared.')).toBeTruthy();
         expect(screen.getByText('My oat bake')).toBeTruthy();
         expect(screen.queryByRole('checkbox', { name: 'My oat bake' })).toBeNull();
         expect(screen.getByRole('checkbox', { name: 'Soup' })).toBeTruthy();
@@ -407,7 +407,7 @@ describe('AccountEraseDialog (web) — waiting for the recipes', () => {
     it('says why the confirm action waits', () => {
         renderDialog({ election: { state: 'loading', loaded: 0 }, waitsForRecipes: true });
 
-        expect(screen.getByText(WAIT)).toBeTruthy();
+        expect(screen.getByText(WAIT, { selector: '[role="status"]' })).toBeTruthy();
         const button = screen.getByRole('button', { name: 'Erase my data' });
         expect(document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent).toBe(WAIT);
     });
@@ -436,7 +436,34 @@ describe('AccountEraseDialog (web) — waiting for the recipes', () => {
         renderDialog({ election: { state: 'failed' }, waitEnded: true });
 
         expect(screen.queryByText(READY)).toBeNull();
-        expect(screen.getAllByText(/couldn’t load your recipes/i)).toHaveLength(2);
+        // One stands in the list's place, one is only heard.
+        const said = screen.getAllByText(/couldn’t load your recipes/i);
+        expect(said.map((node) => node.closest('[aria-live], [role="status"]') !== null).sort()).toEqual([false, true]);
+    });
+
+    it('holds both spoken regions, empty, before there is anything to say, and speaks into those', () => {
+        const props: AccountEraseDialogProps = {
+            open: true,
+            election: makeCompleteElection(),
+            canConfirm: false,
+            waitsForRecipes: false,
+            waitEnded: false,
+            selectedRecipeIds: [],
+            onToggleRecipe: noop,
+            phrase: '',
+            onPhraseChange: noop,
+            onConfirm: noop,
+            onCancel: noop,
+        };
+        const { rerender } = render(<AccountEraseDialog {...props} />);
+        const regions = Array.from(screen.getByRole('dialog').querySelectorAll('[aria-live], [role="status"]'));
+        expect(regions.map((node) => node.textContent)).toEqual(['', '']);
+
+        rerender(<AccountEraseDialog {...props} waitsForRecipes />);
+        expect(regions.map((node) => node.textContent)).toEqual([WAIT, '']);
+
+        rerender(<AccountEraseDialog {...props} waitEnded />);
+        expect(regions.map((node) => node.textContent)).toEqual(['', READY]);
     });
 
     it('says nothing while there is no wait', () => {
@@ -455,6 +482,14 @@ describe('AccountEraseDialog (web) — the deleted groups', () => {
 
         expect(screen.getByText('1 recipe can’t be kept as it is.')).toBeTruthy();
         expect(screen.getByText('It’s hidden, so only you can see it. A hidden recipe can’t be kept.')).toBeTruthy();
+    });
+
+    it('uses the plural sentence for two recipes with a private food', () => {
+        renderDialog({
+            election: makeCompleteElection([], [{ reason: 'privateFood', recipes: [hidden('a'), hidden('b')] }]),
+        });
+
+        expect(screen.getByText('They use foods only you can see, so they can’t be shared.')).toBeTruthy();
     });
 
     it('uses plural words for a group of two, and counts every group', () => {

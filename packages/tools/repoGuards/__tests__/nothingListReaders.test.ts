@@ -34,7 +34,11 @@ const KNOWN: Readonly<Record<string, string>> = {
 
 const scratch: string[] = [];
 
-afterAll(() => scratch.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
+afterAll(() => {
+    for (const dir of scratch) {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
 
 /** A repository with its own workspaces, so the scan is shown to find a package it was never told about. */
 const fixtureRepo = (files: Readonly<Record<string, string>>): string => {
@@ -47,7 +51,9 @@ const fixtureRepo = (files: Readonly<Record<string, string>>): string => {
         writeFileSync(join(root, path), text);
     }
 
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is found on PATH; it is the developer's own
     execFileSync('git', ['init', '-q'], { cwd: root });
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is found on PATH; it is the developer's own
     execFileSync('git', ['add', '.'], { cwd: root });
 
     return root;
@@ -100,6 +106,7 @@ describe('the nothing-list has no reader', () => {
     // M1: a door, stack or infrastructure file put on the list.
     it('lists no file of the door, the planner, the stack, the infrastructure, shared service code or the app build', () => {
         const files = execFileSync(
+            // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is found on PATH; it is the developer's own
             'git',
             [
                 'ls-files',

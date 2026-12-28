@@ -33,12 +33,14 @@ describe('absentFromBundle', () => {
 describe('bundleSources', () => {
     it('exports through the test app`s own script, and lists the sources as repo paths', async () => {
         const calls: (readonly string[])[] = [];
-        const sources = await bundleSources('ios', { A: 'b' }, '/repo', async (command, args, options) => {
-            const out = args[args.length - 1]!;
+        const sources = await bundleSources('ios', { A: 'b' }, '/repo', (command, args, options) => {
+            const out = args.at(-1) ?? '';
 
             calls.push([command, ...args.slice(0, -1), JSON.stringify(options.env)]);
             mkdirSync(join(out, '_expo'), { recursive: true });
             writeFileSync(join(out, '_expo', 'app.js.map'), JSON.stringify({ sources: [`/${APP}`, 'a/b'] }));
+
+            return Promise.resolve();
         });
 
         expect(sources).toEqual([APP, 'a/b']);
@@ -49,9 +51,10 @@ describe('bundleSources', () => {
 
     it('removes its folder when the export fails', async () => {
         let out = '';
-        const run = vi.fn(async (_command: string, args: readonly string[]) => {
-            out = args[args.length - 1]!;
-            throw new Error('export failed');
+        const run = vi.fn((_command: string, args: readonly string[]) => {
+            out = args.at(-1) ?? '';
+
+            return Promise.reject(new Error('export failed'));
         });
 
         await expect(bundleSources('android', {}, '/repo', run)).rejects.toThrow('export failed');
@@ -98,7 +101,7 @@ describe('withSourceRule', () => {
     const log = vi.fn();
 
     it('runs the narrowed set when the bundle holds none of the files, and names them as skipped', async () => {
-        const result = await withSourceRule(plan, async () => [APP], log);
+        const result = await withSourceRule(plan, () => Promise.resolve([APP]), log);
 
         expect(result.mobile).toEqual({ kind: 'some', ids: ['f'] });
         expect(result.skipped).toEqual(['docs/a.md', ORPHAN]);
@@ -107,28 +110,25 @@ describe('withSourceRule', () => {
     it('names the cleared files in order when the plan skipped nothing else', async () => {
         const unsorted = { ...plan, skipped: undefined, unbundled: { files: ['b/src/x.ts', 'a/src/x.ts'], ids: [] } };
 
-        expect((await withSourceRule(unsorted, async () => [APP], log)).skipped).toEqual(['a/src/x.ts', 'b/src/x.ts']);
+        expect((await withSourceRule(unsorted, () => Promise.resolve([APP]), log)).skipped).toEqual([
+            'a/src/x.ts',
+            'b/src/x.ts',
+        ]);
     });
 
     it('keeps every flow when the bundle holds one of the files', async () => {
-        expect((await withSourceRule(plan, async () => [APP, ORPHAN], log)).mobile.kind).toBe('all');
+        expect((await withSourceRule(plan, () => Promise.resolve([APP, ORPHAN]), log)).mobile.kind).toBe('all');
     });
 
     it('keeps every flow, and says why, when the bundle cannot be built', async () => {
-        const result = await withSourceRule(
-            plan,
-            async () => {
-                throw new Error('no expo');
-            },
-            log,
-        );
+        const result = await withSourceRule(plan, () => Promise.reject(new Error('no expo')), log);
 
         expect(result).toBe(plan);
         expect(log).toHaveBeenCalledWith(expect.stringContaining('no expo'));
     });
 
     it('builds no bundle for a plan that offers nothing', async () => {
-        const bundle = vi.fn(async () => [APP]);
+        const bundle = vi.fn(() => Promise.resolve([APP]));
 
         await withSourceRule({ ...plan, unbundled: undefined }, bundle, log);
         expect(bundle).not.toHaveBeenCalled();

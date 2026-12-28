@@ -54,9 +54,9 @@ export const runInGroup: Run = (command, args, { cwd, env, timeoutMs = EXPORT_TI
             clearTimeout(timer);
 
             if (timedOut) {
-                reject(new Error(`${command} timed out after ${timeoutMs} ms`));
+                reject(new Error(`${command} timed out after ${String(timeoutMs)} ms`));
             } else if (code !== 0) {
-                reject(new Error(`${command} exit ${code}`));
+                reject(new Error(`${command} exit ${String(code)}`));
             } else {
                 resolve();
             }
@@ -133,5 +133,9 @@ export async function withSourceRule(
         return plan;
     }
 
-    return { ...plan, mobile: { kind: 'some', ids }, skipped: [...(plan.skipped ?? []), ...files].sort() };
+    return {
+        ...plan,
+        mobile: { kind: 'some', ids },
+        skipped: [...(plan.skipped ?? []), ...files].sort((a, b) => a.localeCompare(b)),
+    };
 }

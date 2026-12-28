@@ -30,7 +30,7 @@ export async function runPlan(
     env: Env,
     options: {
         readonly platform?: Platform;
-        readonly prBase?: string | undefined;
+        readonly prBase?: string;
         readonly timeoutMs?: number;
     } = {},
 ): Promise<PlanJson> {

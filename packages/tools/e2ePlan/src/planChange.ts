@@ -188,7 +188,9 @@ function selectBoth(impacts: TierImpacts, models: Models | undefined): Plan {
     const mobile = tier('mobile');
     const skipped =
         mobile.kind === 'some'
-            ? [...impacts.mobile].flatMap(([file, impact]) => (impact.kind === 'irrelevant' ? [file] : [])).sort()
+            ? [...impacts.mobile]
+                  .flatMap(([file, impact]) => (impact.kind === 'irrelevant' ? [file] : []))
+                  .sort((a, b) => a.localeCompare(b))
             : [];
 
     const unbundled = models === undefined || mobile.kind !== 'all' ? undefined : unbundledOf(impacts.mobile, models);
@@ -211,7 +213,9 @@ const unplaced = (impact: FileImpact): boolean =>
 
 /** What the phone tier runs if none of its unplaced files ships; undefined when anything else still runs it all. */
 function unbundledOf(impacts: ReadonlyMap<string, FileImpact>, models: Models): Plan['unbundled'] {
-    const files = [...impacts].flatMap(([file, impact]) => (unplaced(impact) ? [file] : [])).sort();
+    const files = [...impacts]
+        .flatMap(([file, impact]) => (unplaced(impact) ? [file] : []))
+        .sort((a, b) => a.localeCompare(b));
 
     if (files.length === 0 || models.mobile.problems.length > 0 || !files.every((f) => models.isBundleCandidate?.(f))) {
         return undefined;

@@ -24,8 +24,10 @@ import { ledgerBaseOf, type LedgerBase } from '../src/maestroLanes/ledgerBase.js
 const AT = '2026-12-14T10:00:00.000Z';
 const root = mkdtempSync(join(tmpdir(), 'plannedMergeBase-'));
 const state = mkdtempSync(join(tmpdir(), 'plannedMergeBaseState-'));
+
+// eslint-disable-next-line sonarjs/no-os-command-from-path -- git is found on PATH; it is the developer's own
 const git = (...args: string[]): string => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
-const port: GitPort = { exec: async (_file, args) => ({ code: 0, stdout: `${git(...args)}\n` }) };
+const port: GitPort = { exec: (_file, args) => Promise.resolve({ code: 0, stdout: `${git(...args)}\n` }) };
 
 const commit = (path: string, text = `${path}\n`): string => {
     mkdirSync(dirname(join(root, path)), { recursive: true });
@@ -87,8 +89,14 @@ const verdictFor = async (base: LedgerBase) => {
     ];
     const run = summarizeRuns({ events, tornTail: false, unreadable: [] }).get('r1');
 
-    return evidenceVerdict(run!, {
-        mergeBaseWithFetchedBase: (await mergeBaseOf(port, prBase, head))!,
+    const mergeBase = await mergeBaseOf(port, prBase, head);
+
+    if (run === undefined || mergeBase === undefined) {
+        throw new Error('the fixture made no run or no merge base');
+    }
+
+    return evidenceVerdict(run, {
+        mergeBaseWithFetchedBase: mergeBase,
         ownPassRecordCommit: undefined,
         tierDigest: selectionDigest(['a', 'b']),
         platform: 'android',

@@ -13,7 +13,7 @@ export interface ResolveInput {
     readonly ci: boolean;
     readonly platform?: Platform | undefined;
     /** The pull request's base commit, as the door fetched it. */
-    readonly prBase?: string | undefined;
+    readonly prBase?: string;
     /** Where stamps live. Defaults to the machine's state folder. */
     readonly stateRoot?: string;
 }

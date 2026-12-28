@@ -24,10 +24,15 @@ const INPUT = { count: 9275, sha256: 'c86384dd91678d505465d576e194623931428e0468
 type Kind = 'irrelevant' | 'global' | 'graph';
 
 /** The folders the signed plan puts on the nothing-list, written apart from the code under test. */
-const PLANNED_LIST =
-    /^(?:docs|specs|\.specify|\.claude|tooling)\/|^packages\/tools\/(?:designArtifact|docgen-components|recipeStateDoc)\/(?!package\.json$)|^packages\/services\/[^/]+\/(?:.*\/)?(?:tests|__tests__|__fixtures__)\//u;
+const PLANNED_LIST = [
+    /^(?:docs|specs|\.specify|\.claude|tooling)\//u,
+    /^packages\/tools\/(?:designArtifact|docgen-components|recipeStateDoc)\/(?!package\.json$)/u,
+    /^packages\/services\/[^/]+\/(?:.*\/)?(?:tests|__tests__|__fixtures__)\//u,
+];
+const planned = (path: string): boolean => PLANNED_LIST.some((pattern) => pattern.test(path));
 
 const git = (args: readonly string[]): string =>
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is found on PATH; it is the developer's own
     execFileSync('git', args, { cwd: repo, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 
 let scratch = '';
@@ -41,7 +46,8 @@ beforeAll(async () => {
                 .split('\n')
                 .filter((path) => path !== ''),
         ),
-    ].sort();
+        // By code unit, as the digest was made.
+    ].sort((a, b) => Number(a > b) - Number(a < b));
     // Inside the package, so the old module still resolves `picomatch`.
     scratch = mkdtempSync(join(import.meta.dirname, '..', '.replay-'));
 
@@ -56,7 +62,9 @@ beforeAll(async () => {
     before = (path) => module.classifyPath(path)?.kind ?? 'graph';
 });
 
-afterAll(() => rmSync(scratch, { recursive: true, force: true }));
+afterAll(() => {
+    rmSync(scratch, { recursive: true, force: true });
+});
 
 const after = (path: string, tier: 'web' | 'mobile'): Kind => classifyPath(path, tier)?.kind ?? 'graph';
 
@@ -96,14 +104,14 @@ describe('the replay of the merged paths', () => {
         const undeclared = (path: string): boolean =>
             path.startsWith('.github/workflows/') && !DEVICE_WORKFLOWS.includes(path);
 
-        expect(narrowed.filter((path) => !PLANNED_LIST.test(path) && !undeclared(path))).toEqual([]);
+        expect(narrowed.filter((path) => !planned(path) && !undeclared(path))).toEqual([]);
         // Both rules are exercised: a comparison against the new code itself would narrow nothing.
-        expect(narrowed.some((path) => PLANNED_LIST.test(path))).toBe(true);
+        expect(narrowed.some((path) => planned(path))).toBe(true);
         expect(narrowed.some(undeclared)).toBe(true);
     });
 
     it('still selects nothing, or everything, for each listed path the config rules do not claim', () => {
-        const listed = paths.filter((path) => PLANNED_LIST.test(path));
+        const listed = paths.filter((path) => planned(path));
 
         expect(listed.length).toBeGreaterThan(100);
         expect(listed.filter((path) => after(path, 'mobile') === 'graph')).toEqual([]);

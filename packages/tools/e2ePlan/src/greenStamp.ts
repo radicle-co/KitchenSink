@@ -63,7 +63,7 @@ export interface BaseInput {
     readonly branch?: string | undefined;
     readonly stamp?: GreenStamp | undefined;
     /** The pull request's base commit, fetched by the door (never the local `origin/main`, which can be stale). */
-    readonly prBase?: string | undefined;
+    readonly prBase?: string;
     /** Whether the stamp's tree object is still in the repository. */
     readonly stampTreeExists: boolean;
 }

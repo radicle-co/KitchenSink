@@ -22,7 +22,8 @@ const STACK_FOLDERS = ['infra'];
 
 const SOURCE = /\.(?:[cm]?[jt]sx?|sh|ya?ml|json)$|(?:^|\/)Dockerfile$/u;
 
-const FOLDERS = `(?:${NOTHING_FOLDERS.map((folder) => folder.replace('.', String.raw`\.`)).join('|')})`;
+const escaped = NOTHING_FOLDERS.map((folder) => folder.replace('.', String.raw`\.`));
+const FOLDERS = `(?:${escaped.join('|')})`;
 const TOOLS = `(?:${NOTHING_TOOL_PACKAGES.join('|')})`;
 
 const LISTED_PACKAGE = new RegExp(`^packages/tools/${TOOLS}/`, 'u');
@@ -76,6 +77,7 @@ export function nothingListReaders(repo: string): readonly string[] {
     ].filter((path) => existsSync(join(repo, path)));
 
     return (
+        // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is found on PATH; it is the developer's own
         execFileSync('git', ['ls-files', '-z', '--', ...roots], {
             cwd: repo,
             encoding: 'utf8',

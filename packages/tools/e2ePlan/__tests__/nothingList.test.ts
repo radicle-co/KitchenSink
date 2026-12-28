@@ -76,12 +76,13 @@ describe('the nothing-list is the phone tier only', () => {
     it('keeps each tier`s own answer for one file', async () => {
         const plan = await planChange(
             ['docs/mockups/screens/screenHome.html'],
-            async () => ({
-                web: blind('web'),
-                mobile: blind('mobile'),
-                serviceDirs: [],
-                isTestSupport: () => false,
-            }),
+            () =>
+                Promise.resolve({
+                    web: blind('web'),
+                    mobile: blind('mobile'),
+                    serviceDirs: [],
+                    isTestSupport: () => false,
+                }),
             { fullSuite: false },
         );
 
@@ -91,9 +92,7 @@ describe('the nothing-list is the phone tier only', () => {
 });
 
 describe('the plan names each file it selected no flow for (R12.3)', () => {
-    const load = async (): Promise<never> => {
-        throw new Error('no graph is needed');
-    };
+    const load = (): Promise<never> => Promise.reject(new Error('no graph is needed'));
 
     it('lists them, in order, when the phone tier narrows', async () => {
         const plan = await planChange(['specs/a.md', 'README.md'], load, { fullSuite: false });

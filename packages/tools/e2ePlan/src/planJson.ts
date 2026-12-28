@@ -35,9 +35,9 @@ export interface PlanJson extends PlanMeta {
     readonly web: TierJson;
     readonly mobile: TierJson;
     readonly warnings: readonly string[];
-    readonly skipped?: readonly string[] | undefined;
+    readonly skipped?: readonly string[];
     /** The flows to run on a phone if the app's bundle holds none of `files`, instead of `mobile`. */
-    readonly unbundled?: { readonly files: readonly string[]; readonly ids: readonly string[] } | undefined;
+    readonly unbundled?: { readonly files: readonly string[]; readonly ids: readonly string[] };
 }
 
 const tierToJson = (selection: TierSelection): TierJson =>

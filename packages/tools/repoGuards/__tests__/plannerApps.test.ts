@@ -24,6 +24,7 @@ const unnamed = (files: readonly string[]): readonly string[] =>
     );
 
 const tracked = (): readonly string[] =>
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is found on PATH; it is the developer's own
     execFileSync('git', ['ls-files', '-z', '--', 'packages/apps'], { cwd: repo, encoding: 'utf8' }).split('\0');
 
 describe('every app with end-to-end tests is named by a planner profile', () => {

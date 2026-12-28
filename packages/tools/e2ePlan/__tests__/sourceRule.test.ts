@@ -40,17 +40,18 @@ const tier = (
 const plan = (files: readonly string[], problems: string[] = []) =>
     planChange(
         files,
-        async () => ({
-            web: tier('web', { [SHARED]: reached(['/a']) }),
-            mobile: tier(
-                'mobile',
-                { [SCREEN]: reached(['/a']), [ROOT]: { ...reached([]), roots: ['the app entry'] } },
-                problems,
-            ),
-            serviceDirs: ['packages/services/identity'],
-            isTestSupport: () => false,
-            isBundleCandidate: (file) => file.startsWith(`${APP}/`) && file.endsWith('.ts'),
-        }),
+        () =>
+            Promise.resolve({
+                web: tier('web', { [SHARED]: reached(['/a']) }),
+                mobile: tier(
+                    'mobile',
+                    { [SCREEN]: reached(['/a']), [ROOT]: { ...reached([]), roots: ['the app entry'] } },
+                    problems,
+                ),
+                serviceDirs: ['packages/services/identity'],
+                isTestSupport: () => false,
+                isBundleCandidate: (file) => file.startsWith(`${APP}/`) && file.endsWith('.ts'),
+            }),
         { fullSuite: false },
     );
 
@@ -66,7 +67,9 @@ describe('a plan whose only reason for every flow is a file the graph cannot pla
     });
 
     it('asks the bundle about a file only the web graph holds', async () => {
-        expect((await plan([SHARED, ORPHAN])).unbundled?.files).toEqual([ORPHAN, SHARED].sort());
+        expect((await plan([SHARED, ORPHAN])).unbundled?.files).toEqual(
+            [ORPHAN, SHARED].sort((a, b) => a.localeCompare(b)),
+        );
     });
 
     it.each([

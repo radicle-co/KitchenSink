@@ -572,9 +572,10 @@ async function main(argv: readonly string[]): Promise<number> {
     });
 
     // A one-off run runs only its own flows: the impact selector has nothing to say about them.
+    const prBase = verdict.kind === 'ready' ? verdict.baseRefOid : undefined;
     const choices =
         args.oneOffs === undefined
-            ? await resolveSelection(args, base, log, verdict.kind === 'ready' ? verdict.baseRefOid : undefined)
+            ? await resolveSelection(args, base, log, prBase)
             : new Map<LanePlatform, PlatformChoice>();
 
     const children = new Set<LaneChild>();

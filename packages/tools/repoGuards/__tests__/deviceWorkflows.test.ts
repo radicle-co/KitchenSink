@@ -24,6 +24,7 @@ const SCRIPT_ROOTS = [
 ];
 
 const tracked = (...paths: readonly string[]): readonly string[] =>
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is found on PATH; it is the developer's own
     execFileSync('git', ['ls-files', '-z', '--', ...paths], { cwd: repo, encoding: 'utf8' })
         .split('\0')
         .filter((file) => file !== '');

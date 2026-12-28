@@ -38,6 +38,19 @@ describe('toPlanJson and parsePlanJson', () => {
         expect(parsePlanJson(toPlanJson(plan, meta))).toMatchObject(meta);
     });
 
+    it('carries what to run if the bundle holds none of the unplaced files, and the names of skipped ones', () => {
+        const offered: Plan = {
+            ...plan,
+            skipped: ['docs/a.md'],
+            unbundled: { files: ['a/src/x.ts'], mobile: { kind: 'some', picks: [{ id: 'f', because: 'y' }] } },
+        };
+
+        expect(parsePlanJson(toPlanJson(offered, ref))).toMatchObject({
+            skipped: ['docs/a.md'],
+            unbundled: { files: ['a/src/x.ts'], ids: ['f'] },
+        });
+    });
+
     it('refuses a plan with no base, so a reader never guesses what it was measured from', () => {
         const { base: _base, ...rest } = JSON.parse(toPlanJson(plan, ref)) as Record<string, unknown>;
 

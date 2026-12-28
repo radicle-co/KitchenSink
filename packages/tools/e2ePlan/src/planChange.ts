@@ -43,6 +43,8 @@ export interface Models {
      * and imports it. A path alone never decides it.
      */
     readonly isTestSupport: (file: string) => boolean;
+    /** Whether the file is a source file the phone app could ship, so its bundle can say. Absent: it never can. */
+    readonly isBundleCandidate?: (file: string) => boolean;
 }
 
 type TierImpacts = Readonly<Record<TierName, Map<string, FileImpact>>>;
@@ -192,5 +194,39 @@ function selectBoth(impacts: TierImpacts, models: Models | undefined): Plan {
             ? [...impacts.mobile].flatMap(([file, impact]) => (impact.kind === 'irrelevant' ? [file] : [])).sort()
             : [];
 
-    return { web: tier('web'), mobile, warnings: [], ...(skipped.length > 0 ? { skipped } : {}) };
+    const unbundled = models === undefined || mobile.kind !== 'all' ? undefined : unbundledOf(impacts.mobile, models);
+
+    return {
+        web: tier('web'),
+        mobile,
+        warnings: [],
+        ...(skipped.length > 0 ? { skipped } : {}),
+        ...(unbundled === undefined ? {} : { unbundled }),
+    };
+}
+
+/** A file the phone graph cannot place: the graph holds it and reaches nothing, or does not hold it at all. */
+const unplaced = (impact: FileImpact): boolean =>
+    impact.kind === 'unreached' ||
+    (impact.kind === 'reaches' &&
+        impact.tiers.mobile === undefined &&
+        impact.unattributed?.includes('mobile') === true);
+
+/** What the phone tier runs if none of its unplaced files ships; undefined when anything else still runs it all. */
+function unbundledOf(impacts: ReadonlyMap<string, FileImpact>, models: Models): Plan['unbundled'] {
+    const files = [...impacts].flatMap(([file, impact]) => (unplaced(impact) ? [file] : [])).sort();
+
+    if (files.length === 0 || models.mobile.problems.length > 0 || !files.every((f) => models.isBundleCandidate?.(f))) {
+        return undefined;
+    }
+
+    const mobile = selectTier({
+        tier: 'mobile',
+        impacts: new Map([...impacts].filter(([file]) => !files.includes(file))),
+        coverage: models.mobile.coverage,
+        screens: models.mobile.screens,
+        fullSuite: false,
+    });
+
+    return mobile.kind === 'some' ? { files, mobile } : undefined;
 }

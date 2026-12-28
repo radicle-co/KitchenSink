@@ -36,6 +36,8 @@ export interface PlanJson extends PlanMeta {
     readonly mobile: TierJson;
     readonly warnings: readonly string[];
     readonly skipped?: readonly string[] | undefined;
+    /** The flows to run on a phone if the app's bundle holds none of `files`, instead of `mobile`. */
+    readonly unbundled?: { readonly files: readonly string[]; readonly ids: readonly string[] } | undefined;
 }
 
 const tierToJson = (selection: TierSelection): TierJson =>
@@ -57,6 +59,10 @@ export const toPlanJson = (plan: Plan, meta: PlanMeta): string =>
             mobile: tierToJson(plan.mobile),
             warnings: plan.warnings,
             skipped: plan.skipped,
+            unbundled:
+                plan.unbundled?.mobile.kind === 'some'
+                    ? { files: plan.unbundled.files, ids: plan.unbundled.mobile.picks.map((pick) => pick.id) }
+                    : undefined,
             ...meta,
         },
         null,
@@ -80,6 +86,7 @@ const planSchema = z.object({
     mobile: tierSchema,
     warnings: z.array(z.string()),
     skipped: z.array(z.string()).optional(),
+    unbundled: z.object({ files: z.array(z.string()).min(1), ids: z.array(z.string()) }).optional(),
     base: baseSchema,
     treeAtStart: z.string().nullable(),
     previous: stampSchema.nullable(),

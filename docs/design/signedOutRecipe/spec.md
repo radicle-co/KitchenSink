@@ -57,30 +57,35 @@ recipe first. It asks for an account second, and only twice: in the quiet header
 One floating piece of glass holds the logo, the name, "Sign in" and "Create account". Both ends are half circles. The
 page shows through it, softly blurred. The Data sources page has the same header. The app does not.
 
-| Size                          | 320 px | Phone | From 640 px | From 1000 px                     |
-| ----------------------------- | ------ | ----- | ----------- | -------------------------------- |
-| Height                        | 52     | 52    | 56          | 56                               |
-| From the top                  | 8      | 8     | 12          | 12                               |
-| From each side                | 8      | 12    | 20          | 20 or more, at most 1160 px wide |
-| Each link, height             | 44     | 44    | 48          | 48                               |
-| Ingredients bar, from the top | 68     | 68    | 76          | none                             |
+| Size                          | 320 to 359 px | 360 to 639 px | From 640 px | From 1000 px                     |
+| ----------------------------- | ------------- | ------------- | ----------- | -------------------------------- |
+| Height                        | 52            | 52            | 56          | 56                               |
+| From the top                  | 8             | 8             | 12          | 12                               |
+| From each side                | 8             | 12            | 20          | 20 or more, at most 1160 px wide |
+| Each link, height             | 44            | 44            | 48          | 48                               |
+| Ingredients bar, from the top | 68            | 68            | 76          | none                             |
 
-| Colour                     | Light                                                                | Dark                                                          |
-| -------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Fill                       | `rgb(250 253 255 / .54)`                                             | `rgb(18 32 46 / .4)`                                          |
-| Filter, as one value       | `blur(8px) saturate(1.7) contrast(.5) brightness(1.34)`              | `blur(8px) saturate(2) contrast(.7) brightness(.62)`          |
-| Light on the edge, 1.25 px | `rgb(255 255 255 / .95)`, in the middle `.28`                        | `rgb(214 232 248 / .5)`, in the middle `.1`                   |
-| Line outside, 0.5 px       | `rgb(30 60 90 / .2)`                                                 | `rgb(0 0 0 / .35)`                                            |
-| Shadow                     | `0 1px 3px rgb(20 40 60 / .1), 0 10px 28px -8px rgb(20 40 60 / .34)` | `0 1px 3px rgb(0 0 0 / .3), 0 12px 30px -8px rgb(0 0 0 / .6)` |
-| Fade behind                | `rgb(239 243 246)`                                                   | `rgb(20 30 40)`, on Data sources `rgb(30 52 71)`              |
+The widths are for the default text size. The steps are 22.5rem, 40rem and 62.5rem.
+
+| Colour                                     | Light                                                                             | Dark                                                                        |
+| ------------------------------------------ | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Fill                                       | `rgb(250 253 255 / .54)`                                                          | `rgb(18 32 46 / .4)`                                                        |
+| Filter, as one value                       | `blur(8px) saturate(1.7) contrast(.5) brightness(1.34)`                           | `blur(8px) saturate(2) contrast(.7) brightness(.62)`                        |
+| Light on the edge, 1.25 px, at 100 degrees | `rgb(255 255 255 / .95)`, in the middle, 30% to 66%, `.28`                        | `rgb(214 232 248 / .5)`, in the middle, 30% to 66%, `.1`                    |
+| Line outside, 0.5 px                       | `rgb(30 60 90 / .2)`                                                              | `rgb(0 0 0 / .35)`                                                          |
+| Shade inside                               | `inset 0 0 9px rgb(50 92 127 / .16), inset 0 2px 3px -1px rgb(255 255 255 / .95)` | `inset 0 0 9px rgb(0 0 0 / .3), inset 0 2px 3px -1px rgb(214 232 248 / .5)` |
+| Shadow                                     | `0 1px 3px rgb(20 40 60 / .1), 0 10px 28px -8px rgb(20 40 60 / .34)`              | `0 1px 3px rgb(0 0 0 / .3), 0 12px 30px -8px rgb(0 0 0 / .6)`               |
+| Fade behind                                | `rgb(239 243 246)`                                                                | `rgb(20 30 40)`, on Data sources `rgb(30 52 71)`                            |
 
 - **Solid look.** A browser that cannot draw the whole filter, a person who asks for less transparency where the browser
-  tells the page, and a person who asks for more contrast get `paperRaised` with no filter, in the same place and size.
-  More contrast also gets a line of 1 px in `ink` and no shadow. A contrast theme of the system gets `Canvas` with a line
-  of 1 px in `CanvasText`, drawn inside the box.
-- **Fade behind.** It shows once the page has moved. It is 88 px high: `.6` at the top, `.34` at 45%, 0 at the end. With
-  the ingredients bar it is opaque in the gap between the header and the bar, so no text shows there: from 59 to 72 px on a
-  phone, and from 67 to 80 px from 640 px. The bar is solid. The fade takes no touches.
+  tells the page, and a person who asks for more contrast get `paperRaised` with no filter, no light on the edge and no
+  shade inside, in the same place and size. More contrast also gets a line of 1 px in `ink` and no shadow. A contrast
+  theme of the system gets `Canvas` with a line of 1 px in `CanvasText`, drawn inside the box. There the words and the
+  logo are `LinkText`, the focus line is `Highlight`, and the fade is `Canvas`.
+- **Fade behind.** It shows once the page has moved, and only while the header stays at the top. It is 88 px high: `.6` at
+  the top, `.34` at 45%, 0 at the end. With the ingredients bar it is 116 px high on a phone: `.5` at the top, `.34` at
+  44 px, opaque from 59 to 72 px, 0 at the end. From 640 px it is 124 px high: `.5` at the top, `.34` at 52 px, opaque
+  from 67 to 80 px, 0 at the end. So no text shows in the gap. The bar is solid. The fade takes no touches.
 - **Not in one row.** When the four parts do not fit in one row, for any reason, the logo stands above the links, with
   round corners of 22 px, and the header leaves with the page. It also leaves with the page in a window lower than 320 px.
 - **Focus and press.** The focus line is 2 px in `focus-ring`, inside the glass and around the link. A pressed link has

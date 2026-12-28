@@ -76,8 +76,8 @@ page shows through it, softly blurred. The Data sources page has the same header
 
 - **Solid look.** A browser that cannot draw the whole filter, a person who asks for less transparency where the browser
   tells the page, and a person who asks for more contrast get `paperRaised` with no filter, in the same place and size.
-  More contrast also gets a line of 1 px in `ink`. A contrast theme of the system gets `Canvas` with a line of 1 px in
-  `CanvasText`, drawn inside the box.
+  More contrast also gets a line of 1 px in `ink` and no shadow. A contrast theme of the system gets `Canvas` with a line
+  of 1 px in `CanvasText`, drawn inside the box.
 - **Fade behind.** It shows once the page has moved. It is 88 px high: `.6` at the top, `.34` at 45%, 0 at the end. With
   the ingredients bar it is opaque in the gap between the header and the bar, so no text shows there: from 59 to 72 px on a
   phone, and from 67 to 80 px from 640 px. The bar is solid. The fade takes no touches.
@@ -283,7 +283,9 @@ No nutrition numbers are missing: no line about missing numbers. All are missing
   any page load.
 - Each target is at least 44 pt on iOS and on web, and at least 48 dp on Android.
 - Text grows to 200% on web and to the largest system size on native.
-- The header change on scroll is a fade of 200 ms. It is instant for a person who asks for less motion. There is no other motion.
+- On web, the colour behind the header fades in and out over 200 ms when the page scrolls, and the header itself does not
+  change. In the app, the header changes with a short fade. Both are instant for a person who asks for less motion. There
+  is no other motion.
 - Web header, over any photo and any page: words 4.5:1 or better, logo and focus line 3:1 or better, also while a link is
   pressed. The blur does not count toward this. The other three parts of the filter do. While the header stays at the top,
   a control that takes focus is never hidden under it.

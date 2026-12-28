@@ -21,8 +21,7 @@ export function resolveCdnUrl(mediaCdnUrl: string, key: string): string {
  * / search cover LATERAL's `COALESCE(thumbnail_key, s3_key)` — used by the detail read, whose cover comes
  * from the first embedded photo ROW rather than from a projected key. Pure.
  *
- * The fallback is load-bearing: photos uploaded before the thumbnail feature (or whose generation
- * degraded) have `thumbnailKey === null`, and MUST still show a cover — the original — rather than a
+ * The fallback is load-bearing: a row saved without copies has `thumbnailKey === null`, and MUST still show a cover — the original — rather than a
  * broken link. The gallery (`resolvePhotoView.url`) always stays the full-size original.
  */
 export function resolveCoverUrl(row: RecipePhotoRow, mediaCdnUrl: string): string {

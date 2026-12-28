@@ -1,14 +1,11 @@
 /**
  * Drizzle definition for `recipe_photos` (T013). Mirrors data-model.md EXACTLY. Photos are accepted with
- * a size limit and validated by magic bytes; the full-size object (`s3_key`) is served as-is via
- * CloudFront. There is no processing state machine.
+ * a size limit and validated by magic bytes. There is no processing state machine.
  *
- * `thumbnail_key` (FOLLOW-UP-CR-001-A) is the ONE derived rendition: a small cover thumbnail the service
- * generates synchronously on confirm and stores BESIDE the original under the same owner erasure prefix
- * (`@kitchensink/recipe-core` `recipePhotoThumbnailKey`). It is NULLABLE on purpose — photos uploaded
- * before this feature, or whose thumbnail generation degraded, have no rendition, and the cover
- * projections `COALESCE(thumbnail_key, s3_key)` so those simply fall back to the full-size original. The
- * key is persisted (not recomputed) so the erasure sweep and the format can each evolve independently.
+ * On confirm the service stores two copies beside the uploaded object (`s3_key`), under the same owner erasure
+ * prefix: a small one (`thumbnail_key`) and a large one (`large_key`). Both columns are NULLABLE: a row written
+ * before them has no value, and the cover projections `COALESCE(thumbnail_key, s3_key)` for it. The keys are
+ * persisted (not recomputed) so the erasure sweep and the format can each evolve independently.
  *
  * The 10-photos-per-recipe cap is enforced in the service layer (COUNT + advisory lock), so
  * `max_photos_per_recipe` is an advisory CHECK (true) only.
@@ -26,8 +23,7 @@ export const recipePhotos = pgTable(
             .notNull()
             .references(() => recipes.id, { onDelete: 'cascade' }),
         s3Key: text('s3_key').notNull(),
-        // The cover-thumbnail rendition's object key (FOLLOW-UP-CR-001-A). NULL when the photo has no
-        // thumbnail (pre-feature rows, or a degraded generation); the cover LATERALs COALESCE to `s3_key`.
+        // The small copy's object key. NULL on a row with no copy; the cover LATERALs COALESCE to `s3_key`.
         thumbnailKey: text('thumbnail_key'),
         // The large copy's object key. NULL on a row written before the column; a row that has it has a small one too.
         largeKey: text('large_key'),

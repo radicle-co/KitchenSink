@@ -11,11 +11,10 @@
  * It also fits each line to the row width it is handed (CL-651): the row that draws it (hanging or inline box), the
  * role, and where a word too wide may break.
  *
- * @pattern Strategy — `keepsHangingIndent` picks which line row is composed
+ * @pattern Strategy — `fitRow` picks which line row is composed
  */
 import { Button } from '@commise/ui/button';
-import { checkBoxSideAt } from '@commise/ui/check-box-glyph';
-import { fitLine, keepsHangingIndent } from '@commise/ui/line-fit';
+import { fitLine, fitRow } from '@commise/ui/line-fit';
 import { Text } from '@commise/ui/text';
 import type { FC } from 'react';
 import { styled, XStack, YStack } from 'tamagui';
@@ -84,10 +83,8 @@ export const CookingStep: FC<NativeCookingStepProps> = ({
     const fit = (text: string, emphasis: 'focus' | 'other') =>
         fitLine(text, rowWidth, LINE_TYPE[emphasis].nativeTypeRole, textScale);
     const rowOf = (line: CookingLineView, emphasis: 'focus' | 'other') => {
-        const role = LINE_TYPE[emphasis].nativeTypeRole;
-        const column = rowWidth - checkBoxSideAt(role, textScale) - LINE_GAP.px;
-        const Row = keepsHangingIndent(column, role, textScale) ? CookingLineRow : CookingLineRowInline;
-        const fitted = fit(line.text, emphasis);
+        const fitted = fitRow(line.text, rowWidth, LINE_TYPE[emphasis].nativeTypeRole, textScale, LINE_GAP.px);
+        const Row = fitted.hanging ? CookingLineRow : CookingLineRowInline;
 
         return (
             <Row

@@ -7,6 +7,7 @@
  *
  * @pattern Policy — one pure rule for both platforms
  */
+import { checkBoxSideAt } from '../checkBoxGlyph/props.js';
 import { grownScale } from '../text/scaledType.js';
 import { typeRole } from '../tokens/typography.js';
 import { softHyphenate } from './softHyphenate.js';
@@ -63,6 +64,36 @@ export function keepsHangingIndent(columnWidth: number, role: LineRole, scale: n
     return columnWidth >= HANGING_INDENT_MIN_EM * sizeOf(role, scale);
 }
 
-export function fitRow(text: string, rowWidth: number, role: LineRole, scale: number, gap: number) {
-    return { hanging: rowWidth * scale * gap < 0, typeRole: role, text };
+/**
+ * How a cooking line row draws: whether it keeps its hanging indent, then the role and the words, fitted to the width
+ * they are drawn in. In a hanging row that is the column beside the box, whose size follows the role.
+ *
+ * @param text - The line.
+ * @param rowWidth - The whole row's width, in points.
+ * @param role - The role the line has when its words fit.
+ * @param scale - The system text scale.
+ * @param gap - The space between the box and the words, in points.
+ * @returns The layout, the role, and the text with soft hyphens in the words that cannot fit.
+ */
+export function fitRow(
+    text: string,
+    rowWidth: number,
+    role: LineRole,
+    scale: number,
+    gap: number,
+): { readonly hanging: boolean; readonly typeRole: LineRole; readonly text: string } {
+    const columnOf = (drawn: LineRole): number => rowWidth - checkBoxSideAt(drawn, scale) - gap;
+    const hanging = keepsHangingIndent(columnOf(role), role, scale);
+
+    if (!hanging) {
+        return { hanging, ...fitLine(text, rowWidth, role, scale) };
+    }
+
+    const fitted = fitLine(text, columnOf(role), role, scale);
+
+    // Stepped down, the box is smaller, so the column is wider: fit the words to that one.
+    return {
+        hanging,
+        ...(fitted.typeRole === role ? fitted : fitLine(text, columnOf(fitted.typeRole), fitted.typeRole, scale)),
+    };
 }

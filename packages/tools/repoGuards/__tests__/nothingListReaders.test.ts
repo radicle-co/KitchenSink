@@ -19,6 +19,7 @@ const repo = resolve(import.meta.dirname, '../../../..');
  * needs that reason: otherwise take the path off the list.
  */
 const KNOWN: Readonly<Record<string, string>> = {
+    '.github/workflows/_ci.yml': 'its code quality job runs the scanners in tooling/, and no device job reads them',
     'packages/apps/commise/features/recipes/scripts/seedVariantsFixture.ts':
         'a mockup path only a vitest generator reads',
     'packages/apps/commise/web/scripts/e2eSelectCi.ts': "'specs' is the name of a CI matrix kind, not a folder",

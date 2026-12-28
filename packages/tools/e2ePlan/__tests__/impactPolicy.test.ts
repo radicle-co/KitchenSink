@@ -56,12 +56,10 @@ describe('classifyPath', () => {
         'packages/tools/e2ePlan/src/planChange.ts',
         'packages/tools/e2e-fixtures/__fixtures__/make.ts',
         'packages/apps/commise/ui/src/testing/tamaguiTesting.native.tsx',
-        '.github/workflows/_ci.yml',
         'packages/apps/commise/web/src/components/app/AppShell.tsx',
         'packages/apps/commise/ui/src/button/Button.tsx',
         'packages/apps/commise/mobile/.maestro/home.yaml',
         'packages/apps/commise/web/src/app/globals.css',
-        '.github/workflows/_ci.yml',
     ])('leaves %s to the import graph on either tier', (path) => {
         expect(classifyPath(path, 'web')).toBeUndefined();
         expect(classifyPath(path, 'mobile')).toBeUndefined();
@@ -78,6 +76,27 @@ describe('classifyPath', () => {
         expect(classifyPath(path, 'mobile')).toEqual({ kind: 'irrelevant' });
         expect(classifyPath(path, 'web')).toBeUndefined();
     });
+
+    it.each(['.github/workflows/_ci.yml', '.github/workflows/_ci-heavy.yml'])(
+        'workflow rule (R13): %s reaches a device run, so the phone tier runs everything and web asks the graph',
+        (path) => {
+            expect(classifyPath(path, 'mobile')?.kind).toBe('global');
+            expect(classifyPath(path, 'web')).toBeUndefined();
+        },
+    );
+
+    it('workflow rule (R13): a code scanning workflow selects no flow, and web asks the graph', () => {
+        expect(classifyPath('.github/workflows/codeql.yml', 'mobile')).toEqual({ kind: 'irrelevant' });
+        expect(classifyPath('.github/workflows/codeql.yml', 'web')).toBeUndefined();
+    });
+
+    it.each(['.github/actions/setup/action.yml', '.github/CODEOWNERS'])(
+        'leaves %s, a .github file that is no workflow, to the import graph on either tier',
+        (path) => {
+            expect(classifyPath(path, 'web')).toBeUndefined();
+            expect(classifyPath(path, 'mobile')).toBeUndefined();
+        },
+    );
 
     it('does not treat a folder named docs inside a package as the docs folder', () => {
         expect(classifyPath('packages/apps/commise/web/src/docs/Panel.tsx', 'web')).toBeUndefined();

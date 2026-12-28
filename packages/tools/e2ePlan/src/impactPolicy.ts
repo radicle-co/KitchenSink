@@ -106,6 +106,24 @@ const NOTHING_LIST = picomatch(
     { dot: true, ignore: ['packages/tools/*/package.json'] },
 );
 
+/**
+ * The workflow files that reach a device run (SELECT-R13): a door or runner script names them, they build the phone app
+ * or run flows, or they call one that does. `repoGuards` derives that set and fails when this list differs either way.
+ */
+export const DEVICE_WORKFLOWS: readonly string[] = [
+    '.github/workflows/_ci-heavy.yml',
+    '.github/workflows/_ci.yml',
+    '.github/workflows/_mobileAppBuild.yml',
+    '.github/workflows/ci-full.yml',
+    '.github/workflows/ci-main.yml',
+    '.github/workflows/ci-pr.yml',
+    '.github/workflows/deployedE2e.yml',
+    '.github/workflows/deployedE2eTiers.yml',
+    '.github/workflows/recipe-loadtest.yml',
+];
+
+const WORKFLOW = picomatch('.github/workflows/*.{yml,yaml}', { dot: true });
+
 /** The kinds of path that run everything because no import graph of an app sees into them. */
 const SERVICE_LIKE: readonly Rule[] = [
     {
@@ -143,6 +161,13 @@ export function classifyPath(
 ): Extract<FileImpact, { kind: 'irrelevant' | 'global' }> | undefined {
     if (IRRELEVANT(path) || TEST_FILE(path)) {
         return { kind: 'irrelevant' };
+    }
+
+    // A workflow is not configuration every run reads, so on the phone tier only a declared one runs everything.
+    if (tier === 'mobile' && WORKFLOW(path)) {
+        return DEVICE_WORKFLOWS.includes(path)
+            ? { kind: 'global', reason: 'a workflow that reaches a device run' }
+            : { kind: 'irrelevant' };
     }
 
     return (

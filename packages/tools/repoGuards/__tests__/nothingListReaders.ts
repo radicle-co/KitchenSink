@@ -11,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { classifyPath } from '@kitchensink/e2e-plan/impactPolicy';
+import { classifyPath, DEVICE_WORKFLOWS } from '@kitchensink/e2e-plan/impactPolicy';
 import { readWorkspaces } from '@kitchensink/e2e-plan/workspaces';
 
 import { withoutComments } from './sourceComments.js';
@@ -59,7 +59,7 @@ export function namesListedPath(path: string, text: string): boolean {
 }
 
 /**
- * Every tracked source file, of every workspace and the stack's folders, that names something on the list. Files the
+ * Every tracked source file, of every workspace, the stack's folders and the device workflows, that names something on the list. Files the
  * planner already selects nothing for are not readers: nothing they read reaches a flow. Neither is the policy itself.
  *
  * @sideEffect Runs git and reads the files.
@@ -67,9 +67,11 @@ export function namesListedPath(path: string, text: string): boolean {
  * @returns Repo-relative paths, sorted.
  */
 export function nothingListReaders(repo: string): readonly string[] {
-    const roots = [...readWorkspaces(repo).map((workspace) => workspace.dir), ...STACK_FOLDERS].filter((dir) =>
-        existsSync(join(repo, dir)),
-    );
+    const roots = [
+        ...readWorkspaces(repo).map((workspace) => workspace.dir),
+        ...STACK_FOLDERS,
+        ...DEVICE_WORKFLOWS,
+    ].filter((path) => existsSync(join(repo, path)));
 
     return (
         execFileSync('git', ['ls-files', '-z', '--', ...roots], {

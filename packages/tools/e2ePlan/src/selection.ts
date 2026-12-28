@@ -16,6 +16,8 @@ export interface Plan {
     readonly mobile: TierSelection;
     /** Things the caller should see: a selector that failed and fell back to the full suite, for one. */
     readonly warnings: readonly string[];
+    /** Changed files the phone tier selected nothing for by their path, so a run can name them. Absent when none. */
+    readonly skipped?: readonly string[];
 }
 
 /**

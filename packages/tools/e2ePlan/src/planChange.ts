@@ -186,5 +186,11 @@ function selectBoth(impacts: TierImpacts, models: Models | undefined): Plan {
             : selection;
     };
 
-    return { web: tier('web'), mobile: tier('mobile'), warnings: [] };
+    const mobile = tier('mobile');
+    const skipped =
+        mobile.kind === 'some'
+            ? [...impacts.mobile].flatMap(([file, impact]) => (impact.kind === 'irrelevant' ? [file] : [])).sort()
+            : [];
+
+    return { web: tier('web'), mobile, warnings: [], ...(skipped.length > 0 ? { skipped } : {}) };
 }

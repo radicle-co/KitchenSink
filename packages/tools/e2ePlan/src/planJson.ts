@@ -33,6 +33,7 @@ export interface PlanJson extends PlanMeta {
     readonly web: TierJson;
     readonly mobile: TierJson;
     readonly warnings: readonly string[];
+    readonly skipped?: readonly string[] | undefined;
 }
 
 const tierToJson = (selection: TierSelection): TierJson =>
@@ -49,7 +50,13 @@ const tierToJson = (selection: TierSelection): TierJson =>
  */
 export const toPlanJson = (plan: Plan, meta: PlanMeta): string =>
     JSON.stringify(
-        { web: tierToJson(plan.web), mobile: tierToJson(plan.mobile), warnings: plan.warnings, ...meta },
+        {
+            web: tierToJson(plan.web),
+            mobile: tierToJson(plan.mobile),
+            warnings: plan.warnings,
+            skipped: plan.skipped,
+            ...meta,
+        },
         null,
         2,
     );
@@ -69,6 +76,7 @@ const planSchema = z.object({
     web: tierSchema,
     mobile: tierSchema,
     warnings: z.array(z.string()),
+    skipped: z.array(z.string()).optional(),
     base: baseSchema,
     treeAtStart: z.string().nullable(),
     previous: stampSchema.nullable(),

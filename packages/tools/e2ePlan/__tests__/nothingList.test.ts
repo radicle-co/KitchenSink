@@ -7,6 +7,9 @@ import { describe, expect, it } from 'vitest';
 
 import { classifyPath } from '../src/impactPolicy.js';
 import { planChange, type TierModel } from '../src/planChange.js';
+import { parsePlanJson, toPlanJson } from '../src/planJson.js';
+import { renderPlan } from '../src/render.js';
+import type { Plan } from '../src/selection.js';
 
 const kindFor = (path: string): string => classifyPath(path, 'mobile')?.kind ?? 'graph';
 
@@ -84,5 +87,38 @@ describe('the nothing-list is the phone tier only', () => {
 
         expect(plan.web.kind).toBe('all');
         expect(plan.mobile).toEqual({ kind: 'some', picks: [] });
+    });
+});
+
+describe('the plan names each file it selected no flow for (R12.3)', () => {
+    const load = async (): Promise<never> => {
+        throw new Error('no graph is needed');
+    };
+
+    it('lists them, in order, when the phone tier narrows', async () => {
+        const plan = await planChange(['specs/a.md', 'README.md'], load, { fullSuite: false });
+
+        expect(plan.skipped).toEqual(['README.md', 'specs/a.md']);
+    });
+
+    it('lists nothing when the phone tier runs everything, because nothing was skipped', async () => {
+        const plan = await planChange(['README.md', 'package.json'], load, { fullSuite: false });
+
+        expect(plan.mobile.kind).toBe('all');
+        expect(plan.skipped).toBeUndefined();
+    });
+
+    it('prints each name, and carries them in the JSON', () => {
+        const plan: Plan = {
+            web: { kind: 'some', picks: [] },
+            mobile: { kind: 'some', picks: [] },
+            warnings: [],
+            skipped: ['tooling/x.mjs'],
+        };
+
+        expect(renderPlan(plan, { web: [], mobile: [] }, { base: 'b', changed: 1 })).toContain('tooling/x.mjs');
+        expect(
+            parsePlanJson(toPlanJson(plan, { base: { kind: 'ref', ref: 'r' }, treeAtStart: null, previous: null })),
+        ).toMatchObject({ skipped: ['tooling/x.mjs'] });
     });
 });

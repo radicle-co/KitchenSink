@@ -433,19 +433,70 @@ describe('PhotosService.delete (HAZ-051/067/039 — S3 delete + CDN invalidation
         expect(cleared).toEqual([names.map((name) => `/${name}`)]);
     });
 
-    it('does NOT invalidate the CDN when the S3 delete fails — the origin object is still live', async () => {
-        const row = makeRecipePhotoRow({ id: 'p-1', recipeId: RECIPE_ID, s3Key: keyFor('orig'), thumbnailKey: null });
-        const del = vi.fn().mockResolvedValue(row);
-        const storage = fakeStorage({ deleteObject: vi.fn().mockRejectedValue(new Error('S3 5xx')) });
-        const cdn = fakeCdn();
-        const service = new PhotosService(fakeDal({ delete: del }), storage, CONFIG, fakeRecipes(), cdn);
+    const ORIGINAL = `recipes/01J000000000000000000FREE0/00000000-0000-4000-8000-00000000a001/photos/orig`;
+    const PATHS = [`/${ORIGINAL}`, `/${ORIGINAL}.thumb.jpg`, `/${ORIGINAL}.large.jpg`] as const;
 
-        // The DB row is already gone (the user-visible delete succeeded) and the failure is a residual-
-        // cleanup concern, not a request failure — invalidating a CDN cache for an object that is STILL
-        // present at origin would be worse than a no-op (CloudFront would just re-cache it on the next
-        // fetch), so a failed S3 delete must short-circuit before invalidation is even attempted.
+    /** Delete one photo while the named files cannot be removed; returns what the network was told and reported. */
+    async function deleteWhileFailing(failing: ReadonlyMap<string, Error>) {
+        const row = makeRecipePhotoRow({ id: 'p-1', recipeId: RECIPE_ID, s3Key: ORIGINAL, thumbnailKey: null });
+        const deleteObject = vi.fn<PhotoStoragePort['deleteObject']>(async (key) => {
+            const failure = failing.get(`/${key}`);
+
+            if (failure !== undefined) {
+                throw failure;
+            }
+        });
+        const invalidate = vi.fn<CdnInvalidationPort['invalidate']>().mockResolvedValue(undefined);
+        const service = new PhotosService(
+            fakeDal({ delete: vi.fn().mockResolvedValue(row) }),
+            fakeStorage({ deleteObject }),
+            CONFIG,
+            fakeRecipes(),
+            fakeCdn({ invalidate }),
+        );
+
+        mockCaptureException.mockClear();
         await expect(service.delete(OWNER, RECIPE_ID, 'p-1')).resolves.toBeUndefined();
-        expect(cdn.invalidate).not.toHaveBeenCalled();
+
+        return {
+            cleared: invalidate.mock.calls.map(([paths]) => paths),
+            reported: mockCaptureException.mock.calls.map(([error]) => error),
+            tried: deleteObject.mock.calls.length,
+        };
+    }
+
+    it.each(PATHS)('tells the network to forget the two files that were removed when %s stays', async (stays) => {
+        const failure = new Error('S3 5xx');
+
+        const outcome = await deleteWhileFailing(new Map([[stays, failure]]));
+
+        expect(outcome).toEqual({
+            tried: 3,
+            cleared: [PATHS.filter((path) => path !== stays)],
+            reported: [failure],
+        });
+    });
+
+    it('tells the network nothing when no file could be removed, and reports each failure', async () => {
+        const failures = [new Error('one'), new Error('two'), new Error('three')];
+
+        const outcome = await deleteWhileFailing(new Map(PATHS.map((path, index) => [path, failures[index]!])));
+
+        expect(outcome).toEqual({ tried: 3, cleared: [], reported: failures });
+    });
+
+    it('reports both reasons when two files fail for different reasons', async () => {
+        const [slow, denied] = [new Error('SlowDown'), new Error('AccessDenied')];
+
+        const outcome = await deleteWhileFailing(
+            new Map([
+                [PATHS[0], slow],
+                [PATHS[2], denied],
+            ]),
+        );
+
+        expect(outcome.reported).toEqual([slow, denied]);
+        expect(outcome.cleared).toEqual([[PATHS[1]]]);
     });
 
     /**

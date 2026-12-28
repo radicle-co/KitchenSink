@@ -394,64 +394,62 @@ export class PhotosService {
     }
 
     /**
-     * Remove a just-deleted photo's stored object(s) from S3 and purge their CloudFront edge paths
-     * (HAZ-051/067/039).
+     * Remove a just-deleted photo's files and tell the network to forget those that were removed (HAZ-051/067/039).
      *
      * A photo has three names (original, small copy, large copy) and a delete covers all three. The large
      * name is always worked out from the original's. The small one is the row's, else worked out. Deleting a
      * name that holds no object does no harm.
      *
-     * Deliberately best-effort with respect to the HTTP response: the DB row is ALREADY gone by the time
-     * this runs, so the user-visible delete has already succeeded — there is no sane way to "roll back" a
-     * DB delete just because a subsequent S3/CDN call had a transient failure, and failing the response
-     * here would misreport a delete that did, in fact, happen. But the two steps are NOT independent
-     * best-effort: invalidating a CDN cache for an object that is STILL present at the S3 origin would be
-     * actively counterproductive (CloudFront would simply re-cache it on the next edge fetch), so a failed
-     * S3 delete short-circuits BEFORE any invalidation is attempted. Both failures are logged at `error`
-     * (not `warn`) — unlike the thumbnail-generation degrade elsewhere in this file, a failure here is a
-     * genuine privacy-residual event (HAZ-039's "Serious/Improbable/Tolerable" is only tolerable because
-     * this path is expected to succeed almost always), not a routine best-effort optimisation.
+     * Best-effort with respect to the response: the row is already gone, so the cook's delete has happened.
      *
-     * @sideEffect Deletes the photo's S3 object(s) and, on success, issues a CloudFront invalidation.
+     * @sideEffect Deletes the photo's files and issues a CloudFront invalidation for the removed ones.
      */
     private async invalidateDeletedPhoto(row: RecipePhotoRow): Promise<void> {
-        const keys = [
-            row.s3Key,
-            row.thumbnailKey ?? recipePhotoThumbnailKey(row.s3Key),
-            recipePhotoLargeKey(row.s3Key),
-        ];
+        const removed = await this.removeFiles(
+            [row.s3Key, row.thumbnailKey ?? recipePhotoThumbnailKey(row.s3Key), recipePhotoLargeKey(row.s3Key)],
+            `photo ${row.id} (recipe ${row.recipeId})`,
+        );
 
-        try {
-            await Promise.all(keys.map((key) => this.storage.deleteObject(key)));
-        } catch (error) {
-            // ⛔ AN ISSUE, NOT ONLY A LOG (plan U22a step 3). The DB row is already gone, so the object is
-            // now unreferenced by anything that could retry — there is no sweeper and no second chance, and
-            // the residue is a photo of the user's that survives their delete. HAZ-039 rates this
-            // Serious/Improbable/Tolerable ONLY because the path is expected to succeed almost always, so
-            // the operator has to learn that it stopped. A log line does not group, does not alert, and
-            // does not carry which S3 failure this was — throttling and a permissions regression need
-            // opposite responses.
-            Sentry.captureException(error);
-
-            this.logger.error(
-                `Failed to delete S3 object(s) for photo ${row.id} (recipe ${row.recipeId}); object(s) may be ` +
-                    `orphaned in the bucket. Skipping CDN invalidation — the origin object is still live, so ` +
-                    `purging the edge cache now would only cause CloudFront to re-fetch and re-cache it. ` +
-                    `${error instanceof Error ? error.message : String(error)}`,
-            );
-
+        if (removed.length === 0) {
             return;
         }
 
         try {
-            await this.cdn.invalidate(keys.map(cdnPathForKey));
+            await this.cdn.invalidate(removed.map(cdnPathForKey));
         } catch (error) {
             this.logger.error(
-                `CDN invalidation failed for photo ${row.id} (recipe ${row.recipeId}); the S3 origin object ` +
-                    `is deleted, but a CloudFront edge cache may keep serving it until TTL expiry (HAZ-039 ` +
-                    `residual). ${error instanceof Error ? error.message : String(error)}`,
+                `CDN invalidation failed for photo ${row.id} (recipe ${row.recipeId}); the removed files may be ` +
+                    `served from an edge cache until TTL expiry (HAZ-039 residual). ${messageOf(error)}`,
             );
         }
+    }
+
+    /**
+     * Try to remove every named file, and report each one that could not be removed.
+     *
+     * ⛔ AN ISSUE, NOT ONLY A LOG (plan U22a step 3): nothing retries a removal, so the operator has to learn that
+     * one failed, and which S3 failure it was.
+     *
+     * @returns The names that were removed.
+     * @sideEffect Deletes from S3; a failure goes to Sentry and the error log.
+     */
+    private async removeFiles(keys: readonly string[], subject: string): Promise<string[]> {
+        const outcomes = await Promise.allSettled(keys.map((key) => this.storage.deleteObject(key)));
+
+        return keys.filter((_key, index) => {
+            const outcome = outcomes[index];
+
+            if (outcome?.status !== 'rejected') {
+                return true;
+            }
+
+            Sentry.captureException(outcome.reason);
+            this.logger.error(
+                `Failed to remove a file of ${subject}; it stays in the bucket. ${messageOf(outcome.reason)}`,
+            );
+
+            return false;
+        });
     }
 
     /**
@@ -504,6 +502,11 @@ export class PhotosService {
     private toPhotoResponse(row: RecipePhotoRow): RecipePhoto {
         return resolvePhotoView(row, this.config.mediaCdnUrl);
     }
+}
+
+/** The message of a thrown value. Pure. */
+function messageOf(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
 }
 
 /** Narrowing allowlist check for the upload content type. Pure. */

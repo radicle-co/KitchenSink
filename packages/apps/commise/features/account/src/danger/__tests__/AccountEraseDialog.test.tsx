@@ -6,7 +6,7 @@
  * phrase gate (confirm disabled until the exact phrase is typed, and while submitting), confirm/cancel/Escape
  * callback contracts, the submitting busy state, and the B17 failure surface.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
@@ -359,6 +359,18 @@ describe('AccountEraseDialog (web) — recipes that hold a private food (private
     });
 });
 
+// jsdom lacks `scrollIntoView`; the double is taken back after each test, since it stands on the prototype.
+let scrolled: Mock;
+
+beforeEach(() => {
+    scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+});
+
+afterEach(() => {
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+});
+
 // Stated layout: jsdom lays nothing out, so the browser's size reports are played by the test.
 let restoreRects: (() => void) | undefined;
 
@@ -494,12 +506,20 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
         expect(foot().className).toContain('sticky');
     });
 
+    it('scrolls nothing when it opens, though the foot is measured then', () => {
+        layout({ frame: 600, buttons: 132, whole: 132 });
+        renderDialog({ phrase: PHRASE });
+        screen.getByLabelText('Confirmation phrase').focus();
+        report();
+
+        expect(scrolled.mock.contexts).toEqual([]);
+    });
+
     /** Open with a pinned foot, focus `target`, then let the foot grow; answers what was scrolled into view since. */
     const growFootWhileFocused = (target: () => HTMLElement, frame: number): unknown[] => {
-        const scrolled = vi.fn();
-        Element.prototype.scrollIntoView = scrolled;
         layout({ frame, buttons: 132, whole: 132 });
-        renderDialog({ phrase: PHRASE });
+        // The waiting line is what makes the foot grow while a field in the body has focus.
+        renderDialog({ phrase: PHRASE, election: { state: 'loading', loaded: 0 }, waitsForRecipes: true });
         report();
         target().focus();
         scrolled.mockClear();

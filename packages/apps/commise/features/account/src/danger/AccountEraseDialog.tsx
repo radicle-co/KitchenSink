@@ -85,22 +85,28 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     const { unpinned, frameRef, footerRef } = usePinnedFooter({ top: 'none' });
     const [foot, setFoot] = useState<HTMLElement | null>(null);
     const footHeight = useRenderedHeight(foot, 0);
+    const waitLine = waitsForRecipes ? erase.confirmWaits : undefined;
+    const waitEndText = election.state === 'failed' ? erase.recipesError : erase.recipesReady;
 
-    // A foot that grows (the waiting line, a wrapped line) can cover the focused field. The trigger is its measured
-    // height, not the new line: the scroll padding that keeps the field clear is that height, measured after the draw.
+    // The waiting line makes the foot grow and can cover the focused field. The trigger is the measured height, not the
+    // line: the scroll padding that keeps the field clear is that height, measured after the draw. Nothing else grows the
+    // foot while a field in the body has focus, and the first measurement at opening must not scroll past the title.
     useEffect(() => {
         const scroller = foot?.parentElement;
         const focused = document.activeElement;
 
-        if (unpinned || !(focused instanceof HTMLElement) || !scroller?.contains(focused) || foot?.contains(focused)) {
+        if (
+            waitLine === undefined ||
+            unpinned ||
+            !(focused instanceof HTMLElement) ||
+            !scroller?.contains(focused) ||
+            foot?.contains(focused)
+        ) {
             return;
         }
 
         focused.scrollIntoView({ block: 'nearest' });
-    }, [foot, footHeight, unpinned]);
-
-    const waitLine = waitsForRecipes ? erase.confirmWaits : undefined;
-    const waitEndText = election.state === 'failed' ? erase.recipesError : erase.recipesReady;
+    }, [foot, footHeight, unpinned, waitLine]);
 
     let donateBody: ReactNode;
 

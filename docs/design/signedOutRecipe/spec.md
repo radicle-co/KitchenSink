@@ -81,8 +81,8 @@ page shows through it, softly blurred. The Data sources page has the same header
 - **Fade behind.** It shows once the page has moved. It is 88 px high: `.6` at the top, `.34` at 45%, 0 at the end. With
   the ingredients bar it is opaque in the gap between the header and the bar, so no text shows there: from 59 to 72 px on a
   phone, and from 67 to 80 px from 640 px. The bar is solid. The fade takes no touches.
-- **Not in one row.** When the four parts do not fit in one row, for any reason, the logo stands above the links, and the
-  header leaves with the page. It also leaves with the page in a window lower than 320 px.
+- **Not in one row.** When the four parts do not fit in one row, for any reason, the logo stands above the links, with
+  round corners of 22 px, and the header leaves with the page. It also leaves with the page in a window lower than 320 px.
 - **Focus and press.** The focus line is 2 px in `focus-ring`, inside the glass and around the link. A pressed link has
   `ink` at 8% behind its word, and never behind the logo.
 

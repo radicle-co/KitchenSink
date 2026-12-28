@@ -1288,6 +1288,7 @@ describe('sweepRecipeObjects (CR-002 / U3a — per-removed-recipe sweep)', () =>
         expect(deleted).toBe(0);
         expect(String(error)).toContain('S3 failed to delete');
         expect(String(error)).toContain('media-bucket: AccessDenied');
+        expect(error).toHaveProperty('name', 'AccessDenied');
         expect(String(error)).not.toContain(PFX);
         expect(error).not.toHaveProperty('cause');
     });

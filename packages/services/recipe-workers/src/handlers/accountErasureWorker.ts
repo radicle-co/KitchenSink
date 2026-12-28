@@ -1351,6 +1351,7 @@ export const eraseOwnerObjects = async (
  *
  * ⛔ A failure's text goes to the logs and to `last_error`, so it holds `what`, the bucket and S3's error code, never
  * the prefix, a key or S3's own message (which can name the object), and it carries no `cause` for a logger to follow.
+ * A refused call's error keeps the code as its `name`, so a caller can still tell one refusal from another.
  *
  * @param client - The S3 client.
  * @param bucket - The bucket to sweep.
@@ -1370,7 +1371,9 @@ const deleteObjectsUnderPrefix = async (
         new Error(`account-erasure-worker: S3 failed to delete ${what} from ${bucket}: ${detail}`);
     const safely = <T>(call: Promise<T>): Promise<T> =>
         call.catch((error: unknown) => {
-            throw failure(error instanceof Error ? error.name : 'unknown error');
+            const code = error instanceof Error ? error.name : 'unknown error';
+
+            throw Object.assign(failure(code), { name: code });
         });
     let deleted = 0;
     let continuationToken: string | undefined;

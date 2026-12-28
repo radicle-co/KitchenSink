@@ -42,57 +42,18 @@ import { ProfileRow } from '@commise/features-account/profile';
 import { type ErasureSteps } from '@commise/features-account';
 import {
     AccountEraseDialog,
-    EraseDeletedRecipes,
-    EraseDonateList,
-    EraseDonateSection,
-    EraseRecipesFailed,
-    EraseRecipesWait,
     accountDangerMessages,
+    eraseElectionParts,
     useAccountEraseControl,
     useAccountEraseFlow,
     useEraseAccount,
-    type EraseElection,
 } from '@commise/features-account/danger';
 import { isGoneError } from '@kitchensink/recipe-service-client';
 import { useAllOwnerRecipes, useRequestAccountErasure } from '@kitchensink/recipe-service-client/hooks';
-import type { ReactElement } from 'react';
 
 import { LogoutButton } from '@/components/auth/LogoutButton';
 import { useSignOutAndLeave } from '@/components/auth/useSignOutAndLeave';
 import { useProfileServiceClient } from '@/hooks/useProfileServiceClient';
-
-/** The body of the donate section for each state of the read. Pure. */
-function donateBodyOf(
-    election: EraseElection,
-    selectedRecipeIds: readonly string[],
-    onToggleRecipe: (recipeId: string) => void,
-): ReactElement {
-    switch (election.state) {
-        case 'loading':
-            return (
-                <EraseRecipesWait
-                    loaded={election.loaded}
-                    {...(election.total === undefined ? {} : { total: election.total })}
-                />
-            );
-        case 'failed':
-            return <EraseRecipesFailed />;
-        case 'complete':
-            return (
-                <EraseDonateList
-                    recipes={election.offered}
-                    selectedRecipeIds={selectedRecipeIds}
-                    onToggleRecipe={onToggleRecipe}
-                />
-            );
-
-        default: {
-            const unreachable: never = election;
-
-            return unreachable;
-        }
-    }
-}
 
 /**
  * The mounted-while-open erasure flow: owns the recipe fetch and the web-bound steps, and hands the rest to the shared
@@ -143,8 +104,7 @@ function AccountEraseFlow({
 
     return (
         <AccountEraseDialog {...dialog}>
-            <EraseDonateSection>{donateBodyOf(election, selectedRecipeIds, onToggleRecipe)}</EraseDonateSection>
-            {election.state === 'complete' ? <EraseDeletedRecipes groups={election.deleted} /> : null}
+            {eraseElectionParts({ election, selectedRecipeIds, onToggleRecipe })}
         </AccountEraseDialog>
     );
 }

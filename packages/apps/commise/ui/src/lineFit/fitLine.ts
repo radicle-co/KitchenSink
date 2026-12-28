@@ -19,7 +19,7 @@ export type LineRole = 'readingLarge' | 'readingBody';
 const HANGING_INDENT_MIN_EM = 8;
 
 /** Where a line may wrap: white space, and after a hyphen or a dash. Captured, so joining gives the text back. */
-const BREAKS = /(\s+|(?<=[-\u2013\u2014]))/u;
+export const BREAKS = /(\s+|(?<=[-\u2013\u2014]))/u;
 
 /** The size a role is drawn at under a system text scale. Pure. */
 const sizeOf = (role: LineRole, scale: number): number => typeRole[role].size * grownScale(role, scale);

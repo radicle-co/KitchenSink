@@ -3,6 +3,7 @@
  *
  * @pattern Adapter over the generated table — text in, em out
  */
+import { SOFT_HYPHEN } from './breaks.js';
 import { ADVANCES, CHARS, KERN_PAIRS, KERNS, UNITS_PER_EM } from './lineWidths.generated.js';
 
 const advances: ReadonlyMap<string, number> = new Map(
@@ -12,9 +13,6 @@ const advances: ReadonlyMap<string, number> = new Map(
 const kerns: ReadonlyMap<string, number> = new Map(
     KERNS.map((value, index) => [KERN_PAIRS.slice(index * 2, index * 2 + 2), value]),
 );
-
-/** Drawn only where a line breaks on it. */
-const SOFT_HYPHEN = '\u00ad';
 
 /**
  * The width of one word in em. A character the table does not hold counts a whole em, so an unknown word steps down or

@@ -5,8 +5,6 @@
  *
  * The kerning is what opentype.js reads from the face, which is less than a browser applies (it skips the face's
  * extension lookups). The missed pairs tighten a line, so the table errs wide.
- *
- * @pattern Builder — one pure render of the module text from the face
  */
 import { loadFont } from '../testing/measureText.js';
 import { bodyFontFace } from '../tokens/scale.js';

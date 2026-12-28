@@ -7,15 +7,9 @@
  */
 import { pxToRemUnit } from '../tokens/emit.js';
 import { typeRole } from '../tokens/typography.js';
-import { BREAKS } from './fitLine.js';
+import { BREAKS } from './breaks.js';
 import { softHyphenate } from './softHyphenate.js';
 import { wordWidthEm } from './wordWidth.js';
-
-/**
- * A word wider than this is set apart. The narrowest row, 320 CSS px at 200% text, holds 6.5 em of `readingBody`, so
- * no narrower word can need a break.
- */
-const WIDE_WORD_EM = 6;
 
 /** A piece of a line: plain text, or one word that may have to break. */
 export interface LineSegment {
@@ -29,9 +23,10 @@ export interface LineSegment {
  * The line cut at the words that could be wider than a row, which carry soft hyphens. Pure.
  *
  * @param text - The line.
+ * @param wideEm - The widest word, in em, that the narrowest row the caller draws always holds.
  * @returns The segments in order; joined and without soft hyphens they are the line.
  */
-export function lineSegments(text: string): readonly LineSegment[] {
+export function lineSegments(text: string, wideEm: number): readonly LineSegment[] {
     let start = 0;
 
     return text.split(BREAKS).reduce<LineSegment[]>((segments, word) => {
@@ -39,8 +34,8 @@ export function lineSegments(text: string): readonly LineSegment[] {
         const at = start;
         start += word.length;
 
-        if (wordWidthEm(word) > WIDE_WORD_EM) {
-            return [...segments, { text: softHyphenate(word, WIDE_WORD_EM), wide: true, start: at }];
+        if (wordWidthEm(word) > wideEm) {
+            return [...segments, { text: softHyphenate(word, wideEm), wide: true, start: at }];
         }
 
         return last === undefined || last.wide

@@ -4,6 +4,8 @@
  * test pins that each class contains its number.
  */
 
+import { typeRole } from '@commise/ui/tokens/typography';
+
 /** The centred column every cooking screen uses at 600 and wider, with its complete web class. */
 export const COOKING_COLUMN = { maxPx: 680, webClassName: 'max-w-[680px]' } as const;
 
@@ -105,3 +107,9 @@ export function cookingRowWidth(windowWidth: number, sideInsets: number): number
 
     return Math.min(column - sideInsets, COOKING_COLUMN.maxPx) - 2 * STEP_GUTTER.px;
 }
+
+/**
+ * The narrowest web row a cook can have: 300 CSS px at 200% text, less the step's and the row's padding (.5rem each
+ * side), in em of `readingBody`. A word no wider than this never has to break, so the web sets only wider words apart.
+ */
+export const WIDE_WORD_EM = (300 - 2 * 32) / (typeRole.readingBody.size * 2);

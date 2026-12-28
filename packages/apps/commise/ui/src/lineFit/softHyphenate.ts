@@ -5,9 +5,8 @@
  */
 import { hyphenateSync } from 'hyphen/en-us';
 
+import { SOFT_HYPHEN } from './breaks.js';
 import { wordWidthEm } from './wordWidth.js';
-
-const SOFT_HYPHEN = '\u00ad';
 
 /** A letter with its combining marks. Not `Intl.Segmenter`, which Hermes lacks. */
 const CLUSTERS = /\P{M}\p{M}*|\p{M}+/gu;

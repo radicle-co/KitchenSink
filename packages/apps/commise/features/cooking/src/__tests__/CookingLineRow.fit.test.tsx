@@ -1,9 +1,19 @@
+import { checkBoxSideAt } from '@commise/ui/check-box-glyph';
+import { HANGING_INDENT_MIN_EM } from '@commise/ui/line-fit';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { LINE_GAP, STEP_GUTTER } from '../cookingLayout.js';
 import { CookingLineRow } from '../CookingLineRow.js';
 import { CookingStep } from '../CookingStep.js';
 import type { CookingLineView } from '../cookingViewProps.js';
+
+/** The row's `px-2`, both sides, in px. */
+const ROW_PADDING_PX = 16;
+
+/** What a hanging row's words lose to the padding, the box and the gap, in rem. */
+const lostRem = (role: 'readingLarge' | 'readingBody'): string =>
+    String((ROW_PADDING_PX + checkBoxSideAt(role, 1) + LINE_GAP.px) / 16);
 
 /** CL-651: a row never cuts a word or breaks one unmarked, and gives up its hanging indent when its column is narrow. */
 const LINE = 'Add Worcestershire.';
@@ -31,10 +41,11 @@ describe('CookingLineRow at large text', () => {
     });
 
     it.each([
-        ['focus', 'text-reading-large', '@min-[calc(8em_+_3.125rem)]:flex'],
-        ['other', 'text-reading-body', '@min-[calc(8em_+_2.875rem)]:flex'],
+        ['focus', 'text-reading-large', 'readingLarge'],
+        ['other', 'text-reading-body', 'readingBody'],
     ] as const)('keeps the %s hanging indent only from an 8 em column, read on the unstepped size', (...args) => {
-        const [emphasis, size, query] = args;
+        const [emphasis, size, role] = args;
+        const query = `@min-[calc(${String(HANGING_INDENT_MIN_EM)}em_+_${lostRem(role)}rem)]:flex`;
         render(<CookingLineRow line={lineOf(LINE)} emphasis={emphasis} />);
 
         const row = screen.getByRole('checkbox');
@@ -100,6 +111,19 @@ describe('CookingLineRow step down in a hanging row', () => {
         const row = screen.getByRole('checkbox');
 
         expect(row.className).toContain('[--cooking-inset:1rem]');
-        expect(row.className).toContain('@min-[calc(8em_+_3.125rem)]:[--cooking-inset:3.125rem]');
+        const lost = lostRem('readingLarge');
+        expect(row.className).toContain(
+            `@min-[calc(${String(HANGING_INDENT_MIN_EM)}em_+_${lost}rem)]:[--cooking-inset:${lost}rem]`,
+        );
+    });
+});
+
+// Each pair is one length spelled twice: the number the fit subtracts, and the token the screen draws.
+describe('the native row gaps', () => {
+    it('draw the lengths the row width subtracts', () => {
+        expect([STEP_GUTTER, LINE_GAP]).toEqual([
+            { px: 16, token: '$4' },
+            { px: 12, token: '$3' },
+        ]);
     });
 });

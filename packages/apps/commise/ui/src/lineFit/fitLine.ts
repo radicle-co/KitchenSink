@@ -10,6 +10,7 @@
 import { checkBoxSideAt } from '../checkBoxGlyph/props.js';
 import { grownScale } from '../text/scaledType.js';
 import { typeRole } from '../tokens/typography.js';
+import { BREAKS } from './breaks.js';
 import { softHyphenate } from './softHyphenate.js';
 import { wordWidthEm } from './wordWidth.js';
 
@@ -17,10 +18,7 @@ import { wordWidthEm } from './wordWidth.js';
 export type LineRole = 'readingLarge' | 'readingBody';
 
 /** The fewest em of its own size the column beside the box holds before the row gives up its hanging indent. */
-const HANGING_INDENT_MIN_EM = 8;
-
-/** Where a line may wrap: white space, and after a hyphen or a dash. Captured, so joining gives the text back. */
-export const BREAKS = /(\s+|(?<=[-\u2013\u2014]))/u;
+export const HANGING_INDENT_MIN_EM = 8;
 
 /** The size a role is drawn at under a system text scale. Pure. */
 const sizeOf = (role: LineRole, scale: number): number => typeRole[role].size * grownScale(role, scale);

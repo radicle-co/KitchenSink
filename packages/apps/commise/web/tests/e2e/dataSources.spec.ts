@@ -246,7 +246,8 @@ async function openSources(page: Page, sources: readonly object[], width: number
     await mockRecipeApi(page);
     await page.route('**/api/v1/foods/sources', (request) => request.fulfill({ json: { sources } }));
     await page.goto(route('/legal/sources'));
-    await expect(page.getByRole('region').first()).toBeVisible();
+    // Scoped to the page: the toast host is a region too.
+    await expect(page.getByRole('main').getByRole('region').first()).toBeVisible();
     await applyTextScale(page, scale);
     await page.evaluate(() => document.fonts.ready);
 }
@@ -255,6 +256,19 @@ async function openSources(page: Page, sources: readonly object[], width: number
 const cardOf = (page: Page, publisher: string): Locator => page.getByRole('region', { name: publisher });
 
 const USDA_PUBLISHER = SOURCES.sources[0].publisher;
+
+/**
+ * The first line box of an element's text, or of its first child's: the glyph box plus half the leading on each side.
+ */
+function firstLine(node: Element, of: string): { readonly top: number; readonly bottom: number } {
+    const target = of === 'child' ? (node.firstElementChild ?? node) : node;
+    const range = document.createRange();
+    range.selectNodeContents(target);
+    const glyphs = range.getClientRects()[0] ?? range.getBoundingClientRect();
+    const half = (Number.parseFloat(getComputedStyle(target).lineHeight) - glyphs.height) / 2;
+
+    return { top: glyphs.top - half, bottom: glyphs.bottom + half };
+}
 
 test.describe('the Data sources card', () => {
     for (const [width, scale] of [
@@ -366,24 +380,11 @@ test.describe('the Data sources card', () => {
                 expect(Math.abs(valueBox.x - termBox.x)).toBeLessThanOrEqual(1);
             }
 
-            // The license row: the link is taller than its words, so the words are what is measured.
-            const licenceTerm = await card
-                .getByRole('term')
-                .nth(1)
-                .evaluate((node) => {
-                    const range = document.createRange();
-                    range.selectNodeContents(node);
+            // The license row: the link is taller than its words, so the words' line is what is measured.
+            const licenceTerm = await card.getByRole('term').nth(1).evaluate(firstLine, 'self');
+            const words = await card.getByRole('link', { name: /license for USDA/u }).evaluate(firstLine, 'child');
 
-                    return { top: range.getBoundingClientRect().top, bottom: range.getBoundingClientRect().bottom };
-                });
-            const wordsTop = await card
-                .getByRole('link', { name: /license for USDA/u })
-                .evaluate((node) => node.firstElementChild?.getClientRects()[0]?.top ?? Number.NaN);
-
-            // Above, the link's taller line leaves up to 3 px under the term; a lost offset is 12 px.
-            expect(Math.abs(wordsTop - (beside ? licenceTerm.top : licenceTerm.bottom))).toBeLessThanOrEqual(
-                beside ? 1 : 3,
-            );
+            expect(Math.abs(words.top - (beside ? licenceTerm.top : licenceTerm.bottom))).toBeLessThanOrEqual(1);
         });
     }
 
@@ -403,7 +404,7 @@ test.describe('the Data sources card', () => {
             await page.goto(route('/legal/sources'));
 
             // The placeholders are hidden from assistive technology, so they are read beside the caption.
-            const caption = page.getByRole('main').getByRole('status');
+            const caption = page.getByRole('main').getByRole('status').filter({ hasText: 'Loading data sources' });
             await expect(caption).toBeVisible();
             const placeholders = await caption.evaluate((node) =>
                 [...(node.nextElementSibling?.children ?? [])].map((card) => card.getBoundingClientRect().height),

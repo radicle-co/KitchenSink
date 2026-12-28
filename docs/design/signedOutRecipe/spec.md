@@ -9,7 +9,8 @@ US1 to US6. The boards are on the two recipe detail canvases, `docs/design/canva
 FR-052. The owner's screen decisions in `docs/design/uiRefreshWorkshop5/ownerFeedback.md`. `docs/design/modalUsage.md`.
 
 **Standing.** Every judgement here about what a person prefers is expert opinion, not tested with users. The owner
-chose the look and the logo on 2026-12-26. This is a design document. No component or key that it calls "new" exists yet.
+chose the look and the logo on 2026-12-26, and the web header as one floating piece of glass with a smaller logo on
+2026-12-28. This is a design document. No component or key that it calls "new" exists yet.
 
 ## 1. Purpose
 
@@ -37,11 +38,13 @@ recipe first. It asks for an account second, and only twice: in the quiet header
 
 - **Ground.** The page colour goes from storm mist at the top to warm sand at the end. White surfaces carry what a person
   uses: nutrition, the plan, the ingredients and the end card. The steps hang on one line.
-- **Phone.** The photo runs to the top edge with the header on it. A white sheet with round corners rises over the photo.
-- **From 640 px.** The title stands on the mist ground beside the photo. The header lies across both halves.
+- **Phone.** The photo runs to the top edge. On web the header floats over it. In the app the header lies on it. A white
+  sheet with round corners rises over the photo.
+- **From 640 px.** The title stands on the mist ground beside the photo. The header reaches across both halves.
 - **No photo.** The mist ground, with no placeholder. On desktop a very faint sea stands at the right.
-- **Scrolled.** The header takes a quiet mist ground, and "Create account" becomes plain text like "Sign in". Its place
-  and its touch area do not change. Below 1000 px the ingredients bar floats under the header, 8 px or more below the logo.
+- **Scrolled.** On web the header stays the same piece of glass, and the page's own colour fades in behind it. In the app the
+  header takes a quiet mist ground, and "Create account" becomes plain text like "Sign in". Its place and its touch area
+  do not change. Below 1000 px the ingredients bar stands under the header, on web with a gap of 8 px.
   From 1000 px there is no bar: the ingredients stand beside the steps. On web they stay in view, as on the current recipe
   page. In the app (an iPad on its side) they scroll with the page, as they do today.
 - **Buttons.** Save, Save a copy, Rate, and both buttons of the sheet use a soft tinted fill. "Try again" and "Go to Home"
@@ -49,23 +52,55 @@ recipe first. It asks for an account second, and only twice: in the quiet header
 - **Bold in the steps.** Only an amount ("3 tbsp") is bold. Times and temperatures are not.
 - **Dark theme.** Its own ground, cards one step lighter, and a thin light-blue edge on what floats.
 
+### The web header
+
+One floating piece of glass holds the logo, the name, "Sign in" and "Create account". Both ends are half circles. The
+page shows through it, softly blurred. The Data sources page has the same header. The app does not.
+
+| Size                          | 320 px | Phone | From 640 px | From 1000 px                     |
+| ----------------------------- | ------ | ----- | ----------- | -------------------------------- |
+| Height                        | 52     | 52    | 56          | 56                               |
+| From the top                  | 8      | 8     | 12          | 12                               |
+| From each side                | 8      | 12    | 20          | 20 or more, at most 1160 px wide |
+| Each link, height             | 44     | 44    | 48          | 48                               |
+| Ingredients bar, from the top | 68     | 68    | 76          | none                             |
+
+| Colour                     | Light                                                                | Dark                                                          |
+| -------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Fill                       | `rgb(250 253 255 / .54)`                                             | `rgb(18 32 46 / .4)`                                          |
+| Filter, as one value       | `blur(8px) saturate(1.7) contrast(.5) brightness(1.34)`              | `blur(8px) saturate(2) contrast(.7) brightness(.62)`          |
+| Light on the edge, 1.25 px | `rgb(255 255 255 / .95)`, in the middle `.28`                        | `rgb(214 232 248 / .5)`, in the middle `.1`                   |
+| Line outside, 0.5 px       | `rgb(30 60 90 / .2)`                                                 | `rgb(0 0 0 / .35)`                                            |
+| Shadow                     | `0 1px 3px rgb(20 40 60 / .1), 0 10px 28px -8px rgb(20 40 60 / .34)` | `0 1px 3px rgb(0 0 0 / .3), 0 12px 30px -8px rgb(0 0 0 / .6)` |
+| Fade behind                | `rgb(239 243 246)`                                                   | `rgb(20 30 40)`, on Data sources `rgb(30 52 71)`              |
+
+- **Solid look.** A browser that cannot draw the whole filter, a person who asks for less transparency where the browser
+  tells the page, and a person who asks for more contrast get `paperRaised` with no filter, in the same place and size.
+  More contrast also gets a line of 1 px in `ink`. A contrast theme of the system gets `Canvas` with a line of 1 px in
+  `CanvasText`, drawn inside the box.
+- **Fade behind.** It shows once the page has moved. It is 88 px high: `.6` at the top, `.34` at 45%, 0 at the end. With
+  the ingredients bar it is opaque in the gap between the header and the bar, so no text shows there: from 59 to 72 px on a
+  phone, and from 67 to 80 px from 640 px. The bar is solid. The fade takes no touches.
+- **Not in one row.** When the four parts do not fit in one row, for any reason, the logo stands above the links, and the
+  header leaves with the page. It also leaves with the page in a window lower than 320 px.
+- **Focus and press.** The focus line is 2 px in `focus-ring`, inside the glass and around the link. A pressed link has
+  `ink` at 8% behind its word, and never behind the logo.
+
 ### The logo
 
 The logo file `packages/apps/commise/web/public/images/logo.png` keeps its shape. No shortened or redrawn version is allowed. Only its colour changes. The app
-icon, the start screen and the browser icon do not change.
+icon, the start screen and the browser icon do not change. The app's signed-out pages show no logo.
 
-| Where               | Height                  |
-| ------------------- | ----------------------- |
-| 320 px wide         | 40 px, the least height |
-| Phone               | 42 px                   |
-| From 640 px         | 50 px                   |
-| Beside text at 200% | 62 px                   |
+| Where on the web    | Height |
+| ------------------- | ------ |
+| 320 px and phone    | 30 px  |
+| From 640 px         | 34 px  |
+| Beside text at 200% | 44 px  |
 
-| Ground                   | Colour    |
-| ------------------------ | --------- |
-| Light                    | `#325C7F` |
-| Dark                     | `#96BCDE` |
-| Over a photo, on a phone | `#C6DEF2` |
+| Theme | Colour, over a photo too |
+| ----- | ------------------------ |
+| Light | `#325C7F`                |
+| Dark  | `#96BCDE`                |
 
 ## 4. Layout by width
 
@@ -83,8 +118,8 @@ with its step, and the further photos in the same photo box, one at a time. The 
 "Before you start" follows the recipe page of a signed-in person: it shows here when it shows there. That section is
 designed and not built, and this design adds nothing to it.
 
-At 320 px and 200% text, the two header controls stand one above the other under the logo, and the actions stack. No label
-is cut, and the page never scrolls sideways.
+At 320 px and 200% text, the two header controls stand one above the other, on web under the logo, and the actions stack.
+No label is cut, and the page never scrolls sideways.
 
 ## 5. Web and native
 
@@ -119,7 +154,7 @@ Board names with `Dark` always show the dark theme.
 | Offline (native)                                 | Only when the phone itself reports no connection. It does not try again by itself. If the phone goes offline while the recipe shows, the recipe stays                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `RecipeSignedOutOffline`                                                                                         |
 | Paused (native)                                  | Any 429. `Retry-After` seconds become minutes, rounded up, at least 1. The number does not count down. "Try again" asks at once and shows the new time                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `RecipeSignedOutPaused`                                                                                          |
 | The owner's own recipe (web)                     | After the page loads, a strip at the bottom edge. It moves nothing, the page has room for it at its end, and it never covers the control that has focus. Close hides it until the next load. The owner sees "Save" only                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `RecipeSignedOutOwnerNote`                                                                                       |
-| Signed-in visitor (web)                          | The header shows their avatar and keeps its height. The end card goes. The actions follow S12                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `RecipeSignedOutSignedIn`                                                                                        |
+| Signed-in visitor (web)                          | The header shows their avatar in place of the two controls and keeps its height. The end card goes. The actions follow S12                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `RecipeSignedOutSignedIn`                                                                                        |
 | The sheet                                        | The dish as a small picture, the title, one line, and two equal buttons                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `RecipeSignedOutSheetSave`, `RecipeSignedOutSheetCopy`, `RecipeSignedOutSheetRate`, `RecipeSignedOutSheetReport` |
 | Back from sign-in                                | These boards specify only the card and its place, in the app’s own recipe screen. Everything else there, its actions included, follows the current recipe detail boards for a signed-in person, and not these pictures. One card under the title. The address loses the action when the card shows, and also when no card shows, so a reload never shows it again. "Not now" or the action removes it. No card when the action does not fit: the owner for Rate and Save a copy, or a recipe that is already rated. The app cannot tell that a recipe is already saved, so the Save card shows then too. If the person closes the collection picker with no choice, the card does not come back                                                                           | `RecipeSignedOutReturnSave`, `RecipeSignedOutReturnCopy`, `RecipeSignedOutReturnRate`                            |
 | Back from sign-in, recipe gone                   | The message layout inside the app's own navigation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `RecipeSignedOutReturnGone`                                                                                      |
@@ -138,8 +173,10 @@ means that the design in `docs/design/publicVersion/` owns the words, and the fe
 
 | Where                       | Platform | Words            | Key                          | Key today |
 | --------------------------- | -------- | ---------------- | ---------------------------- | --------- |
-| Every state                 | both     | "Sign in"        | `publicRecipe.signIn`        | new       |
-| Every state                 | both     | "Create account" | `publicRecipe.createAccount` | new       |
+| Every state                 | web      | "Sign in"        | `publicPage.signIn`          | new       |
+| Every state                 | native   | "Sign in"        | `publicRecipe.signIn`        | new       |
+| Every state                 | web      | "Create account" | `publicPage.createAccount`   | new       |
+| Every state                 | native   | "Create account" | `publicRecipe.createAccount` | new       |
 | Way out, name of the button | native   | "Close"          | `publicRecipe.close`         | new       |
 
 ### Recipe page
@@ -246,10 +283,13 @@ No nutrition numbers are missing: no line about missing numbers. All are missing
   any page load.
 - Each target is at least 44 pt on iOS and on web, and at least 48 dp on Android.
 - Text grows to 200% on web and to the largest system size on native.
-- The header change on scroll is a short fade. It is instant for a person who asks for less motion. There is no other motion.
-- Header words on the photo: 4.5:1 or better on any photo, a plain white one included. The dark shade over the photo starts at
-  the top edge of the screen, status bar included. It is 62% or more down to the end of the header words, and then fades. At
-  200% it grows with the header.
+- The header change on scroll is a fade of 200 ms. It is instant for a person who asks for less motion. There is no other motion.
+- Web header, over any photo and any page: words 4.5:1 or better, logo and focus line 3:1 or better, also while a link is
+  pressed. The blur does not count toward this. The other three parts of the filter do. While the header stays at the top,
+  a control that takes focus is never hidden under it.
+- App header, words on the photo: 4.5:1 or better on any photo, a plain white one included. The dark shade over the photo
+  starts at the top edge of the screen, status bar included. It is 62% or more down to the end of the header words, and then
+  fades. At 200% it grows with the header.
 - Contrast: button labels 6.7:1 or better, grey text 4.57:1 or better, icons 3.9:1 or better, in both themes. The middle
   part of the bar in "Before you start" is lighter, and the words under it carry the meaning.
 
@@ -258,7 +298,8 @@ No nutrition numbers are missing: no line about missing numbers. All are missing
 - `Popover` on web opens from an existing button, given as a child, and uses `Sheet` below 640 px.
 - A soft tinted button.
 - The page ground from mist to sand, with a light and a dark value.
-- A public header with three looks: on a photo, on the ground, and scrolled.
+- Web: a public header as one floating piece of glass, with a solid look. It is the same over a photo and over the page.
+- App: a public header with three looks: on a photo, on the ground, and scrolled.
 
 ## 10. Not in this design
 

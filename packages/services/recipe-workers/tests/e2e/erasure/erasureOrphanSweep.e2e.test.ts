@@ -5,9 +5,9 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 
-import { recipeMediaPrefix } from '@kitchensink/recipe-core';
+import { recipeIdPrefix } from '@kitchensink/recipe-core';
 
-import { eraseRecipeObjects, ownerMediaPrefix } from '../../../src/handlers/accountErasureWorker.js';
+import { eraseRecipeObjects, ownerIdPrefix } from '../../../src/handlers/accountErasureWorker.js';
 import { readRecentlyCompletedOwners } from '../../../src/handlers/erasureOrphanSweeper.js';
 import { recipeWorkersDb } from '../roleDb.js';
 
@@ -117,7 +117,7 @@ describe('erasure-orphan sweep — completed-owner reconciliation (integration)'
 
     /** Plant one object under an owner's REMOVED-recipe archive prefix — the shape a late archive PUT orphans. */
     async function plantArchiveObject(ownerId: string): Promise<string> {
-        const key = `${recipeMediaPrefix(ownerId, ORPHAN_RECIPE)}versions/1.json`;
+        const key = `${recipeIdPrefix(ownerId, ORPHAN_RECIPE)}versions/1.json`;
         await s3.send(new PutObjectCommand({ Bucket: ARCHIVE_BUCKET, Key: key, Body: '{"orphan":true}' }));
 
         return key;
@@ -125,7 +125,7 @@ describe('erasure-orphan sweep — completed-owner reconciliation (integration)'
 
     async function listPrefix(ownerId: string): Promise<string[]> {
         const listed = await s3.send(
-            new ListObjectsV2Command({ Bucket: ARCHIVE_BUCKET, Prefix: ownerMediaPrefix(ownerId) }),
+            new ListObjectsV2Command({ Bucket: ARCHIVE_BUCKET, Prefix: ownerIdPrefix(ownerId) }),
         );
 
         return (listed.Contents ?? []).flatMap((entry) => (entry.Key ? [entry.Key] : []));

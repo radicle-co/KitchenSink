@@ -8,9 +8,9 @@ import {
     S3Client,
 } from '@aws-sdk/client-s3';
 
-import { recipeMediaPrefix, recipePhotoThumbnailKey } from '@kitchensink/recipe-core';
+import { recipeIdPrefix, recipePhotoThumbnailKey } from '@kitchensink/recipe-core';
 
-import { eraseRecipeObjects, ownerMediaPrefix } from '../../../src/handlers/accountErasureWorker.js';
+import { eraseRecipeObjects, ownerIdPrefix } from '../../../src/handlers/accountErasureWorker.js';
 import { snapshotObjectKey } from '../../../src/handlers/versionArchiveWorker.js';
 
 /**
@@ -61,17 +61,17 @@ describe('recipe-workers S3 integration', () => {
 
     it('erases only the target REMOVED recipe’s media and reports the deleted count, idempotently', async () => {
         // Two objects of OWNER_A's removed recipe `r1`, plus an object of OWNER_B's recipe `r9`.
-        await putObject(client, bucket, `${recipeMediaPrefix(OWNER_A, 'r1')}cover.jpg`, 'a1');
-        await putObject(client, bucket, `${recipeMediaPrefix(OWNER_A, 'r1')}step-1.jpg`, 'a2');
-        await putObject(client, bucket, `${recipeMediaPrefix(OWNER_B, 'r9')}cover.jpg`, 'b1');
+        await putObject(client, bucket, `${recipeIdPrefix(OWNER_A, 'r1')}cover.jpg`, 'a1');
+        await putObject(client, bucket, `${recipeIdPrefix(OWNER_A, 'r1')}step-1.jpg`, 'a2');
+        await putObject(client, bucket, `${recipeIdPrefix(OWNER_B, 'r9')}cover.jpg`, 'b1');
 
         const deleted = await eraseRecipeObjects(client, bucket, OWNER_A, 'r1');
 
         expect(deleted).toBe(2);
-        expect(await listKeys(client, bucket, recipeMediaPrefix(OWNER_A, 'r1'))).toEqual([]);
+        expect(await listKeys(client, bucket, recipeIdPrefix(OWNER_A, 'r1'))).toEqual([]);
         // Per-recipe scoping: the other owner's recipe object is untouched.
-        expect(await listKeys(client, bucket, ownerMediaPrefix(OWNER_B))).toEqual([
-            `${recipeMediaPrefix(OWNER_B, 'r9')}cover.jpg`,
+        expect(await listKeys(client, bucket, ownerIdPrefix(OWNER_B))).toEqual([
+            `${recipeIdPrefix(OWNER_B, 'r9')}cover.jpg`,
         ]);
 
         // Idempotent replay over an already-swept recipe deletes nothing.
@@ -83,10 +83,10 @@ describe('recipe-workers S3 integration', () => {
         // key is derived by `recipePhotoThumbnailKey` (append), so it lives under the SAME per-recipe prefix
         // the scoped sweep lists. This proves that through the REAL sweep — plant an original photo AND its
         // thumbnail, sweep the removed recipe, and assert BOTH are gone.
-        const originalKey = `${recipeMediaPrefix(OWNER_C, 'r1')}photos/00000000-0000-4000-8000-0000000000c1`;
+        const originalKey = `${recipeIdPrefix(OWNER_C, 'r1')}photos/00000000-0000-4000-8000-0000000000c1`;
         const thumbnailKey = recipePhotoThumbnailKey(originalKey);
 
-        expect(thumbnailKey.startsWith(recipeMediaPrefix(OWNER_C, 'r1'))).toBe(true);
+        expect(thumbnailKey.startsWith(recipeIdPrefix(OWNER_C, 'r1'))).toBe(true);
 
         await putObject(client, bucket, originalKey, 'original-bytes');
         await putObject(client, bucket, thumbnailKey, 'thumbnail-bytes');
@@ -95,7 +95,7 @@ describe('recipe-workers S3 integration', () => {
 
         // Both the original and its derived thumbnail were swept.
         expect(deleted).toBe(2);
-        expect(await listKeys(client, bucket, recipeMediaPrefix(OWNER_C, 'r1'))).toEqual([]);
+        expect(await listKeys(client, bucket, recipeIdPrefix(OWNER_C, 'r1'))).toEqual([]);
     });
 
     it('writes and reads back a version snapshot at the deterministic key', async () => {

@@ -21,7 +21,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { PRIVATE_ONLY_SOURCE_KEYS_JSON, recipeMediaPrefix } from '@kitchensink/recipe-core';
+import { PRIVATE_ONLY_SOURCE_KEYS_JSON, recipeIdPrefix } from '@kitchensink/recipe-core';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 
@@ -138,7 +138,7 @@ describe('a repeated account erasure — the real handler on the real schema', (
 
     /** Both files of one recipe: a photo in the media bucket and a version in the archive bucket. */
     async function putFiles(ownerId: string, recipeId: string): Promise<void> {
-        const prefix = recipeMediaPrefix(ownerId, recipeId);
+        const prefix = recipeIdPrefix(ownerId, recipeId);
 
         await s3.send(new PutObjectCommand({ Bucket: MEDIA_BUCKET, Key: `${prefix}photo.jpg`, Body: 'p' }));
         await s3.send(new PutObjectCommand({ Bucket: ARCHIVE_BUCKET, Key: `${prefix}v1.json`, Body: 'v' }));
@@ -148,8 +148,8 @@ describe('a repeated account erasure — the real handler on the real schema', (
     function keysOf(ownerId: string, ...recipeIds: string[]): string[] {
         return recipeIds
             .flatMap((id) => [
-                `media:${recipeMediaPrefix(ownerId, id)}photo.jpg`,
-                `archive:${recipeMediaPrefix(ownerId, id)}v1.json`,
+                `media:${recipeIdPrefix(ownerId, id)}photo.jpg`,
+                `archive:${recipeIdPrefix(ownerId, id)}v1.json`,
             ])
             .sort((a, b) => a.localeCompare(b));
     }
@@ -325,7 +325,7 @@ describe('a repeated account erasure — the real handler on the real schema', (
         await s3.send(
             new PutObjectCommand({
                 Bucket: MEDIA_BUCKET,
-                Key: `${recipeMediaPrefix(COOK, deleted)}photo2.jpg`,
+                Key: `${recipeIdPrefix(COOK, deleted)}photo2.jpg`,
                 Body: 'p',
             }),
         );
@@ -337,7 +337,7 @@ describe('a repeated account erasure — the real handler on the real schema', (
         ] as const) {
             await db.execute(sql`
                 INSERT INTO recipe_photos (recipe_id, s3_key, content_type)
-                VALUES (${recipeId}, ${`${recipeMediaPrefix(ownerId, recipeId)}${file}`}, 'image/jpeg')
+                VALUES (${recipeId}, ${`${recipeIdPrefix(ownerId, recipeId)}${file}`}, 'image/jpeg')
             `);
         }
 

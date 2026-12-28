@@ -11,7 +11,7 @@
  *      `s3Erasure.integration.test.ts`); this test's own assertion is that the objects are REALLY gone.
  *   2. `createCloudFrontInvalidation` (the real adapter, `@aws-sdk/client-cloudfront` MOCKED — LocalStack
  *      Community has no CloudFront support, `compose.test.yml`'s `SERVICES` is `s3,sqs` only)
- *      issues a `CreateInvalidationCommand` for EXACTLY `cdnOwnerPrefixInvalidationPath(ownerId)` — the
+ *      issues a `CreateInvalidationCommand` for EXACTLY `cdnPrefixInvalidationPath(ownerIdPrefix(ownerId))` — the
  *      identical prefix `eraseRecipeObjects` just swept, proving the two steps stay in lockstep rather
  *      than independently drifting onto different owner-prefix strings.
  *
@@ -24,9 +24,9 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CreateBucketCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { cdnOwnerPrefixInvalidationPath } from '@kitchensink/recipe-core';
+import { cdnPrefixInvalidationPath } from '@kitchensink/recipe-core';
 
-import { eraseRecipeObjects, ownerMediaPrefix } from '../../../src/handlers/accountErasureWorker.js';
+import { eraseRecipeObjects, ownerIdPrefix } from '../../../src/handlers/accountErasureWorker.js';
 
 const { cloudFrontSend } = vi.hoisted(() => ({ cloudFrontSend: vi.fn().mockResolvedValue({}) }));
 
@@ -73,12 +73,12 @@ describe('account-erasure worker — CDN invalidation after the real media sweep
 
     it('invalidates the EXACT owner prefix that was just, for real, swept from S3', async () => {
         await client.send(
-            new PutObjectCommand({ Bucket: bucket, Key: `${ownerMediaPrefix(OWNER)}r1/cover.jpg`, Body: 'a' }),
+            new PutObjectCommand({ Bucket: bucket, Key: `${ownerIdPrefix(OWNER)}r1/cover.jpg`, Body: 'a' }),
         );
         await client.send(
             new PutObjectCommand({
                 Bucket: bucket,
-                Key: `${ownerMediaPrefix(OWNER)}r1/cover.jpg.thumb.jpg`,
+                Key: `${ownerIdPrefix(OWNER)}r1/cover.jpg.thumb.jpg`,
                 Body: 'b',
             }),
         );
@@ -87,13 +87,11 @@ describe('account-erasure worker — CDN invalidation after the real media sweep
         expect(deleted).toBe(2);
 
         // Genuinely gone from S3 — not a mocked assertion.
-        const remaining = await client.send(
-            new ListObjectsV2Command({ Bucket: bucket, Prefix: ownerMediaPrefix(OWNER) }),
-        );
+        const remaining = await client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: ownerIdPrefix(OWNER) }));
         expect(remaining.Contents ?? []).toHaveLength(0);
 
         const cdn = createCloudFrontInvalidation({ distributionId: 'E1234567890' });
-        await cdn.invalidate([cdnOwnerPrefixInvalidationPath(OWNER)]);
+        await cdn.invalidate([cdnPrefixInvalidationPath(ownerIdPrefix(OWNER))]);
 
         expect(cloudFrontSend).toHaveBeenCalledTimes(1);
         const [call] = cloudFrontSend.mock.calls[0] as [{ command: string; input: Record<string, unknown> }];
@@ -102,20 +100,20 @@ describe('account-erasure worker — CDN invalidation after the real media sweep
             DistributionId: 'E1234567890',
             InvalidationBatch: {
                 // The SAME prefix the sweep above just emptied — proves the two steps cannot silently
-                // diverge (both are derived from `ownerMediaPrefix`/`cdnOwnerPrefixInvalidationPath`).
-                Paths: { Quantity: 1, Items: [`/${ownerMediaPrefix(OWNER)}*`] },
+                // diverge (both are derived from `ownerIdPrefix`/`cdnPrefixInvalidationPath`).
+                Paths: { Quantity: 1, Items: [`/${ownerIdPrefix(OWNER)}*`] },
             },
         });
     });
 
     it('the unset-distribution no-op never calls CloudFront, even after a real S3 sweep', async () => {
         await client.send(
-            new PutObjectCommand({ Bucket: bucket, Key: `${ownerMediaPrefix(OWNER)}r2/cover.jpg`, Body: 'a' }),
+            new PutObjectCommand({ Bucket: bucket, Key: `${ownerIdPrefix(OWNER)}r2/cover.jpg`, Body: 'a' }),
         );
         await eraseRecipeObjects(client, bucket, OWNER, 'r2');
 
         const cdn = createCloudFrontInvalidation({});
-        await expect(cdn.invalidate([cdnOwnerPrefixInvalidationPath(OWNER)])).resolves.toBeUndefined();
+        await expect(cdn.invalidate([cdnPrefixInvalidationPath(ownerIdPrefix(OWNER))])).resolves.toBeUndefined();
 
         expect(cloudFrontSend).not.toHaveBeenCalled();
     });

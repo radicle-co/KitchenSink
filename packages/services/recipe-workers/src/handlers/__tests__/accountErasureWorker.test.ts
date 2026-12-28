@@ -83,7 +83,7 @@ import {
     isRegisteredTestPrincipal,
     markErasureJobCompleted,
     markTestResetJobCompleted,
-    ownerMediaPrefix,
+    ownerIdPrefix,
     parseErasureMessage,
     purgeTestPrincipalRows,
     recordErasureJobError,
@@ -258,14 +258,14 @@ const ADD_TO_LIST_TEXT =
 /** Index in the {@link timeline} of the first entry matching `pattern`, or -1. */
 const timelineIndex = (pattern: RegExp): number => timeline.findIndex((entry) => pattern.test(entry));
 
-describe('ownerMediaPrefix', () => {
+describe('ownerIdPrefix', () => {
     it('namespaces media under recipes/<ownerId>/', () => {
-        expect(ownerMediaPrefix('01JOWNER')).toBe('recipes/01JOWNER/');
+        expect(ownerIdPrefix('01JOWNER')).toBe('recipes/01JOWNER/');
     });
 
     it('embeds the owner id verbatim so distinct owners never share a prefix', () => {
-        expect(ownerMediaPrefix('a')).not.toBe(ownerMediaPrefix('b'));
-        expect(ownerMediaPrefix('a')).toContain('a');
+        expect(ownerIdPrefix('a')).not.toBe(ownerIdPrefix('b'));
+        expect(ownerIdPrefix('a')).toContain('a');
     });
 });
 
@@ -281,7 +281,7 @@ describe('parseErasureMessage', () => {
     });
 
     // An ownerId that is absent, blank, or not a string is the worst-case input for THIS worker: it is
-    // not a crash, it is a SILENT FALSE ERASURE. `ownerMediaPrefix('')` is `recipes//`, which matches no
+    // not a crash, it is a SILENT FALSE ERASURE. `ownerIdPrefix('')` is `recipes//`, which matches no
     // real key, and `DELETE ... WHERE owner_id = ''` matches no row — so an unvalidated blank owner sweeps
     // nothing, deletes nothing, and marks the job `completed`. The job row would then assert to a
     // regulator that the user's data was erased when nothing was touched. Rejecting at the boundary is

@@ -323,7 +323,7 @@ describe('CDN invalidation of orphaned media (Finding 2 / HAZ-051/067)', () => {
         await handler();
 
         // The SAME owner-prefix helper the main erasure worker invalidates by
-        // (`cdnOwnerPrefixInvalidationPath`) — one wildcard path over the owner's whole media prefix.
+        // (`cdnPrefixInvalidationPath`) — one wildcard path over the owner's whole media prefix.
         expect(cdnInvalidate).toHaveBeenCalledTimes(1);
         expect(cdnInvalidate).toHaveBeenCalledWith(['/recipes/own-1/*']);
     });

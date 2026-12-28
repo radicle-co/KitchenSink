@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { CreateBucketCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { pseudonymizedAuthorHandle, recipeMediaPrefix } from '@kitchensink/recipe-core';
+import { pseudonymizedAuthorHandle, recipeIdPrefix } from '@kitchensink/recipe-core';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 
@@ -12,7 +12,7 @@ import {
     eraseRecipeRows,
     erasureJobExistsForOwner,
     markErasureJobCompleted,
-    ownerMediaPrefix,
+    ownerIdPrefix,
     recordErasureJobError,
 } from '../../../src/handlers/accountErasureWorker.js';
 import { recipeWorkersDb } from '../roleDb.js';
@@ -210,7 +210,7 @@ describe('account-erasure worker — scoped erasure on the real schema (T137 int
         `);
         await db.execute(sql`
             INSERT INTO recipe_photos (recipe_id, s3_key, content_type)
-            VALUES (${ownerOnly}, ${`${recipeMediaPrefix(OWNER_A, ownerOnly)}photos/cover.jpg`}, 'image/jpeg')
+            VALUES (${ownerOnly}, ${`${recipeIdPrefix(OWNER_A, ownerOnly)}photos/cover.jpg`}, 'image/jpeg')
         `);
         const version = await db.execute<{ id: string }>(sql`
             INSERT INTO recipe_versions (recipe_id, version_number, snapshot, created_by)
@@ -404,28 +404,28 @@ describe('account-erasure worker — scoped erasure on the real schema (T137 int
         await s3.send(
             new PutObjectCommand({
                 Bucket: MEDIA_BUCKET,
-                Key: `${recipeMediaPrefix(OWNER_A, REMOVED)}photos/cover.jpg`,
+                Key: `${recipeIdPrefix(OWNER_A, REMOVED)}photos/cover.jpg`,
                 Body: 'a',
             }),
         );
         await s3.send(
             new PutObjectCommand({
                 Bucket: ARCHIVE_BUCKET,
-                Key: `${recipeMediaPrefix(OWNER_A, REMOVED)}versions/1.json`,
+                Key: `${recipeIdPrefix(OWNER_A, REMOVED)}versions/1.json`,
                 Body: 'a',
             }),
         );
         await s3.send(
             new PutObjectCommand({
                 Bucket: MEDIA_BUCKET,
-                Key: `${recipeMediaPrefix(OWNER_A, KEPT)}photos/cover.jpg`,
+                Key: `${recipeIdPrefix(OWNER_A, KEPT)}photos/cover.jpg`,
                 Body: 'k',
             }),
         );
         await s3.send(
             new PutObjectCommand({
                 Bucket: MEDIA_BUCKET,
-                Key: `${recipeMediaPrefix(OWNER_B, B_RECIPE)}cover.jpg`,
+                Key: `${recipeIdPrefix(OWNER_B, B_RECIPE)}cover.jpg`,
                 Body: 'b',
             }),
         );
@@ -441,12 +441,12 @@ describe('account-erasure worker — scoped erasure on the real schema (T137 int
         expect(await eraseRecipeObjects(s3, ARCHIVE_BUCKET, OWNER_A, REMOVED)).toBe(1);
 
         // The removed recipe's prefix is empty in BOTH buckets...
-        expect(await listKeys(MEDIA_BUCKET, recipeMediaPrefix(OWNER_A, REMOVED))).toEqual([]);
-        expect(await listKeys(ARCHIVE_BUCKET, recipeMediaPrefix(OWNER_A, REMOVED))).toEqual([]);
+        expect(await listKeys(MEDIA_BUCKET, recipeIdPrefix(OWNER_A, REMOVED))).toEqual([]);
+        expect(await listKeys(ARCHIVE_BUCKET, recipeIdPrefix(OWNER_A, REMOVED))).toEqual([]);
         // ...the KEPT recipe's media SURVIVES (the whole point of the scoped sweep)...
-        expect(await listKeys(MEDIA_BUCKET, recipeMediaPrefix(OWNER_A, KEPT))).toHaveLength(1);
+        expect(await listKeys(MEDIA_BUCKET, recipeIdPrefix(OWNER_A, KEPT))).toHaveLength(1);
         // ...and B's object is untouched.
-        expect(await listKeys(MEDIA_BUCKET, ownerMediaPrefix(OWNER_B))).toHaveLength(1);
+        expect(await listKeys(MEDIA_BUCKET, ownerIdPrefix(OWNER_B))).toHaveLength(1);
 
         // Idempotent replay over an already-swept recipe deletes nothing.
         expect(await eraseRecipeObjects(s3, MEDIA_BUCKET, OWNER_A, REMOVED)).toBe(0);

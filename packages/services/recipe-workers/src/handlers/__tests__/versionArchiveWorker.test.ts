@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ownerMediaPrefix, recipeVersionArchiveKey } from '@kitchensink/recipe-core';
+import { ownerIdPrefix, recipeIdPrefix, versionArchiveKeyUnder } from '@kitchensink/recipe-core';
 
 import type { SQSEvent } from 'aws-lambda';
 import type { SQL } from 'drizzle-orm';
@@ -86,18 +86,16 @@ describe('snapshotObjectKey', () => {
 
     it('keys the archive identically to recipe-service (one scheme, ARCH-BE-3)', () => {
         // The regression this pins: the worker and the service must never key the same snapshot to two
-        // different objects. Both now route through the shared recipeVersionArchiveKey.
+        // different objects. Both now route through the shared versionArchiveKeyUnder.
         const message = makeArchiveMessage({ ownerId: OWNER, recipeId: RECIPE, versionNumber: 7 });
 
-        expect(snapshotObjectKey(message)).toBe(
-            recipeVersionArchiveKey({ ownerId: OWNER, recipeId: RECIPE, versionNumber: 7 }),
-        );
+        expect(snapshotObjectKey(message)).toBe(versionArchiveKeyUnder(recipeIdPrefix(OWNER, RECIPE), 7));
     });
 
     it('places the archive under the owner erasure prefix (verticals-8)', () => {
         const message = makeArchiveMessage({ ownerId: OWNER, recipeId: RECIPE, versionNumber: 2 });
 
-        expect(snapshotObjectKey(message).startsWith(ownerMediaPrefix(OWNER))).toBe(true);
+        expect(snapshotObjectKey(message).startsWith(ownerIdPrefix(OWNER))).toBe(true);
     });
 });
 

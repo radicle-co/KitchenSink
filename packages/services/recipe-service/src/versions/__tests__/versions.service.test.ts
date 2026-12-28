@@ -169,7 +169,7 @@ describe('VersionsService.createSnapshot', () => {
         );
 
         // The row carries versionNumber because that is what the archive object is KEYED by (ARCH-BE-3)
-        // — the worker builds `recipeVersionArchiveKey` from it without re-reading the version row.
+        // — the worker builds `versionArchiveKeyUnder` from it without re-reading the version row.
         // ONE call carrying every over-retention version, in the same transaction as the version row —
         // the Outbox contract: the record of the debt commits with the row that incurs it.
         expect(pending.enqueueMany).toHaveBeenCalledTimes(1);

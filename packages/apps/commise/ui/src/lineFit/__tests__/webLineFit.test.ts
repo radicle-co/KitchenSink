@@ -33,6 +33,6 @@ describe('lineSegments', () => {
         const [segment, ...others] = lineSegments(unit, 1);
 
         expect(others).toEqual([]);
-        expect(segment?.wide).toBe(true);
+        expect(segment.wide).toBe(true);
     });
 });

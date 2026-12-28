@@ -42,7 +42,13 @@ export const LineCheckbox: FC<LineCheckboxProps> = ({
 }) => {
     const node = useRef<View>(null);
 
-    useFocusRequest(focusRequested, () => moveScreenReaderFocus(node.current), onFocusHandled);
+    useFocusRequest(
+        focusRequested,
+        () => {
+            moveScreenReaderFocus(node.current);
+        },
+        onFocusHandled,
+    );
 
     return (
         <PressScale

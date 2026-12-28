@@ -72,7 +72,12 @@ const Redrawn: FC = () => {
 
     return (
         <>
-            <button type="button" onClick={() => setDrawn(drawn + 1)}>
+            <button
+                type="button"
+                onClick={() => {
+                    setDrawn(drawn + 1);
+                }}
+            >
                 redraw
             </button>
             <CookingStep

@@ -24,11 +24,11 @@ TEST-CHANGE: `packages/tools/repoGuards/__tests__/patternRegister.test.ts`
 
 - kind: specialCase
 - reason: The guard lists every module outside the component catalogue that reaches for a ref API, each with a verdict.
-  The show-once hook `useNearestOnMount.native.ts` holds one `useRef`, the node of the element that shows itself. The
+  The show-once hook `useNearestOnFirstLayout.native.ts` holds one `useRef`, the node of the element that shows itself. The
   field reveal host measures that native node, which has no declarative form. One REF_MODULES entry with a
   `sanctioned` verdict and its reason was added, in the same shape as `useRevealedField.native.ts`. No assertion
   changed.
-- coverage: `useNearestOnMount.native.test.tsx`, which asks once, asks nothing on a re-render and releases on
+- coverage: `useNearestOnFirstLayout.native.test.tsx`, which asks once, asks nothing on a re-render and releases on
   unmount. Its red run is commit 0b124eb5b, where all rows failed before the hook existed.
 - reviewer: qse
 

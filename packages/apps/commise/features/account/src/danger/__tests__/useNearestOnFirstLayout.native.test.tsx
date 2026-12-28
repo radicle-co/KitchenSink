@@ -15,7 +15,7 @@ import { FieldRevealContext, type FieldRevealer } from '@commise/ui/field-reveal
 import { reportHeightOf } from '@commise/ui/testing/layout-report';
 import { render } from '@commise/ui/testing/tamagui';
 
-import { useNearestOnMount } from '../useNearestOnMount.native.js';
+import { useNearestOnFirstLayout } from '../useNearestOnFirstLayout.native.js';
 
 afterEach(cleanup);
 
@@ -32,7 +32,7 @@ function hosted() {
 
 /** An element that spreads the hook's node and layout handler onto its box. */
 const Line: FC = () => {
-    const line = useNearestOnMount();
+    const line = useNearestOnFirstLayout();
 
     return <View {...line} testID="line" />;
 };
@@ -55,7 +55,7 @@ function mounted() {
     return { ...hostFor, ...rendered, report };
 }
 
-describe('useNearestOnMount', () => {
+describe('useNearestOnFirstLayout', () => {
     it('L1: sends nothing while the element is mounted and has not reported its layout', () => {
         const { revealer } = mounted();
 

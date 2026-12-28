@@ -5,8 +5,8 @@
  * would make that footer taller, so the busy line and the error line sit at the END OF THE CONTENT, under the phrase
  * field, and the footer holds only the two buttons and never changes height.
  *
- * - The error line asks the reveal host to show it once, when it mounts, and only after a press in THIS opening was
- *   refused: a dialog that opens with an old error stays at its title (designer's condition).
+ * - The error line asks the reveal host to show it once, at its first layout report, and only after a press in THIS
+ *   opening was refused: a dialog that opens with an old error stays at its title (designer's condition).
  * - A footer that moves around the line sends no second request and leaves the same alert node (F9).
  * - The scroller still hands taps through while the keyboard is up (F11).
  *
@@ -104,7 +104,7 @@ function show(overrides: Partial<AccountEraseDialogProps> = {}): (next: Partial<
 const erase = (): HTMLElement => screen.getByRole('button', { name: 'Erase my data' });
 const cancel = (): HTMLElement => screen.getByRole('button', { name: 'Cancel' });
 const alertLine = (): HTMLElement => screen.getByRole('alert');
-const footerBox = (): HTMLElement => erase().closest('[role="dialog"]')?.lastElementChild as HTMLElement;
+const footerBox = (): HTMLElement => screen.getByTestId('dialogFooter');
 const nearestRequests = (): number => spy.revealer.mock.calls.filter(([request]) => request.kind === 'nearest').length;
 
 /** Report the boxes' heights from the nodes on screen, as a layout pass does. */
@@ -119,7 +119,7 @@ function layOut(heights: DialogBoxHeights): void {
         reportHeightOf(heading.parentElement as HTMLElement, heights.content);
     });
     act(() => {
-        reportHeightOf(erase().parentElement?.parentElement?.parentElement as HTMLElement, heights.footer);
+        reportHeightOf(footerBox(), heights.footer);
     });
 }
 

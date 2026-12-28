@@ -9,7 +9,7 @@
         "props": 97,
         "documentedComponents": 10,
         "implementationsWithModuleDoc": 18,
-        "implementationsWithComponentDoc": 17,
+        "implementationsWithComponentDoc": 18,
         "documentedProps": 74,
         "implementationsWithKind": 13,
         "componentsWithPatternTag": 4,
@@ -26,6 +26,7 @@
             "patterns": [
                 "Adapter over `@commise/ui/dialog-frame` around the same `confirmsErasurePhrase` Specification, so the phrase\n    gate is one rule rather than one per platform.",
                 "Adapter over `@radix-ui/react-dialog` for the modal semantics, around a Specification —\n    `confirmsErasurePhrase` — that is the whole gate on the destructive confirm.",
+                "Compound Components — the dialog nests the design system's `DialogFrame` parts (`DialogBody`,\n    `DialogContent`, `DialogFooter`, `DialogActions`) and chooses between them from its own state, so each part keeps\n    one job.",
                 "The `recipesLoading` / `recipesError` booleans are DISPLAY DERIVATION of one donate-election slot, exactly\n    as on web — same dialog, same gate, same actions in every branch.",
                 "The `recipesLoading` / `recipesError` booleans are DISPLAY DERIVATION of one donate-election slot, not a\n    behaviour switch: every branch renders the same dialog with the same phrase gate and the same actions, so §11\n    is satisfied without lifting them to the orchestration layer."
             ],
@@ -209,14 +210,18 @@
                         },
                         {
                             "name": "pattern",
+                            "text": "Compound Components — the dialog nests the design system's `DialogFrame` parts (`DialogBody`,\n    `DialogContent`, `DialogFooter`, `DialogActions`) and chooses between them from its own state, so each part keeps\n    one job."
+                        },
+                        {
+                            "name": "pattern",
                             "text": "The `recipesLoading` / `recipesError` booleans are DISPLAY DERIVATION of one donate-election slot, exactly\n    as on web — same dialog, same gate, same actions in every branch."
                         }
                     ],
-                    "description": "",
+                    "description": "The erase dialog of one opening: it composes the design system's `DialogFrame` around the body and the footer in\n`Parts`, and it refuses dismissal while an erasure is submitting.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -342,7 +347,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },

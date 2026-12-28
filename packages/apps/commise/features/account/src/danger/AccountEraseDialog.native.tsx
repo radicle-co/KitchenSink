@@ -16,6 +16,9 @@
  *
  * @pattern Adapter over `@commise/ui/dialog-frame` around the same `confirmsErasurePhrase` Specification, so the phrase
  *     gate is one rule rather than one per platform.
+ * @pattern Compound Components — the dialog nests the design system's `DialogFrame` parts (`DialogBody`,
+ *     `DialogContent`, `DialogFooter`, `DialogActions`) and chooses between them from its own state, so each part keeps
+ *     one job.
  * @pattern The `recipesLoading` / `recipesError` booleans are DISPLAY DERIVATION of one donate-election slot, exactly
  *     as on web — same dialog, same gate, same actions in every branch.
  */
@@ -38,7 +41,7 @@ import { ACCOUNT_ERASURE_CONFIRMATION_PHRASE, confirmsErasurePhrase } from '../e
 import { ErasePrivateFoodsNotice } from './ErasePrivateFoodsNotice.native.js';
 import { accountDangerMessages } from './messages.js';
 import type { AccountEraseDialogProps } from './model.js';
-import { useNearestOnMount } from './useNearestOnMount.native.js';
+import { useNearestOnFirstLayout } from './useNearestOnFirstLayout.native.js';
 
 /** The hardware-back handler while submitting: the dialog stays open. */
 const ignoreDismissal = (): void => undefined;
@@ -130,7 +133,7 @@ const ErrorLine: FC = () => {
  * @componentKind orchestration
  */
 const RevealedErrorLine: FC = () => {
-    const line = useNearestOnMount();
+    const line = useNearestOnFirstLayout();
 
     return (
         <View {...line}>
@@ -143,9 +146,8 @@ const RevealedErrorLine: FC = () => {
  * The body and the footer of one opening, placed by the frame's footer rule: ONE `footer` element, placed after the
  * content inside the scroller when the footer scrolls and under the body when it is pinned. It mounts once per
  * opening, so `asked` starts false each time: a dialog that opens with an old error stays at its title, and only a
- * press in THIS opening that is refused shows the line.
+ * press in THIS opening that is refused shows the line. It holds the one fact that Erase was pressed in this opening.
  *
- * @sideEffect Holds the one fact that Erase was pressed in this opening.
  * @componentKind orchestration
  */
 const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
@@ -263,7 +265,10 @@ const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
 };
 
 /**
- * @componentKind render
+ * The erase dialog of one opening: it composes the design system's `DialogFrame` around the body and the footer in
+ * `Parts`, and it refuses dismissal while an erasure is submitting.
+ *
+ * @componentKind orchestration
  */
 export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({ open, submitting = false, onCancel, ...rest }) => {
     const { erase } = useMessages(accountDangerMessages);

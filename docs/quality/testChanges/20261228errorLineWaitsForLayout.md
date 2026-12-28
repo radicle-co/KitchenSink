@@ -6,7 +6,7 @@ same batch. The line now sends its request at its first layout report. These blo
 
 ## The hook's rows
 
-TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/useNearestOnMount.native.test.tsx`
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/useNearestOnFirstLayout.native.test.tsx`
 
 - kind: assertionEdit
 - reason: The three old rows proved that the request goes out at mount. That is the fault. Rows L1 to L4 replace them.
@@ -44,3 +44,16 @@ Each mutant breaks the green code once. The named row fails with the named `expe
   and the row about closing and opening the dialog. Each expects one request and gets none.
 - The answer is kept above the opening: only the row about closing and opening the dialog fails. Its last `expect` is
   `nearestRequests()` equal to 1. It got 2.
+
+## The pattern register
+
+TEST-CHANGE: `packages/tools/repoGuards/__tests__/patternRegister.test.ts`
+
+- kind: specialCase
+- reason: Three lists follow from the review of this PR. The hook was renamed to `useNearestOnFirstLayout`, because its
+  old name said the opposite of what it does now. Its `REF_MODULES` key and its reason changed with it. The native
+  `AccountEraseDialog` nests the frame's parts, so it is now `@componentKind orchestration`. Its key left
+  `TRIGGER4_PENDING`, a list that only shrinks. Its web leaf stays `render`, so its catalogue id joined
+  `MIXED_KIND_IDS`. The web file is not touched. No assertion changed.
+- coverage: the same file. The tests that read these lists failed before the edit and pass after it.
+- reviewer: qse

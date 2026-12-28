@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-account/danger/useNearestOnMount — an element shows itself once, at its first layout
+ * @module @commise/features-account/danger/useNearestOnFirstLayout — an element shows itself once, at its first layout
  * report, if it is hidden. The erase dialog's error line is mounted by a refused erase, and the cook must see it
  * without a scroll, with the keyboard up or down, upright or sideways. The element sends the reveal host one `nearest`
  * request at its first layout report and releases it on unmount. Later reports and re-renders send nothing more, so a
@@ -19,7 +19,7 @@ import { useContext, useEffect, useEffectEvent, useRef, useState, type RefObject
 import type { View } from 'react-native';
 
 /** What the hook hands the element to spread onto its `View`: its node and its layout handler. */
-interface UseNearestOnMount {
+interface UseNearestOnFirstLayout {
     readonly ref: RefObject<View | null>;
     readonly onLayout: () => void;
 }
@@ -35,7 +35,7 @@ const RELEASE_NOTHING = (): void => undefined;
  * @returns The `ref` and the `onLayout` to put on the element's `View`.
  * @sideEffect Sends a request to the host's revealer, and releases it.
  */
-export function useNearestOnMount(): UseNearestOnMount {
+export function useNearestOnFirstLayout(): UseNearestOnFirstLayout {
     const node = useRef<View>(null);
     const reveal = useContext(FieldRevealContext);
     const [laidOut, setLaidOut] = useState(false);

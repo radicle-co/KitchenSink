@@ -3,7 +3,7 @@
     "counts": {
         "boolean-prop-selects-subtree": 9,
         "cross-platform-props-diverge": 33,
-        "missing-component-doc": 165,
+        "missing-component-doc": 164,
         "missing-module-doc": 24,
         "platform-singleton": 123,
         "ref-api": 24,
@@ -6478,14 +6478,6 @@
                 "recipesError",
                 "recipesLoading"
             ]
-        },
-        {
-            "rule": "missing-component-doc",
-            "severity": "gap",
-            "component": "featuresAccount/danger/AccountEraseDialog",
-            "sourcePath": "packages/apps/commise/features/account/src/danger/AccountEraseDialog.native.tsx",
-            "message": "the component declaration has no JSDoc summary",
-            "evidence": []
         },
         {
             "rule": "platform-singleton",

@@ -124,15 +124,15 @@ function layOut(heights: DialogBoxHeights): void {
 }
 
 /** The box around a node reports its layout, as a layout pass does once the content is on screen. */
-function reportAround(node: HTMLElement, height = 40): void {
+function reportAround(node: HTMLElement): void {
     act(() => {
-        reportHeightOf(node.parentElement as HTMLElement, height);
+        reportHeightOf(node.parentElement as HTMLElement, 40);
     });
 }
 
 /** The refused erase's line reports its layout. */
-const reportErrorLine = (height = 40): void => {
-    reportAround(alertLine(), height);
+const reportErrorLine = (): void => {
+    reportAround(alertLine());
 };
 
 describe('the erase dialog’s answer lines sit at the end of the content', () => {

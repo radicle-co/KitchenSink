@@ -16,12 +16,12 @@
  */
 import { FieldRevealContext } from '@commise/ui/field-reveal';
 import { useContext, useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react';
-import type { LayoutChangeEvent, View } from 'react-native';
+import type { View } from 'react-native';
 
 /** What the hook hands the element to spread onto its `View`: its node and its layout handler. */
-export interface UseNearestOnMount {
+interface UseNearestOnMount {
     readonly ref: RefObject<View | null>;
-    readonly onLayout: (event: LayoutChangeEvent) => void;
+    readonly onLayout: () => void;
 }
 
 /** Releases nothing: what an element with no node to measure hands back. */
@@ -46,5 +46,10 @@ export function useNearestOnMount(): UseNearestOnMount {
 
     useEffect(() => (laidOut ? request() : undefined), [laidOut]);
 
-    return { ref: node, onLayout: (_event: LayoutChangeEvent): void => setLaidOut(true) };
+    return {
+        ref: node,
+        onLayout: () => {
+            setLaidOut(true);
+        },
+    };
 }

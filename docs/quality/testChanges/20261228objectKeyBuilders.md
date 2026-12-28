@@ -55,3 +55,9 @@ are asserted in `recipeObjectKeys.test.ts`. The archive fallback row now answers
 first, and every construction passes a media-keys reader.
 
 - TEST-CHANGE: `packages/services/recipe-service/src/versions/__tests__/versions.service.test.ts`
+
+In the integration tier the recipe delete now returns the media key, the list read is the records query, and each
+recipe with a key is listed four times, not twice.
+
+- TEST-CHANGE: `packages/services/recipe-workers/__tests__/integration/accountErasureHandler.integration.test.ts`
+- TEST-CHANGE: `packages/services/recipe-workers/__tests__/integration/accountErasureHeld.integration.test.ts`

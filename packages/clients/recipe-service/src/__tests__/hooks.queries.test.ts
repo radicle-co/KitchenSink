@@ -21,7 +21,10 @@
  * | T064        | a gate flipping from disabled to enabled issues the request (gate is not sticky)  |
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, waitFor } from '@testing-library/react';
+import { act, cleanup, waitFor } from '@testing-library/react';
+import { onlineManager } from '@tanstack/react-query';
+
+import type { Recipe } from '@kitchensink/recipe-core';
 
 import { NotFoundError, SourceUnavailableError, UnauthorizedError } from '../errors.js';
 import {
@@ -54,6 +57,8 @@ import {
 import { cachedQueryKeys, makeGuardedClient, renderRecipeHook } from './utils/hookHarness.js';
 
 afterEach(() => {
+    onlineManager.setOnline(true);
+    vi.useRealTimers();
     cleanup();
     vi.restoreAllMocks();
 });
@@ -977,6 +982,72 @@ describe('useAllOwnerRecipes', () => {
         await waitFor(() => {
             expect(result.current).toEqual({ state: 'failed' });
         });
+    });
+
+    it('keeps a lost list away from a paused re-read until a read has worked, with no count', async () => {
+        const client = makeGuardedClient();
+        const recipes = [makeRecipe({ id: 'r1' })];
+        let answer: (page: ReturnType<typeof makePaginatedResponse<Recipe>>) => void = () => undefined;
+        const later = new Promise<ReturnType<typeof makePaginatedResponse<Recipe>>>((resolve) => {
+            answer = resolve;
+        });
+        vi.spyOn(client, 'listRecipes')
+            .mockResolvedValueOnce(makePaginatedResponse(recipes, { hasMore: false, page: 1 }))
+            .mockReturnValue(later);
+        const { result, queryClient } = renderRecipeHook(() => useAllOwnerRecipes(), { client });
+        await waitFor(() => {
+            expect(result.current).toEqual({ state: 'complete', recipes });
+        });
+
+        onlineManager.setOnline(false);
+        void queryClient.invalidateQueries();
+        await waitFor(() => {
+            expect(result.current).toEqual({ state: 'loading', loaded: 1 });
+        });
+
+        onlineManager.setOnline(true);
+        await waitFor(() => {
+            expect(client.listRecipes).toHaveBeenCalledTimes(2);
+        });
+        expect(result.current).toEqual({ state: 'loading', loaded: 1 });
+
+        answer(makePaginatedResponse(recipes, { hasMore: false, page: 1 }));
+        await waitFor(() => {
+            expect(result.current).toEqual({ state: 'complete', recipes });
+        });
+    });
+
+    it.each([
+        ['reads again 10 s after a failure of a list that was whole', true, 1],
+        ['does not read again after a failed first read', false, 0],
+    ])('%s', async (_, whole, more) => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        const client = makeGuardedClient();
+        const list = vi.spyOn(client, 'listRecipes').mockRejectedValue(new Error('down'));
+
+        if (whole) {
+            list.mockResolvedValueOnce(makePaginatedResponse([makeRecipe({ id: 'r1' })], { hasMore: false, page: 1 }));
+        }
+
+        const { result, queryClient } = renderRecipeHook(() => useAllOwnerRecipes(), { client });
+
+        if (whole) {
+            await waitFor(() => {
+                expect(result.current.state).toBe('complete');
+            });
+            void queryClient.invalidateQueries();
+        }
+
+        await waitFor(() => {
+            expect(result.current.state).toBe(whole ? 'loading' : 'failed');
+        });
+        const calls = list.mock.calls.length;
+
+        await act(() => vi.advanceTimersByTimeAsync(9_000));
+        expect(list).toHaveBeenCalledTimes(calls);
+
+        await act(() => vi.advanceTimersByTimeAsync(2_000));
+        expect(list).toHaveBeenCalledTimes(calls + more);
     });
 
     it('STOPS paging when a page after the first fails, instead of re-fetching it forever', async () => {

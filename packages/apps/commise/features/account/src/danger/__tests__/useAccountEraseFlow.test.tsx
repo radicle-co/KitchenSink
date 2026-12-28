@@ -126,7 +126,7 @@ describe('useAccountEraseFlow', () => {
         expect(steps.eraseRecipes).not.toHaveBeenCalled();
     });
 
-    it('sends no tick after a failed read, and sends the ticks again once the list is whole', async () => {
+    it('sends nothing while a lost list is awaited, and sends the ticks once it is whole', async () => {
         const { result, reads, steps } = setup();
 
         act(() => {
@@ -135,20 +135,12 @@ describe('useAccountEraseFlow', () => {
         act(() => {
             result.current.onPhraseChange(PHRASE);
         });
-        reads({ state: 'failed' });
+        reads({ state: 'loading', loaded: 1 });
         act(() => {
             result.current.onConfirm();
         });
 
-        await waitFor(() => {
-            expect(steps.eraseRecipes).toHaveBeenLastCalledWith({
-                confirmationPhrase: PHRASE,
-                publishRecipeIds: [],
-            });
-        });
-        await waitFor(() => {
-            expect(result.current.submitting).toBe(false);
-        });
+        expect(steps.eraseRecipes).not.toHaveBeenCalled();
         reads(complete([recipe('a')]));
         act(() => {
             result.current.onConfirm();

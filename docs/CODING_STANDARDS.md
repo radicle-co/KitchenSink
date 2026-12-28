@@ -848,6 +848,12 @@ never in the PR text.
 - **Removing a flow needs the owner's word.** The test-change record (below) has `kind: removal` and names the ruling in
   its `reason:`. A flow that is renamed or moved, with its checks staying, is not a removal.
 
+#### Every pull request opens as a draft
+
+Open every pull request as a draft, and mark it ready when it is ready for review. The repository hook
+`.claude/hooks/requireDraftPr.py` refuses a `gh pr create` without `--draft`, once `.claude/settings.json` runs it. It
+does not see `gh api`, a `gh alias`, a script that runs `gh` itself or the GitHub web page.
+
 #### The door's ready rule and diagnosis runs
 
 The local door (`npm run maestro:lanes`, and `local:maestro flows`, which calls the same gate) starts a device run only

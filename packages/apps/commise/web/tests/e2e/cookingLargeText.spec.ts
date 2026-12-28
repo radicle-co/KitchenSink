@@ -65,7 +65,7 @@ async function problemsOf(locator: Locator): Promise<readonly string[]> {
     const unmarked = boxed.filter((next, index) => {
         const before = characters[characters.indexOf(next) - 1]?.char ?? '';
 
-        return index > 0 && startsLine(boxed[index - 1] as Drawn, next) && !/[\s\u00ad-]/u.test(before);
+        return index > 0 && startsLine(boxed[index - 1], next) && !/[\s\u00ad-]/u.test(before);
     });
 
     return [
@@ -85,14 +85,14 @@ async function onOneLine(locator: Locator, word: string): Promise<boolean> {
     const drawn = shown.slice(start, start + word.length);
     const first = drawn[0];
 
-    return start >= 0 && drawn.length > 0 && drawn.every((next) => !startsLine(first as Drawn, next));
+    return start >= 0 && drawn.length > 0 && drawn.every((next) => !startsLine(first, next));
 }
 
 /** How far each later line of a row starts from where its first line starts. Negative is further out. */
 async function laterLineStarts(row: Locator): Promise<readonly number[]> {
     const { characters } = await drawnIn(row);
     const inked = characters.filter(({ char, top }) => char.trim() !== '' && char !== '\u00ad' && !Number.isNaN(top));
-    const starts = inked.filter((next, index) => index > 0 && startsLine(inked[index - 1] as Drawn, next));
+    const starts = inked.filter((next, index) => index > 0 && startsLine(inked[index - 1], next));
 
     return starts.map(({ left }) => left - inked[0].left);
 }

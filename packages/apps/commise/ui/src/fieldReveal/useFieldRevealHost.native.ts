@@ -21,7 +21,10 @@
  * A FOCUS (`kind: 'focus'`, `docs/design/uiOverhaul/specSharedSystem.md` §16.3) is a field the cook is typing in. The
  * host holds it until the field blurs and keeps it inside the visible area by the same smallest scroll, with no blank
  * space. It re-checks each time the visible area gets SHORTER (the keyboard rising, then the pinned footer) and never
- * on a taller area or a change of the content, so the cook's own scrolling is not undone. A focus may carry an `end`
+ * on a taller area or a change of the content, so the cook's own scrolling is not undone. On the iPhone it checks once more when the keyboard has finished rising
+ * (`keyboardDidShow`), and only if the area got shorter since the last such event: while the keyboard rises, each step of the
+ * shrink can stop the scroll the first check made, and by the end no frame moves. The event that follows a change of the
+ * keyboard with no shorter area (emoji) checks nothing. Android listens to nothing: there the area shrinks AT that event. A focus may carry an `end`
  * (an open row editor's Done and Cancel): when the span from the field's top to the end's bottom fits, that span is
  * shown, so the actions land one gap above the keyboard; otherwise the field alone is, and the field wins. An arrival pending on the
  * same host wins (a focus is dropped while one waits, and an arrival replaces a held focus), and a list that is open
@@ -38,7 +41,7 @@
  *     `measureField` Adapter
  */
 import { useEffect, useEffectEvent, useReducer, useState, type RefObject } from 'react';
-import type { LayoutChangeEvent } from 'react-native';
+import { Keyboard, Platform, type LayoutChangeEvent } from 'react-native';
 
 import { useReduceMotion } from '../motion/useReduceMotion.native.js';
 import { TARGET_GAP_DP, centreTarget } from './centreReveal.js';
@@ -85,6 +88,9 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
     // else, and counting them in state spares a ref to remember the last height.
     const [area, setArea] = useState({ height: 0, shrinks: 0 });
     const viewport = area.height;
+    // How many shrinks the area had at the last `keyboardDidShow` (iPhone only). A held focus re-checks when this changes,
+    // that is, once per keyboard that made the area shorter, after the last step of the shrink.
+    const [settled, setSettled] = useState(0);
     const reduceMotion = useReduceMotion();
     // The request now waiting: an arrival waits for a check that scrolls, a focus for its field to blur. Apart from the
     // list's opening, which it never shares a state with.
@@ -180,6 +186,24 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
     const currentScroller = useEffectEvent((): RevealScroller | null => scroller.current);
     // Reads the visible area as it is when a measurement answers.
     const currentViewport = useEffectEvent((): number => viewport);
+    // Reads the shrink count as it is when the keyboard event arrives.
+    const currentShrinks = useEffectEvent((): number => area.shrinks);
+
+    // The iPhone's area shrinks at `keyboardWillShow` and `keyboardDidShow` follows it; React Native on Android shrinks
+    // it AT `keyboardDidShow`, so a listener there would run a check that is not due and could undo the cook's scroll.
+    useEffect(() => {
+        if (Platform.OS !== 'ios') {
+            return undefined;
+        }
+
+        const subscription = Keyboard.addListener('keyboardDidShow', () => {
+            setSettled(currentShrinks());
+        });
+
+        return () => {
+            subscription.remove();
+        };
+    }, []);
 
     const arrival = pending?.kind === 'arrival' ? pending : null;
 
@@ -221,8 +245,9 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
     const listOpen = state.kind !== 'closed';
     const laidOut = viewport > 0;
 
-    // A focus is checked when it is held, when the visible area gets shorter, and when a list that stood in its way
-    // closes. A taller area or a change of the content checks nothing, so the cook's own scrolling is never undone.
+    // A focus is checked when it is held, when the visible area gets shorter, once more when the iPhone's keyboard has
+    // finished rising (`settled`), and when a list that stood in its way closes. A taller area or a change of the
+    // content checks nothing, so the cook's own scrolling is never undone.
     useEffect(() => {
         const view = currentScroller();
 
@@ -268,7 +293,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         return () => {
             released = true;
         };
-    }, [focus, listOpen, laidOut, area.shrinks]);
+    }, [focus, listOpen, laidOut, area.shrinks, settled]);
 
     // A target is shown once the visible area is laid out: centred, then told it was shown, whether or not anything
     // moved and whether or not it could be measured, because the field's screen-reader cursor depends on neither.

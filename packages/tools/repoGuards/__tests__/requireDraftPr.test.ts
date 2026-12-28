@@ -4,6 +4,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -139,5 +140,46 @@ describe('requireDraftPr', () => {
 
     it.each(UNREADABLE)('lets the unreadable input %j pass, which names none', (stdin) => {
         expect(hook(stdin).status).toBe(0);
+    });
+});
+
+interface Settings {
+    readonly hooks?: {
+        readonly PreToolUse?: readonly {
+            readonly matcher?: string;
+            readonly hooks: readonly { readonly command?: string }[];
+        }[];
+    };
+}
+
+/** Whether the settings run this hook before a Bash call. No matcher, or `*`, matches every tool. */
+function runsTheHook({ hooks }: Settings): boolean {
+    return (hooks?.PreToolUse ?? []).some(
+        ({ matcher = '*', hooks: commands }) =>
+            (matcher === '*' || matcher === '' || new RegExp(`^(?:${matcher})$`, 'u').test('Bash')) &&
+            commands.some(({ command = '' }) => command.includes('.claude/hooks/requireDraftPr.py')),
+    );
+}
+
+describe('the hook’s wiring', () => {
+    const command = 'python3 "$CLAUDE_PROJECT_DIR"/.claude/hooks/requireDraftPr.py';
+    const wiredAs = (matcher: string, run = command): Settings => ({
+        hooks: { PreToolUse: [{ matcher, hooks: [{ command: run }] }] },
+    });
+
+    it('reads a Bash matcher, alone or among others, as running it', () => {
+        expect([wiredAs('Bash'), wiredAs('Write|Bash'), wiredAs('*')].map(runsTheHook)).toEqual([true, true, true]);
+    });
+
+    it('reads no entry, another tool or another command as not running it', () => {
+        expect([{}, wiredAs('Write'), wiredAs('Bash', 'true')].map(runsTheHook)).toEqual([false, false, false]);
+    });
+
+    // Red until the owner applies the settings change: an agent may not edit `.claude/settings.json` on its own, and
+    // without that entry every row above passes while the hook never runs.
+    it('runs before every Bash call in this repository', () => {
+        const settings = JSON.parse(readFileSync(join(repoRoot, '.claude/settings.json'), 'utf8')) as Settings;
+
+        expect(runsTheHook(settings)).toBe(true);
     });
 });

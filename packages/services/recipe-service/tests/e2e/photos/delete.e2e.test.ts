@@ -147,7 +147,6 @@ describe('recipe photo delete lifecycle — S3 delete + CDN invalidation (integr
         expect(confirmRes.status).toBe(201);
         const photo = (await confirmRes.json()) as PhotoBody;
         const thumbnailKey = recipePhotoThumbnailKey(photo.key);
-
         const largeKey = recipePhotoLargeKey(photo.key);
 
         // Nothing writes the large copy yet, so it is put here by hand.

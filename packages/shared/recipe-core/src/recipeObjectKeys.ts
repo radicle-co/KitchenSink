@@ -164,7 +164,7 @@ export function recipePhotoThumbnailKey(originalPhotoKey: string): string {
 }
 
 /** The suffix of a recipe photo's large copy. Rows and public addresses hold this name, so it never changes. */
-export const RECIPE_PHOTO_LARGE_SUFFIX = '.large.jpg';
+const RECIPE_PHOTO_LARGE_SUFFIX = '.large.jpg';
 
 /**
  * The key of a recipe photo's large copy, beside the original like {@link recipePhotoThumbnailKey}, so it is

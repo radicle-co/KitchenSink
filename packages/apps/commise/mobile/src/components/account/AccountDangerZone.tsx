@@ -140,6 +140,8 @@ function DangerZoneOfCook(): JSX.Element {
     const [closeOpen, setCloseOpen] = useState(false);
     const { userId } = useAuth();
     const cook = userId ?? undefined;
+    // With no cook the client has no owner: the first to sign in would take a paused close (ADR-0054).
+    const confirming = closeOpen && cook !== undefined;
     // The erasure was accepted but the exit failed: the shared control dismisses the now-dead dialog and shows the
     // alert + its recovery instead.
     const eraseControl = useAccountEraseControl(cook);
@@ -181,8 +183,7 @@ function DangerZoneOfCook(): JSX.Element {
 
             <ConfirmDialog
                 {...closeConfirmOf(close)}
-                // With no cook the client has no owner: the first to sign in would take a paused close (ADR-0054).
-                open={closeOpen && cook !== undefined}
+                open={confirming}
                 onConfirm={() => {
                     setCloseOpen(false);
                     deleteAccount.mutate();

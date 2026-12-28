@@ -97,7 +97,8 @@ const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<
     const closing = request.method === 'DELETE' && path.endsWith('/users/me');
 
     if (closing || (request.method === 'POST' && path.endsWith('/erasure'))) {
-        const leg: Leg = closing ? 'close' : path.includes('/users/me/') ? 'account' : 'recipes';
+        const erasing: Leg = path.includes('/users/me/') ? 'account' : 'recipes';
+        const leg: Leg = closing ? 'close' : erasing;
         sent.push([leg, bearer ?? '']);
         const next = script[leg].shift();
 

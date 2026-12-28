@@ -78,6 +78,8 @@ function AccountCloseOfCook() {
     });
     // The row, its failure kind and the confirmation are decided once for both apps (`closeRowOf`, `closeConfirmOf`).
     const row = closeRowOf(sequence, close);
+    // With no cook the client has no owner: the first to sign in would take a paused close (ADR-0054).
+    const confirming = open && typeof userId === 'string';
 
     const handleConfirm = () => {
         setOpen(false);
@@ -111,8 +113,7 @@ function AccountCloseOfCook() {
             )}
             <ConfirmDialog
                 {...closeConfirmOf(close)}
-                // With no cook the client has no owner: the first to sign in would take a paused close (ADR-0054).
-                open={open && typeof userId === 'string'}
+                open={confirming}
                 onConfirm={handleConfirm}
                 onKeep={() => setOpen(false)}
             />

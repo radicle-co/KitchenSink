@@ -125,8 +125,8 @@ describe('DataSourceCard (web)', () => {
         for (const link of screen.getAllByRole('link')) {
             const [words, arrow] = [...link.children];
 
-            expect(words?.className.split(' ')).toContain('underline');
-            expect(arrow?.textContent).toBe('\u00a0↗');
+            expect(words.className.split(' ')).toContain('underline');
+            expect(arrow.textContent).toBe('\u00a0↗');
             expect(link.className.split(' ')).not.toContain('underline');
         }
     });

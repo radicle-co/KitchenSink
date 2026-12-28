@@ -283,7 +283,9 @@ test.describe('the Data sources card', () => {
             expect(links).toHaveLength(4);
 
             for (const link of links) {
-                await link.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+                await link.evaluate((node) => {
+                    node.scrollIntoView({ block: 'center' });
+                });
                 const found = await link.evaluate((node) => {
                     const box = node.getBoundingClientRect();
                     const middle = box.left + box.width / 2;

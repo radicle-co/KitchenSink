@@ -94,7 +94,13 @@ const ExternalLink: FC<{
     readonly onOpen: (href: string) => void;
     readonly children: string;
 }> = ({ link, onOpen, children }) => (
-    <PressScale accessibilityRole="link" accessibilityLabel={link.accessibleName} onPress={() => onOpen(link.href)}>
+    <PressScale
+        accessibilityRole="link"
+        accessibilityLabel={link.accessibleName}
+        onPress={() => {
+            onOpen(link.href);
+        }}
+    >
         <TouchBox>
             {/* A `Text` starts as `body` in `ink`, also inside another one, so each names its role and colour. */}
             <Text typeRole="label" color="$actionText">

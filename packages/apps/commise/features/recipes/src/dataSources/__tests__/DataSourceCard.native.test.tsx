@@ -130,11 +130,11 @@ describe('DataSourceCard (native)', () => {
 
         const [words, arrow] = textsOf(touchBoxOf(USDA_LICENCE));
 
-        expect(resolvedStyle(words as Element, 'textDecorationLine')).toBe('underline');
-        expect(arrow?.textContent).toBe('\u00a0↗');
-        expect(arrow?.getAttribute('aria-hidden')).toBe('true');
+        expect(resolvedStyle(words, 'textDecorationLine')).toBe('underline');
+        expect(arrow.textContent).toBe('\u00a0↗');
+        expect(arrow.getAttribute('aria-hidden')).toBe('true');
 
-        for (const part of [words as Element, arrow as Element]) {
+        for (const part of [words, arrow]) {
             expect(resolvedColour(part, 'color')).toBe(rgb(colors.actionText));
             expect(resolvedStyle(part, 'fontSize')).toBe('14px');
         }
@@ -174,7 +174,7 @@ describe('DataSourceCard (native)', () => {
         // The heading is `sectionTitle`, which the design system caps at 1.5; every other text grows to 2.
         const [heading, ...rest] = sizesAt(1);
 
-        expect(sizesAt(3.1)).toEqual([(heading ?? 0) * 1.5, ...rest.map((size) => size * 2)]);
+        expect(sizesAt(3.1)).toEqual([heading * 1.5, ...rest.map((size) => size * 2)]);
     });
 
     // `sourceCardLayoutOf` reads the content width over the CAPPED text scale: 358 of content is beside, 288 and 358 at
@@ -194,8 +194,8 @@ describe('DataSourceCard (native)', () => {
             const [termFrame, valueFrame] = [...rowOf('License').children];
 
             expect(resolvedStyle(rowOf('License'), 'flexDirection')).toBe(direction);
-            expect(resolvedStyle(termFrame as Element, 'width')).toBe(term);
-            expect(resolvedStyle(valueFrame as Element, 'marginTop')).toBe(moved);
+            expect(resolvedStyle(termFrame, 'width')).toBe(term);
+            expect(resolvedStyle(valueFrame, 'marginTop')).toBe(moved);
             expect(resolvedStyle(touchBoxOf(USDA_LICENCE), 'marginTop')).toBe('0');
         },
     );

@@ -85,6 +85,6 @@ describe.each(['light', 'dark'] as const)('DataSourcesSkeleton (native) — the 
 
         expect(resolvedColour(caption, 'color')).toBe(rgb(rolesFor(scheme).inkMuted));
         expect(cards).toHaveLength(3);
-        expect(resolvedColour(cards[0] as Element, 'backgroundColor')).toBe(rgb(colours.surfaceMuted));
+        expect(resolvedColour(cards[0], 'backgroundColor')).toBe(rgb(colours.surfaceMuted));
     });
 });

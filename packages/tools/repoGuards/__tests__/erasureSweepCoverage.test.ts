@@ -338,6 +338,17 @@ const RETAINED_BY_RULING: ReadonlyMap<string, { readonly why: string; readonly c
             ],
         },
     ],
+    [
+        'owner_media_keys',
+        {
+            why:
+                'the row holds only the opaque owner id and a random key; a public recipe that is kept has its ' +
+                'objects under that key, and the orphan sweeper needs it to find a late one. It stays until the ' +
+                'account closure erasure worker deletes it, ' +
+                'docs/architecture/decisions/0064-media-delivery-base-stage-cloudfront-oac-plain-urls.md',
+            columns: ['owner_id', 'media_key'],
+        },
+    ],
 ]);
 
 /**
@@ -367,7 +378,7 @@ const RETAINED_BY_RULING: ReadonlyMap<string, { readonly why: string; readonly c
  * is already caught by the coverage assertion below, which names the table. This pin catches the opposite
  * failure, where discovery quietly finds FEWER tables than the schema has.
  */
-const EXPECTED_OWNER_BEARING_TABLES = 16;
+const EXPECTED_OWNER_BEARING_TABLES = 17;
 
 /**
  * The fewest handle-bearing `table.column` locations a working discovery must find.

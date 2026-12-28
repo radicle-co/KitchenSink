@@ -161,7 +161,8 @@ export const flowsAllowedUnder = (locale: DeviceLocale): readonly string[] | und
  * Read `--platform android|ios|both [--lanes <n>] [--flows <f...> | --one-off <path>...]
  * [--ios-device iphone|ipad] [--text-size default|largest | --locale default|en-GB|en-DE]`. `FULL_SUITE=1` runs everything, `MAESTRO_LANE_STAGGER_SECONDS` (whole seconds,
  * default 20) spaces the lane starts, and the flag beats
- * `E2E_IOS_DEVICE`, which beats the iPhone default. Pure.
+ * `E2E_IOS_DEVICE`, which beats the iPhone default. An iPad run is one-off and never evidence, so
+ * `--platform both --ios-device ipad` makes the Android run one-off too. Pure.
  *
  * @throws On an unknown `--locale`, a text size beside a locale, or `--locale en-DE` with anything but its one flow named
  *   after `--flows` (no selection, another flow, a one-off, or `FULL_SUITE=1`). Also on a missing or unknown platform,

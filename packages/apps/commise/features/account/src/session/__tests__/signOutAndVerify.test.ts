@@ -162,6 +162,15 @@ describe('signOutAndVerify — the cook it is for', () => {
         expect(signOut).toHaveBeenCalledTimes(1);
     });
 
+    // The adapters pass no cook while `useAuth()` has no id, and the session can be live then.
+    it('signs out the live session when no cook is named', async () => {
+        const client = makeClient({ session: { id: 'sess_b', user: { id: 'user_B' } } });
+        const signOut = makeRealSignOut(client);
+
+        await expect(signOutAndVerify(client, signOut, ONLINE)).resolves.toBeUndefined();
+        expect(signOut).toHaveBeenCalledTimes(1);
+    });
+
     // Clerk's `signOut()` ends every session the browser holds, not only this tab's, so with none live it is not asked.
     it('does not ask Clerk to sign out when no session is live, and still ends the device session', async () => {
         const client = makeClient({ session: null });

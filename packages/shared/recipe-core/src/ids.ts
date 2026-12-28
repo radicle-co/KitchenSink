@@ -18,6 +18,7 @@ const userIdSchema = z.string().min(1).brand<'UserId'>();
 const ingredientIdSchema = z.string().min(1).brand<'IngredientId'>();
 const foodIdSchema = z.string().min(1).brand<'FoodId'>();
 const s3KeySchema = z.string().min(1).brand<'S3Key'>();
+const mediaKeySchema = z.uuidv4().brand<'MediaKey'>();
 
 /** A recipe's id, branded so it cannot be silently substituted for another entity's id. */
 export type RecipeId = z.infer<typeof recipeIdSchema>;
@@ -29,6 +30,8 @@ export type IngredientId = z.infer<typeof ingredientIdSchema>;
 export type FoodId = z.infer<typeof foodIdSchema>;
 /** An S3 object key, branded so it cannot be silently substituted for another entity's id. */
 export type S3Key = z.infer<typeof s3KeySchema>;
+/** A random key that names a cook's or a recipe's folder of stored objects. */
+export type MediaKey = z.infer<typeof mediaKeySchema>;
 
 /**
  * Smart constructor for {@link RecipeId} — parses and brands a raw string, throwing at the boundary when it
@@ -91,6 +94,18 @@ export function s3Key(raw: string): S3Key {
 }
 
 /**
+ * Smart constructor for {@link MediaKey}. It accepts only a version 4 UUID, so a blank key can never become
+ * `recipes//`, which lists nothing and reads as clean.
+ *
+ * @param raw - The raw key string.
+ * @returns The branded {@link MediaKey}.
+ * @throws {z.ZodError} When `raw` is not a version 4 UUID.
+ */
+export function parseMediaKey(raw: string): MediaKey {
+    return mediaKeySchema.parse(raw);
+}
+
+/**
  * Type guard for {@link RecipeId}.
  *
  * @param value - The value to check.
@@ -129,3 +144,11 @@ export const isFoodId = (value: unknown): value is FoodId => foodIdSchema.safePa
  * @returns True when `value` is a non-empty string (a valid `S3Key`).
  */
 export const isS3Key = (value: unknown): value is S3Key => s3KeySchema.safeParse(value).success;
+
+/**
+ * Type guard for {@link MediaKey}.
+ *
+ * @param value - The value to check.
+ * @returns True when `value` is a version 4 UUID.
+ */
+export const isMediaKey = (value: unknown): value is MediaKey => mediaKeySchema.safeParse(value).success;

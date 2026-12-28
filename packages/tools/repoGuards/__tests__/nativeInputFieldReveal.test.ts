@@ -38,10 +38,6 @@ const EXEMPT: Readonly<Record<string, Exemption>> = {
         why: 'The search field is inside a Sheet, which lifts its body above the keyboard (KeyboardLift).',
         container: '@commise/ui/sheet',
     },
-    'packages/apps/commise/features/account/src/danger/AccountEraseDialog.native.tsx': {
-        why: 'The phrase field is inside a DialogFrame, which lifts the card above the keyboard.',
-        container: '@commise/ui/dialog-frame',
-    },
 };
 
 const FILE = 'packages/apps/commise/ui/src/thing/Thing.native.tsx';

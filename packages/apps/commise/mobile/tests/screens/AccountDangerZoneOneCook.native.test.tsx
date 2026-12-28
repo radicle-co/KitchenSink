@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 /**
- * A running erasure acts for ONE cook (ADR-0054), on the phone. The app's real gate, clients, token source, sign-out
- * command and query client run; only `fetch`, Clerk and device storage are doubled. One session object changes, as
- * Clerk's live session does, and each case compares the whole list of erase requests that left, each with its bearer.
+ * A running erasure or account closure acts for ONE cook (ADR-0054), on the phone. The app's real gate, clients, token
+ * source, sign-out command and query client run; only `fetch`, Clerk and device storage are doubled. One session object
+ * changes, as Clerk's live session does, and each case compares the whole list of erase and close requests that left,
+ * each with its bearer.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
@@ -69,13 +70,13 @@ vi.mock('../../src/storage/outboxStore.js', async () => ({
 const { AccountDangerZone } = await import('../../src/components/account/AccountDangerZone.js');
 const { RecipeServiceGate } = await import('../../src/providers/RecipeServiceGate.js');
 
-const { erase } = accountDangerMessages.en;
+const { close, erase } = accountDangerMessages.en;
 const signOutLabel = profileMessages.en.signOut;
 
-type Leg = 'recipes' | 'account';
+type Leg = 'recipes' | 'account' | 'close';
 
 /** What the service answers to the next sends of one erase request. A held answer waits for `release`. */
-const script: Record<Leg, Array<'busy' | 'held'>> = { recipes: [], account: [] };
+const script: Record<Leg, Array<'busy' | 'held'>> = { recipes: [], account: [], close: [] };
 let sent: Array<readonly [Leg, string]> = [];
 let release: () => void = () => undefined;
 /** Every bearer that left, whatever the address. */
@@ -87,6 +88,7 @@ const answer = (status: number, body: unknown, headers: Record<string, string> =
 const accepted: Record<Leg, unknown> = {
     recipes: { jobId: 'job-1', status: 'queued' },
     account: { sub: 'usr', erasedAt: '2026-01-01T00:00:00.000Z', message: 'Accepted.' },
+    close: { sub: 'usr', deletedAt: '2026-01-01T00:00:00.000Z', message: 'Closed.' },
 };
 
 const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -98,8 +100,11 @@ const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<
         bearers.push(bearer);
     }
 
-    if (request.method === 'POST' && path.endsWith('/erasure')) {
-        const leg: Leg = path.includes('/users/me/') ? 'account' : 'recipes';
+    const closing = request.method === 'DELETE' && path.endsWith('/users/me');
+
+    if (closing || (request.method === 'POST' && path.endsWith('/erasure'))) {
+        const erasing: Leg = path.includes('/users/me/') ? 'account' : 'recipes';
+        const leg: Leg = closing ? 'close' : erasing;
         sent.push([leg, bearer ?? '']);
         const next = script[leg].shift();
 
@@ -113,7 +118,7 @@ const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<
             });
         }
 
-        return answer(202, accepted[leg]);
+        return answer(closing ? 200 : 202, accepted[leg]);
     }
 
     return answer(200, { data: [], total: 0, page: 1, pageSize: 100, hasMore: false });
@@ -186,6 +191,7 @@ beforeEach(() => {
     clearReviewRecord.mockReset().mockResolvedValue(undefined);
     script.recipes = [];
     script.account = [];
+    script.close = [];
     sent = [];
     bearers = [];
 });
@@ -357,5 +363,101 @@ describe('account erasure (mobile) — with nobody signed in', () => {
         await settle(0);
 
         expect(screen.queryByRole('dialog')).toBeNull();
+    });
+});
+
+describe('account closure (mobile) — one cook', () => {
+    const closeRow = () => screen.getByRole('button', { name: /^Close account/ });
+
+    /** Open the confirmation from the row. */
+    async function openConfirm(): Promise<void> {
+        renderZone();
+        fireEvent.click(closeRow());
+        await settle(0);
+    }
+
+    async function confirmClose(): Promise<void> {
+        await openConfirm();
+        const buttons = screen.getAllByRole('button', { name: close.confirm });
+        fireEvent.click(buttons[buttons.length - 1]);
+        await settle(0);
+    }
+
+    it('opens no confirmation and sends nothing with nobody signed in', async () => {
+        session.state.cook = undefined;
+        renderZone();
+
+        fireEvent.click(closeRow());
+        await settle(0);
+
+        expect(screen.queryByText(close.title)).toBeNull();
+        expect(sent).toEqual([]);
+    });
+
+    it('closes once and signs out once while the cook stays', async () => {
+        await confirmClose();
+        await settle();
+
+        expect(sent).toEqual([['close', 'tok-user_A']]);
+        expect(signOut).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets an accepted close stand and signs nobody out when another cook signed in', async () => {
+        script.close = ['held'];
+        await confirmClose();
+        await change('user_B');
+
+        await actAndFlush(release);
+        await settle();
+
+        expect(sent).toEqual([['close', 'tok-user_A']]);
+        expect(screen.queryByText(close.signOutFailed)).toBeNull();
+        expect(screen.queryByRole('button', { name: signOutLabel })).toBeNull();
+        expect(signOut).not.toHaveBeenCalled();
+        expect(session.state.cook).toBe('user_B');
+        expect(screen.queryByText(close.closedLabel)).toBeNull();
+        fireEvent.click(closeRow());
+        await settle(0);
+        expect(screen.getByText(close.title)).toBeTruthy();
+    });
+
+    it.each([
+        ['another cook', ['user_B']],
+        ['nobody, and then the same cook', [undefined, 'user_A']],
+    ] as const)('drops the open confirmation after a change to %s', async (_name, cooks) => {
+        await openConfirm();
+        expect(screen.getByText(close.title)).toBeTruthy();
+
+        for (const cook of cooks) {
+            await change(cook);
+        }
+
+        expect(screen.queryByText(close.title)).toBeNull();
+        fireEvent.click(closeRow());
+        await settle(0);
+        fireEvent.click(screen.getByRole('button', { name: close.cancel }));
+        await settle();
+        expect(sent).toEqual([]);
+    });
+
+    it.each([
+        ['another cook', ['user_B']],
+        ['nobody, and then the same cook', [undefined, 'user_A']],
+    ] as const)('shows no closed row and no recovery from before after a change to %s', async (_name, cooks) => {
+        script.close = ['held'];
+        await confirmClose();
+        onlineManager.setOnline(false);
+        await actAndFlush(release);
+        await settle();
+        expect(screen.getByText(close.signOutFailed)).toBeTruthy();
+        expect(screen.getByText(close.closedLabel)).toBeTruthy();
+
+        for (const cook of cooks) {
+            await change(cook);
+        }
+
+        expect(screen.queryByText(close.signOutFailed)).toBeNull();
+        expect(screen.queryByText(close.closedLabel)).toBeNull();
+        expect(screen.queryByRole('button', { name: signOutLabel })).toBeNull();
     });
 });

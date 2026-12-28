@@ -34,13 +34,16 @@
         "test:integration": "vitest run --config vitest.integration.config.ts",
         "plan": "tsx bin/plan.ts",
         "ci:mobile": "tsx bin/ciMatrix.ts",
-        "scope": "tsx bin/checkScope.ts"
+        "scope": "tsx bin/checkScope.ts",
+        "test:mutation": "stryker run stryker.conf.json"
     },
     "devDependencies": {
         "@kitchensink/eslint": "*",
         "@kitchensink/prettier": "*",
         "@kitchensink/typescript": "*",
         "@kitchensink/vitest": "*",
+        "@stryker-mutator/core": "^10.0.0",
+        "@stryker-mutator/vitest-runner": "^10.0.0",
         "@types/node": "^24.13.3",
         "@types/picomatch": "^4.0.0",
         "@types/write-file-atomic": "^4.0.3",

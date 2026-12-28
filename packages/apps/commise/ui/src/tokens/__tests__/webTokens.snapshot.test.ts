@@ -346,7 +346,6 @@ describe('web tokens — generated theme.css artifact', () => {
               --color-public-logo: #325C7F;
               --color-capsule-fill: rgba(250, 253, 255, 0.54);
               --color-capsule-fade: #EFF3F6;
-              --color-capsule-fade-data-sources: #EFF3F6;
               --capsule-shadow: 0 0 0 0.5px rgba(30, 60, 90, 0.2), 0 1px 3px rgba(20, 40, 60, 0.1), 0 10px 28px -8px rgba(20, 40, 60, 0.34);
               --capsule-shade: inset 0 0 9px rgba(50, 92, 127, 0.16), inset 0 2px 3px -1px rgba(255, 255, 255, 0.95);
               --capsule-edge: linear-gradient(100deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.28) 30%, rgba(255, 255, 255, 0.28) 66%, rgba(255, 255, 255, 0.95));
@@ -465,8 +464,7 @@ describe('web tokens — generated theme.css artifact', () => {
                   --color-sea-front: #21384C;
                   --color-public-logo: #96BCDE;
                   --color-capsule-fill: rgba(18, 32, 46, 0.4);
-                  --color-capsule-fade: #141E28;
-                  --color-capsule-fade-data-sources: #1E3447;
+                  --color-capsule-fade: #1E3447;
                   --capsule-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.3), 0 12px 30px -8px rgba(0, 0, 0, 0.6);
                   --capsule-shade: inset 0 0 9px rgba(0, 0, 0, 0.3), inset 0 2px 3px -1px rgba(214, 232, 248, 0.5);
                   --capsule-edge: linear-gradient(100deg, rgba(214, 232, 248, 0.5), rgba(214, 232, 248, 0.1) 30%, rgba(214, 232, 248, 0.1) 66%, rgba(214, 232, 248, 0.5));

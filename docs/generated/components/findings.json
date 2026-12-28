@@ -2,8 +2,8 @@
     "schemaVersion": 2,
     "counts": {
         "boolean-prop-selects-subtree": 9,
-        "cross-platform-props-diverge": 33,
-        "missing-component-doc": 165,
+        "cross-platform-props-diverge": 34,
+        "missing-component-doc": 167,
         "missing-module-doc": 24,
         "platform-singleton": 122,
         "ref-api": 26,
@@ -3173,6 +3173,17 @@
             "sourcePath": "packages/apps/commise/features/recipes/src/dataSources/DataSourcesScreen.tsx",
             "message": "the component declaration has no JSDoc summary",
             "evidence": []
+        },
+        {
+            "rule": "cross-platform-props-diverge",
+            "severity": "review",
+            "component": "featuresRecipes/dataSources/DataSourcesStates",
+            "sourcePath": "packages/apps/commise/features/recipes/src/dataSources/DataSourcesStates.tsx",
+            "message": "the web and native leaves declare different prop names",
+            "evidence": [
+                "web: (none)",
+                "native: failures onRetry view"
+            ]
         },
         {
             "rule": "undeclared-kind",
@@ -8047,6 +8058,22 @@
             "evidence": [
                 "useRef"
             ]
+        },
+        {
+            "rule": "missing-component-doc",
+            "severity": "gap",
+            "component": "web/components/publicPage/PublicSeaAtFoot",
+            "sourcePath": "packages/apps/commise/web/src/components/publicPage/PublicSeaAtFoot.tsx",
+            "message": "the component declaration has no JSDoc summary",
+            "evidence": []
+        },
+        {
+            "rule": "missing-component-doc",
+            "severity": "gap",
+            "component": "web/components/publicPage/PublicSeaBehindList",
+            "sourcePath": "packages/apps/commise/web/src/components/publicPage/PublicSeaBehindList.tsx",
+            "message": "the component declaration has no JSDoc summary",
+            "evidence": []
         },
         {
             "rule": "missing-component-doc",

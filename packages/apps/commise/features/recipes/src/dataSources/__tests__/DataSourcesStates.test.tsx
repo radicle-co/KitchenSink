@@ -1,52 +1,54 @@
 /**
  * DataSourcesStates (web) — one leaf for each state of the read, shared by the cook's page and the public page
- * (003A-DATASOURCES2).
+ * (003A-DATASOURCES2). It reads for itself, so each row drives the client.
  */
-import { LocaleProvider } from '@commise/i18n/react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { guardedFoodClient, renderWithFoodClient } from '@commise/test-utils';
+import { NotFoundError } from '@kitchensink/food-service-client';
+import { onlineManager } from '@tanstack/react-query';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { makeDataSource } from '../__fixtures__/makeDataSource.js';
 import { DataSourcesStates } from '../DataSourcesStates.js';
-import type { DataSourcesStatesProps } from '../model.js';
 
-afterEach(cleanup);
-
-function renderStates(view: DataSourcesStatesProps['view'], onRetry = vi.fn()): void {
-    render(
-        <LocaleProvider locale="en-US">
-            <DataSourcesStates view={view} failures={1} onRetry={onRetry} />
-        </LocaleProvider>,
-    );
-}
+afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    onlineManager.setOnline(true);
+});
 
 describe('DataSourcesStates (web)', () => {
     it('says it is loading', () => {
-        renderStates({ kind: 'loading' });
+        const client = guardedFoodClient();
+
+        vi.spyOn(client, 'listSources').mockReturnValue(new Promise(() => undefined));
+        renderWithFoodClient(<DataSourcesStates />, client);
 
         expect(screen.getByText('Loading data sources…')).toBeTruthy();
     });
 
-    it('says the cook is offline, with no Try again', () => {
-        renderStates({ kind: 'offline' });
+    it('says the reader is offline, with no Try again', () => {
+        const client = guardedFoodClient();
+
+        onlineManager.setOnline(false);
+        renderWithFoodClient(<DataSourcesStates />, client);
 
         expect(screen.getByText('Waiting for a connection. This loads on its own.')).toBeTruthy();
         expect(screen.queryByRole('button')).toBeNull();
     });
 
-    it('announces a failure, and Try again reads again', () => {
-        const onRetry = vi.fn();
+    it('announces a failure, and Try again reads again', async () => {
+        const client = guardedFoodClient();
+        const listSources = vi.spyOn(client, 'listSources').mockRejectedValueOnce(new NotFoundError('sources'));
 
-        renderStates({ kind: 'error', retrying: false }, onRetry);
+        renderWithFoodClient(<DataSourcesStates />, client);
+        await screen.findByRole('alert');
+
+        listSources.mockResolvedValueOnce({ sources: [makeDataSource()] });
         fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
-        expect(screen.getByRole('alert')).toBeTruthy();
-        expect(onRetry).toHaveBeenCalledOnce();
-    });
-
-    it('lists the sources once read', () => {
-        renderStates({ kind: 'loaded', sources: [makeDataSource()] });
-
-        expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
+        await waitFor(() => {
+            expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
+        });
     });
 });

@@ -5,8 +5,10 @@
  * `docs/design/ingredientSpecialization.md` §S16).
  *
  * The orchestration component: it reads `GET /api/v1/foods/sources` straight from food-service (plan 002 S5) through
- * `useDataSourcesView`, and nests `DataSourcesStates` for it. The heading and the intro show at once, whatever the
- * read is doing.
+ * `useDataSourcesView`, and nests `DataSourcesStates`. The heading and the intro show at once, whatever the read is
+ * doing.
+ *
+ * @pattern Headless hook — the frame takes only `recoveries` from the read; `DataSourcesStates` draws its states
  */
 import type { FC } from 'react';
 
@@ -19,11 +21,11 @@ import { useDataSourcesView } from './useDataSourcesView.js';
  * @componentKind orchestration
  */
 export const DataSourcesScreen: FC<DataSourcesScreenProps> = ({ back }) => {
-    const { view, failures, recoveries, onRetry } = useDataSourcesView();
+    const { recoveries } = useDataSourcesView();
 
     return (
         <DataSourcesPage headingFocusSignal={recoveries} {...(back === undefined ? {} : { back })}>
-            <DataSourcesStates view={view} failures={failures} onRetry={onRetry} />
+            <DataSourcesStates />
         </DataSourcesPage>
     );
 };

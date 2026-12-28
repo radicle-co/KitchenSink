@@ -4,14 +4,14 @@
     "packageName": "@commise/web",
     "layer": "app",
     "coverage": {
-        "components": 97,
-        "implementations": 97,
+        "components": 98,
+        "implementations": 98,
         "props": 110,
-        "documentedComponents": 95,
-        "implementationsWithModuleDoc": 75,
-        "implementationsWithComponentDoc": 70,
+        "documentedComponents": 96,
+        "implementationsWithModuleDoc": 76,
+        "implementationsWithComponentDoc": 69,
         "documentedProps": 67,
-        "implementationsWithKind": 47,
+        "implementationsWithKind": 48,
         "componentsWithPatternTag": 41,
         "crossPlatformComponents": 0
     },
@@ -646,7 +646,7 @@
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/legal/sources",
             "patterns": [
-                "State — the read's state picks the leaf, inside `DataSourcesStates`"
+                "Headless hook — the frame takes the read's kind for the sea; `DataSourcesStates` draws its states"
             ],
             "platforms": [
                 "web"
@@ -664,7 +664,7 @@
                     "moduleTags": [
                         {
                             "name": "pattern",
-                            "text": "State — the read's state picks the leaf, inside `DataSourcesStates`"
+                            "text": "Headless hook — the frame takes the read's kind for the sea; `DataSourcesStates` draws its states"
                         }
                     ],
                     "description": "",
@@ -4200,7 +4200,7 @@
                         },
                         {
                             "name": "componentKind",
-                            "text": "orchestration"
+                            "text": "render"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4220,7 +4220,7 @@
                         "useRef"
                     ],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "orchestration"
+                    "kind": "render"
                 }
             ]
         },
@@ -4242,20 +4242,20 @@
                 {
                     "name": "PublicSeaAtFoot",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/web/src/components/publicPage/PublicSea.tsx",
+                    "sourcePath": "packages/apps/commise/web/src/components/publicPage/PublicSeaAtFoot.tsx",
                     "dir": "packages/apps/commise/web/src/components/publicPage",
-                    "moduleDoc": "publicPage/PublicSea — the still sea of a public web page: three waves, drawn once, with no motion and nothing\nfor a screen reader. Its two places are two components; `globals.css` sets where each stands.",
+                    "moduleDoc": "publicPage/PublicSeaAtFoot — the still sea that ends a page with no list, below the words. `globals.css` sets where it stands.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "publicPage/PublicSea — the still sea of a public web page: three waves, drawn once, with no motion and nothing"
+                            "text": "publicPage/PublicSeaAtFoot — the still sea that ends a page with no list, below the words. `globals.css` sets where it stands."
                         }
                     ],
-                    "description": "The sea that ends a page with no list, below the words.",
+                    "description": "",
                     "tags": [
                         {
                             "name": "returns",
-                            "text": "The sea."
+                            "text": "The sea, with nothing for a screen reader."
                         },
                         {
                             "name": "componentKind",
@@ -4289,20 +4289,67 @@
                 {
                     "name": "PublicSeaBehindList",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/web/src/components/publicPage/PublicSea.tsx",
+                    "sourcePath": "packages/apps/commise/web/src/components/publicPage/PublicSeaBehindList.tsx",
                     "dir": "packages/apps/commise/web/src/components/publicPage",
-                    "moduleDoc": "publicPage/PublicSea — the still sea of a public web page: three waves, drawn once, with no motion and nothing\nfor a screen reader. Its two places are two components; `globals.css` sets where each stands.",
+                    "moduleDoc": "publicPage/PublicSeaBehindList — the still sea behind the first card of a list. `globals.css` sets where it stands.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "publicPage/PublicSea — the still sea of a public web page: three waves, drawn once, with no motion and nothing"
+                            "text": "publicPage/PublicSeaBehindList — the still sea behind the first card of a list. `globals.css` sets where it stands."
                         }
                     ],
-                    "description": "The sea behind the first card of a list.",
+                    "description": "",
                     "tags": [
                         {
                             "name": "returns",
-                            "text": "The sea."
+                            "text": "The sea, with nothing for a screen reader."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "web/components/publicPage/Waves",
+            "name": "Waves",
+            "group": "web",
+            "packageName": "@commise/web",
+            "layer": "app",
+            "dir": "packages/apps/commise/web/src/components/publicPage",
+            "patterns": [],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "Waves",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/web/src/components/publicPage/Waves.tsx",
+                    "dir": "packages/apps/commise/web/src/components/publicPage",
+                    "moduleDoc": "publicPage/Waves — the still sea's drawing: three waves, with no motion.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "publicPage/Waves — the still sea's drawing: three waves, with no motion."
+                        }
+                    ],
+                    "description": "The drawing, anchored at its lower right.",
+                    "tags": [
+                        {
+                            "name": "returns",
+                            "text": "The waves."
                         },
                         {
                             "name": "componentKind",

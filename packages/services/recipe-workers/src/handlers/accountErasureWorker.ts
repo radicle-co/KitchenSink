@@ -1333,12 +1333,14 @@ export const sweepRecipeObjects = async (
 
                     return { bucket, deleted: await deleteObjectsUnderPrefix(client, bucket, prefix, what) };
                 } catch (thrown) {
-                    const error =
-                        thrown instanceof Error
-                            ? thrown
-                            : new Error('a sweep threw a value that is no Error', { cause: thrown });
-
-                    return { bucket, deleted: 0, error };
+                    return {
+                        bucket,
+                        deleted: 0,
+                        error:
+                            thrown instanceof Error
+                                ? thrown
+                                : new Error('a sweep threw a value that is no Error', { cause: thrown }),
+                    };
                 }
             }),
         ),

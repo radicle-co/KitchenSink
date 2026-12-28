@@ -3,21 +3,31 @@
  * to fire them.
  *
  * react-native-web's `Keyboard` never sends an event, so a test replaces `addListener` with a recorder, fires an event
- * by name, and reads which events were subscribed to and removed.
+ * by name, and reads which events were subscribed to and removed. Two hosts that listen to one event both hear it, and
+ * removing one listener leaves the other.
  *
  * @pattern Test Double (Spy) — records `Keyboard.addListener` and hands the test the listeners it was given
  */
-import { Keyboard, type EmitterSubscription } from 'react-native';
+import { Keyboard, type EmitterSubscription, type KeyboardEvent, type KeyboardEventName } from 'react-native';
 import { vi } from 'vitest';
 
+/** A keyboard of the size a phone's full keyboard has. */
+const KEYBOARD_EVENT: KeyboardEvent = {
+    duration: 250,
+    easing: 'keyboard',
+    endCoordinates: { screenX: 0, screenY: 508, width: 390, height: 336 },
+    startCoordinates: { screenX: 0, screenY: 844, width: 390, height: 336 },
+    isEventFromThisApp: true,
+};
+
 /** What a hook's keyboard subscription looks like to a test. */
-export interface KeyboardListeners {
+interface KeyboardListeners {
     /** Replace `Keyboard.addListener` with the recorder. Call it in `beforeEach`; `vi.restoreAllMocks` undoes it. */
     readonly install: () => void;
-    /** Run the listener the hook gave for `event`, if it gave one. */
-    readonly fire: (event: string) => void;
-    /** The events with a listener now (added and not removed). */
-    readonly listening: () => readonly string[];
+    /** Run every listener the hooks gave for `event`. */
+    readonly fire: (event: KeyboardEventName) => void;
+    /** The events with a listener now (added and not removed), one name per listener. */
+    readonly listening: () => readonly KeyboardEventName[];
 }
 
 /**
@@ -27,27 +37,29 @@ export interface KeyboardListeners {
  * @returns The recorder.
  */
 export function keyboardListeners(): KeyboardListeners {
-    const live = new Map<string, () => void>();
+    const live: { readonly event: KeyboardEventName; readonly listener: (event: KeyboardEvent) => void }[] = [];
 
     return {
         install: () => {
-            live.clear();
-            // shortcut: the recorder takes any event name and a bare listener, so the typed overloads of `addListener`
-            // do not fit; the cast says the recorder stands in for that one method.
-            vi.spyOn(Keyboard, 'addListener').mockImplementation(((event: string, listener: () => void) => {
-                live.set(event, listener);
+            live.length = 0;
+            vi.spyOn(Keyboard, 'addListener').mockImplementation((event, listener) => {
+                const entry = { event, listener };
+
+                live.push(entry);
 
                 // A hook calls only `remove` on what it gets back, so that is all the stand-in has.
                 return {
                     remove: () => {
-                        live.delete(event);
+                        live.splice(live.indexOf(entry), 1);
                     },
                 } as EmitterSubscription;
-            }) as typeof Keyboard.addListener);
+            });
         },
         fire: (event) => {
-            live.get(event)?.();
+            live.filter((entry) => entry.event === event).forEach((entry) => {
+                entry.listener(KEYBOARD_EVENT);
+            });
         },
-        listening: () => [...live.keys()],
+        listening: () => live.map((entry) => entry.event),
     };
 }

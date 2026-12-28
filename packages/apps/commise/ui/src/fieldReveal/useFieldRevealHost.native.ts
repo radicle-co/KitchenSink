@@ -21,14 +21,16 @@
  * A FOCUS (`kind: 'focus'`, `docs/design/uiOverhaul/specSharedSystem.md` §16.3) is a field the cook is typing in. The
  * host holds it until the field blurs and keeps it inside the visible area by the same smallest scroll, with no blank
  * space. It re-checks each time the visible area gets SHORTER (the keyboard rising, then the pinned footer) and never
- * on a taller area or a change of the content, so the cook's own scrolling is not undone. On the iPhone it checks once more when the keyboard has finished rising
- * (`keyboardDidShow`), and only if the area got shorter since the last such event: while the keyboard rises, each step of the
- * shrink can stop the scroll the first check made, and by the end no frame moves. The event that follows a change of the
- * keyboard with no shorter area (emoji) checks nothing. Android listens to nothing: there the area shrinks AT that event. A focus may carry an `end`
+ * on a taller area or a change of the content, so the cook's own scrolling is not undone. A focus may carry an `end`
  * (an open row editor's Done and Cancel): when the span from the field's top to the end's bottom fits, that span is
  * shown, so the actions land one gap above the keyboard; otherwise the field alone is, and the field wins. An arrival pending on the
  * same host wins (a focus is dropped while one waits, and an arrival replaces a held focus), and a list that is open
  * shows its own rows, so the focus waits for it to close.
+ *
+ * On the iPhone a held focus is also checked once more when the keyboard has finished rising (`keyboardDidShow`),
+ * and only if the area got shorter since the last such event. While the keyboard rises, each step of the shrink can
+ * stop the scroll the first check made, and by the end no frame moves. A keyboard change that leaves the area as tall
+ * (emoji) checks nothing. Android listens to nothing: there the area shrinks AT that event.
  *
  * A TARGET (`kind: 'target'`) is a field a refused Publish named: the host centres it in the visible area (`centreTarget`),
  * once, and then calls `onShown`, where the field moves the screen-reader cursor to itself. `onShown` runs whether or
@@ -88,8 +90,8 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
     // else, and counting them in state spares a ref to remember the last height.
     const [area, setArea] = useState({ height: 0, shrinks: 0 });
     const viewport = area.height;
-    // How many shrinks the area had at the last `keyboardDidShow` (iPhone only). A held focus re-checks when this changes,
-    // that is, once per keyboard that made the area shorter, after the last step of the shrink.
+    // How many shrinks the area had at the last `keyboardDidShow` (iPhone only). A held focus re-checks when this
+    // changes, that is, once per keyboard that made the area shorter, after the last step of the shrink.
     const [settled, setSettled] = useState(0);
     const reduceMotion = useReduceMotion();
     // The request now waiting: an arrival waits for a check that scrolls, a focus for its field to blur. Apart from the

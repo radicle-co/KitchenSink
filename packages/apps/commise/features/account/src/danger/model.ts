@@ -10,6 +10,7 @@
  * CLOSURE (recoverable) is intentionally NOT a component here — it is a plain confirmation the app renders
  * through `@commise/ui`'s `ConfirmDialog`; only ERASURE needs a bespoke phrase-gated, election-bearing surface.
  */
+import type { ErasureLists } from '../erasure.js';
 
 /** A recipe the donate election may offer — the minimum an owner needs to identify one to keep public. */
 export interface DonatableRecipe {
@@ -17,6 +18,28 @@ export interface DonatableRecipe {
     readonly id: string;
     /** The recipe's display title (the checkbox's accessible name). */
     readonly title: string;
+}
+
+/**
+ * The donate election as the dialog draws it. Recipes exist only once every page of the owner's list is in, so no
+ * leaf can draw or send a part of it.
+ */
+export type EraseElection =
+    | { readonly state: 'loading'; readonly loaded: number; readonly total?: number }
+    | { readonly state: 'failed' }
+    | ({ readonly state: 'complete' } & ErasureLists<DonatableRecipe>);
+
+/** Props for the `EraseDeletedRecipes` leaves. */
+export type DeletedRecipesProps = { readonly groups: ErasureLists<DonatableRecipe>['deleted'] };
+
+/** Props for the `EraseConfirmWait` leaves. */
+export interface ConfirmWaitProps {
+    /** Whether the waiting line shows. */
+    readonly waits: boolean;
+    /** Whether a shown wait has ended. */
+    readonly ended: boolean;
+    /** Whether it ended without the recipes. */
+    readonly failed: boolean;
 }
 
 /**

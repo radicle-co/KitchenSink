@@ -6,7 +6,9 @@
  * `erase` copy via `useMessages`; the app containers consume the `close` copy for the `@commise/ui`
  * `ConfirmDialog`. The `en` set is required; adding a locale is another key.
  */
-import type { LocalizedMessages } from '@commise/i18n';
+import type { LocalizedMessages, PluralText } from '@commise/i18n';
+
+import type { ErasureDeletedReason } from '../erasure.js';
 
 /** Copy for account CLOSURE — the RECOVERABLE action (identity ban + tombstone; data retained). */
 export interface AccountCloseMessages {
@@ -54,6 +56,18 @@ export interface AccountEraseMessages {
     readonly privateFoodsHeading: string;
     /** Why those recipes cannot be shared. */
     readonly privateFoodsHelp: string;
+    /** Heading of the list of recipes the erasure deletes whatever is chosen. */
+    readonly deletedHeading: string;
+    /** How many recipes that list holds. */
+    readonly deletedCount: PluralText;
+    /** For each reason, the sentence over its group. */
+    readonly deletedReason: Record<ErasureDeletedReason, PluralText>;
+    /** How far a long read is (contains `{loaded}` and `{total}`). */
+    readonly recipesLoadedCount: string;
+    /** Why the confirm action waits while the phrase is already right. */
+    readonly confirmWaits: string;
+    /** Spoken only, when that wait ends with the recipes read. */
+    readonly recipesReady: string;
     /** Accessible label for the "loading your recipes" status. */
     readonly recipesLoadingLabel: string;
     /** Shown when the recipe list failed to load — erasure still proceeds; nothing is published (B17). */
@@ -122,6 +136,24 @@ export const accountDangerMessages: LocalizedMessages<AccountDangerMessages> = {
             donateEmpty: 'You have no private recipes to publish. Everything will be deleted.',
             privateFoodsHeading: 'These will be deleted',
             privateFoodsHelp: 'They use foods only you can see, so they can’t be shared.',
+            deletedHeading: 'These will be deleted',
+            deletedCount: {
+                one: '{count} recipe can’t be kept as it is.',
+                other: '{count} recipes can’t be kept as they are.',
+            },
+            deletedReason: {
+                hidden: {
+                    one: 'It’s hidden, so only you can see it. A hidden recipe can’t be kept.',
+                    other: 'These are hidden, so only you can see them. A hidden recipe can’t be kept.',
+                },
+                privateFood: {
+                    one: 'It uses foods only you can see, so it can’t be shared.',
+                    other: 'They use foods only you can see, so they can’t be shared.',
+                },
+            },
+            recipesLoadedCount: '{loaded} of {total}',
+            confirmWaits: 'You can erase your data once your recipes have loaded.',
+            recipesReady: 'Your recipes have loaded. You can erase your data now.',
             recipesLoadingLabel: 'Loading your recipes',
             recipesError:
                 'We couldn’t load your recipes, so none are listed to keep. You can still erase your data — ' +

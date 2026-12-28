@@ -689,3 +689,120 @@ describe('snackbar room: covered at the last look includes out of sight', () => 
         expect(roomOf(root)).toBe('88px');
     });
 });
+
+describe('snackbar room: content that changes is not a move by the cook or the bar', () => {
+    it('does not follow a control its own content pushed below the fold, then or on a later resize', () => {
+        const main = page(2000);
+        const control = button(main, 560);
+        control.focus();
+        show();
+        measured(control, () => boxAt(900, 940));
+        report(control);
+        window.dispatchEvent(new Event('resize'));
+
+        expect(control.scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('does reveal a control that its content pushed under the bar', () => {
+        const main = page(2000);
+        const control = button(main, 560);
+        control.focus();
+        show();
+        measured(control, () => boxAt(720, 760));
+        report(control);
+
+        expect(control.scrollIntoView).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('snackbar room: a control the cook scrolled away stays away', () => {
+    it.each([
+        ['above the window', () => boxAt(-60, -20)],
+        ['below the fold, beside the bar', () => boxAt(900, 940, 386, 398)],
+    ])('leaves a control %s alone when a resize then moves it under the bar', (_name, scrolledTo) => {
+        const main = page(2000);
+        const control = button(main, 100);
+        control.focus();
+        show();
+        measured(control, scrolledTo);
+        document.dispatchEvent(new Event('scroll'));
+        measured(control, () => boxAt(720, 760));
+        window.dispatchEvent(new Event('resize'));
+
+        expect(control.scrollIntoView).not.toHaveBeenCalled();
+    });
+});
+
+describe('snackbar room: what is watched and forgotten', () => {
+    it('does not observe again what it already observes', () => {
+        const main = page(2000);
+        button(main, 100);
+        show();
+        const observe = vi.spyOn(globalThis.ResizeObserver.prototype, 'observe');
+        window.dispatchEvent(new Event('resize'));
+
+        expect(observe).not.toHaveBeenCalled();
+    });
+
+    it('observes the content of a region', () => {
+        page(2000);
+        const child = button(addRegion(2000), 100);
+        show();
+
+        expect(resizeObserver.observed.has(child)).toBe(true);
+    });
+
+    it('forgets a window blur when the bar leaves', () => {
+        const main = page(2000);
+        const control = button(main, 100);
+        control.focus();
+        show();
+        window.dispatchEvent(new Event('blur'));
+        room.update(bar, 0);
+        show();
+        measured(control, () => boxAt(720, 760));
+        control.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+
+        expect(control.scrollIntoView).toHaveBeenCalledTimes(1);
+    });
+
+    it('forgets a reveal in progress when the bar leaves', () => {
+        const main = page(2000);
+        const control = button(main, 700);
+        show();
+        control.focus();
+        room.update(bar, 0);
+        measured(control, () => boxAt(100, 140));
+        show();
+        measured(control, () => boxAt(720, 760));
+        document.dispatchEvent(new Event('scroll'));
+        show(BAR_HEIGHT + 40);
+
+        expect(control.scrollIntoView).toHaveBeenCalledTimes(1);
+    });
+
+    it('removes the cook-act and window listeners once the bar is gone', () => {
+        page(2000);
+        show();
+        const removed = vi.spyOn(document, 'removeEventListener');
+        const removedFromWindow = vi.spyOn(window, 'removeEventListener');
+        room.update(bar, 0);
+
+        expect(removed.mock.calls.map(([type]) => type)).toEqual(expect.arrayContaining(['wheel', 'touchstart']));
+        expect(removedFromWindow.mock.calls.map(([type]) => type)).toContain('blur');
+    });
+
+    it('stops listening to scrolls once a scroll releases the held room', () => {
+        page(2000);
+        Object.defineProperty(root, 'scrollTop', { configurable: true, writable: true, value: 2088 - VIEWPORT });
+        show();
+        room.update(bar, 0);
+        root.scrollTop = 0;
+        document.dispatchEvent(new Event('scroll'));
+        const read = vi.spyOn(root, 'scrollTop', 'get');
+        document.dispatchEvent(new Event('scroll'));
+
+        expect(roomOf(root)).toBe('0px');
+        expect(read).not.toHaveBeenCalled();
+    });
+});

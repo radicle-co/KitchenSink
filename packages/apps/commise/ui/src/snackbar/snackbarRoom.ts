@@ -3,10 +3,11 @@
  * 2.4.11): it measures, `snackbarCover` decides. The document and every `[data-snackbar-region]` are scrollers, each
  * with its own room.
  *
- * A focused control of the page is revealed when it was in sight at the last look and is under the bar, below it or
- * below the fold now. One the cook scrolled there was already out of sight at the last look, so it stays. A first show
- * reveals only what the bar itself covers, because nobody looked before it. Only page content counts: a control in a region or
- * in a `[data-snackbar-page]`, never one in a portalled menu or the page's chrome.
+ * A focused control of the page is revealed when it was in sight at the last look and, after the bar or the window
+ * changed, is under the bar or below the fold. One the cook scrolled away was already out of sight at the last look,
+ * so it stays. A first show, and content that changes size, reveal only what the bar itself covers: nobody looked
+ * before a first show, and content that pushed a control down put it where the page wants it. Only page content
+ * counts: a control in a region or in a `[data-snackbar-page]`, never one in a portalled menu or the page's chrome.
  *
  * It writes `--snackbar-block` on the document element (the padding the bar takes) and `--snackbar-room` on each
  * scroller (the space added at its end), always as `<n>px`.
@@ -93,10 +94,20 @@ export function createSnackbarRoom(): SnackbarRoom {
         return bar !== null && needsClearance(control.getBoundingClientRect(), { ...bar, bottom: Infinity });
     };
 
+    /** Above the window, or below it at any horizontal position. */
+    const isOffScreen = (control: HTMLElement): boolean => {
+        const { top, bottom } = control.getBoundingClientRect();
+
+        return bottom <= 0 || top >= document.documentElement.clientHeight;
+    };
+
     /** Records whether the focused control is out of sight now. */
     const look = (): void => {
         const control = focused();
-        under = control !== null && control !== revealing && isOutOfSight(control) ? control : null;
+        under =
+            control !== null && control !== revealing && (isOutOfSight(control) || isOffScreen(control))
+                ? control
+                : null;
     };
 
     const evaluate = (scroller: HTMLElement): void => {
@@ -153,14 +164,11 @@ export function createSnackbarRoom(): SnackbarRoom {
         }
     };
 
-    /**
-     * After the bar or the page changed: reveals a control that was in sight at the last look. On a first show, only
-     * one the bar covers.
-     */
-    const revealIfNewlyCovered = (first = false): void => {
+    /** Reveals a control that was in sight at the last look; with `onlyUnder`, only one the bar itself covers. */
+    const revealIfNewlyCovered = (onlyUnder = false): void => {
         const control = focused();
 
-        if (control !== null && control !== under && (first ? isUnder(control) : isOutOfSight(control))) {
+        if (control !== null && control !== under && (onlyUnder ? isUnder(control) : isOutOfSight(control))) {
             reveal(control);
         } else {
             look();
@@ -190,10 +198,18 @@ export function createSnackbarRoom(): SnackbarRoom {
         listen();
     };
 
+    const onContent = (): void => {
+        evaluateAll();
+        revealIfNewlyCovered(true);
+        listen();
+    };
+
     // Content that arrives, leaves or changes size says so itself: the page's own box may not change at all.
-    const content = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onResize);
+    const content = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onContent);
     const watched = new Set<Element>();
 
+    // shortcut: a sibling added beside unchanged children is seen at the next event; add a childList observer if a page
+    // adds top-level content that way.
     const watch = (on: boolean): void => {
         const children = on
             ? [...document.querySelectorAll(`${PAGE}, ${REGION}`)].flatMap((element) => [...element.children])
@@ -285,7 +301,7 @@ export function createSnackbarRoom(): SnackbarRoom {
 
     return {
         update: (nextRegion, nextHeight) => {
-            const first = height <= 0;
+            const firstShow = height <= 0;
             region = nextRegion;
             height = nextHeight;
 
@@ -297,7 +313,7 @@ export function createSnackbarRoom(): SnackbarRoom {
 
             document.documentElement.style.setProperty('--snackbar-block', `${String(blockOf(height))}px`);
             evaluateAll();
-            revealIfNewlyCovered(first);
+            revealIfNewlyCovered(firstShow);
             listen();
         },
         dispose: () => {

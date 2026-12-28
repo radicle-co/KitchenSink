@@ -95,7 +95,11 @@ describe('HomeChrome (web)', () => {
         expect(main.className).toContain('@container/main');
         expect(main.className).toContain('px-4');
         expect(main.className).toContain('nav:px-8');
-        expect(main.className).toContain('pb-[calc(var(--bottom-chrome)+var(--fab-reserved-bottom))]');
+        // One padding-bottom: the reserve plus the snackbar's room (plan 0014 revision 4).
+        expect(main.className.split(/\s+/u).filter((utility) => utility.startsWith('pb-'))).toStrictEqual([
+            'pb-[calc(var(--bottom-chrome)+var(--fab-reserved-bottom)+var(--snackbar-room,0px))]',
+        ]);
+        expect(main.className).toContain('nav:pb-[calc(--spacing(8)+var(--snackbar-room,0px))]');
     });
 
     it('sets --bottom-chrome to the tab bar below nav and 0 from it', () => {
@@ -128,12 +132,14 @@ describe('HomeChrome (web)', () => {
      * E21: the editor's action bar is `sticky bottom-0` inside its form column, so it already takes its own place in the
      * flow. A bottom padding on `<main>` left 96 px of canvas under it at the end of the page.
      */
-    it('⛔ reserves nothing at the foot of a focused task: its own bar owns the foot', () => {
+    it('⛔ reserves only the snackbar’s room at the foot of a focused task: its own bar owns the foot', () => {
         renderChrome({ focusedTask: true });
 
         const main = screen.getByRole('main').className.split(/\s+/u);
 
-        expect(main.filter((utility) => /^(?:\S+:)?pb-/u.test(utility))).toStrictEqual([]);
+        expect(main.filter((utility) => /^(?:\S+:)?pb-/u.test(utility))).toStrictEqual([
+            'pb-[calc(0px+var(--snackbar-room,0px))]',
+        ]);
     });
 
     // REWRITTEN for the designer ruling of 2026-11-01 (`nativeBoards/designAnswers.md`): the room for the floating
@@ -143,7 +149,7 @@ describe('HomeChrome (web)', () => {
         renderChrome();
         const main = screen.getByRole('main').className.split(/\s+/u);
 
-        expect(main).toContain('pb-[calc(var(--bottom-chrome)+var(--fab-reserved-bottom))]');
+        expect(main).toContain('pb-[calc(var(--bottom-chrome)+var(--fab-reserved-bottom)+var(--snackbar-room,0px))]');
         expect(main.filter((utility) => /^(?:\S+:)?pb-.*\d(?:\.\d+)?rem/u.test(utility))).toStrictEqual([]);
     });
 

@@ -45,7 +45,6 @@ vi.mock('@commise/ui/dialog-frame', async (importOriginal) => {
     };
 });
 
-import { makeCompleteElection } from '../__fixtures__/index.js';
 import { AccountEraseDialog } from '../AccountEraseDialog.native.js';
 import type { AccountEraseDialogProps } from '../model.js';
 
@@ -68,12 +67,9 @@ afterEach(() => {
 
 const baseProps = (overrides: Partial<AccountEraseDialogProps> = {}): AccountEraseDialogProps => ({
     open: true,
-    election: makeCompleteElection(),
+    children: null,
     canConfirm: true,
     waitsForRecipes: false,
-    waitEnded: false,
-    selectedRecipeIds: [],
-    onToggleRecipe: vi.fn(),
     phrase: PHRASE,
     onPhraseChange: vi.fn(),
     onConfirm: vi.fn(),
@@ -292,7 +288,7 @@ describe('the erase dialog’s waiting line', () => {
             Node.DOCUMENT_POSITION_FOLLOWING,
         );
 
-        change({ waitsForRecipes: false, waitEnded: true });
+        change({ waitsForRecipes: false, waitEnd: 'complete' });
 
         expect(within(footerBox()).queryByText(WAIT)).toBeNull();
     });
@@ -310,7 +306,7 @@ describe('the erase dialog’s waiting line', () => {
         expect(region.textContent).toBe(WAIT);
         expect(footerBox().contains(region)).toBe(false);
 
-        change({ waitsForRecipes: false, waitEnded: true });
+        change({ waitsForRecipes: false, waitEnd: 'complete' });
         layOut({ card: 600, content: 300, footer: 100 });
 
         expect(erase().closest('[data-scroll-region]')).toBeNull();

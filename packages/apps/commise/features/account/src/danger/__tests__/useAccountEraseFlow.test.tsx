@@ -179,10 +179,10 @@ describe('useAccountEraseFlow', () => {
         act(() => {
             result.current.onPhraseChange(PHRASE);
         });
-        expect(result.current.waitEnded).toBe(false);
+        expect(result.current.waitEnd).toBeUndefined();
         reads(end === 'complete' ? complete([]) : { state: 'failed' });
 
-        expect(result.current.waitEnded).toBe(true);
+        expect(result.current.waitEnd).toBe(end);
     });
 
     it('says no end of a wait that was not showing', () => {
@@ -196,7 +196,7 @@ describe('useAccountEraseFlow', () => {
         });
         reads(complete([]));
 
-        expect(result.current.waitEnded).toBe(false);
+        expect(result.current.waitEnd).toBeUndefined();
     });
 
     it('takes back the end of a wait while the phrase is wrong', () => {
@@ -209,12 +209,12 @@ describe('useAccountEraseFlow', () => {
         act(() => {
             result.current.onPhraseChange('ERASE');
         });
-        expect(result.current.waitEnded).toBe(false);
+        expect(result.current.waitEnd).toBeUndefined();
 
         act(() => {
             result.current.onPhraseChange(PHRASE);
         });
-        expect(result.current.waitEnded).toBe(true);
+        expect(result.current.waitEnd).toBe('complete');
     });
 
     it('does not wait, or say a wait ended, while an erase runs on a list that is read again', () => {
@@ -237,7 +237,7 @@ describe('useAccountEraseFlow', () => {
             reads(complete([recipe('a')]));
         });
 
-        expect(result.current.waitEnded).toBe(false);
+        expect(result.current.waitEnd).toBeUndefined();
     });
 
     it('forgets that it waited once the erase is pressed, also after the erase ends', async () => {
@@ -250,7 +250,7 @@ describe('useAccountEraseFlow', () => {
         act(() => {
             reads(complete([recipe('a')]));
         });
-        expect(result.current.waitEnded).toBe(true);
+        expect(result.current.waitEnd).toBe('complete');
 
         act(() => {
             result.current.onConfirm();
@@ -259,7 +259,7 @@ describe('useAccountEraseFlow', () => {
             expect(result.current.submitError).toBe(true);
         });
 
-        expect(result.current.waitEnded).toBe(false);
+        expect(result.current.waitEnd).toBeUndefined();
     });
 
     it('toggles a recipe in and out of the election', () => {

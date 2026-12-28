@@ -3,8 +3,8 @@
  *
  * A controlled `Dialog` built on `@radix-ui/react-dialog` — Radix owns focus-trapping, Escape-to-dismiss,
  * backdrop-click dismiss, and the `role="dialog"` + `aria-labelledby`/`aria-describedby` wiring from its
- * `Title`/`Description` parts, so this leaf only supplies the Commise visual language, the donate election,
- * and the phrase gate. `onOpenChange(false)` (Escape + backdrop) maps onto the same `onCancel` the explicit
+ * `Title`/`Description` parts, so this leaf only supplies the Commise visual language and the phrase gate. The
+ * host nests the donate election in it. `onOpenChange(false)` (Escape + backdrop) maps onto the same `onCancel` the explicit
  * Cancel button uses — one exit path, not two.
  *
  * The leaf decides nothing about the confirm action: its caller says whether it may be pressed (`canConfirm`) and
@@ -14,7 +14,7 @@
  * panel, a `section-title` title, a `body` / `inkMuted` description, the design-system `Input` and buttons. The
  * warning is not painted red end to end; a `dangerText` glyph stands beside it, and its words already say
  * "permanently" and "cannot be undone", so colour is never the only cue (`buildSpec.md` §10). It stays a Radix
- * `Dialog`, not the `AlertDialog` under `ConfirmDialog`, because it holds a form (the donate election and the phrase).
+ * `Dialog`, not the `AlertDialog` under `ConfirmDialog`, because it holds a form (the phrase, and the election the host nests).
  *
  * The foot (the buttons, with the busy line, the error line and the waiting line above them) is the scroller's last
  * child, always. It is `sticky` at the bottom while the waiting line and the buttons are at most half of the dialog,
@@ -24,7 +24,7 @@
  * above them, and on a window about 150 px high the whole line is pushed out of view.
  *
  * @pattern Adapter over `@radix-ui/react-dialog` for the modal semantics.
- * @pattern State — the `election` union draws one slot of the same dialog, with the same actions in every state.
+ * @pattern Compound Components — the host nests the parts of the election.
  */
 import { Button } from '@commise/ui/button';
 import { DialogActions } from '@commise/ui/dialog-actions';
@@ -35,12 +35,10 @@ import { usePinnedFooter } from '@commise/ui/pinned-footer';
 import { useRenderedHeight } from '@commise/ui/rendered-height';
 import { WindowScope } from '@commise/ui/window-scope';
 import * as Dialog from '@radix-ui/react-dialog';
-import { useEffect, useState, type FC, type ReactNode } from 'react';
+import { useEffect, useState, type FC } from 'react';
 
 import { ACCOUNT_ERASURE_CONFIRMATION_PHRASE } from '../erasure.js';
 import { EraseConfirmWait } from './EraseConfirmWait.js';
-import { EraseDeletedRecipes } from './EraseDeletedRecipes.js';
-import { EraseRecipesWait } from './EraseRecipesWait.js';
 import { useMessages } from '@commise/i18n/react';
 import { accountDangerMessages } from './messages.js';
 import type { AccountEraseDialogProps } from './model.js';
@@ -63,12 +61,10 @@ const FOOT_CLASS = ['flex shrink-0 flex-col', surfaceToneClass('paperOverlay')].
  */
 export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     open,
-    election,
+    children,
     canConfirm,
     waitsForRecipes,
-    waitEnded,
-    selectedRecipeIds,
-    onToggleRecipe,
+    waitEnd,
     phrase,
     onPhraseChange,
     submitting = false,
@@ -77,7 +73,6 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     onCancel,
 }) => {
     const { erase } = useMessages(accountDangerMessages);
-    const selected = new Set(selectedRecipeIds);
     // The foot is the scroller's last item. It is `sticky` at the scroller's bottom while the waiting line and the
     // buttons are at most half of the dialog, and scrolls with the body when they are taller
     // (`docs/design/compactHeightLayout.md` §3.2). The error line is not measured, so a refused press never unpins it.
@@ -87,7 +82,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     const [foot, setFoot] = useState<HTMLElement | null>(null);
     const footHeight = useRenderedHeight(foot, 0);
     const waitLine = waitsForRecipes ? erase.confirmWaits : undefined;
-    const waitEndText = election.state === 'failed' ? erase.recipesError : erase.recipesReady;
+    const waitEndText = waitEnd === 'failed' ? erase.recipesError : erase.recipesReady;
 
     // The waiting line makes the foot grow and can cover the focused field, and a foot that pins again when the wait
     // ends can too. The trigger is the measured height, not the line: the scroll padding that keeps the field clear is
@@ -98,7 +93,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
         const focused = document.activeElement;
 
         if (
-            (waitLine === undefined && !waitEnded) ||
+            (waitLine === undefined && waitEnd === undefined) ||
             unpinned ||
             !(focused instanceof HTMLElement) ||
             !scroller?.contains(focused) ||
@@ -108,41 +103,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
         }
 
         focused.scrollIntoView({ block: 'nearest' });
-    }, [foot, footHeight, unpinned, waitEnded, waitLine]);
-
-    let donateBody: ReactNode;
-
-    if (election.state === 'loading') {
-        donateBody = (
-            <EraseRecipesWait
-                loaded={election.loaded}
-                {...(election.total === undefined ? {} : { total: election.total })}
-            />
-        );
-    } else if (election.state === 'failed') {
-        donateBody = <p className="text-meta text-ink-muted">{erase.recipesError}</p>;
-    } else if (election.offered.length === 0) {
-        donateBody = <p className="text-meta text-ink-muted">{erase.donateEmpty}</p>;
-    } else {
-        donateBody = (
-            <ul className="flex flex-col gap-1">
-                {election.offered.map((recipe) => (
-                    <li key={recipe.id}>
-                        <label className="flex items-center gap-2 text-body text-ink">
-                            <input
-                                type="checkbox"
-                                checked={selected.has(recipe.id)}
-                                onChange={() => {
-                                    onToggleRecipe(recipe.id);
-                                }}
-                            />
-                            {recipe.title}
-                        </label>
-                    </li>
-                ))}
-            </ul>
-        );
-    }
+    }, [foot, footHeight, unpinned, waitEnd, waitLine]);
 
     return (
         // ⛔ No dismissal while `submitting`: the caller's erasure is still in flight, and dismissing unmounts the
@@ -170,17 +131,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                                 </div>
                                 <p className="text-body text-ink-muted">{erase.distinction}</p>
 
-                                <section aria-labelledby="erase-donate-heading" className="flex flex-col gap-2">
-                                    <h3 id="erase-donate-heading" className="text-label text-ink">
-                                        {erase.donateHeading}
-                                    </h3>
-                                    <p className="text-meta text-ink-muted">{erase.donateHelp}</p>
-                                    {donateBody}
-                                </section>
-
-                                {election.state === 'complete' ? (
-                                    <EraseDeletedRecipes groups={election.deleted} />
-                                ) : null}
+                                {children}
 
                                 <div className="flex flex-col gap-2">
                                     <FieldLabel forId="erase-phrase" label={erase.phraseLabel} />
@@ -208,7 +159,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                                 <div ref={footerRef}>
                                     <EraseConfirmWait
                                         {...(waitLine === undefined ? {} : { line: waitLine })}
-                                        spoken={waitEnded ? waitEndText : ''}
+                                        spoken={waitEnd === undefined ? '' : waitEndText}
                                     />
                                     <div className="px-6 pb-6 pt-2">
                                         <DialogActions sideBySideFrom={400}>

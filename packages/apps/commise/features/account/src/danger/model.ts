@@ -2,7 +2,7 @@
  * @module @commise/features-account/danger/model — platform-neutral prop contracts for the account
  * danger-zone building blocks (CR-002 / U4b). The web (`AccountEraseDialog.tsx`, Radix `Dialog`) and native
  * (`AccountEraseDialog.native.tsx`, RN primitives) leaves implement the SAME {@link AccountEraseDialogProps}
- * surface, so the two platform renders can never drift on shape. The flow hook owns the phrase and election gate.
+ * surface, so the two platform renders can never drift on shape. The flow hook owns the phrase and election gate; the host nests the parts of the election in the dialog.
  *
  * Every component here is CONTROLLED and RENDER: it owns no remote state and performs no mutation.
  * The composing app container owns the recipe fetch, the erasure mutation ("Command"), and the ephemeral
@@ -10,6 +10,8 @@
  * CLOSURE (recoverable) is intentionally NOT a component here — it is a plain confirmation the app renders
  * through `@commise/ui`'s `ConfirmDialog`; only ERASURE needs a bespoke phrase-gated, election-bearing surface.
  */
+import type { ReactNode } from 'react';
+
 import type { ErasureLists } from '../erasure.js';
 
 /** A recipe the donate election may offer — the minimum an owner needs to identify one to keep public. */
@@ -32,6 +34,16 @@ export type EraseElection =
 /** Props for the `EraseRecipesWait` leaves. */
 export type RecipesWaitProps = Omit<Extract<EraseElection, { readonly state: 'loading' }>, 'state'>;
 
+/** Props for the `EraseDonateList` leaves. */
+export interface DonateListProps {
+    /** The recipes offered to keep public. */
+    readonly recipes: readonly DonatableRecipe[];
+    /** The ids currently elected for donation (a controlled selection the container owns). */
+    readonly selectedRecipeIds: readonly string[];
+    /** Toggle a recipe's donation election. */
+    readonly onToggleRecipe: (recipeId: string) => void;
+}
+
 /** Props for the `EraseDeletedRecipes` leaves. */
 export type DeletedRecipesProps = { readonly groups: ErasureLists<DonatableRecipe>['deleted'] };
 
@@ -44,25 +56,20 @@ export interface ConfirmWaitProps {
 }
 
 /**
- * Controlled prop contract for the account-ERASURE dialog: an irreversibility warning, the optional
- * per-recipe donate election (owner-only recipes the caller may elect to publish instead of delete), and the
- * confirmation-phrase gate. `canConfirm` is decided once, in the flow, so both platforms gate identically.
+ * Controlled prop contract for the account-ERASURE dialog: an irreversibility warning, the parts the host nests
+ * as `children`, and the confirmation-phrase gate. `canConfirm` is decided once, in the flow, so both platforms gate identically.
  */
 export interface AccountEraseDialogProps {
     /** Whether the dialog is shown. When `false` the component renders nothing. */
     readonly open: boolean;
-    /** The recipes to offer and the ones that will be deleted, or how far the read of them is. */
-    readonly election: EraseElection;
+    /** What the host nests between the warning and the phrase field: the parts of the donate election. */
+    readonly children: ReactNode;
     /** Whether the erasure may be confirmed now: the phrase is right, the read has ended and nothing is in flight. */
     readonly canConfirm: boolean;
     /** Whether only the read of the recipes keeps the confirm action waiting. */
     readonly waitsForRecipes: boolean;
-    /** Whether a wait that was on the screen has ended, so that it is said once. */
-    readonly waitEnded: boolean;
-    /** The ids currently elected for donation (a controlled selection the container owns). */
-    readonly selectedRecipeIds: readonly string[];
-    /** Toggle a recipe's donation election. */
-    readonly onToggleRecipe: (recipeId: string) => void;
+    /** How a wait that was on the screen ended, so that it is said once. It selects words only. */
+    readonly waitEnd?: 'complete' | 'failed';
     /** The confirmation phrase the user has typed so far (controlled). */
     readonly phrase: string;
     /** Report a change to the typed confirmation phrase. */

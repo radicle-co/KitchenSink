@@ -7,6 +7,12 @@
  */
 export { AccountEraseDialog } from './AccountEraseDialog.js';
 
+export { EraseDeletedRecipes } from './EraseDeletedRecipes.js';
+export { EraseDonateList } from './EraseDonateList.js';
+export { EraseDonateSection } from './EraseDonateSection.js';
+export { EraseRecipesFailed } from './EraseRecipesFailed.js';
+export { EraseRecipesWait } from './EraseRecipesWait.js';
+
 export { accountDangerMessages } from './messages.js';
 export type { AccountCloseMessages, AccountDangerMessages, AccountEraseMessages } from './messages.js';
 export type { AccountEraseDialogProps, DonatableRecipe } from './model.js';

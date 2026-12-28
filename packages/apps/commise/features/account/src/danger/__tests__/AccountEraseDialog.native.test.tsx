@@ -23,11 +23,14 @@ import { rgb, systemScheme } from '@commise/ui/testing/system-color-scheme';
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
 import { AccountEraseDialog } from '../AccountEraseDialog.native.js';
 import { accountDangerMessages } from '../messages.js';
-import type { AccountEraseDialogProps } from '../model.js';
-import { makeCompleteElection, makeDonatableRecipe } from '../__fixtures__/index.js';
+import { EraseDeletedRecipes } from '../EraseDeletedRecipes.native.js';
+import { EraseDonateList } from '../EraseDonateList.native.js';
+import { EraseDonateSection } from '../EraseDonateSection.native.js';
+import { EraseRecipesFailed } from '../EraseRecipesFailed.native.js';
+import { EraseRecipesWait } from '../EraseRecipesWait.native.js';
+import type { AccountEraseDialogProps, DonatableRecipe } from '../model.js';
+import { makeDonatableRecipe } from '../__fixtures__/index.js';
 import { render, renderWithTamagui, resolvedColour } from '@commise/ui/testing/tamagui';
-import { scaledTypeSize } from '@commise/ui/scaled-type';
-import { nativeTokens } from '@commise/ui/native';
 
 const PHRASE = 'ERASE MY DATA';
 
@@ -69,15 +72,19 @@ afterEach(() => {
 
 const noop = () => undefined;
 
+/** The choice to keep recipes public, as a host nests it. */
+const donate = (recipes: readonly DonatableRecipe[]) => (
+    <EraseDonateSection>
+        <EraseDonateList recipes={recipes} selectedRecipeIds={[]} onToggleRecipe={noop} />
+    </EraseDonateSection>
+);
+
 function renderDialog(overrides: Partial<AccountEraseDialogProps> = {}): AccountEraseDialogProps {
     const props: AccountEraseDialogProps = {
         open: true,
-        election: makeCompleteElection(),
+        children: null,
         canConfirm: false,
         waitsForRecipes: false,
-        waitEnded: false,
-        selectedRecipeIds: [],
-        onToggleRecipe: noop,
         phrase: '',
         onPhraseChange: noop,
         onConfirm: noop,
@@ -106,89 +113,29 @@ describe('AccountEraseDialog (native) — visibility', () => {
 
 describe('AccountEraseDialog (native) — donate election', () => {
     it('shows a loading status and no checkboxes while recipes load', () => {
-        renderDialog({ election: { state: 'loading', loaded: 0 } });
+        renderDialog({ children: <EraseRecipesWait loaded={0} /> });
 
         expect(screen.getByText('Loading your recipes')).toBeTruthy();
         expect(screen.queryByRole('checkbox')).toBeNull();
     });
 
     it('surfaces a non-blocking notice when the recipe list fails to load', () => {
-        renderDialog({ election: { state: 'failed' } });
+        renderDialog({ children: <EraseRecipesFailed /> });
 
         expect(screen.getByText(/couldn’t load your recipes/i)).toBeTruthy();
         expect(screen.queryByRole('checkbox')).toBeNull();
     });
 
-    it('shows the empty-state copy when there are no owner-only recipes', () => {
-        renderDialog({ election: makeCompleteElection() });
+    it('draws the children between the warning and the phrase field', () => {
+        renderDialog({ children: donate([makeDonatableRecipe({ id: 'a', title: 'Ramen' })]) });
 
-        expect(screen.getByText(/no private recipes to publish/i)).toBeTruthy();
-    });
-
-    it('renders a checkbox per donatable recipe, reflecting the current selection', () => {
-        renderDialog({
-            election: makeCompleteElection([
-                makeDonatableRecipe({ id: 'a', title: 'Ramen' }),
-                makeDonatableRecipe({ id: 'b', title: 'Miso Soup' }),
-            ]),
-            selectedRecipeIds: ['b'],
-        });
-
-        // react-native-web renders `aria-checked` only for the checked state (absent when unchecked).
-        expect(screen.getByRole('checkbox', { name: 'Ramen' }).getAttribute('aria-checked')).not.toBe('true');
-        expect(screen.getByRole('checkbox', { name: 'Miso Soup' }).getAttribute('aria-checked')).toBe('true');
-    });
-
-    it('⛔ aligns a recipe row to its top, so the box sits on the first line of a title that wraps', () => {
-        renderDialog({ election: makeCompleteElection([makeDonatableRecipe({ id: 'a', title: 'Ramen' })]) });
-
-        // The glyph centres its box on the first line of the text beside it only when the row aligns to the top. A
-        // `center` row puts the box level with the middle of a wrapped title (seen on Android at 2x text).
-        expect(getComputedStyle(screen.getByRole('checkbox', { name: 'Ramen' })).alignItems).toBe('flex-start');
-    });
-
-    it("⛔ draws a recipe title at its role's capped size, so the box sits on the title's first line at the largest text", () => {
-        const IOS_AX5_SCALE = 3.1;
-
-        // The box is centred in a slot one capped `meta` line tall. A title drawn with React Native's raw Text grows
-        // with the OS scale past that cap (about 3.1x on iOS at AX5), so its first line outgrows the slot and the box
-        // looks high (iOS shot, 2026-11-15). The house Text with the same role grows and stops at the same cap.
-        renderWithTamagui(
-            <AccountEraseDialog
-                open
-                election={makeCompleteElection([makeDonatableRecipe({ id: 'a', title: 'Ramen' })])}
-                canConfirm={false}
-                waitsForRecipes={false}
-                waitEnded={false}
-                selectedRecipeIds={[]}
-                onToggleRecipe={noop}
-                phrase=""
-                onPhraseChange={noop}
-                onConfirm={noop}
-                onCancel={noop}
-            />,
-            'light',
-            IOS_AX5_SCALE,
+        const box = screen.getByRole('checkbox', { name: 'Ramen' });
+        expect(screen.getByText(/cannot be undone/i).compareDocumentPosition(box)).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING,
         );
-
-        const title = within(screen.getByRole('checkbox', { name: 'Ramen' })).getByText('Ramen');
-
-        expect(Number.parseFloat(getComputedStyle(title).fontSize)).toBe(
-            scaledTypeSize('meta', IOS_AX5_SCALE).fontSize,
+        expect(box.compareDocumentPosition(screen.getByText(/to confirm, type/i))).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING,
         );
-        expect(scaledTypeSize('meta', IOS_AX5_SCALE).fontSize).toBe(nativeTokens.type.meta.fontSize * 2);
-    });
-
-    it('reports a recipe toggle upward with the recipe id', () => {
-        const onToggleRecipe = vi.fn();
-        renderDialog({
-            election: makeCompleteElection([makeDonatableRecipe({ id: 'a', title: 'Ramen' })]),
-            onToggleRecipe,
-        });
-
-        fireEvent.click(screen.getByRole('checkbox', { name: 'Ramen' }));
-
-        expect(onToggleRecipe).toHaveBeenCalledWith('a');
     });
 });
 
@@ -420,7 +367,7 @@ describe.each(['light', 'dark'] as const satisfies readonly NonNullable<ColorSch
         // through a theme variable, so it is read with `resolvedColour`. The expected colours are unchanged.
         it('paints the warning and the body in inkMuted and the donate heading in ink — not all red (W-24)', () => {
             systemScheme.current = scheme;
-            renderDialog();
+            renderDialog({ children: donate([]) });
 
             expect(resolvedColour(screen.getByText(e.warning), 'color')).toBe(rgb(colours.inkMuted));
             expect(resolvedColour(screen.getByText(e.distinction), 'color')).toBe(rgb(colours.inkMuted));
@@ -461,7 +408,7 @@ describe.each(['light', 'dark'] as const satisfies readonly NonNullable<ColorSch
         it('lists a donatable recipe in ink, and a failed erase in dangerText', () => {
             systemScheme.current = scheme;
             renderDialog({
-                election: makeCompleteElection([makeDonatableRecipe({ id: 'r1', title: 'Soup' })]),
+                children: donate([makeDonatableRecipe({ id: 'r1', title: 'Soup' })]),
                 submitError: true,
             });
 
@@ -476,9 +423,18 @@ describe.each(['light', 'dark'] as const satisfies readonly NonNullable<ColorSch
 describe('AccountEraseDialog (native) — recipes that hold a private food (private foods spec section 8)', () => {
     it('lists them under "These will be deleted" with no control to keep them', () => {
         renderDialog({
-            election: makeCompleteElection(
-                [makeDonatableRecipe({ id: 'a', title: 'Soup' })],
-                [{ reason: 'privateFood', recipes: [makeDonatableRecipe({ id: 'b', title: 'My oat bake' })] }],
+            children: (
+                <>
+                    {donate([makeDonatableRecipe({ id: 'a', title: 'Soup' })])}
+                    <EraseDeletedRecipes
+                        groups={[
+                            {
+                                reason: 'privateFood',
+                                recipes: [makeDonatableRecipe({ id: 'b', title: 'My oat bake' })],
+                            },
+                        ]}
+                    />
+                </>
             ),
         });
 
@@ -491,9 +447,18 @@ describe('AccountEraseDialog (native) — recipes that hold a private food (priv
 
     it('with every private recipe blocked, the "everything will be deleted" line stands', () => {
         renderDialog({
-            election: makeCompleteElection(
-                [],
-                [{ reason: 'privateFood', recipes: [makeDonatableRecipe({ id: 'b', title: 'My oat bake' })] }],
+            children: (
+                <>
+                    {donate([])}
+                    <EraseDeletedRecipes
+                        groups={[
+                            {
+                                reason: 'privateFood',
+                                recipes: [makeDonatableRecipe({ id: 'b', title: 'My oat bake' })],
+                            },
+                        ]}
+                    />
+                </>
             ),
         });
 
@@ -502,7 +467,7 @@ describe('AccountEraseDialog (native) — recipes that hold a private food (priv
     });
 
     it('adds nothing when no recipe holds a private food', () => {
-        renderDialog({ election: makeCompleteElection([makeDonatableRecipe()]) });
+        renderDialog({ children: donate([makeDonatableRecipe()]) });
 
         expect(screen.queryByText('These will be deleted')).toBeNull();
     });
@@ -516,12 +481,9 @@ describeNativeFooter({
         renderWithTamagui(
             <AccountEraseDialog
                 open
-                election={makeCompleteElection()}
+                children={null}
                 canConfirm={false}
                 waitsForRecipes={false}
-                waitEnded={false}
-                selectedRecipeIds={[]}
-                onToggleRecipe={noop}
                 phrase="ERASE MY DATA"
                 onPhraseChange={noop}
                 onConfirm={noop}
@@ -538,7 +500,7 @@ describe('AccountEraseDialog (native) — waiting for the recipes', () => {
     const READY = 'Your recipes have loaded. You can erase your data now.';
 
     it('says why the confirm action waits', () => {
-        renderDialog({ election: { state: 'loading', loaded: 0 }, waitsForRecipes: true });
+        renderDialog({ children: <EraseRecipesWait loaded={0} />, waitsForRecipes: true });
 
         // One is the line beside the buttons, one is only heard.
         const said = screen.getAllByText(WAIT);
@@ -547,13 +509,13 @@ describe('AccountEraseDialog (native) — waiting for the recipes', () => {
     });
 
     it('holds no count before the first page', () => {
-        renderDialog({ election: { state: 'loading', loaded: 0 } });
+        renderDialog({ children: <EraseRecipesWait loaded={0} /> });
 
         expect(screen.queryByRole('progressbar')).toBeNull();
     });
 
     it('says how far it is, outside any live region, with a named bar', () => {
-        renderDialog({ election: { state: 'loading', loaded: 200, total: 300 } });
+        renderDialog({ children: <EraseRecipesWait loaded={200} total={300} /> });
 
         const bar = screen.getByRole('progressbar', { name: 'Loading your recipes' });
         expect(bar.getAttribute('aria-valuenow')).toBe('200');
@@ -561,13 +523,13 @@ describe('AccountEraseDialog (native) — waiting for the recipes', () => {
     });
 
     it('says the end of a wait once', () => {
-        renderDialog({ waitEnded: true });
+        renderDialog({ waitEnd: 'complete' });
 
         expect(screen.getAllByText(READY)).toHaveLength(1);
     });
 
     it('says the failure, not that the recipes loaded, when the wait ends without them', () => {
-        renderDialog({ election: { state: 'failed' }, waitEnded: true });
+        renderDialog({ children: <EraseRecipesFailed />, waitEnd: 'failed' });
 
         expect(screen.queryByText(READY)).toBeNull();
         // One stands in the list's place, one is only heard.
@@ -581,12 +543,9 @@ describe('AccountEraseDialog (native) — waiting for the recipes', () => {
     it('holds one spoken region, empty, before there is anything to say, and speaks into it', () => {
         const props: AccountEraseDialogProps = {
             open: true,
-            election: makeCompleteElection(),
+            children: null,
             canConfirm: false,
             waitsForRecipes: false,
-            waitEnded: false,
-            selectedRecipeIds: [],
-            onToggleRecipe: noop,
             phrase: '',
             onPhraseChange: noop,
             onConfirm: noop,
@@ -599,7 +558,7 @@ describe('AccountEraseDialog (native) — waiting for the recipes', () => {
         rerender(<AccountEraseDialog {...props} waitsForRecipes />);
         expect(regions.map((node) => node.textContent)).toEqual([WAIT]);
 
-        rerender(<AccountEraseDialog {...props} waitEnded />);
+        rerender(<AccountEraseDialog {...props} waitEnd="complete" />);
         expect(regions.map((node) => node.textContent)).toEqual([READY]);
     });
 
@@ -615,7 +574,14 @@ describe('AccountEraseDialog (native) — the deleted groups', () => {
     const hidden = (id: string) => makeDonatableRecipe({ id, title: `Recipe ${id}` });
 
     it('uses singular words for a group of one', () => {
-        renderDialog({ election: makeCompleteElection([], [{ reason: 'hidden', recipes: [hidden('a')] }]) });
+        renderDialog({
+            children: (
+                <>
+                    {donate([])}
+                    <EraseDeletedRecipes groups={[{ reason: 'hidden', recipes: [hidden('a')] }]} />
+                </>
+            ),
+        });
 
         expect(screen.getByText('1 recipe can’t be kept as it is.')).toBeTruthy();
         expect(screen.getByText('It’s hidden, so only you can see it. A hidden recipe can’t be kept.')).toBeTruthy();
@@ -623,7 +589,12 @@ describe('AccountEraseDialog (native) — the deleted groups', () => {
 
     it('uses the plural sentence for two recipes with a private food', () => {
         renderDialog({
-            election: makeCompleteElection([], [{ reason: 'privateFood', recipes: [hidden('a'), hidden('b')] }]),
+            children: (
+                <>
+                    {donate([])}
+                    <EraseDeletedRecipes groups={[{ reason: 'privateFood', recipes: [hidden('a'), hidden('b')] }]} />
+                </>
+            ),
         });
 
         expect(screen.getByText('They use foods only you can see, so they can’t be shared.')).toBeTruthy();
@@ -631,12 +602,16 @@ describe('AccountEraseDialog (native) — the deleted groups', () => {
 
     it('uses plural words for a group of two, and counts every group', () => {
         renderDialog({
-            election: makeCompleteElection(
-                [],
-                [
-                    { reason: 'hidden', recipes: [hidden('a'), hidden('b')] },
-                    { reason: 'privateFood', recipes: [hidden('c')] },
-                ],
+            children: (
+                <>
+                    {donate([])}
+                    <EraseDeletedRecipes
+                        groups={[
+                            { reason: 'hidden', recipes: [hidden('a'), hidden('b')] },
+                            { reason: 'privateFood', recipes: [hidden('c')] },
+                        ]}
+                    />
+                </>
             ),
         });
 

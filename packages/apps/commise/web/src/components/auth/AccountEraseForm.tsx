@@ -41,6 +41,11 @@ import { ProfileRow } from '@commise/features-account/profile';
 import { type ErasureSteps } from '@commise/features-account';
 import {
     AccountEraseDialog,
+    EraseDeletedRecipes,
+    EraseDonateList,
+    EraseDonateSection,
+    EraseRecipesFailed,
+    EraseRecipesWait,
     accountDangerMessages,
     useAccountEraseControl,
     useAccountEraseFlow,
@@ -60,6 +65,8 @@ import { useProfileServiceClient } from '@/hooks/useProfileServiceClient';
  *
  * @param props - `onClose`, invoked on any dismissal (Cancel / Escape / backdrop), and `onExitFailed`,
  *   invoked when the erasure was ACCEPTED but the follow-up sign-out / navigation failed.
+ *
+ * @componentKind orchestration
  */
 function AccountEraseFlow({
     onClose,
@@ -91,14 +98,34 @@ function AccountEraseFlow({
         recipesAlreadyErased: isGoneError,
     };
 
-    const flow = useAccountEraseFlow({
+    const { election, selectedRecipeIds, onToggleRecipe, ...dialog } = useAccountEraseFlow({
         recipes,
         steps,
         onExitFailed,
         onCancel: onClose,
     });
 
-    return <AccountEraseDialog {...flow} />;
+    return (
+        <AccountEraseDialog {...dialog}>
+            <EraseDonateSection>
+                {election.state === 'loading' ? (
+                    <EraseRecipesWait
+                        loaded={election.loaded}
+                        {...(election.total === undefined ? {} : { total: election.total })}
+                    />
+                ) : null}
+                {election.state === 'failed' ? <EraseRecipesFailed /> : null}
+                {election.state === 'complete' ? (
+                    <EraseDonateList
+                        recipes={election.offered}
+                        selectedRecipeIds={selectedRecipeIds}
+                        onToggleRecipe={onToggleRecipe}
+                    />
+                ) : null}
+            </EraseDonateSection>
+            {election.state === 'complete' ? <EraseDeletedRecipes groups={election.deleted} /> : null}
+        </AccountEraseDialog>
+    );
 }
 
 /**

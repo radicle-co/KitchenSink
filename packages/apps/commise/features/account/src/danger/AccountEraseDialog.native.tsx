@@ -1,7 +1,7 @@
 /**
  * @module @commise/features-account/danger/AccountEraseDialog.native — the NATIVE account-erasure dialog
  * (CR-002 / U4b). The React Native leaf of `AccountEraseDialog` — the
- * SAME controlled, render contract and donate election as the web leaf, so the two platforms can never drift
+ * SAME controlled, render contract as the web leaf, so the two platforms can never drift
  * on behaviour. The flow hook decides when the destructive confirm is enabled.
  *
  * Renders nothing while `open` is false: the frame returns early rather than toggling `Modal`'s `visible`, because
@@ -19,11 +19,9 @@
  * @pattern Compound Components — the dialog nests the design system's `DialogFrame` parts (`DialogBody`,
  *     `DialogContent`, `DialogFooter`, `DialogActions`) and chooses between them from its own state, so each part keeps
  *     one job.
- * @pattern State — the `election` union draws one slot of the same dialog, with the same actions in every state.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
-import { CheckBoxGlyph } from '@commise/ui/check-box-glyph';
 import { DialogActions } from '@commise/ui/dialog-actions';
 import { DialogBody, DialogContent, DialogFooter, DialogFrame, useDialogFooterScrolls } from '@commise/ui/dialog-frame';
 import { Icon } from '@commise/ui/icon';
@@ -33,14 +31,12 @@ import { Text as DesignText } from '@commise/ui/text';
 import { useRevealedField } from '@commise/ui/field-reveal';
 import { TextInput } from '@commise/ui/text-input';
 import { useTheme } from '@commise/ui/theme';
-import { useState, type FC, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useState, type FC } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { ACCOUNT_ERASURE_CONFIRMATION_PHRASE } from '../erasure.js';
 import { EraseConfirmWait } from './EraseConfirmWait.native.js';
 import { EraseConfirmWaitLine } from './EraseConfirmWaitLine.native.js';
-import { EraseDeletedRecipes } from './EraseDeletedRecipes.native.js';
-import { EraseRecipesWait } from './EraseRecipesWait.native.js';
 import { accountDangerMessages } from './messages.js';
 import type { AccountEraseDialogProps } from './model.js';
 import { useNearestOnFirstLayout } from './useNearestOnFirstLayout.native.js';
@@ -121,12 +117,10 @@ const RevealedErrorLine: FC = () => {
  * @componentKind orchestration
  */
 const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
-    election,
+    children,
     canConfirm,
     waitsForRecipes,
-    waitEnded,
-    selectedRecipeIds,
-    onToggleRecipe,
+    waitEnd,
     phrase,
     onPhraseChange,
     submitting = false,
@@ -138,52 +132,13 @@ const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
     const footerScrolls = useDialogFooterScrolls();
     const [asked, setAsked] = useState(false);
     const answer = asked ? <RevealedErrorLine /> : <ErrorLine />;
-    const selected = new Set(selectedRecipeIds);
-    let donateBody: ReactNode;
-
-    if (election.state === 'loading') {
-        donateBody = (
-            <EraseRecipesWait
-                loaded={election.loaded}
-                {...(election.total === undefined ? {} : { total: election.total })}
-            />
-        );
-    } else if (election.state === 'failed' || election.offered.length === 0) {
-        donateBody = (
-            <DesignText typeRole="meta" color="$inkMuted">
-                {election.state === 'failed' ? erase.recipesError : erase.donateEmpty}
-            </DesignText>
-        );
-    } else {
-        donateBody = election.offered.map((recipe) => {
-            const checked = selected.has(recipe.id);
-
-            return (
-                <Pressable
-                    key={recipe.id}
-                    accessibilityRole="checkbox"
-                    accessibilityLabel={recipe.title}
-                    accessibilityState={{ checked }}
-                    aria-checked={checked}
-                    onPress={() => {
-                        onToggleRecipe(recipe.id);
-                    }}
-                    style={styles.recipeRow}
-                >
-                    <CheckBoxGlyph checked={checked} textRole="meta" />
-                    <DesignText typeRole="meta">{recipe.title}</DesignText>
-                </Pressable>
-            );
-        });
-    }
-
     const waitLine = waitsForRecipes ? erase.confirmWaits : undefined;
-    const waitEndText = election.state === 'failed' ? erase.recipesError : erase.recipesReady;
-    const heard = waitLine ?? (waitEnded ? waitEndText : '');
+    const waitEndText = waitEnd === 'failed' ? erase.recipesError : erase.recipesReady;
+    const heard = waitLine ?? (waitEnd === undefined ? '' : waitEndText);
 
     const footer = (
         <DialogFooter>
-            {waitLine === undefined ? null : <EraseConfirmWaitLine line={waitLine} />}
+            <EraseConfirmWaitLine {...(waitLine === undefined ? {} : { line: waitLine })} />
             <DialogActions sideBySideFrom={400}>
                 <Button variant="secondary" icon="x" width="fill" disabled={submitting} onPress={onCancel}>
                     {erase.cancel}
@@ -223,15 +178,7 @@ const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
                         {erase.distinction}
                     </DesignText>
 
-                    <DesignText role="heading" typeRole="cardTitle" marginTop="$1">
-                        {erase.donateHeading}
-                    </DesignText>
-                    <DesignText typeRole="meta" color="$inkMuted">
-                        {erase.donateHelp}
-                    </DesignText>
-                    {donateBody}
-
-                    {election.state === 'complete' ? <EraseDeletedRecipes groups={election.deleted} /> : null}
+                    {children}
 
                     <DesignText typeRole="meta" color="$inkMuted">
                         {erase.phrasePrompt.replace('{phrase}', ACCOUNT_ERASURE_CONFIRMATION_PHRASE)}
@@ -277,7 +224,6 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({ open, submitti
 
 const styles = StyleSheet.create({
     warningRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-    recipeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 4 },
     input: {
         borderWidth: 1,
         borderRadius: nativeTokens.radius.sm,

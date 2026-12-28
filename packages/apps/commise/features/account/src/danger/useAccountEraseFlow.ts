@@ -23,7 +23,7 @@ import { useState } from 'react';
 
 import { confirmsErasurePhrase, erasureListsOf, type ErasureElectionRecipe } from '../erasure.js';
 import { isErasureStepError, useErasureSequence, type ErasureSteps } from '../erasureSequence.js';
-import type { AccountEraseDialogProps, DonatableRecipe, EraseElection } from './model.js';
+import type { AccountEraseDialogProps, DonatableRecipe, DonateListProps, EraseElection } from './model.js';
 
 /** The viewer's recipes as the app's read reports them: all of them, or none and why. */
 export type EraseFlowRecipes =
@@ -61,11 +61,15 @@ export interface AccountEraseFlowInput {
     readonly onCancel: () => void;
 }
 
+/** The open dialog's props without `children`, and what the host draws the children from. */
+type AccountEraseFlow = Omit<AccountEraseDialogProps, 'children'> &
+    Omit<DonateListProps, 'recipes'> & { readonly election: EraseElection };
+
 /**
  * The props of the open erasure dialog. The flow is mounted only while it is open, so `open` is always `true`.
  *
  * @param input - The recipes, the platform's steps and the two outcomes the surface owns.
- * @returns The props for `AccountEraseDialog`.
+ * @returns The props for `AccountEraseDialog`, with the election the host nests in it.
  * @sideEffect `onConfirm` irreversibly erases the recipes and the account, and ends the session.
  */
 export function useAccountEraseFlow({
@@ -73,7 +77,7 @@ export function useAccountEraseFlow({
     steps,
     onExitFailed,
     onCancel,
-}: AccountEraseFlowInput): AccountEraseDialogProps {
+}: AccountEraseFlowInput): AccountEraseFlow {
     const sequence = useErasureSequence(steps);
     const [phrase, setPhrase] = useState('');
     const [selectedRecipeIds, setSelectedRecipeIds] = useState<readonly string[]>([]);
@@ -123,7 +127,9 @@ export function useAccountEraseFlow({
         election,
         canConfirm,
         waitsForRecipes,
-        waitEnded: waitShownWhileLoading && phraseConfirmed && election.state !== 'loading',
+        ...(waitShownWhileLoading && phraseConfirmed && election.state !== 'loading'
+            ? { waitEnd: election.state }
+            : {}),
         selectedRecipeIds,
         onToggleRecipe,
         phrase,

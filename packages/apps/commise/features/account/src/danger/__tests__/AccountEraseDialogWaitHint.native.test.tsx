@@ -22,7 +22,6 @@ vi.mock('react-native', async (importOriginal) => {
     };
 });
 
-import { makeCompleteElection } from '../__fixtures__/index.js';
 import { AccountEraseDialog } from '../AccountEraseDialog.native.js';
 
 afterEach(() => {
@@ -36,12 +35,9 @@ const hintOfConfirm = (waitsForRecipes: boolean): unknown => {
     render(
         <AccountEraseDialog
             open
-            election={makeCompleteElection()}
+            children={null}
             canConfirm={false}
             waitsForRecipes={waitsForRecipes}
-            waitEnded={false}
-            selectedRecipeIds={[]}
-            onToggleRecipe={noop}
             phrase=""
             onPhraseChange={noop}
             onConfirm={noop}

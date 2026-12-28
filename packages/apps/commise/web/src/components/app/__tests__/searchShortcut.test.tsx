@@ -339,12 +339,9 @@ describe('hasOpenModal — the app’s real dialogs', () => {
         return (
             <AccountEraseDialog
                 open
-                election={{ state: 'complete', offered: [], deleted: [] }}
+                children={null}
                 canConfirm={false}
                 waitsForRecipes={false}
-                waitEnded={false}
-                selectedRecipeIds={[]}
-                onToggleRecipe={noop}
                 phrase=""
                 onPhraseChange={noop}
                 onConfirm={noop}

@@ -10,6 +10,7 @@
  *
  * @pattern Test Double (Stub) — serves a layout report from outside, to the handler a component declared
  */
+import { vi } from 'vitest';
 
 /** The key React gives a DOM node for its fiber. */
 const FIBER_KEY_PREFIX = '__reactFiber$';
@@ -92,4 +93,36 @@ export function dialogBoxHeightOf(laid: DialogBoxHeights, node: Element): number
     }
 
     return node.querySelector('button') !== null && node.querySelector('input') === null ? laid.footer : 0;
+}
+
+/** A stub for `getBoundingClientRect` that serves the heights a test lays out. */
+export interface BoxStub {
+    /** Serve no heights, and install the stub. Call it in `beforeEach`; `vi.restoreAllMocks` undoes it. */
+    readonly install: () => void;
+    /** Serve these heights from now on, to the nodes that are asked. */
+    readonly set: (heights: DialogBoxHeights) => void;
+}
+
+/**
+ * Make a stub that serves the dialog boxes' heights through `getBoundingClientRect`, which is what a Tamagui box reads
+ * when it mounts. The one place that knows how a test lays boxes out, so each footer test does not repeat it.
+ *
+ * @sideEffect `install` replaces `Element.prototype.getBoundingClientRect` with a spy.
+ * @returns The stub.
+ */
+export function boxStub(): BoxStub {
+    const none: DialogBoxHeights = { card: 0, content: 0, footer: 0 };
+    let laid = none;
+
+    return {
+        install: () => {
+            laid = none;
+            vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function boxOf(this: Element) {
+                return new DOMRect(0, 0, 0, dialogBoxHeightOf(laid, this));
+            });
+        },
+        set: (heights) => {
+            laid = heights;
+        },
+    };
 }

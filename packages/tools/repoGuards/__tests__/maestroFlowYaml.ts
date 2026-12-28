@@ -103,7 +103,7 @@ export function committedFlowFiles(): readonly string[] {
 
 export const SHARED_STEP = 'common/scrollIntoTapView.yaml';
 export const SHARED_STEP_FILE = `${FLOW_ROOT}/recipes/${SHARED_STEP}`;
-export const SHARED_STEP_NAME = 'scrollIntoTapView.yaml';
+const SHARED_STEP_NAME = 'scrollIntoTapView.yaml';
 
 /** Whether a path names the shared step, by file name (`namesFlow`). Pure. */
 export const isSharedStep = (path: string): boolean => namesFlow(path, SHARED_STEP_NAME);

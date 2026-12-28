@@ -394,7 +394,39 @@ describe('erasure-orphan-sweeper handler — a cook’s records', () => {
     });
 });
 
+describe('a cook whose records cannot be read', () => {
+    it('logs the owner and the reason', async () => {
+        const unreadable = { ...completed('own-1', 'rec'), removed_media_keys: {} };
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([unreadable]) as never);
+        s3WithOrphansAt(new Set());
+        const logged = vi.spyOn(logger, 'error');
+
+        await handler();
+
+        expect(logged).toHaveBeenCalledWith('erasure-orphan-sweeper: could not plan the sweep for an erased owner', {
+            ownerId: 'own-1',
+            error: expect.stringContaining('no erasure job records a media key entry'),
+        });
+        logged.mockRestore();
+    });
+});
+
 describe('CDN invalidation of orphaned media (Finding 2 / HAZ-051/067)', () => {
+    it('logs the owner and the reason of a failed invalidation', async () => {
+        vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]) as never);
+        s3WithOrphansAt(new Set([`${MEDIA}|recipes/own-1/own-1-rem/`]));
+        cdnInvalidate.mockRejectedValueOnce(new Error('CloudFront throttled'));
+        const logged = vi.spyOn(logger, 'error');
+
+        await handler();
+
+        expect(logged).toHaveBeenCalledWith('erasure-orphan-sweeper: could not invalidate CDN for a reconciled owner', {
+            ownerId: 'own-1',
+            error: 'CloudFront throttled',
+        });
+        logged.mockRestore();
+    });
+
     it('invalidates the owner’s CDN prefix after deleting a MEDIA orphan', async () => {
         vi.mocked(getRecipeDbMock).mockReturnValue(dbWithCompletedOwners([completed('own-1')]) as never);
         s3WithOrphansAt(new Set([`${MEDIA}|recipes/own-1/own-1-rem/`]));

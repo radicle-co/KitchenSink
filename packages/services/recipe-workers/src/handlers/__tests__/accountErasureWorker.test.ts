@@ -1219,6 +1219,15 @@ describe('sweepRecipeObjects (CR-002 / U3a — per-removed-recipe sweep)', () =>
         expect(message).not.toContain('Access Denied');
     });
 
+    it('says “no code” when S3 gives a per-key error without one', async () => {
+        const send = vi
+            .fn()
+            .mockResolvedValueOnce({ Contents: [{ Key: `${PFX}photos/a.jpg` }], IsTruncated: false })
+            .mockResolvedValueOnce({ Errors: [{ Key: `${PFX}photos/a.jpg` }] });
+
+        expect(String((await sweep(send)).error)).toMatch(/first no code$/);
+    });
+
     it('treats an empty Errors array as a clean success', async () => {
         const send = vi
             .fn()

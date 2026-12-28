@@ -73,6 +73,14 @@ describe('the impact of a change, over the real tree', () => {
         expect(result.mobile.kind).toBe('all');
     });
 
+    it('never offers to clear a tool file by the bundle, which can change how the app is built without being in it', async () => {
+        // mutant: the planner asks only whether the file exists, so the run narrows on a file no bundle ever lists
+        const result = await plan(['packages/tools/local-sandbox/src/maestroLanes/ledgerBase.ts']);
+
+        expect(result.mobile.kind).toBe('all');
+        expect(result.unbundled).toBeUndefined();
+    });
+
     it('never lets a bundle clear a deleted file, which no bundle lists whatever it did', () => {
         const folder = 'packages/apps/commise/mobile/src/screens';
 

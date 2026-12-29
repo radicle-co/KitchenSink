@@ -860,3 +860,40 @@ describe('the erase dialog — each opening reads anew', () => {
         expect(box('W')).not.toBeNull();
     });
 });
+
+describe('the erase dialog — the order of the rows', () => {
+    it('AE1: lists 101 recipes newest first, when the oldest is edited between two page reads', async () => {
+        // "Recipe 1" is the newest, so A to Z is not the order of creation.
+        let shelf = Array.from({ length: 101 }, (_, index) => {
+            const day = new Date(Date.UTC(2026, 0, 200 - index)).toISOString();
+
+            return owned(String(index + 1), { createdAt: day, updatedAt: day });
+        });
+        const { list } = setup();
+        // Keeps state like the service: sorts by what the app asks for, and cuts pages by position.
+        list.mockImplementation((params) => {
+            const sortBy = params?.sortBy ?? 'updatedAt';
+            const sorted = [...shelf].sort((a, b) =>
+                sortBy === 'title' ? a.title.localeCompare(b.title) : b[sortBy].localeCompare(a[sortBy]),
+            );
+            const page = params?.page ?? 1;
+
+            shelf = shelf.map((recipe) =>
+                recipe.id === '101' ? { ...recipe, updatedAt: '2027-01-01T00:00:00.000Z' } : recipe,
+            );
+
+            return Promise.resolve(
+                pageOf(sorted.slice((page - 1) * 100, page * 100), page, page * 100 < sorted.length, sorted.length),
+            );
+        });
+        open();
+        await vi.waitFor(() => {
+            expect(pageCalls(list, 2)).toBe(1);
+        });
+        await afterTimers();
+
+        expect(screen.getAllByRole('checkbox').map((element) => element.closest('label')?.textContent)).toEqual(
+            Array.from({ length: 101 }, (_, index) => `Recipe ${String(index + 1)}`),
+        );
+    });
+});

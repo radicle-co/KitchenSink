@@ -20,3 +20,10 @@ TEST-CHANGE: `packages/clients/recipe-service/src/__tests__/hooks.queries.test.t
 - reason: the arguments of each page now name the order.
 - coverage: this file. The assertion is stricter: it also pins the order.
 - reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/src/photos/dal/__tests__/photos.dal.test.ts` blob=9c4f509584b321031a4a31eda58f95c8707b454a
+
+- kind: specialCase
+- reason: its local helper that reads the sort terms from the query is now the shared one, which fails when no call sorted.
+- coverage: this file. No assertion changes.
+- reviewer: qse

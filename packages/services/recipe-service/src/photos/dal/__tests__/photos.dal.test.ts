@@ -20,6 +20,7 @@ import type { RecipeTx } from '../../../database/unitOfWork.js';
 import { makeFakeDrizzle, type FakeDrizzle } from '../../../__testing__/makeFakeDrizzle.js';
 import { makeRecipePhotoRow } from '../../../__fixtures__/index.js';
 import { statements } from '../../../__testing__/statements.js';
+import { orderBySql } from '../../../__testing__/orderBySql.js';
 
 /** A chainable, thenable query stub: builder methods return `this`; awaiting shifts one queued result. */
 type FakeControl = FakeDrizzle<RecipeDrizzle>;
@@ -67,13 +68,6 @@ const PHOTO_ORDER = [
     '"recipe_photos"."created_at" asc',
     '"recipe_photos"."id" asc',
 ];
-
-/** The terms of the first `orderBy` that the DAL sent, as Postgres text. */
-function orderOf(control: FakeControl): string[] {
-    const order = control.calls.find((call) => call.method === 'orderBy')?.args as SQL[];
-
-    return order.map((term) => new PgDialect().sqlToQuery(term).sql);
-}
 
 describe('PhotosDal.create', () => {
     let control: FakeControl;
@@ -262,7 +256,7 @@ describe('PhotosDal.findByRecipe', () => {
 
         expect(await dal.findByRecipe(RECIPE_ID)).toEqual(rows);
         // The cover rule's order (`coverPhotoSql.ts`), so the gallery and the cover name the same first photo.
-        expect(orderOf(control)).toEqual(PHOTO_ORDER);
+        expect(orderBySql(control.calls)).toEqual(PHOTO_ORDER);
     });
 });
 
@@ -365,7 +359,7 @@ describe('PhotosDal.reorder', () => {
         // A refused order ends before the second read, so the one order that was sent is the locking read's.
         await expect(new PhotosDal(control.db).reorder(RECIPE_ID, ['p-2'])).resolves.toBeNull();
 
-        expect(orderOf(control)).toEqual(PHOTO_ORDER);
+        expect(orderBySql(control.calls)).toEqual(PHOTO_ORDER);
     });
 
     it('orders the shown photos as asked, and puts a photo with no copy after them', async () => {

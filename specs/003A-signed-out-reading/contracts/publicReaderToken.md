@@ -65,15 +65,15 @@ Every failure answers the same `401`, with no reason in it.
 
 1. In one change, add the new generation, move the pointer to it, and take the old one out of the set. Merge.
 2. Deploy global, then food, then recipe. A merge that changes only `infra/global` deploys neither service, so somebody
-   dispatches `prod-deploy.yml`, which has that order. At `sandbox`, force a deploy of both services in each open
-   preview.
+   dispatches `prod-deploy.yml`, which has that order. At `sandbox`, start it first, because a deploy to a stopped
+   sandbox is skipped. Then force a deploy of both services in each open preview.
 3. Make sure that one open recipe shows its food names. Read the answer of the public API, which is never cached, or
    wait 300 seconds and then look at the page. While no recipe is open, compare instead: the key set of each running
    food task has the new `kid`, and each running recipe-service task names the new secret. The rotation is not finished
    before this step.
-4. The old key is dead when no running food task has the old `kid` in its key set, a rolled-back one included. Read the
-   key set in the environment of the task definition that each running task names. After a leak, make sure of this by
-   hand before you close the incident.
+4. The old key is dead when no food service has the old `kid` in the key set of its current task definition or of a
+   running task. A service scaled to zero counts, and so does a rolled-back one. Read the key set in the environment of
+   each of those task definitions. After a leak, make sure of this by hand before you close the incident.
 5. A week later, delete the old secret by hand. First make sure that no recipe-service deployment at this base stage,
    previews included, has a task definition that names it. Without this check, such tasks can never start again.
 

@@ -177,7 +177,7 @@ packages/services/recipe-service/
   src/ingredients/foodNutrition.gateway.ts            C
   src/recipes/domain/recipeVisibility.ts              C  RecipeViewer union, and every call site
   src/app.module.ts                                   C  module and the one exclusion
-  src/config/env.schema.ts                            C  signing key
+  src/config/config.types.ts, loadConfig.ts           C  signing key
   infra/lib/RecipeServiceStack.ts                     C  signing key secret
 packages/services/food-service/
   src/foods/publicRead.controller.ts                  N  two internal routes
@@ -195,6 +195,7 @@ packages/infra/global/
   lib/platform/PublicReaderKeyStack.ts                N
   src/publicReaderSigningKey/handler.ts               N  Ed25519 provisioner, not in the VPC
   lib/platform/EdgeStack.ts                           C  recipe-only behaviour, WAF web ACL
+  esbuild.mjs                                         C  the provisioner's entry point
 packages/apps/commise/features/recipes/src/public/
   publicRecipePath.ts                                 N  Value Object, shared by web and native
   publicReturnAction.ts                               N  save | saveCopy | rate

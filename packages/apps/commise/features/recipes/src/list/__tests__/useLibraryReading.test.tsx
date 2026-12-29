@@ -203,7 +203,9 @@ describe('useLibraryReading while the list is covered', () => {
         queryClient.removeQueries({ queryKey: recipeServiceKeys.recipeLibrary({ sortBy: 'updatedAt' }) });
         focusManager.setFocused(false);
 
-        expect(() => focusManager.setFocused(true)).not.toThrow();
+        expect(() => {
+            focusManager.setFocused(true);
+        }).not.toThrow();
     });
 
     // Judged on the list's own stored read: a newer read of the same library under another sort must not rest it.

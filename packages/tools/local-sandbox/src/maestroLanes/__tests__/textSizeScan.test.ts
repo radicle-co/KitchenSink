@@ -12,12 +12,6 @@ import { describe, expect, it } from 'vitest';
 
 const WRITER = /content_size|font_scale|simctl\s+ui\b/u;
 
-/**
- * A file that holds none of these words cannot break the text-size rule, so it is not parsed. A new word in `WRITER`
- * also goes into this list, with a made-up line that holds only that word.
- */
-const TEXT_SIZE_WORDS = ['content_size', 'font_scale', 'simctl'];
-
 function holdsAny(text: string, words: readonly string[]): boolean {
     return words.some((word) => text.includes(word));
 }
@@ -88,7 +82,8 @@ function commandText(file: string, source: string): string[] {
 
 /** Why a file breaks the rule, or `undefined`. */
 export function textSizeViolation(file: string, source: string): string | undefined {
-    if (!holdsAny(source, TEXT_SIZE_WORDS)) {
+    // `simctl` too: the `booted` checks need it, and `WRITER` on the raw text misses `simctl ui` across an escape.
+    if (!WRITER.test(source) && !source.includes('simctl')) {
         return undefined;
     }
 
@@ -244,6 +239,7 @@ describe('the text-size source scan', () => {
             textSizeViolation('x.ts', "adb('shell', 'settings', 'put', 'system', 'font_scale', '2.0');"),
         ).toBeDefined();
         expect(textSizeViolation('x.ts', "defaults('write', 'content_size');")).toBeDefined();
+        expect(textSizeViolation('x.sh', 'xcrun simctl ui "$UDID" appearance dark')).toBeDefined();
         expect(textSizeViolation('x.ts', "run('xcrun', 'simctl', 'status_bar', 'booted');")).toBeDefined();
         expect(textSizeViolation('x.sh', 'xcrun simctl ui booted content_size large')).toBeDefined();
         expect(textSizeViolation('x.sh', 'xcrun simctl shutdown booted')).toBeDefined();

@@ -17,4 +17,5 @@ import { AgeAssuranceService } from './ageAssurance.service.js';
         AgeAssuranceService,
     ],
 })
+// eslint-disable-next-line @typescript-eslint/no-extraneous-class -- a Nest module is its decorator; the class is empty by design.
 export class AgeAssuranceModule {}

@@ -14,7 +14,7 @@ TEST-CHANGE: `packages/shared/identity-db/src/__tests__/eraseIdentityRow.test.ts
 - coverage: this file. The list is exact, so a missing table and a table too many both fail.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/identity/src/types/schema/__tests__/storageCapacity.test.ts` blob=e96315b951f2a810e6b1f12b3f4ea80aef1db848
+TEST-CHANGE: `packages/services/identity/src/types/schema/__tests__/storageCapacity.test.ts` blob=2b42c4e50b766d28d35d1a18be22de2210bf259c
 
 - kind: assertionEdit
 - reason: the new column `floor_met` is a whole number with a bound, so the exact list of such columns gains it, with the reason why no request can overflow it.

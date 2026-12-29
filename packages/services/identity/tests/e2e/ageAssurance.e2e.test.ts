@@ -42,12 +42,12 @@ const HELD_INSERT = `INSERT INTO age_assurances (user_id, basis, floor_met, word
 
 /** A promise and the function that settles it, so a test can hold one side of a race open. */
 function deferred<T>(): { readonly promise: Promise<T>; readonly resolve: (value: T) => void } {
-    let resolve: (value: T) => void = () => undefined;
-    const promise = new Promise<T>((settle) => {
-        resolve = settle;
+    let settle: (value: T) => void = () => undefined;
+    const promise = new Promise<T>((resolve) => {
+        settle = resolve;
     });
 
-    return { promise, resolve };
+    return { promise, resolve: settle };
 }
 
 /** Catch all that the process writes, through `console` or straight to a stream. */
@@ -83,13 +83,13 @@ function collectOutput(): { readonly lines: readonly string[]; readonly restore:
 
 describe('age assurance routes (real Postgres)', () => {
     let pool: pg.Pool;
-    let db: NodePgDatabase<Record<string, never>>;
+    let db: NodePgDatabase;
     let booted: BootedServiceApp;
-    let previousDevUser: string | undefined;
     let cook: UserId;
 
     beforeAll(async () => {
-        previousDevUser = process.env[DEV_USER];
+        // Stubbed so that `unstubAllEnvs` puts back what was there before the app and the calls set it.
+        vi.stubEnv(DEV_USER, 'set-for-each-request');
         pool = new pg.Pool({ connectionString: roleDb.appUrl });
         db = drizzle(pool);
         booted = await bootIdentityApp({ databaseUrl: roleDb.appUrl, devAuthUserId: 'set-for-each-request' });
@@ -98,12 +98,7 @@ describe('age assurance routes (real Postgres)', () => {
     afterAll(async () => {
         await booted.close();
         await pool.end();
-
-        if (previousDevUser === undefined) {
-            delete process.env[DEV_USER];
-        } else {
-            process.env[DEV_USER] = previousDevUser;
-        }
+        vi.unstubAllEnvs();
     });
 
     beforeEach(async () => {

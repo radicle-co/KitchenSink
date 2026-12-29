@@ -70,6 +70,7 @@ describe('age assurance routes (controller + service + pipe, DAO stubbed)', () =
             { provide: APP_PIPE, useValue: new ZodValidationPipe() },
         ],
     })
+    // eslint-disable-next-line @typescript-eslint/no-extraneous-class -- a Nest module is its decorator; the class is empty by design.
     class TestAgeAssuranceModule {}
 
     beforeAll(async () => {

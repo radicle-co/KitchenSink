@@ -1,20 +1,20 @@
 # Test change: identity gets the table `age_assurances`
 
-TEST-CHANGE: `packages/services/identity-webhooks/src/handlers/__tests__/tombstoneSweep.test.ts` blob=cf639850c4214b6115fc0e396822b8d0b325666b
+TEST-CHANGE: `packages/services/identity-webhooks/src/handlers/__tests__/tombstoneSweep.test.ts` blob=899ceaf32c0d00c7764be4d5faa36200031c09ca
 
 - kind: assertionEdit
 - reason: the account erasure deletes from one more table, so the number of deletes goes from 3 to 4.
 - coverage: this file for the number, `eraseIdentityRow.test.ts` for the names, and `eraseIdentity.e2e.test.ts` for the rows of the right account.
 - reviewer: qse
 
-TEST-CHANGE: `packages/shared/identity-db/src/__tests__/eraseIdentityRow.test.ts` blob=d306678f35ff7216e784d06475416a943a5b9fee
+TEST-CHANGE: `packages/shared/identity-db/src/__tests__/eraseIdentityRow.test.ts` blob=ea4725c21b570bfd2da517d9e730a7ecbcb78255
 
 - kind: assertionEdit
 - reason: the exact list of tables that the erasure deletes from gains `age_assurances`.
 - coverage: this file. The list is exact, so a missing table and a table too many both fail.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/identity/src/types/schema/__tests__/storageCapacity.test.ts` blob=8060c60134c72abdee6d345062c5da9850448e6b
+TEST-CHANGE: `packages/services/identity/src/types/schema/__tests__/storageCapacity.test.ts` blob=e96315b951f2a810e6b1f12b3f4ea80aef1db848
 
 - kind: assertionEdit
 - reason: the new column `floor_met` is a whole number with a bound, so the exact list of such columns gains it, with the reason why no request can overflow it.

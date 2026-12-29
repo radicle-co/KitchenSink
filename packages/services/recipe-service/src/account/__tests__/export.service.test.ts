@@ -8,7 +8,7 @@
  *     (the verified token owner), and echoes it back on the document.
  *     → `describe('owner scoping')`
  *   - **api.openapi.yaml `AccountExport`** — the document carries all seven arrays, memberships are
- *     grouped under their collection, photo URLs are resolved against the configured CDN, and `exportedAt`
+ *     grouped under their collection, each photo has its upload's private address, and `exportedAt`
  *     is an ISO timestamp.
  *     → `describe('the assembled document')`
  *
@@ -35,6 +35,9 @@ const OWNER = '01JEXPORTSERVICEOWNER0000A';
 const CONFIG: AccountExportConfig = { mediaCdnUrl: 'https://cdn.example.com' };
 
 let dal: DalMock;
+const presignDownload = vi.fn((key: string) =>
+    Promise.resolve({ url: `https://store.example.com/${key}?signed`, expiresAt: '2026-07-24T01:00:00.000Z' }),
+);
 let service: AccountExportService;
 
 beforeEach(() => {
@@ -47,7 +50,8 @@ beforeEach(() => {
         listVersions: vi.fn().mockResolvedValue([makeVersionRow()]),
         listAuthorHandles: vi.fn().mockResolvedValue([makeAuthorHandleRow()]),
     };
-    service = new AccountExportService(dal as unknown as AccountExportDal, CONFIG);
+    presignDownload.mockClear();
+    service = new AccountExportService(dal as unknown as AccountExportDal, { presignDownload }, CONFIG);
 });
 
 describe('owner scoping', () => {
@@ -93,10 +97,12 @@ describe('the assembled document', () => {
         expect(result.collections[0]?.recipes).toHaveLength(1);
     });
 
-    it('resolves photo URLs against the configured CDN base', async () => {
+    it('gives each photo the private address of its own upload, and no lasting one', async () => {
         const result = await service.exportForOwner(OWNER);
 
-        expect(result.photos[0]?.url).toBe('https://cdn.example.com/k/orig.jpg');
+        expect(presignDownload).toHaveBeenCalledExactlyOnceWith('k/orig.jpg');
+        expect(result.photos[0]?.originalUrl).toBe('https://store.example.com/k/orig.jpg?signed');
+        expect(result.photos[0]?.originalUrlExpiresAt).toBe('2026-07-24T01:00:00.000Z');
     });
 
     it('stamps an ISO-8601 exportedAt', async () => {

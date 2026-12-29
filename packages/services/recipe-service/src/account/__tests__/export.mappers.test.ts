@@ -12,8 +12,8 @@
  *     → `describe('mapRecipe')`
  *   - **owner-scoped grouping** — a collection embeds ONLY its own memberships (filtered by `collectionId`).
  *     → `describe('mapCollection')`
- *   - **metadata, not bytes** — a photo resolves both CDN URLs from its keys; a thumbnail-less photo maps
- *     `thumbnailUrl` to `null`; a version maps metadata only.
+ *   - **metadata, not bytes** — a photo gives its upload's private address and the CDN URL of each copy it has;
+ *     a version maps metadata only.
  *     → `describe('mapPhoto')` / `describe('mapVersion')`
  */
 import { describe, it, expect } from 'vitest';
@@ -206,20 +206,29 @@ describe('mapRating', () => {
 });
 
 describe('mapPhoto', () => {
-    it('resolves both the full-size and thumbnail CDN URLs from the keys (metadata, not bytes)', () => {
-        const result = mapPhoto(makePhotoRow({ s3Key: 'k/orig.jpg', thumbnailKey: 'k/thumb.jpg' }), CDN);
+    const original = { url: 'https://store.example.com/k/orig.jpg?signed', expiresAt: '2026-01-15T13:00:00.000Z' };
+
+    it('gives the private address of the upload, its end, and the lasting addresses of both copies', () => {
+        const row = makePhotoRow({ s3Key: 'k/orig.jpg', thumbnailKey: 'k/thumb.jpg', largeKey: 'k/large.jpg' });
+
+        const result = mapPhoto(row, CDN, original);
 
         expect(result.key).toBe('k/orig.jpg');
-        expect(result.url).toBe('https://cdn.example.com/k/orig.jpg');
+        expect(result.originalUrl).toBe(original.url);
+        expect(result.originalUrlExpiresAt).toBe(original.expiresAt);
+        expect(result.largeUrl).toBe('https://cdn.example.com/k/large.jpg');
         expect(result.thumbnailKey).toBe('k/thumb.jpg');
         expect(result.thumbnailUrl).toBe('https://cdn.example.com/k/thumb.jpg');
+        // No lasting address opens the upload.
+        expect(Object.values(result)).not.toContain('https://cdn.example.com/k/orig.jpg');
     });
 
-    it('maps thumbnailUrl to null when the photo has no thumbnail rendition', () => {
-        const result = mapPhoto(makePhotoRow({ thumbnailKey: null }), CDN);
+    it('maps the address of a copy that does not exist to null', () => {
+        const result = mapPhoto(makePhotoRow({ thumbnailKey: null, largeKey: null }), CDN, original);
 
         expect(result.thumbnailKey).toBeNull();
         expect(result.thumbnailUrl).toBeNull();
+        expect(result.largeUrl).toBeNull();
     });
 });
 

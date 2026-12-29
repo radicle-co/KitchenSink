@@ -34,6 +34,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import autoprefixer from 'autoprefixer';
 import postcss from 'postcss';
 import { withoutTsComments } from '@kitchensink/repo-guards/sourceComments';
 import tailwind from '@tailwindcss/postcss';
@@ -121,7 +122,7 @@ const PROBES = [
  * @sideEffect Reads `globals.css` from disk and runs the Tailwind compiler (which scans the configured
  *   `@source` globs).
  */
-async function compileAppCss(): Promise<string> {
+async function compileAppCss({ optimize = false }: { optimize?: boolean } = {}): Promise<string> {
     const source = await readFile(GLOBALS_CSS, 'utf8');
     // The surface-tone and focus-ring recipes are probed from their own exports, so the test reads the very literals the
     // apps ship and never a copy of them; an app that stopped using one still has it compiled and checked.
@@ -132,7 +133,9 @@ async function compileAppCss(): Promise<string> {
     ].flatMap((classes) => classes.split(' '));
     const withProbes = `${source}\n@source inline("${[...PROBES, ...recipes].join(' ')}");\n`;
 
-    const result = await postcss([tailwind()]).process(withProbes, { from: GLOBALS_CSS });
+    // `optimize` runs what the production build runs after the compiler: the minifier, then `autoprefixer`.
+    const plugins = optimize ? [tailwind({ optimize: true }), autoprefixer()] : [tailwind()];
+    const result = await postcss(plugins).process(withProbes, { from: GLOBALS_CSS });
 
     return result.css;
 }
@@ -883,5 +886,41 @@ describe('the focus ring a surface states (compiled, D117)', () => {
 
         expect(at, 'the ring utility is compiled').toBeGreaterThan(-1);
         expect(css.slice(at, at + 300)).toContain('--tw-ring-color: var(--cm-ring,var(--color-focus-ring))');
+    });
+});
+
+/**
+ * The public header's glass (003A-DATASOURCES2), read from the sheet as the production build makes it. A minifier or
+ * `autoprefixer` that drops one spelling of the filter, or moves a solid rule ahead of the glass, leaves a browser with a
+ * clear capsule that no component test can see.
+ */
+describe('the public header’s glass, compiled as the build compiles it', () => {
+    const cssPromise = compileAppCss({ optimize: true });
+
+    it.each([
+        ['light', 'blur(8px)saturate(1.7)contrast(.5)brightness(1.34)'],
+        ['dark', 'blur(8px)saturate(2)contrast(.7)brightness(.62)'],
+    ])('has the %s filter in both spellings', async (_theme, filter) => {
+        const css = (await cssPromise).replace(/\s+/g, '');
+
+        expect(css).toContain(`-webkit-backdrop-filter:${filter}`);
+        expect(css).toContain(`;backdrop-filter:${filter}`);
+    });
+
+    it('starts solid, and puts each rule that goes back to solid after the glass', async () => {
+        const css = (await cssPromise).replace(/\s+/g, '');
+        const solid = css.indexOf('[data-public-capsule]{background:var(--color-paper-raised)');
+        const glass = css.lastIndexOf('backdrop-filter:blur(');
+
+        expect(solid).toBeGreaterThan(-1);
+        expect(solid).toBeLessThan(css.indexOf('backdrop-filter:blur('));
+
+        for (const question of [
+            '(prefers-reduced-transparency:reduce)',
+            '(prefers-contrast:more)',
+            '(forced-colors:active)',
+        ]) {
+            expect(css.indexOf(`${question}{[data-public-capsule]{`), question).toBeGreaterThan(glass);
+        }
     });
 });

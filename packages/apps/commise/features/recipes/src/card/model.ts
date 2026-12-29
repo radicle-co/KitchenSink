@@ -33,10 +33,7 @@ export interface RecipeCardModel {
     readonly usesPremiumCapability: boolean;
     /**
      * Absolute CDN URL of the cover photo. ABSENT → no photo (render the placeholder).
-     *
-     * NOTE (FOLLOW-UP-CR-001-A): this is the FULL-SIZE original (up to 5 MB), not a thumbnail — photos are
-     * served unprocessed with no derived variants, so a card tile downloads the full image. Tracked, not
-     * silently shipped as if it were a thumbnail.
+     * It is the small copy of a photo, never the upload.
      */
     readonly coverPhotoUrl?: string;
     /** ISO 8601 timestamp of the recipe's last update (drives the widget/list recency sort). */

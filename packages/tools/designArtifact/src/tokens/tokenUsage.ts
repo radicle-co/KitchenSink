@@ -47,6 +47,8 @@ export const ROLE_USAGE: Readonly<Record<Role, string>> = {
     rating: 'Filled star. A graphic, never text.',
     attention: 'Caution text.',
     attentionTint: 'Caution surface under ink or attention text.',
+    accentTint: 'Fill of the credit row on a data source card.',
+    raisedEdge: 'Edge of a raised card. The card colour in light, visible in dark.',
     danger: 'Destructive fill. Carries a white label.',
     dangerPressed: 'Pressed end of the destructive fill. Carries the same label as the fill.',
     dangerText: 'Error copy and destructive labels.',

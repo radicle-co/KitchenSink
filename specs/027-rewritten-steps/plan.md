@@ -112,8 +112,10 @@ Amounts reuse `readCooksMeasure` in `@kitchensink/recipe-core/parsing/measure-re
 (`buildFactsSheet(recipe, { durations })`); the reverse import would be a cycle. A test in `packages/shared/cooking` runs
 the sheet with the real reader. A second reader would break the "same reader every channel" rule (004-FR-057).
 
-The fingerprint functions take no key and no clock of their own. The keyed hash is an injected
-`KeyedHash = (shingle: string) => bigint`, and `jaccard(a, b)` and `containment(part, whole)` take fingerprint sets. The
+The fingerprint functions take no key and no clock of their own. The hasher is injected as
+`{ keyVersion, hash: (message: string) => bigint }`, and `keyedShingleHash` of the same package builds it from one key.
+`jaccard(a, b)` and `containment(part, whole)` take two fingerprints and give no number for a short or empty side
+(ADR-0115). The
 wording check arrives as a function in the `wording` argument of `rewriteSteps`, so recipe-core does not import the
 server-only wording package (ADR-0112).
 

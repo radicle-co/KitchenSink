@@ -17,7 +17,6 @@
         "packages/apps/commise/features/recipes/src/components/RecipeWidgetCard.native.tsx": 2,
         "packages/apps/commise/features/recipes/src/components/RecipeWidgetEmptyState.native.tsx": 2,
         "packages/apps/commise/features/recipes/src/components/RecipeWidgetLoadError.native.tsx": 1,
-        "packages/apps/commise/features/recipes/src/dataSources/DataSourceCard.native.tsx": 8,
         "packages/apps/commise/features/recipes/src/dataSources/DataSourcesList.native.tsx": 1,
         "packages/apps/commise/features/recipes/src/dataSources/DataSourcesPage.native.tsx": 3,
         "packages/apps/commise/features/recipes/src/dataSources/DataSourcesPushedPage.native.tsx": 2,

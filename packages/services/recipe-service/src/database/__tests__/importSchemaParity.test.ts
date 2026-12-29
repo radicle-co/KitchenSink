@@ -22,6 +22,7 @@ import { BOUND_BY_VALUES } from '../../recipes/domain/bindingOriginCarryForward.
 import { IMPORT_ALLOWANCE_CHANNELS } from '../schema/importAllowanceEvents.js';
 import { importMatchModeSchema, importReviewMarkSchema, importStageSchema } from '../../recipes/import.schema.js';
 import {
+    IMPORT_ITEM_CHANNELS,
     IMPORT_ITEM_REVIEWS,
     IMPORT_LINE_REVIEWS,
     IMPORT_MATCH_MODES,
@@ -64,6 +65,35 @@ function inListOf(sql: string, table: string, column: string): string[] | undefi
 
 const sorted = (values: readonly string[]): string[] => [...values].sort();
 
+/**
+ * One entry per migration that states or drops `recipe_import_items_<column>_check`, in order.
+ *
+ * @param column - The column the CHECK is on.
+ * @returns Its sorted values, or `'dropped'` for a drop with no re-add.
+ * @sideEffect Reads the migrations.
+ */
+function checkStatements(column: string): (string[] | 'dropped')[] {
+    const name = `recipe_import_items_${column}_check`;
+    const named = new RegExp(`ADD CONSTRAINT ${name}\\s+CHECK \\(${column} IN \\(([^)]*)\\)\\)`, 'u');
+    const dropped = new RegExp(`DROP CONSTRAINT (?:IF EXISTS )?${name}`, 'u');
+
+    return readdirSync(migrationsDir)
+        .filter((file) => file.endsWith('.sql'))
+        .sort((a, b) => a.localeCompare(b))
+        .flatMap((file): (string[] | 'dropped')[] => {
+            const text = read(file);
+            const values =
+                named.exec(text)?.[1]?.matchAll(/'([^']*)'/gu) ??
+                inListOf(text, 'CREATE TABLE recipe_import_items', column)?.map((v) => [v, v]);
+
+            if (values !== undefined) {
+                return [[...values].map((value) => value[1] ?? '').sort((a, b) => a.localeCompare(b))];
+            }
+
+            return dropped.test(text) ? ['dropped'] : [];
+        });
+}
+
 const MIGRATION_0059 = read('0059_recipe_imports.sql');
 const MIGRATION_0058 = read('0058_import_allowance_events.sql');
 const MIGRATION_0060 = read('0060_ingredient_binding_origin.sql');
@@ -87,30 +117,18 @@ describe('the bulk-import CHECK vocabularies are the code vocabularies', () => {
      * 0059-only row is replaced by this one. A CHECK is restated by every migration that widens it and the LATEST statement
      * wins, found by scanning the migrations (never a hard-coded number), so a later narrowing is caught too.
      */
-    it('recipe_import_items.statement_kind: the latest migration that states the CHECK equals IMPORT_STATEMENT_KINDS', () => {
-        const named =
-            /ADD CONSTRAINT recipe_import_items_statement_kind_check\s+CHECK \(statement_kind IN \(([^)]*)\)\)/u;
-        const dropped = /DROP CONSTRAINT (?:IF EXISTS )?recipe_import_items_statement_kind_check/u;
-        // One entry per migration that states or drops the CHECK, in order: its sorted values, or `'dropped'` for a drop with no re-add.
-        const statements = readdirSync(migrationsDir)
-            .filter((file) => file.endsWith('.sql'))
-            .sort((a, b) => a.localeCompare(b))
-            .flatMap((file): (string[] | 'dropped')[] => {
-                const text = read(file);
-                const values =
-                    named.exec(text)?.[1]?.matchAll(/'([^']*)'/gu) ??
-                    inListOf(text, 'CREATE TABLE recipe_import_items', 'statement_kind')?.map((v) => [v, v]);
+    it.each([
+        ['statement_kind', 'IMPORT_STATEMENT_KINDS', IMPORT_STATEMENT_KINDS],
+        ['channel', 'IMPORT_ITEM_CHANNELS', IMPORT_ITEM_CHANNELS],
+    ] as const)(
+        'recipe_import_items.%s: the latest migration that states the CHECK equals %s',
+        (column, _name, list) => {
+            const statements = checkStatements(column);
 
-                if (values !== undefined) {
-                    return [[...values].map((value) => value[1] ?? '').sort((a, b) => a.localeCompare(b))];
-                }
-
-                return dropped.test(text) ? ['dropped'] : [];
-            });
-
-        expect(statements.length).toBeGreaterThan(0);
-        expect(statements.at(-1)).toStrictEqual(sorted(IMPORT_STATEMENT_KINDS));
-    });
+            expect(statements.length).toBeGreaterThan(0);
+            expect(statements.at(-1)).toStrictEqual(sorted(list));
+        },
+    );
 
     it('recipe_import_items_statement_from_person: fromPerson carries no citation and no source kind', () => {
         const text = readdirSync(migrationsDir)

@@ -1,5 +1,6 @@
 /**
- * @module lib/requireSignedIn — the ONE auth gate of every protected page.
+ * @module lib/requireSignedIn — the two doors of a page: {@link requireRoutablePage} for every page that owns a path,
+ * and {@link requireSignedIn}, the ONE auth gate of every protected page.
  *
  * Replaces the `auth()` + `redirect(signInPathFor(…))` pair each page used to spell for itself. Two answers, in an order
  * that matters:
@@ -14,7 +15,6 @@
  * @sideEffect Reads the request's Clerk session; throws Next's `notFound()` / `redirect()` control-flow errors.
  */
 import { auth } from '@clerk/nextjs/server';
-import type { Route } from 'next';
 import { notFound, redirect } from 'next/navigation';
 
 import { isRoutableLocale } from '@/lib/i18n';
@@ -30,19 +30,31 @@ export interface SignedInSession {
 }
 
 /**
+ * The door of a page that anybody may read: "not found" for an address that is not a page, before any session read
+ * (reason 1 above).
+ *
+ * @param locale - The route's locale segment.
+ * @param path - The page's own path.
+ * @sideEffect Throws Next's `notFound()` control-flow error.
+ */
+export function requireRoutablePage(locale: string, path: string): void {
+    if (!isRoutableLocale(locale) || isStaticAssetPath(path)) {
+        notFound();
+    }
+}
+
+/**
  * @param locale - The route's locale segment.
  * @param returnPath - The page's own path (with its query, when it has one): where sign-in sends the visitor back to.
  * @returns The signed-in session. Never returns for a visitor who is not signed in, or an address that is not a page.
  */
 export async function requireSignedIn(locale: string, returnPath: string): Promise<SignedInSession> {
-    if (!isRoutableLocale(locale) || isStaticAssetPath(returnPath)) {
-        notFound();
-    }
+    requireRoutablePage(locale, returnPath);
 
     const { userId, getToken } = await auth();
 
     if (!userId) {
-        redirect(signInPathFor(locale, returnPath) as Route);
+        redirect(signInPathFor(locale, returnPath));
     }
 
     return { userId, getToken };

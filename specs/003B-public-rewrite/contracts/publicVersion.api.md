@@ -154,22 +154,31 @@ The output is present only in `ready`. It holds no source text, and the job's `s
 - `422 { code: 'tooSimilar' }` from the wording check.
 - `503 { code: 'checkUnavailable' }` when the stored fingerprint's key version cannot be read. It is retryable and
   raises the alarm. The job stays `ready` and no attempt is spent, so the client can send Publish again (FR-050a).
+  It has a second cause: recipe-service could not ask identity for the age confirmation (FR-016). The job stays
+  `ready`, nothing is charged, and one failure raises no alarm.
 - `409 { code: 'privateCopyChanged' }` on the Both path (FR-045).
 - `409 { code: 'offerChanged', offer }` as for starting a job.
 - `409 { code: 'publicExists', recipeId }` when another cook's version now holds the page. It takes precedence over
   `offerChanged`.
-- `403 { code: 'ageConfirmNeeded' }`: the principal has no `publishAgeMet`, the `Principal` field parsed from the signed `public_metadata.ageFloorMet` claim (`publishAgeAllowed`, FR-016). Only
+- `403 { code: 'ageConfirmNeeded' }`: identity has no confirmation of 16 on record (`publishAgeAllowed`, FR-016). Only
   Publish is gated, and so is the Publish step of the later route. The client shows `ageConfirm.*` (wording
-  `ageConfirm.v1`). On "I'm 16 or over" it calls the identity route below, then `getToken({ skipCache: true })` (on
-  mobile with the `commise-native` template), then retries Publish once. A second `403` shows an error and never loops.
+  `ageConfirm.v1`). On "I'm 16 or over" it calls the identity route below and then presses Publish once more by
+  itself. A second `ageConfirmNeeded` shows `checkUnavailable.*` and never asks again (FR-016).
 
 ## Identity: age assurance
 
-`POST /api/v1/me/age-assurance` with `{ floor: 16, wordingVersion: 'ageConfirm.v1', locale }`. It writes the
-`age_assurances` row first, then sets the Clerk `public_metadata.ageFloorMet` claim to the integer `16`. It is idempotent.
+`POST /api/v1/users/me/age-assurance` with `{ floor: 16, wordingVersion: 'ageConfirm.v1', locale }`, with the
+cook's own token. It writes one `age_assurances` row for the account; the first record stays.
 
-- `204` on success. A repeat call writes no second row.
-- `503` when the claim write fails. The row stays, and a retry writes only the claim.
+- `204` on success, also for a repeat call, which changes nothing.
+- `400` for another value or a field the route does not take.
+- `401` with no valid token.
+- `403` with the suspension code, or "Account is closed".
+
+`GET /api/v1/users/me/age-assurance` answers the floor on record.
+
+- `200 { floorMet: 16 | null }` (another whole number is possible and does not allow Publish).
+- `401` and `403` as for the `POST`.
 
 ## Retry
 
@@ -204,7 +213,7 @@ screens on the public-only path (the job's `path` is `public`). It never infers 
 
 1. A job whose `path` is not `public` (a `both` job whose copy was deleted included), or that has no item (a discard deleted the import), answers `409 { code: 'notKeepable' }`. The path is read from the job's `path` column, never from `private_recipe_id`.
 2. A `published` job answers `409 { code: 'notKeepable' }`.
-3. An item with `saved_at` set answers `200 { recipeId }` with the item's recipe id, or `409 { code: 'notKeepable' }` when that recipe id is NULL.
+3. An item with `saved_at` set answers `200 { recipeId }` with the item's recipe id, or `409 { code: 'notKeepable' }` when that recipe id is NULL or its recipe has `deleted_at`.
 4. A `cancelled` job answers `409 { code: 'notKeepable' }`.
 5. An item that is not matched yet (`stage` not `matched`, checked under the item lock before the recipe insert) answers `409 { code: 'itemNotReady' }`, retryable, with nothing written and nothing charged. It comes after the `cancelled` check, so a replay still wins. An `ImportItemChangedError` from `claimSave` rolls back and answers the same.
 

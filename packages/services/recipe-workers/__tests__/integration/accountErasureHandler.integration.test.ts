@@ -10,9 +10,10 @@ import type { Pool } from 'pg';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as S3Module from '@aws-sdk/client-s3';
 
-const { dbHolder, calls } = vi.hoisted(() => ({
+const { dbHolder, calls, statements } = vi.hoisted(() => ({
     dbHolder: { db: undefined as NodePgDatabase | undefined },
     calls: [] as string[],
+    statements: [] as string[],
 }));
 
 vi.mock('../../src/common/db.js', () => ({ getRecipeDb: () => dbHolder.db }));
@@ -42,7 +43,7 @@ vi.mock('@aws-sdk/client-s3', async (importOriginal) => {
     return { ...actual, S3Client: RecordingS3Client };
 });
 
-import { handler } from '../../src/handlers/accountErasureWorker.js';
+import { eraseRecipeRows, handler, purgeTestPrincipalRows } from '../../src/handlers/accountErasureWorker.js';
 import { makeErasureEvent } from '../../src/handlers/__fixtures__/messages.js';
 
 const runHandler = handler as unknown as (event: SQSEvent) => Promise<void>;
@@ -97,6 +98,8 @@ function recordingPool(completed: readonly unknown[], lock: readonly unknown[] =
         (statement: string | { text: string }): Promise<{ rows: unknown[]; rowCount: number; fields: [] }> => {
             const text = (typeof statement === 'string' ? statement : statement.text).replace(/\s+/g, ' ').trim();
             const traced = TRACED.find(([, pattern]) => pattern.test(text));
+
+            statements.push(text);
 
             if (traced) {
                 calls.push(`${prefix}${traced[0]}`);
@@ -175,5 +178,27 @@ describe('account erasure — the order of one run', () => {
 
         await expect(runHandler(makeErasureEvent({ ownerId: OWNER }))).rejects.toMatchObject({ during: 'completion' });
         expect(calls).toEqual([...rowStep, ...sweep, 'cdn', 'pool: complete']);
+    });
+});
+
+describe('the public-version jobs in the row transaction', () => {
+    beforeEach(() => {
+        statements.length = 0;
+    });
+
+    // A save or a running worker takes a job's holder (the recipe or the import item) before the job, so both sweeps do.
+    it.each([
+        ['account erasure', (db: NodePgDatabase) => eraseRecipeRows(db, OWNER, [])],
+        ['the test-principal purge', (db: NodePgDatabase) => purgeTestPrincipalRows(db, OWNER)],
+    ])('%s deletes the jobs after the recipes and the imports', async (_name, run) => {
+        await run(drizzle(recordingPool([])));
+
+        const at = (pattern: RegExp): number => statements.findIndex((text) => pattern.test(text));
+        const recipes = at(/^delete from recipes where/i);
+        const imports = at(/^delete from recipe_imports where/i);
+        const jobs = at(/^delete from public_version_jobs where/i);
+
+        expect(Math.min(recipes, imports)).toBeGreaterThanOrEqual(0);
+        expect(jobs).toBeGreaterThan(Math.max(recipes, imports));
     });
 });

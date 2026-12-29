@@ -6,8 +6,9 @@
  *     design-system `ConfirmDialog` with the recoverable `close` copy, then `deleteMe` + sign-out via the
  *     shared `useDeleteAccount` hook.
  *   - ERASE MY DATA — irreversible (GDPR erasure). Driven through the SAME cross-platform, phrase-gated,
- *     donate-election `AccountEraseDialog` the web app uses (`@commise/features-account/danger`); this is the
- *     orchestrational half (recipe fetch + erasure mutation + form state), the dialog is the render half.
+ *     `AccountEraseDialog` the web app uses (`@commise/features-account/danger`); this is the orchestrational half
+ *     (recipe fetch + erasure mutation + form state, and the parts of the donate election), the dialog is the render
+ *     half.
  *
  * The mobile counterpart of the web `AccountCloseForm` + `AccountEraseForm`. All copy is localized
  * (`accountDangerMessages`), never hard-coded.
@@ -30,7 +31,8 @@
  * `role="alert"` does not announce on iOS.
  *
  * @pattern Orchestration half of the orchestration/render split for both danger actions — it owns the recipe fetch
- *     and the close and erasure Commands, and hands each to the shared cross-platform render half.
+ *     and the close and erasure Commands. It hands the close to `ConfirmDialog`, and nests the election's parts in the
+ *     pure cross-platform `AccountEraseDialog`.
  */
 import { useAuth } from '@clerk/expo';
 import { useMessages } from '@commise/i18n/react';
@@ -40,6 +42,7 @@ import {
     accountDangerMessages,
     closeConfirmOf,
     closeRowOf,
+    eraseElectionParts,
     useAccountEraseControl,
     useAccountEraseFlow,
     useEraseAccount,
@@ -66,6 +69,8 @@ import { SignOutButton } from './SignOutButton.js';
  *
  * @param props - `onClose`, invoked on any dismissal (Cancel / Escape / backdrop), and `onExitFailed`,
  *   invoked when the erasure was ACCEPTED but the follow-up sign-out failed.
+ *
+ * @componentKind orchestration
  */
 function AccountEraseFlow({
     onClose,
@@ -100,14 +105,18 @@ function AccountEraseFlow({
         recipesAlreadyErased: isGoneError,
     };
 
-    const flow = useAccountEraseFlow({
-        recipes: { recipes: recipes.recipes, isLoading: recipes.isLoading, isError: recipes.isError },
+    const { election, selectedRecipeIds, onToggleRecipe, ...dialog } = useAccountEraseFlow({
+        recipes,
         steps,
         onExitFailed,
         onCancel: onClose,
     });
 
-    return <AccountEraseDialog {...flow} />;
+    return (
+        <AccountEraseDialog {...dialog}>
+            {eraseElectionParts({ election, selectedRecipeIds, onToggleRecipe })}
+        </AccountEraseDialog>
+    );
 }
 
 /**

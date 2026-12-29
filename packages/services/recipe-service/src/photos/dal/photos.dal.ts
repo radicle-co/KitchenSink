@@ -2,9 +2,8 @@
  * T034 — the recipe-photo data-access layer.
  *
  * Owns every SQL touch of the `recipe_photos` rows (defined in `database/schema/photos.ts`). A photo is
- * a full-size stored object (`s3_key`, `content_type`, `size_bytes`) served as-is via CloudFront, plus an
- * optional derived cover-thumbnail rendition (`thumbnail_key`, NULL when absent — FOLLOW-UP-CR-001-A);
- * there is no processing state machine. The DAL enforces the 10-photos-per-recipe cap
+ * an uploaded object (`s3_key`, `content_type`, `size_bytes`) with a small and a large copy
+ * (`thumbnail_key`, `large_key`); there is no processing state machine. The DAL enforces the 10-photos-per-recipe cap
  * ({@link MAX_PHOTOS_PER_RECIPE}) inside {@link PhotosDal.create}: it COUNTs the existing rows in the
  * same transaction as the INSERT and throws `MAX_PHOTOS_EXCEEDED` before writing, and it assigns the new
  * row's `sortOrder` as append-to-end (`= count`). Ordering, HTTP mapping, and S3 validation live above
@@ -12,14 +11,15 @@
  *
  * @sideEffect Every method reads and/or writes Postgres via the injected Drizzle client.
  */
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
 
 import type { RecipeDrizzle } from '../../database/client.js';
 import { recipePhotos, type RecipePhotoRow } from '../../database/schema/index.js';
-import { type Writer } from '../../database/unitOfWork.js';
+import { type RecipeTx, type Writer } from '../../database/unitOfWork.js';
 import { maxPhotosExceeded } from '../photo.error.js';
 import { isExactReorder } from '../photoReorder.js';
 import { ADVISORY_LOCK_CLASSES } from '@kitchensink/db-schema-guard';
+import { shownKeyOf } from '../photoView.js';
 
 /** The hard cap on photos per recipe, enforced by {@link PhotosDal.create}. */
 export const MAX_PHOTOS_PER_RECIPE = 10;
@@ -29,84 +29,134 @@ export interface CreatePhotoInput {
     recipeId: string;
     /** The full-size stored object key (validated by magic bytes upstream). */
     s3Key: string;
-    /**
-     * The cover-thumbnail rendition's object key (FOLLOW-UP-CR-001-A), or absent when generation degraded
-     * — persisted as NULL so the cover projections fall back to `s3Key`.
-     */
-    thumbnailKey?: string;
+    /** The small copy's object key. */
+    thumbnailKey: string;
+    /** The large copy's object key. */
+    largeKey: string;
     /** The DETECTED (sniffed) content type — never a client-sent header. */
     contentType: string;
-    /** The object's byte size from the S3 HEAD (validated ≤ 5 MB upstream). */
+    /** The object's byte size (validated ≤ 5 MB upstream). */
     sizeBytes: number;
 }
+
+/** What a save asks before it writes. */
+export interface SaveGuard {
+    /** Aborted when the request's time is up; nothing is inserted after that. */
+    readonly signal: AbortSignal;
+    /** The time left for the wait for the recipe's lock, in milliseconds. */
+    remainingMs(): number;
+    /** Whether every file of the photo is still stored. Asked under the lock. */
+    filesPresent(): Promise<boolean>;
+}
+
+/** The longest a removal waits for the recipe's lock, in milliseconds. */
+const REMOVAL_LOCK_WAIT_MS = 2000;
+
+/** The longest one statement under the lock may run, in milliseconds. */
+const STATEMENT_LIMIT_MS = 1000;
 
 export class PhotosDal {
     public constructor(private readonly db: RecipeDrizzle) {}
 
     /**
-     * Persist a confirmed photo's metadata, enforcing the {@link MAX_PHOTOS_PER_RECIPE} cap. Runs the
-     * COUNT and the INSERT in one transaction so the cap check and the write are consistent, and assigns
-     * the new row's `sortOrder` as append-to-end. A key that already has a row (a retried confirm) returns
-     * that row and writes nothing.
+     * Persist a confirmed photo's metadata, enforcing the {@link MAX_PHOTOS_PER_RECIPE} cap. Runs in one
+     * transaction under the recipe's photo lock, and assigns the new row's `sortOrder` as append-to-end. A key
+     * that already has a row (a repeated confirm) returns that row and writes nothing.
      *
      * @throws `MAX_PHOTOS_EXCEEDED` when the recipe already holds {@link MAX_PHOTOS_PER_RECIPE} photos.
-     * @sideEffect Reads a COUNT and inserts one `recipe_photos` row.
+     * @throws {Error} when a file of the photo is gone, and the guard's abort reason when its time is up.
+     * @sideEffect Takes the lock, reads, and inserts one `recipe_photos` row.
      */
-    public async create(input: CreatePhotoInput): Promise<RecipePhotoRow> {
-        return this.db.transaction(async (tx) => {
-            // Serialize concurrent confirms for the SAME recipe: without this, two transactions can both
-            // COUNT 9 and both INSERT, exceeding the cap (and colliding on `sortOrder`). A transaction-
-            // scoped advisory lock keyed on the recipe id makes the COUNT + INSERT atomic per recipe
-            // (released automatically at commit/rollback); different recipes never contend.
-            await tx.execute(
-                sql`SELECT pg_advisory_xact_lock(${ADVISORY_LOCK_CLASSES.recipePhoto}, hashtext(${input.recipeId}))`,
-            );
+    public async create(input: CreatePhotoInput, guard: SaveGuard): Promise<RecipePhotoRow> {
+        return this.underRecipeLock(
+            input.recipeId,
+            () => guard.remainingMs(),
+            async (tx) => {
+                // A repeat comes BEFORE the cap check, because it adds no photo and must not fail as "over the cap".
+                const existing = await this.loadByKey(tx, input.recipeId, input.s3Key);
 
-            // A retried confirm names an object already stored: answer with its row. This comes BEFORE the cap
-            // check, because the retry adds no photo and must not fail as "over the cap". Under the lock above,
-            // and with `uq_recipe_photos_s3_key` behind it, one object can never have two rows.
-            const [existing] = await tx.select().from(recipePhotos).where(eq(recipePhotos.s3Key, input.s3Key)).limit(1);
-
-            if (existing) {
-                // The thumbnail key is the original's key plus a suffix, so a retry rewrites the SAME object. If the
-                // first confirm stored no thumbnail, record this one, or the object is orphaned from its row.
-                if (existing.thumbnailKey === null && input.thumbnailKey !== undefined) {
-                    const [healed] = await tx
-                        .update(recipePhotos)
-                        .set({ thumbnailKey: input.thumbnailKey, updatedAt: new Date() })
-                        .where(eq(recipePhotos.id, existing.id))
-                        .returning();
-
-                    return healed ?? existing;
+                if (existing) {
+                    return existing;
                 }
 
-                return existing;
-            }
+                const count = await this.countByRecipe(tx, input.recipeId);
 
-            const count = await this.countByRecipe(tx, input.recipeId);
+                if (count >= MAX_PHOTOS_PER_RECIPE) {
+                    throw maxPhotosExceeded(input.recipeId, MAX_PHOTOS_PER_RECIPE);
+                }
 
-            if (count >= MAX_PHOTOS_PER_RECIPE) {
-                throw maxPhotosExceeded(input.recipeId, MAX_PHOTOS_PER_RECIPE);
-            }
+                if (!(await guard.filesPresent())) {
+                    throw new Error('A file of the photo is missing.');
+                }
 
-            const [row] = await tx
-                .insert(recipePhotos)
-                .values({
-                    recipeId: input.recipeId,
-                    s3Key: input.s3Key,
-                    thumbnailKey: input.thumbnailKey ?? null,
-                    contentType: input.contentType,
-                    sizeBytes: input.sizeBytes,
-                    sortOrder: count,
-                })
-                .returning();
+                guard.signal.throwIfAborted();
 
-            if (!row) {
-                throw new Error('PhotosDal.create: insert returned no photo row');
-            }
+                const inserted = await tx
+                    .insert(recipePhotos)
+                    .values({ ...input, sortOrder: count })
+                    .returning();
+                // `at`, so the type says the insert can return no row.
+                const row = inserted.at(0);
 
-            return row;
-        });
+                if (!row) {
+                    throw new Error('PhotosDal.create: insert returned no photo row');
+                }
+
+                return row;
+            },
+        );
+    }
+
+    /**
+     * Run `remove` for an upload that failed, unless a row of the recipe holds one of its names. It runs under the
+     * same lock as {@link PhotosDal.create}, so a save and a removal of one upload never pass each other.
+     *
+     * @param recipeId - The recipe.
+     * @param names - The upload's key, then the names of its copies.
+     * @param remove - Removes the stored files.
+     * @returns The row of this upload when it was saved, else `undefined`.
+     * @sideEffect Takes the lock, reads `recipe_photos`, and may call `remove`.
+     */
+    public async removeUnlessSaved(
+        recipeId: string,
+        names: readonly [string, ...string[]],
+        remove: () => Promise<void>,
+    ): Promise<RecipePhotoRow | undefined> {
+        return this.underRecipeLock(
+            recipeId,
+            () => REMOVAL_LOCK_WAIT_MS,
+            async (tx) => {
+                const holders = await tx
+                    .select()
+                    .from(recipePhotos)
+                    .where(
+                        and(
+                            eq(recipePhotos.recipeId, recipeId),
+                            or(
+                                inArray(recipePhotos.s3Key, names),
+                                inArray(recipePhotos.thumbnailKey, names),
+                                inArray(recipePhotos.largeKey, names),
+                            ),
+                        ),
+                    );
+
+                if (holders.length === 0) {
+                    await remove();
+                }
+
+                return holders.find((row) => row.s3Key === names[0]);
+            },
+        );
+    }
+
+    /**
+     * The row of one upload on one recipe.
+     *
+     * @returns The row, or `undefined` when the upload is not saved.
+     * @sideEffect Reads `recipe_photos`.
+     */
+    public async findByKey(recipeId: string, s3Key: string): Promise<RecipePhotoRow | undefined> {
+        return this.loadByKey(this.db, recipeId, s3Key);
     }
 
     /**
@@ -152,41 +202,82 @@ export class PhotosDal {
     }
 
     /**
-     * Rewrite the `sortOrder` of a recipe's photos to the given id order (index 0..n-1) in one
-     * transaction, then return the reordered rows. `orderedIds` MUST be an exact reordering of the
-     * recipe's current photos; otherwise no row is touched and `null` is returned (the caller maps it to
-     * a 400). The current ids are read `FOR UPDATE` so the permutation check and the rewrite are atomic —
-     * a concurrent add/delete cannot slip in a gap or duplicate `sortOrder` between validate and write.
-     * Returning `null` (rather than throwing) keeps the DAL free of HTTP/domain-error coupling.
+     * Rewrite the `sortOrder` of a recipe's photos in one transaction, then return the rows in the new order.
+     * `orderedIds` MUST be an exact reordering of the photos a reader is shown (those with a copy); otherwise no row
+     * is touched and `null` is returned (the caller maps it to a 400). A photo with no copy takes a place after
+     * them, so no two rows share one. The current rows are read `FOR UPDATE` so the permutation check and the
+     * rewrite are atomic — a concurrent add/delete cannot slip in a gap or duplicate `sortOrder` between validate
+     * and write. Returning `null` (rather than throwing) keeps the DAL free of HTTP/domain-error coupling.
      *
      * @sideEffect Updates `sortOrder` on the recipe's `recipe_photos` rows when the request is valid.
      */
     public async reorder(recipeId: string, orderedIds: string[]): Promise<RecipePhotoRow[] | null> {
         return this.db.transaction(async (tx) => {
             const current = await tx
-                .select({ id: recipePhotos.id })
+                .select({
+                    id: recipePhotos.id,
+                    thumbnailKey: recipePhotos.thumbnailKey,
+                    largeKey: recipePhotos.largeKey,
+                })
                 .from(recipePhotos)
                 .where(eq(recipePhotos.recipeId, recipeId))
+                .orderBy(asc(recipePhotos.sortOrder), asc(recipePhotos.createdAt), asc(recipePhotos.id))
                 .for('update');
+            const shown = current.filter((row) => shownKeyOf(row) !== null).map((row) => row.id);
 
-            if (
-                !isExactReorder(
-                    current.map((row) => row.id),
-                    orderedIds,
-                )
-            ) {
+            if (!isExactReorder(shown, orderedIds)) {
                 return null;
             }
 
-            for (let index = 0; index < orderedIds.length; index += 1) {
+            const hidden = current.filter((row) => shownKeyOf(row) === null).map((row) => row.id);
+
+            for (const [index, id] of [...orderedIds, ...hidden].entries()) {
                 await tx
                     .update(recipePhotos)
                     .set({ sortOrder: index, updatedAt: new Date() })
-                    .where(and(eq(recipePhotos.id, orderedIds[index] as string), eq(recipePhotos.recipeId, recipeId)));
+                    .where(and(eq(recipePhotos.id, id), eq(recipePhotos.recipeId, recipeId)));
             }
 
             return this.loadByRecipe(tx, recipeId);
         });
+    }
+
+    /**
+     * Run `fn` in a transaction that holds the recipe's photo lock. The lock wait has its own limit, set before the
+     * lock is asked for; the statement limit is set after it, or it would cut that wait short.
+     */
+    private async underRecipeLock<T>(
+        recipeId: string,
+        lockWaitMs: () => number,
+        fn: (tx: RecipeTx) => Promise<T>,
+    ): Promise<T> {
+        return this.db.transaction(async (tx) => {
+            // Read here, with the connection in hand.
+            const lockWait = `${String(Math.max(1, Math.ceil(lockWaitMs())))}ms`;
+            const statementLimit = `${String(STATEMENT_LIMIT_MS)}ms`;
+            await tx.execute(sql`select set_config('lock_timeout', ${lockWait}, true)`);
+            await tx.execute(
+                sql`SELECT pg_advisory_xact_lock(${ADVISORY_LOCK_CLASSES.recipePhoto}, hashtext(${recipeId}))`,
+            );
+            await tx.execute(sql`select set_config('statement_timeout', ${statementLimit}, true)`);
+
+            return fn(tx);
+        });
+    }
+
+    /** The row of one upload, over any reader. */
+    private async loadByKey(
+        reader: Pick<Writer, 'select'>,
+        recipeId: string,
+        s3Key: string,
+    ): Promise<RecipePhotoRow | undefined> {
+        const [row] = await reader
+            .select()
+            .from(recipePhotos)
+            .where(and(eq(recipePhotos.recipeId, recipeId), eq(recipePhotos.s3Key, s3Key)))
+            .limit(1);
+
+        return row;
     }
 
     /** COUNT a recipe's photos over the given reader (client or transaction). */
@@ -205,6 +296,6 @@ export class PhotosDal {
             .select()
             .from(recipePhotos)
             .where(eq(recipePhotos.recipeId, recipeId))
-            .orderBy(asc(recipePhotos.sortOrder), asc(recipePhotos.createdAt));
+            .orderBy(asc(recipePhotos.sortOrder), asc(recipePhotos.createdAt), asc(recipePhotos.id));
     }
 }

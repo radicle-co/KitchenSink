@@ -18,6 +18,7 @@ import { PATH_METADATA } from '@nestjs/common/constants.js';
 import { describe, expect, it } from 'vitest';
 
 import { AdminController } from '../src/admin/admin.controller.js';
+import { AgeAssuranceController } from '../src/ageAssurance/ageAssurance.controller.js';
 import { HealthController } from '../src/health/health.controller.js';
 import { SettingsController } from '../src/settings/settings.controller.js';
 import { AvatarUploadController } from '../src/users/avatarUpload.controller.js';
@@ -58,6 +59,13 @@ describe('identity service route paths', () => {
         // operator would one day have to remove.
         it('serves ONLY the canonical api/v1/users/me/settings, with no deprecated bare alias', () => {
             expect(controllerPaths(SettingsController)).toEqual(['api/v1/users/me/settings']);
+        });
+    });
+
+    describe('AgeAssuranceController', () => {
+        // ADR-0116: no consumer ever shipped on a bare path, as for the settings.
+        it('serves ONLY the canonical api/v1/users/me/age-assurance, with no deprecated bare alias', () => {
+            expect(controllerPaths(AgeAssuranceController)).toEqual(['api/v1/users/me/age-assurance']);
         });
     });
 

@@ -278,12 +278,12 @@ export function SignUpScreen({ onBack, onNeedsFields }: SignUpScreenProps): JSX.
                 disabled={!signUp || social.busyProvider !== null}
                 onPress={() => void (onCredentials ? handleSignUp() : handleVerifyCode())}
             >
-                {onCredentials ? t.createAccountAction : t.verifyAction}
+                {onCredentials ? shared.createAccountAction : t.verifyAction}
             </Button>
         </AuthFooter>
     );
     const trailing = onCredentials ? (
-        <AuthSwitchLink prompt={t.haveAccountPrompt} label={t.signInLink} disabled={locked} onPress={onBack} />
+        <AuthSwitchLink prompt={t.haveAccountPrompt} label={shared.signInAction} disabled={locked} onPress={onBack} />
     ) : (
         <AuthCodeActions busy={busy} onResend={() => void handleResend()} onStartOver={() => void handleStartOver()} />
     );

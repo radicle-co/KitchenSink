@@ -185,6 +185,25 @@
                                 "minLength": 1,
                                 "type": "string"
                             },
+                            "largeUrl": {
+                                "anyOf": [
+                                    {
+                                        "format": "uri",
+                                        "type": "string"
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ]
+                            },
+                            "originalUrl": {
+                                "format": "uri",
+                                "type": "string"
+                            },
+                            "originalUrlExpiresAt": {
+                                "minLength": 1,
+                                "type": "string"
+                            },
                             "recipeId": {
                                 "minLength": 1,
                                 "type": "string"
@@ -231,10 +250,6 @@
                             "updatedAt": {
                                 "minLength": 1,
                                 "type": "string"
-                            },
-                            "url": {
-                                "format": "uri",
-                                "type": "string"
                             }
                         },
                         "readOnly": true,
@@ -242,7 +257,9 @@
                             "id",
                             "recipeId",
                             "key",
-                            "url",
+                            "originalUrl",
+                            "originalUrlExpiresAt",
+                            "largeUrl",
                             "thumbnailKey",
                             "thumbnailUrl",
                             "contentType",
@@ -9386,6 +9403,25 @@
                     "minLength": 1,
                     "type": "string"
                 },
+                "largeUrl": {
+                    "anyOf": [
+                        {
+                            "format": "uri",
+                            "type": "string"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "originalUrl": {
+                    "format": "uri",
+                    "type": "string"
+                },
+                "originalUrlExpiresAt": {
+                    "minLength": 1,
+                    "type": "string"
+                },
                 "recipeId": {
                     "minLength": 1,
                     "type": "string"
@@ -9432,10 +9468,6 @@
                 "updatedAt": {
                     "minLength": 1,
                     "type": "string"
-                },
-                "url": {
-                    "format": "uri",
-                    "type": "string"
                 }
             },
             "readOnly": true,
@@ -9443,7 +9475,9 @@
                 "id",
                 "recipeId",
                 "key",
-                "url",
+                "originalUrl",
+                "originalUrlExpiresAt",
+                "largeUrl",
                 "thumbnailKey",
                 "thumbnailUrl",
                 "contentType",

@@ -245,6 +245,72 @@ paths:
       description: "Deletes the caller's settings row, so every setting is \"never chosen\" again and `GET` answers the
         defaults. Idempotent: a viewer with no row also gets `204`. It touches only the caller's own row. This is the
         only way back to \"never chosen\" — `PATCH` cannot clear a setting."
+  /api/v1/users/me/age-assurance:
+    get:
+      operationId: getAgeAssurance
+      summary: Read the age floor on record for the signed-in viewer
+      security:
+        - clerkSession: []
+      responses:
+        "200":
+          description: The floor on record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgeAssurance"
+        "401":
+          description: No valid Clerk session token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "The account is closed (`Account is closed`) or suspended, as the database has it. Or: The token is genuine
+            but its account is suspended: `code: ACCOUNT_SUSPENDED` (ADR-0081). Answered before the route runs; the
+            erasure route alone is exempt."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      description: The floor on record, or `null` with none; the reader decides what a floor allows. The account’s status is
+        read from the database. Served only under `/api/v1/` (ADR-0116).
+    post:
+      operationId: recordAgeAssurance
+      summary: Record that the viewer confirmed the age limit
+      security:
+        - clerkSession: []
+      responses:
+        "204":
+          description: The confirmation is on record.
+        "400":
+          description: A value or a field this route does not take.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: No valid Clerk session token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: "The account is closed (`Account is closed`) or suspended, as the database has it. Nothing was written. Or:
+            The token is genuine but its account is suspended: `code: ACCOUNT_SUSPENDED` (ADR-0081). Answered before the
+            route runs; the erasure route alone is exempt."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      description: Keeps one record for each account; the first record stays, and a second call also answers `204`. No birth
+        date and no age is sent. An UNKNOWN FIELD IS A `400` (ADR-0116).
+      requestBody:
+        description: What the viewer confirmed.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordAgeAssuranceRequest"
   /api/v1/users/me/avatar/presign:
     post:
       operationId: presignAvatarUpload
@@ -686,6 +752,35 @@ components:
           enum:
             - grid
             - list
+      additionalProperties: false
+    AgeAssurance:
+      type: object
+      properties:
+        floorMet:
+          nullable: true
+          type: integer
+      required:
+        - floorMet
+    RecordAgeAssuranceRequest:
+      type: object
+      properties:
+        floor:
+          type: number
+          enum:
+            - 16
+        wordingVersion:
+          type: string
+          enum:
+            - ageConfirm.v1
+        locale:
+          type: string
+          minLength: 2
+          maxLength: 35
+          pattern: ^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$
+      required:
+        - floor
+        - wordingVersion
+        - locale
       additionalProperties: false
     AvatarPresignResponse:
       type: object

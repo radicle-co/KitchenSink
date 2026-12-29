@@ -71,7 +71,6 @@ const PAGES: readonly (readonly [string, () => Promise<{ default: Page }>, unkno
         `/en-US/recipes/${RECIPE_ID}/cook`,
     ],
     ['/profile', () => import('../[locale]/profile/page'), here, '/en-US/profile'],
-    ['/legal/sources', () => import('../[locale]/legal/sources/page'), here, '/en-US/legal/sources'],
 ];
 
 beforeEach(() => {
@@ -88,6 +87,16 @@ describe.each(PAGES)('%s, signed out', (_route, load, props, path) => {
         await expect(page(props as never)).rejects.toThrow(
             `NEXT_REDIRECT:/en-US/sign-in?redirect_url=${encodeURIComponent(path)}`,
         );
+    });
+});
+
+// Anybody may read the data sources page, so its page function never calls `auth()` or sends the reader to sign-in.
+describe('/legal/sources, signed out', () => {
+    it('draws the page, with no auth() call and no redirect', async () => {
+        const { default: page } = await import('../[locale]/legal/sources/page');
+
+        await expect(page(here)).resolves.toBeTruthy();
+        expect(mockedAuth).not.toHaveBeenCalled();
     });
 });
 

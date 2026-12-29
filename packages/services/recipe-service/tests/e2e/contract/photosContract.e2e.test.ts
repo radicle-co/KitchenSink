@@ -18,7 +18,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { RecipeServiceClient } from '@kitchensink/recipe-service-client';
-import { recipePhotoSchema } from '@kitchensink/recipe-core';
+import { recipePhotoLargeKey, recipePhotoSchema } from '@kitchensink/recipe-core';
 
 import { bootRecipeApp, type BootedRecipeApp } from '../harness.js';
 import { recipeDb } from '../../support/roleDb.js';
@@ -102,10 +102,10 @@ describe('photos vertical — client ↔ server contract conformance', () => {
         // The response is the canonical RecipePhoto contract, exactly.
         expect(recipePhotoSchema.safeParse(photo).success).toBe(true);
         expect(photo.recipeId).toBe(recipeId);
-        expect(photo.key).toBe(presigned.key);
-        expect(photo.contentType).toBe('image/png');
+        expect(photo.key).toBe(recipePhotoLargeKey(presigned.key));
+        expect(photo.contentType).toBe('image/jpeg');
         expect(photo.order).toBe(1); // 1-based display position (first photo)
-        expect(photo.url.endsWith(presigned.key)).toBe(true); // server-resolved CDN url
+        expect(photo.url.endsWith(recipePhotoLargeKey(presigned.key))).toBe(true); // server-resolved CDN url
 
         // 4. It appears in the recipe's photo list, same shape.
         const list = await client.listRecipePhotos(recipeId);

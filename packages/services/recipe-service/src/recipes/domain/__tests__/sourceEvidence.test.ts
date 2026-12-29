@@ -29,13 +29,18 @@ describe('evidenceRowOf — the row a statement leaves behind', () => {
         [
             'a fragment',
             'https://www.allrecipes.com/recipe/1/soup/#comments',
-            'https://www.allrecipes.com/recipe/1/soup/',
+            'https://www.allrecipes.com/recipe/1/soup',
         ],
-        ['a bare #', 'https://www.allrecipes.com/recipe/1/soup/#', 'https://www.allrecipes.com/recipe/1/soup/'],
+        ['a bare #', 'https://www.allrecipes.com/recipe/1/soup/#', 'https://www.allrecipes.com/recipe/1/soup'],
         [
             'a fragment holding a ?',
             'https://www.allrecipes.com/recipe/1/soup/?a=1#x?y=2',
-            'https://www.allrecipes.com/recipe/1/soup/?a=1',
+            'https://www.allrecipes.com/recipe/1/soup?a=1',
+        ],
+        [
+            'a tracking parameter',
+            'https://www.allrecipes.com/recipe/1/soup/?utm_source=mail',
+            'https://www.allrecipes.com/recipe/1/soup',
         ],
     ])('keys a web source by its page, never by %s', (_label, address, key) => {
         const provenance = { ...defined(WEB), sourceUrl: address };
@@ -43,7 +48,7 @@ describe('evidenceRowOf — the row a statement leaves behind', () => {
         const row = evidenceRowOf(provenance, 'editor');
 
         expect(row).toMatchObject({ sourceKey: key });
-        // The stored address is what the cook stated; only the KEY drops the fragment.
+        // The stored address is what the cook stated; only the KEY is cut.
         expect(row).toMatchObject({ sourceUrl: address });
     });
 
@@ -51,7 +56,7 @@ describe('evidenceRowOf — the row a statement leaves behind', () => {
         expect(evidenceRowOf(defined(WEB), 'editor')).toEqual({
             capture: 'editorLink',
             sourceUrl: 'https://www.allrecipes.com/recipe/1/soup/',
-            sourceKey: 'https://www.allrecipes.com/recipe/1/soup/',
+            sourceKey: 'https://www.allrecipes.com/recipe/1/soup',
             sourceDomain: 'allrecipes.com',
             sourceKind: 'public_web',
         });

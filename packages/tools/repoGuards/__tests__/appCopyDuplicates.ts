@@ -7,7 +7,13 @@
  *
  * The comparison is on the VALUE, whatever the keys: `home.surface.widgetError` on web and `home.widgetError` on mobile
  * were the same sentence under two paths, and a rule keyed on paths would have called them different.
+ *
+ * The file also loads a dictionary from its source, for this rule and for `bannedWordsCopy.ts`.
  */
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+import { isRecord, REPO_ROOT } from './maestroFlowYaml.js';
 
 /** A dictionary tree: nested objects ending in strings. */
 export interface CopyTree {
@@ -46,6 +52,30 @@ export function isCopyTree(value: unknown): value is CopyTree {
         Object.keys(value).length > 0 &&
         Object.values(value).every((leaf) => typeof leaf === 'string' || isCopyTree(leaf))
     );
+}
+
+/**
+ * One dictionary with every locale's set, loaded from its source.
+ *
+ * Loaded by a computed specifier on purpose: the web dictionary imports a type through the web app's `@/` alias, which this
+ * package's compiler cannot resolve, and a static import would make this package type-check another app's tree. Vitest
+ * resolves the module at run time, where the alias is already erased (it is a type-only import).
+ *
+ * @param file - Repo-relative path of the `messages.ts`.
+ * @param exportName - The dictionary's export name.
+ * @returns The sets by locale, not yet checked.
+ * @throws Error when the file has no such export.
+ * @sideEffect Imports a source module.
+ */
+export async function loadDictionary(file: string, exportName: string): Promise<Readonly<Record<string, unknown>>> {
+    const loaded: unknown = await import(pathToFileURL(join(REPO_ROOT, file)).href);
+    const dictionary = isRecord(loaded) ? loaded[exportName] : undefined;
+
+    if (!isRecord(dictionary)) {
+        throw new Error(`${file} must export ${exportName}`);
+    }
+
+    return dictionary;
 }
 
 /**

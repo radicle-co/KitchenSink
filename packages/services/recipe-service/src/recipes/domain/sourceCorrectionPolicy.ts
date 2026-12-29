@@ -40,7 +40,6 @@ import {
 
 import type { RecipeStatementInput } from '../recipes.schema.js';
 import { evaluateProvenance, type ResolvedProvenance, type StatementAnswer } from './provenancePolicy.js';
-import { sourceKeyOf } from './sourceEvidence.js';
 
 /**
  * The facts of the stored recipe the decision reads: exactly what `sourceIsCorrectable` reads, the one lock rule. The
@@ -52,7 +51,7 @@ export type StoredSource = CorrectableSourceFacts & {
     readonly statementKind: RecipeStatementKind | null;
     /** The stored citation (`recipes.source_attribution`), or `null`: what a paid site stated again is compared with. */
     readonly sourceAttribution: string | null;
-    /** The stored link (`recipes.source_url`), or `null`: a web link stated again is compared with it by its source key. */
+    /** The stored link (`recipes.source_url`), or `null`: a web link stated again is compared with it by its address without the fragment. */
     readonly sourceUrl: string | null;
     /**
      * Whether the recipe holds a past "from another person" attestation while it stores NO statement (a recipe cleared before the lock existed). It is read in
@@ -79,8 +78,22 @@ export type SourceCorrection =
     | { readonly kind: 'unusable' };
 
 /**
+ * Whether two web addresses differ at most in their `#fragment`. NOT the page key (`sourceLinkKey`): that also drops
+ * tracking parameters, so a cook who removes one from a link would see the old link come back.
+ */
+function sameAddressIgnoringFragment(a: string, b: string): boolean {
+    const first = new URL(a);
+    const second = new URL(b);
+
+    first.hash = '';
+    second.hash = '';
+
+    return first.href === second.href;
+}
+
+/**
  * Whether a source-bearing statement says what the recipe already holds (KTD-2): the same kind and the same citation. A web link
- * is compared by its source key (the address without its `#fragment`), a book title and a paid-site citation exactly as stored,
+ * is compared by its address without the `#fragment`, a book title and a paid-site citation exactly as stored,
  * because the write stores them as sent. Pure.
  */
 export function restatesStored(statement: StatementAnswer, stored: StoredSource): boolean {
@@ -93,7 +106,7 @@ export function restatesStored(statement: StatementAnswer, stored: StoredSource)
             return (
                 stored.sourceKind === 'public_web' &&
                 stored.sourceUrl !== null &&
-                sourceKeyOf(statement.citation) === sourceKeyOf(stored.sourceUrl)
+                sameAddressIgnoringFragment(statement.citation, stored.sourceUrl)
             );
         default:
             return false;
@@ -168,7 +181,7 @@ export function evaluateSourceCorrection(input: {
     // 2. A write that changes nothing is `unchanged` BEFORE the lock, for every kind: it writes nothing, so it can never break a
     // lock. That is what lets a resend (a lost response, a retry after a 409) through, and "from another person" over itself.
     // An unusable statement never stops here, so it still meets the lock. KTD-2 (ADR-0100): a restatement is compared by kind and
-    // citation, so the same link (by its source key), book title or paid-site citation stated again is such a write.
+    // citation, so the same link (by its address without the fragment), book title or paid-site citation stated again is such a write.
     if (statement !== null && restatesStored(statement, stored)) {
         return { kind: 'unchanged' };
     }

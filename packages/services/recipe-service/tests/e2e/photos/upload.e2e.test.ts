@@ -6,7 +6,7 @@
  *   1. create a recipe (photos FK-reference `recipes.id`),
  *   2. `POST …/photos/upload-url` → presigned S3 PUT (returns `200` + `{ uploadUrl, key, expiresIn, maxBytes }`),
  *   3. PUT real PNG bytes to LocalStack via that URL,
- *   4. `POST …/photos/confirm` → the service sniffs magic bytes (PNG) + HEADs size (≤ 5 MB) and inserts
+ *   4. `POST …/photos/confirm` → the service reads it, checks its magic bytes and size (≤ 5 MB), stores the copies and inserts
  *      the `recipe_photos` row, returning the `RecipePhoto` `{ id, recipeId, key, url, contentType, order }`,
  *   5. the photo appears in `GET …/photos`.
  * A second pass uploads NON-image bytes and asserts `confirm` rejects them (422) with no row inserted.
@@ -14,7 +14,8 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HeadObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { recipePhotoThumbnailKey } from '@kitchensink/recipe-core';
+import pg from 'pg';
+import { recipePhotoLargeKey, recipePhotoThumbnailKey } from '@kitchensink/recipe-core';
 
 import { bootRecipeApp, type BootedRecipeApp } from '../harness.js';
 import { recipeDb } from '../../support/roleDb.js';
@@ -28,9 +29,7 @@ const OWNER = '01JPHOTO0OWNER0000000000AA';
  * confirm path validates by structure via the `file-type` library (NOT a bare 8-byte signature check), so
  * a mere PNG signature padded with zero bytes is correctly rejected (verified: `file-type` returns
  * `undefined` for it → 422). This is a genuine PNG that `file-type` recognizes AND `sharp` can decode, so
- * it drives both the happy-path confirm and the thumbnail-rendition path. The graceful thumbnail-degrade
- * case (magic-valid but non-decodable → confirm still succeeds, no thumbnail) is covered by the service
- * unit tests (`photos.service.test.ts` "DEGRADES when the image cannot be resized").
+ * it drives the accept path, copies included.
  */
 const REAL_PNG_BYTES = new Uint8Array(
     Buffer.from(
@@ -92,6 +91,7 @@ const roleDb = recipeDb();
 describe('recipe photo upload lifecycle (integration)', () => {
     let booted: BootedRecipeApp;
     let baseUrl: string;
+    let appDb: pg.Pool;
     let recipeId: string;
     let s3: S3Client;
     let photosBucket: string;
@@ -99,6 +99,7 @@ describe('recipe photo upload lifecycle (integration)', () => {
     beforeAll(async () => {
         booted = await bootRecipeApp({ databaseUrl: roleDb.appUrl, devAuthUserId: OWNER });
         baseUrl = booted.baseUrl;
+        appDb = new pg.Pool({ connectionString: roleDb.appUrl });
 
         photosBucket = process.env['S3_BUCKET_PHOTOS'] ?? 'commise-photos';
         s3 = new S3Client({
@@ -119,10 +120,11 @@ describe('recipe photo upload lifecycle (integration)', () => {
 
     afterAll(async () => {
         s3?.destroy();
+        await appDb.end();
         await booted.close();
     });
 
-    it('presigns, uploads a PNG, confirms by magic bytes + HEAD size, and lists it', async () => {
+    it('presigns, uploads a PNG, confirms by magic bytes + size, and lists it', async () => {
         // 1. Presign an S3 PUT for a PNG (200 — no resource created yet).
         const presignRes = await fetch(`${baseUrl}/api/v1/recipes/${recipeId}/photos/upload-url`, {
             method: 'POST',
@@ -144,7 +146,7 @@ describe('recipe photo upload lifecycle (integration)', () => {
         });
         expect(putRes.ok).toBe(true);
 
-        // 3. Confirm — the service sniffs the object (PNG) and HEADs its size, then inserts the row.
+        // 3. Confirm — the service reads the object, stores its copies, then inserts the row.
         const confirmRes = await fetch(`${baseUrl}/api/v1/recipes/${recipeId}/photos/confirm`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
@@ -153,9 +155,9 @@ describe('recipe photo upload lifecycle (integration)', () => {
         expect(confirmRes.status).toBe(201);
         const photo = (await confirmRes.json()) as PhotoBody;
         expect(photo.recipeId).toBe(recipeId);
-        expect(photo.key).toBe(presigned.key);
-        expect(photo.contentType).toBe('image/png'); // sniffed + surfaced
-        expect(photo.url.endsWith(presigned.key)).toBe(true); // server-resolved CDN url
+        expect(photo.key).toBe(recipePhotoLargeKey(presigned.key));
+        expect(photo.contentType).toBe('image/jpeg'); // the large copy's
+        expect(photo.url.endsWith(recipePhotoLargeKey(presigned.key))).toBe(true); // server-resolved CDN url
         expect(photo.order).toBe(1); // 1-based display position
 
         // 4. It appears in the recipe's photo list.
@@ -237,9 +239,9 @@ describe('recipe photo upload lifecycle (integration)', () => {
         });
         expect(confirmRes.status).toBe(422);
 
-        const listRes = await fetch(`${baseUrl}/api/v1/recipes/${recipeId}/photos`);
-        const list = (await listRes.json()) as PhotoBody[];
-        expect(list.some((entry) => entry.key === presigned.key)).toBe(false); // no row persisted
+        // No row is saved. The table says so: the list leaves out a row with no copy, so it cannot.
+        const saved = await appDb.query('SELECT 1 FROM recipe_photos WHERE s3_key = $1', [presigned.key]);
+        expect(saved.rows).toEqual([]);
     });
 
     it('confirm persists the DETECTED content type, not a spoofed declared one (REQ-013)', async () => {
@@ -271,7 +273,9 @@ describe('recipe photo upload lifecycle (integration)', () => {
         });
         expect(confirmRes.status).toBe(201);
         const photo = (await confirmRes.json()) as PhotoBody;
-        expect(photo.contentType).toBe('image/png'); // the SNIFFED type wins, never the spoofed 'image/jpeg'
+        // The SNIFFED type wins, never the spoofed 'image/jpeg'. The row holds it; the answer names the copy's.
+        const rows = await appDb.query('SELECT content_type FROM recipe_photos WHERE id = $1', [photo.id]);
+        expect(rows.rows).toEqual([{ content_type: 'image/png' }]);
     });
 
     it('rejects an unsupported upload content type at presign time (415)', async () => {

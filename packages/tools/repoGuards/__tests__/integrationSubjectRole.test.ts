@@ -72,6 +72,12 @@ const MASTER_CONSUMERS: readonly string[] = [
     'packages/services/recipe-service/tests/e2e/database/recipeAuthorErased.e2e.test.ts',
     // Recipe's media-keys suite: it provisions a scratch database at migration 0104 to apply 0105 and 0106 over.
     'packages/services/recipe-service/tests/e2e/database/mediaKeys.e2e.test.ts',
+    // Recipe's large-copy column suite: it provisions a scratch database at migration 0106 to apply 0107 and 0108 over.
+    'packages/services/recipe-service/tests/e2e/database/photoLargeKey.e2e.test.ts',
+    // Recipe's import-item channel suite: it provisions a scratch database at migration 0108 to apply 0109 and 0110 over.
+    'packages/services/recipe-service/tests/e2e/database/importItemChannel.e2e.test.ts',
+    // Recipe's public-version column suite: it provisions a scratch database at migration 0111 to apply 0112 and 0113 over.
+    'packages/services/recipe-service/tests/e2e/database/publicVersionRecipe.e2e.test.ts',
 ];
 
 /**

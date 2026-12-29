@@ -1,14 +1,14 @@
 /**
- * ADR-0106: the read rule's fourth term, `recipe_is_from_person(r.id)`, must survive every later replacement of
- * `recipe_held_from_readers`. A migration that rewrites the function body from an older copy would drop the term, and a
- * recipe the cook was told is hidden (a correction to a from-person answer, cleared) would be readable again. The newest
- * definition in the ordered migrations is the one the database runs, so it is the one this guard reads.
+ * The read rule's five terms must survive every later replacement of `recipe_held_from_readers`: the correction hold, the
+ * cook's source evidence, the private-only key, the from-person call (or its wrapper) and the wording hold. A migration
+ * that rewrites the body from an older copy would drop one, and a recipe the cook was told is hidden would be readable
+ * again. The newest definition in the ordered migrations is the one the database runs, so it is the one this guard reads.
  *
- * Limit, stated: the guard sees the term in the body's CODE (comments and string literals blanked). A neutralised term such as
- * `false AND recipe_is_from_person(r.id)` passes here, and the LOCAL e2e truth table (`recipeHeldFromReaders.e2e.test.ts`) is
- * what catches it.
+ * Limit, stated: the guard sees words in the body's CODE (comments and string literals blanked). A neutralised term such as
+ * `false AND recipe_is_from_person(r.id)` or `AND NOT r.wording_hold` passes here, and the LOCAL e2e truth table
+ * (`recipeHeldFromReaders.e2e.test.ts`) is what catches it.
  *
- * ✅ THE FIX FOR A FAILURE: keep `OR recipe_is_from_person(r.id)` in the new body, with the three terms it joins.
+ * ✅ THE FIX FOR A FAILURE: keep the lost term in the new body, beside the ones it joins (ADR-0106, ADR-0102).
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -23,7 +23,33 @@ const NO_TERM_BODY = '$$ BEGIN RETURN a OR b; END $$';
 const create = (body: string, name = 'recipe_held_from_readers') =>
     `CREATE OR REPLACE FUNCTION ${name}(r recipes) RETURNS boolean AS ${body} LANGUAGE plpgsql;`;
 
-const keeps = (files: readonly NamedSql[]): boolean => newestHeldFromReadersBody(files)?.keepsFromPerson === true;
+const keeps = (files: readonly NamedSql[]): boolean => newestHeldFromReadersBody(files)?.keeps.fromPerson === true;
+
+/** Each of the other terms as the read rule writes it. */
+const TERMS = {
+    correctionHold: 'coalesce(r.source_correction_hold, false)',
+    cookEvidence: 'recipe_has_cook_source_evidence(r.id)',
+    privateOnlyKey: "(r.source_type || ':' || coalesce(r.source_kind, '')) IN (SELECT k FROM keys)",
+    fromPerson: 'recipe_is_from_person(r.id)',
+    wordingHold: 'coalesce(r.wording_hold, false)',
+} as const;
+
+type Term = keyof typeof TERMS;
+
+const ALL_KEPT = {
+    correctionHold: true,
+    cookEvidence: true,
+    privateOnlyKey: true,
+    fromPerson: true,
+    wordingHold: true,
+};
+
+/** A newest definition that holds every term, with `term` written as `instead`. */
+const bodyWith = (term: Term, instead: string): readonly NamedSql[] => {
+    const terms = Object.entries(TERMS).map(([name, sql]) => (name === term ? instead : sql));
+
+    return [{ name: '0112.sql', text: create(`$$ SELECT ${terms.join(' OR ')} $$`) }];
+};
 
 describe('the detector: one fixture per way the term can be lost', () => {
     it.each<[string, readonly NamedSql[], boolean]>([
@@ -120,13 +146,35 @@ describe('the detector: one fixture per way the term can be lost', () => {
     });
 });
 
+describe('the detector: each other term', () => {
+    it('passes a body with every term', () => {
+        expect(newestHeldFromReadersBody(bodyWith('fromPerson', TERMS.fromPerson))?.keeps).toStrictEqual(ALL_KEPT);
+    });
+
+    it('counts the wrapper of the attestation for the from-person term', () => {
+        const files = bodyWith('fromPerson', 'recipe_from_person_unpermitted(r.id)');
+
+        expect(newestHeldFromReadersBody(files)?.keeps).toStrictEqual(ALL_KEPT);
+    });
+
+    it.each(
+        (['correctionHold', 'cookEvidence', 'privateOnlyKey', 'wordingHold'] as const).flatMap((term) => [
+            [term, 'missing', 'false'] as const,
+            [term, 'only in a -- comment', `false -- ${TERMS[term]}\n`] as const,
+            [term, 'only in a string literal', `'${TERMS[term].replaceAll("'", "''")}' = ''`] as const,
+        ]),
+    )('loses %s when it is %s', (term, _how, instead) => {
+        expect(newestHeldFromReadersBody(bodyWith(term, instead))?.keeps).toStrictEqual({ ...ALL_KEPT, [term]: false });
+    });
+});
+
 describe('the real migrations', () => {
-    it('the newest definition of recipe_held_from_readers keeps the from-person term', () => {
+    it('the newest definition of recipe_held_from_readers keeps the five terms', () => {
         const dir = path.join(repoRoot, 'packages/services/recipe-service/src/database/migrations');
         const files = readdirSync(dir)
             .filter((file) => file.endsWith('.sql'))
             .map((file) => ({ name: file, text: readFileSync(path.join(dir, file), 'utf8') }));
 
-        expect(newestHeldFromReadersBody(files)).toMatchObject({ keepsFromPerson: true });
+        expect(newestHeldFromReadersBody(files)).toMatchObject({ keeps: ALL_KEPT });
     });
 });

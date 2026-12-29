@@ -38,7 +38,7 @@ const { keyboard, win, reveal } = vi.hoisted(() => ({
         // The reveal host the editor drew with on its latest render: the test reports the visible area through it.
         host: undefined as { readonly onViewportLayout: (event: LayoutChangeEvent) => void } | undefined,
         drags: 0,
-        page: {} as { onScrollBeginDrag?: () => void; onScrollToTop?: () => void },
+        page: new Map<'onScrollBeginDrag' | 'onScrollToTop', () => void>(),
     },
 }));
 
@@ -83,7 +83,13 @@ vi.mock('react-native', async (importOriginal) => {
             },
         ) => {
             if (props.onScrollBeginDrag !== undefined) {
-                reveal.page = props;
+                for (const event of ['onScrollBeginDrag', 'onScrollToTop'] as const) {
+                    const handler = props[event];
+
+                    if (handler !== undefined) {
+                        reveal.page.set(event, handler);
+                    }
+                }
             }
 
             return createElement(actual.ScrollView, props);
@@ -127,7 +133,7 @@ afterEach(() => {
     reveal.scroller = undefined;
     reveal.host = undefined;
     reveal.drags = 0;
-    reveal.page = {};
+    reveal.page.clear();
     vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
 });
 
@@ -295,7 +301,7 @@ describe('the native editor', () => {
             render(view(makeEditorResult()));
 
             act(() => {
-                reveal.page[event]?.();
+                reveal.page.get(event)?.();
             });
 
             expect(reveal.drags).toBe(1);

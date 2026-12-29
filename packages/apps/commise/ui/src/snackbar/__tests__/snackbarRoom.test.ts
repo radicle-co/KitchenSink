@@ -75,11 +75,18 @@ beforeEach(() => {
     room = createSnackbarRoom();
 });
 
+let errorWatch = new AbortController();
+
 afterEach(() => {
+    errorWatch.abort();
+    errorWatch = new AbortController();
     room.dispose();
     resizeObserver.observed.clear();
     document.body.replaceChildren();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    // The metrics a test puts on the document element shadow jsdom's own: give those back.
+    ['scrollTop', 'scrollHeight', 'clientHeight'].forEach((metric) => Reflect.deleteProperty(root, metric));
 });
 
 describe('snackbar room: the values written', () => {
@@ -833,9 +840,6 @@ describe('snackbar room: it touches the document’s listeners only when that ch
     it('adds and removes nothing while no bar has shown', () => {
         const added = vi.spyOn(document, 'addEventListener');
         const removed = vi.spyOn(document, 'removeEventListener');
-        // An earlier row's spy is reused, with its calls.
-        added.mockClear();
-        removed.mockClear();
         page(2000);
         room.update(bar, 0);
         room.update(bar, 0);
@@ -858,13 +862,6 @@ const listenerErrors = (): unknown[] => {
 
     return seen;
 };
-
-let errorWatch = new AbortController();
-
-afterEach(() => {
-    errorWatch.abort();
-    errorWatch = new AbortController();
-});
 
 const stopped = (target: Element, type: string): void => {
     target.addEventListener(type, (event) => {
@@ -1005,8 +1002,6 @@ describe('snackbar room: what is held and watched', () => {
         room.update(bar, 0);
         root.scrollTop = 0;
         const removed = vi.spyOn(document, 'removeEventListener');
-        // Spies outlive their test here: forget what an earlier one removed.
-        removed.mockClear();
         window.dispatchEvent(new Event('resize'));
 
         expect(removed).toHaveBeenCalledWith('scroll', expect.any(Function), true);

@@ -659,7 +659,7 @@ describe('a synced delete refreshes what showed the recipe (integration)', () =>
         const store = createMemoryOutboxStore();
         const client = new RecipeServiceClient({ baseUrl: BASE, fetch: network.fetch, token: 'token' });
         const queryClient = new QueryClient();
-        queryClient.setQueryData([...recipeServiceKeys.recipeLists, 'mine'], []);
+        queryClient.setQueryData([...recipeServiceKeys.recipeLists, 'mine'], { data: [], total: 0 });
         queryClient.setQueryData([...recipeServiceKeys.recipeSearches, 'soup'], []);
         queryClient.setQueryData([...recipeServiceKeys.collections, 'list'], []);
         const discardSoup: Intent = {

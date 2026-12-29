@@ -106,7 +106,8 @@ Four guards make a permanent skeleton unreachable rather than merely discouraged
 2. The request carries a finite deadline, so a never-resolving fetch becomes a failure.
 3. The reading is DERIVED from the query's state on every render, so nothing latches. A query with data is
    `settled`, even while it refetches and even if a later refetch failed; a query with no data and an error is
-   `failed`; anything else is `pending`. A refetch that brings data replaces a failure on the next render, with
+   `failed`; anything else is `pending`. While a changed set of ids loads, the figures already known stay on screen,
+   and a recipe without one is `pending`. A refetch that brings data replaces a failure on the next render, with
    no error boundary and no reset key to keep in step.
 4. `known` **requires** a number, so a `0` there is a real measured zero — water, black coffee — and every
    failure path lands in `unaccounted`, which carries no figure at all.

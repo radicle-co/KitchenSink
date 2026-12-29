@@ -16,6 +16,7 @@ import type { RecipeNutritionResponse } from '@kitchensink/schema-recipe';
 import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
 
 import { RecipeListScreen } from '../../src/screens/RecipeListScreen.js';
+import { inNavigation } from '../__fixtures__/inNavigation.js';
 import { makePublicRecipe, makeRecipePage } from '../__fixtures__/recipes.js';
 
 // The grid/list choice is an account setting (ADR-0059) with its own tests; this file is about calories.
@@ -57,7 +58,7 @@ describe('RecipeListScreen — calories never hold back a new sort (ADR-0079)', 
         );
 
         renderWithRecipeClient(
-            <RecipeListScreen onSelectRecipe={() => undefined} onCreateRecipe={() => undefined} />,
+            inNavigation(<RecipeListScreen onSelectRecipe={() => undefined} onCreateRecipe={() => undefined} />),
             client,
             { queryClient },
         );

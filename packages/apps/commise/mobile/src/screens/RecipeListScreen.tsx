@@ -40,11 +40,13 @@ import {
     type RecipeListPresentation,
 } from '@commise/features-recipes/list';
 import { useLocale } from '@commise/i18n/react';
+import { useIsOffline } from '@commise/query';
 import { PendingSlot } from '@commise/query/pending-slot';
 import { useRecoverySignal } from '@commise/query/recovery-signal';
 import { useRefreshNotice } from '@commise/query/refresh-notice';
 import type { ScrollBind } from '@commise/ui/scroll-host';
-import type { JSX } from 'react';
+import { useIsFocused } from '@react-navigation/native';
+import { useState, type JSX } from 'react';
 
 import { useRecipeViewSetting } from '../hooks/useRecipeViewSetting.js';
 import { useScreenTrace } from '../screenTrace/useScreenTrace.js';
@@ -133,6 +135,9 @@ interface LibraryBodyProps {
  * with a Try again, and a settled one the results. Every hook runs in every state, over an empty library until data
  * arrives.
  *
+ * While another screen covers this one the list rests and reads nothing (`useLibraryReading`), so no row arrives while
+ * Android has the list out of the window. The refresh spinner turns only for a pull, never for a read of the list's own.
+ *
  * Try again and a pull to refresh both refetch; a failed query goes back to pending while it does, so the same loading
  * shows for both (designer, 2026-11-02).
  *
@@ -147,7 +152,19 @@ function LibraryBody({
     ...rest
 }: LibraryBodyProps): JSX.Element {
     const viewerLocale = useLocale();
-    const { reading, query } = useLibraryReading(controls.read);
+    const covered = !useIsFocused();
+    const offline = useIsOffline();
+    const { reading, query } = useLibraryReading(controls.read, { covered, offline });
+    const [pulled, setPulled] = useState(false);
+
+    // `isRefetching` is false while a read waits for the network, so the spinner stops there too.
+    const pull = (): void => {
+        setPulled(true);
+        void query.refetch().finally(() => {
+            setPulled(false);
+        });
+    };
+
     const refreshNotice = useRefreshNotice(query, { onRecovered });
     const { results, chunkIds } = useSettledRecipeList({
         query: {
@@ -174,7 +191,7 @@ function LibraryBody({
             // ONE batch per chunk, N slots: `null` means no batch covers this recipe — render nothing.
             renderNutrition={nutritionSlotRenderer(nutritionFor)}
             // Pull to refresh in EVERY state, so a pull from the failed state is a retry.
-            refresh={{ refreshing: query.isRefetching, onRefresh: () => void query.refetch() }}
+            refresh={{ refreshing: pulled && query.isRefetching, onRefresh: pull }}
         />
     );
 }

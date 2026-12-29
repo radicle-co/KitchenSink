@@ -6,7 +6,7 @@
  *   1. create a recipe (photos FK-reference `recipes.id`),
  *   2. `POST …/photos/upload-url` → presigned S3 PUT (returns `200` + `{ uploadUrl, key, expiresIn, maxBytes }`),
  *   3. PUT real PNG bytes to LocalStack via that URL,
- *   4. `POST …/photos/confirm` → the service sniffs magic bytes (PNG) + HEADs size (≤ 5 MB) and inserts
+ *   4. `POST …/photos/confirm` → the service reads it, checks its magic bytes and size (≤ 5 MB), stores the copies and inserts
  *      the `recipe_photos` row, returning the `RecipePhoto` `{ id, recipeId, key, url, contentType, order }`,
  *   5. the photo appears in `GET …/photos`.
  * A second pass uploads NON-image bytes and asserts `confirm` rejects them (422) with no row inserted.
@@ -28,9 +28,7 @@ const OWNER = '01JPHOTO0OWNER0000000000AA';
  * confirm path validates by structure via the `file-type` library (NOT a bare 8-byte signature check), so
  * a mere PNG signature padded with zero bytes is correctly rejected (verified: `file-type` returns
  * `undefined` for it → 422). This is a genuine PNG that `file-type` recognizes AND `sharp` can decode, so
- * it drives both the happy-path confirm and the thumbnail-rendition path. The graceful thumbnail-degrade
- * case (magic-valid but non-decodable → confirm still succeeds, no thumbnail) is covered by the service
- * unit tests (`photos.service.test.ts` "DEGRADES when the image cannot be resized").
+ * it drives the accept path, copies included.
  */
 const REAL_PNG_BYTES = new Uint8Array(
     Buffer.from(
@@ -122,7 +120,7 @@ describe('recipe photo upload lifecycle (integration)', () => {
         await booted.close();
     });
 
-    it('presigns, uploads a PNG, confirms by magic bytes + HEAD size, and lists it', async () => {
+    it('presigns, uploads a PNG, confirms by magic bytes + size, and lists it', async () => {
         // 1. Presign an S3 PUT for a PNG (200 — no resource created yet).
         const presignRes = await fetch(`${baseUrl}/api/v1/recipes/${recipeId}/photos/upload-url`, {
             method: 'POST',
@@ -144,7 +142,7 @@ describe('recipe photo upload lifecycle (integration)', () => {
         });
         expect(putRes.ok).toBe(true);
 
-        // 3. Confirm — the service sniffs the object (PNG) and HEADs its size, then inserts the row.
+        // 3. Confirm — the service reads the object, stores its copies, then inserts the row.
         const confirmRes = await fetch(`${baseUrl}/api/v1/recipes/${recipeId}/photos/confirm`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },

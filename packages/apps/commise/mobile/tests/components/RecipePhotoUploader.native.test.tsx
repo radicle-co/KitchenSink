@@ -613,6 +613,12 @@ describe('RecipePhotoUploader — the camera path (A-010)', () => {
         await screen.findByRole('alert');
 
         expect(screen.getByRole('button', { name: 'Add photos' }).getAttribute('aria-disabled')).not.toBe('true');
+        // The wait guards a later change that keeps the control busy after the alert draws.
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: 'Add photos' }).getAttribute('aria-busy')).toBeNull();
+        });
+        // The flush frees the press handler: react-native-web hands it `disabled` in a useEffect.
+        await act(async () => {});
 
         chooseFromLibrary();
         await waitFor(() => expect(launchImageLibraryAsyncMock).toHaveBeenCalledTimes(1));
@@ -624,12 +630,12 @@ describe('RecipePhotoUploader — the camera path (A-010)', () => {
         render(<Managed recipeId="rec_1" />);
         takePhoto();
         await screen.findByRole('alert');
-        // The next attempt is a press on the add control, and the control takes a press only once the refused pick
-        // has freed it. The alert can render one commit before that, so a press made on the alert alone could land
-        // on a busy control and open nothing (a 1-in-5 failure under load).
+        // The wait guards a later change that keeps the control busy after the alert draws.
         await waitFor(() =>
             expect(screen.getByRole('button', { name: 'Add photos' }).getAttribute('aria-busy')).toBeNull(),
         );
+        // The flush frees the press handler: react-native-web hands it `disabled` in a useEffect.
+        await act(async () => {});
 
         chooseFromLibrary();
 

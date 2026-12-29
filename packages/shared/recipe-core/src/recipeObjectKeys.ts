@@ -176,3 +176,13 @@ const RECIPE_PHOTO_LARGE_SUFFIX = '.large.jpg';
 export function recipePhotoLargeKey(originalPhotoKey: string): string {
     return `${originalPhotoKey}${RECIPE_PHOTO_LARGE_SUFFIX}`;
 }
+
+/**
+ * Whether a key names one of a recipe photo's copies, and so never an upload a cook can confirm.
+ *
+ * @param key - An object key.
+ * @returns `true` for the small and the large copy's name. Pure.
+ */
+export function isRecipePhotoCopyKey(key: string): boolean {
+    return key.endsWith(RECIPE_PHOTO_THUMBNAIL_SUFFIX) || key.endsWith(RECIPE_PHOTO_LARGE_SUFFIX);
+}

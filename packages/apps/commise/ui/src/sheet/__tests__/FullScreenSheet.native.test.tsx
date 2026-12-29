@@ -147,7 +147,7 @@ describe('FullScreenSheet (native) — safe-area insets', () => {
 // An inverse sheet is a surface of its own. A `ToneScope` composed AROUND the sheet cannot make it one: the sheet states
 // its own scope and paints its own fill inside the Modal, so the tone is a token-only appearance prop.
 describe('FullScreenSheet (native) — tone', () => {
-    const fillOf = (tone?: 'paper' | 'inverse'): string | undefined => {
+    const fillOf = (tone?: 'paper' | 'canvas' | 'inverse'): string | undefined => {
         render(
             <FullScreenSheet
                 label="Tone sheet"
@@ -189,6 +189,14 @@ describe('FullScreenSheet (native) — tone', () => {
         );
 
         expect(screen.getByText('reads:paper')).toBeTruthy();
+    });
+
+    it('paints the paper surface when no tone is given', () => {
+        expect(fillOf()).toBe('rgb(252, 253, 255)');
+    });
+
+    it('paints the canvas when the tone is canvas, the ground a raised card stands on', () => {
+        expect(fillOf('canvas')).toBe('rgb(239, 243, 246)');
     });
 
     it('paints the inverse surface when the tone is inverse', () => {

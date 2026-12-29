@@ -175,6 +175,8 @@ export function tint(color: string, alpha: number): string {
  *  - `selectedFill` is a pale steel wash, written as the opaque result because a chip is filled over many surfaces
  *    and must read the same on each.
  *  - `attentionTint` is 20% `warning`, kept translucent, under an `ink` or an `attention` label.
+ *  - `accentTint` is the pale steel fill under a source card's credit, a designer's literal.
+ *  - `raisedEdge` is the edge of a raised card: in light it is the card's own colour, and only dark shows it.
  *  - `photoChip` and `scrim` are translucent over a photo, so they are `tint()` of the colour they are made from.
  *
  * ⚠️ Additions are expand-contract (A19): do not repurpose an existing key; a key that changes meaning breaks its
@@ -202,10 +204,12 @@ export const role = {
     rating: palette.charcoal,
     attention: palette['warning-dark'],
     attentionTint: tint(palette.warning, 0.2),
+    accentTint: '#E9F1F9',
     danger: palette.error,
     dangerText: palette['error-dark'],
     paperRaised: palette.snow,
     paperOverlay: palette.snow,
+    raisedEdge: palette.snow,
     surfaceMuted: palette.pearl,
     inverse: palette.charcoal,
     inverseInk: palette.snow,
@@ -234,6 +238,8 @@ export const roleDark: Readonly<Record<Role, string>> = {
     paper: '#172029',
     paperRaised: '#212B36',
     paperOverlay: '#26313D',
+    // `ink` at 12% over `paperRaised`.
+    raisedEdge: '#39434D',
     surfaceMuted: '#212B36',
     ink: '#EBEFF2',
     inkMuted: '#A3ACB6',
@@ -253,6 +259,7 @@ export const roleDark: Readonly<Record<Role, string>> = {
     rating: '#EBEFF2',
     attention: '#EFBA64',
     attentionTint: tint(palette.warning, 0.2),
+    accentTint: '#2A3D50',
     // The dark theme's destructive fill is LIGHTER than the light one, so the dark `onAction` label (near-black) clears
     // the text floor on it. It is not a palette entry: the light `error` fill carries a light label.
     danger: '#E07A60',

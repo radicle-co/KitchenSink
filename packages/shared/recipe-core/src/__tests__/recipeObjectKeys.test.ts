@@ -17,6 +17,7 @@
 import { describe, it, expect } from 'vitest';
 
 import {
+    isRecipePhotoCopyKey,
     ownerIdPrefix,
     recipeIdPrefix,
     recipePhotoKeyPrefix,
@@ -206,6 +207,22 @@ describe('recipePhotoLargeKey', () => {
 
         expect(recipePhotoLargeKey(original)).toBe(`${original}.large.jpg`);
     });
+});
+
+describe('isRecipePhotoCopyKey', () => {
+    it.each([recipePhotoThumbnailKey(photoKey(OWNER)), recipePhotoLargeKey(photoKey(OWNER))])(
+        'is true for the name of a copy: %s',
+        (key) => {
+            expect(isRecipePhotoCopyKey(key)).toBe(true);
+        },
+    );
+
+    it.each([photoKey(OWNER), `${photoKey(OWNER)}.jpg`, `${photoKey(OWNER)}.large.jpg.png`])(
+        'is false for any other name: %s',
+        (key) => {
+            expect(isRecipePhotoCopyKey(key)).toBe(false);
+        },
+    );
 });
 
 describe('the GDPR containment invariant (verticals-8)', () => {

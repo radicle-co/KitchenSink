@@ -82,7 +82,7 @@ describe('confirming a photo upload (integration: real pipeline, mocked dependen
         [
             409,
             'the saved photo has no copy',
-            () => dal.findByKey.mockResolvedValue(makeRecipePhotoRow({ thumbnailKey: null })),
+            () => dal.findByKey.mockResolvedValue(makeRecipePhotoRow({ thumbnailKey: null, largeKey: null })),
         ],
         [409, 'the recipe is full', () => dal.create.mockRejectedValue(maxPhotosExceeded(RECIPE_ID, 10))],
         [413, 'the file is too large', () => storage.readAtMost.mockResolvedValue(new Uint8Array(5 * 1024 * 1024 + 1))],

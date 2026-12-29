@@ -354,7 +354,7 @@ export const photoExportSchema = z
         key: z.string().min(1),
         /** The private address that opens the uploaded file. */
         originalUrl: z.url(),
-        /** When {@link originalUrl} stops working. */
+        /** When `originalUrl` stops working. */
         originalUrlExpiresAt: exportTimestampSchema,
         /** The large copy's resolved CDN URL, or `null` when the photo has none. */
         largeUrl: z.url().nullable(),

@@ -76,3 +76,10 @@ TEST-CHANGE: `packages/services/recipe-service/tests/e2e/photos/delete.e2e.test.
 - reason: the three names are worked out from the upload name, because the answer now names a copy.
 - coverage: this file, with the same checks on all three files.
 - reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/__tests__/integration/photos/photoConfirm.integration.test.ts`
+
+- kind: fixtureEdit
+- reason: the shared photo row now has both copies, so a row that stands for a photo with no copy says so for both.
+- coverage: the same row, with the same expected 409.
+- reviewer: qse

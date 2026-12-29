@@ -137,6 +137,21 @@ const EditorScreen: FC<RecipeEditorViewProps & { readonly bind: ScrollBind }> = 
     const [jumps, setJumps] = useState<Readonly<Partial<Record<EditorSectionId, number>>>>({});
     const [firstAction, secondAction] = chrome.failure?.actions ?? [];
 
+    const unavailable = chrome.discard?.unavailable;
+    const discardUnavailable = unavailable === undefined ? {} : { discardUnavailable: unavailable };
+    const headerMenu =
+        chrome.discard === undefined
+            ? {}
+            : {
+                  menu: {
+                      triggerLabel: m.more,
+                      closeLabel: m.discard.keep,
+                      discardLabel: chrome.discard.menuLabel,
+                      onDiscard: page.askToDiscard,
+                      ...discardUnavailable,
+                  },
+              };
+
     const actionBar = (
         <EditorActionBar
             label={m.actionBarLabel}
@@ -191,19 +206,7 @@ const EditorScreen: FC<RecipeEditorViewProps & { readonly bind: ScrollBind }> = 
                             status={chrome.status.text}
                             closeLabel={m.close}
                             onClose={page.close}
-                            {...(chrome.discard === undefined
-                                ? {}
-                                : {
-                                      menu: {
-                                          triggerLabel: m.more,
-                                          closeLabel: m.discard.keep,
-                                          discardLabel: chrome.discard.menuLabel,
-                                          onDiscard: page.askToDiscard,
-                                          ...(chrome.discard.unavailable === undefined
-                                              ? {}
-                                              : { discardUnavailable: chrome.discard.unavailable }),
-                                      },
-                                  })}
+                            {...headerMenu}
                         />
                     </View>
                 )}
@@ -235,9 +238,7 @@ const EditorScreen: FC<RecipeEditorViewProps & { readonly bind: ScrollBind }> = 
                                             discardLabel={m.resume.discard}
                                             onSave={page.finish}
                                             onDiscard={page.askToDiscard}
-                                            {...(chrome.discard?.unavailable === undefined
-                                                ? {}
-                                                : { discardUnavailable: chrome.discard.unavailable })}
+                                            {...discardUnavailable}
                                         />
                                     </View>
                                 )}

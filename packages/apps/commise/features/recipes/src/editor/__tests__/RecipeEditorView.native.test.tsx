@@ -1065,6 +1065,7 @@ describe('the title bar while the keyboard is open', () => {
 
             for (const shown of [true, false]) {
                 moveKeyboard(shown);
+                expect(close() === null).toBe(shown);
 
                 expect(screen.getByRole('textbox', { name: 'Add an ingredient' })).toBe(field);
                 expect(screen.getByTestId('pinnedHeaderScroller')).toBe(scroller);
@@ -1097,6 +1098,7 @@ describe('the title bar while the keyboard is open', () => {
         withPlatformOs('android', () => {
             const { rerender } = render(view(draft()));
             moveKeyboard(true);
+            expect(close()).toBeNull();
 
             rerender(
                 view(
@@ -1123,6 +1125,7 @@ describe('the title bar while the keyboard is open', () => {
         withPlatformOs('android', () => {
             const { rerender } = render(view(draft()));
             moveKeyboard(true);
+            expect(close()).toBeNull();
 
             rerender(view(draft({ state: conflictState() })));
 

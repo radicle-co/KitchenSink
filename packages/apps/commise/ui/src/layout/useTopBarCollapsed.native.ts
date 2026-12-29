@@ -5,7 +5,7 @@
  * A top bar holds the way out. Android always has Back, which closes the keyboard and brings the bar back. The iPhone has
  * no such way on a field that keeps its keyboard, so its bar stays.
  *
- * @pattern Specification — over the window, the keyboard and the platform.
+ * @pattern Adapter over the frame-collapse reading and the platform; a Specification, kept current.
  */
 import { Platform } from 'react-native';
 

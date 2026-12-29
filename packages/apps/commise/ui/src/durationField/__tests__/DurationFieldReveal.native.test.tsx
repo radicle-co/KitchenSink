@@ -60,10 +60,15 @@ describe.each([['Prep hours'], ['Prep minutes']])(
             const { revealer, onChange } = hosted();
 
             act(() => {
+                fireEvent.focus(box());
+            });
+            act(() => {
                 fireEvent.change(box(), { target: { value: '5' } });
             });
 
-            expect(revealer).toHaveBeenCalledExactlyOnceWith({ kind: 'typed', field: box() });
+            expect(revealer.mock.calls.filter(([asked]) => asked.kind === 'typed')).toEqual([
+                [{ kind: 'typed', field: box() }],
+            ]);
             expect(onChange).toHaveBeenCalledTimes(1);
         });
 

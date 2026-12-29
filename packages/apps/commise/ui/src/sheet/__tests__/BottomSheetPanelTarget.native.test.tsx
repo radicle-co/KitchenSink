@@ -79,10 +79,11 @@ afterEach(cleanup);
 
 const field = { measureLayout: () => undefined };
 
-/** The five requests the panel does not answer. A kind the panel starts to answer must change its row here by hand. */
+/** The requests the panel does not answer. A kind the panel starts to answer must change its row here by hand. */
 const IGNORED_KINDS: readonly RevealRequest[] = [
     { kind: 'list', field, below: 100 },
     { kind: 'focus', field },
+    { kind: 'typed', field },
     { kind: 'arrival', field, above: 50 },
     { kind: 'start', field },
     { kind: 'nearest', field },

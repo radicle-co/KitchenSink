@@ -85,6 +85,9 @@ describe.each(LEAVES)('%s (native) — the field reveal', (_name, Leaf) => {
         const { requests } = hosted({}, onChangeText);
 
         act(() => {
+            fireEvent.focus(field());
+        });
+        act(() => {
             fireEvent.change(field(), { target: { value: 'a' } });
         });
 

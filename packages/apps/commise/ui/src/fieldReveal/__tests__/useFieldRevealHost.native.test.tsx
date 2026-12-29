@@ -236,6 +236,18 @@ describe('useFieldRevealHost', () => {
         expect(rendered.result.current.spacer).toBeNull();
     });
 
+    it('leaves an open list’s reveal as it is when the cook types', async () => {
+        const rendered = host();
+        seam.measures = [{ top: 240, height: 48, offset: 500 }];
+        await request(rendered);
+
+        act(() => {
+            rendered.result.current.revealer({ kind: 'typed', field });
+        });
+
+        expect(rendered.result.current.spacer).not.toBeNull();
+    });
+
     it.each([
         [true, false],
         [undefined, false],

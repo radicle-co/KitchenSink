@@ -55,7 +55,10 @@ export type RevealRequest =
 /** The request of a field's list: the one kind the opening's reducer holds. */
 export type ListRequest = Extract<RevealRequest, { readonly kind: 'list' }>;
 
-/** Ask the host to show the field and the room below it. Called from an effect, never in render; returns the release. */
+/**
+ * Ask the host to show the field and the room below it. Called from an effect or, for `typed`, from a change event,
+ * never in render. Returns the release.
+ */
 export type FieldRevealer = (request: RevealRequest) => () => void;
 
 /**

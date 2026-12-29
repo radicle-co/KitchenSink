@@ -2,7 +2,8 @@
  * @module @commise/ui/field-reveal — wire one text input to the field reveal host in a single call.
  *
  * A field the keyboard can cover asks the host to hold it in view while it has focus (`useFocusReveal`). That takes the
- * field's node, its focus state, the two handlers that track it and the one that says the cook typed, which every such field needs the same way, so they
+ * field's node, its focus state, the two handlers that track it and the one that says the cook typed, which every such
+ * field needs the same way, so they
  * are written once: spread the result onto the `TextInput`.
  *
  * ## Why a ref and state
@@ -29,7 +30,8 @@ export interface RevealedFieldProps {
  * The props that make one input reveal itself while it has focus.
  *
  * @returns The `ref`, `onFocus`, `onBlur` and `onChange` to spread onto a `TextInput`.
- * @sideEffect Sends a `focus` request to the reveal host's revealer while the input has focus.
+ * @sideEffect Sends a `focus` request to the reveal host's revealer while the input has focus, and a
+ *     `typed` request on each change of its text.
  */
 export function useRevealedField(): RevealedFieldProps {
     const ref = useRef<TextInput>(null);

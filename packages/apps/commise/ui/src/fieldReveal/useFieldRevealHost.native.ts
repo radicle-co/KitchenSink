@@ -75,7 +75,7 @@ export interface FieldRevealHost {
     readonly onViewportLayout: (event: Pick<LayoutChangeEvent, 'nativeEvent'>) => void;
     /**
      * For the scroller's events of the cook's own scroll (a drag's start, the iPhone's status-bar tap): from here a
-     * shorter area brings back only a field whose bottom edge it covered.
+     * shorter area brings back only a field whose bottom edge it covered. A new focus or typing (`typed`) ends that.
      */
     readonly onCookScroll: () => void;
     /** For the `RevealSpacer` after the scroller's other children; `null` while no reveal needs it. */
@@ -156,8 +156,8 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                     };
 
                 case 'typed':
-                    // Typing says the cook wants the field again. It forgets only: a check here would aim at the field's
-                    // bottom and pull the page from a cursor in the middle of a long field.
+                    // Typing says the cook wants the field again. It forgets only: a check here would aim at the
+                    // field's bottom and pull the page from a cursor in the middle of a long field.
                     forgetCookScroll();
 
                     return () => undefined;

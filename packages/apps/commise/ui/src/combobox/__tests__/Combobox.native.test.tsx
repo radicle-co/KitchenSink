@@ -833,6 +833,9 @@ describe('Combobox (native) — the field reveal (E1)', () => {
     it('tells the host that the cook typed', () => {
         const { revealer } = hosted();
 
+        act(() => {
+            fireEvent.focus(field());
+        });
         type('fl');
 
         expect(revealer.mock.calls.filter(([request]) => request.kind === 'typed')).toEqual([

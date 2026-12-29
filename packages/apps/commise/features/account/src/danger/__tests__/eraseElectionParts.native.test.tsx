@@ -1,11 +1,10 @@
 /**
  * `eraseElectionParts` (native leaves): which parts each state of the recipe read puts in the erase dialog.
  */
-import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
-import { createElement } from 'react';
+import { createElement, type ReactElement } from 'react';
 import { render, renderWithTamagui, resolvedColour } from '@commise/ui/testing/tamagui';
 import { role } from '@commise/ui/colors';
 import { rgb } from '@commise/ui/testing/system-color-scheme';

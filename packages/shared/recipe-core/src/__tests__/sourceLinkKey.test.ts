@@ -40,6 +40,7 @@ const SAME_AS_BASE: readonly (readonly [string, string])[] = [
     [`${BASE}?`, BASE],
     [`${BASE}?utm_source=mail&utm_medium=x`, BASE],
     [`${BASE}?fbclid=abc`, BASE],
+    [`${BASE}?fbclid`, BASE],
     [`${BASE}/?utm_source=mail#top`, BASE],
     ['HTTPS://WWW.Example.com:443/recipes/pie', BASE],
     ...TRACKING_NAMES.map((name) => [`${BASE}?${name}=1`, BASE] as const),

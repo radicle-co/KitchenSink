@@ -3,17 +3,15 @@
  * pages under one key cannot be split again.
  *
  * `http` and `https`, `www.` and the bare host, capitals in a path and the order of parameters are all kept. A site that
- * names its page after `#!` has one key for all its pages, as the `#` part is removed.
+ * names its page after `#!` or `#/` has one key for all its pages, as the `#` part is removed.
  *
  * ⚠️ A key is an address, never a text: do not read it again with `parseSourceLink`, which takes sentence punctuation off
  * the end and would then name another page.
  *
- * ⚠️ Stored keys: an evidence row keeps the key it was written with, and a clone copies its parent's, so an older key can
- * be worked out again from `source_url`.
+ * ⚠️ Stored keys: an evidence row keeps the key it was written with, and a clone copies its parent's, so it may hold an
+ * older key; today's key can be worked out from `source_url`.
  *
  * Not in the barrel: no wire shape reads it, and the contract fingerprint takes a followed file whole.
- *
- * @pattern Value Object
  */
 
 /** Every parameter whose name starts with this is a campaign tag (Google Analytics campaign links). */

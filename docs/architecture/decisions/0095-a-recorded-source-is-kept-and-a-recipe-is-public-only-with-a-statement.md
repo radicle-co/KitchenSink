@@ -47,8 +47,8 @@ recipe write.
 - **Clones inherit it.** A trigger copies the parent's evidence rows to a new clone. Cloning does not drop the
   evidence.
 - `source_key` is the answer of `sourceLinkKey` (`recipe-core`): the parsed link without its `#fragment`, the slashes at
-  the end of its path and its tracking parameters. Rows written before, and clones of them, keep the older key; it can
-  be worked out again from `source_url`. The link comparison on a save is not this key: it ignores the fragment only.
+  the end of its path and its tracking parameters. Rows written before, and clones of them, keep the older key;
+  today's key can be worked out from `source_url`. The link comparison on a save is not this key: it ignores the fragment only.
 
 ### 2. `sourceConflict`: evidence keeps a recipe out of Public
 

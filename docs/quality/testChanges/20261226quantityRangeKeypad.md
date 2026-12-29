@@ -2,7 +2,7 @@
 
 TEST-CHANGE: `packages/apps/commise/mobile/.maestro/recipes/quantityRange.yaml` blob=7e2dc157f5e10a1ac9202606bab50cecf9acb7bc
 
-- kind: assertionEdit
+- kind: specialCase
 - reason: With the keypad up, `Add a range` and `Remove range` are below the visible part of the ingredient sheet, and one
   swipe reaches them. The owner ruled on 2026-12-26 to keep the scroll and fix the test. The flow now swipes inside the
   sheet with the keypad up, asserts that the control starts above the footer, taps it, and asserts what the tap did:

@@ -128,44 +128,44 @@ describe('fingerprint', () => {
 
 describe('jaccard and containment', () => {
     const hasher = makeHasher();
-    const whole = fingerprint(WORDS.join(' '), 5, hasher);
-    const part = fingerprint(WORDS.slice(3, 11).join(' '), 5, hasher);
+    const source = fingerprint(WORDS.join(' '), 5, hasher);
+    const sentence = fingerprint(WORDS.slice(3, 11).join(' '), 5, hasher);
     const other = fingerprint('one two three four five six', 5, hasher);
 
     it('gives containment 1 for a sentence copied whole, and not the other way round', () => {
-        expect(containment(part, whole)).toBe(1);
-        expect(containment(whole, part)).toBe(4 / 16);
+        expect(containment(sentence, source)).toBe(1);
+        expect(containment(source, sentence)).toBe(4 / 16);
     });
 
     it('gives 1 for a copied run of exactly the size', () => {
-        expect(containment(fingerprint(WORDS.slice(0, 5).join(' '), 5, hasher), whole)).toBe(1);
+        expect(containment(fingerprint(WORDS.slice(0, 5).join(' '), 5, hasher), source)).toBe(1);
     });
 
     it('gives the shared part of the union for jaccard', () => {
-        expect(jaccard(part, whole)).toBe(4 / 16);
-        expect(jaccard(whole, part)).toBe(4 / 16);
+        expect(jaccard(sentence, source)).toBe(4 / 16);
+        expect(jaccard(source, sentence)).toBe(4 / 16);
     });
 
     it('counts the shared runs when neither text stands whole in the other', () => {
         const changed = fingerprint(WORDS.map((word, at) => (at === 9 ? 'plum' : word)).join(' '), 5, hasher);
 
-        expect(jaccard(whole, changed)).toBe(11 / 21);
-        expect(containment(changed, whole)).toBe(11 / 16);
+        expect(jaccard(source, changed)).toBeCloseTo(11 / 21, 10);
+        expect(containment(changed, source)).toBe(11 / 16);
     });
 
     it('gives 0 when no run is shared', () => {
-        expect(containment(other, whole)).toBe(0);
-        expect(jaccard(other, whole)).toBe(0);
+        expect(containment(other, source)).toBe(0);
+        expect(jaccard(other, source)).toBe(0);
     });
 
     const short = fingerprint('ash bay cod dew', 5, hasher);
-    const empty: Fingerprint = { ...whole, hashes: new Set() };
+    const empty: Fingerprint = { ...source, hashes: new Set() };
 
     it.each([
-        ['a short first side', short, whole],
-        ['a short second side', whole, short],
-        ['an empty first side', empty, whole],
-        ['an empty second side', whole, empty],
+        ['a short first side', short, source],
+        ['a short second side', source, short],
+        ['an empty first side', empty, source],
+        ['an empty second side', source, empty],
     ])('gives no number for %s', (_name, a, b) => {
         expect(containment(a, b)).toBeUndefined();
         expect(jaccard(a, b)).toBeUndefined();

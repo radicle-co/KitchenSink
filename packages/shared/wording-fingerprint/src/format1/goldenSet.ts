@@ -113,16 +113,21 @@ const GOLDEN_HASHER = keyedShingleHash({ keyVersion: 1, key: 'k'.repeat(43) });
 
 function runMismatches([steps, size, hashes]: GoldenRuns): string[] {
     const computed = [...fingerprint(stepsText(steps), size, GOLDEN_HASHER).hashes];
-    const got = computed.sort((a, b) => (a < b ? -1 : Number(a > b))).join(' ');
+
+    computed.sort((a, b) => (a < b ? -1 : Number(a > b)));
+
+    const got = computed.join(' ');
     const expected = hashes.join(' ');
 
-    return got === expected ? [] : [`${JSON.stringify(steps)} at size ${size}: expected ${expected}, got ${got}`];
+    return got === expected
+        ? []
+        : [`${JSON.stringify(steps)} at size ${String(size)}: expected ${expected}, got ${got}`];
 }
 
 function titleMismatches([title, hash]: GoldenTitle): string[] {
     const got = titleHash(title, GOLDEN_HASHER);
 
-    return got === hash ? [] : [`${JSON.stringify(title)} as a title: expected ${hash}, got ${got}`];
+    return got === hash ? [] : [`${JSON.stringify(title)} as a title: expected ${String(hash)}, got ${String(got)}`];
 }
 
 function wordMismatches([text, words]: GoldenText): string[] {

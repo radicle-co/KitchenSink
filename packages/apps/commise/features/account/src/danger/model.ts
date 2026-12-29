@@ -46,7 +46,13 @@ export interface DonateListProps {
 }
 
 /** The election and its ticks: what `eraseElectionParts` draws from. */
-export type EraseElectionPartsInput = Omit<DonateListProps, 'recipes'> & { readonly election: EraseElection };
+export type EraseElectionPartsInput = Omit<DonateListProps, 'recipes'> & {
+    readonly election: EraseElection;
+    /** Whether the choice is locked: from the press on. */
+    readonly disabled: boolean;
+    /** Why it can no longer be changed, once a recipe step was accepted; else `null`. */
+    readonly lockedLine: string | null;
+};
 
 /** Props for the `EraseDeletedRecipes` leaves. */
 export type DeletedRecipesProps = { readonly groups: ErasureLists<DonatableRecipe>['deleted'] };

@@ -260,7 +260,7 @@ describe('AccountEraseForm (web) — confirm', () => {
 
         await confirmErasure(user);
 
-        await vi.waitFor(() => expect(alerts()).toEqual(['We couldn’t start erasing your data. Try again.']));
+        await vi.waitFor(() => expect(alerts()).toEqual(['We couldn’t finish erasing your data. Try again.']));
         expect(signOut).not.toHaveBeenCalled();
         expect(navigateTo).not.toHaveBeenCalled();
     });
@@ -432,6 +432,6 @@ describe('AccountEraseForm (web) — the ACCOUNT-erasure leg has its own busy an
 
         await confirmErasure(user);
 
-        await vi.waitFor(() => expect(alerts()).toEqual(['We couldn’t start erasing your data. Try again.']));
+        await vi.waitFor(() => expect(alerts()).toEqual(['We couldn’t finish erasing your data. Try again.']));
     });
 });

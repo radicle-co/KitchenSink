@@ -1,29 +1,37 @@
 /**
  * @module @commise/features-account/danger/useAccountEraseFlow — the erasure flow's state machine, once for both apps.
  *
- * Web's `AccountEraseForm` and mobile's `AccountDangerZone` each carried the same `AccountEraseFlow` function: the typed
- * phrase, the donate election, the confirm that runs the recipes -> account -> exit sequence, and the rule for which
- * failure the dialog owns. Only the recipe read, the erasure calls and the sign-out are platform-bound, and the app
- * passes them in; everything else lives here, so a fix to the flow reaches both platforms.
+ * The typed phrase, the donate election, the confirm that runs the recipes -> account -> exit sequence, and what the
+ * dialog says of a failure. Only the recipe read, the erasure calls and the sign-out are platform-bound, and the app
+ * passes them in.
  *
- * **Which failure is whose.** A failed `recipes` or `account` step erased nothing the viewer could not retry, so it is the
- * dialog's own `submitError`. A failed `exit` means the erasure WAS accepted and only leaving failed: retrying it would be
- * a lie, so it is NOT a submit error (B17). The surface's control sees it among the attempts, closes the dead dialog
- * and offers the sign-out as the recovery.
+ * **The choice is locked from the press.** Where the erasure stands comes from every attempt of this cook
+ * (`erasureProgressOf`), so a dialog that is opened again knows it. While the first try runs, and for good once a
+ * recipe step was accepted, the dialog shows what was on the screen at that press, and each new try sends the same ids.
  *
- * **The confirm waits for the recipes.** While they load it is not allowed, and `onConfirm` itself refuses, so a leaf
- * that forgets to disable sends nothing. Only a ticked recipe that is offered now is sent: none after a failed read.
- * The ticks themselves are never dropped, so a list that is read again holds them. A running re-read of a list that
- * is already whole changes nothing here, and a re-read that fails or pauses is a wait.
+ * **Which failure is whose.** Before an accepted recipe step the dialog says that the erasing could not be started,
+ * after it that it could not be finished. A failed sign-out is neither: the surface closes the dialog and says so.
  *
- * @pattern State — the dialog's phrase and election as one headless hook, with `onConfirm` as its one Command over
+ * **The confirm waits for the recipes.** While they load it is not allowed, and `confirm.onPress` itself refuses, so a
+ * leaf that forgets to disable sends nothing. Only a ticked recipe that is offered now is sent: none after a failed
+ * read. The ticks themselves are never dropped, so a list that is read again holds them.
+ *
+ * @pattern State — the dialog as one headless hook over the attempts, with `confirm.onPress` as its one Command over
  *     `useErasureSequence`
  */
 import { useMessages } from '@commise/i18n/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { confirmsErasurePhrase, erasureListsOf, type ErasureElectionRecipe } from '../erasure.js';
-import { isErasureStepError, useErasureAttempts, useErasureSequence, type ErasureSteps } from '../erasureSequence.js';
+import {
+    erasureMutationKey,
+    useErasureAttempts,
+    useErasureSequence,
+    type ErasurePress,
+    type ErasureSteps,
+} from '../erasureSequence.js';
+import { erasureClosingsOf, erasureProgressOf } from './erasureProgress.js';
 import { accountDangerMessages } from './messages.js';
 import type { AccountEraseDialogProps, DonatableRecipe, EraseElection, EraseElectionPartsInput } from './model.js';
 
@@ -64,27 +72,36 @@ export interface AccountEraseFlowInput {
 }
 
 /** The open dialog's props without `children`, and what the host draws the children from. */
-type AccountEraseFlowState = Omit<AccountEraseDialogProps, 'children'> & EraseElectionPartsInput;
+type AccountEraseFlowState = Omit<AccountEraseDialogProps, 'children'> & { readonly choice: EraseElectionPartsInput };
 
 /**
  * The props of the open erasure dialog. The flow is mounted only while it is open, so `open` is always `true`.
  *
  * @param input - The cook, the recipes, the platform's steps and how the surface closes the dialog.
- * @returns The props for `AccountEraseDialog`, with the election the host nests in it.
- * @sideEffect `onConfirm` irreversibly erases the recipes and the account, and ends the session.
+ * @returns The props for `AccountEraseDialog`, with the choice the host nests in it.
+ * @sideEffect `confirm.onPress` irreversibly erases the recipes and the account, and ends the session.
  */
 export function useAccountEraseFlow({ cook, recipes, steps, onCancel }: AccountEraseFlowInput): AccountEraseFlowState {
     const { erase } = useMessages(accountDangerMessages);
+    const queryClient = useQueryClient();
     const sequence = useErasureSequence(steps, cook);
-    const failures = useErasureAttempts(cook).filter((attempt) => attempt.status === 'error').length;
+    const attempts = useErasureAttempts(cook);
+    const progress = erasureProgressOf(attempts);
+    const sent = progress.phase === 'choosing' ? undefined : progress.sent;
+    const running = progress.phase === 'firstTry' || (progress.phase === 'accepted' && progress.running);
+    const locked = progress.phase !== 'choosing';
+    const failures = attempts.filter((attempt) => attempt.status === 'error').length;
     const [failuresAtOpening] = useState(failures);
     const [phrase, setPhrase] = useState('');
-    const [selectedRecipeIds, setSelectedRecipeIds] = useState<readonly string[]>([]);
+    const [ticks, setTicks] = useState<readonly string[]>(() =>
+        progress.phase === 'firstTry' ? progress.sent.publishRecipeIds : [],
+    );
 
-    const election = electionOf(recipes);
+    const election = sent?.shown ?? electionOf(recipes);
+    const selectedRecipeIds = sent?.publishRecipeIds ?? ticks;
     const phraseConfirmed = confirmsErasurePhrase(phrase);
-    const waitsForRecipes = phraseConfirmed && election.state === 'loading' && !sequence.isPending;
-    const canConfirm = phraseConfirmed && election.state !== 'loading' && !sequence.isPending;
+    const canConfirm = phraseConfirmed && !running && election.state !== 'loading';
+    const waitsForRecipes = phraseConfirmed && !locked && election.state === 'loading';
 
     const [waitShownWhileLoading, setWaitShownWhileLoading] = useState(false);
 
@@ -92,51 +109,80 @@ export function useAccountEraseFlow({ cook, recipes, steps, onCancel }: AccountE
         setWaitShownWhileLoading(waitsForRecipes);
     }
 
+    const lockedLine =
+        progress.phase === 'accepted' && election.state === 'complete' && election.offered.length > 0
+            ? erase.donateLocked
+            : null;
+    const [lockedAtOpening] = useState(lockedLine !== null);
+
     const onToggleRecipe = (recipeId: string): void => {
-        setSelectedRecipeIds((current) =>
+        if (locked) {
+            return;
+        }
+
+        setTicks((current) =>
             current.includes(recipeId) ? current.filter((id) => id !== recipeId) : [...current, recipeId],
         );
     };
 
+    /** What this press sends: the accepted choice, or else the ticks that the list offers now. */
+    const pressOf = (shown: ErasurePress['shown']): ErasurePress => {
+        if (progress.phase === 'accepted') {
+            return { ...progress.sent, confirmationPhrase: phrase };
+        }
+
+        const offered = new Set(shown.state === 'complete' ? shown.offered.map((recipe) => recipe.id) : []);
+
+        return { confirmationPhrase: phrase, publishRecipeIds: ticks.filter((id) => offered.has(id)), shown };
+    };
+
     const onConfirm = (): void => {
-        if (!canConfirm) {
+        // The cache is asked at the press: a second press can come before the first one is drawn.
+        if (!canConfirm || queryClient.isMutating({ mutationKey: erasureMutationKey(cook) }) > 0) {
             return;
         }
 
         setWaitShownWhileLoading(false);
-
-        const offeredIds = new Set(election.state === 'complete' ? election.offered.map((recipe) => recipe.id) : []);
-
-        sequence.mutate({
-            confirmationPhrase: phrase,
-            publishRecipeIds: selectedRecipeIds.filter((id) => offeredIds.has(id)),
-            shown: election,
-        });
+        sequence.mutate(pressOf(election));
     };
+
+    // The closing sign-out takes over from both lines.
+    const failed = erasureClosingsOf(attempts) === 0 && attempts.at(-1)?.status === 'error';
+    const heardNow = failures > failuresAtOpening;
+    let errorLine: string | undefined;
+
+    if (failed && progress.phase === 'accepted') {
+        errorLine = erase.errorUnfinished;
+    } else if (failed && heardNow) {
+        errorLine = erase.error;
+    }
 
     let announcement = '';
 
-    if (waitShownWhileLoading && phraseConfirmed && election.state !== 'loading') {
+    if (lockedLine !== null) {
+        announcement = lockedAtOpening ? '' : lockedLine;
+    } else if (waitShownWhileLoading && phraseConfirmed && election.state !== 'loading') {
         announcement = election.state === 'failed' ? erase.recipesError : erase.recipesReady;
     }
 
-    const errorLine =
-        isErasureStepError(sequence.error, 'recipes') || isErasureStepError(sequence.error, 'account')
-            ? erase.error
-            : undefined;
-
     return {
         open: true,
-        election,
-        confirm: { disabled: !canConfirm, busy: sequence.isPending, onPress: onConfirm },
-        cancel: { disabled: sequence.isPending, onPress: onCancel },
+        choice: { election, selectedRecipeIds, onToggleRecipe, disabled: locked, lockedLine },
+        confirm: { disabled: !canConfirm, busy: running, onPress: onConfirm },
+        cancel: {
+            // Only the try that this dialog started holds it: opened again over a running try, it can be left.
+            disabled: sequence.isPending,
+            onPress: () => {
+                if (!sequence.isPending) {
+                    onCancel();
+                }
+            },
+        },
         ...(waitsForRecipes ? { waitLine: erase.confirmWaits } : {}),
         announcement,
-        selectedRecipeIds,
-        onToggleRecipe,
         phrase,
         onPhraseChange: setPhrase,
         ...(errorLine === undefined ? {} : { errorLine }),
-        alert: { line: errorLine ?? '', occurrence: failures - failuresAtOpening },
+        alert: { line: heardNow ? (errorLine ?? '') : '', occurrence: failures - failuresAtOpening },
     };
 }

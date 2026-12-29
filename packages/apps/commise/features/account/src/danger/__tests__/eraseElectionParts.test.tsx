@@ -28,7 +28,7 @@ const Parts = ({
 }: {
     election: EraseElection;
     onToggleRecipe?: (id: string) => void;
-}) => <>{eraseElectionParts({ election, selectedRecipeIds: [], onToggleRecipe })}</>;
+}) => <>{eraseElectionParts({ election, selectedRecipeIds: [], onToggleRecipe, disabled: false, lockedLine: null })}</>;
 
 describe('eraseElectionParts (web)', () => {
     it.each<[string, EraseElection]>([

@@ -98,18 +98,14 @@ function AccountEraseFlow({ cook, onClose }: { readonly cook: string; readonly o
         recipesAlreadyErased: isGoneError,
     };
 
-    const { election, selectedRecipeIds, onToggleRecipe, ...dialog } = useAccountEraseFlow({
+    const { choice, ...dialog } = useAccountEraseFlow({
         cook,
         recipes,
         steps,
         onCancel: onClose,
     });
 
-    return (
-        <AccountEraseDialog {...dialog}>
-            {eraseElectionParts({ election, selectedRecipeIds, onToggleRecipe })}
-        </AccountEraseDialog>
-    );
+    return <AccountEraseDialog {...dialog}>{eraseElectionParts(choice)}</AccountEraseDialog>;
 }
 
 /**

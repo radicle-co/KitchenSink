@@ -404,7 +404,7 @@ describe('AccountDangerZone (native) — erase (irreversible)', () => {
         accountEraseFn.mockRejectedValue(new Error('503'));
         confirmErasure();
 
-        await waitFor(() => expect(alerts()).toEqual([erase.error]));
+        await waitFor(() => expect(alerts()).toEqual([erase.errorUnfinished]));
         expect(accountEraseFn).toHaveBeenCalledTimes(1);
         expect(clearReviewRecord).not.toHaveBeenCalled();
         expect(signOutAndVerify).not.toHaveBeenCalled();
@@ -430,7 +430,7 @@ describe('AccountDangerZone (native) — erase (irreversible)', () => {
         accountEraseFn.mockRejectedValue(new Error('500'));
         confirmErasure();
 
-        await waitFor(() => expect(alerts()).toEqual([erase.error]));
+        await waitFor(() => expect(alerts()).toEqual([erase.errorUnfinished]));
         expect(accountEraseFn).toHaveBeenCalledTimes(1);
         expect(signOutAndVerify).not.toHaveBeenCalled();
     });
@@ -439,7 +439,7 @@ describe('AccountDangerZone (native) — erase (irreversible)', () => {
         // The recipe job completed between attempts, so the retry's recipe leg is a 410, not a 202: that is done.
         accountEraseFn.mockRejectedValueOnce(new Error('500'));
         confirmErasure();
-        await waitFor(() => expect(alerts()).toEqual([erase.error]));
+        await waitFor(() => expect(alerts()).toEqual([erase.errorUnfinished]));
 
         erasureFn.mockRejectedValue(new GoneError('Account has already been erased', 'ACCOUNT_ALREADY_ERASED'));
         const eraseButtons = screen.getAllByRole('button', { name: 'Erase my data' });
@@ -565,6 +565,6 @@ describe('AccountDangerZone (native) — the ACCOUNT-erasure leg has its own bus
         const confirms = screen.getAllByRole('button', { name: erase.confirm });
         fireEvent.click(confirms[confirms.length - 1] as HTMLElement);
 
-        await waitFor(() => expect(alerts()).toEqual([erase.error]));
+        await waitFor(() => expect(alerts()).toEqual([erase.errorUnfinished]));
     });
 });

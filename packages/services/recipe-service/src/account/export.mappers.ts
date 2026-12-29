@@ -9,7 +9,7 @@
 import { decodeOrigin } from '@kitchensink/recipe-core/recipe-state';
 
 import { resolveCdnUrl } from '../photos/photoView.js';
-import type { PhotoDownload } from '../photos/photos.storage.js';
+import type { PhotoDownload } from '../photos/photos.service.js';
 import type { CollectionRow, RecipeCollectionRow } from '../database/schema/collections.js';
 import type { RecipeRatingRow } from '../database/schema/ratings.js';
 import type { RecipePhotoRow } from '../database/schema/photos.js';

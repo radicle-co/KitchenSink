@@ -14,7 +14,7 @@
  */
 import { Inject, Injectable } from '@nestjs/common';
 
-import type { PhotoDownloadPort } from '../photos/photos.storage.js';
+import type { PhotoDownloadPort } from '../photos/photos.service.js';
 import { AccountExportDal } from './dal/export.dal.js';
 import { mapAuthorHandle, mapCollection, mapPhoto, mapRating, mapRecipe, mapVersion } from './export.mappers.js';
 import type { AccountExport } from './account.schema.js';

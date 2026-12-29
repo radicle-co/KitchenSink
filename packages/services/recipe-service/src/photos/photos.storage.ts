@@ -21,7 +21,14 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { ConfigService } from '@nestjs/config';
 
 import { DEFAULT_AWS_REGION } from '../config/config.types.js';
-import type { PhotoStoragePort, PresignedUpload, PresignUploadInput, PutObjectInput } from './photos.service.js';
+import type {
+    PhotoDownload,
+    PhotoDownloadPort,
+    PhotoStoragePort,
+    PresignedUpload,
+    PresignUploadInput,
+    PutObjectInput,
+} from './photos.service.js';
 
 /** Config the S3 adapter needs (sourced from the service's storage config). */
 export interface S3PhotoStorageConfig {
@@ -35,17 +42,6 @@ export interface S3PhotoStorageConfig {
     readonly forcePathStyle: boolean;
     /** Presigned URL TTL in seconds (`PRESIGNED_URL_EXPIRY_SECONDS`). */
     readonly presignExpirySeconds: number;
-}
-
-/** A private address that opens one stored file, and the moment it stops working (ISO 8601). */
-export interface PhotoDownload {
-    readonly url: string;
-    readonly expiresAt: string;
-}
-
-/** What gives a cook the private address of their own upload. */
-export interface PhotoDownloadPort {
-    presignDownload(s3Key: string): Promise<PhotoDownload>;
 }
 
 /** The longest a private address works, in seconds. */

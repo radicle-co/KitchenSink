@@ -63,10 +63,10 @@ TEST-CHANGE: `packages/services/recipe-service/tests/e2e/account/accountExport.e
 - coverage: this test, and photoShow.e2e.test.ts, which opens that address. Red with the address of another file in its place.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-service/tests/e2e/photos/upload.e2e.test.ts` blob=a0c41cde485519cc54a7060c71bd0889bb2b489a
+TEST-CHANGE: `packages/services/recipe-service/tests/e2e/photos/upload.e2e.test.ts` blob=56aa4da63884e8e320e41b89635f09ea388b4938
 
 - kind: assertionEdit
-- reason: the answer names the large copy and its content type; the detected type of the upload is read from the row.
+- reason: the answer names the large copy and its content type. The detected type of the upload is read from the row.
 - coverage: this file. The row that expects no photo now matches the name of the upload and of each copy. Red with the small copy first.
 - reviewer: qse
 
@@ -87,7 +87,7 @@ TEST-CHANGE: `packages/services/recipe-service/__tests__/integration/photos/phot
 TEST-CHANGE: `packages/services/recipe-service/tests/e2e/collections/memberSummaries.e2e.test.ts` blob=a70b23bef3bac033b5284509e7a6190479fda4ff
 
 - kind: assertionEdit
-- reason: a cover is a small copy; a photo with no copy gives no cover.
+- reason: a cover is a small copy. A photo with no copy gives no cover.
 - coverage: this file: the same counts, order and cap, and one row for a photo with no copy. Red with a cover that falls back to the upload.
 - reviewer: qse
 
@@ -123,7 +123,7 @@ TEST-CHANGE: `packages/apps/commise/web/src/components/recipes/__tests__/RecipeP
 
 - kind: assertionEdit
 - reason: the double of the last step can fail a call that a test queues.
-- coverage: this file, with two rows for a failed last step; the Retry row expects a second call. Red with a Retry that does nothing.
+- coverage: this file, with two rows for a failed last step. The Retry row expects a second call. Red with a Retry that does nothing.
 - reviewer: qse
 
 TEST-CHANGE: `packages/services/recipe-service/src/photos/dal/__tests__/photos.dal.test.ts` blob=b7cc6b5702486841d57cc5a927daef5a42cf952c

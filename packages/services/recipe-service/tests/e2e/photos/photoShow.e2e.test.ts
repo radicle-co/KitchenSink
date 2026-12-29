@@ -176,11 +176,11 @@ describe('a recipe photo in an answer', () => {
     it('names no upload, on any GET route of the service', async () => {
         const reads = readsByRoute();
         const document = buildRecipeOpenApiDocument().document['paths'] as Record<string, object>;
-        const published = Object.entries(document).flatMap(([path, operations]) => ('get' in operations ? [path] : []));
+        const published = Object.entries(document)
+            .flatMap(([path, operations]) => ('get' in operations ? [path] : []))
+            .sort((a, b) => a.localeCompare(b));
 
-        expect(Object.keys(reads).sort((a, b) => a.localeCompare(b))).toEqual(
-            published.sort((a, b) => a.localeCompare(b)),
-        );
+        expect(Object.keys(reads).sort((a, b) => a.localeCompare(b))).toEqual(published);
 
         const answers = await Promise.all(Object.values(reads).flat().map(read));
         const texts = answers.flatMap((answer) => answer.texts);

@@ -139,6 +139,17 @@ export interface PutObjectInput {
     readonly contentType: string;
 }
 
+/** A private address that opens one stored file, and the moment it stops working (ISO 8601). */
+export interface PhotoDownload {
+    readonly url: string;
+    readonly expiresAt: string;
+}
+
+/** What gives a cook the private address of their own upload. */
+export interface PhotoDownloadPort {
+    presignDownload(s3Key: string): Promise<PhotoDownload>;
+}
+
 /**
  * The narrow S3 surface the service depends on — the real adapter wraps `S3Client` + `getSignedUrl`
  * (`s3-request-presigner`); unit tests inject a mock. This is the "S3 + presigner" seam.

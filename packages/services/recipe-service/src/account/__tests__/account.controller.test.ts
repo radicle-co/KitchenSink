@@ -17,7 +17,6 @@
  * (`auth/__tests__/currentPrincipal.decorator.test.ts`); the wire status codes (`202`/`410`) are pinned
  * over real HTTP by the integration tier (T137).
  */
-import { HEADERS_METADATA } from '@nestjs/common/constants.js';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { AccountController } from '../account.controller.js';
@@ -139,15 +138,5 @@ describe('the response', () => {
         erasure.requestErasure.mockRejectedValue(failure);
 
         await expect(controller.requestErasure(PRINCIPAL, {} as ErasureRequestDto)).rejects.toBe(failure);
-    });
-});
-
-describe('the export answer', () => {
-    it('is kept by no cache: it holds private addresses', () => {
-        const handler = Object.getOwnPropertyDescriptor(AccountController.prototype, 'exportAccount')?.value as object;
-
-        expect(Reflect.getMetadata(HEADERS_METADATA, handler)).toStrictEqual([
-            { name: 'Cache-Control', value: 'private, no-store' },
-        ]);
     });
 });

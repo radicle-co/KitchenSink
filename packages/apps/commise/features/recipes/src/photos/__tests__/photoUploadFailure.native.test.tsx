@@ -4,13 +4,13 @@
  *
  * The real photo session (`useRecipePhotoManager`) runs over the client's hooks, doubled at the package boundary.
  */
+import { render } from '@commise/ui/testing/tamagui';
 import { UnexpectedResponseError } from '@kitchensink/recipe-service-client';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useRecipePhotoManager } from '../../hooks/useRecipePhotoManager.js';
 import { RecipePhotoManager } from '../RecipePhotoManager.native.js';
-import { render } from '@commise/ui/testing/tamagui';
 
 const { lastStep } = vi.hoisted(() => ({ lastStep: vi.fn() }));
 

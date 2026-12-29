@@ -19,6 +19,11 @@ export function resolveCdnUrl(mediaCdnUrl: string, key: string): string {
     return `${mediaCdnUrl.replace(/\/+$/, '')}/${key}`;
 }
 
+/** The name of the copy a reader is shown for this row, or `null` when it has none. Pure. */
+export function shownKeyOf(row: Pick<RecipePhotoRow, 'largeKey' | 'thumbnailKey'>): string | null {
+    return row.largeKey ?? row.thumbnailKey;
+}
+
 /** The URL of the cover among a recipe's rows in display order, or `undefined` when no row has a copy. Pure. */
 export function resolveCoverUrl(rows: readonly RecipePhotoRow[], mediaCdnUrl: string): string | undefined {
     const key = rows.find((row) => row.thumbnailKey !== null)?.thumbnailKey;
@@ -28,7 +33,7 @@ export function resolveCoverUrl(rows: readonly RecipePhotoRow[], mediaCdnUrl: st
 
 /** Map one row to the `RecipePhoto` contract, or `undefined` when the row has no copy. Pure. */
 export function resolvePhotoView(row: RecipePhotoRow, mediaCdnUrl: string): RecipePhoto | undefined {
-    const key = row.largeKey ?? row.thumbnailKey;
+    const key = shownKeyOf(row);
 
     if (key === null) {
         return undefined;

@@ -19,6 +19,7 @@ import { type RecipeTx, type Writer } from '../../database/unitOfWork.js';
 import { maxPhotosExceeded } from '../photo.error.js';
 import { isExactReorder } from '../photoReorder.js';
 import { ADVISORY_LOCK_CLASSES } from '@kitchensink/db-schema-guard';
+import { shownKeyOf } from '../photoView.js';
 
 /** The hard cap on photos per recipe, enforced by {@link PhotosDal.create}. */
 export const MAX_PHOTOS_PER_RECIPE = 10;
@@ -213,18 +214,22 @@ export class PhotosDal {
     public async reorder(recipeId: string, orderedIds: string[]): Promise<RecipePhotoRow[] | null> {
         return this.db.transaction(async (tx) => {
             const current = await tx
-                .select({ id: recipePhotos.id, thumbnailKey: recipePhotos.thumbnailKey })
+                .select({
+                    id: recipePhotos.id,
+                    thumbnailKey: recipePhotos.thumbnailKey,
+                    largeKey: recipePhotos.largeKey,
+                })
                 .from(recipePhotos)
                 .where(eq(recipePhotos.recipeId, recipeId))
                 .orderBy(asc(recipePhotos.sortOrder), asc(recipePhotos.createdAt), asc(recipePhotos.id))
                 .for('update');
-            const shown = current.filter((row) => row.thumbnailKey !== null).map((row) => row.id);
+            const shown = current.filter((row) => shownKeyOf(row) !== null).map((row) => row.id);
 
             if (!isExactReorder(shown, orderedIds)) {
                 return null;
             }
 
-            const hidden = current.filter((row) => row.thumbnailKey === null).map((row) => row.id);
+            const hidden = current.filter((row) => shownKeyOf(row) === null).map((row) => row.id);
 
             for (const [index, id] of [...orderedIds, ...hidden].entries()) {
                 await tx

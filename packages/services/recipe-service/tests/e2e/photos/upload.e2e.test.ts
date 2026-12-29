@@ -91,7 +91,7 @@ const roleDb = recipeDb();
 describe('recipe photo upload lifecycle (integration)', () => {
     let booted: BootedRecipeApp;
     let baseUrl: string;
-    let admin: pg.Pool;
+    let appDb: pg.Pool;
     let recipeId: string;
     let s3: S3Client;
     let photosBucket: string;
@@ -99,7 +99,7 @@ describe('recipe photo upload lifecycle (integration)', () => {
     beforeAll(async () => {
         booted = await bootRecipeApp({ databaseUrl: roleDb.appUrl, devAuthUserId: OWNER });
         baseUrl = booted.baseUrl;
-        admin = new pg.Pool({ connectionString: roleDb.appUrl });
+        appDb = new pg.Pool({ connectionString: roleDb.appUrl });
 
         photosBucket = process.env['S3_BUCKET_PHOTOS'] ?? 'commise-photos';
         s3 = new S3Client({
@@ -120,7 +120,7 @@ describe('recipe photo upload lifecycle (integration)', () => {
 
     afterAll(async () => {
         s3?.destroy();
-        await admin.end();
+        await appDb.end();
         await booted.close();
     });
 
@@ -240,7 +240,7 @@ describe('recipe photo upload lifecycle (integration)', () => {
         expect(confirmRes.status).toBe(422);
 
         // No row is saved. The table says so: the list leaves out a row with no copy, so it cannot.
-        const saved = await admin.query('SELECT 1 FROM recipe_photos WHERE s3_key = $1', [presigned.key]);
+        const saved = await appDb.query('SELECT 1 FROM recipe_photos WHERE s3_key = $1', [presigned.key]);
         expect(saved.rows).toEqual([]);
     });
 
@@ -274,7 +274,7 @@ describe('recipe photo upload lifecycle (integration)', () => {
         expect(confirmRes.status).toBe(201);
         const photo = (await confirmRes.json()) as PhotoBody;
         // The SNIFFED type wins, never the spoofed 'image/jpeg'. The row holds it; the answer names the copy's.
-        const rows = await admin.query('SELECT content_type FROM recipe_photos WHERE id = $1', [photo.id]);
+        const rows = await appDb.query('SELECT content_type FROM recipe_photos WHERE id = $1', [photo.id]);
         expect(rows.rows).toEqual([{ content_type: 'image/png' }]);
     });
 

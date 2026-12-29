@@ -10,12 +10,15 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { render } from '@commise/ui/testing/tamagui';
 import { accountDangerMessages } from '@commise/features-account/danger';
 import { profileMessages } from '@commise/features-account/profile';
+import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
+import { makeRecipe } from '@kitchensink/recipe-core/testing';
 import { createAppQueryClient } from '@commise/query';
 import { onlineManager, QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 
 const { session, signOut, clearReviewRecord } = vi.hoisted(() => {
     const listeners = new Set<() => void>();
-    const state = { cook: 'user_A' as string | undefined };
+    /** `drawn` holds the cook on the screen after the session has emptied. */
+    const state = { cook: 'user_A' as string | undefined, drawn: undefined as string | undefined };
 
     return {
         signOut: vi.fn(),
@@ -54,7 +57,7 @@ vi.mock('@clerk/expo', async () => {
     return {
         useClerk: () => clerk,
         useAuth: () => {
-            const userId = useSyncExternalStore(session.subscribe, () => session.state.cook);
+            const userId = useSyncExternalStore(session.subscribe, () => session.state.drawn ?? session.state.cook);
 
             return { userId: userId ?? null, isLoaded: true, isSignedIn: userId !== undefined, getToken, signOut };
         },
@@ -76,11 +79,16 @@ const signOutLabel = profileMessages.en.signOut;
 type Leg = 'recipes' | 'account' | 'close';
 
 /** What the service answers to the next sends of one erase request. A held answer waits for `release`. */
-const script: Record<Leg, Array<'busy' | 'held'>> = { recipes: [], account: [], close: [] };
+const script: Record<Leg, Array<'busy' | 'held' | 'refused'>> = { recipes: [], account: [], close: [] };
 let sent: Array<readonly [Leg, string]> = [];
 let release: () => void = () => undefined;
 /** Every bearer that left, whatever the address. */
 let bearers: string[] = [];
+/** The cook's recipes, and the choice each recipe erasure carried. */
+let owned: unknown[] = [];
+let choices: unknown[] = [];
+/** The wire takes recipe ids as UUIDs, and refuses the request before it leaves otherwise. */
+const RECIPE_IDS = { X: '00000000-0000-4000-8000-00000000000a', Y: '00000000-0000-4000-8000-00000000000b' };
 
 const answer = (status: number, body: unknown, headers: Record<string, string> = {}): Response =>
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
@@ -106,10 +114,19 @@ const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<
         const erasing: Leg = path.includes('/users/me/') ? 'account' : 'recipes';
         const leg: Leg = closing ? 'close' : erasing;
         sent.push([leg, bearer ?? '']);
+
+        if (leg === 'recipes') {
+            choices.push(((await request.clone().json()) as { publishRecipeIds?: unknown }).publishRecipeIds);
+        }
+
         const next = script[leg].shift();
 
         if (next === 'busy') {
             return answer(503, { message: 'busy' }, { 'retry-after': '2' });
+        }
+
+        if (next === 'refused') {
+            return answer(422, { message: 'refused' });
         }
 
         if (next === 'held') {
@@ -121,7 +138,7 @@ const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<
         return answer(closing ? 200 : 202, accepted[leg]);
     }
 
-    return answer(200, { data: [], total: 0, page: 1, pageSize: 100, hasMore: false });
+    return answer(200, { data: owned, total: owned.length, page: 1, pageSize: 100, hasMore: false });
 };
 
 /** Let every pending answer, retry wait and drawing happen. */
@@ -183,6 +200,7 @@ beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn(fakeFetch));
     queryClient = createAppQueryClient('browser');
     session.state.cook = 'user_A';
+    session.state.drawn = undefined;
     signOut.mockReset().mockImplementation(() => {
         session.set(undefined);
 
@@ -194,6 +212,8 @@ beforeEach(() => {
     script.close = [];
     sent = [];
     bearers = [];
+    owned = [];
+    choices = [];
 });
 
 afterEach(() => {
@@ -460,4 +480,213 @@ describe('account closure (mobile) — one cook', () => {
         expect(screen.queryByText(close.closedLabel)).toBeNull();
         expect(screen.queryByRole('button', { name: signOutLabel })).toBeNull();
     });
+});
+
+/** The dialog's confirm: the last control of that name, after the row that opened the dialog. */
+const confirmButton = (): HTMLElement => {
+    const button = screen.getAllByRole('button', { name: 'Erase my data' }).at(-1);
+
+    if (button === undefined) {
+        throw new Error('no confirm button');
+    }
+
+    return button;
+};
+
+const isOff = (element: HTMLElement): boolean =>
+    element.hasAttribute('disabled') || element.getAttribute('aria-disabled') === 'true';
+
+describe('account erasure (mobile) — the choice is locked from the press', () => {
+    const owns = (id: keyof typeof RECIPE_IDS) =>
+        makeRecipe({
+            id: RECIPE_IDS[id],
+            title: `Recipe ${id}`,
+            visibility: RecipeVisibility.PRIVATE,
+            status: RecipeStatus.PUBLISHED,
+        });
+    const box = (id: string) => screen.getByRole('checkbox', { name: `Recipe ${id}` });
+    const state = (id: string) => [box(id).getAttribute('aria-checked'), box(id).getAttribute('aria-disabled')];
+    /** Seen and heard: the line and the announcer both hold the words. */
+    const sentence = () => screen.queryAllByText(erase.donateLocked).at(0) ?? null;
+
+    beforeEach(() => {
+        owned = [owns('X'), owns('Y')];
+    });
+
+    /** Open the dialog, tick `tick`, type the phrase and press. */
+    async function press(tick: readonly string[] = []): Promise<void> {
+        await settle(0);
+
+        for (const id of tick) {
+            fireEvent.click(box(id));
+        }
+
+        fireEvent.change(screen.getByLabelText('Confirmation phrase'), { target: { value: 'ERASE MY DATA' } });
+        fireEvent.click(confirmButton());
+        await settle();
+    }
+
+    const reopen = async (): Promise<void> => {
+        fireEvent.click(screen.getByRole('button', { name: erase.cancel }));
+        fireEvent.click(row());
+        await settle(0);
+    };
+
+    const expectLockedOnX = (): void => {
+        expect(state('X')).toEqual(['true', 'true']);
+        expect(state('Y')).toEqual(['false', 'true']);
+        expect(sentence()).not.toBeNull();
+    };
+
+    it('AE1, AE4: locks after the account step fails, and the retry sends the same choice', async () => {
+        script.account = ['refused'];
+        renderZone();
+        fireEvent.click(row());
+        await press(['X']);
+
+        expectLockedOnX();
+        fireEvent.click(box('Y'));
+        expect(state('Y')).toEqual(['false', 'true']);
+
+        fireEvent.click(confirmButton());
+        await settle();
+
+        expect(choices).toEqual([[RECIPE_IDS.X], [RECIPE_IDS.X]]);
+        expect(signOut).toHaveBeenCalledTimes(1);
+    });
+
+    it('AE7: stays locked after Cancel and after the page was left', async () => {
+        script.account = ['refused'];
+        const view = renderZone();
+        fireEvent.click(row());
+        await press(['X']);
+
+        await reopen();
+        expectLockedOnX();
+
+        fireEvent.click(screen.getByRole('button', { name: erase.cancel }));
+        view.rerender(app(false));
+        view.rerender(app(true));
+        fireEvent.click(row());
+        await press();
+
+        expect(choices).toEqual([[RECIPE_IDS.X], [RECIPE_IDS.X]]);
+    });
+
+    it('AE19: a dialog opened over a running try is locked and sends nothing more', async () => {
+        script.account = ['held'];
+        const view = renderZone();
+        fireEvent.click(row());
+        await press(['X']);
+        view.rerender(app(false));
+        view.rerender(app(true));
+        fireEvent.click(row());
+        await settle(0);
+
+        expect([state('X'), state('Y')]).toEqual([
+            ['true', 'true'],
+            ['false', 'true'],
+        ]);
+        // The recipe step is not yet known to have passed, so no sentence says that it did.
+        expect(sentence()).toBeNull();
+        await press();
+
+        expect(choices).toEqual([[RECIPE_IDS.X]]);
+    });
+
+    it('holds Erase off and busy after a success while the cook is still drawn, then draws no dialog', async () => {
+        signOut.mockImplementation(() => {
+            session.state.drawn = 'user_A';
+            session.set(undefined);
+
+            return Promise.resolve();
+        });
+        renderZone();
+        fireEvent.click(row());
+        await press();
+
+        expect(signOut).toHaveBeenCalledTimes(1);
+        expect(confirmButton().getAttribute('aria-busy')).toBe('true');
+        expect(isOff(confirmButton())).toBe(true);
+
+        await actAndFlush(() => {
+            session.state.drawn = undefined;
+            session.set(undefined);
+        });
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('draws the failed sign-out of one cook for no other, in no drawing', async () => {
+        script.account = ['held'];
+        renderZone();
+        fireEvent.click(row());
+        await press();
+        onlineManager.setOnline(false);
+        await actAndFlush(release);
+        await settle();
+        expect(screen.getByRole('button', { name: signOutLabel })).toBeTruthy();
+
+        const drawn: string[] = [];
+        const observer = new MutationObserver(() => drawn.push(document.body.textContent ?? ''));
+        observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+        await change('user_B');
+        await settle();
+        observer.disconnect();
+
+        expect(drawn.length).toBeGreaterThan(0);
+        expect(drawn.join()).not.toContain(erase.signOutFailed);
+    });
+
+    it.each([
+        ['another cook', ['user_B']],
+        ['the same cook, signed out and in again', [undefined, 'user_A']],
+    ] as const)('AE15, H6: holds no lock for %s', async (_name, cooks) => {
+        script.account = ['refused'];
+        renderZone();
+        fireEvent.click(row());
+        await press(['X']);
+
+        for (const cook of cooks) {
+            await change(cook);
+        }
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+        fireEvent.click(row());
+        await settle(0);
+
+        expect(state('X')).toEqual(['false', null]);
+        expect(sentence()).toBeNull();
+    });
+
+    it.each(['recipes', 'account'] as const)(
+        'AE18, AE44: after a failed sign-out, a try that fails at the %s step shows no error line',
+        async (leg) => {
+            script.account = ['held'];
+            renderZone();
+            fireEvent.click(row());
+            await press(['X']);
+            onlineManager.setOnline(false);
+            await actAndFlush(release);
+            await settle();
+            expect(screen.queryByRole('dialog')).toBeNull();
+            await actAndFlush(() => {
+                onlineManager.setOnline(true);
+            });
+            fireEvent.click(row());
+            await settle(0);
+            expectLockedOnX();
+
+            const drawn: string[] = [];
+            const observer = new MutationObserver(() => drawn.push(document.body.textContent ?? ''));
+            observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+            script[leg] = ['refused'];
+            await press();
+            observer.disconnect();
+
+            expect(screen.queryByRole('dialog')).toBeNull();
+            expect(drawn.join()).not.toContain(erase.errorUnfinished);
+            expect(screen.getByRole('button', { name: signOutLabel })).toBeTruthy();
+        },
+    );
 });

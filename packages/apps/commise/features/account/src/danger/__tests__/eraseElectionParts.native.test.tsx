@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
+import { createElement } from 'react';
 import { render, renderWithTamagui, resolvedColour } from '@commise/ui/testing/tamagui';
 import { role } from '@commise/ui/colors';
 import { rgb } from '@commise/ui/testing/system-color-scheme';
@@ -27,6 +28,21 @@ const complete: EraseElection = {
 };
 
 const ignoreToggle = (): void => undefined;
+
+// Every `YStack`'s props, recorded: react-native-web cannot show whether Android keeps a view's node.
+const stacks = vi.hoisted(() => ({ rendered: [] as Record<string, unknown>[] }));
+vi.mock('tamagui', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('tamagui')>();
+
+    return {
+        ...actual,
+        YStack: (props: Record<string, unknown>) => {
+            stacks.rendered.push(props);
+
+            return createElement(actual.YStack, props);
+        },
+    };
+});
 
 const Parts = ({
     election,
@@ -155,6 +171,13 @@ describe('EraseChoiceBox and EraseChoicePanel (native) — free and locked', () 
         expect(locked.paddingInline).toBe('14px');
         expect(resolvedColour(box, 'backgroundColor')).toBe(rgb(role.paper));
         expect(locked.boxShadow).not.toBe('');
+    });
+
+    it.each(['plain', 'chip'] as const)('keeps the panel a view of its own on Android while %s', (surface) => {
+        stacks.rendered.length = 0;
+        draw(<EraseChoicePanel surface={surface}>{child}</EraseChoicePanel>);
+
+        expect(stacks.rendered.map((props) => props['collapsable'])).toContain(false);
     });
 
     it('draws the panel around it only once the choice is locked', () => {

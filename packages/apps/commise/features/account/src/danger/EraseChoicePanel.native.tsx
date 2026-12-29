@@ -16,6 +16,8 @@ export const EraseChoicePanel: FC<EraseChoiceSurfaceProps> = ({ surface, childre
 
     return (
         <YStack
+            // Kept, or Android draws the view anew at the lock without its corners.
+            collapsable={false}
             gap="$3"
             padding={chip ? 14 : 0}
             borderRadius="$lg"

@@ -49,7 +49,7 @@ TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/EraseD
 - coverage: this file, with new rows for the keyboard and for a row that cannot be changed.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/eraseElectionParts.native.test.tsx` blob=5f30bde65514296b823b2a30a9ee9175fdc885ee
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/eraseElectionParts.native.test.tsx` blob=4535dc15bfc5452f78b9c2dc88cc789d3ecdfb73
 
 - kind: fixtureEdit
 - reason: the parts take two more values: whether the choice is held, and the sentence that says why.

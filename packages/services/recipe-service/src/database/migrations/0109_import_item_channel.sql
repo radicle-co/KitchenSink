@@ -1,7 +1,7 @@
 -- 0109 — an import item has a channel, `bulk` or `paste`, and counts what its public version has cost (003B-P1a).
 --
--- `channel` says how the item arrived and never changes after the insert. A pasted item is the only one of its import, so
--- it stands at place 0, and it may hold a parse job before its unit is spent; a bulk item still may not. `public_attempts`
+-- `channel` says how the item arrived and never changes after the insert. A pasted item stands at place 0, and it may
+-- hold a parse job before its unit is spent; a bulk item still may not. `public_attempts`
 -- counts the writer's attempts (0 to 3), and the two `public_writer_*` columns hold its AI use.
 --
 -- Expand-only (ADR-0035): every new column has a default, so the running release's inserts keep working. Each CHECK is

@@ -156,7 +156,7 @@ export const recipeImportItems = pgTable(
         heldCookKey: text('held_cook_key'),
         /** Unrecognised save failures in a row at this revision; the cap holds the item, a decision resets it (0084). */
         saveFailures: integer('save_failures').notNull().default(0),
-        /** Never changes after the insert (a trigger, 0109). A `paste` item is its import's only one, at place 0. */
+        /** Never changes after the insert (a trigger, 0109). A `paste` item stands at place 0. */
         channel: text('channel').notNull().default('bulk'),
         /** The writer's attempts at the public version, 0 to 3 (0109). */
         publicAttempts: smallint('public_attempts').notNull().default(0),

@@ -48,7 +48,7 @@ import {
 } from '@kitchensink/recipe-core';
 
 import { PhotosDal } from './dal/photos.dal.js';
-import { resolvePhotoView } from './photoView.js';
+import { resolvePhotoView, resolvePhotoViews } from './photoView.js';
 import { isPhotoCopyError, makePhotoCopies, PHOTO_COPY_CONTENT_TYPE, type PhotoCopies } from './photoCopies.js';
 import { postgresErrorOf } from '../database/postgresError.js';
 import { boundedBy } from '../common/boundedBy.js';
@@ -358,7 +358,7 @@ export class PhotosService {
             throw new BadRequestException('The uploaded file is not there. Upload it again.');
         }
 
-        // Not `toPhotoResponse`: during a deploy the insert can find a row that has no copy.
+        // Checked again: during a deploy the insert can find a row that has no copy.
         return this.answerSaved(row);
     }
 
@@ -492,11 +492,13 @@ export class PhotosService {
      * @throws `ConflictException` when it has no copy, so there is nothing to show.
      */
     private answerSaved(row: RecipePhotoRow): RecipePhoto {
-        if (row.thumbnailKey === null) {
+        const view = resolvePhotoView(row, this.config.mediaCdnUrl);
+
+        if (view === undefined) {
             throw new ConflictException('This photo has no copy to show.');
         }
 
-        return this.toPhotoResponse(row);
+        return view;
     }
 
     /** List a recipe's photos, ordered, shaped into the `RecipePhoto` contract. Read-authorized. */
@@ -505,7 +507,7 @@ export class PhotosService {
 
         const rows = await this.dal.findByRecipe(recipeId);
 
-        return rows.map((row) => this.toPhotoResponse(row));
+        return resolvePhotoViews(rows, this.config.mediaCdnUrl);
     }
 
     /**
@@ -610,12 +612,7 @@ export class PhotosService {
             );
         }
 
-        return rows.map((row) => this.toPhotoResponse(row));
-    }
-
-    /** Map a persisted `recipe_photos` row to the shared `RecipePhoto` contract (shared pure mapping). */
-    private toPhotoResponse(row: RecipePhotoRow): RecipePhoto {
-        return resolvePhotoView(row, this.config.mediaCdnUrl);
+        return resolvePhotoViews(rows, this.config.mediaCdnUrl);
     }
 }
 

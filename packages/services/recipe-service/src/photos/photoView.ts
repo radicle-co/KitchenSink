@@ -5,37 +5,47 @@
  * a recipe's photos in the `RecipeDetail` read), so the single stored object → wire shape is defined ONCE:
  * the server resolves the full CDN `url` (clients never concatenate), and
  * `order` is the 1-based display position (the stored `sort_order` is 0-based).
+ *
+ * A reader is shown a copy or nothing: a photo shows its large copy, else its small one, and a row with neither is
+ * left out. A recipe's cover is the small copy of its first photo that has one; `coverPhotoSql.ts` says it in SQL.
  */
 import type { RecipePhoto } from '@kitchensink/recipe-core';
 
 import type { RecipePhotoRow } from '../database/schema/index.js';
+import { PHOTO_COPY_CONTENT_TYPE } from './photoCopies.js';
 
 /** Join a CDN base URL and an object key into a single URL, tolerating a trailing slash on the base. Pure. */
 export function resolveCdnUrl(mediaCdnUrl: string, key: string): string {
     return `${mediaCdnUrl.replace(/\/+$/, '')}/${key}`;
 }
 
-/**
- * Resolve the CDN URL a recipe's COVER should serve for one photo row: the small thumbnail rendition when
- * present, else the full-size original (FOLLOW-UP-CR-001-A). This is the row-level equivalent of the list
- * / search cover LATERAL's `COALESCE(thumbnail_key, s3_key)` — used by the detail read, whose cover comes
- * from the first embedded photo ROW rather than from a projected key. Pure.
- *
- * A row without copies falls back to `s3_key`.
- */
-export function resolveCoverUrl(row: RecipePhotoRow, mediaCdnUrl: string): string {
-    return resolveCdnUrl(mediaCdnUrl, row.thumbnailKey ?? row.s3Key);
+/** The URL of the cover among a recipe's rows in display order, or `undefined` when no row has a copy. Pure. */
+export function resolveCoverUrl(rows: readonly RecipePhotoRow[], mediaCdnUrl: string): string | undefined {
+    const key = rows.find((row) => row.thumbnailKey !== null)?.thumbnailKey;
+
+    return key == null ? undefined : resolveCdnUrl(mediaCdnUrl, key);
 }
 
-/** Map a `recipe_photos` row to the shared `RecipePhoto` contract against the given CDN base. Pure. */
-export function resolvePhotoView(row: RecipePhotoRow, mediaCdnUrl: string): RecipePhoto {
+/** Map one row to the `RecipePhoto` contract, or `undefined` when the row has no copy. Pure. */
+export function resolvePhotoView(row: RecipePhotoRow, mediaCdnUrl: string): RecipePhoto | undefined {
+    const key = row.largeKey ?? row.thumbnailKey;
+
+    if (key === null) {
+        return undefined;
+    }
+
     return {
         id: row.id,
         recipeId: row.recipeId,
-        key: row.s3Key,
-        url: resolveCdnUrl(mediaCdnUrl, row.s3Key),
-        contentType: row.contentType,
+        key,
+        url: resolveCdnUrl(mediaCdnUrl, key),
+        contentType: PHOTO_COPY_CONTENT_TYPE,
         order: row.sortOrder + 1,
         createdAt: row.createdAt.toISOString(),
     };
+}
+
+/** The photos a list shows, in the rows' order. Pure. */
+export function resolvePhotoViews(rows: readonly RecipePhotoRow[], mediaCdnUrl: string): RecipePhoto[] {
+    return rows.flatMap((row) => resolvePhotoView(row, mediaCdnUrl) ?? []);
 }

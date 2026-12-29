@@ -6,7 +6,12 @@
  * are provided: the persistence rows (`makeRecipeRow` / `makeVersionRow` — what the DAL returns) and
  * the shared domain `Recipe` (`makeRecipe` — the wire/domain contract from `@kitchensink/recipe-core`).
  */
-import { PUBLIC_CONFIRM_WORDINGS, type Recipe } from '@kitchensink/recipe-core';
+import {
+    PUBLIC_CONFIRM_WORDINGS,
+    recipePhotoLargeKey,
+    recipePhotoThumbnailKey,
+    type Recipe,
+} from '@kitchensink/recipe-core';
 import {
     ORIGIN_STORED_SOURCE,
     decodeOrigin,
@@ -220,16 +225,20 @@ export function makeRecipe(overrides: Partial<Recipe> = {}): Recipe {
 }
 
 /**
- * A persisted `recipe_photos` row (as Drizzle selects it), without copies. There is no processing state.
+ * A persisted `recipe_photos` row (as Drizzle selects it), with both copies, as an upload saves it. There is no
+ * processing state.
  * `sizeBytes` is nullable in the schema; the factory populates it so equality assertions are deterministic.
  */
 export function makeRecipePhotoRow(overrides: Partial<RecipePhotoRow> = {}): RecipePhotoRow {
+    const s3Key =
+        overrides.s3Key ?? 'recipes/01J000000000000000000FREE0/00000000-0000-4000-8000-00000000a001/photos/photo-1';
+
     return {
         id: '00000000-0000-4000-8000-00000000d001',
         recipeId: '00000000-0000-4000-8000-00000000a001',
-        s3Key: 'recipes/01J000000000000000000FREE0/00000000-0000-4000-8000-00000000a001/photos/photo-1',
-        thumbnailKey: null,
-        largeKey: null,
+        s3Key,
+        thumbnailKey: recipePhotoThumbnailKey(s3Key),
+        largeKey: recipePhotoLargeKey(s3Key),
         contentType: 'image/jpeg',
         sizeBytes: 2048,
         sortOrder: 0,

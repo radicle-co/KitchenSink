@@ -1,0 +1,29 @@
+# Test change: an answer shows a copy of a photo, or no photo
+
+TEST-CHANGE: `packages/services/recipe-service/src/photos/__tests__/photoView.test.ts`
+
+- kind: assertionEdit
+- reason: a photo shows its large copy, else its small one. A row with neither is in no list and is no cover.
+- coverage: this file, one row for each case of the gallery and of the cover.
+- reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/src/recipes/__tests__/recipes.service.test.ts`
+
+- kind: assertionEdit
+- reason: the recipe read shows the large copy in the gallery, and its cover is the small copy of the first photo that has one.
+- coverage: the cover rows of this file.
+- reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/src/photos/__tests__/photos.service.test.ts`
+
+- kind: assertionEdit
+- reason: the answer of the last step names the large copy, and a JPEG. Rows that stand for a photo with no copy now say so for both names.
+- coverage: this file.
+- reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/src/collections/dal/__tests__/collections.memberSummaries.test.ts`
+
+- kind: assertionEdit
+- reason: the shared cover rule selects the small copy of the first photo that has one, and no other file.
+- coverage: this test, on the SQL that runs.
+- reviewer: qse

@@ -64,8 +64,11 @@ describe('CollectionsDal.memberSummaries', () => {
         expect(sql).toContain('added_at');
         expect(sql).toMatch(/member_rank <= \$\d+/u);
         expect(compiled(execute.mock.calls[1]![0]).params).toContain(4);
-        // The thumbnail-else-original rule is the search read's own (one definition, `coverPhotoLateral`).
-        expect(sql).toContain('COALESCE(p.thumbnail_key, p.s3_key)');
+        // The cover rule is the search read's own (one definition, `coverPhotoLateral`): the small copy of the first
+        // photo that has one, and never another file.
+        expect(sql).toContain('SELECT p.thumbnail_key AS cover_photo_key');
+        expect(sql).toContain('AND p.thumbnail_key IS NOT NULL');
+        expect(sql).not.toContain('s3_key');
     });
 
     it('maps counts and ordered cover keys per collection; a collection with no members is absent', async () => {

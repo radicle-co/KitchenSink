@@ -42,7 +42,6 @@ describe('ClerkAuthService', () => {
             permissions: [],
             roles: [],
             testPrincipal: false,
-            publishAgeMet: false,
         });
 
         const claims = await new ClerkAuthService().verify('the-token');
@@ -66,7 +65,6 @@ describe('ClerkAuthService', () => {
             permissions: [],
             roles: [],
             testPrincipal: false,
-            publishAgeMet: false,
         });
 
         await new ClerkAuthService().verify('t');
@@ -92,7 +90,6 @@ describe('ClerkAuthService', () => {
             permissions: [],
             roles: [],
             testPrincipal: false,
-            publishAgeMet: false,
         });
         const request = { method: 'POST', path: '/api/v1/users/me/erasure' };
 

@@ -41,7 +41,6 @@ function principalFor(token: string): {
     permissions: string[];
     roles: readonly Role[];
     testPrincipal: boolean;
-    publishAgeMet: boolean;
 } {
     switch (token) {
         case 'author':
@@ -52,7 +51,6 @@ function principalFor(token: string): {
                 permissions: [],
                 roles: [],
                 testPrincipal: false,
-                publishAgeMet: false,
             };
         case 'stranger':
             return {
@@ -62,7 +60,6 @@ function principalFor(token: string): {
                 permissions: [],
                 roles: [],
                 testPrincipal: false,
-                publishAgeMet: false,
             };
         case 'm2m':
             return {
@@ -71,7 +68,6 @@ function principalFor(token: string): {
                 permissions: [],
                 roles: [],
                 testPrincipal: false,
-                publishAgeMet: false,
             };
         default:
             throw new ClerkVerificationError();

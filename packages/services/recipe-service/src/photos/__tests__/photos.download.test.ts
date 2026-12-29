@@ -101,4 +101,21 @@ describe('presignDownload', () => {
 
         await expect(download('recipes/a/photo-1')).rejects.toThrow('ended');
     });
+
+    it('gives no address when the renewed sign-in ends inside the current second', async () => {
+        signIn.expiration = new Date('2026-12-28T10:00:00.500Z');
+        signIn.renewed = signIn.expiration;
+
+        await expect(download('recipes/a/photo-1')).rejects.toThrow('No private address');
+    });
+
+    it('does not renew a sign-in that has exactly five minutes left', async () => {
+        signIn.expiration = new Date('2026-12-28T10:05:00.750Z');
+        signIn.renewed = new Date('2026-12-28T10:30:00.000Z');
+
+        const { expiresAt } = await download('recipes/a/photo-1');
+
+        // A renewal gives the later end, so the stated end shows that there was none.
+        expect(expiresAt).toBe('2026-12-28T10:05:00.000Z');
+    });
 });

@@ -848,4 +848,43 @@ describe('useRecipePhotoUploadQueue — a file that can never be a photo', () =>
         });
         expect(onUploaded).not.toHaveBeenCalled();
     });
+
+    it.each([
+        [
+            'a file that can never be a photo',
+            () => {
+                useConfirmPhotoUploadMock.mockReturnValue({
+                    mutateAsync: vi.fn().mockRejectedValueOnce(new UnexpectedResponseError(422)).mockResolvedValue({}),
+                });
+            },
+            VALIDATION_MESSAGES.badType,
+            false,
+        ],
+        [
+            'a failure that a retry may fix',
+            () => {
+                useConfirmPhotoUploadMock.mockReturnValue({ mutateAsync: vi.fn().mockResolvedValue({}) });
+                fetchMock.mockResolvedValueOnce({ ok: false, status: 500 });
+            },
+            UPLOAD_ERROR,
+            true,
+        ],
+    ])('marks only the failed file after %s', async (_what, arrange, errorMessage, retryable) => {
+        useCreatePhotoUploadUrlMock.mockReturnValue({
+            mutateAsync: vi.fn().mockResolvedValue({ uploadUrl: 'https://s3.example/put', key: 'k' }),
+        });
+        arrange();
+        const { result } = renderHook(() => useHarness(0));
+
+        act(() => {
+            result.current.queue.enqueue([makeQueueFile({ fileName: 'a.png' }), makeQueueFile({ fileName: 'b.png' })]);
+        });
+
+        await waitFor(() => {
+            expect(result.current.queue.items).toMatchObject([
+                { fileName: 'a.png', status: 'failed', errorMessage, retryable },
+                { fileName: 'b.png', status: 'ok' },
+            ]);
+        });
+    });
 });

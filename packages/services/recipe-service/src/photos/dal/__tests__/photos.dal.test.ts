@@ -361,6 +361,21 @@ describe('PhotosDal.reorder', () => {
         return setPayloads(control).map((set, index) => [ids[index], set['sortOrder']]);
     }
 
+    it('locks the rows in one fixed order, so photos with no copy and one place keep theirs', async () => {
+        const control = createFakeDb();
+        control.enqueue(current, undefined, undefined, undefined, []);
+
+        await new PhotosDal(control.db).reorder(RECIPE_ID, ['p-2', 'p-1']);
+
+        // The first ordered read is the locking one. Photos with no copy are placed in the order that it gives.
+        const order = control.calls.find((call) => call.method === 'orderBy')?.args as SQL[];
+        expect(order.map((term) => new PgDialect().sqlToQuery(term).sql)).toEqual([
+            '"recipe_photos"."sort_order" asc',
+            '"recipe_photos"."created_at" asc',
+            '"recipe_photos"."id" asc',
+        ]);
+    });
+
     it('orders the shown photos as asked, and puts a photo with no copy after them', async () => {
         const control = createFakeDb();
         control.enqueue(current, undefined, undefined, undefined, []);

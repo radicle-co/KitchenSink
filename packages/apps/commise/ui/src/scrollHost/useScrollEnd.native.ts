@@ -26,6 +26,18 @@ interface Geometry {
     cover: number;
 }
 
+/** The geometry, changed only through `update`. */
+function makeGeometryStore(): { read: () => Readonly<Geometry>; update: (patch: Partial<Geometry>) => void } {
+    let geometry: Geometry = { offset: 0, viewport: 0, natural: 0, room: 0, top: 0, cover: 0 };
+
+    return {
+        read: () => geometry,
+        update: (patch) => {
+            geometry = { ...geometry, ...patch };
+        },
+    };
+}
+
 /** What the `ScrollHost` wires. */
 export interface ScrollEndHost {
     /** For `ScrollCoverContext`. */
@@ -52,10 +64,11 @@ export function useScrollEnd(scroller: ScrollTarget | null): ScrollEndHost {
     const above = useContext(FieldRevealContext);
     const bar = useContext(SnackbarBarContext);
     const [room, setRoom] = useState(0);
-    const [geometry] = useState<Geometry>(() => ({ offset: 0, viewport: 0, natural: 0, room: 0, top: 0, cover: 0 }));
+    const [store] = useState(makeGeometryStore);
     const { needsRoom, revealer: own, onScrollSettled } = reveal;
 
     const evaluate = useCallback((): void => {
+        const geometry = store.read();
         const contentBottom = geometry.top + geometry.natural - geometry.offset;
 
         setRoom((held) =>
@@ -71,11 +84,11 @@ export function useScrollEnd(scroller: ScrollTarget | null): ScrollEndHost {
                     coveredByBar({ top: geometry.top, bottom: contentBottom, left: bar.left, right: bar.right }, bar),
             }),
         );
-    }, [bar, geometry, needsRoom]);
+    }, [bar, store, needsRoom]);
 
     useEffect(() => {
-        geometry.room = room;
-    }, [geometry, room]);
+        store.update({ room });
+    }, [store, room]);
 
     // The frame and the cover are read again when the bar's box, or the scroller's own layout, changes.
     const [layouts, setLayouts] = useState(0);
@@ -83,23 +96,25 @@ export function useScrollEnd(scroller: ScrollTarget | null): ScrollEndHost {
         const view = revealScrollerOf(scroller);
         let released = false;
 
-        if (bar === null || view === null) {
-            geometry.cover = 0;
-            evaluate();
-        } else {
-            void Promise.all([measureScrollerFrame(view), measureCover(view, bar)]).then(([frame, cover]) => {
-                if (!released) {
-                    geometry.top = frame?.top ?? 0;
-                    geometry.cover = cover;
-                    evaluate();
-                }
-            });
-        }
+        const measured: Promise<Partial<Geometry>> =
+            bar === null || view === null
+                ? Promise.resolve({ cover: 0 })
+                : Promise.all([measureScrollerFrame(view), measureCover(view, bar)]).then(([frame, cover]) => ({
+                      top: frame?.top ?? 0,
+                      cover,
+                  }));
+
+        void measured.then((patch) => {
+            if (!released) {
+                store.update(patch);
+                evaluate();
+            }
+        });
 
         return () => {
             released = true;
         };
-    }, [bar, scroller, layouts, geometry, evaluate]);
+    }, [bar, scroller, layouts, store, evaluate]);
 
     const [join] = useState(() => {
         let ends = 0;
@@ -121,17 +136,17 @@ export function useScrollEnd(scroller: ScrollTarget | null): ScrollEndHost {
         end: { room, spacer: reveal.spacer, join: join.enter },
         revealer,
         onLayout: (event) => {
-            geometry.viewport = event.nativeEvent.layout.height;
+            store.update({ viewport: event.nativeEvent.layout.height });
             reveal.onViewportLayout(event);
             setLayouts((count) => count + 1);
         },
         onContentSizeChange: (width, height) => {
-            geometry.natural = height - geometry.room;
+            store.update({ natural: height - store.read().room });
             reveal.onContentSizeChange(width, height);
             evaluate();
         },
         onScroll: (event) => {
-            geometry.offset = event.nativeEvent.contentOffset.y;
+            store.update({ offset: event.nativeEvent.contentOffset.y });
             evaluate();
         },
         onScrollSettled,

@@ -18,7 +18,16 @@ import { moveScreenReaderFocus, type FocusableNode } from './moveScreenReaderFoc
  */
 export function useMoveFocus(): (node: FocusableNode | null | undefined) => void {
     const reveal = useContext(FieldRevealContext);
-    const [sent] = useState(() => ({ release: (): void => undefined }));
+    const [sent] = useState(() => {
+        let release = (): void => undefined;
+
+        return {
+            hold: (next: () => void): void => {
+                release = next;
+            },
+            release: (): void => release(),
+        };
+    });
 
     useEffect(() => () => sent.release(), [sent]);
 
@@ -28,7 +37,7 @@ export function useMoveFocus(): (node: FocusableNode | null | undefined) => void
 
             if (node !== null && node !== undefined) {
                 // As `moveScreenReaderFocus`'s cast: on a device the node is the host instance, which measures.
-                sent.release = reveal({ kind: 'clear', field: node as unknown as RevealTarget });
+                sent.hold(reveal({ kind: 'clear', field: node as unknown as RevealTarget }));
             }
         },
         [reveal, sent],

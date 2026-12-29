@@ -18,6 +18,7 @@ const release = vi.fn();
 const reveal = vi.fn<FieldRevealer>(() => release);
 const wrapper: FC<{ readonly children: ReactNode }> = ({ children }) =>
     createElement(FieldRevealContext.Provider, { value: reveal }, children);
+
 /** A mounted host node, as a sender's ref holds it. */
 function hostNode(): View {
     const ref = createRef<View>();

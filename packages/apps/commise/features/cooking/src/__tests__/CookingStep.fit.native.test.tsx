@@ -25,7 +25,7 @@ vi.mock('@commise/ui/text', async (importOriginal) => {
         const words = Children.toArray(props.children)
             .filter((child) => typeof child === 'string')
             .join('');
-        hyphenation.set(words.replaceAll('\u00ad', ''), props['android_hyphenationFrequency']);
+        hyphenation.set(words.replace(/^\u200b/, '').replaceAll('\u00ad', ''), props['android_hyphenationFrequency']);
 
         return createElement(actual.Text, props);
     };
@@ -62,6 +62,9 @@ afterEach(() => {
 
 const SHY = '\u00ad';
 
+/** The words a person reads: no soft hyphen, and not the zero-width space that opens an inline row. */
+const shown = (text: string): string => text.replace(/^\u200b/, '').replaceAll(SHY, '');
+
 const line = (text: string): CookingLineView => ({ key: text, text, checked: false, onToggle: vi.fn() });
 
 /** Draw the step in a window that leaves a line row this wide: the step's two gutters are 16 each. */
@@ -78,7 +81,7 @@ const draw = (focus: string, rowWidth: number, scale: number) => {
 /** The element that draws the line's words: the innermost one holding all of them and nothing else. */
 const textOf = (name: string): HTMLElement => {
     const found = [...document.body.querySelectorAll<HTMLElement>('*')]
-        .filter((element) => element.textContent.replaceAll(SHY, '') === name)
+        .filter((element) => shown(element.textContent) === name)
         .filter((element) => element.style.fontSize !== '' || getComputedStyle(element).fontSize !== '')
         .at(-1);
 

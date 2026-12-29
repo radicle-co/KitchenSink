@@ -303,7 +303,7 @@ describe('softHyphenate and the longest word Android hyphenates', () => {
         expect(softHyphenate(word, maxEm).replaceAll(SHY, '|')).toBe(drawn);
     });
 
-    it('leaves a word that offers no break as it was', () => {
+    it('adds nothing but break points to a word over the limit', () => {
         expect(plain(softHyphenate('q'.repeat(50), 20))).toBe('q'.repeat(50));
     });
 

@@ -15,6 +15,8 @@ import { AFTER_INNER_DASH, BREAKS, SOFT_HYPHEN, ZERO_WIDTH_SPACE } from './break
 import { softHyphenate } from './softHyphenate.js';
 import { widestWordEm, wordWidthEm } from './wordWidth.js';
 
+export { ZERO_WIDTH_SPACE };
+
 /** Where `BREAKS` ends a word after a typed dash inside one. Android ends none there by itself. */
 const AFTER_DASH = new RegExp(`${AFTER_INNER_DASH}(?<=-(?!\\d)|[\\u2013\\u2014])(?=[^\\s\\u200b])`, 'gu');
 

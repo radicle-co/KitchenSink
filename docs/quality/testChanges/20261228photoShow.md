@@ -21,7 +21,7 @@ TEST-CHANGE: `packages/services/recipe-service/src/photos/__tests__/photos.servi
 - coverage: this file. Red with the upload as a fallback, or the small copy first. The answer of the last step gives the place that the list gives, written as a number. The double of the database now holds the row that it gave. The new rows were red before the change.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-service/src/collections/dal/__tests__/collections.memberSummaries.test.ts` blob=42e724b8e331966fad5bce13704a3f81c0f71504
+TEST-CHANGE: `packages/services/recipe-service/src/collections/dal/__tests__/collections.memberSummaries.test.ts` blob=fa382e1f968790e9de018f60adc4efa203187191
 
 - kind: assertionEdit
 - reason: the shared cover rule selects the small copy of the first photo that has one, and no other file.
@@ -126,7 +126,7 @@ TEST-CHANGE: `packages/apps/commise/web/src/components/recipes/__tests__/RecipeP
 - coverage: this file, with two rows for a failed last step. The Retry row expects a second call. Red with a Retry that does nothing.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-service/src/photos/dal/__tests__/photos.dal.test.ts` blob=7664faeba48005025c953f93824877ded326e968
+TEST-CHANGE: `packages/services/recipe-service/src/photos/dal/__tests__/photos.dal.test.ts` blob=c563f386aa06a56914b57171f088f1e0bc4a7a43
 
 - kind: assertionEdit
 - reason: one helper reads the statements of any call, and the order of a read now ends with the id.

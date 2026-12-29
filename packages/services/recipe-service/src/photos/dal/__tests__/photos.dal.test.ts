@@ -360,11 +360,11 @@ describe('PhotosDal.reorder', () => {
 
     it('locks the rows in one fixed order, so photos with no copy and one place keep theirs', async () => {
         const control = createFakeDb();
-        control.enqueue(current, undefined, undefined, undefined, []);
+        control.enqueue(current);
 
-        await new PhotosDal(control.db).reorder(RECIPE_ID, ['p-2', 'p-1']);
+        // A refused order ends before the second read, so the one order that was sent is the locking read's.
+        await expect(new PhotosDal(control.db).reorder(RECIPE_ID, ['p-2'])).resolves.toBeNull();
 
-        // The first ordered read is the locking one. Photos with no copy are placed in the order that it gives.
         expect(orderOf(control)).toEqual(PHOTO_ORDER);
     });
 

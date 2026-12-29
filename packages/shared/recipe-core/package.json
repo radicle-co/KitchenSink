@@ -40,6 +40,7 @@
         "./parsing/measure-reader": "./src/parsing/measureReader.ts",
         "./parsing/number-words": "./src/parsing/numberWords.ts",
         "./parsing/escape-regexp": "./src/parsing/escapeRegExp.ts",
+        "./copy/banned-words": "./src/copy/bannedWords.ts",
         "./parsing/pasted-line-measure": "./src/parsing/pastedLineMeasure.ts",
         "./spend/spend-arithmetic": "./src/spend/spendArithmetic.ts",
         "./parsing/parse-prompt": "./src/parsing/parsePrompt.ts",

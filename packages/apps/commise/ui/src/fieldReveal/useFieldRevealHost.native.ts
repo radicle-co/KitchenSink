@@ -18,7 +18,7 @@
  * when it arrives and on each change of the visible area's size, and it scrolls at most once: the check that scrolls
  * disarms it, and a release (the key went, the cook typed, the field unmounted) cancels a check still measuring.
  *
- * A FOCUS (`kind: 'focus'`, `docs/design/uiOverhaul/specSharedSystem.md` §16.3) is a field the cook is typing in. The
+ * A FOCUS (`kind: 'focus'`, `docs/design/uiOverhaul/specSharedSystem.md` §16.2) is a field the cook is typing in. The
  * host holds it until the field blurs and keeps it inside the visible area by the same smallest scroll, with no blank
  * space. It re-checks each time the visible area gets SHORTER (the keyboard rising, then the pinned footer) and never
  * on a taller area or a change of the content, so the cook's own scrolling is not undone. A host that reports the cook's
@@ -44,8 +44,8 @@
  *
  * It holds no ref of its own: it reads the host's scroller ref inside effects and event handlers, never in render.
  *
- * @pattern Facade — one headless hook over the `fitsBelow` Specification, the `revealReducer` State and the
- *     `measureField` Adapter, and an Observer: the iPhone's `keyboardDidShow`
+ * @pattern Facade — one headless hook over the `fitsBelow` and span (`spanReveal.ts`) Specifications, the
+ *     `revealReducer` State and the `measureField` Adapter, and an Observer: the iPhone's `keyboardDidShow`
  */
 import { useEffect, useEffectEvent, useReducer, useState, type RefObject } from 'react';
 import { Keyboard, Platform, type LayoutChangeEvent } from 'react-native';
@@ -64,7 +64,7 @@ import {
 import type { FieldRevealer, ListRequest, RevealRequest } from './fieldRevealContext.js';
 import { measureField, scrollContentTo, type RevealScroller } from './measureField.native.js';
 import type { RevealSpacerProps } from './RevealSpacer.native.js';
-import { focusSpanBottom, spanTarget, startSpanTarget } from './spanReveal.js';
+import { coveredSince, focusSpanBottom, spanTarget, startSpanTarget } from './spanReveal.js';
 
 /** What the host renders with. */
 export interface FieldRevealHost {
@@ -302,16 +302,18 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                 const endBottom = endMeasure === null ? null : endMeasure.top + endMeasure.height;
                 const bottom = focusSpanBottom({
                     top: measure.top,
-                    bottom: measure.top + measure.height,
+                    bottom: bottomEdge,
                     endBottom,
                     viewport: viewportNow,
                     keep: REVEAL_GAP_DP,
                 });
                 const tallest = currentTallestSinceCookScroll();
-                // An edge something covered: below the area now, and inside it at some time since the cook's scroll.
-                const covered = (edge: number): boolean => tallest !== null && edge > viewportNow && edge <= tallest;
 
-                if (tallest !== null && !covered(bottomEdge) && !covered(bottom)) {
+                if (
+                    tallest !== null &&
+                    !coveredSince({ edge: bottomEdge, viewport: viewportNow, tallest }) &&
+                    !coveredSince({ edge: bottom, viewport: viewportNow, tallest })
+                ) {
                     return;
                 }
 

@@ -83,3 +83,24 @@ TEST-CHANGE: `packages/services/recipe-service/__tests__/integration/photos/phot
 - reason: the shared photo row now has both copies, so a row that stands for a photo with no copy says so for both.
 - coverage: the same row, with the same expected 409.
 - reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/tests/e2e/collections/memberSummaries.e2e.test.ts`
+
+- kind: assertionEdit
+- reason: a cover is a small copy; a photo with no copy gives no cover.
+- coverage: this file: the same counts, order and cap, and one row for a photo with no copy.
+- reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/tests/e2e/recipes/softDelete.e2e.test.ts`
+
+- kind: assertionEdit
+- reason: the answer names the large copy, so the upload name is read from the row.
+- coverage: this test, which now checks that both the upload and the large copy are kept.
+- reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/tests/e2e/contract/photosContract.e2e.test.ts`
+
+- kind: assertionEdit
+- reason: the answer names the large copy and its content type.
+- coverage: this file.
+- reviewer: qse

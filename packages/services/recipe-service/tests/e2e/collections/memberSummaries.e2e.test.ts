@@ -39,7 +39,7 @@ describe('Collection list member summary (e2e)', () => {
             visibility?: 'public' | 'private';
             status?: 'draft' | 'published';
             photoKey?: string;
-            thumbnailKey?: string;
+            bare?: boolean;
             deleted?: boolean;
         } = {},
     ): Promise<string> {
@@ -65,7 +65,7 @@ describe('Collection list member summary (e2e)', () => {
             await db.insert(recipePhotos).values({
                 recipeId: id,
                 s3Key: options.photoKey,
-                thumbnailKey: options.thumbnailKey ?? null,
+                thumbnailKey: options.bare === true ? null : options.photoKey.replace('o/', 't/'),
                 contentType: 'image/jpeg',
             });
         }
@@ -112,14 +112,14 @@ describe('Collection list member summary (e2e)', () => {
         expect(await listed()).toEqual({ recipeCount: 0, coverPhotoUrls: [] });
     });
 
-    it('counts members, and shows the thumbnail when there is one and the original otherwise', async () => {
-        await member(OWNER, 'With thumb', { photoKey: 'o/1.jpg', thumbnailKey: 't/1.jpg' });
-        await member(OWNER, 'Original only', { photoKey: 'o/2.jpg' });
+    it('counts members, and shows the small copy when there is one and nothing otherwise', async () => {
+        await member(OWNER, 'With thumb', { photoKey: 'o/1.jpg' });
+        await member(OWNER, 'Original only', { photoKey: 'o/2.jpg', bare: true });
         await member(OWNER, 'No photo');
 
         expect(await listed()).toEqual({
             recipeCount: 3,
-            coverPhotoUrls: [`${CDN}/t/1.jpg`, `${CDN}/o/2.jpg`],
+            coverPhotoUrls: [`${CDN}/t/1.jpg`],
         });
     });
 
@@ -133,7 +133,7 @@ describe('Collection list member summary (e2e)', () => {
         const summary = await listed();
 
         expect(summary.recipeCount).toBe(2);
-        expect(summary.coverPhotoUrls).toEqual([`${CDN}/o/mine.jpg`, `${CDN}/o/public.jpg`]);
+        expect(summary.coverPhotoUrls).toEqual([`${CDN}/t/mine.jpg`, `${CDN}/t/public.jpg`]);
     });
 
     it("counts the owner's OWN private and draft members (the owner may read them)", async () => {
@@ -153,6 +153,6 @@ describe('Collection list member summary (e2e)', () => {
         const summary = await listed();
 
         expect(summary.recipeCount).toBe(7);
-        expect(summary.coverPhotoUrls).toEqual([1, 2, 3, 4].map((n) => `${CDN}/o/${n}.jpg`));
+        expect(summary.coverPhotoUrls).toEqual([1, 2, 3, 4].map((n) => `${CDN}/t/${n}.jpg`));
     });
 });

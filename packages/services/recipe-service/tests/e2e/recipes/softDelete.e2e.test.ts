@@ -235,17 +235,17 @@ describe('recipe soft-delete tombstones (C-007 integration)', () => {
         // fires. A regression to a real row delete would cascade this row away and fail here even though
         // the recipe's own tombstone assertion above still passes.
         const [photoRow] = await db
-            .select({ id: recipePhotos.id, s3Key: recipePhotos.s3Key })
+            .select({ s3Key: recipePhotos.s3Key, largeKey: recipePhotos.largeKey })
             .from(recipePhotos)
             .where(eq(recipePhotos.id, photo.id));
-        expect(photoRow).toBeDefined();
-        expect(photoRow?.s3Key).toBe(photo.key);
+        expect(photoRow?.largeKey).toBe(photo.key);
 
         // REQ-019b/c (S3 half): the object is STILL in the bucket — no automatic process purged it. The
         // only S3-delete code path in this service is the explicit `DELETE …/photos/{photoId}` endpoint
         // (proven to actually delete in `photos/delete.integration.test.ts`), which this test never calls;
         // there is no sweep, cron, or cascade in `recipe-service` that reaches S3 on a recipe soft-delete.
         expect(await objectExists(photo.key)).toBe(true);
+        expect(await objectExists(photoRow?.s3Key ?? '')).toBe(true);
     });
 
     it("drops the tombstoned recipe from the owner's list while leaving its siblings", async () => {

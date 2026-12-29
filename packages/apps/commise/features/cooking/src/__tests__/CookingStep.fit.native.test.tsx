@@ -232,10 +232,10 @@ describe('CookingStep at large text (native)', () => {
     it('opens the text of an inline line with a zero-width space, before the spacer', () => {
         draw('Add Worcestershire.', 328, 2);
 
-        const [first, second] = textOf('Add Worcestershire.').childNodes;
+        const first = textOf('Add Worcestershire.').firstChild;
 
         expect(first?.textContent).toBe('\u200b');
-        expect(second).toBeInstanceOf(HTMLElement);
+        expect(first?.nextSibling).toBeInstanceOf(HTMLElement);
     });
 
     it('fits to the row the side safe areas leave', () => {

@@ -124,6 +124,10 @@
         "./recipe-state": {
             "types": "./dist/recipeState/recipeState.d.ts",
             "default": "./dist/recipeState/recipeState.js"
+        },
+        "./source-link-key": {
+            "types": "./dist/sourceLinkKey.d.ts",
+            "default": "./dist/sourceLinkKey.js"
         }
     },
     "dependencies": {

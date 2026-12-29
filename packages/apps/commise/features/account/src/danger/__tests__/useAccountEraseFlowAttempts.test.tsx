@@ -265,6 +265,20 @@ describe('useAccountEraseFlow — opened again after a failed first try', () => 
     });
 });
 
+describe('useAccountEraseFlow — a press after a wait', () => {
+    it('drops "recipes ready", so the sentence that follows is queued behind the failure', async () => {
+        const cook = makeCook();
+        const dialog = cook.open({ state: 'loading', loaded: 0 });
+        act(() => dialog.flow().onPhraseChange(PHRASE));
+        dialog.read(whole);
+        expect(dialog.flow().announcement).toBe(erase.recipesReady);
+
+        await dialog.press();
+
+        expect(dialog.flow().announcement).toBe('');
+    });
+});
+
 describe('useAccountEraseFlow — the presses', () => {
     it('stays busy after a success, and a further press sends nothing', async () => {
         const cook = makeCook();

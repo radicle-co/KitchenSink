@@ -23,6 +23,18 @@ describe('snackbarRegionOf', () => {
         expect(snackbarRegionOf(screen.getByRole('dialog')).textContent).toBe('snackbar');
     });
 
+    it('refuses a window where something follows the snackbar region', () => {
+        render(
+            <div role="dialog">
+                <div role="status">slot</div>
+                <div role="status">snackbar</div>
+                <div>after</div>
+            </div>,
+        );
+
+        expect(() => snackbarRegionOf(screen.getByRole('dialog'))).toThrow('last element child');
+    });
+
     it('refuses a second slot beside the snackbar region', () => {
         render(
             <div role="dialog">

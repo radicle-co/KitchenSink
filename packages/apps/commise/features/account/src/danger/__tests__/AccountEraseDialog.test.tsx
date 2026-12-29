@@ -749,6 +749,24 @@ describe('AccountEraseDialog (web) — waiting for the recipes', () => {
         expect(regions.map((node) => node.textContent)).toEqual(['', READY]);
     });
 
+    /** The box around the line and the spoken regions: the parent of the first of them. */
+    const waitBox = (): HTMLElement | null =>
+        screen.getByRole('dialog').querySelector<HTMLElement>('[aria-live], [role="status"]')?.parentElement ?? null;
+
+    it('takes no room and draws no icon while there is no line', () => {
+        renderDialog();
+
+        expect(waitBox()?.className).toBe('contents');
+        expect(waitBox()?.querySelector('svg')).toBeNull();
+    });
+
+    it('pads the line and draws its icon', () => {
+        renderDialog({ waitLine: WAIT });
+
+        expect(waitBox()?.className.split(' ')).toContain('pt-2');
+        expect(waitBox()?.querySelector('svg')).not.toBeNull();
+    });
+
     it('says nothing while there is no wait', () => {
         renderDialog();
 

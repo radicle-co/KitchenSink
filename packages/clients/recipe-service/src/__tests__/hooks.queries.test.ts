@@ -906,6 +906,22 @@ describe('useAllOwnerRecipes', () => {
         expect(listRecipes).toHaveBeenNthCalledWith(2, { pageSize: 100, page: 2 }, signal);
     });
 
+    it('reads a one-page list once, and not again while it stays open', async () => {
+        const client = makeGuardedClient();
+        const listRecipes = vi
+            .spyOn(client, 'listRecipes')
+            .mockResolvedValue(makePaginatedResponse([makeRecipe({ id: 'r1' })], { hasMore: false, page: 1 }));
+
+        const { result, queryClient } = renderRecipeHook(() => useAllOwnerRecipes(), { client });
+        await waitFor(() => {
+            expect(result.current.state).toBe('complete');
+        });
+        await new Promise((resolve) => setTimeout(resolve, 50));
+
+        expect(queryClient.getQueryCache().getAll()[0]?.state.dataUpdateCount).toBe(1);
+        expect(listRecipes).toHaveBeenCalledTimes(1);
+    });
+
     it('says how far it is while a page is owed, and hands out no recipe', async () => {
         const client = makeGuardedClient();
         vi.spyOn(client, 'listRecipes')

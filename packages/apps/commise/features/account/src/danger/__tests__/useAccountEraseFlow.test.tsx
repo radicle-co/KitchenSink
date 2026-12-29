@@ -109,7 +109,7 @@ describe('useAccountEraseFlow', () => {
         });
 
         expect(result.current.disabled).toBe(true);
-        expect(result.current.waitLine).toBe(accountDangerMessages.en.erase.confirmWaits);
+        expect(result.current.waitLine).toBe('You can erase your data once your recipes have loaded.');
         expect(steps.eraseRecipes).not.toHaveBeenCalled();
     });
 
@@ -119,6 +119,8 @@ describe('useAccountEraseFlow', () => {
         act(() => {
             result.current.onPhraseChange('ERASE');
         });
+        // Before any press: a press that got through would disable the action on its own.
+        expect(result.current.disabled).toBe(true);
         act(() => {
             result.current.onConfirm();
         });

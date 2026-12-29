@@ -20,7 +20,7 @@ interface VersionedKey {
  *
  * @param versionedKey - The version, and the key string, whose UTF-8 bytes are the HMAC key.
  * @returns The version and its hash.
- * @throws {RangeError} when the key is empty. The keyring checks its length and letters.
+ * @throws {RangeError} when the key is empty. Length and letters are not checked here.
  */
 export function keyedShingleHash({ keyVersion, key }: VersionedKey): KeyedHasher {
     if (key === '') {

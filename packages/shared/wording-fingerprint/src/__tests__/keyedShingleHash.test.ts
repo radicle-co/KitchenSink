@@ -26,7 +26,7 @@ describe('keyedShingleHash', () => {
     it('reads the key as it is, with no trim', () => {
         const padded = keyedShingleHash({ keyVersion: 1, key: `${KEY} ` });
 
-        expect(padded.hash('the pan')).not.toBe(-3875848689317903748n);
+        expect(padded.hash('the pan')).toBe(5748045756747974955n);
     });
 
     it('gives the key version out with the hash of its key', () => {

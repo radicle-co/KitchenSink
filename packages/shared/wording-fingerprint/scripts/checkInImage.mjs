@@ -10,12 +10,11 @@ import { keyedShingleHash } from '@kitchensink/wording-fingerprint/keyed-shingle
 import { mixedScriptWords } from '@kitchensink/wording-fingerprint/script-mix';
 import { fingerprint } from '@kitchensink/wording-fingerprint/word-shingles';
 
-const rows = [GOLDEN_SET.length, GOLDEN_RUNS.length, GOLDEN_TITLES.length];
 const hasher = keyedShingleHash({ keyVersion: 1, key: 'k'.repeat(43) });
 
 console.log(
     `Node ${process.version}, Unicode ${process.versions.unicode}, ` +
-        `${rows[0]} golden texts, ${rows[1]} run rows, ${rows[2]} title rows`,
+        `${GOLDEN_SET.length} golden texts, ${GOLDEN_RUNS.length} run rows, ${GOLDEN_TITLES.length} title rows`,
 );
 
 const failures = [
@@ -29,4 +28,5 @@ for (const failure of failures) {
     console.error(failure);
 }
 
-process.exitCode = failures.length === 0 && rows.every((count) => count > 0) ? 0 : 1;
+process.exitCode =
+    failures.length === 0 && [GOLDEN_SET, GOLDEN_RUNS, GOLDEN_TITLES].every((set) => set.length > 0) ? 0 : 1;

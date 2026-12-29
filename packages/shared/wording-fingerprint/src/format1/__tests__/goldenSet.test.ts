@@ -34,6 +34,11 @@ describe('the golden set of format 1', () => {
         expect(goldenMismatches([], [[['Heat the pan'], 2, [-3875848689317903748n]]], [])).toHaveLength(1);
     });
 
+    it('reports a pinned hash that stands in place of the computed one twice over', () => {
+        expect(goldenMismatches([], [[['Heat the pan'], 2, [-3875848689317903748n, 1n]]], [])).toHaveLength(1);
+        expect(goldenMismatches([], [[['Soup'], 2, [8216908989528813305n, 8216908989528813305n]]], [])).toHaveLength(1);
+    });
+
     it('reports a wrong title hash', () => {
         expect(goldenMismatches([], [], [['Tomato Soup', 1n]])).toEqual([
             '"Tomato Soup" as a title: expected 1, got -3736219625811738564',

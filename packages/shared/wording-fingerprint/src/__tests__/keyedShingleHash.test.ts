@@ -16,6 +16,12 @@ describe('keyedShingleHash', () => {
         expect(hash('pan and')).toBe(8719911763395191114n);
     });
 
+    it('reads the key whole and with its letter case', () => {
+        const { hash } = keyedShingleHash({ keyVersion: 1, key: 'Kk1'.repeat(23) });
+
+        expect(hash('the pan')).toBe(-5914047775597312367n);
+    });
+
     it('hashes the bytes of the run as they are, with no Unicode normalisation', () => {
         const { hash } = keyedShingleHash({ keyVersion: 1, key: KEY });
 

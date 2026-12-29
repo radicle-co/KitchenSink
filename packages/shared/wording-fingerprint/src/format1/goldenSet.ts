@@ -100,10 +100,10 @@ export const GOLDEN_RUNS: readonly GoldenRuns[] = [
     ],
 ];
 
-/** A title and its hash. The second title has no word, so its message is empty. */
+/** A title and its hash. */
 type GoldenTitle = readonly [title: string, hash: bigint];
 
-/** The title rows. */
+/** The title rows. The second title has no word, so its message is empty. */
 export const GOLDEN_TITLES: readonly GoldenTitle[] = [
     ['Tomato Soup', -3736219625811738564n],
     ['!!!', 3551510263324237187n],
@@ -112,11 +112,11 @@ export const GOLDEN_TITLES: readonly GoldenTitle[] = [
 const GOLDEN_HASHER = keyedShingleHash({ keyVersion: 1, key: 'k'.repeat(43) });
 
 function runMismatches([steps, size, hashes]: GoldenRuns): string[] {
-    const got = fingerprint(stepsText(steps), size, GOLDEN_HASHER).hashes;
-    const same = got.size === hashes.length && hashes.every((hash) => got.has(hash));
-    const label = `${JSON.stringify(steps)} at size ${size}`;
+    const computed = [...fingerprint(stepsText(steps), size, GOLDEN_HASHER).hashes];
+    const got = computed.sort((a, b) => (a < b ? -1 : Number(a > b))).join(' ');
+    const expected = hashes.join(' ');
 
-    return same ? [] : [`${label}: expected ${hashes.join(' ')}, got ${[...got].join(' ')}`];
+    return got === expected ? [] : [`${JSON.stringify(steps)} at size ${size}: expected ${expected}, got ${got}`];
 }
 
 function titleMismatches([title, hash]: GoldenTitle): string[] {

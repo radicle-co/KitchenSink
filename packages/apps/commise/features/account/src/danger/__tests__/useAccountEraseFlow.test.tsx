@@ -315,13 +315,18 @@ describe('useAccountEraseFlow', () => {
         act(() => {
             result.current.confirm.onPress();
         });
-        await waitFor(() => expect(result.current.confirm.busy).toBe(true));
+        await waitFor(() => {
+            expect(result.current.confirm.busy).toBe(true);
+        });
         expect(result.current.confirm.disabled).toBe(true);
         act(() => {
             result.current.confirm.onPress();
         });
 
-        await act(async () => finish());
+        await act(async () => {
+            finish();
+            await Promise.resolve();
+        });
         // A success counts as running: the dialog never looks ready for another press while the session ends.
         expect(result.current.confirm.busy).toBe(true);
         expect(steps.eraseRecipes).toHaveBeenCalledOnce();
@@ -340,7 +345,9 @@ describe('useAccountEraseFlow', () => {
             result.current.confirm.onPress();
         });
 
-        await waitFor(() => expect(result.current.errorLine).toBe(accountDangerMessages.en.erase[line]));
+        await waitFor(() => {
+            expect(result.current.errorLine).toBe(accountDangerMessages.en.erase[line]);
+        });
     });
 
     it('does NOT say the error line for a failed EXIT: the erasure was accepted', async () => {
@@ -354,8 +361,12 @@ describe('useAccountEraseFlow', () => {
             result.current.confirm.onPress();
         });
 
-        await waitFor(() => expect(leave).toHaveBeenCalledOnce());
-        await waitFor(() => expect(result.current.confirm.busy).toBe(false));
+        await waitFor(() => {
+            expect(leave).toHaveBeenCalledOnce();
+        });
+        await waitFor(() => {
+            expect(result.current.confirm.busy).toBe(false);
+        });
         expect(result.current.errorLine).toBeUndefined();
     });
 

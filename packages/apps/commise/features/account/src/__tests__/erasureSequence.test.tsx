@@ -63,7 +63,9 @@ describe('useErasureSequence', () => {
         const { wrapper, steps, calls } = arrange();
         const { result } = renderHook(() => useErasureSequence(steps, 'user_A'), { wrapper });
 
-        act(() => result.current.mutate(press));
+        act(() => {
+            result.current.mutate(press);
+        });
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(calls).toEqual(['recipes', 'account', 'leave']);
@@ -76,7 +78,9 @@ describe('useErasureSequence', () => {
         steps.leave.mockReturnValue(gate.promise);
         const { result } = renderHook(() => useErasureSequence(steps, 'user_A'), { wrapper });
 
-        act(() => result.current.mutate(press));
+        act(() => {
+            result.current.mutate(press);
+        });
 
         await waitFor(() => expect(steps.leave).toHaveBeenCalled());
         expect(result.current.isPending).toBe(true);
@@ -93,7 +97,9 @@ describe('useErasureSequence', () => {
         });
         const { result, unmount } = renderHook(() => useErasureSequence(steps, 'user_A'), { wrapper });
 
-        act(() => result.current.mutate(press));
+        act(() => {
+            result.current.mutate(press);
+        });
         await waitFor(() => expect(steps.eraseRecipes).toHaveBeenCalled());
         unmount();
         await act(async () => recipeStep.resolve());
@@ -107,7 +113,9 @@ describe('useErasureSequence', () => {
         steps.eraseRecipes.mockRejectedValue(new Error('503'));
         const { result } = renderHook(() => useErasureSequence(steps, 'user_A'), { wrapper });
 
-        act(() => result.current.mutate(press));
+        act(() => {
+            result.current.mutate(press);
+        });
 
         await waitFor(() => expect(result.current.isError).toBe(true));
         expect(steps.eraseAccount).not.toHaveBeenCalled();
@@ -124,7 +132,9 @@ describe('useErasureSequence', () => {
         steps.eraseRecipes.mockRejectedValue(alreadyErased);
         const { result } = renderHook(() => useErasureSequence(steps, 'user_A'), { wrapper });
 
-        act(() => result.current.mutate(press));
+        act(() => {
+            result.current.mutate(press);
+        });
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(calls).toEqual(['account', 'leave']);
@@ -135,7 +145,9 @@ describe('useErasureSequence', () => {
         steps.eraseAccount.mockRejectedValue(new Error('500'));
         const { result } = renderHook(() => useErasureSequence(steps, 'user_A'), { wrapper });
 
-        act(() => result.current.mutate(press));
+        act(() => {
+            result.current.mutate(press);
+        });
 
         await waitFor(() => expect(result.current.isError).toBe(true));
         expect(steps.leave).not.toHaveBeenCalled();
@@ -148,7 +160,9 @@ describe('useErasureSequence', () => {
         steps.leave.mockRejectedValue(cause);
         const { result } = renderHook(() => useErasureSequence(steps, 'user_A'), { wrapper });
 
-        act(() => result.current.mutate(press));
+        act(() => {
+            result.current.mutate(press);
+        });
 
         await waitFor(() => expect(result.current.isError).toBe(true));
         expect(isErasureStepError(result.current.error, 'exit')).toBe(true);

@@ -60,16 +60,22 @@ describe('useAccountEraseControl', () => {
     it('opens and closes the dialog', () => {
         const { control } = setup();
 
-        act(() => control().openDialog());
+        act(() => {
+            control().openDialog();
+        });
         expect(control().open).toBe(true);
 
-        act(() => control().closeDialog());
+        act(() => {
+            control().closeDialog();
+        });
         expect(control().open).toBe(false);
     });
 
     it('keeps the dialog open over a failure before the sign-out', async () => {
         const { control, tryFailingAt } = setup();
-        act(() => control().openDialog());
+        act(() => {
+            control().openDialog();
+        });
 
         await tryFailingAt('account');
 
@@ -79,16 +85,24 @@ describe('useAccountEraseControl', () => {
 
     it('closes the dialog when the sign-out fails, and counts each failure from then on', async () => {
         const { control, tryFailingAt } = setup();
-        act(() => control().openDialog());
+        act(() => {
+            control().openDialog();
+        });
 
         await tryFailingAt('exit');
-        await waitFor(() => expect(control().exitFailures).toBe(1));
+        await waitFor(() => {
+            expect(control().exitFailures).toBe(1);
+        });
         expect(control().open).toBe(false);
 
-        act(() => control().openDialog());
+        act(() => {
+            control().openDialog();
+        });
         expect(control().open).toBe(true);
         await tryFailingAt('recipes');
-        await waitFor(() => expect(control().exitFailures).toBe(2));
+        await waitFor(() => {
+            expect(control().exitFailures).toBe(2);
+        });
         expect(control().open).toBe(false);
     });
 
@@ -97,7 +111,9 @@ describe('useAccountEraseControl', () => {
         ['nobody, then the same cook', [undefined, 'user_A']],
     ] as const)('starts anew, closed, for %s', (_name, cooks) => {
         const { control, rerender } = setup();
-        act(() => control().openDialog());
+        act(() => {
+            control().openDialog();
+        });
 
         for (const cook of cooks) {
             rerender({ cook });

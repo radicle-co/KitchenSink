@@ -91,7 +91,13 @@ let settled: () => Partial<AccountEraseDialogProps>;
  */
 function show(overrides: Partial<AccountEraseDialogProps> = {}): (next: Partial<AccountEraseDialogProps>) => void {
     const buttons = (busy: boolean): Partial<AccountEraseDialogProps> => ({
-        confirm: makeConfirm({ disabled: false, busy, onPress: () => change(buttons(true)) }),
+        confirm: makeConfirm({
+            disabled: false,
+            busy,
+            onPress: () => {
+                change(buttons(true));
+            },
+        }),
         cancel: makeCancel({ disabled: busy }),
     });
     settled = () => buttons(false);

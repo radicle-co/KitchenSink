@@ -11,6 +11,7 @@ import { render } from '@commise/ui/testing/tamagui';
 import { accountDangerMessages } from '@commise/features-account/danger';
 import { profileMessages } from '@commise/features-account/profile';
 import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
+import { erasureRequestSchema } from '@kitchensink/schema-recipe';
 import { makeRecipe } from '@kitchensink/recipe-core/testing';
 import { createAppQueryClient } from '@commise/query';
 import { onlineManager, QueryClientProvider, type QueryClient } from '@tanstack/react-query';
@@ -18,7 +19,7 @@ import { onlineManager, QueryClientProvider, type QueryClient } from '@tanstack/
 const { session, signOut, clearReviewRecord } = vi.hoisted(() => {
     const listeners = new Set<() => void>();
     /** `drawn` holds the cook on the screen after the session has emptied. */
-    const state = { cook: 'user_A' as string | undefined, drawn: undefined as string | undefined };
+    const state: { cook: string | undefined; drawn: string | undefined } = { cook: 'user_A', drawn: undefined };
 
     return {
         signOut: vi.fn(),
@@ -116,7 +117,7 @@ const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<
         sent.push([leg, bearer ?? '']);
 
         if (leg === 'recipes') {
-            choices.push(((await request.clone().json()) as { publishRecipeIds?: unknown }).publishRecipeIds);
+            choices.push(erasureRequestSchema.parse(await request.clone().json()).publishRecipeIds);
         }
 
         const next = script[leg].shift();
@@ -130,9 +131,13 @@ const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<
         }
 
         if (next === 'held') {
-            await new Promise<void>((resolve) => {
-                release = resolve;
-            });
+            const held = Promise.withResolvers<undefined>();
+
+            release = () => {
+                held.resolve(undefined);
+            };
+
+            await held.promise;
         }
 
         return answer(closing ? 200 : 202, accepted[leg]);
@@ -357,12 +362,15 @@ describe.each([
 describe('account erasure (mobile) — another cook signs in while this cook’s review record is being cleared', () => {
     it('signs nobody out', async () => {
         let cleared: () => void = () => undefined;
-        clearReviewRecord.mockImplementation(
-            () =>
-                new Promise<void>((resolve) => {
-                    cleared = resolve;
-                }),
-        );
+        clearReviewRecord.mockImplementation(() => {
+            const held = Promise.withResolvers<undefined>();
+
+            cleared = () => {
+                held.resolve(undefined);
+            };
+
+            return held.promise;
+        });
         await confirm();
         expect(clearReviewRecord).toHaveBeenCalledTimes(1);
         await change('user_B');
@@ -642,7 +650,7 @@ describe('account erasure (mobile) — the choice is locked from the press', () 
         expect(screen.getByRole('button', { name: signOutLabel })).toBeTruthy();
 
         const drawn: string[] = [];
-        const observer = new MutationObserver(() => drawn.push(document.body.textContent ?? ''));
+        const observer = new MutationObserver(() => drawn.push(document.body.textContent));
         observer.observe(document.body, { subtree: true, childList: true, characterData: true });
         await change('user_B');
         // Read at once: a message that only stays makes no change for the observer to see.
@@ -688,7 +696,7 @@ describe('account erasure (mobile) — the choice is locked from the press', () 
             /** The assertive region that holds the page's sign-out message. */
             const regionOfMessage = (): number =>
                 [...document.querySelectorAll('[aria-live="assertive"]')].findIndex((node) =>
-                    node.textContent?.includes(erase.signOutFailed),
+                    node.textContent.includes(erase.signOutFailed),
                 );
             const firstRegion = regionOfMessage();
             expect(firstRegion).toBeGreaterThanOrEqual(0);
@@ -701,7 +709,7 @@ describe('account erasure (mobile) — the choice is locked from the press', () 
             expectLockedOnX();
 
             const drawn: string[] = [];
-            const observer = new MutationObserver(() => drawn.push(document.body.textContent ?? ''));
+            const observer = new MutationObserver(() => drawn.push(document.body.textContent));
             observer.observe(document.body, { subtree: true, childList: true, characterData: true });
             script[leg].push('refused');
             await press();

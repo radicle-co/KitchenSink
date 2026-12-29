@@ -4,18 +4,21 @@
  * and query client run; only `fetch` and Clerk are doubled. One session object changes, as Clerk's live session does,
  * and each case compares the whole list of erase and close requests that left, each with the bearer it carried.
  */
+import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { onlineManager, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { accountDangerMessages } from '@commise/features-account/danger';
+import { said } from '@commise/features-account/testing';
 import { profileMessages } from '@commise/features-account/profile';
 import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
+import { erasureRequestSchema } from '@kitchensink/schema-recipe';
 import { makeRecipe } from '@kitchensink/recipe-core/testing';
 
 const { session, signOut } = vi.hoisted(() => {
     const listeners = new Set<() => void>();
     /** `drawn` holds the cook on the screen after the session has emptied. */
-    const state = { cook: 'user_A' as string | undefined, drawn: undefined as string | undefined };
+    const state: { cook: string | undefined; drawn: string | undefined } = { cook: 'user_A', drawn: undefined };
 
     return {
         signOut: vi.fn(),
@@ -110,7 +113,7 @@ const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<
         sent.push([leg, bearer ?? '']);
 
         if (leg === 'recipes') {
-            choices.push(((await request.clone().json()) as { publishRecipeIds?: unknown }).publishRecipeIds);
+            choices.push(erasureRequestSchema.parse(await request.clone().json()).publishRecipeIds);
         }
 
         const next = script[leg].shift();
@@ -124,9 +127,13 @@ const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<
         }
 
         if (next === 'held') {
-            await new Promise<void>((resolve) => {
-                release = resolve;
-            });
+            const held = Promise.withResolvers<undefined>();
+
+            release = () => {
+                held.resolve(undefined);
+            };
+
+            await held.promise;
         }
 
         return answer(closing ? 200 : 202, accepted[leg]);
@@ -160,7 +167,11 @@ let appClient: QueryClient;
 
 /** Hands the test the app's own client, to read the status of an attempt. */
 function ClientProbe(): null {
-    appClient = useQueryClient();
+    const client = useQueryClient();
+
+    useEffect(() => {
+        appClient = client;
+    }, [client]);
 
     return null;
 }
@@ -186,17 +197,10 @@ async function confirm(): Promise<ReturnType<typeof render>> {
     return view;
 }
 
-/** What the alert regions on the screen say; an empty region says nothing. */
-const alerts = (): string[] =>
-    screen
-        .queryAllByRole('alert')
-        .map((region) => region.textContent ?? '')
-        .filter((text) => text !== '');
-
 /** The next cook sees no dialog, no message and no sign-out recovery, and keeps their session. */
 function expectUntouched(cook: string): void {
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(alerts()).toEqual([]);
+    expect(said()).toEqual([]);
     expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
     expect(signOut).not.toHaveBeenCalled();
     expect(session.state.cook).toBe(cook);
@@ -349,12 +353,12 @@ describe.each([
         onlineManager.setOnline(false);
         await actAndFlush(release);
         await settle();
-        expect(alerts()).toEqual([expect.stringContaining('we couldn’t sign you out')]);
+        expect(said()).toEqual([expect.stringContaining('we couldn’t sign you out')]);
         expect(signOut).not.toHaveBeenCalled();
 
         await changeAll();
 
-        expect(alerts()).toEqual([]);
+        expect(said()).toEqual([]);
         expect(screen.queryByText(/we couldn’t sign you out/)).toBeNull();
         expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
     });
@@ -631,7 +635,7 @@ describe('account erasure (web) — the choice is locked from the press', () => 
         expect(screen.getByRole('button', { name: signOutLabel })).toBeTruthy();
 
         const drawn: string[] = [];
-        const observer = new MutationObserver(() => drawn.push(document.body.textContent ?? ''));
+        const observer = new MutationObserver(() => drawn.push(document.body.textContent));
         observer.observe(document.body, { subtree: true, childList: true, characterData: true });
         await change('user_B');
         // Read at once: a message that only stays makes no change for the observer to see.
@@ -676,7 +680,7 @@ describe('account erasure (web) — the choice is locked from the press', () => 
             await settle();
             /** The alert region that holds the page's sign-out message. */
             const regionOfMessage = (): number =>
-                screen.getAllByRole('alert').findIndex((node) => node.textContent?.includes(erase.signOutFailed));
+                screen.getAllByRole('alert').findIndex((node) => node.textContent.includes(erase.signOutFailed));
             const firstRegion = regionOfMessage();
             expect(firstRegion).toBeGreaterThanOrEqual(0);
             expect(screen.queryByRole('dialog')).toBeNull();
@@ -688,7 +692,7 @@ describe('account erasure (web) — the choice is locked from the press', () => 
             expectLockedOnX();
 
             const drawn: string[] = [];
-            const observer = new MutationObserver(() => drawn.push(document.body.textContent ?? ''));
+            const observer = new MutationObserver(() => drawn.push(document.body.textContent));
             observer.observe(document.body, { subtree: true, childList: true, characterData: true });
             script[leg].push('refused');
             await press();

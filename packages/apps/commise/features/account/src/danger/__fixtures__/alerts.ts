@@ -9,7 +9,7 @@ import { accountDangerMessages } from '../messages.js';
 export const said = (): string[] =>
     screen
         .queryAllByRole('alert')
-        .map((region) => region.textContent ?? '')
+        .map((region) => region.textContent)
         .filter((text) => text !== '');
 
 /** The failure line that is seen, as against the hidden region that speaks it. */

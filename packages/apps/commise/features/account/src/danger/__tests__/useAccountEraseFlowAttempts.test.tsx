@@ -38,16 +38,16 @@ function makeCook() {
     const wrapper = ({ children }: { readonly children: ReactNode }) =>
         createElement(QueryClientProvider, { client }, children);
     const sent: RecipeErasureInput[] = [];
-    const held: Partial<Record<Step, (outcome: Outcome) => void>> = {};
+    const held = new Map<Step, (outcome: Outcome) => void>();
     const gate = (step: Step): Promise<void> =>
         new Promise((resolve, reject) => {
-            held[step] = (outcome) => {
+            held.set(step, (outcome) => {
                 if (outcome === 'ok') {
                     resolve();
                 } else {
                     reject(outcome === 'gone' ? GONE : new Error('down'));
                 }
-            };
+            });
         });
     const steps: ErasureSteps = {
         eraseRecipes: (input) => {
@@ -59,7 +59,11 @@ function makeCook() {
         leave: () => gate('exit'),
         recipesAlreadyErased: (error) => error === GONE,
     };
-    const flush = () => act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+    const wait = (ms: number) =>
+        act(async () => {
+            await vi.advanceTimersByTimeAsync(ms);
+        });
+    const flush = () => wait(0);
 
     const open = (read: EraseFlowRecipes = whole, who = 'user_A') => {
         const onCancel = vi.fn();
@@ -73,25 +77,35 @@ function makeCook() {
             flow,
             onCancel,
             unmount: view.unmount,
-            read: (recipes: EraseFlowRecipes) => view.rerender({ recipes }),
-            tick: (id: string) => act(() => flow().choice.onToggleRecipe(id)),
+            read: (recipes: EraseFlowRecipes) => {
+                view.rerender({ recipes });
+            },
+            tick: (id: string) => {
+                act(() => {
+                    flow().choice.onToggleRecipe(id);
+                });
+            },
             /** Type the phrase and press Erase. */
             press: async () => {
-                act(() => flow().onPhraseChange(PHRASE));
-                act(() => flow().confirm.onPress());
+                act(() => {
+                    flow().onPhraseChange(PHRASE);
+                });
+                act(() => {
+                    flow().confirm.onPress();
+                });
                 await flush();
             },
         };
     };
 
     const settle = async (step: Step, outcome: Outcome): Promise<void> => {
-        const end = held[step];
+        const end = held.get(step);
 
         if (end === undefined) {
             throw new Error(`the ${step} step was not started`);
         }
 
-        delete held[step];
+        held.delete(step);
         end(outcome);
         await flush();
     };
@@ -101,7 +115,7 @@ function makeCook() {
         await settle('account', 'fail');
     };
 
-    return { open, settle, failAtAccount, sent, flush };
+    return { open, settle, failAtAccount, sent, flush, wait };
 }
 
 beforeEach(() => {
@@ -269,7 +283,9 @@ describe('useAccountEraseFlow — a dialog that is opened again', () => {
 
         const again = cook.open();
         await again.press();
-        act(() => again.flow().cancel.onPress());
+        act(() => {
+            again.flow().cancel.onPress();
+        });
 
         expect(cook.sent).toHaveLength(1);
         expect(again.onCancel).toHaveBeenCalledOnce();
@@ -317,7 +333,9 @@ describe('useAccountEraseFlow — a press after a wait', () => {
     it('drops "recipes ready", so the sentence that follows is queued behind the failure', async () => {
         const cook = makeCook();
         const dialog = cook.open({ state: 'loading', loaded: 0 });
-        act(() => dialog.flow().onPhraseChange(PHRASE));
+        act(() => {
+            dialog.flow().onPhraseChange(PHRASE);
+        });
         dialog.read(whole);
         expect(dialog.flow().announcement).toBe(erase.recipesReady);
 
@@ -380,7 +398,9 @@ describe('useAccountEraseFlow — the presses', () => {
     it('sends once for two presses before the first one is drawn', async () => {
         const cook = makeCook();
         const dialog = cook.open();
-        act(() => dialog.flow().onPhraseChange(PHRASE));
+        act(() => {
+            dialog.flow().onPhraseChange(PHRASE);
+        });
         const press = dialog.flow().confirm.onPress;
 
         act(() => {
@@ -418,7 +438,9 @@ describe('useAccountEraseFlow — the presses', () => {
         const dialog = cook.open();
         await dialog.press();
 
-        act(() => dialog.flow().cancel.onPress());
+        act(() => {
+            dialog.flow().cancel.onPress();
+        });
 
         expect(dialog.flow().cancel.disabled).toBe(true);
         expect(dialog.onCancel).not.toHaveBeenCalled();
@@ -432,12 +454,12 @@ describe('useAccountEraseFlow — the presses', () => {
         await cook.failAtAccount();
         await dialog.press();
         await cook.failAtAccount();
-        await act(async () => void (await vi.advanceTimersByTimeAsync(6 * 60_000)));
+        await cook.wait(6 * 60_000);
 
         await dialog.press();
         await cook.settle('recipes', 'fail');
         // The dialog watches only its newest try, so this is when the cache would drop the accepted ones.
-        await act(async () => void (await vi.advanceTimersByTimeAsync(6 * 60_000)));
+        await cook.wait(6 * 60_000);
 
         expect(dialog.flow().choice).toMatchObject({ disabled: true, selectedRecipeIds: ['X'] });
         expect(dialog.flow().errorLine).toBe(erase.errorUnfinished);
@@ -452,7 +474,7 @@ describe('useAccountEraseFlow — the presses', () => {
         first.unmount();
 
         for (let round = 0; round < 2; round += 1) {
-            await act(async () => void (await vi.advanceTimersByTimeAsync(6 * 60_000)));
+            await cook.wait(6 * 60_000);
             const again = cook.open();
 
             expect(again.flow().choice).toMatchObject({ disabled: true, selectedRecipeIds: ['X'] });

@@ -39,6 +39,7 @@ import {
     type ClosureStep,
 } from '@commise/features-account';
 import { accountDangerMessages } from '@commise/features-account/danger';
+import { said } from '@commise/features-account/testing';
 import { profileMessages } from '@commise/features-account/profile';
 
 import { AccountDangerZone } from '../../src/components/account/AccountDangerZone.js';
@@ -109,13 +110,6 @@ function setRecipes(recipes: readonly Recipe[]): void {
 }
 
 const { close, erase } = accountDangerMessages.en;
-
-/** What the alert regions say; an empty region says nothing. */
-const alerts = (): string[] =>
-    screen
-        .queryAllByRole('alert')
-        .map((region) => region.textContent ?? '')
-        .filter((text) => text !== '');
 
 function setDeleteAccount(state: { isPending?: boolean; failedAt?: ClosureStep } = {}): void {
     useDeleteAccountMock.mockReturnValue({
@@ -347,12 +341,15 @@ describe('AccountDangerZone (native) — erase (irreversible)', () => {
      */
     it('⛔ still erases the account and ends the session when the screen unmounts during the recipe step', async () => {
         let finishRecipes!: () => void;
-        erasureFn.mockImplementation(
-            () =>
-                new Promise<void>((resolve) => {
-                    finishRecipes = resolve;
-                }),
-        );
+        erasureFn.mockImplementation(() => {
+            const held = Promise.withResolvers<undefined>();
+
+            finishRecipes = () => {
+                held.resolve(undefined);
+            };
+
+            return held.promise;
+        });
         confirmErasure();
         await waitFor(() => expect(erasureFn).toHaveBeenCalledTimes(1));
 
@@ -404,7 +401,9 @@ describe('AccountDangerZone (native) — erase (irreversible)', () => {
         accountEraseFn.mockRejectedValue(new Error('503'));
         confirmErasure();
 
-        await waitFor(() => expect(alerts()).toEqual([erase.errorUnfinished]));
+        await waitFor(() => {
+            expect(said()).toEqual([erase.errorUnfinished]);
+        });
         expect(accountEraseFn).toHaveBeenCalledTimes(1);
         expect(clearReviewRecord).not.toHaveBeenCalled();
         expect(signOutAndVerify).not.toHaveBeenCalled();
@@ -430,7 +429,9 @@ describe('AccountDangerZone (native) — erase (irreversible)', () => {
         accountEraseFn.mockRejectedValue(new Error('500'));
         confirmErasure();
 
-        await waitFor(() => expect(alerts()).toEqual([erase.errorUnfinished]));
+        await waitFor(() => {
+            expect(said()).toEqual([erase.errorUnfinished]);
+        });
         expect(accountEraseFn).toHaveBeenCalledTimes(1);
         expect(signOutAndVerify).not.toHaveBeenCalled();
     });
@@ -439,7 +440,9 @@ describe('AccountDangerZone (native) — erase (irreversible)', () => {
         // The recipe job completed between attempts, so the retry's recipe leg is a 410, not a 202: that is done.
         accountEraseFn.mockRejectedValueOnce(new Error('500'));
         confirmErasure();
-        await waitFor(() => expect(alerts()).toEqual([erase.errorUnfinished]));
+        await waitFor(() => {
+            expect(said()).toEqual([erase.errorUnfinished]);
+        });
 
         erasureFn.mockRejectedValue(new GoneError('Account has already been erased', 'ACCOUNT_ALREADY_ERASED'));
         const eraseButtons = screen.getAllByRole('button', { name: 'Erase my data' });
@@ -453,7 +456,9 @@ describe('AccountDangerZone (native) — erase (irreversible)', () => {
         erasureFn.mockRejectedValue(new Error('503'));
         confirmErasure();
 
-        await waitFor(() => expect(alerts()).toEqual([erase.error]));
+        await waitFor(() => {
+            expect(said()).toEqual([erase.error]);
+        });
         expect(accountEraseFn).not.toHaveBeenCalled();
         expect(signOutAndVerify).not.toHaveBeenCalled();
     });
@@ -477,12 +482,15 @@ describe('AccountDangerZone (native) — erase (irreversible)', () => {
      */
     async function eraseWithRefusedSignOut(): Promise<void> {
         let finishAccount: () => void = () => undefined;
-        accountEraseFn.mockImplementation(
-            () =>
-                new Promise<void>((resolve) => {
-                    finishAccount = resolve;
-                }),
-        );
+        accountEraseFn.mockImplementation(() => {
+            const held = Promise.withResolvers<undefined>();
+
+            finishAccount = () => {
+                held.resolve(undefined);
+            };
+
+            return held.promise;
+        });
         signOutAndVerify.mockImplementation(() =>
             realSignOutAndVerify({ loaded: true, status: 'ready', session: null }, signOut, {
                 cook: 'user_cook',
@@ -490,7 +498,9 @@ describe('AccountDangerZone (native) — erase (irreversible)', () => {
             }),
         );
         confirmErasure();
-        await waitFor(() => expect(accountEraseFn).toHaveBeenCalledTimes(1));
+        await waitFor(() => {
+            expect(accountEraseFn).toHaveBeenCalledTimes(1);
+        });
         onlineManager.setOnline(false);
         finishAccount();
     }
@@ -566,6 +576,8 @@ describe('AccountDangerZone (native) — the ACCOUNT-erasure leg has its own bus
         const confirms = screen.getAllByRole('button', { name: erase.confirm });
         fireEvent.click(confirms[confirms.length - 1] as HTMLElement);
 
-        await waitFor(() => expect(alerts()).toEqual([erase.errorUnfinished]));
+        await waitFor(() => {
+            expect(said()).toEqual([erase.errorUnfinished]);
+        });
     });
 });

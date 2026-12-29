@@ -7,11 +7,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import { render } from '@commise/ui/testing/tamagui';
-import { AccessibilityInfo } from 'react-native';
 
 import { AccountEraseDialog } from '../AccountEraseDialog.native.js';
 import { makeCancel, makeConfirm, makeFailure } from '../__fixtures__/index.js';
 import { accountDangerMessages } from '../messages.js';
+
+const { announce } = vi.hoisted(() => ({ announce: vi.fn() }));
 
 vi.mock('react-native', async (importOriginal) => {
     const actual = await importOriginal<typeof import('react-native')>();
@@ -19,12 +20,11 @@ vi.mock('react-native', async (importOriginal) => {
     return {
         ...actual,
         Platform: { ...actual.Platform, OS: 'ios' },
-        AccessibilityInfo: { ...actual.AccessibilityInfo, announceForAccessibilityWithOptions: vi.fn() },
+        AccessibilityInfo: { ...actual.AccessibilityInfo, announceForAccessibilityWithOptions: announce },
     };
 });
 
 const { erase } = accountDangerMessages.en;
-const announce = vi.mocked(AccessibilityInfo.announceForAccessibilityWithOptions);
 
 afterEach(() => {
     cleanup();

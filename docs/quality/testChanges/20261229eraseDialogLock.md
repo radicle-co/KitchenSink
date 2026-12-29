@@ -42,21 +42,21 @@ TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/Accoun
 - coverage: this file. No assertion changes.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/EraseDonateList.test.tsx` blob=c88d733b76785fb90fd358a4c03a1dcb8802a42d
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/EraseDonateList.test.tsx` blob=44ef3b2dd02ebec2bdfaa21335b3d630ef451cf0
 
 - kind: assertionEdit
 - reason: a row of the list is a button with the checkbox role now, so the state is read from `aria-checked`.
 - coverage: this file, with new rows for the keyboard and for a row that cannot be changed.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/eraseElectionParts.native.test.tsx` blob=c45b014d5b5c23468e53fb534d3e42896932954f
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/eraseElectionParts.native.test.tsx` blob=5f30bde65514296b823b2a30a9ee9175fdc885ee
 
 - kind: fixtureEdit
 - reason: the parts take two more values: whether the choice is held, and the sentence that says why.
 - coverage: this file. No earlier assertion changes. New rows show the sentence over the same rows.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/eraseElectionParts.test.tsx` blob=1dffb2c311c9ee1bc28232971fc5acf58d0ad3f0
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/eraseElectionParts.test.tsx` blob=7aca210ebe4631bd3fdab073e9a300d5b6506b2c
 
 - kind: fixtureEdit
 - reason: the same two values on web.

@@ -6,8 +6,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { CHIP_REST_FILL_CLASS } from '@commise/ui/surface-tone';
 import { eraseElectionParts } from '../eraseElectionParts.js';
 import { EraseLockedLine } from '../EraseLockedLine.js';
+import { EraseChoicePanel } from '../EraseChoicePanel.js';
 import { accountDangerMessages } from '../messages.js';
 import type { EraseElection } from '../model.js';
 import { makeDonatableRecipe } from '../__fixtures__/index.js';
@@ -137,5 +139,18 @@ describe('EraseLockedLine (web)', () => {
         const { container } = render(<EraseLockedLine line={erase.donateLocked} />);
 
         expect(container.querySelector('svg')?.style.width).toBe('1.25rem');
+    });
+});
+
+describe('EraseChoicePanel (web) — free and locked', () => {
+    const classesOf = (surface: 'plain' | 'chip'): string =>
+        render(<EraseChoicePanel surface={surface}>x</EraseChoicePanel>).container.firstElementChild?.className ?? '';
+
+    it('is nothing to see while the choice is free and a filled panel once it is locked', () => {
+        expect(classesOf('plain')).toBe('flex flex-col');
+        cleanup();
+        expect(classesOf('chip').split(' ')).toEqual(
+            expect.arrayContaining(['rounded-lg', 'p-[14px]', ...CHIP_REST_FILL_CLASS.split(' ')]),
+        );
     });
 });

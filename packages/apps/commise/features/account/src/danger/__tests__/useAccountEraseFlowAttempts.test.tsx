@@ -487,3 +487,30 @@ describe('useAccountEraseFlow — the presses', () => {
         expect(cook.sent.map((input) => input.publishRecipeIds)).toEqual([['X'], ['X']]);
     });
 });
+
+describe('useAccountEraseFlow — a new try that is held', () => {
+    it('keeps Erase busy and off and refuses Cancel while it runs', async () => {
+        const cook = makeCook();
+        const dialog = cook.open();
+        await dialog.press();
+        await cook.failAtAccount();
+
+        await dialog.press();
+        act(() => {
+            dialog.flow().cancel.onPress();
+        });
+
+        expect(dialog.flow().confirm).toMatchObject({ busy: true, disabled: true });
+        expect(dialog.flow().cancel.disabled).toBe(true);
+        expect(dialog.onCancel).not.toHaveBeenCalled();
+    });
+
+    it('says no locked sentence over an empty list', async () => {
+        const cook = makeCook();
+        const dialog = cook.open({ state: 'complete', recipes: [] });
+        await dialog.press();
+        await cook.failAtAccount();
+
+        expect(dialog.flow().choice.lockedLine).toBeNull();
+    });
+});

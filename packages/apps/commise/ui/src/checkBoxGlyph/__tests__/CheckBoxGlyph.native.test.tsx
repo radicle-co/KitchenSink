@@ -277,6 +277,12 @@ describe('CheckBoxGlyph (native) — disabled', () => {
         expect(check?.getAttribute('data-icon-color')).toBe(role.paper);
     });
 
+    it('draws the check of a free, checked box in the colour on the action', () => {
+        const check = render(<CheckBoxGlyph checked />).container.querySelector('[data-icon-name]');
+
+        expect(check?.getAttribute('data-icon-color')).toBe(role.onAction);
+    });
+
     it('unchecked and disabled looks as unchecked does', () => {
         expect(fillOf(<CheckBoxGlyph checked={false} disabled />)).toBe(fillOf(<CheckBoxGlyph checked={false} />));
     });

@@ -1,13 +1,18 @@
 /**
  * `eraseElectionParts` (native leaves): which parts each state of the recipe read puts in the erase dialog.
  */
+import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
-import { render, renderWithTamagui } from '@commise/ui/testing/tamagui';
+import { render, renderWithTamagui, resolvedColour } from '@commise/ui/testing/tamagui';
+import { role } from '@commise/ui/colors';
+import { rgb } from '@commise/ui/testing/system-color-scheme';
 
 import { eraseElectionParts } from '../eraseElectionParts.js';
 import { EraseLockedLine } from '../EraseLockedLine.native.js';
+import { EraseChoiceBox } from '../EraseChoiceBox.native.js';
+import { EraseChoicePanel } from '../EraseChoicePanel.native.js';
 import { accountDangerMessages } from '../messages.js';
 import type { EraseElection } from '../model.js';
 import { makeDonatableRecipe } from '../__fixtures__/index.js';
@@ -124,5 +129,42 @@ describe('EraseLockedLine (native)', () => {
         const { container } = renderWithTamagui(<EraseLockedLine line={erase.donateLocked} />, 'light', 2);
 
         expect(Number(container.querySelector('[data-icon-name]')?.getAttribute('data-icon-size'))).toBeGreaterThan(20);
+    });
+});
+
+describe('EraseChoiceBox and EraseChoicePanel (native) — free and locked', () => {
+    const draw = (element: ReactElement): HTMLElement => {
+        const node = renderWithTamagui(element, 'light').container.querySelector('[data-testid="child"]');
+
+        return node?.parentElement as HTMLElement;
+    };
+
+    const child = <span data-testid="child" />;
+
+    it('draws the box as a raised card only once the choice is locked', () => {
+        const free = getComputedStyle(draw(<EraseChoiceBox surface="plain">{child}</EraseChoiceBox>));
+        expect(parseFloat(free.paddingBlock || '0')).toBe(0);
+        expect(parseFloat(free.paddingInline || '0')).toBe(0);
+        expect(free.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+        expect(free.boxShadow).toBe('');
+        cleanup();
+
+        const box = draw(<EraseChoiceBox surface="chip">{child}</EraseChoiceBox>);
+        const locked = getComputedStyle(box);
+        expect(locked.paddingBlock).toBe('6px');
+        expect(locked.paddingInline).toBe('14px');
+        expect(resolvedColour(box, 'backgroundColor')).toBe(rgb(role.paper));
+        expect(locked.boxShadow).not.toBe('');
+    });
+
+    it('draws the panel around it only once the choice is locked', () => {
+        const free = getComputedStyle(draw(<EraseChoicePanel surface="plain">{child}</EraseChoicePanel>));
+        expect(parseFloat(free.paddingTop)).toBe(0);
+        expect(free.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+        cleanup();
+
+        const panel = getComputedStyle(draw(<EraseChoicePanel surface="chip">{child}</EraseChoicePanel>));
+        expect(panel.paddingTop).toBe('14px');
+        expect(panel.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
     });
 });

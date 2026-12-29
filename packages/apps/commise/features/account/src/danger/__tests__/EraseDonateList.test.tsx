@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { PRESS_FILL_CLASS } from '@commise/ui/surface-tone';
 import { EraseDonateList } from '../EraseDonateList.js';
 import { makeDonatableRecipe } from '../__fixtures__/index.js';
 
@@ -112,5 +113,33 @@ describe('EraseDonateList (web) — the box of a held row', () => {
         render(<EraseDonateList recipes={recipes} selectedRecipeIds={['a']} onToggleRecipe={noop} disabled />);
 
         expect(screen.getByRole('checkbox', { name: 'Ramen' }).querySelector('.bg-ink-muted')).not.toBeNull();
+    });
+});
+
+describe('EraseDonateList (web) — a free and a held row', () => {
+    const ramen = makeDonatableRecipe({ id: 'a', title: 'Ramen' });
+
+    const draw = (disabled: boolean) => {
+        render(<EraseDonateList recipes={[ramen]} selectedRecipeIds={[]} onToggleRecipe={noop} disabled={disabled} />);
+
+        return {
+            row: screen.getByRole('checkbox', { name: 'Ramen' }).className.split(' '),
+            title: screen.getByText('Ramen').className.split(' '),
+        };
+    };
+
+    it('draws a free row in ink with the press pointer', () => {
+        const free = draw(false);
+
+        expect(free.title).toContain('text-ink');
+        expect(free.row).toEqual(expect.arrayContaining(PRESS_FILL_CLASS.pointer.split(' ')));
+        expect(free.row).not.toContain('cursor-default');
+    });
+
+    it('draws a held row that is not chosen muted, with the plain cursor', () => {
+        const held = draw(true);
+
+        expect(held.title).toContain('text-ink-muted');
+        expect(held.row).toContain('cursor-default');
     });
 });

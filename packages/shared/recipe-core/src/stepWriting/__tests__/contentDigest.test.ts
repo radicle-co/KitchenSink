@@ -191,6 +191,15 @@ describe('contentDigest sees every other change', () => {
         expect(digestOf({ ingredients: lines })).not.toBe(digestOf({ ingredients: [...lines].reverse() }));
     });
 
+    it('counts a step and an ingredient line that stand there twice', () => {
+        const line = makeLine({ displayText: 'sel' });
+
+        expect(digestOf({ steps: ['Stir.', 'Bake.', 'Stir.'] })).not.toBe(digestOf({ steps: ['Stir.', 'Bake.'] }));
+        expect(digestOf({ ingredients: [line, makeLine(), line] })).not.toBe(
+            digestOf({ ingredients: [line, makeLine()] }),
+        );
+    });
+
     it('sees another language', () => {
         expect(digestOf({ language: language('es') })).not.toBe(digestOf({ language: language('pt') }));
     });
@@ -277,6 +286,8 @@ describe('contentDigest amounts', () => {
         ['NaN', exact(Number.NaN), 'quantity'],
         ['Infinity', exact(Number.POSITIVE_INFINITY), 'quantity'],
         ['a third', exact(1 / 3), 'quantity'],
+        ['a fourth decimal', exact(0.1234), 'quantity'],
+        ['a sum with a binary rest', exact(0.1 + 0.2), 'quantity'],
         ['a third as the low end', { kind: 'range', low: 1 / 3, high: 2 }, 'quantity'],
         ['a third as the high end', { kind: 'range', low: 2, high: 7 / 3 }, 'quantityHigh'],
     ])('refuses %s and names the field without the amount', (_name, quantity, field) => {
@@ -292,6 +303,7 @@ describe('contentDigest hash function', () => {
         ['nothing', ''],
         ['upper case', 'A'.repeat(64)],
         ['63 digits', 'a'.repeat(63)],
+        ['128 digits', 'a'.repeat(128)],
     ])('refuses one that answers %s', (_name, answer) => {
         expect(() => contentDigest(makeContent(), () => answer)).toThrow(z.ZodError);
     });

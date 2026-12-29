@@ -84,6 +84,12 @@ export const SnackbarHost: FC<SnackbarHostProps> = ({ children, subject }) => {
     const [barLayouts, setBarLayouts] = useState(0);
     const reportBarLayout = (): void => setBarLayouts((count) => count + 1);
 
+    // A bar that left takes its frame with it, so the next one does not stand where it stood until measured. One
+    // snackbar replacing another keeps it: the old view detaches and the new one attaches in one commit.
+    if (barNode === null && barFrame !== null) {
+        setBarFrame(null);
+    }
+
     // @sideEffect Reads the bar's native layout.
     useEffect(() => {
         if (barNode === null) {

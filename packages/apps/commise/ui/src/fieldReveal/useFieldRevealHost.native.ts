@@ -150,7 +150,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
     const focus = pending?.kind === 'focus' ? pending : null;
     // A list that is open shows its own rows by its own rule, and a focus waits for it to close.
     const listOpen = state.kind !== 'closed';
-    const { holdClear, needsRoom, onScrollSettled } = useBarReveal({
+    const { holdClear, needsRoom, focusDue, onScrollSettled } = useBarReveal({
         bar,
         focus: listOpen ? null : focus,
         scroller,
@@ -369,7 +369,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         return () => {
             released = true;
         };
-    }, [focus, listOpen, laidOut, area.shrinks, settled]);
+    }, [focus, listOpen, laidOut, area.shrinks, settled, focusDue]);
 
     // A target is shown once the visible area is laid out: centred, then told it was shown, whether or not anything
     // moved and whether or not it could be measured, because the field's screen-reader cursor depends on neither.

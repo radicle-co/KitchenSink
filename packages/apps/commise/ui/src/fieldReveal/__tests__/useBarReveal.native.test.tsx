@@ -18,6 +18,8 @@ import type { FieldInScroller, FieldMeasure, RevealScroller } from '../measureFi
 /** The scroller spans 0 to `HEIGHT` in the window. */
 const HEIGHT = 600;
 const seam = vi.hoisted(() => ({
+    bottom: 600,
+    held: null as (() => void)[] | null,
     fields: new Map<object, { y: number; height: number; left: number }>(),
     offset: 0,
     scrolls: [] as { readonly y: number; readonly animated: boolean }[],
@@ -33,21 +35,24 @@ vi.mock('../measureField.native.js', () => {
 
     return {
         measureField: (field: object): Promise<FieldMeasure | null> => Promise.resolve(placed(field)),
-        measureInScroller: (field: object): Promise<FieldInScroller | null> => {
+        measureInScroller: async (field: object): Promise<FieldInScroller | null> => {
+            if (seam.held !== null) {
+                const held = seam.held;
+                await new Promise<void>((resolve) => held.push(resolve));
+            }
+
             const measure = placed(field);
             const left = seam.fields.get(field)?.left ?? 0;
 
-            return Promise.resolve(
-                measure === null
-                    ? null
-                    : {
-                          ...measure,
-                          rect: { top: measure.top, bottom: measure.top + measure.height, left, right: left + 100 },
-                      },
-            );
+            return measure === null
+                ? null
+                : {
+                      ...measure,
+                      rect: { top: measure.top, bottom: measure.top + measure.height, left, right: left + 100 },
+                  };
         },
         measureCover: (_scroller: RevealScroller, bar: CoverRect | null): Promise<number> =>
-            Promise.resolve(coverOf(600, bar)),
+            Promise.resolve(coverOf(seam.bottom, bar)),
         scrollContentTo: (_scroller: RevealScroller, y: number, animated: boolean): void => {
             seam.scrolls.push({ y, animated });
             seam.offset = y;
@@ -117,6 +122,8 @@ beforeEach(() => {
     vi.useFakeTimers();
     seam.fields.clear();
     seam.offset = 0;
+    seam.bottom = HEIGHT;
+    seam.held = null;
     seam.scrolls = [];
     seam.reduceMotion = false;
 });
@@ -231,7 +238,68 @@ describe('a held control when the bar changes (item 10)', () => {
     });
 });
 
+describe('a held control the scroller itself hides', () => {
+    it('is moved when a shorter scroller ends above it, though it is still above the bar', async () => {
+        const { ask, result } = await host(BAR);
+
+        await ask({ kind: 'clear', field: fieldAt(300) });
+        seam.bottom = 250;
+        act(() => result.current.onViewportLayout(layout(250)));
+        await settle();
+
+        expect(seam.scrolls).toEqual([{ y: 340 - 250, animated: true }]);
+    });
+
+    it('is not moved by content that only pushes it below the bar', async () => {
+        const { ask, result } = await host(BAR);
+        const field = fieldAt(300);
+
+        await ask({ kind: 'clear', field });
+        seam.fields.set(field, { y: 900, height: 40, left: 0 });
+        act(() => result.current.onContentSizeChange(400, 2600));
+        await settle();
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('moves a held field once, to the span with its end, when the keyboard rises under the bar', async () => {
+        const { ask, result } = await host(BAR);
+        const end = fieldAt(440);
+
+        await ask({ kind: 'focus', field: fieldAt(300), end });
+        seam.scrolls = [];
+        seam.bottom = 450;
+        act(() => result.current.onViewportLayout(layout(450)));
+        await settle();
+
+        // The end's bottom (480) and the 8 gap, in the 450 the keyboard leaves.
+        expect(seam.scrolls).toEqual([{ y: 38, animated: true }]);
+    });
+
+    it('does nothing for a request released while it is measured', async () => {
+        const { ask } = await host(BAR);
+        seam.held = [];
+
+        const release = await ask({ kind: 'clear', field: fieldAt(520) });
+        act(() => release());
+        seam.held.forEach((answer) => answer());
+        await settle();
+
+        expect(seam.scrolls).toEqual([]);
+    });
+});
+
 describe('the room a reveal needs', () => {
+    it('stays asked for while a second held control needs none', async () => {
+        const { ask, result } = await host(BAR);
+
+        act(() => result.current.onContentSizeChange(400, HEIGHT));
+        await ask({ kind: 'clear', field: fieldAt(520) });
+        await ask({ kind: 'focus', field: fieldAt(100) });
+
+        expect(result.current.needsRoom).toBe(true);
+    });
+
     it('is asked for, and the scroll waits until the content holds it', async () => {
         const { ask, result } = await host(BAR);
 

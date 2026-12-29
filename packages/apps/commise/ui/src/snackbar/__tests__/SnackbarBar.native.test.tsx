@@ -80,5 +80,10 @@ describe('SnackbarHost (native): the box of the bar it draws', () => {
         await layOut();
 
         expect(published()).toBeNull();
+
+        // Back on the page, the bar is a new view: nothing is published until it is measured.
+        rerender(tree(false));
+
+        expect(published()).toBeNull();
     });
 });

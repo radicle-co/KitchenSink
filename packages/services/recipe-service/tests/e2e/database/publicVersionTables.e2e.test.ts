@@ -315,6 +315,12 @@ describe('the source records and writing jobs of public versions', () => {
             await expect(job({ private_digest: '0f'.repeat(32) })).resolves.toMatchObject({ state: 'pending' });
         });
 
+        it('takes a both job with its import item and its private copy', async () => {
+            const links = { ...(await item()), private_recipe_id: await recipe() };
+
+            await expect(job({ path: 'both', ...links })).resolves.toMatchObject(links);
+        });
+
         it('refuses a public job with a private recipe', async () => {
             await refusedBy(job({ private_recipe_id: await recipe() }), 'public_version_jobs_public_no_private_recipe');
         });
@@ -349,10 +355,10 @@ describe('the source records and writing jobs of public versions', () => {
             await refusedBy(job({ state, finished_at: new Date() }), 'public_version_jobs_live_has_no_end');
         });
 
-        it('takes a failed job that keeps its text and has an end time', async () => {
-            const kept = { state: 'failed', finished_at: new Date(), source_steps: '[]' };
+        it.each(['failed', 'checkRefused'])('takes a %s job that keeps its text and has an end time', async (state) => {
+            const kept = { ...legal(state), finished_at: new Date(), source_steps: '[]' };
 
-            await expect(job(kept)).resolves.toMatchObject({ state: 'failed' });
+            await expect(job(kept)).resolves.toMatchObject({ state });
         });
     });
 

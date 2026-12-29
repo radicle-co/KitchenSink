@@ -34,3 +34,31 @@ TEST-CHANGE: `packages/services/recipe-service/tests/e2e/photos/reorder.e2e.test
 - reason: a reorder names the photos that are shown. The seeded rows now have a small copy, so they are shown.
 - coverage: this file: the three rows as before, and one with a photo that has no copy between two shown ones.
 - reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/src/account/__tests__/export.mappers.test.ts`
+
+- kind: assertionEdit
+- reason: the export gives the private address of each upload, with its end, and the lasting address of each copy.
+- coverage: the mapPhoto rows of this file.
+- reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/src/account/__tests__/export.service.test.ts`
+
+- kind: assertionEdit
+- reason: the service signs one private address for each photo.
+- coverage: this file.
+- reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/src/account/__tests__/account.schema.test.ts`
+
+- kind: assertionEdit
+- reason: the export service takes the signer of those addresses; no assertion changed.
+- coverage: this file, unchanged in what it asserts.
+- reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/tests/e2e/account/accountExport.e2e.test.ts`
+
+- kind: assertionEdit
+- reason: the address of the upload is the private one.
+- coverage: this test, and photoShow.e2e.test.ts, which opens that address.
+- reviewer: qse

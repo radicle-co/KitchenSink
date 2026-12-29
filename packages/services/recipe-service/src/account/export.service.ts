@@ -14,12 +14,16 @@
  */
 import { Inject, Injectable } from '@nestjs/common';
 
+import type { PhotoDownloadPort } from '../photos/photos.storage.js';
 import { AccountExportDal } from './dal/export.dal.js';
 import { mapAuthorHandle, mapCollection, mapPhoto, mapRating, mapRecipe, mapVersion } from './export.mappers.js';
 import type { AccountExport } from './account.schema.js';
 
 /** DI token for the {@link AccountExportConfig} (the CDN base URL photo keys resolve against). */
 export const ACCOUNT_EXPORT_CONFIG = 'ACCOUNT_EXPORT_CONFIG';
+
+/** DI token for the {@link PhotoDownloadPort} that signs the address of an upload. */
+export const PHOTO_DOWNLOADS = 'PHOTO_DOWNLOADS';
 
 /** Configuration the export service needs: the CDN base URL used to resolve photo object keys to URLs. */
 export interface AccountExportConfig {
@@ -31,6 +35,7 @@ export interface AccountExportConfig {
 export class AccountExportService {
     public constructor(
         private readonly dal: AccountExportDal,
+        @Inject(PHOTO_DOWNLOADS) private readonly downloads: PhotoDownloadPort,
         @Inject(ACCOUNT_EXPORT_CONFIG) private readonly config: AccountExportConfig,
     ) {}
 
@@ -62,7 +67,11 @@ export class AccountExportService {
             recipes: recipeRows.map(mapRecipe),
             collections: collectionRows.map((collection) => mapCollection(collection, membershipRows)),
             ratings: ratingRows.map(mapRating),
-            photos: photoRows.map((photo) => mapPhoto(photo, this.config.mediaCdnUrl)),
+            photos: await Promise.all(
+                photoRows.map(async (photo) =>
+                    mapPhoto(photo, this.config.mediaCdnUrl, await this.downloads.presignDownload(photo.s3Key)),
+                ),
+            ),
             versions: versionRows.map(mapVersion),
             authorHandles: authorHandleRows.map(mapAuthorHandle),
         };

@@ -9497,7 +9497,14 @@ components:
               key:
                 type: string
                 minLength: 1
-              url:
+              originalUrl:
+                type: string
+                format: uri
+              originalUrlExpiresAt:
+                type: string
+                minLength: 1
+              largeUrl:
+                nullable: true
                 type: string
                 format: uri
               thumbnailKey:
@@ -9525,7 +9532,9 @@ components:
               - id
               - recipeId
               - key
-              - url
+              - originalUrl
+              - originalUrlExpiresAt
+              - largeUrl
               - thumbnailKey
               - thumbnailUrl
               - contentType

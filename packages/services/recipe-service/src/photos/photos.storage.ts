@@ -18,7 +18,9 @@ import {
     S3ServiceException,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import type { ConfigService } from '@nestjs/config';
 
+import { DEFAULT_AWS_REGION } from '../config/config.types.js';
 import type { PhotoStoragePort, PresignedUpload, PresignUploadInput, PutObjectInput } from './photos.service.js';
 
 /** Config the S3 adapter needs (sourced from the service's storage config). */
@@ -35,11 +37,36 @@ export interface S3PhotoStorageConfig {
     readonly presignExpirySeconds: number;
 }
 
+/** A private address that opens one stored file, and the moment it stops working (ISO 8601). */
+export interface PhotoDownload {
+    readonly url: string;
+    readonly expiresAt: string;
+}
+
+/** What gives a cook the private address of their own upload. */
+export interface PhotoDownloadPort {
+    presignDownload(s3Key: string): Promise<PhotoDownload>;
+}
+
+/** The longest a private address works, in seconds. */
+const DOWNLOAD_LIFE_SECONDS = 3600;
+
+/** The adapter as the service's storage configuration describes it. */
+export function photoStorageFromConfig(config: ConfigService): PhotoStoragePort & PhotoDownloadPort {
+    return createS3PhotoStorage({
+        bucket: config.getOrThrow<string>('S3_BUCKET_PHOTOS'),
+        region: config.get<string>('AWS_REGION') ?? DEFAULT_AWS_REGION,
+        endpoint: config.get<string>('S3_ENDPOINT'),
+        forcePathStyle: config.get<boolean>('S3_FORCE_PATH_STYLE') ?? false,
+        presignExpirySeconds: config.get<number>('PRESIGNED_URL_EXPIRY_SECONDS') ?? 900,
+    });
+}
+
 /**
  * Build a {@link PhotoStoragePort} over a real `S3Client`. The client is created once and closed by the
  * process lifecycle (Nest never disposes singletons mid-run).
  */
-export function createS3PhotoStorage(config: S3PhotoStorageConfig): PhotoStoragePort {
+export function createS3PhotoStorage(config: S3PhotoStorageConfig): PhotoStoragePort & PhotoDownloadPort {
     const client = new S3Client({
         region: config.region,
         forcePathStyle: config.forcePathStyle,
@@ -69,6 +96,22 @@ export function createS3PhotoStorage(config: S3PhotoStorageConfig): PhotoStorage
             const uploadUrl = await getSignedUrl(client, command, { expiresIn: config.presignExpirySeconds });
 
             return { uploadUrl, expiresIn: config.presignExpirySeconds };
+        },
+
+        async presignDownload(s3Key: string): Promise<PhotoDownload> {
+            // A signed address dies with the sign-in that signed it, so the stated end is the earlier of the two.
+            // Both ends are whole seconds, as a signature's are, rounded down.
+            const { expiration } = await client.config.credentials();
+            const signedAt = Math.floor(Date.now() / 1000);
+            const hourLater = signedAt + DOWNLOAD_LIFE_SECONDS;
+            const end =
+                expiration === undefined ? hourLater : Math.min(hourLater, Math.floor(expiration.getTime() / 1000));
+            const url = await getSignedUrl(client, new GetObjectCommand({ Bucket: config.bucket, Key: s3Key }), {
+                signingDate: new Date(signedAt * 1000),
+                expiresIn: end - signedAt,
+            });
+
+            return { url, expiresAt: new Date(end * 1000).toISOString() };
         },
 
         async readAtMost(s3Key: string, byteCount: number, signal: AbortSignal): Promise<Uint8Array | undefined> {

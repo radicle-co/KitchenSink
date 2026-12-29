@@ -4,7 +4,6 @@
  * said, and what a dialog that is opened again knows. Each row runs the real sequence on a real client; a step ends
  * when the row says so.
  */
-import { GoneError } from '@kitchensink/recipe-service-client';
 import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
@@ -30,6 +29,9 @@ const whole: EraseFlowRecipes = { state: 'complete', recipes: [owned('X'), owned
 type Outcome = 'ok' | 'gone' | 'fail';
 type Step = 'recipes' | 'account' | 'exit';
 
+/** The answer that says the recipes are already erased. */
+const GONE = new Error('already erased');
+
 /** One cook on one client: steps that wait for the row, what each try sent, and dialogs to open over them. */
 function makeCook() {
     const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
@@ -43,7 +45,7 @@ function makeCook() {
                 if (outcome === 'ok') {
                     resolve();
                 } else {
-                    reject(outcome === 'gone' ? new GoneError('erased', 'ACCOUNT_ALREADY_ERASED') : new Error('down'));
+                    reject(outcome === 'gone' ? GONE : new Error('down'));
                 }
             };
         });
@@ -55,7 +57,7 @@ function makeCook() {
         },
         eraseAccount: () => gate('account'),
         leave: () => gate('exit'),
-        recipesAlreadyErased: (error) => error instanceof GoneError,
+        recipesAlreadyErased: (error) => error === GONE,
     };
     const flush = () => act(async () => void (await vi.advanceTimersByTimeAsync(0)));
 

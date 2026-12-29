@@ -19,7 +19,7 @@ export const EraseChoiceBox: FC<EraseChoiceSurfaceProps> = ({ surface, children 
             gap="$3"
             paddingVertical={chip ? 6 : 0}
             paddingHorizontal={chip ? 14 : 0}
-            borderRadius={chip ? '$md' : 0}
+            borderRadius="$md"
             backgroundColor={chip ? '$paper' : 'transparent'}
             {...(chip ? { level: 'sm' as const } : {})}
         >

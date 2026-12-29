@@ -11,7 +11,7 @@
  */
 import { useState } from 'react';
 
-import { useErasureAttempts } from '../erasureSequence.js';
+import { useErasureAttempts } from '../useErasureAttempts.js';
 import { erasureClosingsOf } from './erasureProgress.js';
 
 /** The erase row's surface state and its transitions. */

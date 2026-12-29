@@ -24,13 +24,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { confirmsErasurePhrase, erasureListsOf, type ErasureElectionRecipe } from '../erasure.js';
-import {
-    erasureMutationKey,
-    useErasureAttempts,
-    useErasureSequence,
-    type ErasurePress,
-    type ErasureSteps,
-} from '../erasureSequence.js';
+import { erasureMutationKey, useErasureSequence, type ErasurePress, type ErasureSteps } from '../erasureSequence.js';
+import { useErasureAttempts } from '../useErasureAttempts.js';
 import { erasureClosingsOf, erasureProgressOf } from './erasureProgress.js';
 import { accountDangerMessages } from './messages.js';
 import type { AccountEraseDialogProps, DonatableRecipe, EraseElection, EraseElectionPartsInput } from './model.js';

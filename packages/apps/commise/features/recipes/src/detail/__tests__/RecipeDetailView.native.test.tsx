@@ -84,7 +84,10 @@ vi.mock('react-native', async (importOriginal) => {
     return { ...actual, AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: vi.fn() } };
 });
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+});
 
 const SOURCE_NOTE = 'Nutrition comes from public food databases.';
 const CUSTOM_NOTE = 'Custom ingredients count only the nutrition you entered for them.';
@@ -997,7 +1000,6 @@ describe('RecipeDetailView (native) — hero cover (mockup screenRecipeDetail)',
 
         expect(screen.getByLabelText('Lamb photo 1').innerHTML).toContain('https://cdn/p0.jpg');
         expect(container.innerHTML).not.toContain('p0.thumb.jpg');
-        vi.useRealTimers();
     });
 
     // REWRITTEN IN SLICE 1 (designer, iosBatch1): the no-photo band is the tint only, with no monogram letter.

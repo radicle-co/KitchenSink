@@ -27,7 +27,7 @@ interface Seeded {
 
 describe('public-version jobs — erasure and purge (LOCAL e2e)', () => {
     let pool: pg.Pool;
-    let db: NodePgDatabase<Record<string, never>>;
+    let db: NodePgDatabase;
 
     beforeAll(() => {
         pool = new pg.Pool({ connectionString: roleDb.appUrl });
@@ -47,7 +47,7 @@ describe('public-version jobs — erasure and purge (LOCAL e2e)', () => {
 
     async function idOf(query: ReturnType<typeof sql>): Promise<string> {
         const { rows } = await db.execute<{ id: string }>(query);
-        const [row] = rows;
+        const row = rows.at(0);
 
         if (row === undefined) {
             throw new Error('the insert returned no row');

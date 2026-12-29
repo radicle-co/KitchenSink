@@ -33,7 +33,7 @@ const sql = readdirSync(migrationsDir)
 function newestList(statement: RegExp): string[] {
     const list = [...sql.matchAll(statement)].at(-1)?.[1] ?? '';
 
-    return [...list.matchAll(/'([^']*)'/gu)].map((value) => value[1] ?? '').sort((a, b) => a.localeCompare(b));
+    return [...list.matchAll(/'([^']*)'/gu)].map((value) => value[1]).sort((a, b) => a.localeCompare(b));
 }
 
 const sorted = (values: readonly string[]): string[] => [...values].sort((a, b) => a.localeCompare(b));

@@ -22,7 +22,7 @@ export async function insertRow<Row extends pg.QueryResultRow>(
         `INSERT INTO ${table} (${names.join(', ')}) VALUES (${marks.join(', ')}) RETURNING *`,
         Object.values(columns),
     );
-    const [row] = rows;
+    const row = rows.at(0);
 
     if (row === undefined) {
         throw new Error(`the insert into ${table} returned no row`);

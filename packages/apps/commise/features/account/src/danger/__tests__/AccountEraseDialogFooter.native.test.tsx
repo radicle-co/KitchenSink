@@ -67,9 +67,9 @@ afterEach(() => {
 
 const baseProps = (overrides: Partial<AccountEraseDialogProps> = {}): AccountEraseDialogProps => ({
     open: true,
-    donatableRecipes: [],
-    selectedRecipeIds: [],
-    onToggleRecipe: vi.fn(),
+    children: null,
+    disabled: false,
+    announcement: '',
     phrase: PHRASE,
     onPhraseChange: vi.fn(),
     onConfirm: vi.fn(),
@@ -94,7 +94,10 @@ function show(overrides: Partial<AccountEraseDialogProps> = {}): (next: Partial<
     const { rerender } = render(<AccountEraseDialog {...baseProps(current)} />);
 
     const change = (next: Partial<AccountEraseDialogProps>): void => {
-        current = { ...current, ...next };
+        // The waiting line is the caller's to state on each change.
+        const kept = { ...current };
+        delete kept.waitLine;
+        current = { ...kept, ...next };
         rerender(<AccountEraseDialog {...baseProps(current)} />);
     };
 
@@ -259,5 +262,59 @@ describe('a footer that moves around the error line', () => {
 
         expect(region?.getAttribute('data-scroll-region')).toBe('handled');
         expect(cancel().closest('[data-scroll-region]')).toBe(region);
+    });
+});
+
+/**
+ * The waiting line stands in the footer, above the buttons, and the words are spoken by one region in the content: the
+ * footer mounts again when it moves into the scroller, and Android does not speak a region that mounts with its text.
+ */
+describe('the erase dialog’s waiting line', () => {
+    const WAIT = 'You can erase your data once your recipes have loaded.';
+    const READY = 'Your recipes have loaded. You can erase your data now.';
+
+    const spoken = (): HTMLElement => {
+        const region = document.body.querySelector<HTMLElement>('[aria-live="polite"]');
+
+        if (region === null) {
+            throw new Error('no spoken region');
+        }
+
+        return region;
+    };
+
+    it('stands in the footer, before the buttons, only while the confirm action waits', () => {
+        const change = show({ waitLine: WAIT, disabled: true });
+        const line = within(footerBox()).getByText(WAIT);
+
+        expect(line.compareDocumentPosition(cancel()) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+
+        change({ announcement: READY });
+
+        expect(within(footerBox()).queryByText(WAIT)).toBeNull();
+    });
+
+    it('is spoken by the same node before and after the footer moves, and the phrase field keeps its node', () => {
+        const change = show();
+        const region = spoken();
+        const field = screen.getByLabelText('Confirmation phrase');
+
+        change({ waitLine: WAIT, disabled: true });
+        layOut({ card: 126, content: 300, footer: 152 });
+
+        expect(erase().closest('[data-scroll-region]')).not.toBeNull();
+        expect(spoken()).toBe(region);
+        expect(region.textContent).toBe(WAIT);
+        expect(footerBox().contains(region)).toBe(false);
+
+        change({ announcement: READY });
+        layOut({ card: 600, content: 300, footer: 100 });
+
+        expect(erase().closest('[data-scroll-region]')).toBeNull();
+        expect(spoken()).toBe(region);
+        expect(region.textContent).toBe(READY);
+        expect(screen.getByLabelText('Confirmation phrase')).toBe(field);
     });
 });

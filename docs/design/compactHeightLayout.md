@@ -171,9 +171,9 @@ The footer moves **inside** the scroll region, as its last child, in both states
 - **The web erase dialog (`features/account/src/danger/AccountEraseDialog.tsx`) follows the same rule, with nothing
   pinned above its scroll region.** Its title scrolls with the body, so `usePinnedFooter({ top: 'none' })` measures no
   top row. The dialog is the frame. The foot is the scroller's last child, always, and is `sticky bottom-0` while
-  pinned. The rule reads the height of the buttons' box, not of the whole foot. So a refused erase, which adds an error
-  line to the foot, never unpins it. At a window about 150 px high (a laptop at 400% zoom) the foot scrolls and the
-  phrase field can be brought whole into view (SC 2.4.11).
+  pinned. The rule reads the height of one box around the waiting line and the buttons, not of the whole foot. So a
+  refused erase, which adds an error line to the foot, never unpins it. At a window about 150 px high (a laptop at
+  400% zoom) the foot scrolls and the phrase field can be brought whole into view (SC 2.4.11).
 
 ### 3.3 Native: `ui/src/sheet/BottomSheetPanel.native.tsx`
 

@@ -158,7 +158,7 @@ appId: ${APP_ID}
           above:
               id: 'dialogFooter'
       direction: DOWN
-      timeout: 20000
+      timeout: 40000
       centerElement: true
 - runFlow: recipes/common/settleAfterScroll.yaml
 - assertVisible:

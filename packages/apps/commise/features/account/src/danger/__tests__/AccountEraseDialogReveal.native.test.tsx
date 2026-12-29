@@ -29,6 +29,7 @@ vi.mock('@commise/ui/dialog-frame', async (importOriginal) => {
 });
 
 import { AccountEraseDialog } from '../AccountEraseDialog.native.js';
+import { EraseDonateList } from '../EraseDonateList.native.js';
 import { makeDonatableRecipe } from '../__fixtures__/index.js';
 
 afterEach(() => {
@@ -43,9 +44,11 @@ function renderDialog(): void {
         <AccountEraseDialog
             open
             // A recipe checkbox comes first, so the modal's focus trap does not land on the phrase field when it opens.
-            donatableRecipes={[makeDonatableRecipe()]}
-            selectedRecipeIds={[]}
-            onToggleRecipe={vi.fn()}
+            children={
+                <EraseDonateList recipes={[makeDonatableRecipe()]} selectedRecipeIds={[]} onToggleRecipe={vi.fn()} />
+            }
+            disabled
+            announcement=""
             phrase=""
             onPhraseChange={vi.fn()}
             onConfirm={vi.fn()}

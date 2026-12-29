@@ -72,7 +72,7 @@ vi.mock('@kitchensink/food-service-client/hooks', () => ({
 vi.mock('../../src/hooks/useProfileServiceClient.js', () => ({ useProfileServiceClient: () => ({}) }));
 vi.mock('@kitchensink/recipe-service-client/hooks', () => ({
     useRecipeServiceClient: () => ({ emitAnalyticsEvents: async () => undefined }),
-    useAllOwnerRecipes: () => ({ recipes: [], isLoading: false, isError: false, isComplete: true }),
+    useAllOwnerRecipes: () => ({ state: 'complete', recipes: [] }),
     useRequestAccountErasure: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
 }));
 

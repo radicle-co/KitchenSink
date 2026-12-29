@@ -7,6 +7,8 @@
  */
 export { AccountEraseDialog } from './AccountEraseDialog.js';
 
+export { eraseElectionParts } from './eraseElectionParts.js';
+
 export { accountDangerMessages } from './messages.js';
 export type { AccountCloseMessages, AccountDangerMessages, AccountEraseMessages } from './messages.js';
 export type { AccountEraseDialogProps, DonatableRecipe } from './model.js';

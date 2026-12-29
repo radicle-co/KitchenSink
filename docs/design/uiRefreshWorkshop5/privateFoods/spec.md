@@ -512,12 +512,9 @@ food, or about to make the recipe private.
 Blocked on F7. With `holdsPrivateFood` on each `DonatableRecipe`:
 
 - The election list keeps only recipes that can be shared, as checkboxes, unchanged.
-- Under it, when any recipe holds a private food: `erase.privateFoodsHeading` "These will be deleted" (`label`, H4) and
-  `erase.privateFoodsHelp` "They use foods only you can see, so they can't be shared." Then a plain list of their titles
-  (`meta`, no checkboxes, nothing focusable). The deletion is stated before the cook types the phrase.
-- If every private recipe holds a private food: the checkbox list is replaced by `erase.donateNoneShareable` "None of
-  your private recipes can be shared, because each uses a food only you can see. Everything will be deleted." and the
-  list of titles.
+- Under it, when any recipe cannot be kept: `erase.deletedHeading` "These will be deleted", then each group with its
+  reason (`erase.deletedReason`) and a plain list of its titles (`meta`, no checkboxes, nothing focusable). The deletion
+  is stated before the cook types the phrase.
 - Native: the same order inside the dialog's scroll. No other change to `AccountEraseDialog`.
 
 ---

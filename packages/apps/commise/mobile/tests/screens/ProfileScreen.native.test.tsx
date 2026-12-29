@@ -15,8 +15,8 @@
 import { sideInsetOf } from '@commise/test-utils';
 import { createElement } from 'react';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-// Its leaves draw through the design system's Tamagui `Text` (ADR-0080), so the tree renders in its provider.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+// Its leaves draw through the design system's Tamagui `Text` (ADR-0080), so the tree renders in its provider.
 import { render, renderWithTamagui, resolvedColour } from '@commise/ui/testing/tamagui';
 import { nativeTokens } from '@commise/ui/native';
 import { rolesFor } from '@commise/ui/testing/system-color-scheme';

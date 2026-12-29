@@ -36,9 +36,10 @@ const scroller = { scrollTo: () => undefined, getNativeScrollRef: () => null };
 afterEach(() => {
     cleanup();
     seam.bottom = 600;
+    delete seen.onRoom;
 });
 
-const seen: { bind?: ScrollBind; room?: number; revealer?: FieldRevealer } = {};
+const seen: { bind?: ScrollBind; room?: number; revealer?: FieldRevealer; onRoom?: (room: number) => void } = {};
 
 function Probe(): JSX.Element {
     const cover = useContext(ScrollCoverContext);
@@ -47,6 +48,7 @@ function Probe(): JSX.Element {
     useEffect(() => {
         seen.room = cover?.room;
         seen.revealer = revealer;
+        seen.onRoom?.(cover?.room ?? 0);
     });
 
     return <></>;
@@ -143,6 +145,24 @@ describe('ScrollHost (native): the room for the snackbar', () => {
         await scrollTo(100);
 
         expect(seen.room).toBe(0);
+    });
+
+    it('does not count the room as content when the size report lands as soon as the room is drawn', async () => {
+        // A child's effect runs before the host's passive effects, as a native size event can.
+        seen.onRoom = (room) => {
+            if (room === 112) {
+                delete seen.onRoom;
+                seen.bind?.onContentSizeChange(400, 632);
+            }
+        };
+        const { rerender } = render(tree(BAR, true));
+        await layOut(600, 520);
+
+        rerender(tree(null, true));
+        await flush();
+
+        // 520 of content leaves 80 of the room on screen, which is kept.
+        expect(seen.room).toBe(80);
     });
 });
 

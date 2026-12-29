@@ -4,7 +4,7 @@
  *
  * @pattern Facade — one hook over the field reveal host and the room Specification
  */
-import { useCallback, useContext, useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useState } from 'react';
 
 import { FieldRevealContext, type FieldRevealer, type RevealRequest } from '../fieldReveal/fieldRevealContext.js';
 import { measureCover, measureScrollerFrame, revealScrollerOf } from '../fieldReveal/measureField.native.js';
@@ -86,7 +86,8 @@ export function useScrollEnd(scroller: ScrollTarget | null): ScrollEndHost {
         );
     }, [bar, store, needsRoom]);
 
-    useEffect(() => {
+    // A native size report can follow the commit at once, so the drawn room is recorded with it.
+    useLayoutEffect(() => {
         store.update({ room });
     }, [store, room]);
 

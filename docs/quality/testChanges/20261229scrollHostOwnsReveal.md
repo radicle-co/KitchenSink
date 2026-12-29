@@ -5,7 +5,7 @@ blocks record the two files that lose a row.
 
 TEST-CHANGE: `packages/apps/commise/features/recipes/src/editor/__tests__/RecipeEditorView.native.test.tsx` blob=6b9cd31a95ac15259abfbf5599f5cce8a3b8d799
 
-- kind: assertionEdit
+- kind: delete
 - reason: The row about the late-mounted scroller read a mock that the screen no longer calls. `layOut()` now reports on
   the real scroller, and the title row waits for the real measure with the same assertion.
 - coverage: `ScrollHostSnackbar.native.test.tsx`, the row about a scroller that mounted after the first render. In this
@@ -15,7 +15,7 @@ TEST-CHANGE: `packages/apps/commise/features/recipes/src/editor/__tests__/Recipe
 
 TEST-CHANGE: `packages/apps/commise/mobile/tests/components/AuthScreenFrame.native.test.tsx` blob=555e90f5e90fb9cddcc995aab7a156cb9dcc8788
 
-- kind: assertionEdit
+- kind: delete
 - reason: The row "hands a focused field to a real reveal host, not the Null Object" read a mock that the screen no
   longer calls. The last-child row now asserts where `ScrollEnd` is.
 - coverage: In this file, "measures against the scroll" writes its offset only through a real host, and it failed with

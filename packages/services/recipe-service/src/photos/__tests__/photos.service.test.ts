@@ -307,12 +307,14 @@ describe('the order that a confirm answers', () => {
         const failure = new Error('read failed');
         const findByRecipe = vi.fn().mockRejectedValueOnce(failure).mockResolvedValue([added]);
         const findByKey = vi.fn().mockResolvedValueOnce(undefined).mockResolvedValue(added);
-        const dal = fakeDal({ create: vi.fn().mockResolvedValue(added), findByKey, findByRecipe });
+        const removeUnlessSaved = vi.fn<PhotosDal['removeUnlessSaved']>();
+        const create = vi.fn().mockResolvedValue(added);
+        const dal = fakeDal({ create, findByKey, findByRecipe, removeUnlessSaved });
         const storage = fakeStorage();
         const service = serviceWith(dal, storage);
 
         await expect(service.confirm(OWNER, RECIPE_ID, keyFor())).rejects.toBe(failure);
-        expect(dal.removeUnlessSaved).not.toHaveBeenCalled();
+        expect(removeUnlessSaved).not.toHaveBeenCalled();
         expect(storage.deleteObject).not.toHaveBeenCalled();
 
         await expect(service.confirm(OWNER, RECIPE_ID, keyFor())).resolves.toMatchObject({ id: 'p-added', order: 1 });

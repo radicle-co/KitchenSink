@@ -14,7 +14,7 @@ TEST-CHANGE: `packages/services/recipe-service/src/recipes/__tests__/recipes.ser
 - coverage: the cover rows of this file. Red with the upload as a fallback, the small copy first, or the first row as the cover.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-service/src/photos/__tests__/photos.service.test.ts` blob=80eaa418cf159db85fcebb16017d021a6fd4f6c3
+TEST-CHANGE: `packages/services/recipe-service/src/photos/__tests__/photos.service.test.ts` blob=b9593c773a885c7e25ffae03e7f71e7e0688b06f
 
 - kind: assertionEdit
 - reason: the answer of the last step names the large copy, and a JPEG. Rows that stand for a photo with no copy now say so for both names.
@@ -77,7 +77,7 @@ TEST-CHANGE: `packages/services/recipe-service/tests/e2e/photos/delete.e2e.test.
 - coverage: this file, with the same checks on all three files. Red with a delete that leaves the large copy.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-service/__tests__/integration/photos/photoConfirm.integration.test.ts` blob=40129955d3c6feafbb7ee3fd0f27ec72087c7bdd
+TEST-CHANGE: `packages/services/recipe-service/__tests__/integration/photos/photoConfirm.integration.test.ts` blob=31209a7b8b87814311d757704c9e54ad2fc0351f
 
 - kind: assertionEdit
 - reason: the shared photo row now has both copies, so a row that stands for a photo with no copy says so for both.

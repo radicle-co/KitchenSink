@@ -6,10 +6,10 @@ import 'reflect-metadata';
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { recipePhotoSchema } from '@kitchensink/recipe-core';
 import type { BootedServiceApp } from '@kitchensink/service-test-harness';
 
 import { makeRecipePhotoRow } from '../../../src/__fixtures__/index.js';
-import { recipePhotoSchema } from '@kitchensink/recipe-core';
 import type { PhotosDal } from '../../../src/photos/dal/photos.dal.js';
 import { PHOTOS_CDN, PHOTOS_DAL, PHOTOS_STORAGE, type PhotoStoragePort } from '../../../src/photos/photos.service.js';
 import { RecipesService } from '../../../src/recipes/recipes.service.js';

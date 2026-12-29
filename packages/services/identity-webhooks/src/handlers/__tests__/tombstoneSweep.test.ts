@@ -135,9 +135,10 @@ describe('tombstone-sweep handler', () => {
         // The sweep CLAIMS the row first and leaves the Clerk delete to the deletion worker, so the provider
         // deletion is still owed (null) when the row is scrubbed; the worker confirms it.
         expect(userSets[0]!.providerDeletedAt).toBeNull();
-        // Companion rows purged (accounts + profiles) and the user's settings (ADR-0059). This mock cannot name the
-        // table; `eraseIdentityRow.test.ts` pins which three, and the real-database spec pins the bystander.
-        expect(deletedTables).toHaveLength(3);
+        // Companion rows purged (accounts + profiles), the user's settings (ADR-0059) and the age record (ADR-0116).
+        // This mock cannot name the table; `eraseIdentityRow.test.ts` pins which four, and the real-database spec
+        // pins the bystander.
+        expect(deletedTables).toHaveLength(4);
         // The sweep never calls Clerk itself: a reactivated tombstone must not lose its Clerk account.
         expect(mockDeleteUser).not.toHaveBeenCalled();
         // R8 audit row for the automated sweep.

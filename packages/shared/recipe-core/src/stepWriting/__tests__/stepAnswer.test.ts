@@ -14,7 +14,9 @@ const oneStep = (text: string): string => answer([{ text, covers: [0] }]);
 
 /** `count` good steps over `sources` source steps, every source step covered. */
 const manySteps = (count: number, sources: number): string =>
-    answer(Array.from({ length: count }, (_, index) => ({ text: `Step ${index}.`, covers: [index % sources] })));
+    answer(
+        Array.from({ length: count }, (_, index) => ({ text: `Step ${String(index)}.`, covers: [index % sources] })),
+    );
 
 describe('parseStepAnswer, a good answer', () => {
     it('gives the steps in order with what each covers', () => {
@@ -34,6 +36,8 @@ describe('parseStepAnswer, a good answer', () => {
         ['a decomposed letter, handed back as it came', 'Fry the jalapen\u0303o.'],
         ['a soft hyphen, handed back as it came', 'Knead the dou\u00adgh.'],
         ['only a number', '2'],
+        ['a line break and a tab', 'Stir.\nThen\tserve.'],
+        ['a picture, a fraction and degrees', '食べる \u{1f373} ½ 350°F'],
     ])('reads %s', (_what, text) => {
         expect(parseStepAnswer(oneStep(text), 1)).toEqual({ ok: true, steps: [{ text, covers: [0] }] });
     });
@@ -41,6 +45,23 @@ describe('parseStepAnswer, a good answer', () => {
     it('reads a step of 2,000 characters and refuses 2,001', () => {
         expect(parseStepAnswer(oneStep('x'.repeat(2_000)), 1)).toMatchObject({ ok: true });
         expect(parseStepAnswer(oneStep('x'.repeat(2_001)), 1)).toEqual({ ok: false, refused: 'unreadable' });
+    });
+});
+
+describe('parseStepAnswer, the length of the answer', () => {
+    /** A good answer filled with white space to `length` characters. */
+    const padded = (length: number): string => oneStep('Melt.').padEnd(length, ' ');
+
+    it('reads 200,000 characters and refuses one more', () => {
+        expect(parseStepAnswer(padded(200_000), 1)).toMatchObject({ ok: true });
+        expect(parseStepAnswer(padded(200_001), 1)).toEqual({ ok: false, refused: 'unreadable' });
+    });
+
+    it('does not throw on a long list of bad entries', () => {
+        const raw = answer([{ text: 'Melt.', covers: Array.from({ length: 49_000 }, () => 'x') }]);
+
+        expect(raw.length).toBeLessThanOrEqual(200_000);
+        expect(parseStepAnswer(raw, 1)).toEqual({ ok: false, refused: 'unreadable' });
     });
 });
 
@@ -116,6 +137,10 @@ describe('parseStepAnswer, refusals', () => {
     });
 
     it.each([
+        ['a null character', oneStep('See evil.c\u0000om')],
+        ['an escape character', oneStep('Melt\u001b.')],
+        ['a next-line control', oneStep('Melt\u0085.')],
+        ['half of a character', oneStep('Melt\ud800.')],
         ['a direction control in the raw answer', `\u200f${good}`],
         ['a direction control written as an escape', '{"steps":[{"text":"Melt\\u202e.","covers":[0]}]}'],
         ['a direction control around prose', `\u202e${good} done`],
@@ -123,6 +148,13 @@ describe('parseStepAnswer, refusals', () => {
         ['an address written with an escape', '{"steps":[{"text":"See evil\\u002ecom.","covers":[0]}]}'],
     ])('refuses %s', (_what, raw) => {
         expect(parseStepAnswer(raw, 1)).toEqual({ ok: false, refused: 'unsafeText' });
+    });
+
+    it('names the covers before the address', () => {
+        expect(parseStepAnswer(answer([{ text: 'See evil.com', covers: [5] }]), 1)).toEqual({
+            ok: false,
+            refused: 'badCovers',
+        });
     });
 
     it('checks every step for an address, not only the first', () => {

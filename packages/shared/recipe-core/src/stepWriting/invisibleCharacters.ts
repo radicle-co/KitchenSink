@@ -25,3 +25,8 @@ export function holdsDirectionControl(text: string): boolean {
 export function withoutInvisible(text: string): string {
     return text.replace(INVISIBLE, '');
 }
+
+/** Whether the text holds a character that no written step may hold. Pure. */
+export function holdsControlCharacter(text: string): boolean {
+    return text === '\u0000';
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { holdsDirectionControl, withoutInvisible } from '../invisibleCharacters.js';
+import { holdsControlCharacter, holdsDirectionControl, withoutInvisible } from '../invisibleCharacters.js';
 
 /** The bidirectional controls a public text may never hold. */
 const DIRECTION_CONTROLS = [
@@ -31,13 +31,31 @@ describe('holdsDirectionControl', () => {
     );
 });
 
+describe('holdsControlCharacter', () => {
+    it.each(['\u0000', '\u001b', '\u0085', '\u007f', '\ud800', '\udc00', '\ufff9', '\ufffb'])('finds %j', (control) => {
+        expect(holdsControlCharacter(`Stir${control} well.`)).toBe(true);
+    });
+
+    it.each(['', 'a\nb', 'a\r\nb', 'a\tb', 'Stir \u{1f373}', '食べる ½ 350°F', 'a\ufffcb'])(
+        'does not take %j for one',
+        (text) => {
+            expect(holdsControlCharacter(text)).toBe(false);
+        },
+    );
+});
+
 describe('withoutInvisible', () => {
-    it.each([...DIRECTION_CONTROLS, '\u00ad', '\u034f', '\u200b', '\u2060', '\ufeff', '\ufe0f', '\u{e0100}', '\u3164'])(
+    it.each([...DIRECTION_CONTROLS, '\u00ad', '\u034f', '\u200b', '\u2060', '\ufeff', '\ufe0f', '\u{e0100}'])(
         'drops %j, as often as it stands',
         (hidden) => {
             expect(withoutInvisible(`${hidden}a${hidden}${hidden}b${hidden}`)).toBe('ab');
         },
     );
+
+    // A Hangul filler shows as a blank, so it parts what stands beside it.
+    it.each(['\u115f', '\u1160', '\u3164', '\uffa0'])('makes %j a space', (filler) => {
+        expect(withoutInvisible(`2${filler}1/2`)).toBe('2 1/2');
+    });
 
     // Persian and Hindi spell words with these two.
     it.each(['\u200c', '\u200d'])('keeps %j', (joiner) => {

@@ -45,6 +45,21 @@ describe('holdsAddress', () => {
         // A forgotten space has the shape of a site, because `in` and `es` are real endings. It costs one retry.
         ['a forgotten space before "In"', 'Stir.In a bowl, mix.'],
         ['the Italian "p.es."', 'Aggiungi, p.es. del burro.'],
+        ['the Polish "m.in."', 'm.in. sól'],
+        ['the Albanian "p.sh."', 'p.sh. kripë'],
+        ['the Latvian "t.sk."', 't.sk. sāls'],
+        ['a digit before an ideographic full stop', 'evil2\u3002com'],
+        ['a mail name before an ideographic full stop', 'me@evil2\u3002com'],
+        ['an ASCII-code ending after an ideographic full stop', 'evil\u3002xn--p1ai'],
+        ['a forgotten space after "CO2"', 'CO2\u3002In a bowl'],
+        ['a Chinese ending before the next word', '请看evil.中国的'],
+        ['a kana ending before the next word', '料理.コムを見て'],
+        ['a Korean ending before the next word', 'evil.한국에서'],
+        ['a Thai ending before the next word', 'ดูอาหาร.ไทยนะ'],
+        ['a forgotten space before a Korean word that starts like an ending', '약불.한국식으로'],
+        ['a picture before the dot', 'evil\u{1f373}.com'],
+        ['another scheme with a double slash', 'tg://resolve'],
+        ['an IPv4 number with ideographic full stops', '192\u3002168\u30021\u30021'],
     ])('finds %s', (_what, text) => {
         expect(holdsAddress(text)).toBe(true);
     });
@@ -70,6 +85,14 @@ describe('holdsAddress', () => {
         'مخلوط می\u200cکنیم.',
         'Cook 1:30.',
         'See 1.2.3.4.5 there.',
+        '10分。Mix',
+        '180。In a bowl',
+        '手順3。So',
+        '2.加盐',
+        '混ぜる.次に焼く',
+        'sel.Préchauffez',
+        'sel\u3002Préchauffez',
+        'Flour//250 g',
     ])('reads %j', (text) => {
         expect(holdsAddress(text)).toBe(false);
     });

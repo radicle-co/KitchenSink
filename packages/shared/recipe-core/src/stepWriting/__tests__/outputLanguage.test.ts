@@ -7,7 +7,7 @@ describe('parseOutputLanguage', () => {
         expect(parseOutputLanguage(tag)).toBe(tag);
     });
 
-    // `eng`, `iw`, `tl` and `cmn` have another short form, so one language never has two codes.
+    // `eng`, `iw`, `tl` and `cmn` have another short form, so a code that has another short form is refused.
     it.each(['eng', 'iw', 'tl', 'cmn'])('refuses %j, which has another short form', (tag) => {
         expect(parseOutputLanguage(tag)).toBeUndefined();
     });

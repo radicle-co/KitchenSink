@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import type { DataSourceView } from '@kitchensink/food-service-client';
 
 import { dataSourcesMessages } from '../messages.js';
-import { dataSourceCardModel } from '../model.js';
+import { dataSourceCardModel, piecesAroundDates, sourceCardLayoutOf } from '../model.js';
 
 const messages = dataSourcesMessages.en;
 
@@ -73,5 +73,59 @@ describe('dataSourceCardModel', () => {
 
         expect(card.licence?.href).toBe('https://creativecommons.org/publicdomain/zero/1.0/');
         expect(card.homepage?.href).toBe('https://fdc.nal.usda.gov/');
+    });
+});
+
+// One rule for both platforms: the width in units of text (the card's content width over the text scale).
+describe('sourceCardLayoutOf', () => {
+    it.each([
+        [319.9, 1, 'stacked'],
+        [320, 1, 'beside'],
+        [575.9, 1, 'beside'],
+        [576, 1, 'roomy'],
+        [358, 2, 'stacked'],
+        [1152, 2, 'roomy'],
+    ] as const)('lays out %d points at text scale %d as %s', (width, scale, layout) => {
+        expect(sourceCardLayoutOf(width, scale)).toBe(layout);
+    });
+});
+
+describe('piecesAroundDates', () => {
+    it.each([
+        [
+            '2026-04-30 release',
+            [
+                { at: 0, text: '2026-04-30', isDate: true },
+                { at: 10, text: ' release', isDate: false },
+            ],
+        ],
+        [
+            'Release of 2026-04',
+            [
+                { at: 0, text: 'Release of ', isDate: false },
+                { at: 11, text: '2026-04', isDate: true },
+            ],
+        ],
+    ])('cuts %s into exactly its pieces, none of them empty', (text, pieces) => {
+        expect(piecesAroundDates(text)).toEqual(pieces);
+    });
+
+    const USDA_EDITION = 'SR Legacy 2018-04, Foundation 2026-04-30, FNDDS 2021-2023, Branded 2026-04-30';
+
+    it.each([
+        ['the USDA edition', USDA_EDITION, ['2018-04', '2026-04-30', '2021-2023', '2026-04-30']],
+        ['a credit with a date', 'Ciqual, updated 2025-11-03. Anses.', ['2025-11-03']],
+        ['a text that starts with a date', '2026-04-30 release', ['2026-04-30']],
+        ['a text that ends with a date', 'Release of 2026-04', ['2026-04']],
+        ['a text without one', 'FoodData Central', []],
+        ['a web identifier that holds digits and hyphens', 'https://doi.org/10.25826/Data20251217-134202-0', []],
+        ['a longer number that ends like a year and month', 'Lot 12025-04', []],
+        ['a year and month that runs on into a longer number', 'Lot 2025-041', []],
+    ])('keeps every letter of %s and marks its dates', (_what, text, dates) => {
+        const pieces = piecesAroundDates(text);
+
+        expect(pieces.map((piece) => piece.text).join('')).toBe(text);
+        expect(pieces.filter((piece) => piece.isDate).map((piece) => piece.text)).toEqual(dates);
+        expect(pieces.every((piece) => text.startsWith(piece.text, piece.at))).toBe(true);
     });
 });

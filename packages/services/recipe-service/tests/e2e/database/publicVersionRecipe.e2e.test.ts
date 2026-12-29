@@ -5,16 +5,15 @@
  * Each refusal row breaks one rule only and asserts that rule's name.
  */
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 
-import { DATABASE_ROLES, NO_TABLE_POLICY, applyMigrations, readMigrationManifest } from '@kitchensink/db-schema-guard';
+import { DATABASE_ROLES, readMigrationManifest } from '@kitchensink/db-schema-guard';
 import { PRIVATE_ONLY_SOURCE_KEYS } from '@kitchensink/recipe-core';
+import { Origin } from '@kitchensink/recipe-core/recipe-state';
 import {
     poolForDroppableDatabase,
     provisionRdsLikeDatabase,
@@ -22,6 +21,7 @@ import {
 } from '@kitchensink/service-test-harness';
 
 import { ensureDatabaseExists, runMigrations } from '../../../src/lambdas/migrate/handler.js';
+import { migrateThrough } from '../../support/migrateThrough.js';
 import { insertRow } from '../../support/insertRow.js';
 import { insertSourceRecord, type SourceRecordRow } from '../../support/insertSourceRecord.js';
 
@@ -104,31 +104,7 @@ describe('the recipe columns for a public version over recipes that already exis
     let pool: pg.Pool;
     let record: SourceRecordRow;
     let ownRecipe: string;
-    const stopDirs: string[] = [];
     const seeded: string[] = [];
-
-    /** Applies the migrations up to and including `last`, as the database stood after that file. */
-    async function migrateThrough(last: string): Promise<void> {
-        const migrationsDir = mkdtempSync(join(tmpdir(), 'publicVersionRecipe-'));
-        stopDirs.push(migrationsDir);
-
-        for (const file of readdirSync(sourceMigrationsDir).filter(
-            (name) => name.endsWith('.sql') && name.localeCompare(last) <= 0,
-        )) {
-            symlinkSync(join(sourceMigrationsDir, file), join(migrationsDir, file));
-        }
-
-        await applyMigrations({
-            pool,
-            migrationsDir,
-            label: 'recipe',
-            expectedTables: ['recipes'],
-            expectManifestSha: readMigrationManifest(migrationsDir).sha,
-            database: DATABASE,
-            roles: DATABASE_ROLES.recipe,
-            tablePolicy: NO_TABLE_POLICY,
-        });
-    }
 
     /** One recipe naming only `columns`, with its evidence in the same transaction. */
     async function insertRecipe(columns: Columns = {}, evidence: Columns | null = null): Promise<RecipeRow> {
@@ -208,7 +184,7 @@ describe('the recipe columns for a public version over recipes that already exis
         maintenancePool = new pg.Pool({ connectionString: provisioned.migratorMaintenanceUrl, max: 1 });
         await ensureDatabaseExists({ maintenancePool, databaseName: DATABASE });
         pool = poolForDroppableDatabase(provisioned.urlFor(DATABASE_ROLES.recipe.migrator, DATABASE));
-        await migrateThrough(BEFORE);
+        await migrateThrough({ pool, database: DATABASE, last: BEFORE, expectedTables: ['recipes'] });
 
         for (const [, columns, evidence] of SEEDED) {
             seeded.push((await insertRecipe(columns, evidence)).id);
@@ -220,10 +196,6 @@ describe('the recipe columns for a public version over recipes that already exis
         await maintenancePool.end();
         await master.query(`DROP DATABASE IF EXISTS "${DATABASE}" WITH (FORCE)`);
         await master.end();
-
-        for (const dir of stopDirs) {
-            rmSync(dir, { recursive: true, force: true });
-        }
     });
 
     const answers = (): Promise<(boolean | undefined)[]> => Promise.all(seeded.map((id) => heldOf(id)));
@@ -235,7 +207,7 @@ describe('the recipe columns for a public version over recipes that already exis
 
     describe('after the first file, before the second', () => {
         beforeAll(async () => {
-            await migrateThrough(EXPAND);
+            await migrateThrough({ pool, database: DATABASE, last: EXPAND, expectedTables: ['recipes'] });
             record = await insertSourceRecord(pool);
             ownRecipe = (await insertRecipe()).id;
         });
@@ -243,8 +215,7 @@ describe('the recipe columns for a public version over recipes that already exis
         it('keeps each recipe, with the new columns at their defaults and the same answer', async () => {
             const { rows } = await pool.query('SELECT * FROM recipes WHERE id = ANY($1::uuid[])', [seeded]);
 
-            expect(rows).toHaveLength(SEEDED.length);
-            expect(rows).toEqual(rows.map(() => expect.objectContaining(DEFAULTS) as unknown));
+            expect(rows).toMatchObject(SEEDED.map(() => DEFAULTS));
             await expect(answers()).resolves.toEqual(expectedAnswers);
         });
 
@@ -275,12 +246,19 @@ describe('the recipe columns for a public version over recipes that already exis
                 'recipes_page_key_only_public_version',
                 () => copyOf(record, { source_page_key: record.page_key }),
             ],
-            [
-                "a cook's own recipe with a record",
-                CHECK_VIOLATION,
-                'recipes_record_origins',
-                () => copyOf(record, { origin: 'own' }),
-            ],
+            // A web page needs its address, so that no other rule refuses the row.
+            ...Object.values(Origin)
+                .filter((origin) => origin !== 'unstated' && origin !== 'commiseWritten')
+                .map((origin): [string, string, string, () => Columns] => [
+                    `a ${origin} recipe with a record`,
+                    CHECK_VIOLATION,
+                    'recipes_record_origins',
+                    () =>
+                        copyOf(record, {
+                            origin,
+                            ...(origin === 'webPage' ? { source_url: 'https://example.com/r' } : {}),
+                        }),
+                ]),
             [
                 'a public version that is a clone',
                 CHECK_VIOLATION,

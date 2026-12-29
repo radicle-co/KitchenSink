@@ -6,7 +6,8 @@
  *
  * Limit, stated: the guard sees words in the body's CODE (comments and string literals blanked). A neutralised term such as
  * `false AND recipe_is_from_person(r.id)` or `AND NOT r.wording_hold` passes here, and the LOCAL e2e truth table
- * (`recipeHeldFromReaders.e2e.test.ts`) is what catches it.
+ * (`recipeHeldFromReaders.e2e.test.ts`) is what catches it. The function's attributes (STABLE, PARALLEL SAFE and its
+ * search path) are outside the body, so only that suite sees them.
  *
  * ✅ THE FIX FOR A FAILURE: keep the lost term in the new body, beside the ones it joins (ADR-0106, ADR-0102).
  */
@@ -29,7 +30,8 @@ const keeps = (files: readonly NamedSql[]): boolean => newestHeldFromReadersBody
 const TERMS = {
     correctionHold: 'coalesce(r.source_correction_hold, false)',
     cookEvidence: 'recipe_has_cook_source_evidence(r.id)',
-    privateOnlyKey: "(r.source_type || ':' || coalesce(r.source_kind, '')) IN (SELECT k FROM keys)",
+    privateOnlyKey:
+        "(r.source_type || ':' || coalesce(r.source_kind, '')) IN (SELECT jsonb_array_elements_text(private_only_keys))",
     fromPerson: 'recipe_is_from_person(r.id)',
     wordingHold: 'coalesce(r.wording_hold, false)',
 } as const;
@@ -155,6 +157,12 @@ describe('the detector: each other term', () => {
         const files = bodyWith('fromPerson', 'recipe_from_person_unpermitted(r.id)');
 
         expect(newestHeldFromReadersBody(files)?.keeps).toStrictEqual(ALL_KEPT);
+    });
+
+    it('loses privateOnlyKey when the body never reads the bound keys', () => {
+        const files = bodyWith('privateOnlyKey', "(r.source_type || ':' || coalesce(r.source_kind, '')) IN ('a:b')");
+
+        expect(newestHeldFromReadersBody(files)?.keeps).toStrictEqual({ ...ALL_KEPT, privateOnlyKey: false });
     });
 
     it.each(

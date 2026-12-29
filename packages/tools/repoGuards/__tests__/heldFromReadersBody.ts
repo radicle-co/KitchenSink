@@ -26,7 +26,7 @@ const TAG = /\$[A-Za-z_]*\$/;
 const TERM_WORDS = {
     correctionHold: [/\br\.source_correction_hold\b/i],
     cookEvidence: [/\brecipe_has_cook_source_evidence\s*\(/i],
-    privateOnlyKey: [/\br\.source_type\s*\|\|/i, /\bcoalesce\s*\(\s*r\.source_kind\b/i],
+    privateOnlyKey: [/\br\.source_type\s*\|\|/i, /\bcoalesce\s*\(\s*r\.source_kind\b/i, /\bprivate_only_keys\b/i],
     // The attestation's wrapper replaces the from-person call (ADR-0109).
     fromPerson: [/\brecipe_(?:is_from_person|from_person_unpermitted)\s*\(/i],
     wordingHold: [/\br\.wording_hold\b/i],

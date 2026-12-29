@@ -166,7 +166,7 @@ describe('erasure of a recipe held from readers (ADR-0105)', () => {
     });
 
     /** A published public version on a page of its own (migration 0112). It names `origin` only. */
-    async function insertPublicVersion(wordingHold: boolean): Promise<string> {
+    async function insertPublicVersion(wordingHold: boolean): Promise<{ id: string; pageKey: string }> {
         const record = await insertSourceRecord(db);
         const { rows } = await db.execute<{ id: string }>(sql`
             INSERT INTO recipes (owner_id, title, description, servings, prep_time_minutes, cook_time_minutes,
@@ -182,7 +182,7 @@ describe('erasure of a recipe held from readers (ADR-0105)', () => {
             throw new Error('test setup: the public version insert returned no id');
         }
 
-        return id;
+        return { id, pageKey: record.pageKey };
     }
 
     it('removes a wording-held public version, elected or not, and keeps one without the hold with its page', async () => {
@@ -190,16 +190,16 @@ describe('erasure of a recipe held from readers (ADR-0105)', () => {
         const heldNotElected = await insertPublicVersion(true);
         const readable = await insertPublicVersion(false);
 
-        await erase([heldElected]);
+        await erase([heldElected.id]);
 
-        expect(await survivor(heldElected)).toBeUndefined();
-        expect(await survivor(heldNotElected)).toBeUndefined();
-        expect(await survivor(readable)).toEqual({ visibility: 'public' });
+        expect(await survivor(heldElected.id)).toBeUndefined();
+        expect(await survivor(heldNotElected.id)).toBeUndefined();
+        expect(await survivor(readable.id)).toEqual({ visibility: 'public' });
 
         const { rows } = await db.execute<{ source_page_key: string | null }>(
-            sql`SELECT source_page_key FROM recipes WHERE id = ${readable}`,
+            sql`SELECT source_page_key FROM recipes WHERE id = ${readable.id}`,
         );
 
-        expect(rows[0]?.source_page_key).toMatch(/^https:\/\/example\.org\//);
+        expect(rows[0]?.source_page_key).toBe(readable.pageKey);
     });
 });

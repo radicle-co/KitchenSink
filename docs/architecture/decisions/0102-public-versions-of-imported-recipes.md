@@ -186,8 +186,7 @@ and the worker re-claims the job without spending an attempt.
   `checkUnavailable` until the key is restored.
 - A cook's copy of a public version cannot go public. Making it public as the cook's own adaptation is parked with
   `021-FR-005`.
-- A hidden public version keeps its page key, so it blocks other cooks from that page until it is deleted. Releasing
-  the key later is a one-row UPDATE, so keeping it is the reversible choice.
+- A hidden public version keeps its page key, so it blocks other cooks from that page until it is deleted. Releasing the key without a delete needs a migration that changes `recipes_public_version_has_page_key`.
 - A rollback of either binary keeps the fifth term in force, so held readers stay hidden. It fails closed. The term is
   forward-only. A service rolled back past 003B runs no wording check, so it can leave a too-close edit readable on an
   unheld version. This is write-side and accepted. The same rollback lets the cook state a source on a copy, and

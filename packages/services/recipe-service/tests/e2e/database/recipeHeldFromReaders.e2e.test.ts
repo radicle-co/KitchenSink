@@ -2,9 +2,9 @@
  * Migration 0098 — `recipe_held_from_readers` and `recipe_has_cook_source_evidence`, asserted against a real Docker
  * PostgreSQL as the SERVICE role (ADR-0039, ADR-0105).
  *
- * The read rule's hold has three terms: the correction hold column, cook-captured third-party evidence (rows with
- * `capture <> 'staffCorrection'`), and a private-only label read from the BOUND keys argument. Every expected value below
- * is written by hand; none is derived from the function under test or from `PRIVATE_ONLY_SOURCE_KEYS` except where a case
+ * The read rule's hold has these terms among others: the correction hold column, cook-captured third-party evidence
+ * (rows with `capture <> 'staffCorrection'`), and a private-only label read from the BOUND keys argument. Every expected
+ * value below is written by hand; none is derived from the function under test or from `PRIVATE_ONLY_SOURCE_KEYS` except where a case
  * is explicitly about the bound argument.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';

@@ -7,11 +7,11 @@ TEST-CHANGE: `packages/services/recipe-service/src/database/__tests__/schema.tes
 - coverage: this file. A column that is missing, not listed, or of another type fails.
 - reviewer: qse
 
-TEST-CHANGE: `packages/tools/repoGuards/__tests__/heldFromReadersKeepsFromPerson.test.ts` blob=91fd8963f21f9e842cfd7f4fbfd8cf6f48ea8496
+TEST-CHANGE: `packages/tools/repoGuards/__tests__/heldFromReadersKeepsFromPerson.test.ts` blob=cf2871056a98307dd10b76b6d678547549ce2fb4
 
 - kind: assertionEdit
 - reason: the read rule has a fifth term, so the guard names each of the five terms and not only the from-person term. The earlier rows stay as they were.
-- coverage: this file. Each of the other four terms has a row where it is missing, a row where it is only in a comment, and a row where it is only in a string literal.
+- coverage: this file. Each of the other four terms has a row where it is missing, a row where it is only in a comment, and a row where it is only in a string literal. One more row has a body that never reads the bound list of private-only keys.
 - reviewer: qse
 
 TEST-CHANGE: `packages/services/recipe-service/tests/e2e/database/recipeOrigin.e2e.test.ts` blob=b131252675c2a2306743d75c8139ae092b34f386
@@ -54,4 +54,11 @@ TEST-CHANGE: `packages/services/recipe-service/src/database/__tests__/storageCap
 - kind: specialCase
 - reason: the list of columns that no request can fill has one more entry, `recipes.public_attempts`. The server counts it.
 - coverage: this file. A column with no entry fails. The database holds the value between 0 and 3, and `publicVersionRecipe.e2e.test.ts` has a row on each side of both limits.
+- reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/tests/e2e/database/importItemChannel.e2e.test.ts` blob=9055b64e86088fcc02776fcc1ea736127470d84d
+
+- kind: fixtureEdit
+- reason: the local helper that applies the migrations up to one file moves to `tests/support/migrateThrough.ts`, with the same steps. A second file uses it.
+- coverage: this file. No assertion changes.
 - reviewer: qse

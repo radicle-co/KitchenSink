@@ -7,12 +7,17 @@
  *
  * @pattern Specification — over the window, the keyboard and the platform.
  */
+import { Platform } from 'react-native';
+
+import { useFrameCollapsed } from './useFrameCollapsed.native.js';
 
 /**
  * Whether the top bar is put away.
  *
- * @returns Never yet: the rows of the rule stand before the rule.
+ * @returns `true` on Android while the window is compact in height AND an on-screen keyboard is open.
  */
 export function useTopBarCollapsed(): boolean {
-    return false;
+    const collapsed = useFrameCollapsed();
+
+    return collapsed && Platform.OS === 'android';
 }

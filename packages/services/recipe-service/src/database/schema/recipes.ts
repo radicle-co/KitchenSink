@@ -13,10 +13,12 @@ import {
     boolean,
     check,
     customType,
+    foreignKey,
     index,
     integer,
     numeric,
     pgTable,
+    smallint,
     text,
     timestamp,
     uniqueIndex,
@@ -34,6 +36,8 @@ import type {
     RecipeStatus,
     RecipeVisibility,
 } from '@kitchensink/recipe-core';
+
+import { recipeSourceRecords } from './recipeSourceRecords.js';
 
 /**
  * Postgres `tsvector` column type (drizzle-orm has no native `tsvector`). Nullable and
@@ -86,6 +90,9 @@ export const RECIPE_MEAL_TYPES_DB = [
     'dessert',
     'drink',
 ] as const satisfies readonly RecipeMealType[];
+
+/** The credit a public version carries (0112) — backs `recipes_public_credit_value` below. */
+export const RECIPE_PUBLIC_CREDITS = ['free', 'paid'] as const;
 
 // Single authoritative types — re-exported from recipe-core rather than redeclared, so a schema
 // consumer importing `RecipeVisibility`/`RecipeSourceType`/`RecipeDifficulty`/`RecipeStatus` FROM THIS
@@ -200,6 +207,18 @@ export const recipes = pgTable(
         // 0106 — the random key of this recipe's folder of stored objects. No response carries it.
         mediaKey: uuid('media_key').notNull().defaultRandom().unique('recipes_media_key_key'),
 
+        // 0112 — the source record the text derives from: set on a public version and on a cook's copy of one.
+        sourceRecordId: uuid('source_record_id'),
+        // 0112 — the record's page key, held by a public version only. One page has one public version.
+        sourcePageKey: text('source_page_key'),
+        publicCredit: text('public_credit').$type<(typeof RECIPE_PUBLIC_CREDITS)[number]>(),
+        // 0112 — the engine version that wrote a public version. No reader gets it.
+        engineVersion: text('engine_version'),
+        // 0112 — the writer's attempts on this recipe.
+        publicAttempts: smallint('public_attempts').notNull().default(0),
+        // 0112 — the text is too close to its source: the read rule hides the recipe from every reader but its owner.
+        wordingHold: boolean('wording_hold').notNull().default(false),
+
         currentVersion: integer('current_version').notNull().default(1),
 
         ingredientNamesText: text('ingredient_names_text').notNull().default(''),
@@ -214,6 +233,54 @@ export const recipes = pgTable(
         updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
     },
     (table) => [
+        // 0112 — a cook's copy names a record and no page key, so the record has a key of its own beside the pair.
+        foreignKey({
+            name: 'recipes_source_record_id_fkey',
+            columns: [table.sourceRecordId],
+            foreignColumns: [recipeSourceRecords.id],
+        }),
+        foreignKey({
+            name: 'recipes_source_record_page_fkey',
+            columns: [table.sourceRecordId, table.sourcePageKey],
+            foreignColumns: [recipeSourceRecords.id, recipeSourceRecords.pageKey],
+        }),
+        check(
+            'recipes_public_version_has_record',
+            sql`${table.origin} <> 'commiseWritten' OR ${table.sourceRecordId} IS NOT NULL`,
+        ),
+        check(
+            'recipes_public_version_has_page_key',
+            sql`${table.origin} <> 'commiseWritten' OR ${table.sourcePageKey} IS NOT NULL`,
+        ),
+        check(
+            'recipes_page_key_only_public_version',
+            sql`${table.sourcePageKey} IS NULL OR ${table.origin} = 'commiseWritten'`,
+        ),
+        check(
+            'recipes_record_origins',
+            sql`${table.sourceRecordId} IS NULL OR ${table.origin} IN ('commiseWritten', 'unstated')`,
+        ),
+        check(
+            'recipes_commise_written_not_clone',
+            sql`${table.origin} <> 'commiseWritten' OR ${table.clonedFromId} IS NULL`,
+        ),
+        check(
+            'recipes_wording_hold_public_version',
+            sql`NOT ${table.wordingHold} OR ${table.origin} = 'commiseWritten'`,
+        ),
+        check(
+            'recipes_engine_version_public_version',
+            sql`${table.engineVersion} IS NULL OR ${table.origin} = 'commiseWritten'`,
+        ),
+        check('recipes_public_credit_value', inArray(table.publicCredit, [...RECIPE_PUBLIC_CREDITS])),
+        check(
+            'recipes_public_credit_iff_record',
+            sql`(${table.publicCredit} IS NOT NULL) = (${table.sourceRecordId} IS NOT NULL)`,
+        ),
+        check('recipes_public_attempts_check', sql`${table.publicAttempts} BETWEEN 0 AND 3`),
+        uniqueIndex('recipes_public_version_page_key_idx')
+            .on(table.sourcePageKey)
+            .where(sql`${table.sourcePageKey} IS NOT NULL AND ${table.deletedAt} IS NULL`),
         check('recipes_prep_time_nonneg', sql`${table.prepTimeMinutes} >= 0`),
         check('recipes_cook_time_nonneg', sql`${table.cookTimeMinutes} >= 0`),
         check('recipes_total_time_nonneg', sql`${table.totalTimeMinutes} >= 0`),

@@ -171,7 +171,7 @@ function submitCredentials(password = 'pw', skip: readonly string[] = []) {
     }
 
     fireEvent.change(screen.getByLabelText(auth.passwordLabel), { target: { value: password } });
-    fireEvent.click(screen.getByRole('button', { name: auth.createAccountAction }));
+    fireEvent.click(screen.getByRole('button', { name: shared.createAccountAction }));
 }
 
 afterEach(() => {
@@ -203,8 +203,8 @@ describe('SignUpScreen — chrome + design system', () => {
 
         expect(screen.getByText(auth.brand)).toBeTruthy();
         expect(screen.getByText(auth.createHeading)).toBeTruthy();
-        expect(screen.getByRole('button', { name: auth.createAccountAction })).toBeTruthy();
-        expect(screen.getByRole('link', { name: auth.signInLink })).toBeTruthy();
+        expect(screen.getByRole('button', { name: shared.createAccountAction })).toBeTruthy();
+        expect(screen.getByRole('link', { name: shared.signInAction })).toBeTruthy();
 
         expect(screen.getByLabelText(auth.emailLabel)).toBeTruthy();
         expect(screen.getByLabelText(auth.passwordLabel)).toBeTruthy();
@@ -220,7 +220,7 @@ describe('SignUpScreen — chrome + design system', () => {
         useClerkMock.mockReturnValue(partialHook({ setActive }));
         render(<SignUpScreen onBack={onBack} onNeedsFields={() => undefined} />);
 
-        fireEvent.click(screen.getByRole('link', { name: auth.signInLink }));
+        fireEvent.click(screen.getByRole('link', { name: shared.signInAction }));
 
         expect(onBack).toHaveBeenCalledTimes(1);
     });
@@ -234,7 +234,7 @@ describe('SignUpScreen — chrome + design system', () => {
         submitCredentials();
 
         await waitFor(() => {
-            const button = screen.getByRole('button', { name: auth.createAccountAction });
+            const button = screen.getByRole('button', { name: shared.createAccountAction });
             expect(within(button).getByRole('progressbar', { hidden: true })).toBeTruthy();
             expect(button.getAttribute('aria-disabled')).toBe('true');
         });
@@ -566,8 +566,8 @@ describe('SignUpScreen — Section 8 native: order, copy and field hints', () =>
             screen.getByLabelText(auth.usernameLabel),
             screen.getByLabelText(auth.emailLabel),
             screen.getByLabelText(auth.passwordLabel),
-            screen.getByRole('button', { name: auth.createAccountAction }),
-            screen.getByRole('link', { name: auth.signInLink }),
+            screen.getByRole('button', { name: shared.createAccountAction }),
+            screen.getByRole('link', { name: shared.signInAction }),
         ];
 
         ordered.slice(1).forEach((node, index) => {

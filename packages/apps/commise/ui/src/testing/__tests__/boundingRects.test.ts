@@ -27,6 +27,17 @@ describe('stubBoundingRects', () => {
         expect([rect.width, rect.height, rect.right, rect.bottom]).toEqual([300, 36, 300, 36]);
     });
 
+    it('puts an element where the rule says it starts', () => {
+        const low = document.createElement('div');
+
+        document.body.append(low);
+        restore = stubBoundingRects(() => ({ width: 10, height: 20, top: 40 }));
+
+        const rect = low.getBoundingClientRect();
+
+        expect([rect.y, rect.top, rect.bottom]).toEqual([40, 40, 60]);
+    });
+
     it('leaves an element the rule does not name with jsdom’s empty rect', () => {
         const other = document.createElement('div');
 

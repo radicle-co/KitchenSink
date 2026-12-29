@@ -341,6 +341,16 @@ describe('web tokens — generated theme.css artifact', () => {
               --animate-pending-bar-reveal: pending-bar-reveal 0s linear both;
               --fab-bottom-margin: 1rem;
               --fab-reserved-bottom: 5.5rem;
+              --public-ground: linear-gradient(180deg, #D3E3F0 0, #E6EEF4 420px, #F4F3F0 1100px, #FAF6EF 1900px);
+              --color-sea-back: #C6D8E8;
+              --color-sea-middle: #B2CADF;
+              --color-sea-front: #9FBCD6;
+              --color-public-logo: #325C7F;
+              --color-capsule-fill: rgba(250, 253, 255, 0.54);
+              --color-capsule-fade: #EFF3F6;
+              --capsule-shadow: 0 0 0 0.5px rgba(30, 60, 90, 0.2), 0 1px 3px rgba(20, 40, 60, 0.1), 0 10px 28px -8px rgba(20, 40, 60, 0.34);
+              --capsule-shade: inset 0 0 9px rgba(50, 92, 127, 0.16), inset 0 2px 3px -1px rgba(255, 255, 255, 0.95);
+              --capsule-edge: linear-gradient(100deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.28) 30%, rgba(255, 255, 255, 0.28) 66%, rgba(255, 255, 255, 0.95));
           }
 
           @custom-variant fab-floats (@media (height >= 400px));
@@ -452,6 +462,16 @@ describe('web tokens — generated theme.css artifact', () => {
                   --color-difficulty-hard-ink: #A3ACB6;
                   --background-image-hero: linear-gradient(180deg, #0E161E 0%, #0E161E 100%);
                   --color-bar: rgba(23, 32, 41, 0.94);
+                  --public-ground: linear-gradient(180deg, #213A50 0, #1E3447 700px);
+                  --color-sea-back: #36506A;
+                  --color-sea-middle: #2B455C;
+                  --color-sea-front: #21384C;
+                  --color-public-logo: #96BCDE;
+                  --color-capsule-fill: rgba(18, 32, 46, 0.4);
+                  --color-capsule-fade: #1E3447;
+                  --capsule-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.3), 0 12px 30px -8px rgba(0, 0, 0, 0.6);
+                  --capsule-shade: inset 0 0 9px rgba(0, 0, 0, 0.3), inset 0 2px 3px -1px rgba(214, 232, 248, 0.5);
+                  --capsule-edge: linear-gradient(100deg, rgba(214, 232, 248, 0.5), rgba(214, 232, 248, 0.1) 30%, rgba(214, 232, 248, 0.1) 66%, rgba(214, 232, 248, 0.5));
               }
           }
 

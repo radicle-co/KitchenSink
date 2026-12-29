@@ -43,6 +43,7 @@ describe('/legal/sources metadata', () => {
         await expect(route.generateMetadata(paramsFor('de'))).resolves.toEqual({
             title: 'Datenquellen | Commise',
             description: 'Woher die Zahlen kommen',
+            robots: { index: false },
         });
         expect(getDictionary).toHaveBeenCalledWith('de');
     });
@@ -52,6 +53,7 @@ describe('/legal/sources metadata', () => {
         await expect(route.generateMetadata(paramsFor('en'))).resolves.toEqual({
             title: 'Data sources · Commise',
             description: 'The food databases behind the nutrition figures, and their licenses',
+            robots: { index: false },
         });
     });
 

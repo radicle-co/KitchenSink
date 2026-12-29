@@ -63,6 +63,7 @@ import {
     viewportThreshold,
 } from './layout.js';
 import { motionKeyframes, motionThemeDeclarations } from './motion.js';
+import { publicPage, publicPageDark, type PublicPageTokens } from './publicPage.js';
 import { radius } from './radius.js';
 import { shadows } from './shadows.js';
 import { fonts, fontSizes, fontWeights, webTypeRoles } from './typography.js';
@@ -244,6 +245,11 @@ function difficultyDeclarations(tones: Readonly<Record<Difficulty, Tone>>): read
     ]);
 }
 
+/** One `--{name}: {value};` declaration per public-page token, its key being the whole name. Pure. */
+function publicPageDeclarations(tokens: PublicPageTokens): readonly string[] {
+    return Object.entries(tokens).map(([name, value]) => `    --${name}: ${value};`);
+}
+
 /**
  * The dark theme (`docs/design/uiOverhaul/darkTheme.md` §6): one `prefers-color-scheme: dark` override of the same
  * custom properties the `@theme` block declares — every role from `roleDark`, the semantic names that follow them,
@@ -265,6 +271,7 @@ function darkThemeLines(): readonly string[] {
         ...difficultyDeclarations(difficultyToneDark).map((line) => `    ${line}`),
         `        --background-image-hero: ${gradientCss(heroDark)};`,
         `        --color-bar: ${barMaterial.dark};`,
+        ...publicPageDeclarations(publicPageDark).map((line) => `    ${line}`),
         '    }',
         '}',
         '',
@@ -314,6 +321,8 @@ export function themeCss(): string {
         ...motionThemeDeclarations(),
         // The floating create button's room, appended last for the same reason.
         ...fabDeclarations(),
+        // The public page's ground, sea and header (003A-DATASOURCES2), appended last for the same reason.
+        ...publicPageDeclarations(publicPage),
         '}',
         '',
         ...fabShortViewportRules(),

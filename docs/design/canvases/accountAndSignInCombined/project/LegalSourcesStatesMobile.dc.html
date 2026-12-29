@@ -17,22 +17,11 @@
                 font: 500 14px/20px var(--font-body) !important;
                 color: var(--ink-muted);
             }
-            .wm {
-                font-family: var(--font-display);
-                font-weight: 600;
-                font-size: 16px;
-                line-height: 20px;
-
-                color: var(--ink);
-            }
             input,
             textarea,
             select,
             button {
                 font-size: 16px;
-            }
-            .sr-only {
-                font-size: 14px !important;
             }
             /* Sidebar: the active item is --surface-muted with a steel icon, no bar (spec, Patterns). */
             a[aria-current='page'] {
@@ -83,12 +72,6 @@
             .pbBack svg {
                 color: var(--action-text);
                 margin-left: -0px;
-            }
-            .pbBack .pbLabel {
-                overflow: hidden;
-                white-space: nowrap;
-                text-overflow: ellipsis;
-                min-width: 0;
             }
         </style>
     <link rel="stylesheet" href="ds/commise/redesign.css" /></head>
@@ -146,45 +129,6 @@
                         flex-direction: column;
                         gap: 20px;
                     }
-                    .crop {
-                        width: 390px;
-                        padding: 16px 20px;
-                        display: flex;
-                        flex-direction: column;
-                        gap: 12px;
-                        border-top: 1px solid var(--line-divider);
-                        border-bottom: 1px solid var(--line-divider);
-                        background-color: var(--canvas);
-                        background-image: var(--background-image-hero);
-                    }
-                    .fld {
-                        display: flex;
-                        flex-direction: column;
-                        gap: 4px;
-                    }
-                    .fields {
-                        display: flex;
-                        flex-direction: column;
-                        gap: 12px;
-                    }
-                    .foot {
-                        display: flex;
-                        flex-direction: column;
-                        gap: 8px;
-                        padding: 12px 0;
-                    }
-                    .err {
-                        margin: 0;
-                        font-size: 16px;
-                        line-height: 24px;
-                        color: var(--danger-text);
-                    }
-                    .status {
-                        margin: 0;
-                        font-size: 14px;
-                        line-height: 20px;
-                        color: var(--ink-muted);
-                    }
                 </style></helmet
             >
             <div class="pg">
@@ -235,22 +179,22 @@
                                 <div aria-hidden="true" style="display: flex; flex-direction: column; gap: 12px">
                                     <div
                                         style="
-                                            height: 160px;
-                                            border-radius: var(--radius-lg);
+                                            height: 410px;
+                                            border-radius: var(--radius-xl);
                                             background: var(--surface-muted);
                                         "
                                     ></div>
                                     <div
                                         style="
-                                            height: 160px;
-                                            border-radius: var(--radius-lg);
+                                            height: 410px;
+                                            border-radius: var(--radius-xl);
                                             background: var(--surface-muted);
                                         "
                                     ></div>
                                     <div
                                         style="
-                                            height: 160px;
-                                            border-radius: var(--radius-lg);
+                                            height: 410px;
+                                            border-radius: var(--radius-xl);
                                             background: var(--surface-muted);
                                         "
                                     ></div>
@@ -438,7 +382,7 @@
                 </div>
             </div>
         </x-dc>
-        <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3000}}'>
+        <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3626}}'>
             class Component extends DCLogic { renderVals(){ return { noop: function(){}, back: { label: 'Back to Profile', parent: 'Profile', onPress: function(){} } }; } }
         </script>
     </body>

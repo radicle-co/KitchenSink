@@ -140,14 +140,14 @@
       "x": 24480,
       "y": 260,
       "w": 1280,
-      "h": 828,
+      "h": 924,
       "title": "Data sources, proposal (web, 1280)"
     },
     "LegalSourcesStatesWeb1280.dc.html": {
       "x": 25840,
       "y": 260,
       "w": 1280,
-      "h": 1375,
+      "h": 1871,
       "title": "Data sources, loading and problems (web, 1280)"
     },
     "ProfileWeb1024.dc.html": {
@@ -182,7 +182,7 @@
       "x": 4416,
       "y": 4512,
       "w": 1024,
-      "h": 828,
+      "h": 924,
       "title": "Data sources, proposal (web, 1024)"
     },
     "ProfileWeb768.dc.html": {
@@ -217,7 +217,7 @@
       "x": 3392,
       "y": 6363,
       "w": 768,
-      "h": 864,
+      "h": 1024,
       "title": "Data sources, proposal (web, 768)"
     },
     "ProfileWeb390.dc.html": {
@@ -364,7 +364,7 @@
       "x": 9400,
       "y": 8256,
       "w": 390,
-      "h": 2876,
+      "h": 3602,
       "title": "Data sources, loading and problems (web, 390)"
     },
     "AccountCloseLicenceStatesWeb1280.dc.html": {

@@ -9,30 +9,11 @@
         <script src="ds/commise/bundle.js"></script>
         <style id="redesignOverrides">
             /* Redesign: captions are dashed-edge notes at 13 (spec, Patterns). */
-            .cap {
-                margin: 0 16px !important;
-                padding: 10px 12px !important;
-                border: 1px dashed var(--line-control);
-                border-radius: 12px;
-                font: 500 14px/20px var(--font-body) !important;
-                color: var(--ink-muted);
-            }
-            .wm {
-                font-family: var(--font-display);
-                font-weight: 600;
-                font-size: 16px;
-                line-height: 20px;
-
-                color: var(--ink);
-            }
             input,
             textarea,
             select,
             button {
                 font-size: 16px;
-            }
-            .sr-only {
-                font-size: 14px !important;
             }
             /* Sidebar: the active item is --surface-muted with a steel icon, no bar (spec, Patterns). */
             a[aria-current='page'] {
@@ -84,12 +65,6 @@
                 color: var(--action-text);
                 margin-left: -0px;
             }
-            .pbBack .pbLabel {
-                overflow: hidden;
-                white-space: nowrap;
-                text-overflow: ellipsis;
-                min-width: 0;
-            }
         </style>
     <link rel="stylesheet" href="ds/commise/redesign.css" /></head>
     <body>
@@ -112,32 +87,6 @@
                         color: inherit;
                         text-decoration: none;
                     }
-                    .cap {
-                        margin: 0;
-                        padding: 0 16px;
-                        font: 500 14px/20px var(--font-body);
-                        color: var(--ink-muted);
-                    }
-                    .pg {
-                        display: flex;
-                        flex-direction: column;
-                        gap: 24px;
-                        padding: 12px 0 24px;
-                    }
-                    .fg {
-                        display: flex;
-                        flex-direction: column;
-                        gap: 8px;
-                    }
-                    .pagef {
-                        position: relative;
-                        width: 390px;
-                        overflow: hidden;
-                        border-top: 1px solid var(--line-divider);
-                        border-bottom: 1px solid var(--line-divider);
-                        background-color: var(--canvas);
-                        transform: translateZ(0);
-                    }
                     .wash {
                         width: 390px;
                         background-color: var(--canvas);
@@ -146,46 +95,32 @@
                         flex-direction: column;
                         gap: 20px;
                     }
-                    .crop {
-                        width: 390px;
-                        padding: 16px 20px;
-                        display: flex;
-                        flex-direction: column;
-                        gap: 12px;
-                        border-top: 1px solid var(--line-divider);
-                        border-bottom: 1px solid var(--line-divider);
-                        background-color: var(--canvas);
-                        background-image: var(--background-image-hero);
-                    }
-                    .fld {
-                        display: flex;
-                        flex-direction: column;
-                        gap: 4px;
-                    }
-                    .fields {
-                        display: flex;
-                        flex-direction: column;
-                        gap: 12px;
-                    }
-                    .foot {
-                        display: flex;
-                        flex-direction: column;
-                        gap: 8px;
-                        padding: 12px 0;
-                    }
-                    .err {
-                        margin: 0;
-                        font-size: 16px;
-                        line-height: 24px;
-                        color: var(--danger-text);
-                    }
-                    .status {
-                        margin: 0;
-                        font-size: 14px;
-                        line-height: 20px;
-                        color: var(--ink-muted);
-                    }
-                </style></helmet
+
+/* The Data sources card. --accent-tint and --raised-edge are the two colour roles that come with it. */
+:root { --accent-tint: #e9f1f9; --raised-edge: #ffffff; }
+[data-theme='dark'] { --accent-tint: #2a3d50; --raised-edge: #39434d; }
+.src { container-type: inline-size; }
+.srcBox { padding: 20px 20px 8px; border-radius: var(--radius-xl); background: var(--paper-raised); box-shadow: inset 0 0 0 1px var(--raised-edge), var(--shadow-md); overflow-wrap: anywhere; }
+.srcBox h2 { margin: 0; font: 600 18px/24px var(--font-body); letter-spacing: 0; text-wrap: balance; color: var(--ink); }
+.srcName { margin: 4px 0 0; font: 400 16px/24px var(--font-body); color: var(--ink); }
+.srcBox dl { margin: 16px 0 0; font: 400 14px/20px var(--font-body); }
+.srcRow { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line-divider); }
+.srcRow dt { color: var(--ink-muted); }
+.srcRow dd { margin: 0; min-width: 0; color: var(--ink); text-wrap: pretty; }
+.srcRow.lic { padding: 0; }
+.srcRow.lic dt { padding-top: 14px; }
+.srcRow.credit { margin: 0 -8px; padding: 12px 8px; border: 0; border-radius: 12px; background: var(--accent-tint); }
+.srcLink { display: inline-block; padding: 14px 0; font: 600 14px/20px var(--font-body); color: var(--action-text); }
+.srcLink span { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 4px; }
+.srcSite { margin-top: 4px; }
+.srcNote { margin: 12px 0 0; font: 400 14px/20px var(--font-body); color: var(--ink-muted); }
+.srcDate { white-space: nowrap; }
+@container (min-width: 576px) {
+    .srcBox { padding: 24px 28px 12px; }
+    .srcRow { grid-template-columns: 80px 1fr; }
+    .srcRow.credit { margin: 0 -12px; padding: 12px; }
+}
+</style></helmet
             >
             <main class="wash" style="min-height: 900px; padding: 8px 16px 24px; gap: 12px">
                 <div class="pbRow" data-pb>
@@ -219,155 +154,8 @@
                     When no database lists a food exactly, we use the figures for a similar or more general food.
                 </p>
                 <div style="display: flex; flex-direction: column; gap: 12px">
-                    <section
-                        aria-labelledby="src-1"
-                        style="
-                            display: flex;
-                            flex-direction: column;
-                            gap: 8px;
-                            border-radius: var(--radius-lg);
-                            box-shadow: var(--shadow-md);
-                            background: var(--paper);
-                            padding: 16px;
-                        "
-                    >
-                        <h2
-                            id="src-1"
-                            style="margin: 0; font-size: 16px; font-weight: 600; line-height: 20px; color: var(--ink)"
-                        >
-                            U.S. Department of Agriculture, Agricultural Research Service
-                        </h2>
-                        <span style="font-size: 16px; font-weight: 600; line-height: 20px; color: var(--ink)"
-                            >FoodData Central</span
-                        >
-                        <div style="display: flex; flex-direction: column; gap: 4px">
-                            <span style="font-size: 14px; line-height: 20px; color: var(--ink-muted)">Edition</span
-                            ><span
-                                style="font-size: 16px; line-height: 24px; color: var(--ink); overflow-wrap: anywhere"
-                                >SR Legacy 2018-04, Foundation 2026-04-30, FNDDS 2021-2023, Branded 2026-04-30</span
-                            >
-                        </div>
-                        <div style="display: flex; flex-direction: column; gap: 4px">
-                            <span style="font-size: 14px; line-height: 20px; color: var(--ink-muted)">License</span>
-                            <div
-                                role="link"
-                                aria-label="CC0 1.0 Universal, license for USDA (opens in a new tab)"
-                                style="
-                                    display: flex;
-                                    min-height: 48px;
-                                    align-items: center;
-                                    align-self: flex-start;
-                                    font-size: 16px;
-                                    line-height: 24px;
-                                    color: var(--action-text);
-                                    text-decoration: underline;
-                                "
-                            >
-                                CC0 1.0 Universal<span aria-hidden="true">&nbsp;↗</span>
-                            </div>
-                        </div>
-                        <div style="display: flex; flex-direction: column; gap: 4px">
-                            <span style="font-size: 14px; line-height: 20px; color: var(--ink-muted)">Credit</span
-                            ><span
-                                lang="en"
-                                style="font-size: 16px; line-height: 24px; color: var(--ink); overflow-wrap: anywhere"
-                                >U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human
-                                Nutrition Research Center. FoodData Central.</span
-                            >
-                        </div>
-
-                        <div
-                            role="link"
-                            aria-label="Source website, USDA (opens in a new tab)"
-                            style="
-                                display: flex;
-                                min-height: 48px;
-                                align-items: center;
-                                align-self: flex-start;
-                                font-size: 16px;
-                                line-height: 24px;
-                                color: var(--action-text);
-                                text-decoration: underline;
-                            "
-                        >
-                            Source website<span aria-hidden="true">&nbsp;↗</span>
-                        </div>
-                    </section>
-                    <section
-                        aria-labelledby="src-2"
-                        style="
-                            display: flex;
-                            flex-direction: column;
-                            gap: 8px;
-                            border-radius: var(--radius-lg);
-                            box-shadow: var(--shadow-md);
-                            background: var(--paper);
-                            padding: 16px;
-                        "
-                    >
-                        <h2
-                            id="src-2"
-                            style="margin: 0; font-size: 16px; font-weight: 600; line-height: 20px; color: var(--ink)"
-                        >
-                            Anses
-                        </h2>
-                        <span style="font-size: 16px; font-weight: 600; line-height: 20px; color: var(--ink)"
-                            >Ciqual French food composition table</span
-                        >
-                        <div style="display: flex; flex-direction: column; gap: 4px">
-                            <span style="font-size: 14px; line-height: 20px; color: var(--ink-muted)">Edition</span
-                            ><span
-                                style="font-size: 16px; line-height: 24px; color: var(--ink); overflow-wrap: anywhere"
-                                >2025</span
-                            >
-                        </div>
-                        <div style="display: flex; flex-direction: column; gap: 4px">
-                            <span style="font-size: 14px; line-height: 20px; color: var(--ink-muted)">License</span>
-                            <div
-                                role="link"
-                                aria-label="Licence Ouverte / Open Licence 2.0, license for Ciqual (opens in a new tab)"
-                                style="
-                                    display: flex;
-                                    min-height: 48px;
-                                    align-items: center;
-                                    align-self: flex-start;
-                                    font-size: 16px;
-                                    line-height: 24px;
-                                    color: var(--action-text);
-                                    text-decoration: underline;
-                                "
-                            >
-                                Licence Ouverte / Open Licence 2.0<span aria-hidden="true">&nbsp;↗</span>
-                            </div>
-                        </div>
-                        <div style="display: flex; flex-direction: column; gap: 4px">
-                            <span style="font-size: 14px; line-height: 20px; color: var(--ink-muted)">Credit</span
-                            ><span
-                                lang="fr"
-                                style="font-size: 16px; line-height: 24px; color: var(--ink); overflow-wrap: anywhere"
-                                >Anses. 2025. Table de composition nutritionnelle des aliments Ciqual.</span
-                            >
-                        </div>
-                        <span style="font-size: 14px; line-height: 20px; color: var(--ink-muted)"
-                            >We converted some of its values to the units this app uses.</span
-                        >
-                        <div
-                            role="link"
-                            aria-label="Source website, Ciqual (opens in a new tab)"
-                            style="
-                                display: flex;
-                                min-height: 48px;
-                                align-items: center;
-                                align-self: flex-start;
-                                font-size: 16px;
-                                line-height: 24px;
-                                color: var(--action-text);
-                                text-decoration: underline;
-                            "
-                        >
-                            Source website<span aria-hidden="true">&nbsp;↗</span>
-                        </div>
-                    </section>
+                    <section class="src" aria-labelledby="src-1"><div class="srcBox"><h2 id="src-1">U.S. Department of Agriculture, Agricultural Research Service</h2><p class="srcName">FoodData Central</p><dl><div class="srcRow"><dt>Edition</dt><dd>SR Legacy <span class="srcDate">2018-04</span>, Foundation <span class="srcDate">2026-04-30</span>, FNDDS <span class="srcDate">2021-2023</span>, Branded <span class="srcDate">2026-04-30</span></dd></div><div class="srcRow lic"><dt>License</dt><dd><a class="srcLink" href="#" aria-label="CC0 1.0 Universal, license for USDA (opens in a new tab)"><span>CC0 1.0 Universal</span>&nbsp;↗</a></dd></div><div class="srcRow credit"><dt>Credit</dt><dd lang="en">U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human Nutrition Research Center. FoodData Central.</dd></div></dl><a class="srcLink srcSite" href="#" aria-label="Source website, USDA (opens in a new tab)"><span>Source website</span>&nbsp;↗</a></div></section>
+                    <section class="src" aria-labelledby="src-2"><div class="srcBox"><h2 id="src-2">Anses</h2><p class="srcName">Ciqual French food composition table</p><dl><div class="srcRow"><dt>Edition</dt><dd>2025</dd></div><div class="srcRow lic"><dt>License</dt><dd><a class="srcLink" href="#" aria-label="Licence Ouverte / Open Licence 2.0, license for Ciqual (opens in a new tab)"><span>Licence Ouverte / Open Licence 2.0</span>&nbsp;↗</a></dd></div><div class="srcRow credit"><dt>Credit</dt><dd lang="fr">Anses. 2025. Table de composition nutritionnelle des aliments Ciqual.</dd></div></dl><p class="srcNote">We converted some of its values to the units this app uses.</p><a class="srcLink srcSite" href="#" aria-label="Source website, Ciqual (opens in a new tab)"><span>Source website</span>&nbsp;↗</a></div></section>
                 </div>
             </main>
         </x-dc>

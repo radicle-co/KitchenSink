@@ -239,10 +239,12 @@ describe('web tokens — generated theme.css artifact', () => {
               --color-rating: #171B20;
               --color-attention: #8C5A00;
               --color-attention-tint: rgba(245, 176, 65, 0.2);
+              --color-accent-tint: #E9F1F9;
               --color-danger: #C05238;
               --color-danger-text: #A53E27;
               --color-paper-raised: #FFFFFF;
               --color-paper-overlay: #FFFFFF;
+              --color-raised-edge: #FFFFFF;
               --color-surface-muted: #E9EDF2;
               --color-inverse: #171B20;
               --color-inverse-ink: #FFFFFF;
@@ -390,6 +392,7 @@ describe('web tokens — generated theme.css artifact', () => {
                   --color-paper: #172029;
                   --color-paper-raised: #212B36;
                   --color-paper-overlay: #26313D;
+                  --color-raised-edge: #39434D;
                   --color-surface-muted: #212B36;
                   --color-ink: #EBEFF2;
                   --color-ink-muted: #A3ACB6;
@@ -407,6 +410,7 @@ describe('web tokens — generated theme.css artifact', () => {
                   --color-rating: #EBEFF2;
                   --color-attention: #EFBA64;
                   --color-attention-tint: rgba(245, 176, 65, 0.2);
+                  --color-accent-tint: #2A3D50;
                   --color-danger: #E07A60;
                   --color-danger-text: #EC8E76;
                   --color-inverse: #EBEFF2;

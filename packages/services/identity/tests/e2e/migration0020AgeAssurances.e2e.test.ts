@@ -15,6 +15,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { UserDAO } from '@kitchensink/identity-db';
 
 import type { UserId } from '../../src/types/index.js';
+import { LONGEST_LOCALE } from '../support/ageAssuranceRequests.js';
 import { identityDb } from '../support/roleDb.js';
 
 const roleDb = identityDb();
@@ -36,7 +37,7 @@ describe('0020_age_assurances (real Postgres)', () => {
     });
 
     afterAll(async () => {
-        await pool?.end();
+        await pool.end();
     });
 
     beforeEach(async () => {
@@ -110,7 +111,7 @@ describe('0020_age_assurances (real Postgres)', () => {
             });
         });
 
-        it.each([13, 14, 16])('takes the floor %i', async (floorMet) => {
+        it.each([13, 14, 15, 16])('takes the floor %i', async (floorMet) => {
             await expect(insert({ floorMet })).resolves.toBeUndefined();
         });
 
@@ -139,21 +140,15 @@ describe('0020_age_assurances (real Postgres)', () => {
             });
         });
 
-        it.each(['de', 'es-419', 'zh-Hant-TW', 'en-abcdefgh-abcdefgh-abcdefgh-abcde'])(
-            'takes the language %s',
-            async (locale) => {
-                await expect(insert({ locale })).resolves.toBeUndefined();
-            },
-        );
+        it.each(['de', 'es-419', 'zh-Hant-TW', LONGEST_LOCALE])('takes the language %s', async (locale) => {
+            await expect(insert({ locale })).resolves.toBeUndefined();
+        });
 
-        it.each(['', 'd', 'en-abcdefgh-abcdefgh-abcdefgh-abcdef', 'de!', 'en\n'])(
-            'refuses the language %j',
-            async (locale) => {
-                await expect(insert({ locale })).rejects.toMatchObject({
-                    constraint: 'age_assurances_locale_form',
-                });
-            },
-        );
+        it.each(['', 'd', `${LONGEST_LOCALE}f`, 'de!', 'en\n'])('refuses the language %j', async (locale) => {
+            await expect(insert({ locale })).rejects.toMatchObject({
+                constraint: 'age_assurances_locale_form',
+            });
+        });
     });
 
     describe('the service role (ADR-0039)', () => {

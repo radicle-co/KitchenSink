@@ -43,7 +43,7 @@ throughput regression here degrades everything.
 | ------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `sessionHotPath.load.js`        | `GET /api/v1/users/me` + `GET /health/ready`         | profile p95 ≤ 500ms **and p99 ≤ 1s** (NFR-011a); readiness stays 200 and p95 ≤ 1s _while the service is saturated_               |
 | `authRejection.load.js`         | `GET /api/v1/users/me` with 5 bad credentials        | every invalid credential → `401` (SC-006), rejection p95 ≤ 250ms, and legitimate traffic keeps its 500ms budget during the storm |
-| `ageAssurance.load.js`          | `POST` + `GET /api/v1/users/me/age-assurance`        | record p95 ≤ 500ms and read p95 ≤ 500ms; the read answers the floor just recorded                                                |
+| `ageAssurance.load.js`          | `POST` + `GET /api/v1/users/me/age-assurance`        | record p95 ≤ 500ms and read p95 ≤ 500ms; the read answers 16; after a user's first turn the write is a repeat                    |
 | `adminUserSearch.load.js`       | `GET /api/v1/admin/users` (`?email` `?name` `?sub`)  | `ilike` scan p95 ≤ 1s; primary-key probe p95 ≤ 500ms (the indexed contrast)                                                      |
 | `provisioningAndRename.load.js` | first request for an unseen `sub`; `PATCH /users/me` | first-sight provisioning p95 ≤ 1s; rename p95 ≤ 500ms                                                                            |
 

@@ -108,7 +108,7 @@ describe('storage capacity — every wire bound fits the column it writes', () =
         const bounded = collectBoundedColumns(schema).map((column) => `${column.table}.${column.column}`);
 
         expect(bounded).not.toContain('users.email');
-        expect(bounded.sort()).toEqual([
+        expect(bounded.sort((a, b) => a.localeCompare(b))).toEqual([
             'age_assurances.floor_met',
             'users.status_applied_version',
             'users.status_version',

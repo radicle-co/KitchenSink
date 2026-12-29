@@ -1,13 +1,13 @@
 import { ForbiddenException } from '@nestjs/common';
 import { ACCOUNT_SUSPENDED_CODE, ACCOUNT_SUSPENDED_MESSAGE } from '@kitchensink/clerk-verify';
+import { newUserId } from '@kitchensink/identity-db';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AuthorizerContext } from '../../auth/decorators/currentUser.decorator.js';
-import type { UserId } from '../../types/index.js';
+import { AGE_REQUEST } from '../../../tests/support/ageAssuranceRequests.js';
 import { AgeAssuranceService, type AgeAssuranceStore } from '../ageAssurance.service.js';
 
-const ctx = { userId: '01HZZAGEUSER00000000000000' as UserId } as AuthorizerContext;
-const body = { floor: 16, wordingVersion: 'ageConfirm.v1', locale: 'de' } as const;
+const ctx = { userId: newUserId() } as AuthorizerContext;
 
 type Found = Awaited<ReturnType<AgeAssuranceStore['findWithStatus']>>;
 type Status = NonNullable<Found>['status'];
@@ -32,7 +32,7 @@ async function refusal(call: Promise<unknown>): Promise<unknown> {
 }
 
 const calls = [
-    ['recordAgeAssurance', (service: AgeAssuranceService) => service.recordAgeAssurance(ctx, body)],
+    ['recordAgeAssurance', (service: AgeAssuranceService) => service.recordAgeAssurance(ctx, AGE_REQUEST)],
     ['getAgeAssurance', (service: AgeAssuranceService) => service.getAgeAssurance(ctx)],
 ] as const;
 
@@ -70,7 +70,7 @@ describe('AgeAssuranceService for an active account', () => {
     it("records what the body says, for the caller's own id", async () => {
         const { dao, service } = build({ status: 'active', floorMet: null });
 
-        await expect(service.recordAgeAssurance(ctx, body)).resolves.toBeUndefined();
+        await expect(service.recordAgeAssurance(ctx, AGE_REQUEST)).resolves.toBeUndefined();
         expect(dao.recordForActiveUser).toHaveBeenCalledWith(ctx.userId, {
             floorMet: 16,
             wordingVersion: 'ageConfirm.v1',

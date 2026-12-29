@@ -2,20 +2,17 @@
  * Integration: `/api/v1/users/me/age-assurance` over real HTTP, with the database mocked (ADR-0116,
  * `docs/CODING_STANDARDS.md` §7.1a).
  *
- * Three layers, as `settings.integration.test.ts` has the first and the last:
+ * Three layers:
  *
  * 1. The real controller, service and global `ZodValidationPipe` over a stubbed DAO: shapes and `400`s.
  * 2. The real DAO over a mocked `pg`: the statements it sends, and that only an active account is written.
- * 3. The full `AppModule`: no token is a `401`. The token with the suspension mark is a row of
- *    `suspendedToken.integration.test.ts`.
+ * 3. The full `AppModule`: no token is a `401`.
  *
  * What none can prove — the lock, the first record that stays, the migrated schema — is the LOCAL e2e tier's job.
  *
  * @module
  */
 import 'reflect-metadata';
-
-import type { AddressInfo } from 'node:net';
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_PIPE, NestFactory } from '@nestjs/core';
@@ -81,12 +78,12 @@ describe('age assurance routes (controller + service + pipe, DAO stubbed)', () =
             req.user = { userId: USER_ID };
             next();
         });
-        await app.listen(0);
-        url = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}${PATH}`;
+        await app.listen(0, '127.0.0.1');
+        url = `${await app.getUrl()}${PATH}`;
     });
 
     afterAll(async () => {
-        await app?.close();
+        await app.close();
     });
 
     beforeEach(() => {
@@ -157,7 +154,10 @@ describe('AgeAssuranceDAO over a mocked driver', () => {
         expect(sent()).toEqual([
             'begin',
             expect.stringMatching(/from "users" where "users"\."id" = \$1 for share$/),
-            expect.stringMatching(/^insert into "age_assurances" .*on conflict \("user_id"\) do nothing$/),
+            // `default` for `asserted_at`: the time is the database's, never the service's.
+            expect.stringMatching(
+                /^insert into "age_assurances" .*values \(\$1, \$2, \$3, default, \$4, \$5\) on conflict \("user_id"\) do nothing$/,
+            ),
             'commit',
         ]);
     });
@@ -190,7 +190,7 @@ describe('age assurance routes behind the real AuthMiddleware', () => {
     });
 
     afterAll(async () => {
-        await booted?.close();
+        await booted.close();
     });
 
     it.each(['GET', 'POST'])('%s without a token is a 401', async (method) => {

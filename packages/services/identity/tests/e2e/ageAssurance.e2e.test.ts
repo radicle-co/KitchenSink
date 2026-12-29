@@ -14,10 +14,13 @@ import pg from 'pg';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { eraseIdentityRow, UserDAO } from '@kitchensink/identity-db';
+import { ageAssuranceSchema, apiErrorSchema } from '@kitchensink/schema-identity';
 import { createServiceLogger } from '@kitchensink/service-logging';
 import type { BootedServiceApp } from '@kitchensink/service-test-harness';
 
 import type { UserId } from '../../src/types/index.js';
+import { noopHandleSyncPublisher } from '../../src/users/handleSync.publisher.js';
+import { UsersService } from '../../src/users/users.service.js';
 import { AGE_REQUEST } from '../support/ageAssuranceRequests.js';
 import { bootIdentityApp } from '../support/identityApp.js';
 import { identityDb } from '../support/roleDb.js';
@@ -37,6 +40,47 @@ interface StoredRecord {
 const HELD_INSERT = `INSERT INTO age_assurances (user_id, basis, floor_met, wording_version, locale)
                      VALUES ($1, 'self_attested', 16, 'ageConfirm.v1', 'de')`;
 
+/** A promise and the function that settles it, so a test can hold one side of a race open. */
+function deferred<T>(): { readonly promise: Promise<T>; readonly resolve: (value: T) => void } {
+    let resolve: (value: T) => void = () => undefined;
+    const promise = new Promise<T>((settle) => {
+        resolve = settle;
+    });
+
+    return { promise, resolve };
+}
+
+/** Catch all that the process writes, through `console` or straight to a stream. */
+function collectOutput(): { readonly lines: readonly string[]; readonly restore: () => void } {
+    const lines: string[] = [];
+
+    const keep = (...parts: unknown[]): void => {
+        lines.push(parts.map((part) => inspect(part, { depth: null })).join(' '));
+    };
+
+    const keepChunk = (chunk: unknown): boolean => {
+        lines.push(String(chunk));
+
+        return true;
+    };
+
+    const spies = [
+        ...(['log', 'info', 'warn', 'error', 'debug'] as const).map((method) =>
+            vi.spyOn(console, method).mockImplementation(keep),
+        ),
+        ...[process.stdout, process.stderr].map((stream) => vi.spyOn(stream, 'write').mockImplementation(keepChunk)),
+    ];
+
+    return {
+        lines,
+        restore: () => {
+            for (const spy of spies) {
+                spy.mockRestore();
+            }
+        },
+    };
+}
+
 describe('age assurance routes (real Postgres)', () => {
     let pool: pg.Pool;
     let db: NodePgDatabase<Record<string, never>>;
@@ -52,8 +96,8 @@ describe('age assurance routes (real Postgres)', () => {
     });
 
     afterAll(async () => {
-        await booted?.close();
-        await pool?.end();
+        await booted.close();
+        await pool.end();
 
         if (previousDevUser === undefined) {
             delete process.env[DEV_USER];
@@ -92,6 +136,8 @@ describe('age assurance routes (real Postgres)', () => {
         call(userId, 'POST', '/api/v1/users/me/age-assurance', { ...AGE_REQUEST, locale });
     const read = (userId: UserId = cook): Promise<Response> => call(userId, 'GET', '/api/v1/users/me/age-assurance');
 
+    const floorOnRecord = async (userId: UserId = cook) => ageAssuranceSchema.parse(await (await read(userId)).json());
+
     async function records(userId: UserId = cook): Promise<StoredRecord[]> {
         const { rows } = await pool.query<StoredRecord>(
             `SELECT basis, floor_met, wording_version, locale, asserted_at::text AS asserted_at
@@ -102,14 +148,14 @@ describe('age assurance routes (real Postgres)', () => {
         return rows;
     }
 
-    async function setStatus(status: string): Promise<void> {
-        await pool.query('UPDATE users SET status = $1 WHERE id = $2', [status, cook]);
+    async function setStatus(status: string, userId: UserId = cook): Promise<void> {
+        await pool.query('UPDATE users SET status = $1 WHERE id = $2', [status, userId]);
     }
 
     async function backendPid(client: pg.PoolClient): Promise<number> {
         const { rows } = await client.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
 
-        return rows[0]?.pid ?? 0;
+        return rows.at(0)?.pid ?? 0;
     }
 
     /** The backend that waits on a lock `blocker` holds, once there is one. */
@@ -122,13 +168,41 @@ describe('age assurance routes (real Postgres)', () => {
                     [blocker],
                 );
 
-                if (rows[0] === undefined) {
+                const row = rows.at(0);
+
+                if (row === undefined) {
                     throw new Error('nothing waits on the lock yet');
                 }
 
-                return rows[0].pid;
+                return row.pid;
             },
             { timeout: 5_000 },
+        );
+    }
+
+    /** Close the cook's account as the app does. */
+    async function closeAccount(): Promise<void> {
+        const users = new UsersService(
+            db,
+            { enqueueDeletion: vi.fn().mockResolvedValue(undefined) } as never,
+            {} as never,
+            noopHandleSyncPublisher,
+            { removeAll: vi.fn().mockResolvedValue(undefined) } as never,
+            false,
+        );
+
+        await users.deleteUserMe(
+            await users.resolveOrCreateFromClaims({
+                sub: 'sub_cook',
+                email: 'sub_cook@example.com',
+                firstName: 'A',
+                lastName: 'Cook',
+                scopes: [],
+                permissions: [],
+                roles: [],
+                testPrincipal: false,
+                publishAgeMet: false,
+            }),
         );
     }
 
@@ -139,7 +213,7 @@ describe('age assurance routes (real Postgres)', () => {
             new Date(),
         );
 
-    describe('the record', () => {
+    describe('the record', { timeout: 20_000 }, () => {
         it('is written once with what the cook confirmed (AE1)', async () => {
             expect((await confirm()).status).toBe(204);
 
@@ -149,7 +223,7 @@ describe('age assurance routes (real Postgres)', () => {
                     floor_met: 16,
                     wording_version: 'ageConfirm.v1',
                     locale: 'de',
-                    asserted_at: expect.any(String),
+                    asserted_at: expect.any(String) as string,
                 },
             ]);
         });
@@ -189,8 +263,8 @@ describe('age assurance routes (real Postgres)', () => {
             const other = await provisionUser('sub_other');
             await confirm();
 
-            expect(await (await read()).json()).toEqual({ floorMet: 16 });
-            expect(await (await read(other)).json()).toEqual({ floorMet: null });
+            expect(await floorOnRecord()).toEqual({ floorMet: 16 });
+            expect(await floorOnRecord(other)).toEqual({ floorMet: null });
         });
 
         it.each([13, 14])('is read as %i when that floor is on record (AE7)', async (floorMet) => {
@@ -199,7 +273,7 @@ describe('age assurance routes (real Postgres)', () => {
                 [cook, floorMet],
             );
 
-            expect(await (await read()).json()).toEqual({ floorMet });
+            expect(await floorOnRecord()).toEqual({ floorMet });
         });
 
         it('stays when the cook resets the settings (AE10)', async () => {
@@ -223,7 +297,7 @@ describe('age assurance routes (real Postgres)', () => {
 
             for (const response of [await confirm(), await read()]) {
                 expect(response.status).toBe(403);
-                expect(await response.json()).toMatchObject(body);
+                expect(apiErrorSchema.parse(await response.json())).toMatchObject(body);
             }
 
             expect(await records()).toEqual([]);
@@ -235,44 +309,39 @@ describe('age assurance routes (real Postgres)', () => {
 
             for (const response of [await confirm(), await read()]) {
                 expect(response.status).toBe(403);
-                expect(await response.json()).toMatchObject(suspension);
+                expect(apiErrorSchema.parse(await response.json())).toMatchObject(suspension);
             }
         });
     });
 
-    describe('erasure and closure (AE6)', () => {
+    describe('erasure and closure (AE6)', { timeout: 20_000 }, () => {
         it('(a) makes a confirmation wait for an open erasure, which then refuses it', async () => {
-            let release: () => void = () => undefined;
-            const released = new Promise<void>((resolve) => {
-                release = resolve;
-            });
-            let erasurePid: (pid: number) => void = () => undefined;
-            const erasing = new Promise<number>((resolve) => {
-                erasurePid = resolve;
-            });
+            const released = deferred<undefined>();
+            const erasing = deferred<number>();
             const holder = await pool.connect();
 
             try {
                 const holderDb = drizzle(holder);
                 const erasure = holderDb.transaction(async (tx) => {
                     await erase(tx);
-                    erasurePid(await backendPid(holder));
-                    await released;
+                    erasing.resolve(await backendPid(holder));
+                    await released.promise;
                 });
-                const blocker = await erasing;
+                // If the erasure throws first, its own error shows here and nothing waits for ever.
+                const blocker = await Promise.race([erasing.promise, erasure.then(() => 0)]);
                 const answer = confirm();
                 const first = await Promise.race([
                     waiterOn(blocker).then(() => 'blocked'),
                     answer.then(() => 'answered'),
                 ]);
-                release();
+                released.resolve(undefined);
                 await erasure;
 
                 expect(first).toBe('blocked');
                 expect((await answer).status).toBe(403);
                 expect(await records()).toEqual([]);
             } finally {
-                release();
+                released.resolve(undefined);
                 holder.release(true);
             }
         });
@@ -318,12 +387,12 @@ describe('age assurance routes (real Postgres)', () => {
 
         it('(c) keeps the record of a closed account until the account is erased', async () => {
             await confirm();
-            await setStatus('tombstoned');
+            await closeAccount();
 
             expect(await records()).toHaveLength(1);
 
             await setStatus('active');
-            expect(await (await read()).json()).toEqual({ floorMet: 16 });
+            expect(await floorOnRecord()).toEqual({ floorMet: 16 });
 
             await setStatus('tombstoned');
             await eraseIdentityRow(
@@ -344,23 +413,11 @@ describe('age assurance routes (real Postgres)', () => {
 
     describe('the log (AE9)', () => {
         it('holds neither the wording nor the language after an answer of each kind', async () => {
-            const lines: string[] = [];
-            const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) =>
-                vi.spyOn(console, method).mockImplementation((...parts: unknown[]) => {
-                    lines.push(parts.map((part) => inspect(part, { depth: null })).join(' '));
-                }),
-            );
-            const streamSpies = [process.stdout, process.stderr].map((stream) =>
-                vi.spyOn(stream, 'write').mockImplementation((chunk: unknown) => {
-                    lines.push(String(chunk));
-
-                    return true;
-                }),
-            );
+            const { lines, restore } = collectOutput();
 
             try {
                 const other = await provisionUser('sub_log');
-                await pool.query(`UPDATE users SET status = 'suspended' WHERE id = $1`, [other]);
+                await setStatus('suspended', other);
                 expect((await confirm(cook, 'zh-Hant-TW')).status).toBe(204);
                 expect(
                     (
@@ -377,7 +434,7 @@ describe('age assurance routes (real Postgres)', () => {
                 console.error(new Error('control-error'));
                 process.stderr.write('control-stream');
             } finally {
-                [...spies, ...streamSpies].forEach((spy) => spy.mockRestore());
+                restore();
             }
 
             const written = lines.join('\n');

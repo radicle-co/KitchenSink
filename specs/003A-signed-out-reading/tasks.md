@@ -453,7 +453,7 @@ without credentials.
     - The script reads the live configuration and prints any drift.
     - Then it writes through Vercel REST `PATCH /v1/security/firewall/config`.
     - An operator runs it by hand. CI runs no firewall script and holds no Vercel credential (owner 2026-11-21).
-- [ ] T070 {U14} [US5] Production only, once after the first deploy: on each of the two page paths, and on the API, a run past the limit gets `429` with `Retry-After`, and the same bytes come back with and without a token. A second `firewall:apply` reports no drift (U11).
+- [ ] T070 {U14} [US5] Production only, once after the first deploy: on each of the two page paths, and on the API, a run past the limit gets `429` with `Retry-After`. On the API, the same bytes come back with and without a token. A second `firewall:apply` reports no drift (U11).
     - An https link opens the app on iPhone and Android. Until this check runs, the association is unproven.
 
 ---

@@ -221,7 +221,7 @@ describe('useAccountEraseFlow', () => {
         act(() => {
             result.current.onPhraseChange(PHRASE);
         });
-        expect(result.current.announcement).toBe(accountDangerMessages.en.erase.recipesReady);
+        expect(result.current.announcement).toBe('Your recipes have loaded. You can erase your data now.');
     });
 
     it('does not wait, or say a wait ended, while an erase runs on a list that is read again', () => {
@@ -257,7 +257,7 @@ describe('useAccountEraseFlow', () => {
         act(() => {
             reads(complete([recipe('a')]));
         });
-        expect(result.current.announcement).toBe(accountDangerMessages.en.erase.recipesReady);
+        expect(result.current.announcement).toBe('Your recipes have loaded. You can erase your data now.');
 
         act(() => {
             result.current.onConfirm();

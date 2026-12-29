@@ -1,9 +1,9 @@
 # Test change: the erase dialog waits for the whole recipe list
 
-TEST-CHANGE: `packages/clients/recipe-service/src/__tests__/hooks.queries.test.ts` blob=4619bbd6902458f22ee3edb12e98db9a1d7be915
+TEST-CHANGE: `packages/clients/recipe-service/src/__tests__/hooks.queries.test.ts` blob=30d543ec2266a8053f6f863667a3ef38f3238aa2
 
 - kind: delete
-- reason: the owner-list read answers one state (loading, failed or complete), so the rows compare that whole result. The row for a failure in the middle of the pager is deleted: it had the same set-up and state as the row that proves the pager stops. Then: rows are added for a paused re-read and for the read that starts again after a failure. One row holds that a two-page read never draws failed between its pages.
+- reason: the owner-list read answers one state (loading, failed or complete), so the rows compare that whole result. The row for a failure in the middle of the pager is deleted: it had the same set-up and state as the row that proves the pager stops. Then: rows are added for a paused re-read and for the read that starts again after a failure. One row holds that a two-page read never draws failed between its pages. One row holds that a failed list being read again draws loading.
 - coverage: this file. With `data` left out of the pager effect, the three-page row fails. The row that proves the pager stops covers the deleted one. Then: this file. No expected value of an older row changes.
 - reviewer: qse
 
@@ -21,10 +21,10 @@ TEST-CHANGE: `packages/apps/commise/features/account/src/__tests__/erasure.test.
 - coverage: the table of places in the same file has a row for each old case (public published, private, drafts, private food true, false and absent), one for input order and one for no group.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/useAccountEraseFlow.test.tsx` blob=eef1f755f10f12fef6ca4cd24a6620d23544d4ff
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/useAccountEraseFlow.test.tsx` blob=9122b75a8050a2bd1df2d9553ce0a227d17b304f
 
 - kind: assertionEdit
-- reason: the flow takes the read state instead of separate yes or no values, and confirm refuses a wrong phrase or an unfinished read. Then: the read no longer reports failed after a whole list, so the row takes the loading state and expects that nothing is sent. Then: the host now nests the parts of the election as the children of the dialog, so the dialog takes no election, selection or toggle. The end of a wait is `waitEnd`, which names how it ended. Then: the dialog takes the words and the disabled state in place of the modes it worked them out from: `waitLine` replaces `waitsForRecipes`, `announcement` replaces `waitEnd`, and `disabled` replaces `canConfirm`.
+- reason: the flow takes the read state instead of separate yes or no values, and confirm refuses a wrong phrase or an unfinished read. Then: the read no longer reports failed after a whole list, so the row takes the loading state and expects that nothing is sent. Then: the host now nests the parts of the election as the children of the dialog, so the dialog takes no election, selection or toggle. The end of a wait is `waitEnd`, which names how it ended. Then: the dialog takes the words and the disabled state in place of the modes it worked them out from: `waitLine` replaces `waitsForRecipes`, `announcement` replaces `waitEnd`, and `disabled` replaces `canConfirm`. Then: the ready sentence is pinned as a literal.
 - coverage: this file. On the previous flow all of its new rows fail. With the in-flight condition removed from `canConfirm`, the submitting row fails. Then: this row: it fails when confirm accepts a loading list. The row for a failed first read is in the dialog read tests. Then: this file; only the props and the name of the end of a wait change. Then: this file; the same moments are asserted, with the words in place of the modes, and no row goes.
 - reviewer: qse
 
@@ -91,10 +91,10 @@ TEST-CHANGE: `packages/apps/commise/mobile/.maestro/accountErasure.yaml` blob=63
 - coverage: the flow itself; the asserts after the scroll are unchanged.
 - reviewer: qse
 
-TEST-CHANGE: `packages/tools/repoGuards/__tests__/maestroScrollPins.test.ts` blob=0f8f93f9e05b5d535620f69b2e302b2643729587
+TEST-CHANGE: `packages/tools/repoGuards/__tests__/maestroScrollPins.test.ts` blob=4cdf02efba032f22956808d3cb73a92e5df1a0ad
 
 - kind: assertionEdit
-- reason: the row that drops the centring line matches the new limit in the two flows.
+- reason: the row that drops the centring line matches the new limit in the two flows. Then: a row pins each 40 s wait of the two erase flows.
 - coverage: this row: it still fails when the replacement finds nothing.
 - reviewer: qse
 

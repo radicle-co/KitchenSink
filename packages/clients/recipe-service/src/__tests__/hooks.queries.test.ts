@@ -1021,6 +1021,25 @@ describe('useAllOwnerRecipes', () => {
         });
     });
 
+    it('waits, not "failed", while a list that never came whole is read again', async () => {
+        const client = makeGuardedClient();
+        const list = vi.spyOn(client, 'listRecipes');
+        list.mockResolvedValueOnce(makePaginatedResponse([makeRecipe({ id: 'r1' })], { hasMore: true, page: 1 }))
+            .mockRejectedValueOnce(new Error('page two is lost'))
+            .mockReturnValue(new Promise(() => undefined));
+        const { result, queryClient } = renderRecipeHook(() => useAllOwnerRecipes(), { client });
+        await waitFor(() => {
+            expect(result.current.state).toBe('failed');
+        });
+
+        void queryClient.invalidateQueries();
+        await waitFor(() => {
+            expect(list).toHaveBeenCalledTimes(3);
+        });
+
+        expect(result.current.state).toBe('loading');
+    });
+
     it('keeps a lost list away from a paused re-read until a read has worked, with no count', async () => {
         const client = makeGuardedClient();
         const recipes = [makeRecipe({ id: 'r1' })];

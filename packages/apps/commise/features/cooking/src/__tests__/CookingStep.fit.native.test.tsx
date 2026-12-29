@@ -386,4 +386,19 @@ describe('CookingStep at large text (native)', () => {
             undefined,
         ]);
     });
+
+    it('leaves Android hyphenation alone on an Up next lead with no soft hyphen', () => {
+        renderWithTamagui(
+            <CookingStep
+                label="Step 2 of 4"
+                track={{ total: 4, position: 2 }}
+                then={[]}
+                upNext={{ overline: 'Up next', lead: 'Drain.', rest: [] }}
+            />,
+            'light',
+        );
+
+        expect(hyphenation.has('Drain.')).toBe(true);
+        expect(hyphenation.get('Drain.')).toBeUndefined();
+    });
 });

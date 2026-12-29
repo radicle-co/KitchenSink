@@ -867,7 +867,9 @@ afterEach(() => {
 });
 
 const stopped = (target: Element, type: string): void => {
-    target.addEventListener(type, (event) => event.stopPropagation());
+    target.addEventListener(type, (event) => {
+        event.stopPropagation();
+    });
     target.dispatchEvent(new Event(type, { bubbles: true }));
 };
 
@@ -1025,7 +1027,9 @@ describe('snackbar room: events a page stops from bubbling', () => {
     it('still follows a focus move', () => {
         const main = page(2000);
         const control = button(main, 700);
-        control.addEventListener('focusin', (event) => event.stopPropagation());
+        control.addEventListener('focusin', (event) => {
+            event.stopPropagation();
+        });
         show();
         control.focus();
 

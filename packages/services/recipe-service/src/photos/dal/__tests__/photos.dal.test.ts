@@ -19,6 +19,7 @@ import type { RecipeDrizzle } from '../../../database/client.js';
 import type { RecipeTx } from '../../../database/unitOfWork.js';
 import { makeFakeDrizzle, type FakeDrizzle } from '../../../__testing__/makeFakeDrizzle.js';
 import { makeRecipePhotoRow } from '../../../__fixtures__/index.js';
+import { statements } from '../../../__testing__/statements.js';
 
 /** A chainable, thenable query stub: builder methods return `this`; awaiting shifts one queued result. */
 type FakeControl = FakeDrizzle<RecipeDrizzle>;
@@ -60,17 +61,18 @@ function guard(overrides: Partial<SaveGuard> = {}): SaveGuard {
     };
 }
 
-/** The statements given to `method` (`execute` unless said), as text and parameters, in order. */
-function statements(control: FakeControl, method = 'execute'): { text: string; params: unknown[] }[] {
-    const dialect = new PgDialect();
+/** The order that the gallery and the locking read share. */
+const PHOTO_ORDER = [
+    '"recipe_photos"."sort_order" asc',
+    '"recipe_photos"."created_at" asc',
+    '"recipe_photos"."id" asc',
+];
 
-    return control.calls
-        .filter((call) => call.method === method)
-        .map((call) => {
-            const { sql, params } = dialect.sqlToQuery(call.args[0] as SQL);
+/** The terms of the first `orderBy` that the DAL sent, as Postgres text. */
+function orderOf(control: FakeControl): string[] {
+    const order = control.calls.find((call) => call.method === 'orderBy')?.args as SQL[];
 
-            return { text: sql, params };
-        });
+    return order.map((term) => new PgDialect().sqlToQuery(term).sql);
 }
 
 describe('PhotosDal.create', () => {
@@ -260,12 +262,7 @@ describe('PhotosDal.findByRecipe', () => {
 
         expect(await dal.findByRecipe(RECIPE_ID)).toEqual(rows);
         // The cover rule's order (`coverPhotoSql.ts`), so the gallery and the cover name the same first photo.
-        const order = control.calls.find((call) => call.method === 'orderBy')?.args as SQL[];
-        expect(order.map((term) => new PgDialect().sqlToQuery(term).sql)).toEqual([
-            '"recipe_photos"."sort_order" asc',
-            '"recipe_photos"."created_at" asc',
-            '"recipe_photos"."id" asc',
-        ]);
+        expect(orderOf(control)).toEqual(PHOTO_ORDER);
     });
 });
 
@@ -368,12 +365,7 @@ describe('PhotosDal.reorder', () => {
         await new PhotosDal(control.db).reorder(RECIPE_ID, ['p-2', 'p-1']);
 
         // The first ordered read is the locking one. Photos with no copy are placed in the order that it gives.
-        const order = control.calls.find((call) => call.method === 'orderBy')?.args as SQL[];
-        expect(order.map((term) => new PgDialect().sqlToQuery(term).sql)).toEqual([
-            '"recipe_photos"."sort_order" asc',
-            '"recipe_photos"."created_at" asc',
-            '"recipe_photos"."id" asc',
-        ]);
+        expect(orderOf(control)).toEqual(PHOTO_ORDER);
     });
 
     it('orders the shown photos as asked, and puts a photo with no copy after them', async () => {

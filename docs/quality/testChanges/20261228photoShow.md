@@ -126,7 +126,7 @@ TEST-CHANGE: `packages/apps/commise/web/src/components/recipes/__tests__/RecipeP
 - coverage: this file, with two rows for a failed last step. The Retry row expects a second call. Red with a Retry that does nothing.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-service/src/photos/dal/__tests__/photos.dal.test.ts` blob=f8b980214cebb3eee1be9819840bc82402e217c3
+TEST-CHANGE: `packages/services/recipe-service/src/photos/dal/__tests__/photos.dal.test.ts` blob=7664faeba48005025c953f93824877ded326e968
 
 - kind: assertionEdit
 - reason: one helper reads the statements of any call, and the order of a read now ends with the id.

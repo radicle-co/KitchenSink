@@ -303,6 +303,16 @@ describe('softHyphenate and the longest word Android hyphenates', () => {
         expect(softHyphenate(word, maxEm).replaceAll(SHY, '|')).toBe(drawn);
     });
 
+    it('leaves a word that offers no break as it was', () => {
+        expect(plain(softHyphenate('q'.repeat(50), 20))).toBe('q'.repeat(50));
+    });
+
+    it('keeps a joined piece of exactly half the row', () => {
+        expect(softHyphenate('q'.repeat(46), 2 * wordWidthEm('qqqqqq-')).replaceAll(SHY, '|')).toBe(
+            `${'qqqqqq|'.repeat(7)}qqqq`,
+        );
+    });
+
     it('breaks after a run of dashes, never inside it', () => {
         expect(softHyphenate('Worcestershire--temperature', wordWidthEm('Worcestershire--'))).toBe(
             'Worcestershire--\u200btemperature',

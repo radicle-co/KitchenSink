@@ -155,10 +155,17 @@ async function confirm(): Promise<ReturnType<typeof render>> {
     return view;
 }
 
+/** What the alert regions on the screen say; an empty region says nothing. */
+const alerts = (): string[] =>
+    screen
+        .queryAllByRole('alert')
+        .map((region) => region.textContent ?? '')
+        .filter((text) => text !== '');
+
 /** The next cook sees no dialog, no message and no sign-out recovery, and keeps their session. */
 function expectUntouched(cook: string): void {
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(alerts()).toEqual([]);
     expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
     expect(signOut).not.toHaveBeenCalled();
     expect(session.state.cook).toBe(cook);
@@ -308,12 +315,13 @@ describe.each([
         onlineManager.setOnline(false);
         await actAndFlush(release);
         await settle();
-        expect(screen.getByRole('alert')).toBeTruthy();
+        expect(alerts()).toEqual([expect.stringContaining('we couldn’t sign you out')]);
         expect(signOut).not.toHaveBeenCalled();
 
         await changeAll();
 
-        expect(screen.queryByRole('alert')).toBeNull();
+        expect(alerts()).toEqual([]);
+        expect(screen.queryByText(/we couldn’t sign you out/)).toBeNull();
         expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
     });
 });

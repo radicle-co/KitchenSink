@@ -6,8 +6,7 @@ import type { AgeAssurance } from './ageAssurance.schema.js';
 import { AgeAssuranceService } from './ageAssurance.service.js';
 import { RecordAgeAssuranceBodyDto } from './dto/ageAssurance.dto.js';
 
-// ONLY the canonical `/api/v1/` path: this surface has no consumer of the bare `v1/...` alias (ADR-0011), pinned by
-// `tests/apiRoutePaths.test.ts`.
+// ONLY the canonical `/api/v1/` path: this surface has no consumer of the bare `v1/...` alias (ADR-0011).
 @Controller('api/v1/users/me/age-assurance')
 export class AgeAssuranceController {
     constructor(private readonly ageAssuranceService: AgeAssuranceService) {}

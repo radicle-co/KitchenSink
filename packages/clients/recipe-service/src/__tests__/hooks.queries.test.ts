@@ -24,6 +24,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, waitFor } from '@testing-library/react';
 import { onlineManager } from '@tanstack/react-query';
 
+import { listRecipesQuerySchema } from '@kitchensink/schema-recipe';
+
 import { NotFoundError, SourceUnavailableError, UnauthorizedError } from '../errors.js';
 import {
     useAllOwnerRecipes,
@@ -902,8 +904,22 @@ describe('useAllOwnerRecipes', () => {
             expect(result.current).toEqual({ state: 'complete', recipes: [...page1, ...page2] });
         });
         const signal: { signal: unknown } = { signal: expect.any(AbortSignal) };
-        expect(listRecipes).toHaveBeenNthCalledWith(1, { pageSize: 100, page: 1 }, signal);
-        expect(listRecipes).toHaveBeenNthCalledWith(2, { pageSize: 100, page: 2 }, signal);
+        expect(listRecipes).toHaveBeenNthCalledWith(1, { pageSize: 100, page: 1, sortBy: 'createdAt' }, signal);
+        expect(listRecipes).toHaveBeenNthCalledWith(2, { pageSize: 100, page: 2, sortBy: 'createdAt' }, signal);
+    });
+
+    it('reads by creation date, an order that the published contract has', async () => {
+        const client = makeGuardedClient();
+        const listRecipes = vi
+            .spyOn(client, 'listRecipes')
+            .mockResolvedValue(makePaginatedResponse([makeRecipe({ id: 'r1' })], { hasMore: false, page: 1 }));
+
+        const { result } = renderRecipeHook(() => useAllOwnerRecipes(), { client });
+        await waitFor(() => {
+            expect(result.current.state).toBe('complete');
+        });
+
+        expect(listRecipesQuerySchema.parse(listRecipes.mock.calls[0]?.[0]).sortBy).toBe('createdAt');
     });
 
     it('never draws "failed" between two pages that answer', async () => {

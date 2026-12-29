@@ -987,6 +987,20 @@ describe('eraseRecipeRows (CR-002 / U3 — SCOPED, owner-only erasure)', () => {
         expect(control.txStatements().filter((s) => /recipe_import/i.test(s.text))).toHaveLength(1);
     });
 
+    it('DELETES the erasing user’s public-version jobs, in the erasure transaction, keyed on the owner', async () => {
+        const control = createFakeDb();
+        seedRemoved(control, REMOVED_A);
+
+        await eraseRecipeRows(control.db, OWNER, []);
+
+        const jobs = control.statements().filter((s) => /public_version_jobs/i.test(s.text));
+
+        expect(jobs).toHaveLength(1);
+        expect(jobs[0]?.text).toMatch(/^delete from public_version_jobs where user_id = \$\d$/i);
+        expect(jobs[0]?.params).toEqual([OWNER]);
+        expect(control.txStatements().filter((s) => /public_version_jobs/i.test(s.text))).toHaveLength(1);
+    });
+
     it('does not hand-delete rows the FK cascade already removes', async () => {
         const control = createFakeDb();
         seedRemoved(control, REMOVED_A);
@@ -2159,6 +2173,15 @@ describe('purgeTestPrincipalRows (ADR-0040 — TOTAL, repeatable purge of a regi
         expect(imports).toHaveLength(1);
         expect(imports[0]?.text).toMatch(/^delete from recipe_imports where user_id = \$\d$/i);
         expect(imports[0]?.params).toEqual([OWNER]);
+    });
+
+    it('deletes the principal’s public-version jobs', async () => {
+        const control = await purge();
+        const jobs = control.statements().filter((s) => /public_version_jobs/i.test(s.text));
+
+        expect(jobs).toHaveLength(1);
+        expect(jobs[0]?.text).toMatch(/^delete from public_version_jobs where user_id = \$\d$/i);
+        expect(jobs[0]?.params).toEqual([OWNER]);
     });
 
     it('deletes the principal’s private-food bindings ONLY when unreferenced, and only AFTER its own recipes go', async () => {

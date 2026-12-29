@@ -249,3 +249,7 @@ export type {
 
 // ── convenience re-exports ────────────────────────────────────────────────────────────────────────
 export type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
+
+// ── public versions (0111): what an import read from its page, and the writing of one public version ──────────
+export { recipeSourceRecords } from './recipeSourceRecords.js';
+export { publicVersionJobs } from './publicVersionJobs.js';

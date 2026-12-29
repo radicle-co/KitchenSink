@@ -1091,3 +1091,29 @@ describe('snackbar room: a bar that only grows keeps what it remembers', () => {
         expect(control.scrolled).not.toHaveBeenCalled();
     });
 });
+
+describe('snackbar room: a region is a scroller of its own', () => {
+    it('reveals a control in a region outside any marked page', () => {
+        page(400);
+        const region = addRegion(400);
+        const control = button(region, 700);
+        control.focus();
+        show();
+
+        expect(control.scrolled).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets go of the old page’s room when the page is replaced after the bar left', () => {
+        const old = page(2000);
+        Object.defineProperty(root, 'scrollTop', { configurable: true, writable: true, value: 2088 - VIEWPORT });
+        show();
+        room.update(bar, 0);
+        old.remove();
+        const next = document.createElement('main');
+        next.dataset['snackbarPage'] = '';
+        document.body.prepend(next);
+        document.dispatchEvent(new Event('scroll'));
+
+        expect(roomOf(root)).toBe('0px');
+    });
+});

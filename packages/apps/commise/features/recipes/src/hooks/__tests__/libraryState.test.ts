@@ -2,7 +2,11 @@
  * The pure classifier behind the floating create button (`docs/design/uiOverhaul/buildSpec.md` §3.4): which of four
  * library states the query cache is in. Each test is built so that breaking one branch of the classifier fails it.
  */
+import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
+
+import { recipeServiceKeys } from '@kitchensink/recipe-service-client';
+import { applyRecipeDeleted } from '@kitchensink/recipe-service-client/hooks';
 
 import {
     createEntryYields,
@@ -120,5 +124,32 @@ describe('libraryTotalOf', () => {
         expect(libraryTotalOf([], read())).toBe(0);
         expect(libraryTotalOf([], undefined)).toBe(0);
         expect(libraryTotalOf([], read({ status: 'error', fetchStatus: 'idle' }))).toBe(0);
+    });
+});
+
+// Taking a deleted recipe out of a stored list is not a new answer from the server, so it must not make that list the
+// "latest settled" one: an old library read brought to nothing would outvote Home's newer read and hide the create button.
+describe('libraryStateOf after a delete (#710)', () => {
+    it('keeps a newer read that still holds recipes as the verdict when an older one is emptied', () => {
+        const queryClient = new QueryClient();
+        const libraryKey = recipeServiceKeys.recipeLibrary({ sortBy: 'updatedAt' });
+        const recentKey = recipeServiceKeys.recipeList({ pageSize: 8 });
+        queryClient.setQueryData(libraryKey, { pages: [{ data: [{ id: 'gone' }], total: 1 }] }, { updatedAt: 1000 });
+        queryClient.setQueryData(recentKey, { data: [{ id: 'other' }], total: 1 }, { updatedAt: 2000 });
+
+        applyRecipeDeleted(queryClient, 'gone');
+
+        const snapshots = [libraryKey, recentKey].map((queryKey) => {
+            const state = queryClient.getQueryState(queryKey);
+
+            return read({
+                data: state?.data as ReadSnapshot['data'],
+                dataUpdatedAt: state?.dataUpdatedAt ?? 0,
+                status: 'success',
+                fetchStatus: 'idle',
+            });
+        });
+
+        expect(libraryStateOf(snapshots, snapshots[0])).toBe('populated');
     });
 });

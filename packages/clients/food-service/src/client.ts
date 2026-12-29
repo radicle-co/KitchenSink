@@ -796,6 +796,9 @@ export class FoodServiceClient {
      * `GET /api/v1/foods/sources` — the data sources a stored nutrition value cites, for the Data sources page (plan
      * R55), in the register's order. The same answer for every caller.
      *
+     * ⛔ The route is public, so this read sends no bearer and never asks the token source: a session that ended, or
+     * never began, cannot block it.
+     *
      * ⛔ A `400` or `404` here cannot mean anything the caller could fix: the request carries no input. Both mean this
      * food deployment does not serve the route — one that predates it answers `GET /{id}` with `sources` as a
      * malformed id. So both are an {@link UnexpectedResponseError}, never a {@link BadRequestError} or the
@@ -805,10 +808,10 @@ export class FoodServiceClient {
      * @returns The parsed sources; empty when nothing is cited.
      * @throws {UnexpectedResponseError} on a `400` or `404` (the route is not served) and any unmapped status.
      * @throws {UnauthorizedError}/{@link FetchUnavailableError} through the shared ladder.
-     * @sideEffect Performs an authenticated HTTP request.
+     * @sideEffect Performs an HTTP request with no credential.
      */
     public async listSources(options: RequestOptions = {}): Promise<DataSourcesResponse> {
-        const res = await this.send('GET', '/api/v1/foods/sources', undefined, options.signal);
+        const res = await this.sendOnce('GET', '/api/v1/foods/sources', undefined, options.signal, undefined);
 
         if (res.status === 400 || res.status === 404) {
             throw new UnexpectedResponseError(res.status, 'The food service does not serve GET /api/v1/foods/sources');
@@ -1115,7 +1118,7 @@ export class FoodServiceClient {
     }
 
     /**
-     * One authenticated request, normalized: {@link send}'s attempt.
+     * One request, normalized: {@link send}'s attempt, or a public read's only one.
      *
      * @param method - HTTP method.
      * @param path - Path beginning with `/`.

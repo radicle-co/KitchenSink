@@ -242,3 +242,41 @@ describe('androidHyphenation', () => {
         expect(androidHyphenation('Stir in 1-2 eggs, salt/\u200bpepper.')).toBeUndefined();
     });
 });
+
+describe('softHyphenate and the longest word Android hyphenates', () => {
+    const size = typeRole.readingBody.size * 2;
+
+    it.each(
+        ['Schwarzwaelderkirschtorte.', 'Schwarzwälderkirschtorte.'].flatMap((word) =>
+            [288, 370, 379].map((row) => [word, row] as const),
+        ),
+    )('keeps %s on a %d row within 45 characters, every piece on the row', (word, row) => {
+        const broken = softHyphenate(word, row / size);
+
+        expect(broken.length).toBeLessThanOrEqual(45);
+        expect(plain(broken)).toBe(word);
+
+        for (const piece of broken.split(SHY)) {
+            expect(wordWidthEm(`${piece}-`)).toBeLessThanOrEqual(row / size);
+        }
+    });
+
+    // A combining mark adds one character and no break point: 24 letters make 45 characters, one mark makes 46.
+    it('leaves a word of 45 characters as it was, and joins the pieces of one of 46', () => {
+        const atLimit = softHyphenate('q'.repeat(24), 8);
+        const over = softHyphenate(`q\u0301${'q'.repeat(23)}`, 8);
+
+        expect(atLimit).toHaveLength(45);
+        expect(atLimit.split(SHY)).toHaveLength(22);
+        expect(over.length).toBeLessThanOrEqual(45);
+        expect(over.split(SHY).length).toBeLessThan(22);
+    });
+
+    it('joins no piece across a digit', () => {
+        const word = 'abcdefghijklmnopqrstuvwx7abcdefghij';
+        const broken = softHyphenate(word, 8);
+
+        expect(broken).not.toMatch(/\p{N}\u00ad|\u00ad\p{N}/u);
+        expect(plain(broken)).toBe(word);
+    });
+});

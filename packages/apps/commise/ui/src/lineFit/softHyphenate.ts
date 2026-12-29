@@ -18,6 +18,30 @@ const CLUSTERS =
 /** The fewest letters either side of a letter-by-letter break. */
 const EDGE = 2;
 
+/** Android hyphenates no word longer than this, soft hyphens counted: it breaks one at any letter, with no mark. */
+const ANDROID_LONGEST_HYPHENATED = 45;
+
+/**
+ * A part too long for Android, with neighbouring pieces joined left to right while the joined piece and its hyphen fill
+ * at most half the row, which leaves room for Android's rounding. It joins existing points only. Pure.
+ */
+function joinPieces(part: string, maxEm: number): string {
+    if (part.length <= ANDROID_LONGEST_HYPHENATED) {
+        return part;
+    }
+
+    return part
+        .split(SOFT_HYPHEN)
+        .reduce<string[]>((joined, piece) => {
+            const last = joined.at(-1);
+
+            return last !== undefined && wordWidthEm(`${last}${piece}-`) <= maxEm / 2
+                ? [...joined.slice(0, -1), `${last}${piece}`]
+                : [...joined, piece];
+        }, [])
+        .join(SOFT_HYPHEN);
+}
+
 /** A piece's letter-by-letter break, for a piece the patterns leave wider than the row. Pure. */
 function betweenLetters(piece: string): string {
     const letters = piece.match(CLUSTERS) ?? [];
@@ -38,6 +62,9 @@ const BESIDE_AMOUNT = new RegExp(`(?<=[\\p{N}\\p{Pd}])${SOFT_HYPHEN}|${SOFT_HYPH
  * sign, and a soft hyphen inside a part that is still too wide. A soft hyphen never touches a digit or a typed hyphen, so a run of digits stays whole
  * here and breaks only as the platform breaks it. Pure.
  *
+ * A part longer than Android hyphenates has its pieces joined. A word of more than about 40 letters can still pass that
+ * length, and Android then breaks it with no mark.
+ *
  * @param word - One word, with any punctuation attached to it.
  * @param maxEm - The widest a piece may be, its hyphen included, in em of the size it is set at.
  * @returns The word, unchanged but for the break points.
@@ -54,5 +81,8 @@ export function softHyphenate(word: string, maxEm: number): string {
                       .join(SOFT_HYPHEN),
         )
         .join(ZERO_WIDTH_SPACE)
-        .replaceAll(BESIDE_AMOUNT, '');
+        .replaceAll(BESIDE_AMOUNT, '')
+        .split(ZERO_WIDTH_SPACE)
+        .map((part) => joinPieces(part, maxEm))
+        .join(ZERO_WIDTH_SPACE);
 }

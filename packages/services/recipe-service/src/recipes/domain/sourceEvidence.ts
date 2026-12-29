@@ -36,20 +36,6 @@ export interface EvidenceFacts {
 const NO_VERIFIED_SITE_CLAIMS: readonly string[] = [];
 
 /**
- * The proved address without its `#fragment`.
- *
- * @param address - The proved web address (`parseSourceLink`'s `url`).
- * @returns The address. Pure.
- */
-export function sourceKeyOf(address: string): string {
-    const page = new URL(address);
-
-    page.hash = '';
-
-    return page.href;
-}
-
-/**
  * How a statement reached the service: `editor` (the cook's own statement on a recipe write, which captures a pasted link or a
  * typed citation by its kind) or `importFile` (the bulk import).
  */

@@ -9,7 +9,7 @@ import { rgb, rolesFor } from '@commise/ui/testing/system-color-scheme';
 import { ARIA_HIDDEN_CONTENT, renderWithTamagui, resolvedColour, resolvedStyle } from '@commise/ui/testing/tamagui';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { CATALOG_LANGUAGES } from '@kitchensink/recipe-core/locales/route-locales';
-import { useState, type FC } from 'react';
+import { useState, type FC, type ReactNode } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -21,8 +21,8 @@ vi.mock('@commise/ui/text', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@commise/ui/text')>();
     const { Children, createElement } = await import('react');
 
-    const Text = (props: Record<string, unknown>) => {
-        const words = Children.toArray(props['children'] as never)
+    const Text = (props: Record<string, unknown> & { readonly children?: ReactNode }) => {
+        const words = Children.toArray(props.children)
             .filter((child) => typeof child === 'string')
             .join('');
         hyphenation.set(words.replaceAll('\u00ad', ''), props['android_hyphenationFrequency']);
@@ -378,6 +378,7 @@ describe('CookingStep at large text (native)', () => {
             2,
         );
 
+        expect(hyphenation.has('Serve.')).toBe(true);
         expect([focus, lead, rest, 'Serve.'].map((words) => hyphenation.get(words))).toEqual([
             'normal',
             'normal',

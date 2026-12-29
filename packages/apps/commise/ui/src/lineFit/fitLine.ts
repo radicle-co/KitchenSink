@@ -57,7 +57,7 @@ export function fitLine(
 
 /**
  * What a text asks of Android, which by default breaks at a soft hyphen and draws no hyphen. Only a text that holds one
- * asks, so Android never hyphenates an ordinary word on its own.
+ * asks: a text without one is left alone.
  */
 export const androidHyphenation = (drawn: string): 'normal' | undefined =>
     drawn.includes(SOFT_HYPHEN) ? 'normal' : undefined;

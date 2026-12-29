@@ -11,15 +11,12 @@
 import { checkBoxSideAt } from '../checkBoxGlyph/props.js';
 import { grownScale } from '../text/scaledType.js';
 import { typeRole } from '../tokens/typography.js';
-import { BREAKS, SOFT_HYPHEN, ZERO_WIDTH_SPACE } from './breaks.js';
+import { AFTER_INNER_DASH, BREAKS, SOFT_HYPHEN, ZERO_WIDTH_SPACE } from './breaks.js';
 import { softHyphenate } from './softHyphenate.js';
 import { widestWordEm, wordWidthEm } from './wordWidth.js';
 
-/**
- * After a typed hyphen or dash inside a word, where `BREAKS` ends a word. Android ends none there by itself. The same
- * guard as the break points of a wide word: a minus sign never ends a line.
- */
-const AFTER_DASH = /(?<=[\p{L}\p{N}°)](?:-(?!\d)|[\u2013\u2014]))(?=[^\s\u200b])/gu;
+/** Where `BREAKS` ends a word after a typed dash inside one. Android ends none there by itself. */
+const AFTER_DASH = new RegExp(`${AFTER_INNER_DASH}(?<=-(?!\\d)|[\\u2013\\u2014])(?=[^\\s\\u200b])`, 'gu');
 
 /** The roles a cooking line is set in. */
 export type LineRole = 'readingLarge' | 'readingBody';

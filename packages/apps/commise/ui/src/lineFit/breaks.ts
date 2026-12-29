@@ -14,3 +14,9 @@ export const SOFT_HYPHEN = '\u00ad';
  * digit follows (UAX 14, LB25). Captured, so joining gives the text back.
  */
 export const BREAKS = /((?:(?![\u00a0\u2007\u202f\ufeff])\s)+|(?<=-)(?!\d)|(?<=[\u2013\u2014]))/u;
+
+/**
+ * The source of the point after a typed hyphen or dash inside a word, a run of them counted as one. It follows a letter,
+ * a digit, `°` or `)`, so a minus sign never ends a line.
+ */
+export const AFTER_INNER_DASH = '(?<=[\\p{L}\\p{N}°)]\\p{Pd}+)(?!\\p{Pd})';

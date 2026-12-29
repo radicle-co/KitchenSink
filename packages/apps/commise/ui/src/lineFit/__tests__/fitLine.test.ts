@@ -57,6 +57,8 @@ describe('fitLine', () => {
         ['350-375\u00b0F', '350-375\u00b0F'],
         ['-20\u00b0C', '-20\u00b0C'],
         ['\u201318\u00b0C', '\u201318\u00b0C'],
+        ['Simmer 5--10 minutes.', 'Simmer 5--10 minutes.'],
+        ['Rest--then', 'Rest--\u200bthen'],
     ])('draws %s on a 328 row as %s', (text, drawn) => {
         expect(fitLine(text, 328, 'readingLarge', 2).text).toBe(drawn);
     });
@@ -299,6 +301,12 @@ describe('softHyphenate and the longest word Android hyphenates', () => {
         ['pieces of half the row', 'Schwarzwaelderkirschtorte.', 379 / size, 'Schwarz|waelderki|rschtorte.'],
     ])('joins to %s: %s', (_, word, maxEm, drawn) => {
         expect(softHyphenate(word, maxEm).replaceAll(SHY, '|')).toBe(drawn);
+    });
+
+    it('breaks after a run of dashes, never inside it', () => {
+        expect(softHyphenate('Worcestershire--temperature', wordWidthEm('Worcestershire--'))).toBe(
+            'Worcestershire--\u200btemperature',
+        );
     });
 
     it('measures each part, not the whole word', () => {

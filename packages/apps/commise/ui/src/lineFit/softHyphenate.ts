@@ -5,7 +5,7 @@
  */
 import { hyphenateSync } from 'hyphen/en-us';
 
-import { SOFT_HYPHEN, ZERO_WIDTH_SPACE } from './breaks.js';
+import { AFTER_INNER_DASH, SOFT_HYPHEN, ZERO_WIDTH_SPACE } from './breaks.js';
 import { wordWidthEm } from './wordWidth.js';
 
 /**
@@ -55,15 +55,15 @@ function betweenLetters(piece: string): string {
 }
 
 /** After a slash, or a dash that follows a letter, a digit, `°` or `)`, where a word may break with no added mark. */
-const TYPED_BREAKS = /(?<=[\p{L}\p{N}°)]\p{Pd}|\/)(?=.)/u;
+const TYPED_BREAKS = new RegExp(`(?:${AFTER_INNER_DASH}|(?<=/))(?=.)`, 'u');
 
 /** A soft hyphen beside a digit or a typed hyphen, where a drawn hyphen would read as a range. */
 const BESIDE_AMOUNT = new RegExp(`(?<=[\\p{N}\\p{Pd}])${SOFT_HYPHEN}|${SOFT_HYPHEN}(?=[\\p{N}\\p{Pd}])`, 'gu');
 
 /**
  * The word with the points it may break: a zero-width space after each typed hyphen or slash that is not a minus
- * sign, and a soft hyphen inside a part that is still too wide. A soft hyphen never touches a digit or a typed hyphen, so a run of digits stays whole
- * here and breaks only as the platform breaks it. Pure.
+ * sign, and a soft hyphen inside a part that is still too wide. A soft hyphen never touches a digit or a typed
+ * hyphen, so a run of digits stays whole here and breaks only as the platform breaks it. Pure.
  *
  * A part longer than Android hyphenates has its pieces joined. A word of about 35 letters or more can still pass that
  * length, and Android then breaks it with no mark.

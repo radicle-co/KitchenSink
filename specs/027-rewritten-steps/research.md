@@ -31,7 +31,7 @@ Phase 0 for `plan.md`. Each item: decision, rationale, alternatives rejected.
 
 - **Decision**: word 5-shingles of the words of ADR-0112 (lower case, no punctuation or invisible characters,
   look-alike letters compare equal, words cut by a fixed rule), reduced to a fingerprint: a versioned set of keyed
-  hashes (`fingerprint(text, size, hash) → { formatVersion, hashes }`, where `hash` is an injected keyed hash). The measure
+  hashes (`fingerprint(text, size, hasher) → { formatVersion, keyVersion, size, shortText, hashes }`, where `hasher` is an injected keyed hash with its key version, ADR-0115). The measure
   takes fingerprint sets, not text: `jaccard(a, b)` for the whole recipe and `containment(part, whole)` for one result
   sentence. Refuse when either exceeds a
   threshold set from the evaluation set (start point for the bake-off: whole 0.10, per sentence 0.30. To be measured,

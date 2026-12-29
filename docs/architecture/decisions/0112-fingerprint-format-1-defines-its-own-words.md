@@ -2,6 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-26
+- **Amended by:** [ADR-0115](0115-fingerprint-format-1-defines-its-runs-hash-and-key.md): what is made from the words.
+  Every other part stands.
 - **Amends:** [ADR-0102](0102-public-versions-of-imported-recipes.md) decision 6. A "word 5-shingle" and a "word
   2-shingle" are runs of the words defined here, and the "normalised title" is `comparisonForm(title)`.
 - **Code:** `packages/shared/wording-fingerprint` (server only).

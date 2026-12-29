@@ -43,6 +43,8 @@ export interface ScrollBind {
     readonly onScroll: (event: ScrollReport) => void;
     /** The cook began a drag: it releases a section a jump is holding (a programmatic scroll never drags). */
     readonly onScrollBeginDrag: () => void;
+    /** The iPhone's status-bar tap, which scrolls the page as the cook's own drag does. Native only. */
+    readonly onScrollToTop?: () => void;
     /** The cook's drag ended: a drag with no momentum reports nothing else. */
     readonly onScrollEndDrag: () => void;
     /**

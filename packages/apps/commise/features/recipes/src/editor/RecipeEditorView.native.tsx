@@ -13,30 +13,22 @@
  * - while the keyboard is open the section bar hides, so the header alone holds the top edge (build spec §7.1). The
  *   pinning measures the header alone, so the bar hiding never moves the action bar back. On Android in a window compact
  *   in height the header goes too (`useTopBarCollapsed`): Back closes the keyboard and brings it back;
- * - an ingredient field whose list opens behind the bar or the keyboard is revealed (`useFieldRevealHost`), over the
- *   host's one scroller; and the cook's drag on that scroller closes an open food list unless it began on the list
- *   (`useScrollerDragHost`). A drag or a status-bar tap also tells the reveal the cook scrolled, so a header that grows
- *   does not pull the page back to the focused field.
+ * - an ingredient field whose list opens behind the bar or the keyboard is revealed by the `ScrollHost`, over its
+ *   one scroller; and the cook's drag on that scroller closes an open food list unless it began on the list
+ *   (`useScrollerDragHost`).
  *
  * No back-to-top control (D3): a second tap on the tab and the iOS status-bar tap do that job. × never asks.
  *
  * @pattern Mediator — the screen's chrome, sections and scroller coordinated around the editor's lifecycle
  */
 import { ConfirmDialog } from '@commise/ui/confirm-dialog';
-import {
-    FieldRevealContext,
-    RevealSpacer,
-    ScrollerDragContext,
-    revealScrollerOf,
-    useFieldRevealHost,
-    useScrollerDragHost,
-} from '@commise/ui/field-reveal';
+import { ScrollerDragContext, useScrollerDragHost } from '@commise/ui/field-reveal';
 import { KeyboardAvoider } from '@commise/ui/keyboard-avoider';
 import { gutterOf } from '@commise/ui/container-class';
 import { useContainerClass, useKeyboardShown, usePinnedFooter, useTopBarCollapsed } from '@commise/ui/layout';
 import { LiveRegion } from '@commise/ui/live-region';
 import { nativeTokens } from '@commise/ui/native';
-import { ScrollHost, useScrollHost, type ScrollBind } from '@commise/ui/scroll-host';
+import { ScrollHost, ScrollEnd, useScrollHost, type ScrollBind } from '@commise/ui/scroll-host';
 import { SectionIndex } from '@commise/ui/section-index';
 import { useTheme } from '@commise/ui/theme';
 import { useState, type FC } from 'react';
@@ -120,18 +112,13 @@ const EditorScreen: FC<RecipeEditorViewProps & { readonly bind: ScrollBind }> = 
     // §7.1 "Keyboard open (phones): the section bar hides and the ActionBar unpins" (A-006): the bar then scrolls with the
     // form as its last item, so the keys leave the form every pixel they can. Beside the rail (wide) the form is tall.
     const unpinned = pinning.unpinned || (keyboardShown && !wide);
-    // The field reveal reads the host's ONE scroller rather than holding a second handle to it (blueprint A7), as this
-    // render's `handle` holds it (`ScrollHostApi.handle`).
-    const scroller = host.handle.current;
-    const reveal = useFieldRevealHost({ current: revealScrollerOf(scroller) });
-    // The cook's drag on the page: it releases a section jump's hold (the host's), closes an open food list unless it
-    // began on that list (`ScrollerDragContext`), and tells the field reveal the cook scrolled.
+    // The cook's drag on the page: it releases a section jump's hold (the host's), and closes an open food list unless
+    // it began on that list (`ScrollerDragContext`).
     const drag = useScrollerDragHost();
 
     const onScrollBeginDrag = (): void => {
         bind.onScrollBeginDrag();
         drag.onScrollBeginDrag();
-        reveal.onCookScroll();
     };
 
     // A jump moves the screen-reader cursor to the section's heading: each section counts the jumps that landed on it, and
@@ -221,60 +208,56 @@ const EditorScreen: FC<RecipeEditorViewProps & { readonly bind: ScrollBind }> = 
                 </LiveRegion>
                 <View style={styles.body}>
                     {wide && !draining ? index : null}
-                    <FieldRevealContext.Provider value={reveal.revealer}>
-                        <ScrollerDragContext.Provider value={drag.subscribe}>
-                            <ScrollView
-                                {...bind}
-                                testID="pinnedHeaderScroller"
-                                onScrollBeginDrag={onScrollBeginDrag}
-                                onScrollToTop={reveal.onCookScroll}
-                                style={styles.scroll}
-                                contentContainerStyle={[styles.content, { paddingHorizontal: gutter }]}
-                                keyboardShouldPersistTaps="handled"
-                                onLayout={reveal.onViewportLayout}
-                            >
-                                {chrome.resumeBody === undefined ? null : (
-                                    <View>
-                                        <ResumeNotice
-                                            body={chrome.resumeBody}
-                                            saveLabel={m.resume.save}
-                                            discardLabel={m.resume.discard}
-                                            onSave={page.finish}
-                                            onDiscard={page.askToDiscard}
-                                            {...discardUnavailable}
-                                        />
-                                    </View>
-                                )}
-                                {/* ⛔ Each section a DIRECT child of the content: `onLayout` y is relative to it (A7). */}
-                                {shownSections.map((section) => (
-                                    <View key={section} onLayout={host.sectionLayout(section)}>
-                                        <EditorSection
-                                            id={section}
-                                            title={m.index.sections[section]}
-                                            current={page.current === section}
-                                            focusSignal={(jumps[section] ?? 0) + (page.refusalHeadings[section] ?? 0)}
-                                            {...(headingActions?.[section] === undefined
-                                                ? {}
-                                                : { action: headingActions[section] })}
-                                        >
-                                            {section === 'photos' && page.publishNote !== undefined ? (
-                                                <UnmatchedNote text={page.publishNote} />
-                                            ) : null}
-                                            {section === 'photos' &&
-                                            page.publishNote === undefined &&
-                                            page.readyLine !== undefined ? (
-                                                <PublishLine line={page.readyLine} onJump={page.goToSection} />
-                                            ) : null}
-                                            {sections[section]}
-                                        </EditorSection>
-                                    </View>
-                                ))}
-                                {/* Past the limit only: the bar as the content's last item. */}
-                                {unpinned ? <View onLayout={pinning.onFooterLayout}>{actionBar}</View> : null}
-                                {reveal.spacer === null ? null : <RevealSpacer {...reveal.spacer} />}
-                            </ScrollView>
-                        </ScrollerDragContext.Provider>
-                    </FieldRevealContext.Provider>
+                    <ScrollerDragContext.Provider value={drag.subscribe}>
+                        <ScrollView
+                            {...bind}
+                            testID="pinnedHeaderScroller"
+                            onScrollBeginDrag={onScrollBeginDrag}
+                            style={styles.scroll}
+                            contentContainerStyle={[styles.content, { paddingHorizontal: gutter }]}
+                            keyboardShouldPersistTaps="handled"
+                        >
+                            {chrome.resumeBody === undefined ? null : (
+                                <View>
+                                    <ResumeNotice
+                                        body={chrome.resumeBody}
+                                        saveLabel={m.resume.save}
+                                        discardLabel={m.resume.discard}
+                                        onSave={page.finish}
+                                        onDiscard={page.askToDiscard}
+                                        {...discardUnavailable}
+                                    />
+                                </View>
+                            )}
+                            {/* ⛔ Each section a DIRECT child of the content: `onLayout` y is relative to it (A7). */}
+                            {shownSections.map((section) => (
+                                <View key={section} onLayout={host.sectionLayout(section)}>
+                                    <EditorSection
+                                        id={section}
+                                        title={m.index.sections[section]}
+                                        current={page.current === section}
+                                        focusSignal={(jumps[section] ?? 0) + (page.refusalHeadings[section] ?? 0)}
+                                        {...(headingActions?.[section] === undefined
+                                            ? {}
+                                            : { action: headingActions[section] })}
+                                    >
+                                        {section === 'photos' && page.publishNote !== undefined ? (
+                                            <UnmatchedNote text={page.publishNote} />
+                                        ) : null}
+                                        {section === 'photos' &&
+                                        page.publishNote === undefined &&
+                                        page.readyLine !== undefined ? (
+                                            <PublishLine line={page.readyLine} onJump={page.goToSection} />
+                                        ) : null}
+                                        {sections[section]}
+                                    </EditorSection>
+                                </View>
+                            ))}
+                            {/* Past the limit only: the bar as the content's last item. */}
+                            {unpinned ? <View onLayout={pinning.onFooterLayout}>{actionBar}</View> : null}
+                            <ScrollEnd />
+                        </ScrollView>
+                    </ScrollerDragContext.Provider>
                 </View>
                 {unpinned ? null : <View onLayout={pinning.onFooterLayout}>{actionBar}</View>}
             </View>

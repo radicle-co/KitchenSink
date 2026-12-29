@@ -269,7 +269,11 @@ export const ScrollHost: FC<ScrollHostProps> = ({ sections = NO_SECTIONS, activa
             onScroll(event);
             scrollEnd.onScroll(event);
         },
-        onScrollBeginDrag: () => setHeld(undefined),
+        onScrollBeginDrag: () => {
+            setHeld(undefined);
+            scrollEnd.onCookScroll();
+        },
+        onScrollToTop: scrollEnd.onCookScroll,
         onScrollEndDrag: scrollEnd.onScrollSettled,
         onMomentumScrollEnd: () => {
             setHeld((hold) => (hold === undefined ? hold : { ...hold, settled: true }));

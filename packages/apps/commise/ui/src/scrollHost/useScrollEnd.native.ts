@@ -36,6 +36,8 @@ export interface ScrollEndHost {
     readonly onContentSizeChange: (width: number, height: number) => void;
     readonly onScroll: (event: ScrollReport) => void;
     readonly onScrollSettled: () => void;
+    /** The cook scrolled the page. */
+    readonly onCookScroll: () => void;
 }
 
 /**
@@ -133,5 +135,6 @@ export function useScrollEnd(scroller: ScrollTarget | null): ScrollEndHost {
             evaluate();
         },
         onScrollSettled,
+        onCookScroll: reveal.onCookScroll,
     };
 }

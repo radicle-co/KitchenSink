@@ -28,7 +28,7 @@ function timeOf({ at, length, low, high, unit }: DigitMeasure): (DigitTime & { s
         return undefined;
     }
 
-    // Rounded, because 1.1 × 60 is not 66 in binary.
+    // Rounded, because 4.1 × 60 is not 246 in binary.
     const seconds = (value: number): number => Math.round(value * scale * 1_000) / 1_000;
 
     return { at, length, scale, lowSeconds: seconds(low), highSeconds: seconds(high) };

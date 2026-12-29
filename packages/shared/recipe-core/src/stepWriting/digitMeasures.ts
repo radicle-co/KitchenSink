@@ -78,9 +78,8 @@ const SYMBOLS: ReadonlyMap<string, UnitSymbol> = new Map<string, UnitSymbol>([
     ['tbsp', 'tbsp'],
 ]);
 
-/** Longest first. A degree sign can be `º`, and one space can stand before its letter. */
+/** In the list's order, so `°c` is tried before `°`. A degree sign can be `º`, with one space before its letter. */
 const SYMBOL_SOURCE = [...SYMBOLS.keys()]
-    .sort((a, b) => b.length - a.length)
     .map((key) =>
         escapeRegExp(key)
             .replace(/^°(?=.)/u, '[°º] ?')

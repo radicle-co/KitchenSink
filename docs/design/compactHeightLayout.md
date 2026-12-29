@@ -99,15 +99,16 @@ hook by relative path, from inside `@commise/ui`.
 
 **What keys on it, and what does not.**
 
-| Rule                                                   | Keyed on                                        | Why                                                                                    |
-| ------------------------------------------------------ | ----------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Screen-frame layout: heading inline, controls in a row | `isCompactHeight`                               | A layout choice by window class. It must not flip with the keyboard                    |
-| Screen-frame collapse, and the hidden TabBar           | `isFrameCollapsed` (compact **and** a keyboard) | Upright, the keyboard leaves room. Hiding chrome there costs and buys nothing          |
-| Footer unpinned (Sheet, wizard)                        | **Not keyed.** Measured (§3)                    | Large text on a small upright phone needs it too. A window class cannot see font scale |
-| Media heights                                          | **Not keyed.** Continuous (§8)                  | An iPad's carousel is taller than its window too. The defect is not specific to phones |
-| Sheet side padding                                     | **Not keyed.** Geometry (§6)                    | It depends on width and insets only                                                    |
-| No full-screen editor                                  | **Not keyed.** Every input (§7)                 | The operating system makes that choice. The app cannot predict it                      |
-| Centred-dialog keyboard avoidance                      | **Not keyed** (§9)                              | The keyboard covers a dialog in any orientation                                        |
+| Rule                                                   | Keyed on                                         | Why                                                                                    |
+| ------------------------------------------------------ | ------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| Screen-frame layout: heading inline, controls in a row | `isCompactHeight`                                | A layout choice by window class. It must not flip with the keyboard                    |
+| Screen-frame collapse, and the hidden TabBar           | `isFrameCollapsed` (compact **and** a keyboard)  | Upright, the keyboard leaves room. Hiding chrome there costs and buys nothing          |
+| The recipe editor's title bar (§5.6)                   | `useTopBarCollapsed` (collapsed **and** Android) | Android has Back, so the way out returns                                               |
+| Footer unpinned (Sheet, wizard)                        | **Not keyed.** Measured (§3)                     | Large text on a small upright phone needs it too. A window class cannot see font scale |
+| Media heights                                          | **Not keyed.** Continuous (§8)                   | An iPad's carousel is taller than its window too. The defect is not specific to phones |
+| Sheet side padding                                     | **Not keyed.** Geometry (§6)                     | It depends on width and insets only                                                    |
+| No full-screen editor                                  | **Not keyed.** Every input (§7)                  | The operating system makes that choice. The app cannot predict it                      |
+| Centred-dialog keyboard avoidance                      | **Not keyed** (§9)                               | The keyboard covers a dialog in any orientation                                        |
 
 ## 3. The pinned-footer limit (item B)
 
@@ -132,7 +133,9 @@ export function isFooterUnpinned(measure: {
 - **The Sheet's toolbar is not counted.** The owner's words name the title row and the footer. The toolbar's
   controls never move (§S8.1, stability). With a keyboard open and focus there, the footer already hides
   (collapse). Counting the toolbar only unpins earlier. I follow the owner's words.
-- **The exit never unpins.** Close (×) and the wizard's Back stay in the pinned top row at every size.
+- **The exit never unpins.** Close (×) and the wizard's Back stay in the pinned top row at every size. One exception: on Android the recipe editor's title bar,
+  with its Close, leaves while the frame is collapsed (§5.6). Back or the keyboard's own key closes the keyboard, and
+  Close is there again. A sheet and the wizard keep their exit in every state.
 - **The frame's height does not depend on the decision, so it cannot flap.** A content-sized frame is
   `min(T + toolbar + content + F, available)` in both states. A full-height frame is `available` in both. A
   content-sized sheet with nothing to scroll looks the same pinned or unpinned.
@@ -424,6 +427,18 @@ keyboard gives the results their room back.
 **Precedent.** iOS hides the navigation bar while a search is active. `UISearchController.
 hidesNavigationBarDuringPresentation` defaults to `true` (developer.apple.com, read 2026-10-01). Collapsed follows
 that convention, and only where it is needed.
+
+### 5.6 The native recipe editor
+
+On Android, while the frame is collapsed, the editor does not draw its title bar (Close, title, save status, menu).
+Sideways, the bar leaves no room for a food suggestion above the keyboard. The rule is `useTopBarCollapsed`
+(`@commise/ui/layout`). The keyboard closes with Back or its own key, and the bar is back.
+
+The iPhone keeps its title bar. It has no key that closes the keyboard on the ingredient field, so Close must stay in
+reach, also for VoiceOver.
+
+The bar's box leaves with it, so the pinned-footer measure keeps its last height (§3.1). The live regions stay
+mounted, so a save that fails is still announced.
 
 ## 6. The Sheet on a sideways phone (A3, A6)
 

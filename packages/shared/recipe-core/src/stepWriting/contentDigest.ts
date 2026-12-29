@@ -33,7 +33,8 @@ import type { OutputLanguage } from './outputLanguage.js';
  * One ingredient line of a saved row.
  *
  * `quantity` is read from the columns by the one adapter, `quantityFromColumns` in recipe-service, never from a request:
- * the columns hold three decimals, and a request can hold more.
+ * the columns hold three decimals, and a request can hold more. A caller outside recipe-service needs that adapter moved
+ * to a shared package, not a second copy of it.
  */
 export interface DigestedIngredient {
     readonly quantity: IngredientQuantity;

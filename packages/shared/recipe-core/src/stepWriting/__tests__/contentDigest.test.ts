@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 
 import { describe, expect, expectTypeOf, it } from 'vitest';
+import { z } from 'zod';
 
 import type { IngredientQuantity } from '../../ingredientQuantity.js';
 import type { HexDigest } from '../../resolution/verificationKey.js';
@@ -280,7 +281,9 @@ describe('contentDigest amounts', () => {
         ['a third as the high end', { kind: 'range', low: 2, high: 7 / 3 }, 'quantityHigh'],
     ])('refuses %s and names the field without the amount', (_name, quantity, field) => {
         expect(() => digestOfLine({ quantity })).toThrow(RangeError);
-        expect(() => digestOfLine({ quantity })).toThrow(new RegExp(`^${field} [^0-9]*$`));
+        expect(() => digestOfLine({ quantity })).toThrow(
+            `${field} must be a finite number with no more than three decimals`,
+        );
     });
 });
 
@@ -290,7 +293,7 @@ describe('contentDigest hash function', () => {
         ['upper case', 'A'.repeat(64)],
         ['63 digits', 'a'.repeat(63)],
     ])('refuses one that answers %s', (_name, answer) => {
-        expect(() => contentDigest(makeContent(), () => answer)).toThrow();
+        expect(() => contentDigest(makeContent(), () => answer)).toThrow(z.ZodError);
     });
 });
 

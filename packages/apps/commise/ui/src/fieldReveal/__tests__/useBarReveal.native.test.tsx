@@ -1,0 +1,281 @@
+/**
+ * The scroller host and the snackbar (plan 0014 U3): a `clear` request and a held focus are moved above the bar, and
+ * only when item 10's rule says so. The Adapter is the seam, so the scroller below is simulated: a field at a content
+ * place, a scroll offset, and the bar in window coordinates.
+ *
+ * Mutation lens: keep a `clear` that met no bar, pull back a field the cook scrolled away, place with `spacerHeight`'s
+ * number, or gate "laid out" on the height less the cover, and a row fails.
+ */
+import { act, renderHook } from '@testing-library/react';
+import { createElement, type FC, type ReactNode } from 'react';
+import type { LayoutChangeEvent } from 'react-native';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { coverOf, type CoverRect } from '../../snackbar/snackbarCover.js';
+import type { RevealRequest, RevealTarget } from '../fieldRevealContext.js';
+import type { FieldInScroller, FieldMeasure, RevealScroller } from '../measureField.native.js';
+
+/** The scroller spans 0 to `HEIGHT` in the window. */
+const HEIGHT = 600;
+const seam = vi.hoisted(() => ({
+    fields: new Map<object, { y: number; height: number; left: number }>(),
+    offset: 0,
+    scrolls: [] as { readonly y: number; readonly animated: boolean }[],
+    reduceMotion: false,
+}));
+
+vi.mock('../measureField.native.js', () => {
+    const placed = (field: object): FieldMeasure | null => {
+        const at = seam.fields.get(field);
+
+        return at === undefined ? null : { top: at.y - seam.offset, height: at.height, offset: seam.offset };
+    };
+
+    return {
+        measureField: (field: object): Promise<FieldMeasure | null> => Promise.resolve(placed(field)),
+        measureInScroller: (field: object): Promise<FieldInScroller | null> => {
+            const measure = placed(field);
+            const left = seam.fields.get(field)?.left ?? 0;
+
+            return Promise.resolve(
+                measure === null
+                    ? null
+                    : {
+                          ...measure,
+                          rect: { top: measure.top, bottom: measure.top + measure.height, left, right: left + 100 },
+                      },
+            );
+        },
+        measureCover: (_scroller: RevealScroller, bar: CoverRect | null): Promise<number> =>
+            Promise.resolve(coverOf(600, bar)),
+        scrollContentTo: (_scroller: RevealScroller, y: number, animated: boolean): void => {
+            seam.scrolls.push({ y, animated });
+            seam.offset = y;
+        },
+    };
+});
+vi.mock('../../motion/useReduceMotion.native.js', () => ({ useReduceMotion: () => seam.reduceMotion }));
+
+import { SnackbarBarContext } from '../../snackbar/snackbarBarContext.js';
+import { useFieldRevealHost } from '../useFieldRevealHost.native.js';
+
+/** A bar whose clearance starts at 500 − 12. */
+const BAR: CoverRect = { top: 500, bottom: 560, left: 0, right: 400 };
+const scroller: RevealScroller = { getNativeScrollRef: () => null, scrollTo: () => undefined };
+
+/** A field at a content place; 40 tall. */
+function fieldAt(y: number, left = 0): RevealTarget {
+    const field: RevealTarget = { measureLayout: () => undefined };
+    seam.fields.set(field, { y, height: 40, left });
+
+    return field;
+}
+
+const layout = (height: number): LayoutChangeEvent =>
+    ({ nativeEvent: { layout: { x: 0, y: 0, width: 400, height } } }) as LayoutChangeEvent;
+
+const settle = async (ms = 0): Promise<void> => {
+    await act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+    });
+};
+
+/** The host, laid out, under a bar that a test can change. */
+async function host(initial: CoverRect | null) {
+    const bar = { current: initial };
+    const wrapper: FC<{ readonly children: ReactNode }> = ({ children }) =>
+        createElement(SnackbarBarContext.Provider, { value: bar.current }, children);
+    const rendered = renderHook(() => useFieldRevealHost({ current: scroller }), { wrapper });
+
+    act(() => {
+        rendered.result.current.onViewportLayout(layout(HEIGHT));
+        rendered.result.current.onContentSizeChange(400, 2000);
+    });
+    await settle();
+
+    return {
+        ...rendered,
+        setBar: async (next: CoverRect | null): Promise<void> => {
+            bar.current = next;
+            rendered.rerender();
+            await settle();
+        },
+        ask: async (request: RevealRequest): Promise<() => void> => {
+            let release: () => void = () => undefined;
+
+            act(() => {
+                release = rendered.result.current.revealer(request);
+            });
+            await settle();
+
+            return release;
+        },
+    };
+}
+
+beforeEach(() => {
+    vi.useFakeTimers();
+    seam.fields.clear();
+    seam.offset = 0;
+    seam.scrolls = [];
+    seam.reduceMotion = false;
+});
+
+afterEach(() => {
+    vi.useRealTimers();
+});
+
+describe('a `clear` request', () => {
+    it('puts a covered control 12 above the bar', async () => {
+        const { ask } = await host(BAR);
+
+        await ask({ kind: 'clear', field: fieldAt(520) });
+
+        expect(seam.scrolls).toEqual([{ y: 560 - (500 - 12), animated: true }]);
+    });
+
+    it('jumps under reduce motion', async () => {
+        seam.reduceMotion = true;
+        const { ask } = await host(BAR);
+
+        await ask({ kind: 'clear', field: fieldAt(520) });
+
+        expect(seam.scrolls).toEqual([{ y: 72, animated: false }]);
+    });
+
+    it('moves nothing for a control already clear, nor for one beside a narrower bar', async () => {
+        const { ask } = await host({ ...BAR, right: 200 });
+
+        await ask({ kind: 'clear', field: fieldAt(300) });
+        await ask({ kind: 'clear', field: fieldAt(520, 250) });
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('is dropped when no bar comes within a second', async () => {
+        const { ask, setBar } = await host(null);
+
+        await ask({ kind: 'clear', field: fieldAt(520) });
+        await settle(1_000);
+        await setBar(BAR);
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('waits for a bar that is laid out just after it', async () => {
+        const { ask, setBar } = await host(null);
+
+        await ask({ kind: 'clear', field: fieldAt(520) });
+        await settle(900);
+        await setBar(BAR);
+
+        expect(seam.scrolls).toHaveLength(1);
+    });
+
+    it('ends when its bar leaves: the next bar moves nothing', async () => {
+        const { ask, setBar } = await host(BAR);
+
+        await ask({ kind: 'clear', field: fieldAt(300) });
+        await setBar(null);
+        await setBar({ ...BAR, top: 200 });
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('ends when its sender releases it, and at the next one', async () => {
+        const { ask, setBar } = await host(null);
+
+        const release = await ask({ kind: 'clear', field: fieldAt(520) });
+        act(() => release());
+        await setBar(BAR);
+
+        expect(seam.scrolls).toEqual([]);
+
+        await ask({ kind: 'clear', field: fieldAt(300) });
+        await ask({ kind: 'clear', field: fieldAt(200) });
+        await setBar({ ...BAR, top: 320 });
+
+        expect(seam.scrolls).toEqual([]);
+    });
+});
+
+describe('a held control when the bar changes (item 10)', () => {
+    it('is moved when it was clear and the bar now covers it', async () => {
+        const { ask, setBar } = await host(BAR);
+
+        await ask({ kind: 'clear', field: fieldAt(300) });
+        await setBar({ ...BAR, top: 320 });
+
+        expect(seam.scrolls).toEqual([{ y: 340 - 308, animated: true }]);
+    });
+
+    it('is moved when the change leaves it below the whole bar, out of sight', async () => {
+        const { ask, setBar } = await host(BAR);
+
+        await ask({ kind: 'clear', field: fieldAt(300) });
+        await setBar({ ...BAR, top: 200, bottom: 260 });
+
+        expect(seam.scrolls).toEqual([{ y: 340 - 188, animated: true }]);
+    });
+
+    it('stays where the cook scrolled it, under a taller bar', async () => {
+        const { ask, setBar, result } = await host(BAR);
+
+        await ask({ kind: 'focus', field: fieldAt(300) });
+        seam.offset = -200;
+        act(() => result.current.onScrollSettled());
+        await settle();
+        await setBar({ ...BAR, top: 320 });
+
+        expect(seam.scrolls).toEqual([]);
+    });
+});
+
+describe('the room a reveal needs', () => {
+    it('is asked for, and the scroll waits until the content holds it', async () => {
+        const { ask, result } = await host(BAR);
+
+        act(() => result.current.onContentSizeChange(400, HEIGHT));
+        await ask({ kind: 'clear', field: fieldAt(520) });
+
+        expect(result.current.needsRoom).toBe(true);
+        expect(seam.scrolls).toEqual([]);
+
+        act(() => result.current.onContentSizeChange(400, HEIGHT + 88));
+        await settle();
+
+        expect(seam.scrolls).toEqual([{ y: 72, animated: true }]);
+    });
+});
+
+describe('two heights', () => {
+    it('keeps a field the cook is in above the bar when the keyboard shortens the scroller', async () => {
+        const { ask, result } = await host(BAR);
+
+        await ask({ kind: 'focus', field: fieldAt(420) });
+        act(() => result.current.onViewportLayout(layout(590)));
+        await settle();
+
+        // The visible area is 590 less the 112 covered; the field's 460 bottom and the 8 gap already fit it.
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('lays out the list’s blank space from the real height, not the height less the cover', async () => {
+        const { ask, result } = await host(BAR);
+
+        await ask({ kind: 'list', field: fieldAt(1900), below: 152 });
+        act(() => result.current.spacer?.onLayout(layout(0)));
+
+        // The field's top goes 8 below the area's top (offset 1892); the space reaches from 0 to 1892 + 600.
+        expect(result.current.spacer?.height).toBe(1892 + HEIGHT);
+    });
+
+    it('still shows a target when the bar covers the whole scroller', async () => {
+        const onShown = vi.fn();
+        const { ask } = await host({ top: 0, bottom: 600, left: 0, right: 400 });
+
+        await ask({ kind: 'target', field: fieldAt(100), onShown });
+
+        expect(onShown).toHaveBeenCalledOnce();
+    });
+});

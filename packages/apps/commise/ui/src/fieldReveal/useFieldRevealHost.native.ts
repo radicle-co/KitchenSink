@@ -21,7 +21,10 @@
  * A FOCUS (`kind: 'focus'`, `docs/design/uiOverhaul/specSharedSystem.md` §16.3) is a field the cook is typing in. The
  * host holds it until the field blurs and keeps it inside the visible area by the same smallest scroll, with no blank
  * space. It re-checks each time the visible area gets SHORTER (the keyboard rising, then the pinned footer) and never
- * on a taller area or a change of the content, so the cook's own scrolling is not undone. A focus may carry an `end`
+ * on a taller area or a change of the content, so the cook's own scrolling is not undone. A host that reports the cook's
+ * drag (`onScrollBeginDrag`) is also left alone on a shorter area when the field did not fit in the tallest area since
+ * that drag: the cook scrolled it away (a header that grows is not a keyboard). A new focus, or a scroll the focus check
+ * makes, ends the record. A field taller than the area counts as scrolled away after any drag. A focus may carry an `end`
  * (an open row editor's Done and Cancel): when the span from the field's top to the end's bottom fits, that span is
  * shown, so the actions land one gap above the keyboard; otherwise the field alone is, and the field wins. An arrival pending on the
  * same host wins (a focus is dropped while one waits, and an arrival replaces a held focus), and a list that is open
@@ -68,6 +71,8 @@ export interface FieldRevealHost {
     readonly revealer: FieldRevealer;
     /** For the scroller's `onLayout`: the visible area. */
     readonly onViewportLayout: (event: Pick<LayoutChangeEvent, 'nativeEvent'>) => void;
+    /** For the scroller's `onScrollBeginDrag`: from here the cook's own scroll of a held field is left alone. */
+    readonly onScrollBeginDrag: () => void;
     /** For the `RevealSpacer` after the scroller's other children; `null` while no reveal needs it. */
     readonly spacer: RevealSpacerProps | null;
 }
@@ -89,8 +94,12 @@ type PendingRequest = Extract<RevealRequest, { readonly kind: 'arrival' | 'focus
 export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): FieldRevealHost {
     const [state, dispatch] = useReducer(revealReducer, REVEAL_CLOSED);
     // The visible area, and how many times it has got SHORTER: a held focus re-checks on each of those and on nothing
-    // else, and counting them in state spares a ref to remember the last height.
-    const [area, setArea] = useState({ height: 0, shrinks: 0 });
+    // else, and counting them in state spares a ref to remember the last height. `dragged` is the tallest area since the
+    // cook's last drag, `null` with none: a field outside it was scrolled away, a field inside it was only covered.
+    const [area, setArea] = useState({ height: 0, shrinks: 0, dragged: null as number | null });
+    const forgetDrag = (): void => {
+        setArea((previous) => (previous.dragged === null ? previous : { ...previous, dragged: null }));
+    };
     const viewport = area.height;
     // How many shrinks the area had at the last `keyboardDidShow` (iPhone only). A held focus re-checks when this
     // changes, that is, once per keyboard that made the area shorter, after the last step of the shrink.
@@ -125,6 +134,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                     };
 
                 case 'focus':
+                    forgetDrag();
                     // A focus is dropped while an arrival is pending: the arrival shows the field with its row.
                     setPending((current) => (current?.kind === 'arrival' ? current : request));
 
@@ -192,6 +202,9 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
     const currentViewport = useEffectEvent((): number => viewport);
     // Reads the shrink count as it is when the keyboard event arrives.
     const currentShrinks = useEffectEvent((): number => area.shrinks);
+
+    // Reads the record of the cook's drag as it is when a measurement answers.
+    const currentDragged = useEffectEvent((): number | null => area.dragged);
 
     // The iPhone's area shrinks at `keyboardWillShow` and `keyboardDidShow` follows it; React Native on Android shrinks
     // it AT `keyboardDidShow`, so a listener there would run a check that is not due and could undo the cook's scroll.
@@ -271,6 +284,21 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                     return;
                 }
 
+                const dragged = currentDragged();
+
+                if (
+                    dragged !== null &&
+                    spanTarget({
+                        top: measure.top,
+                        bottom: measure.top + measure.height,
+                        offset: measure.offset,
+                        viewport: dragged,
+                        keep: 0,
+                    }) !== null
+                ) {
+                    return;
+                }
+
                 const viewportNow = currentViewport();
                 const endBottom = endMeasure === null ? null : endMeasure.top + endMeasure.height;
                 const bottom = focusSpanBottom({
@@ -290,6 +318,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
 
                 if (place !== null) {
                     scrollTo(view, place);
+                    forgetDrag();
                 }
             },
         );
@@ -407,10 +436,14 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                 previous.height === height
                     ? previous
                     : {
+                          dragged: previous.dragged === null ? null : Math.max(previous.dragged, height),
                           height,
                           shrinks: previous.shrinks + (previous.height > 0 && height < previous.height ? 1 : 0),
                       },
             );
+        },
+        onScrollBeginDrag: () => {
+            setArea((previous) => ({ ...previous, dragged: previous.height }));
         },
         spacer:
             state.kind === 'revealing' || state.kind === 'revealed'

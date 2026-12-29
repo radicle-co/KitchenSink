@@ -455,6 +455,22 @@ describe('useFieldRevealHost — a focus (specSharedSystem.md §16.3)', () => {
         ]);
     });
 
+    it('leaves the page where the cook dragged it when a taller header shortens the visible area (#793)', async () => {
+        const rendered = host();
+        seam.measures = [{ top: 20, height: 48, offset: 750 }];
+        await focusOn(rendered);
+
+        // The cook scrolls up: the focused field is now far below the visible area.
+        act(() => {
+            rendered.result.current.onScrollBeginDrag?.();
+        });
+        seam.measures = [{ top: 770, height: 48, offset: 0 }];
+        // The save status takes a second line, so the header grows and the area loses its height.
+        await resize(rendered, VIEWPORT - 30);
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
     it('does not check when the visible area gets taller', async () => {
         const rendered = host(324);
         seam.measures = [{ top: 100, height: 48, offset: 0 }];
@@ -1072,5 +1088,113 @@ describe('useFieldRevealHost: a held focus checks once more when the iPhone keyb
         await heldThroughTheShrink(rendered);
 
         expect(seam.scrolls).toEqual([{ y: 132, animated: true }]);
+    });
+});
+
+describe('useFieldRevealHost: a held focus the cook scrolled away from (#793)', () => {
+    /** A field low enough in the 295 dp area that nothing has to move. */
+    const IN_VIEW: FieldMeasure = { top: 240, height: 48, offset: 0 };
+    /** The same field after the cook scrolled 750 up: far below the area. */
+    const AWAY: FieldMeasure = { top: 770, height: 48, offset: 0 };
+
+    function drag(rendered: ReturnType<typeof host>): void {
+        act(() => {
+            rendered.result.current.onScrollBeginDrag();
+        });
+    }
+
+    async function held(): Promise<ReturnType<typeof host>> {
+        const rendered = host();
+        seam.measures = [{ top: 20, height: 48, offset: 750 }];
+        await focusOn(rendered);
+
+        return rendered;
+    }
+
+    async function shrinkOver(rendered: ReturnType<typeof host>, height: number, measure: FieldMeasure): Promise<void> {
+        seam.measures = [measure];
+        await resize(rendered, height);
+    }
+
+    it('leaves the page where the cook dragged it when a taller header shortens the area', async () => {
+        const rendered = await held();
+        drag(rendered);
+
+        await shrinkOver(rendered, 265, AWAY);
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('brings back a field that was still in view after a nudge and then got covered', async () => {
+        const rendered = await held();
+        drag(rendered);
+
+        await shrinkOver(rendered, 265, IN_VIEW);
+
+        expect(seam.scrolls).toEqual([{ y: 31, animated: true }]);
+    });
+
+    it('brings the field back once the cook has scrolled it into view again', async () => {
+        const rendered = await held();
+        drag(rendered);
+        await shrinkOver(rendered, 265, AWAY);
+
+        drag(rendered);
+        await shrinkOver(rendered, 230, { top: 200, height: 48, offset: 0 });
+
+        expect(seam.scrolls).toEqual([{ y: 26, animated: true }]);
+    });
+
+    it('follows a shrink in two steps after a nudge: its own scroll ends the record of the drag', async () => {
+        const rendered = await held();
+        drag(rendered);
+
+        await shrinkOver(rendered, 265, IN_VIEW);
+        // Still on its way: below even the area the drag saw.
+        await shrinkOver(rendered, 200, { top: 290, height: 48, offset: 0 });
+
+        expect(seam.scrolls).toEqual([
+            { y: 31, animated: true },
+            { y: 146, animated: true },
+        ]);
+    });
+
+    it('brings back a field a later, taller area showed again (the keyboard hid and came back)', async () => {
+        const rendered = await held();
+        drag(rendered);
+        await resize(rendered, 600);
+
+        await shrinkOver(rendered, 265, { top: 400, height: 48, offset: 0 });
+
+        expect(seam.scrolls).toEqual([{ y: 191, animated: true }]);
+    });
+
+    it('forgets the drag when a field asks for focus again', async () => {
+        const rendered = await held();
+        drag(rendered);
+
+        seam.measures = [AWAY];
+        await focusOn(rendered);
+
+        expect(seam.scrolls).toEqual([{ y: 531, animated: true }]);
+    });
+
+    it('leaves the page when the iPhone keyboard comes up after the shrink too', async () => {
+        const keys = keyboardListeners();
+        keys.install();
+        const rendered = withPlatformOs('ios', () => host(600));
+        seam.measures = [{ top: 20, height: 48, offset: 750 }];
+        await focusOn(rendered);
+        drag(rendered);
+        await shrinkOver(rendered, 265, AWAY);
+
+        seam.measures = [AWAY];
+        await act(async () => {
+            keys.fire('keyboardDidShow');
+            await Promise.resolve();
+        });
+
+        expect(seam.scrolls).toEqual([]);
+        vi.restoreAllMocks();
     });
 });

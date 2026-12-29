@@ -130,6 +130,7 @@ const EditorScreen: FC<RecipeEditorViewProps & { readonly bind: ScrollBind }> = 
     const onScrollBeginDrag = (): void => {
         bind.onScrollBeginDrag();
         drag.onScrollBeginDrag();
+        reveal.onScrollBeginDrag();
     };
 
     // A jump moves the screen-reader cursor to the section's heading: each section counts the jumps that landed on it, and

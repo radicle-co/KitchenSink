@@ -14,6 +14,24 @@ import { AccessibilityInfo } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const viewport = vi.hoisted(() => ({ width: 390, side: 0 }));
+/** The words of each text drawn, with the Android hyphenation it asked for: react-native-web drops that prop. */
+const hyphenation = vi.hoisted(() => new Map<string, unknown>());
+
+vi.mock('@commise/ui/text', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@commise/ui/text')>();
+    const { Children, createElement } = await import('react');
+
+    const Text = (props: Record<string, unknown>) => {
+        const words = Children.toArray(props['children'] as never)
+            .filter((child) => typeof child === 'string')
+            .join('');
+        hyphenation.set(words.replaceAll('\u00ad', ''), props['android_hyphenationFrequency']);
+
+        return createElement(actual.Text, props);
+    };
+
+    return { ...actual, Text };
+});
 
 vi.mock('react-native-safe-area-context', async (importOriginal) => {
     const actual = await importOriginal<typeof import('react-native-safe-area-context')>();
@@ -39,6 +57,7 @@ import type { CookingLineView, CookingStepProps } from '../cookingViewProps.js';
 afterEach(() => {
     cleanup();
     viewport.side = 0;
+    hyphenation.clear();
 });
 
 const SHY = '\u00ad';
@@ -326,5 +345,44 @@ describe('CookingStep at large text (native)', () => {
         expect(getComputedStyle(textOf('Add Worcestershire.')).fontSize).toBe('36px');
         expect(textOf('Die Schwarzwälderkirschtorte.').textContent).toContain(SHY);
         expect(getComputedStyle(textOf('Die Schwarzwälderkirschtorte.')).fontSize).toBe('36px');
+    });
+
+    it.each([
+        ['a hanging row', 390],
+        ['an inline row', 200],
+    ])('leaves Android hyphenation alone in %s with no soft hyphen', (_, width) => {
+        viewport.width = width;
+        renderWithTamagui(
+            <CookingStep label="Step 2 of 4" track={{ total: 4, position: 2 }} focus={line('Stir.')} then={[]} />,
+            'light',
+        );
+
+        expect(hyphenation.has('Stir.')).toBe(true);
+        expect(hyphenation.get('Stir.')).toBeUndefined();
+    });
+
+    it('asks Android to draw the hyphen on an inline row and on both Up next texts that hold one', () => {
+        const lead = 'Die Schwarzwälderkirschtorte.';
+        const rest = 'Mehr Schwarzwälderkirschtorte.';
+        const focus = 'Eine Schwarzwälderkirschtorte.';
+        viewport.width = 232;
+        renderWithTamagui(
+            <CookingStep
+                label="Step 2 of 4"
+                track={{ total: 4, position: 2 }}
+                focus={line(focus)}
+                then={[]}
+                upNext={{ overline: 'Up next', lead, rest: [rest, 'Serve.'] }}
+            />,
+            'light',
+            2,
+        );
+
+        expect([focus, lead, rest, 'Serve.'].map((words) => hyphenation.get(words))).toEqual([
+            'normal',
+            'normal',
+            'normal',
+            undefined,
+        ]);
     });
 });

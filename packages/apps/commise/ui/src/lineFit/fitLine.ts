@@ -11,7 +11,7 @@
 import { checkBoxSideAt } from '../checkBoxGlyph/props.js';
 import { grownScale } from '../text/scaledType.js';
 import { typeRole } from '../tokens/typography.js';
-import { BREAKS } from './breaks.js';
+import { BREAKS, SOFT_HYPHEN } from './breaks.js';
 import { softHyphenate } from './softHyphenate.js';
 import { widestWordEm, wordWidthEm } from './wordWidth.js';
 
@@ -54,6 +54,13 @@ export function fitLine(
             .join(''),
     };
 }
+
+/**
+ * What a text asks of Android, which by default breaks at a soft hyphen and draws no hyphen. Only a text that holds one
+ * asks, so Android never hyphenates an ordinary word on its own.
+ */
+export const androidHyphenation = (drawn: string): 'normal' | undefined =>
+    drawn.includes(SOFT_HYPHEN) ? 'normal' : undefined;
 
 /**
  * Whether the column alone lets a row keep its hanging indent, decided on the role the line has before any step down,

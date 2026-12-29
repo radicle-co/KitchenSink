@@ -5,7 +5,7 @@
  */
 import { CheckBoxGlyph } from '@commise/ui/check-box-glyph';
 import { touchFloor } from '@commise/ui/layout';
-import { boxRoomAt } from '@commise/ui/line-fit';
+import { androidHyphenation, boxRoomAt } from '@commise/ui/line-fit';
 import { Text, useTextScale } from '@commise/ui/text';
 import type { FC } from 'react';
 import { XStack } from 'tamagui';
@@ -27,7 +27,12 @@ export const CookingLineRowInline: FC<CookingLineLayoutProps> = ({ checked, type
 
     return (
         <XStack minHeight={touchFloor()} paddingVertical="$2">
-            <Text typeRole={typeRole} color={checked ? '$inkMuted' : '$ink'} flex={1}>
+            <Text
+                typeRole={typeRole}
+                color={checked ? '$inkMuted' : '$ink'}
+                flex={1}
+                android_hyphenationFrequency={androidHyphenation(drawnText)}
+            >
                 <XStack width={boxRoomAt(typeRole, textScale, LINE_GAP.px)} height={1} />
                 {drawnText}
             </Text>

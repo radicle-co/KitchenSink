@@ -11,7 +11,7 @@
  * It also fits Up next's read-only text to the row width it reads from the device (CL-651).
  */
 import { Button } from '@commise/ui/button';
-import { fitLine } from '@commise/ui/line-fit';
+import { androidHyphenation, fitLine } from '@commise/ui/line-fit';
 import { Text } from '@commise/ui/text';
 import type { FC } from 'react';
 import { styled, XStack, YStack } from 'tamagui';
@@ -129,7 +129,11 @@ export const CookingStep: FC<NativeCookingStepProps> = ({
                     <Text typeRole="label" color="$actionText">
                         {upNext.overline}
                     </Text>
-                    <Text typeRole={lead.typeRole} color="$ink">
+                    <Text
+                        typeRole={lead.typeRole}
+                        color="$ink"
+                        android_hyphenationFrequency={androidHyphenation(lead.text)}
+                    >
                         {lead.text}
                     </Text>
                     {upNext.rest.map((text, index) => {
@@ -137,7 +141,12 @@ export const CookingStep: FC<NativeCookingStepProps> = ({
 
                         return (
                             // The next step's later lines in order; their index is their identity within Up next.
-                            <Text key={`${String(index)}:${text}`} typeRole={fitted.typeRole} color="$ink">
+                            <Text
+                                key={`${String(index)}:${text}`}
+                                typeRole={fitted.typeRole}
+                                color="$ink"
+                                android_hyphenationFrequency={androidHyphenation(fitted.text)}
+                            >
                                 {fitted.text}
                             </Text>
                         );

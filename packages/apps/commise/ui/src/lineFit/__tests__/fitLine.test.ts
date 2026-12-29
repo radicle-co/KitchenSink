@@ -1,7 +1,7 @@
 /** CL-651: where a cooking line may wrap, the role it is set in, where a wide word breaks, and the hanging indent. */
 import { describe, expect, it } from 'vitest';
 
-import { boxRoomAt, fitLine, fitRow, keepsHangingIndent, type LineRole } from '../fitLine.js';
+import { boxRoomAt, fitLine, fitRow, keepsHangingIndent, type LineRole, androidHyphenation } from '../fitLine.js';
 import { typeRole } from '../../tokens/typography.js';
 import { softHyphenate } from '../softHyphenate.js';
 import { wordWidthEm } from '../wordWidth.js';
@@ -233,5 +233,12 @@ describe('fitRow', () => {
             typeRole: 'readingBody',
             text: 'Worcestershire',
         });
+    });
+});
+
+describe('androidHyphenation', () => {
+    it('asks Android to draw the hyphen only for a text that may break at a soft hyphen', () => {
+        expect(androidHyphenation('Schwarz\u00adwald')).toBe('normal');
+        expect(androidHyphenation('Stir in 1-2 eggs, salt/\u200bpepper.')).toBeUndefined();
     });
 });

@@ -7,15 +7,23 @@
  */
 import { useMessages } from '@commise/i18n/react';
 import { LiveRegion } from '@commise/ui/live-region';
-import { nativeTokens } from '@commise/ui/native';
-import { useTheme } from '@commise/ui/theme';
 import type { FC } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { styled, View, YStack } from 'tamagui';
 
 import { dataSourcesMessages } from './messages.js';
 
 /** How many placeholder cards stand in for the list. */
 const PLACEHOLDER_CARDS = [0, 1, 2] as const;
+
+const Column = styled(YStack, { name: 'DataSourcesPlaceholders', gap: '$3' });
+
+// About as tall as a source card on a phone, so the sheet does not jump when the list lands.
+const Placeholder = styled(View, {
+    name: 'DataSourcePlaceholder',
+    height: 410,
+    borderRadius: '$xl',
+    backgroundColor: '$surfaceMuted',
+});
 
 /**
  * The read's pending state (native): the caption, spoken politely, and three inert placeholder cards.
@@ -25,24 +33,17 @@ const PLACEHOLDER_CARDS = [0, 1, 2] as const;
  */
 export const DataSourcesSkeleton: FC = () => {
     const messages = useMessages(dataSourcesMessages);
-    const { colors } = useTheme();
 
     return (
-        <View style={styles.column}>
+        <Column>
             <LiveRegion politeness="polite" typeRole="meta" tone="inkMuted">
                 {messages.loading}
             </LiveRegion>
-            <View aria-hidden style={styles.column}>
+            <Column aria-hidden>
                 {PLACEHOLDER_CARDS.map((card) => (
-                    <View key={card} style={[styles.placeholder, { backgroundColor: colors.surfaceMuted }]} />
+                    <Placeholder key={card} />
                 ))}
-            </View>
-        </View>
+            </Column>
+        </Column>
     );
 };
-
-const styles = StyleSheet.create({
-    column: { gap: nativeTokens.spacing[3] },
-    // About as tall as a five-line card, so the sheet does not jump when the list lands.
-    placeholder: { height: 160, borderRadius: nativeTokens.radius.lg },
-});

@@ -56,7 +56,7 @@ TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/eraseE
 - coverage: this file. No earlier assertion changes. New rows show the sentence over the same rows.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/eraseElectionParts.test.tsx` blob=7aca210ebe4631bd3fdab073e9a300d5b6506b2c
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/eraseElectionParts.test.tsx` blob=4f253eacf759b67407a5a6c3fb5168086894307c
 
 - kind: fixtureEdit
 - reason: the same two values on web.

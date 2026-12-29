@@ -6,9 +6,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { CHIP_REST_FILL_CLASS } from '@commise/ui/surface-tone';
+import { CHIP_REST_FILL_CLASS, surfaceToneClass } from '@commise/ui/surface-tone';
 import { eraseElectionParts } from '../eraseElectionParts.js';
 import { EraseLockedLine } from '../EraseLockedLine.js';
+import { EraseChoiceBox } from '../EraseChoiceBox.js';
 import { EraseChoicePanel } from '../EraseChoicePanel.js';
 import { accountDangerMessages } from '../messages.js';
 import type { EraseElection } from '../model.js';
@@ -151,6 +152,25 @@ describe('EraseChoicePanel (web) — free and locked', () => {
         cleanup();
         expect(classesOf('chip').split(' ')).toEqual(
             expect.arrayContaining(['rounded-lg', 'p-[14px]', ...CHIP_REST_FILL_CLASS.split(' ')]),
+        );
+    });
+});
+
+describe('EraseChoiceBox (web) — free and locked', () => {
+    const classesOf = (surface: 'plain' | 'chip'): string =>
+        render(<EraseChoiceBox surface={surface}>x</EraseChoiceBox>).container.firstElementChild?.className ?? '';
+
+    it('is nothing to see while the choice is free and a paper card once it is locked', () => {
+        expect(classesOf('plain')).toBe('flex flex-col');
+        cleanup();
+        expect(classesOf('chip').split(' ')).toEqual(
+            expect.arrayContaining([
+                'rounded-md',
+                'px-[14px]',
+                'py-1.5',
+                'shadow-sm',
+                ...surfaceToneClass('paper').split(' '),
+            ]),
         );
     });
 });

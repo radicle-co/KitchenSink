@@ -1,3 +1,4 @@
+/** The layout step of a test of the native photo strip, which draws no slide before it knows its width. */
 import { resizeObserver as observer } from '@commise/ui/testing/resize-observer';
 import { act, screen } from '@testing-library/react';
 import { vi } from 'vitest';

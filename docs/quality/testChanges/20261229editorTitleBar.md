@@ -1,6 +1,6 @@
 # Test change: the recipe editor's title bar leaves for an Android keyboard
 
-TEST-CHANGE: `packages/apps/commise/features/recipes/src/editor/__tests__/RecipeEditorView.native.test.tsx` blob=a05e9fc66d523d13dcca4764b05854b1084a8a28
+TEST-CHANGE: `packages/apps/commise/features/recipes/src/editor/__tests__/RecipeEditorView.native.test.tsx` blob=991b4ea0831dac30bf99ec9a82424309b5004e8a
 
 - kind: fixtureEdit
 - reason: the stand-in for the keyboard can now open and close under a mounted editor, and the stand-in for the window has a height. No assertion that was there changed.

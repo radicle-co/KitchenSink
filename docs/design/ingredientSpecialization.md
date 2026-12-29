@@ -1258,12 +1258,12 @@ to a page that holds the information, as CC BY 4.0 §3(a)(2) allows (D15).
 
 **Route and ways in.**
 
-|                | Web                                                                                                                                                                             | Native                                                                                                                                          |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Where it lives | `/{locale}/legal/sources`: `web/src/app/[locale]/legal/sources/page.tsx`, with its content in `SourcesContent.tsx` beside it (the `SettingsContent.tsx` pattern), in `AppShell` | A full-screen sheet, `ui/src/sheet/FullScreenSheet.native.tsx`. The app has no router (`mobile/src/screens/AppRoot.tsx` is a `useState` switch) |
-| Way in 1       | Settings (`web/src/app/[locale]/settings/SettingsContent.tsx`): a new card. Heading `settingsHeading`, one line `settingsSummary`, then the link `title`                        | Account settings (`mobile/src/screens/AccountSettings.tsx`): the same section, before the danger zone. The danger zone stays last               |
-| Way in 2       | the link in the recipe nutrition note (§S15)                                                                                                                                    | the same link                                                                                                                                   |
-| Way out        | the browser's back                                                                                                                                                              | Close, an icon button at the top end, 48 × 48 dp, named `close`. Android back. Both go through `onRequestClose`, the sheet's one way out        |
+|                | Web                                                                                                                                                                                                          | Native                                                                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where it lives | `/{locale}/legal/sources`: `web/src/app/[locale]/legal/sources/page.tsx`, a cook gets `SourcesContent.tsx` in `AppShell`; a person without an account gets `PublicSourcesContent.tsx` with the public header | A full-screen sheet, `ui/src/sheet/FullScreenSheet.native.tsx`. The app has no router (`mobile/src/screens/AppRoot.tsx` is a `useState` switch) |
+| Way in 1       | Settings (`web/src/app/[locale]/settings/SettingsContent.tsx`): a new card. Heading `settingsHeading`, one line `settingsSummary`, then the link `title`                                                     | Account settings (`mobile/src/screens/AccountSettings.tsx`): the same section, before the danger zone. The danger zone stays last               |
+| Way in 2       | the link in the recipe nutrition note (§S15)                                                                                                                                                                 | the same link                                                                                                                                   |
+| Way out        | the browser's back                                                                                                                                                                                           | Close, an icon button at the top end, 48 × 48 dp, named `close`. Android back. Both go through `onRequestClose`, the sheet's one way out        |
 
 ⚠️ **ONE-WAY DOOR: the route.** The attribution depends on this address, and people bookmark it and send it to others.
 `legal/` matches the tree that 016 plans (`specs/016-legal-compliance-framework/plan.md`: `[locale]/legal/`, "terms,
@@ -1281,7 +1281,8 @@ the web app should move focus to the `h1` is open for V3's review, with a browse
 the title. On close, the control that opened it takes focus back through `useScreenReaderFocusOnSignal(closeCount)`.
 That is the §S8.1 host rule.
 
-**Layout.** One column at every width. On web, the content is at most 40rem wide and centred.
+**Layout.** One column at every width. On web, the content is at most 40rem wide and centred. The web page for a
+person without an account differs: the title and the two sentences stand beside the list from 62.5rem.
 
 ```
 ┌ Data sources ───────────────────────── ✕ ┐  h1. On native: the sheet title, and Close

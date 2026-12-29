@@ -671,9 +671,13 @@ describe('FoodServiceClient.listSources (plan R55)', () => {
         ],
     };
 
-    it('GETs /api/v1/foods/sources with the bearer and returns the parsed sources', async () => {
+    // 003A-DATASOURCES2: the list is public, so a session that ended or never began cannot block the read.
+    it('GETs /api/v1/foods/sources with no bearer, never asks for a token, and returns the parsed sources', async () => {
         const fetchMock = stubFetch(200, SOURCES);
-        const client = new FoodServiceClient({ baseUrl: BASE, token: 'tok', fetch: fetchMock });
+        const token = vi.fn((): string => {
+            throw new Error('no session');
+        });
+        const client = new FoodServiceClient({ baseUrl: BASE, token, fetch: fetchMock });
 
         await expect(client.listSources()).resolves.toStrictEqual(SOURCES);
 
@@ -681,7 +685,8 @@ describe('FoodServiceClient.listSources (plan R55)', () => {
 
         expect(url).toBe(`${BASE}/api/v1/foods/sources`);
         expect(init.method).toBe('GET');
-        expect((init.headers as Record<string, string>)['authorization']).toBe('Bearer tok');
+        expect(init.headers).not.toHaveProperty('authorization');
+        expect(token).not.toHaveBeenCalled();
     });
 
     it('401 → UnauthorizedError', async () => {

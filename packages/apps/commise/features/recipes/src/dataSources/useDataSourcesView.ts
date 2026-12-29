@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * @module dataSources/useDataSourcesView — the Data sources page's read and the state it shows, shared by the web and
  * native screens (curated U25; `docs/design/ingredientSpecialization.md` §S16 "States").

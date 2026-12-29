@@ -107,3 +107,361 @@
    and their utility class names are not spelled in this file: Tailwind scans source as text, so a class named in a
    comment is emitted. `tests/__integration__/tailwindTheme.integration.test.ts` compiles this file and asserts they
    survive. */
+
+/* The floating header of a public web page (`publicPage/PublicPageHeader`, 003A-DATASOURCES2), keyed on its data
+   attributes. Plain rules, not utilities: their order decides which look wins, and every look uses the same selector.
+   The capsule carries no utility for a property that this block sets. */
+@layer components {
+    /* The capsule's gap above, its gap at the sides, and a link's height. */
+    [data-public-page] {
+        --capsule-top: 8px;
+        --capsule-side: 8px;
+        --capsule-link: 44px;
+    }
+
+    [data-public-sentinel] {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 1px;
+        height: 1px;
+    }
+
+    [data-public-fade] {
+        position: fixed;
+        top: 0;
+        right: 0;
+        left: 0;
+        z-index: 10;
+        height: 88px;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 200ms;
+        background: linear-gradient(
+            color-mix(in srgb, var(--public-page-top, var(--color-capsule-fade)) 60%, transparent),
+            color-mix(in srgb, var(--public-page-top, var(--color-capsule-fade)) 34%, transparent) 45%,
+            transparent
+        );
+    }
+
+    /* The capsule. It sticks, and the fade shows, only with the logo and the links in one row and a window at least
+       320 px high. In two rows it leaves with the page. */
+    [data-public-capsule] {
+        position: relative;
+        z-index: 20;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        margin: var(--capsule-top) max(var(--capsule-side), calc((100% - 1160px) / 2)) 0;
+        padding: 0.25rem 0.25rem 0.25rem calc(0.5rem - 4px);
+        border-radius: 22px;
+        color: var(--color-ink);
+    }
+
+    [data-public-capsule][data-one-row='true'] {
+        border-radius: 9999px;
+    }
+
+    @media (height >= 320px) {
+        [data-public-capsule][data-one-row='true'] {
+            position: sticky;
+            top: var(--capsule-top);
+        }
+
+        [data-public-fade][data-one-row='true'][data-scrolled='true'] {
+            opacity: 1;
+        }
+
+        /* Room for focus. A margin on the page's controls, not `scroll-padding-top` on the root: the capsule's own
+           links stand inside that strip, and Shift+Tab into it would move the page. */
+        :has(> [data-public-capsule][data-one-row='true']) > main :is(a[href], button, summary, h1) {
+            scroll-margin-top: calc(24px + 0.5rem + max(var(--capsule-link), 1.5rem));
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        [data-public-fade] {
+            transition: none;
+        }
+    }
+
+    /* 1. Solid, the base for a browser that cannot filter. */
+    [data-public-capsule] {
+        background: var(--color-paper-raised);
+        box-shadow: var(--capsule-shadow);
+    }
+
+    /* 2. Glass. The filter's values are written out: some Safari versions ignore a filter that holds a variable. */
+    @supports (backdrop-filter: blur(8px) saturate(1.7) contrast(0.5) brightness(1.34)) or
+        (-webkit-backdrop-filter: blur(8px) saturate(1.7) contrast(0.5) brightness(1.34)) {
+        [data-public-capsule] {
+            background: var(--color-capsule-fill);
+            -webkit-backdrop-filter: blur(8px) saturate(1.7) contrast(0.5) brightness(1.34);
+            backdrop-filter: blur(8px) saturate(1.7) contrast(0.5) brightness(1.34);
+            box-shadow: var(--capsule-shade), var(--capsule-shadow);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            [data-public-capsule] {
+                -webkit-backdrop-filter: blur(8px) saturate(2) contrast(0.7) brightness(0.62);
+                backdrop-filter: blur(8px) saturate(2) contrast(0.7) brightness(0.62);
+            }
+        }
+
+        /* The edge of light: a ring behind the content, which takes no taps. */
+        [data-public-capsule]::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            padding: 1.25px;
+            border-radius: inherit;
+            background: var(--capsule-edge);
+            pointer-events: none;
+            mask:
+                linear-gradient(#000 0 0) content-box exclude,
+                linear-gradient(#000 0 0);
+        }
+    }
+
+    [data-public-capsule] a {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--capsule-link);
+        padding-inline: 6px;
+        font-size: var(--text-label);
+        font-weight: 600;
+        line-height: calc(20 / 14);
+    }
+
+    [data-public-capsule] a:focus-visible {
+        border-radius: 9999px;
+        outline: 2px solid var(--color-focus-ring);
+        outline-offset: -2px;
+    }
+
+    /* The pressed shape lies behind the word only, never behind the logo. A shadow gives it its room, so the word's box
+       is the same pressed or not, and large text cannot make one box lie over another. 5px is under a link's padding. */
+    [data-public-press] {
+        border-radius: 9999px;
+    }
+
+    [data-public-capsule] a:active > [data-public-press] {
+        background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+        box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-ink) 8%, transparent);
+    }
+
+    [data-public-capsule] [data-public-home] {
+        gap: 0.5rem;
+        font-size: var(--text-body-sm);
+        font-weight: 500;
+        line-height: calc(20 / 14);
+    }
+
+    [data-public-logo-mark] {
+        height: min(1.875rem, 44px);
+        aspect-ratio: 2 / 5;
+        background: var(--color-public-logo);
+        mask: url('../components/publicPage/logoMark.png') center / contain no-repeat;
+    }
+
+    [data-public-links] {
+        display: flex;
+        flex: 0 1 auto;
+        flex-wrap: wrap;
+    }
+
+    @media (width >= 22.5rem) {
+        [data-public-page] {
+            --capsule-side: 12px;
+        }
+
+        [data-public-capsule] a {
+            padding-inline: 10px;
+        }
+
+        [data-public-capsule] [data-public-home] {
+            padding-left: 12px;
+            font-size: var(--text-body-md);
+            line-height: 1.5;
+        }
+
+        [data-public-links] {
+            padding-left: 2px;
+        }
+    }
+
+    @media (width >= 40rem) {
+        [data-public-page] {
+            --capsule-top: 12px;
+            --capsule-side: 20px;
+            --capsule-link: 48px;
+        }
+
+        [data-public-capsule] a {
+            padding-inline: 14px;
+        }
+
+        [data-public-capsule] [data-public-home] {
+            padding-left: 22px;
+            font-size: var(--text-body-lg);
+            line-height: calc(28 / 18);
+        }
+
+        [data-public-logo-mark] {
+            height: min(2.125rem, 44px);
+        }
+
+        [data-public-links] {
+            padding-left: 8px;
+        }
+    }
+
+    @media (width >= 40rem) and (height >= 320px) {
+        :has(> [data-public-capsule][data-one-row='true']) > main :is(a[href], button, summary, h1) {
+            scroll-margin-top: calc(24px + 0.5rem + max(var(--capsule-link), 1.75rem));
+        }
+    }
+
+    /* 3. Three rules that each go back to solid. ⛔ Never `no-preference` or `not (reduce)` around the glass: Safari and
+       Firefox answer no to both forms. */
+    @media (prefers-reduced-transparency: reduce) {
+        [data-public-capsule] {
+            background: var(--color-paper-raised);
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+            box-shadow: var(--capsule-shadow);
+        }
+
+        [data-public-capsule]::before {
+            display: none;
+        }
+    }
+
+    @media (prefers-contrast: more) {
+        [data-public-capsule] {
+            background: var(--color-paper-raised);
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+            box-shadow: none;
+            outline: 1px solid var(--color-ink);
+            outline-offset: -1px;
+        }
+
+        [data-public-capsule]::before {
+            display: none;
+        }
+    }
+
+    @media (forced-colors: active) {
+        [data-public-capsule] {
+            background: Canvas;
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+            box-shadow: none;
+            outline: 1px solid CanvasText;
+            outline-offset: -1px;
+        }
+
+        [data-public-capsule]::before {
+            display: none;
+        }
+
+        [data-public-capsule] a {
+            color: LinkText;
+        }
+
+        [data-public-capsule] a:focus-visible {
+            outline-color: Highlight;
+        }
+
+        [data-public-logo-mark] {
+            forced-color-adjust: none;
+            background: LinkText;
+        }
+
+        [data-public-fade] {
+            --public-page-top: Canvas;
+        }
+    }
+
+    /* The page of a public web page: its ground fills the window, also when the page is short. The capsule sticks
+       inside this box, so it takes no `overflow`, `transform`, `filter` or `opacity`. */
+    [data-public-page] {
+        position: relative;
+        z-index: 0;
+        display: flow-root;
+        min-height: 100dvh;
+        background: var(--public-ground);
+    }
+
+    /* The sea. Behind a list it starts above the first card; with no list it ends the page, below its own room. */
+    [data-public-sea] {
+        position: absolute;
+        z-index: -1;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    [data-public-list] {
+        position: relative;
+        min-width: 0;
+    }
+
+    [data-public-sea='list'] {
+        top: -222px;
+        left: calc(50% - 50vw);
+        width: 100vw;
+        height: 420px;
+        opacity: 0.6;
+        mask: linear-gradient(#000 45%, transparent 92%);
+    }
+
+    [data-public-sea='foot'] {
+        right: 0;
+        bottom: 0;
+        left: 0;
+        height: max(18rem, 46vh);
+        opacity: 0.7;
+        mask: linear-gradient(transparent, #000 55%);
+    }
+
+    [data-public-page]:has(> [data-public-sea='foot']) > main {
+        padding-bottom: max(12rem, 30vh);
+    }
+
+    @media (width >= 40rem) {
+        [data-public-sea='list'] {
+            top: max(-206px, calc(30.1vw - 437px));
+        }
+    }
+
+    @media (width >= 62.5rem) {
+        [data-public-list] {
+            margin-top: 0.25rem;
+        }
+
+        [data-public-sea] {
+            position: fixed;
+            top: auto;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 46vh;
+            opacity: 0.7;
+            mask: linear-gradient(transparent, #000 55%);
+        }
+
+        [data-public-page]:has(> [data-public-sea='foot']) > main {
+            padding-bottom: 0;
+        }
+    }
+
+    @media (width >= 62.5rem) and (height < 640px) {
+        [data-public-sea] {
+            display: none;
+        }
+    }
+}

@@ -10,6 +10,7 @@
  * `useConfirmPhotoUpload`'s cache invalidation — is covered by the recipe-service-client's own tests); the
  * global `fetch` is stubbed per test.
  */
+import { RecipeServiceClient } from '@kitchensink/recipe-service-client';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -340,5 +341,52 @@ describe('useRecipePhotoUpload — the PUT deadline', () => {
         } finally {
             vi.useRealTimers();
         }
+    });
+});
+
+/** The error that the real client throws when the last step is answered with `status`. */
+async function lastStepError(status: number): Promise<unknown> {
+    const client = new RecipeServiceClient({
+        baseUrl: 'https://api.example.com',
+        fetch: () =>
+            Promise.resolve(
+                new Response(JSON.stringify({ code: 'ANY', message: 'no' }), {
+                    status,
+                    headers: { 'content-type': 'application/json' },
+                }),
+            ),
+    });
+
+    return client
+        .confirmPhotoUpload(RECIPE_ID, { key: 'k', contentType: 'image/png' })
+        .catch((error: unknown) => error);
+}
+
+describe('useRecipePhotoUpload — a file that can never be a photo', () => {
+    it.each([
+        [422, { status: 'unsupported' }],
+        [500, { status: 'failed', errorMessage: UPLOAD_ERROR }],
+    ])('answers a %i from the last step as %o', async (status, outcome) => {
+        const error = await lastStepError(status);
+        useCreatePhotoUploadUrlMock.mockReturnValue({
+            mutateAsync: vi.fn().mockResolvedValue({ uploadUrl: 'https://s3.example/put', key: 'k' }),
+        });
+        useConfirmPhotoUploadMock.mockReturnValue({ mutateAsync: vi.fn().mockRejectedValue(error) });
+        fetchMock.mockResolvedValue({ ok: true, status: 200 });
+        const { result } = renderHook(() => useRecipePhotoUpload(RECIPE_ID, UPLOAD_ERROR));
+
+        await expect(act(() => result.current.upload(makeFile()))).resolves.toEqual(outcome);
+    });
+
+    it('keeps a 422 from an earlier step a failure that a retry may fix', async () => {
+        const error = await lastStepError(422);
+        useCreatePhotoUploadUrlMock.mockReturnValue({ mutateAsync: vi.fn().mockRejectedValue(error) });
+        useConfirmPhotoUploadMock.mockReturnValue({ mutateAsync: vi.fn() });
+        const { result } = renderHook(() => useRecipePhotoUpload(RECIPE_ID, UPLOAD_ERROR));
+
+        await expect(act(() => result.current.upload(makeFile()))).resolves.toEqual({
+            status: 'failed',
+            errorMessage: UPLOAD_ERROR,
+        });
     });
 });

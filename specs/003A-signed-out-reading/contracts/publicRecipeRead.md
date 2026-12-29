@@ -65,7 +65,7 @@ interface PublicFacts {
     averageRating?: number; // absent with no rating (001-FR-013a)
     ratingCount: number;
     nutrition: PublicNutritionState; // picked from the recipe nutrition state, partial flag included
-    photos: { url: string }[]; // thumbnails only (FR-026); no row id or owner id in the address (data-model, Photo addresses)
+    photos: { url: string }[]; // large, else small (FR-026); no row id or owner id in the address (data-model, Photo addresses)
 }
 
 interface PublicFull extends PublicFacts {

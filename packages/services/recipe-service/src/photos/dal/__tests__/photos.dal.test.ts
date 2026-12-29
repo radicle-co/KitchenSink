@@ -19,6 +19,7 @@ import type { RecipeDrizzle } from '../../../database/client.js';
 import type { RecipeTx } from '../../../database/unitOfWork.js';
 import { makeFakeDrizzle, type FakeDrizzle } from '../../../__testing__/makeFakeDrizzle.js';
 import { makeRecipePhotoRow } from '../../../__fixtures__/index.js';
+import { statements } from '../../../__testing__/statements.js';
 
 /** A chainable, thenable query stub: builder methods return `this`; awaiting shifts one queued result. */
 type FakeControl = FakeDrizzle<RecipeDrizzle>;
@@ -60,17 +61,18 @@ function guard(overrides: Partial<SaveGuard> = {}): SaveGuard {
     };
 }
 
-/** The statements a transaction ran by `execute`, as text and parameters, in order. */
-function statements(control: FakeControl): { text: string; params: unknown[] }[] {
-    const dialect = new PgDialect();
+/** The order that the gallery and the locking read share. */
+const PHOTO_ORDER = [
+    '"recipe_photos"."sort_order" asc',
+    '"recipe_photos"."created_at" asc',
+    '"recipe_photos"."id" asc',
+];
 
-    return control.calls
-        .filter((call) => call.method === 'execute')
-        .map((call) => {
-            const { sql, params } = dialect.sqlToQuery(call.args[0] as SQL);
+/** The terms of the first `orderBy` that the DAL sent, as Postgres text. */
+function orderOf(control: FakeControl): string[] {
+    const order = control.calls.find((call) => call.method === 'orderBy')?.args as SQL[];
 
-            return { text: sql, params };
-        });
+    return order.map((term) => new PgDialect().sqlToQuery(term).sql);
 }
 
 describe('PhotosDal.create', () => {
@@ -259,7 +261,8 @@ describe('PhotosDal.findByRecipe', () => {
         control.enqueue(rows);
 
         expect(await dal.findByRecipe(RECIPE_ID)).toEqual(rows);
-        expect(control.calls.some((call) => call.method === 'orderBy')).toBe(true);
+        // The cover rule's order (`coverPhotoSql.ts`), so the gallery and the cover name the same first photo.
+        expect(orderOf(control)).toEqual(PHOTO_ORDER);
     });
 });
 
@@ -336,6 +339,53 @@ describe('PhotosDal.reorder', () => {
 
         expect(result).toBeNull();
         // No sort_order was rewritten — the corruption path is closed at the DAL.
+        expect(setPayloads(control)).toHaveLength(0);
+    });
+
+    /** The recipe's rows as the lock read returns them: a shown photo has a small copy. */
+    const current = [
+        { id: 'p-1', thumbnailKey: 'p-1.thumb.jpg' },
+        { id: 'p-hidden', thumbnailKey: null },
+        { id: 'p-2', thumbnailKey: 'p-2.thumb.jpg' },
+    ];
+
+    /** The photo id and the place of each update, in order. */
+    function placesWritten(control: FakeControl): unknown[][] {
+        const ids = statements(control, 'where')
+            .slice(1, -1)
+            .map(({ params }) => params[0]);
+
+        return setPayloads(control).map((set, index) => [ids[index], set['sortOrder']]);
+    }
+
+    it('locks the rows in one fixed order, so photos with no copy and one place keep theirs', async () => {
+        const control = createFakeDb();
+        control.enqueue(current);
+
+        // A refused order ends before the second read, so the one order that was sent is the locking read's.
+        await expect(new PhotosDal(control.db).reorder(RECIPE_ID, ['p-2'])).resolves.toBeNull();
+
+        expect(orderOf(control)).toEqual(PHOTO_ORDER);
+    });
+
+    it('orders the shown photos as asked, and puts a photo with no copy after them', async () => {
+        const control = createFakeDb();
+        control.enqueue(current, undefined, undefined, undefined, []);
+
+        await expect(new PhotosDal(control.db).reorder(RECIPE_ID, ['p-2', 'p-1'])).resolves.toEqual([]);
+
+        expect(placesWritten(control)).toEqual([
+            ['p-2', 0],
+            ['p-1', 1],
+            ['p-hidden', 2],
+        ]);
+    });
+
+    it('refuses a request that names a photo with no copy', async () => {
+        const control = createFakeDb();
+        control.enqueue(current);
+
+        await expect(new PhotosDal(control.db).reorder(RECIPE_ID, ['p-2', 'p-1', 'p-hidden'])).resolves.toBeNull();
         expect(setPayloads(control)).toHaveLength(0);
     });
 });

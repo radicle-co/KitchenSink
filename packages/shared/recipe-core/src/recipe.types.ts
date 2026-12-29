@@ -398,14 +398,11 @@ export interface Recipe {
      */
     usesPremiumCapability: boolean;
     /**
-     * Absolute CDN URL of the recipe's cover photo (FR-001c) — the photo with the lowest sort order,
-     * resolved deterministically. Present on the LIST projection so a card renders without an N+1
-     * detail fetch; also present on detail, where it is the same photo as the first of `photos`.
+     * Absolute CDN URL of the recipe's cover photo (FR-001c): the small copy of the first photo, by sort order,
+     * that has one. Present on the LIST projection so a card renders without an N+1 detail fetch; also present
+     * on detail.
      *
-     * ABSENT when the recipe has no photos — never a placeholder or stock image URL.
-     *
-     * NOTE: photos are stored and served unprocessed with no derived variants, so this URL is the
-     * FULL-SIZE original (up to 5 MB) even when painted into a thumbnail. See FOLLOW-UP-CR-001-A.
+     * ABSENT when the recipe has no photo to show — never a placeholder or stock image URL.
      */
     coverPhotoUrl?: string;
     /**
@@ -1142,11 +1139,11 @@ export type AllowedRecipePhotoMimeType = (typeof ALLOWED_RECIPE_PHOTO_MIME_TYPES
 export interface RecipePhoto {
     id: string;
     recipeId: string;
-    /** The object key in S3. */
+    /** The object key of the file that {@link RecipePhoto.url} opens: a copy the server made, never the upload. */
     key: string;
-    /** The fully-resolved CDN URL the client renders. */
+    /** The fully-resolved CDN URL the client renders: the large copy, else the small one. */
     url: string;
-    /** The stored (magic-byte-detected) content type, e.g. `image/jpeg`. */
+    /** The content type of the file that {@link RecipePhoto.url} opens. */
     contentType: string;
     /** 1-based display order within the recipe's photos. */
     order: number;

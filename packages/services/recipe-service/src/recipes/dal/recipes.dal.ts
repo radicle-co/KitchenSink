@@ -45,6 +45,7 @@ import {
 import { IngredientLinesDal, type IngredientLineInput } from './ingredientLines.dal.js';
 import { withDecodedSource } from './decodedSource.js';
 import { PrivateSlotsDal } from './privateSlots.dal.js';
+import { coverPhotoLateral } from './coverPhotoSql.js';
 import type { SlotFacts } from '../domain/privateSlotPolicy.js';
 
 /** A single instruction line to persist (the DAL assigns 1-based `stepNumber` from array order). */
@@ -753,14 +754,10 @@ export class RecipesDal {
     }
 
     /**
-     * Resolve the cover object key for a page of recipes in ONE query (CR-001 / FR-001c). The cover photo
-     * is the one with the lowest `sort_order`; because `sort_order` is not unique, the tiebreak
-     * (`created_at`, then the `id` PK) is part of the rule, so the same recipe yields the same cover across
-     * requests. The KEY returned is the small thumbnail rendition when the cover photo has one, else its
-     * full-size original (`COALESCE(thumbnail_key, s3_key)` — FOLLOW-UP-CR-001-A), so a card tile no longer
-     * ships the up-to-5 MB original. A `LEFT JOIN LATERAL … LIMIT 1` per row avoids the N+1 a per-card
-     * detail fetch would incur and uses `idx_recipe_photos_recipe_cover`. Recipes with no photos are simply
-     * absent from the map.
+     * Resolve the cover object key for a page of recipes in ONE query (CR-001 / FR-001c), by the cover rule of
+     * {@link coverPhotoLateral}. Because `sort_order` is not unique, the tiebreak (`created_at`, then the `id` PK)
+     * is part of that rule, so the same recipe yields the same cover across requests. It uses
+     * `idx_recipe_photos_recipe_cover`. A recipe with no photo to show is absent from the map.
      *
      * @sideEffect Reads `recipe_photos`.
      */
@@ -769,27 +766,18 @@ export class RecipesDal {
             recipeIds.map((id) => sql`${id}`),
             sql`, `,
         );
-        const result = await this.db.execute<{ id: string; cover_key: string | null }>(sql`
-            SELECT r.id, cp.cover_key
-            FROM recipes r
-            LEFT JOIN LATERAL (
-                -- Serve the small thumbnail rendition when present, else the full-size original
-                -- (FOLLOW-UP-CR-001-A). Pre-thumbnail rows have thumbnail_key NULL → fall back to s3_key.
-                SELECT COALESCE(p.thumbnail_key, p.s3_key) AS cover_key
-                FROM recipe_photos p
-                WHERE p.recipe_id = r.id
-                ORDER BY p.sort_order, p.created_at, p.id
-                LIMIT 1
-            ) cp ON true
-            WHERE r.id IN (${idList})
+        // The lateral correlates on `recipes`, so the table takes no alias here.
+        const result = await this.db.execute<{ id: string; cover_photo_key: string }>(sql`
+            SELECT recipes.id, cp.cover_photo_key
+            FROM recipes
+            JOIN ${coverPhotoLateral()} ON true
+            WHERE recipes.id IN (${idList})
         `);
 
         const covers = new Map<string, string>();
 
         for (const row of result.rows) {
-            if (row.cover_key !== null) {
-                covers.set(row.id, row.cover_key);
-            }
+            covers.set(row.id, row.cover_photo_key);
         }
 
         return covers;

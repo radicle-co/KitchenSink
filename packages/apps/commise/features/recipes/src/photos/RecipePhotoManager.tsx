@@ -16,8 +16,8 @@
  * `useRecipePhotoUploadQueue` layer over the single-flight `useRecipePhotoUpload`).
  *
  * B7: every grid image is `loading="lazy"` plus `decoding="async"`, with an explicit `aspect-square` ratio
- * class, so a recipe with many photos does not eagerly paint the whole grid of full-size originals at once
- * (mirrors the detail view's `PhotoCarousel`, the other web surface painting these same originals).
+ * class, so a recipe with many photos does not eagerly paint the whole grid at once (mirrors the detail
+ * view's `PhotoCarousel`, the other web surface painting these same photos).
  *
  * REQ-014 (per-file "which photo failed and why"): the generic `queueStatusFailed` status line names WHICH photo (its
  * cell, its `fileName`-scoped Retry/Remove labels), and the cell's alert also names WHY for a screen reader. A failed

@@ -51,6 +51,7 @@ import type { PhotosDal } from '../dal/photos.dal.js';
 import type { RecipesService } from '../../recipes/recipes.service.js';
 import { isRecipeDomainError, notOwner, recipeNotFound } from '../../recipes/recipe.error.js';
 import { makeRecipePhotoRow } from '../../__fixtures__/index.js';
+import type { RecipePhotoRow } from '../../database/schema/index.js';
 import { makeDeepPng, ONE_PIXEL_PNG as PNG } from '../__fixtures__/pictureBytes.js';
 import { makePhotoCopies, type PhotoCopies } from '../photoCopies.js';
 import { isDeadlineExceededError } from '../../common/boundedBy.js';
@@ -123,7 +124,17 @@ function fakeDal(overrides: Partial<DalDouble> = {}): PhotosDal & DalDouble {
 
             return undefined;
         }),
-        findByRecipe: vi.fn<PhotosDal['findByRecipe']>(),
+        // Unless a test says otherwise, the recipe holds the row that the double gave.
+        findByRecipe: vi.fn<PhotosDal['findByRecipe']>(() =>
+            Promise.resolve(
+                [double.create, double.findByKey, double.removeUnlessSaved]
+                    .flatMap((method) => method.mock.settledResults)
+                    .flatMap((result) =>
+                        result.type === 'fulfilled' && result.value !== undefined ? [result.value] : [],
+                    )
+                    .slice(-1),
+            ),
+        ),
         findById: vi.fn<PhotosDal['findById']>(),
         delete: vi.fn<PhotosDal['delete']>(),
         reorder: vi.fn<PhotosDal['reorder']>(),
@@ -268,6 +279,48 @@ function deleted(storage: StorageDouble): string[] {
     return storage.deleteObject.mock.calls.map(([name]) => name);
 }
 
+describe('the order that a confirm answers', () => {
+    const row = (id: string, sortOrder: number): RecipePhotoRow => savedRow({ recipeId: RECIPE_ID, id, sortOrder });
+    const hidden = savedRow({ recipeId: RECIPE_ID, id: 'p-hidden', thumbnailKey: null, largeKey: null, sortOrder: 0 });
+    const added = row('p-added', 2);
+    const recipeRows = (): Mock => vi.fn().mockResolvedValue([hidden, row('p-earlier', 1), added, row('p-later', 3)]);
+
+    it.each([
+        ['a new upload', { create: vi.fn().mockResolvedValue(added) }],
+        ['an upload that is saved already', { findByKey: vi.fn().mockResolvedValue(added) }],
+    ])('is the one the list gives, for %s after a photo that is not shown', async (_what, dal) => {
+        const findByRecipe = recipeRows();
+        const service = serviceWith(fakeDal({ ...dal, findByRecipe }), fakeStorage());
+
+        const response = await service.confirm(OWNER, RECIPE_ID, keyFor());
+
+        expect(findByRecipe).toHaveBeenCalledWith(RECIPE_ID);
+        expect([response.id, response.order]).toStrictEqual(['p-added', 2]);
+        expect((await service.list(OWNER, RECIPE_ID)).map((photo) => [photo.id, photo.order])).toStrictEqual([
+            ['p-earlier', 1],
+            ['p-added', 2],
+            ['p-later', 3],
+        ]);
+    });
+
+    it('fails without removing the saved photo when the read after the save fails, and a retry answers it', async () => {
+        const failure = new Error('read failed');
+        const findByRecipe = vi.fn().mockRejectedValueOnce(failure).mockResolvedValue([added]);
+        const findByKey = vi.fn().mockResolvedValueOnce(undefined).mockResolvedValue(added);
+        const removeUnlessSaved = vi.fn<PhotosDal['removeUnlessSaved']>();
+        const create = vi.fn().mockResolvedValue(added);
+        const dal = fakeDal({ create, findByKey, findByRecipe, removeUnlessSaved });
+        const storage = fakeStorage();
+        const service = serviceWith(dal, storage);
+
+        await expect(service.confirm(OWNER, RECIPE_ID, keyFor())).rejects.toBe(failure);
+        expect(removeUnlessSaved).not.toHaveBeenCalled();
+        expect(storage.deleteObject).not.toHaveBeenCalled();
+
+        await expect(service.confirm(OWNER, RECIPE_ID, keyFor())).resolves.toMatchObject({ id: 'p-added', order: 1 });
+    });
+});
+
 describe('PhotosService.confirm', () => {
     it.each([
         ['image/jpeg', 'jpeg'],
@@ -300,11 +353,12 @@ describe('PhotosService.confirm', () => {
             expect.anything(),
         );
         expect(recipePhotoSchema.safeParse(response).success).toBe(true);
+        // The answer shows the large copy, which is a JPEG whatever was sent.
         expect(response).toMatchObject({
-            key: row.s3Key,
-            url: `${CONFIG.mediaCdnUrl}/${row.s3Key}`,
-            contentType: detected,
-            order: row.sortOrder + 1,
+            key: row.largeKey,
+            url: `${CONFIG.mediaCdnUrl}/${String(row.largeKey)}`,
+            contentType: 'image/jpeg',
+            order: 1,
         });
         expect(storage.deleteObject).not.toHaveBeenCalled();
     });
@@ -397,7 +451,7 @@ describe('PhotosService.confirm', () => {
     });
 
     it('answers 409 for a saved photo that has no copy', async () => {
-        const row = makeRecipePhotoRow({ s3Key: keyFor(), thumbnailKey: null });
+        const row = makeRecipePhotoRow({ s3Key: keyFor(), thumbnailKey: null, largeKey: null });
         const dal = fakeDal({ findByKey: vi.fn().mockResolvedValue(row) });
 
         const error = await catchError(serviceWith(dal, fakeStorage()).confirm(OWNER, RECIPE_ID, keyFor()));
@@ -537,7 +591,9 @@ describe('PhotosService.confirm', () => {
     });
 
     it('answers 409 when the save gives a row that has no copy', async () => {
-        const create = vi.fn<PhotosDal['create']>().mockResolvedValue(makeRecipePhotoRow({ thumbnailKey: null }));
+        const create = vi
+            .fn<PhotosDal['create']>()
+            .mockResolvedValue(makeRecipePhotoRow({ thumbnailKey: null, largeKey: null }));
 
         const error = await catchError(
             serviceWith(fakeDal({ create }), fakeStorage()).confirm(OWNER, RECIPE_ID, keyFor()),
@@ -672,7 +728,7 @@ describe('PhotosService.list', () => {
  * @returns The names it tried to remove, the paths it cleared (one entry per request) and the faults it reported.
  */
 async function deleteRow(s3Key: string, thumbnailKey: string | null, failing = new Map<string, Error>()) {
-    const row = makeRecipePhotoRow({ id: 'p-1', recipeId: RECIPE_ID, s3Key, thumbnailKey });
+    const row = makeRecipePhotoRow({ id: 'p-1', recipeId: RECIPE_ID, s3Key, thumbnailKey, largeKey: null });
     const deleteObject = vi.fn<PhotoStoragePort['deleteObject']>((key) => {
         const failure = failing.get(`/${key}`);
 

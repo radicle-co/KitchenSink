@@ -48,7 +48,7 @@ import {
 } from '@kitchensink/recipe-core';
 
 import { PhotosDal } from '../photos/dal/photos.dal.js';
-import { resolveCoverUrl, resolvePhotoView } from '../photos/photoView.js';
+import { resolveCoverUrl, resolvePhotoViews } from '../photos/photoView.js';
 import { RecipeSourceEvidenceDal } from './dal/recipeSourceEvidence.dal.js';
 import { RecipesDal, type RecipeAggregate } from './dal/recipes.dal.js';
 import { toRecipeNutritionState } from './domain/nutritionState.js';
@@ -250,9 +250,8 @@ export class RecipeDetailAssembler {
     private readonly logger = new Logger(RecipeDetailAssembler.name);
 
     /**
-     * Load a recipe's photo ROWS in display order. Returns rows (not wire views) because the detail read
-     * needs the cover row's `thumbnailKey` to resolve the cover thumbnail (FOLLOW-UP-CR-001-A), which the
-     * `RecipePhoto` wire shape does not carry. {@link toDetailResponse} maps them to the gallery views.
+     * Load a recipe's photo ROWS in display order. Returns rows (not wire views) because the detail read's cover
+     * is a row's small copy, which the `RecipePhoto` wire shape does not carry. {@link toDetailResponse} maps them.
      *
      * @sideEffect One `recipe_photos` read.
      */
@@ -291,13 +290,10 @@ export class RecipeDetailAssembler {
             readonly viewerRating?: number;
         },
     ): Promise<RecipeResponse> {
-        // The embedded gallery is always the FULL-SIZE originals (`resolvePhotoView.url`). The COVER,
-        // however, serves the small thumbnail rendition (FOLLOW-UP-CR-001-A) via `resolveCoverUrl`, falling
-        // back to the original when a photo predates the thumbnail. On detail the cover is the FIRST
-        // photo — `loadPhotoRows` returns them in the same (sort_order, created_at) order the list/search
-        // cover LATERAL uses, so all three read paths agree on which photo is the cover.
-        const photos = photoRows.map((row) => resolvePhotoView(row, this.photosCdnUrl));
-        const coverRow = photoRows[0];
+        // Which file each photo shows, and which photo is the cover, is `photoView.ts`'s rule. The rows come in the
+        // order the list and search cover LATERAL uses, so all three read paths agree on the cover.
+        const photos = resolvePhotoViews(photoRows, this.photosCdnUrl);
+        const coverPhotoUrl = resolveCoverUrl(photoRows, this.photosCdnUrl);
 
         const { nutrition, lineViews } = await this.computeDetailNutrition(
             aggregate,
@@ -320,7 +316,7 @@ export class RecipeDetailAssembler {
             // `nutrition` is the detail read's ONE calorie representation — no top-level copy of the same
             // figure (ADR-0021): completeness is reported once (`nutrition.isComplete`), and so is the figure.
             nutrition,
-            ...(coverRow !== undefined ? { coverPhotoUrl: resolveCoverUrl(coverRow, this.photosCdnUrl) } : {}),
+            ...(coverPhotoUrl !== undefined ? { coverPhotoUrl } : {}),
             ...(options.viewerRating !== undefined ? { viewerRating: options.viewerRating } : {}),
             ...(ownerStatement !== undefined ? { ownerStatement } : {}),
         });

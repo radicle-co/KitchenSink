@@ -248,7 +248,7 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
 
 ### U4: The recipe public endpoint
 
-- [ ] T035 {U4} [P] [US1] Unit test: each form's allowlist fails on any forbidden key, `authorDisplayName` and `authorUsername` included. Thumbnails only, and no photo URL contains the row id, the owner id or an owner token. Food down gives `200`, every `foodName` null and `missingNutritionCount` equal to the line count. No answer is `503`. An `erased` author projects exactly `author: { kind: 'former' }`, by value, in `RS/src/publicRead/domain/__tests__/publicRecipeProjection.test.ts`.
+- [ ] T035 {U4} [P] [US1] Unit test: each form's allowlist fails on any forbidden key, `authorDisplayName` and `authorUsername` included. Small and large copies only, and no photo URL contains the row id, the owner id or an owner token. Food down gives `200`, every `foodName` null and `missingNutritionCount` equal to the line count. No answer is `503`. An `erased` author projects exactly `author: { kind: 'former' }`, by value, in `RS/src/publicRead/domain/__tests__/publicRecipeProjection.test.ts`.
     - With no usable signing key, no call to food runs, and the answer is `200` with every `foodName` null.
     - A full fixture projects every allowed key, by value. A projection that returns an empty object fails.
     - If `contentOpen` closes, no remote call runs. T059 keeps the same row at the integration tier.

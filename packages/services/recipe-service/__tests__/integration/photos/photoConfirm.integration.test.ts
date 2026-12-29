@@ -6,6 +6,7 @@ import 'reflect-metadata';
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { recipePhotoSchema } from '@kitchensink/recipe-core';
 import type { BootedServiceApp } from '@kitchensink/service-test-harness';
 
 import { makeRecipePhotoRow } from '../../../src/__fixtures__/index.js';
@@ -25,25 +26,30 @@ const KEY = `recipes/${COOK}/${RECIPE_ID}/photos/one`;
 const dal = {
     findByKey: vi.fn<PhotosDal['findByKey']>(),
     create: vi.fn<PhotosDal['create']>(),
+    findByRecipe: vi.fn<PhotosDal['findByRecipe']>(),
     removeUnlessSaved: vi.fn<PhotosDal['removeUnlessSaved']>(),
 };
 const storage = {
     readAtMost: vi.fn<PhotoStoragePort['readAtMost']>(),
     putObject: vi.fn<PhotoStoragePort['putObject']>(),
 };
+const SAVED = makeRecipePhotoRow({ s3Key: KEY, thumbnailKey: `${KEY}.thumb.jpg` });
 let booted: BootedServiceApp;
 
 /** The last step for one name. @sideEffect One HTTP request. */
-async function confirm(key = KEY): Promise<number> {
-    const response = await asPrincipal(COOK, () =>
+function postConfirm(key: string): Promise<Response> {
+    return asPrincipal(COOK, () =>
         fetch(`${booted.baseUrl}/api/v1/recipes/${RECIPE_ID}/photos/confirm`, {
             method: 'POST',
             headers: { authorization: bearerFor(COOK), 'content-type': 'application/json' },
             body: JSON.stringify({ key, contentType: 'image/png' }),
         }),
     );
+}
 
-    return response.status;
+/** The status of the last step for one name. @sideEffect One HTTP request. */
+async function confirm(key = KEY): Promise<number> {
+    return (await postConfirm(key)).status;
 }
 
 beforeAll(async () => {
@@ -59,7 +65,8 @@ beforeAll(async () => {
 
 beforeEach(() => {
     dal.findByKey.mockReset().mockResolvedValue(undefined);
-    dal.create.mockReset().mockResolvedValue(makeRecipePhotoRow({ s3Key: KEY, thumbnailKey: `${KEY}.thumb.jpg` }));
+    dal.create.mockReset().mockResolvedValue(SAVED);
+    dal.findByRecipe.mockReset().mockResolvedValue([SAVED]);
     dal.removeUnlessSaved.mockReset().mockResolvedValue(undefined);
     storage.readAtMost.mockReset().mockResolvedValue(ONE_PIXEL_PNG);
     storage.putObject.mockReset().mockResolvedValue(undefined);
@@ -72,9 +79,20 @@ afterAll(async () => {
 describe('confirming a photo upload (integration: real pipeline, mocked dependencies)', () => {
     it('answers 201 for a new photo and for a repeat of a saved one', async () => {
         expect(await confirm()).toBe(201);
-        dal.findByKey.mockResolvedValue(makeRecipePhotoRow({ s3Key: KEY, thumbnailKey: `${KEY}.thumb.jpg` }));
+        dal.findByKey.mockResolvedValue(SAVED);
         expect(await confirm()).toBe(201);
         expect(dal.create).toHaveBeenCalledOnce();
+    });
+
+    it('answers the place that the list gives, after a photo that is not shown', async () => {
+        const hidden = makeRecipePhotoRow({ id: 'p-hidden', thumbnailKey: null, largeKey: null, sortOrder: 0 });
+        const added = { ...SAVED, sortOrder: 1 };
+        dal.create.mockResolvedValue(added);
+        dal.findByRecipe.mockResolvedValue([hidden, added]);
+
+        const response = await postConfirm(KEY);
+
+        expect(recipePhotoSchema.parse(await response.json())).toMatchObject({ id: added.id, order: 1 });
     });
 
     it.each<[number, string, () => unknown]>([
@@ -82,7 +100,11 @@ describe('confirming a photo upload (integration: real pipeline, mocked dependen
         [
             409,
             'the saved photo has no copy',
-            () => dal.findByKey.mockResolvedValue(makeRecipePhotoRow({ thumbnailKey: null })),
+            () => {
+                const bare = makeRecipePhotoRow({ thumbnailKey: null, largeKey: null });
+                dal.findByKey.mockResolvedValue(bare);
+                dal.findByRecipe.mockResolvedValue([bare]);
+            },
         ],
         [409, 'the recipe is full', () => dal.create.mockRejectedValue(maxPhotosExceeded(RECIPE_ID, 10))],
         [413, 'the file is too large', () => storage.readAtMost.mockResolvedValue(new Uint8Array(5 * 1024 * 1024 + 1))],

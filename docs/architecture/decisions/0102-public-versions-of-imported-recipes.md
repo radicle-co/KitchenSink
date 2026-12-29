@@ -106,12 +106,16 @@ its structured data carries no `isBasedOn`. A copy inherits the value at clone.
 
 ### 6. The source record and the wording fingerprint
 
-- **`recipe_source_records`** is one row per third-party import item, written in the transaction of the item's save
-  or the job's creation. It is append-only for every role by trigger, holds no cook id, and is not cascaded from any
-  recipe, so it outlives the private copy and the public version. Erasure has nothing to sweep in it, and the table is
-  listed as retained by ruling. It holds the classification and its inputs, the page key, the registrable domain, the
-  page's publication date and language, and the fingerprint. It never holds source text. A paste with no page address
-  writes no record and is Private only.
+- **`recipe_source_records`** is one row per third-party import item, written in the transaction of the item's save or
+  the job's creation. It is append-only for every role by trigger, holds no cook id, and is not cascaded from any
+  recipe, so it outlives the private copy and the public version. The account erasure deletes no row here, and the
+  reason stands in the table's comment. The one exception to append-only is the removal of a cook's own site address
+  (`016-FR-037`), which the account-closure worker brings with its own change to the trigger. How long a record is
+  kept (C-14) is decided before the first one is written. It holds the classification and its inputs, the page key,
+  the registrable domain, the page's publication date and language, and the fingerprint. It never holds source text. A
+  paste with no page address writes no record and is Private only.
+- **Paired keys.** `recipe_source_records` is unique on `(id, page_key)`, and each copy of a page key points at that
+  pair, so a row cannot name a record with another page's key.
 - **Fingerprint format 1.** The comparison form is 027 research R3's. The record stores keyed hashes of each word 5-shingle of the source steps and each word
   2-shingle of the source title, and one hash of the normalised title. Each hash is the first 8 bytes of an
   HMAC-SHA-256, stored as a signed `bigint`. `fingerprint_format` and `fingerprint_key_version` are stored with them.
@@ -200,6 +204,9 @@ and the worker re-claims the job without spending an attempt.
   on Publish only.
 - `recipes.public_credit` and its value set.
 - `recipe_source_records`, its append-only trigger, and fingerprint format 1 with its stored key versions.
+- The paired keys: UNIQUE `(id, page_key)` on `recipe_source_records`, and the key on that pair from
+  `public_version_jobs`.
+- `public_version_jobs.refusal` and its four values (`factMissing`, `factAdded`, `tooSimilar`, `unreadable`).
 - `public_version_jobs.path` and its value set, the two `public_attempts` columns, `source_steps`, and the two
   AI-use counters on the item and the job.
 - The call site name `import-public-rewrite` in the spend registry.

@@ -5,6 +5,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 
+import { paginatedResponseSchema, recipeSchema } from '@kitchensink/recipe-core';
+
 import type { RecipeDrizzle } from '../../../src/database/client.js';
 import { DrizzleProvider } from '../../../src/database/database.module.js';
 import { recipes } from '../../../src/database/schema/recipes.js';
@@ -14,10 +16,6 @@ import { bootRecipeApp, type BootedRecipeApp } from '../harness.js';
 const OWNER = '01JLISTORDERE2EOWNER00001';
 const SAME_TIME = new Date('2026-01-01T00:00:00.000Z');
 const id = (n: number): string => `00000000-0000-4000-8000-00000000e00${String(n)}`;
-
-interface PageBody {
-    data: { id: string }[];
-}
 
 const roleDb = recipeDb();
 
@@ -59,7 +57,7 @@ describe('GET /api/v1/recipes, equal values', () => {
                 `${booted.baseUrl}/api/v1/recipes?sortBy=${sortBy}&page=${String(page)}&pageSize=2`,
             );
             expect(response.status).toBe(200);
-            const body = (await response.json()) as PageBody;
+            const body = paginatedResponseSchema(recipeSchema).parse(await response.json());
             read.push(...body.data.map((recipe) => recipe.id));
         }
 

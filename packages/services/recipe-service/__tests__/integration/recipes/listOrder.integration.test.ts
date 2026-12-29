@@ -5,13 +5,12 @@
  */
 import 'reflect-metadata';
 
-import { is, SQL } from 'drizzle-orm';
-import { PgDialect } from 'drizzle-orm/pg-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import type { BootedServiceApp } from '@kitchensink/service-test-harness';
 
 import { makeFakeDrizzle } from '../../../src/__testing__/makeFakeDrizzle.js';
+import { orderBySql } from '../../../src/__testing__/orderBySql.js';
 import type { RecipeDrizzle } from '../../../src/database/client.js';
 import { RecipesDal } from '../../../src/recipes/dal/recipes.dal.js';
 import { asPrincipal } from '../../../tests/support/asPrincipal.js';
@@ -47,15 +46,7 @@ async function orderOf(sortBy: string): Promise<string[]> {
     );
     expect(response.status).toBe(200);
 
-    const terms = fake.calls.slice(mark).find((call) => call.method === 'orderBy')?.args ?? [];
-
-    return terms.map((term) => {
-        if (!is(term, SQL)) {
-            throw new Error('an ORDER BY term is not SQL');
-        }
-
-        return new PgDialect().sqlToQuery(term).sql;
-    });
+    return orderBySql(fake.calls.slice(mark));
 }
 
 describe('GET /api/v1/recipes, the order of the rows', () => {

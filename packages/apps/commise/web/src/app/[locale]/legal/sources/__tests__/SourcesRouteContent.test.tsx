@@ -303,6 +303,39 @@ describe('/legal/sources, the public frame', () => {
         expect(document.activeElement).toBe(title());
     });
 
+    it('shows a reader without an account the card in the same order as a cook sees it (AE1)', async () => {
+        const ciqual: DataSourceView = {
+            ...SOURCE,
+            id: 'ciqual',
+            shortName: 'Ciqual',
+            name: 'Ciqual French food composition table',
+            publisher: 'Anses',
+            edition: '2025',
+            licenceName: 'Licence Ouverte / Open Licence 2.0',
+            attribution: 'Anses. 2025. Table de composition nutritionnelle des aliments Ciqual.',
+            converted: true,
+        };
+
+        await drawPublic(() => Response.json({ sources: [ciqual] }));
+        const card = await screen.findByRole('region', { name: ciqual.publisher });
+        const leaves = [...card.querySelectorAll('h2, p, dt, dd, a')].filter(
+            (node) => node.querySelector('h2, p, dt, dd, a') === null,
+        );
+
+        expect(leaves.map((node) => node.textContent)).toEqual([
+            'Anses',
+            'Ciqual French food composition table',
+            'Edition',
+            '2025',
+            'License',
+            'Licence Ouverte / Open Licence 2.0\u00a0↗',
+            'Credit',
+            'Anses. 2025. Table de composition nutritionnelle des aliments Ciqual.',
+            'We converted some of its values to the units this app uses.',
+            'Source website\u00a0↗',
+        ]);
+    });
+
     it('offline says that it loads on its own, with no Try again', async () => {
         onlineManager.setOnline(false);
 

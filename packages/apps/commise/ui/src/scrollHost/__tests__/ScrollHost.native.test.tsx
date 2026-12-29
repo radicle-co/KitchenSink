@@ -335,6 +335,7 @@ describe('ScrollHost (native)', () => {
         act(() => api().sectionLayout('ingredients')({ nativeEvent: { layout: { y: 520, height: 900 } } }));
         expect(scrollView.scrollTo).toHaveBeenCalledTimes(1);
     });
+
     // A jump lands the section 16 dp under the scroller's top (web's `scroll-mt-4`), not on the spy's line, which sits
     // lower. A host with a line under 16 lands on that line, so the spy still names the section.
     describe('where a jump lands', () => {
@@ -346,19 +347,30 @@ describe('ScrollHost (native)', () => {
         } {
             const host = renderHost(['details', 'ingredients'], activationOffset);
             const asked: number[] = [];
-            act(() => host.bind().ref({ scrollTo: ({ y }) => asked.push(y ?? Number.NaN) }));
+            act(() => {
+                host.bind().ref({ scrollTo: ({ y }) => asked.push(y ?? Number.NaN) });
+            });
 
             return { ...host, asked };
         }
 
-        const layOut = (api: () => ScrollHostApi, id: string, y: number): void =>
-            act(() => api().sectionLayout(id)({ nativeEvent: { layout: { y, height: 900 } } }));
+        const layOut = (api: () => ScrollHostApi, id: string, y: number): void => {
+            act(() => {
+                api().sectionLayout(id)({ nativeEvent: { layout: { y, height: 900 } } });
+            });
+        };
+
+        const jump = (api: () => ScrollHostApi): void => {
+            act(() => {
+                api().scrollToSection('ingredients');
+            });
+        };
 
         it('lands a section 16 dp under the top, not on the line 96 dp down', () => {
             const { api, asked } = renderJumping(96);
             layOut(api, 'ingredients', 500);
 
-            act(() => api().scrollToSection('ingredients'));
+            jump(api);
 
             expect(asked).toEqual([484]);
         });
@@ -366,7 +378,7 @@ describe('ScrollHost (native)', () => {
         it('lands the same way when the layout arrives after the jump (a deep link)', () => {
             const { api, asked } = renderJumping(96);
 
-            act(() => api().scrollToSection('ingredients'));
+            jump(api);
             layOut(api, 'ingredients', 500);
 
             expect(asked).toEqual([484]);
@@ -376,7 +388,7 @@ describe('ScrollHost (native)', () => {
             const { api, asked } = renderJumping(96);
             layOut(api, 'ingredients', 10);
 
-            act(() => api().scrollToSection('ingredients'));
+            jump(api);
 
             expect(asked).toEqual([0]);
         });
@@ -386,9 +398,13 @@ describe('ScrollHost (native)', () => {
             layOut(api, 'details', 0);
             layOut(api, 'ingredients', 500);
 
-            act(() => api().scrollToSection('ingredients'));
-            act(() => bind().onScrollBeginDrag());
-            act(() => bind().onScroll(report(asked[0] ?? Number.NaN)));
+            jump(api);
+            act(() => {
+                bind().onScrollBeginDrag();
+            });
+            act(() => {
+                bind().onScroll(report(asked[0] ?? Number.NaN));
+            });
 
             expect.soft(asked).toEqual([492]);
             expect(api().current).toBe('ingredients');

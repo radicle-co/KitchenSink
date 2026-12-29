@@ -236,7 +236,7 @@ const PACKAGE_INTERNALS_PATTERN = {
         // `copy/banned-words` (003B-FR-064): read by the copy guard. Off the barrel, so no app bundles it.
         '!@kitchensink/*/copy',
         '!@kitchensink/*/copy/banned-words',
-        // `recipe-core`'s step engine: one entry for each module, and no barrel.
+        // `recipe-core`'s step engine: subpath entries, and no barrel.
         '!@kitchensink/*/step-writing',
         '!@kitchensink/*/step-writing/*',
         // `wording-fingerprint` publishes its entry points and no barrel.

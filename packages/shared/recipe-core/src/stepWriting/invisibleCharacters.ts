@@ -1,4 +1,4 @@
-/** The characters a reader cannot see, named once for every check on a written step. */
+/** The characters a reader cannot see. */
 
 /** The controls that change the direction of writing, so that a text can read as something else than it is. */
 const DIRECTION_CONTROL = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u;

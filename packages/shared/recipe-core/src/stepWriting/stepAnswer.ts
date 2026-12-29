@@ -4,7 +4,7 @@
  * The answer is one JSON object, `{ "steps": [{ "text": "…", "covers": [0] }] }`, where `covers` names the source
  * steps that a written step stands for, counted from 0.
  *
- * The reasons for a refusal are separate so that a caller can count them:
+ * The reasons for a refusal:
  * - `unsafeText`: a direction control, or a step that holds an address;
  * - `outsideList`: a good answer with something beside it, such as prose, a code fence or a field nobody asked for;
  * - `unreadable`: not JSON, or not the shape asked for;

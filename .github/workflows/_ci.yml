@@ -2160,8 +2160,7 @@ jobs:
             - name: Run wording-fingerprint integration tests
               if: ${{ contains(fromJSON(steps.scope.outputs.packages), '@kitchensink/wording-fingerprint') }}
               run: npm run test:integration --workspace=@kitchensink/wording-fingerprint
-            # recipe-core's step engine through its package name: the `exports` entries, the answer reader and the
-            # platform's locale data, with nothing mocked. No Docker, no network.
+            # recipe-core through its package name, so a missing `exports` entry fails here. No Docker, no network.
             - name: Run recipe-core integration tests
               if: ${{ contains(fromJSON(steps.scope.outputs.packages), '@kitchensink/recipe-core') }}
               run: npm run test:integration --workspace=@kitchensink/recipe-core

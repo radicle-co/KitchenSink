@@ -121,12 +121,18 @@ describe('contentDigest ignores what a cook cannot have meant as a change', () =
         ['a line break', 'Mix\r\nthe flour.'],
         ['U+0085', 'Mix\u0085the flour.'],
         ['U+2028', 'Mix\u2028the flour.'],
+        ['U+202F', 'Mix\u202fthe flour.'],
+        ['U+3000', 'Mix\u3000the flour.'],
     ])('reads %s as one space', (_name, step) => {
         expect(digestOfStep(step)).toBe(digestOfStep('Mix the flour.'));
     });
 
     it('drops an empty step', () => {
         expect(digestOf({ steps: ['Mix.', ' \u00a0 ', 'Bake.'] })).toBe(digestOf({ steps: ['Mix.', 'Bake.'] }));
+    });
+
+    it('keeps a step that holds only U+FEFF', () => {
+        expect(digestOf({ steps: ['a', '\ufeff'] })).not.toBe(digestOf({ steps: ['a'] }));
     });
 
     it('reads the two ways to store "é" as one', () => {
@@ -287,13 +293,14 @@ describe('contentDigest amounts', () => {
         ['Infinity', exact(Number.POSITIVE_INFINITY), 'quantity'],
         ['a third', exact(1 / 3), 'quantity'],
         ['a fourth decimal', exact(0.1234), 'quantity'],
+        ['a half of a thousandth', exact(2.0005), 'quantity'],
         ['a sum with a binary rest', exact(0.1 + 0.2), 'quantity'],
         ['a third as the low end', { kind: 'range', low: 1 / 3, high: 2 }, 'quantity'],
         ['a third as the high end', { kind: 'range', low: 2, high: 7 / 3 }, 'quantityHigh'],
     ])('refuses %s and names the field without the amount', (_name, quantity, field) => {
         expect(() => digestOfLine({ quantity })).toThrow(RangeError);
         expect(() => digestOfLine({ quantity })).toThrow(
-            `${field} must be a finite number with no more than three decimals`,
+            new RangeError(`${field} must be a finite number with no more than three decimals`),
         );
     });
 });

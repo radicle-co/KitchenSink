@@ -57,8 +57,8 @@ Phase 0 for `plan.md`. Each item: decision, rationale, alternatives rejected.
 
 - **Decision**: SHA-256, as hex, over the UTF-8 bytes of `JSON.stringify({ v: 1, lang, steps, ingredients })`, computed
   from the server row only (DD26). Every text is NFC with each run of white space as one space and none at the ends.
-  `steps` drops the empty ones (008-FR-033a). Each ingredient line is `{ quantity, quantityHigh, unit, food, note,
-preparation }`, where `food` is `{ text }` from the display text, or `{ id }` (`food_lookups.id`) when there is none.
+  `steps` drops the empty ones (008-FR-033a). Each ingredient line holds, in this order, quantity, quantityHigh,
+  unit, food, note and preparation, where `food` is `{ text }` from the display text, or `{ id }` (`food_lookups.id`) when there is none.
   `engine_version` (model id + prompt SHA) is recorded, not part of validity.
 - **Language**: `lang` is a decision that was stored for the recipe, never one detected again for a comparison. The
   recipe row has no language column, so 027 takes it from the attached version, and the job row needs it too. With no

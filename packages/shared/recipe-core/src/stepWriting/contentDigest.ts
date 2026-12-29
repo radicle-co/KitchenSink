@@ -21,6 +21,13 @@
  * restored version whose food is gone gets a new one. A declared name that is taken out and typed again gets a new id
  * too. A new name for the same food in the catalog changes nothing.
  *
+ * **Known limit: NFC follows the engine's Unicode version.** A character newer than the engine's tables can give
+ * another digest after an upgrade.
+ *
+ * **Known limit: nothing here limits the length of a text.** The cost of NFC grows with the square of a run of
+ * combining marks (100 kB of them take about 0.6 s), so a caller that reads on each request applies its length limit
+ * first.
+ *
  * @pattern Content-addressed key with an injected hash
  */
 import { z } from 'zod';
@@ -33,8 +40,9 @@ import type { OutputLanguage } from './outputLanguage.js';
  * One ingredient line of a saved row.
  *
  * `quantity` is read from the columns by the one adapter, `quantityFromColumns` in recipe-service, never from a request:
- * the columns hold three decimals, and a request can hold more. A caller outside recipe-service needs that adapter moved
- * to a shared package, not a second copy of it.
+ * the columns hold three decimals, and a request can hold more. Its texts too are read back from the saved row, because
+ * the database changes a lone surrogate. A caller outside recipe-service needs that adapter moved to a shared package,
+ * not a second copy of it.
  */
 export interface DigestedIngredient {
     readonly quantity: IngredientQuantity;
@@ -53,6 +61,7 @@ export interface DigestedContent {
      * would make unchanged recipes out of date. With no stored language there is no digest.
      */
     readonly language: OutputLanguage;
+    /** As read back from the saved row, never from a request: the two forms can differ. */
     readonly steps: readonly string[];
     readonly ingredients: readonly DigestedIngredient[];
 }
@@ -62,7 +71,11 @@ const contentDigestSchema = z
     .regex(/^[0-9a-f]{64}$/)
     .brand<'ContentDigest'>();
 
-/** 64 lower-case hex digits. */
+/**
+ * 64 lower-case hex digits.
+ *
+ * @pattern Value Object
+ */
 export type ContentDigest = z.infer<typeof contentDigestSchema>;
 
 /**
@@ -143,14 +156,14 @@ function digestedLine(line: DigestedIngredient) {
  * @param content - The saved recipe. Order of steps and of lines counts.
  * @param hexDigest - SHA-256 in lower-case hex. Injected, because the apps bundle this package.
  * @returns The digest.
- * @throws {RangeError} When an amount is not one the column can hold.
+ * @throws {RangeError} When an amount is not finite or has more than three decimals.
  * @throws {z.ZodError} When the hash function does not answer 64 lower-case hex digits.
  */
 export function contentDigest(content: DigestedContent, hexDigest: HexDigest): ContentDigest {
     const bytes = JSON.stringify({
         v: 1,
         lang: content.language,
-        steps: content.steps.map(tidy).filter((step) => step !== ''),
+        steps: content.steps.filter(hasText).map(tidy),
         ingredients: content.ingredients.map(digestedLine),
     });
 

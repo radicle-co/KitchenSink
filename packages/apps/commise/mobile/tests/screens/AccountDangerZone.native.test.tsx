@@ -505,6 +505,7 @@ describe('AccountDangerZone (native) — erase (irreversible)', () => {
         expect(alert.getAttribute('aria-live')).toBe('assertive');
         // The erasure DID succeed (202), so inviting a retry of it would be a lie.
         expect(screen.queryByText(erase.error)).toBeNull();
+        expect(screen.queryByText(erase.errorUnfinished)).toBeNull();
     });
 
     it('dismisses the now-dead dialog when the exit fails, and offers signing out as the recovery', async () => {

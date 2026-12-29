@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { onlineManager } from '@tanstack/react-query';
+import { onlineManager, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { accountDangerMessages } from '@commise/features-account/danger';
 import { profileMessages } from '@commise/features-account/profile';
 import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
@@ -156,7 +156,21 @@ const change = async (cook: string | undefined): Promise<void> => {
 };
 
 /** The page inside the app's providers; `onPage: false` is the cook having left it. */
-const app = (onPage: boolean) => <RecipeProviders>{onPage ? <AccountEraseForm /> : <p>elsewhere</p>}</RecipeProviders>;
+let appClient: QueryClient;
+
+/** Hands the test the app's own client, to read the status of an attempt. */
+function ClientProbe(): null {
+    appClient = useQueryClient();
+
+    return null;
+}
+
+const app = (onPage: boolean) => (
+    <RecipeProviders>
+        <ClientProbe />
+        {onPage ? <AccountEraseForm /> : <p>elsewhere</p>}
+    </RecipeProviders>
+);
 
 const row = () => screen.getByRole('button', { name: 'Erase my data' });
 
@@ -569,7 +583,16 @@ describe('account erasure (web) — the choice is locked from the press', () => 
     });
 
     it('holds Erase off and busy after a success while the cook is still drawn, then draws no dialog', async () => {
+        const drawnOff: boolean[] = [];
+        const observer = new MutationObserver(() => {
+            const dialog = screen.queryByRole('dialog');
+
+            if (dialog !== null) {
+                drawnOff.push(isOff(confirmButton()));
+            }
+        });
         signOut.mockImplementation(() => {
+            observer.observe(document.body, { subtree: true, childList: true, attributes: true });
             session.state.drawn = 'user_A';
             session.set(undefined);
 
@@ -580,8 +603,14 @@ describe('account erasure (web) — the choice is locked from the press', () => 
         await press();
 
         expect(signOut).toHaveBeenCalledTimes(1);
+        // The attempt SUCCEEDED, so what is read below is the button after a success and not a running one.
+        const attempts = appClient.getMutationCache().findAll({ mutationKey: ['accountErasure', 'user_A'] });
+        expect(attempts.map((attempt) => attempt.state.status)).toEqual(['success']);
         expect(confirmButton().getAttribute('aria-busy')).toBe('true');
         expect(isOff(confirmButton())).toBe(true);
+        observer.disconnect();
+        expect(drawnOff.length).toBeGreaterThan(0);
+        expect(drawnOff).not.toContain(false);
 
         await actAndFlush(() => {
             session.state.drawn = undefined;
@@ -605,6 +634,8 @@ describe('account erasure (web) — the choice is locked from the press', () => 
         const observer = new MutationObserver(() => drawn.push(document.body.textContent ?? ''));
         observer.observe(document.body, { subtree: true, childList: true, characterData: true });
         await change('user_B');
+        // Read at once: a message that only stays makes no change for the observer to see.
+        expect(document.body.textContent).not.toContain(erase.signOutFailed);
         await settle();
         observer.disconnect();
 

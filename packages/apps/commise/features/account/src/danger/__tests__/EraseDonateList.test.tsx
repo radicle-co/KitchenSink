@@ -71,6 +71,9 @@ describe('EraseDonateList (web) — disabled', () => {
         expect(document.activeElement).toBe(row);
 
         await user.keyboard(' ');
+
+        expect(document.activeElement).toBe(row);
+
         await user.click(row);
 
         expect(onToggleRecipe).not.toHaveBeenCalled();

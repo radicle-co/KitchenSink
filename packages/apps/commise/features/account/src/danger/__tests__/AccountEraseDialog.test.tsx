@@ -47,9 +47,9 @@ afterEach(cleanup);
 const noop = () => undefined;
 
 /** The choice to keep recipes public, as a host nests it. */
-const donate = (recipes: readonly DonatableRecipe[]) => (
+const donate = (recipes: readonly DonatableRecipe[], held = false) => (
     <EraseDonateSection>
-        <EraseDonateList recipes={recipes} selectedRecipeIds={[]} onToggleRecipe={noop} />
+        <EraseDonateList recipes={recipes} selectedRecipeIds={[]} onToggleRecipe={noop} disabled={held} />
     </EraseDonateSection>
 );
 
@@ -548,6 +548,7 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
         const measured = screen.getByRole('button', { name: 'Cancel' }).closest('[data-dialog-actions]')
             ?.parentElement?.parentElement;
 
+        expect(seenLine()).toBeDefined();
         expect(measured?.contains(seenLine() ?? null)).toBe(false);
         expect(foot().className).toContain('sticky');
     });
@@ -582,12 +583,15 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
         expect(growFootWhileFocused(field, 600)).toEqual([field()]);
     });
 
-    it('scrolls nothing when something in the body that is not the phrase field has focus', () => {
+    it.each([
+        ['free', false],
+        ['held', true],
+    ])('scrolls nothing when a %s row, not the phrase field, has focus', (_kind, held) => {
         const row = (): HTMLElement => screen.getByRole('checkbox', { name: 'Ramen' });
         layout({ frame: 600, buttons: 132, whole: 132 });
         renderDialog({
             phrase: PHRASE,
-            children: donate([makeDonatableRecipe({ id: 'a', title: 'Ramen' })]),
+            children: donate([makeDonatableRecipe({ id: 'a', title: 'Ramen' })], held),
             announcement: READY,
         });
         report();
@@ -889,5 +893,27 @@ describe('AccountEraseDialog (web) — a second failure in the same words', () =
 
         expect(regionOf()).not.toBe(first);
         expect(regionOf()).toBeGreaterThanOrEqual(0);
+    });
+});
+
+describe('AccountEraseDialog (web) — a held row when the try fails', () => {
+    it('keeps the focus on the row', () => {
+        const props: AccountEraseDialogProps = {
+            open: true,
+            children: donate([makeDonatableRecipe({ id: 'a', title: 'Ramen' })], true),
+            confirm: makeConfirm(),
+            cancel: makeCancel(),
+            alert: { line: '', occurrence: 0 },
+            announcement: '',
+            phrase: PHRASE,
+            onPhraseChange: noop,
+        };
+        const { rerender } = render(<AccountEraseDialog {...props} />);
+        const row = screen.getByRole('checkbox', { name: 'Ramen' });
+        row.focus();
+
+        rerender(<AccountEraseDialog {...props} {...makeFailure(ERROR)} />);
+
+        expect(document.activeElement).toBe(row);
     });
 });

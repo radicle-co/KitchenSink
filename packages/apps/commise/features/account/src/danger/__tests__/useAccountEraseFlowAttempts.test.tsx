@@ -61,9 +61,9 @@ function makeCook() {
     };
     const flush = () => act(async () => void (await vi.advanceTimersByTimeAsync(0)));
 
-    const open = (read: EraseFlowRecipes = whole) => {
+    const open = (read: EraseFlowRecipes = whole, who = 'user_A') => {
         const onCancel = vi.fn();
-        const view = renderHook(({ recipes }) => useAccountEraseFlow({ cook: 'user_A', recipes, steps, onCancel }), {
+        const view = renderHook(({ recipes }) => useAccountEraseFlow({ cook: who, recipes, steps, onCancel }), {
             wrapper,
             initialProps: { recipes: read },
         });
@@ -128,6 +128,11 @@ describe('useAccountEraseFlow — the lock from the press', () => {
         expect(dialog.flow().choice.selectedRecipeIds).toEqual(['X']);
         expect(dialog.flow().choice.election.state).toBe('complete');
         expect(dialog.flow().confirm).toMatchObject({ disabled: true, busy: true });
+
+        // The tick on Y above was refused: the recipe step fails, the choice opens, and Y is not in it.
+        await cook.settle('recipes', 'fail');
+
+        expect(dialog.flow().choice.selectedRecipeIds).toEqual(['X']);
     });
 
     it('says why once the recipe step was accepted and a later step failed, and can still be left', async () => {
@@ -195,6 +200,40 @@ describe('useAccountEraseFlow — the lock from the press', () => {
     });
 });
 
+describe('useAccountEraseFlow — one cook on a shared client', () => {
+    it("opens another cook's dialog unlocked and with no tick", async () => {
+        const cook = makeCook();
+        const first = cook.open();
+        first.tick('X');
+        await first.press();
+        await cook.failAtAccount();
+        first.unmount();
+
+        const other = cook.open(whole, 'user_B');
+
+        expect(other.flow().choice).toMatchObject({ disabled: false, lockedLine: null, selectedRecipeIds: [] });
+    });
+});
+
+describe('useAccountEraseFlow — the list loads again after an accepted try', () => {
+    it('does not wait for it, and sends the accepted ids', async () => {
+        const cook = makeCook();
+        const dialog = cook.open();
+        dialog.tick('X');
+        await dialog.press();
+        await cook.failAtAccount();
+
+        dialog.read({ state: 'loading', loaded: 0 });
+
+        expect(dialog.flow().confirm.disabled).toBe(false);
+        expect(dialog.flow().waitLine).toBeUndefined();
+
+        await dialog.press();
+
+        expect(cook.sent.at(-1)?.publishRecipeIds).toEqual(['X']);
+    });
+});
+
 describe('useAccountEraseFlow — a dialog that is opened again', () => {
     it('knows the running try, and speaks a failure that happens while it is open, but no earlier one', async () => {
         const cook = makeCook();
@@ -247,6 +286,13 @@ describe('useAccountEraseFlow — a dialog that is opened again', () => {
         expect(dialog.flow().errorLine).toBeUndefined();
         expect(dialog.flow().alert.line).toBe('');
         expect(dialog.flow().choice.disabled).toBe(true);
+
+        // Ever: also after a later try fails.
+        await dialog.press();
+        await cook.failAtAccount();
+
+        expect(dialog.flow().errorLine).toBeUndefined();
+        expect(dialog.flow().alert.line).toBe('');
     });
 });
 
@@ -358,6 +404,13 @@ describe('useAccountEraseFlow — the presses', () => {
 
         expect(again.flow().cancel.disabled).toBe(false);
         expect(cook.sent).toEqual([]);
+
+        act(() => {
+            onlineManager.setOnline(true);
+        });
+        await cook.flush();
+
+        expect(cook.sent).toHaveLength(1);
     });
 
     it('refuses Cancel while its own try runs', async () => {

@@ -94,12 +94,16 @@ type PendingRequest = Extract<RevealRequest, { readonly kind: 'arrival' | 'focus
 export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): FieldRevealHost {
     const [state, dispatch] = useReducer(revealReducer, REVEAL_CLOSED);
     // The visible area, and how many times it has got SHORTER: a held focus re-checks on each of those and on nothing
-    // else, and counting them in state spares a ref to remember the last height. `dragged` is the tallest area since the
-    // cook's last drag, `null` with none: a field outside it was scrolled away, a field inside it was only covered.
-    const [area, setArea] = useState({ height: 0, shrinks: 0, dragged: null as number | null });
+    // else, and counting them in state spares a ref to remember the last height. A field outside the tallest area since the
+    // cook's last drag was scrolled away; a field inside it was only covered.
+    const [area, setArea] = useState({ height: 0, shrinks: 0, tallestSinceDrag: null as number | null });
+
     const forgetDrag = (): void => {
-        setArea((previous) => (previous.dragged === null ? previous : { ...previous, dragged: null }));
+        setArea((previous) =>
+            previous.tallestSinceDrag === null ? previous : { ...previous, tallestSinceDrag: null },
+        );
     };
+
     const viewport = area.height;
     // How many shrinks the area had at the last `keyboardDidShow` (iPhone only). A held focus re-checks when this
     // changes, that is, once per keyboard that made the area shorter, after the last step of the shrink.
@@ -203,8 +207,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
     // Reads the shrink count as it is when the keyboard event arrives.
     const currentShrinks = useEffectEvent((): number => area.shrinks);
 
-    // Reads the record of the cook's drag as it is when a measurement answers.
-    const currentDragged = useEffectEvent((): number | null => area.dragged);
+    const currentTallestSinceDrag = useEffectEvent((): number | null => area.tallestSinceDrag);
 
     // The iPhone's area shrinks at `keyboardWillShow` and `keyboardDidShow` follows it; React Native on Android shrinks
     // it AT `keyboardDidShow`, so a listener there would run a check that is not due and could undo the cook's scroll.
@@ -284,15 +287,15 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                     return;
                 }
 
-                const dragged = currentDragged();
+                const tallest = currentTallestSinceDrag();
 
                 if (
-                    dragged !== null &&
+                    tallest !== null &&
                     spanTarget({
                         top: measure.top,
                         bottom: measure.top + measure.height,
                         offset: measure.offset,
-                        viewport: dragged,
+                        viewport: tallest,
                         keep: 0,
                     }) !== null
                 ) {
@@ -436,14 +439,19 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                 previous.height === height
                     ? previous
                     : {
-                          dragged: previous.dragged === null ? null : Math.max(previous.dragged, height),
+                          tallestSinceDrag:
+                              previous.tallestSinceDrag === null ? null : Math.max(previous.tallestSinceDrag, height),
                           height,
                           shrinks: previous.shrinks + (previous.height > 0 && height < previous.height ? 1 : 0),
                       },
             );
         },
         onScrollBeginDrag: () => {
-            setArea((previous) => ({ ...previous, dragged: previous.height }));
+            setArea((previous) =>
+                previous.tallestSinceDrag === previous.height
+                    ? previous
+                    : { ...previous, tallestSinceDrag: previous.height },
+            );
         },
         spacer:
             state.kind === 'revealing' || state.kind === 'revealed'

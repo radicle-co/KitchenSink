@@ -455,22 +455,6 @@ describe('useFieldRevealHost — a focus (specSharedSystem.md §16.3)', () => {
         ]);
     });
 
-    it('leaves the page where the cook dragged it when a taller header shortens the visible area (#793)', async () => {
-        const rendered = host();
-        seam.measures = [{ top: 20, height: 48, offset: 750 }];
-        await focusOn(rendered);
-
-        // The cook scrolls up: the focused field is now far below the visible area.
-        act(() => {
-            rendered.result.current.onScrollBeginDrag?.();
-        });
-        seam.measures = [{ top: 770, height: 48, offset: 0 }];
-        // The save status takes a second line, so the header grows and the area loses its height.
-        await resize(rendered, VIEWPORT - 30);
-
-        expect(seam.scrolls).toEqual([]);
-    });
-
     it('does not check when the visible area gets taller', async () => {
         const rendered = host(324);
         seam.measures = [{ top: 100, height: 48, offset: 0 }];
@@ -1092,9 +1076,7 @@ describe('useFieldRevealHost: a held focus checks once more when the iPhone keyb
 });
 
 describe('useFieldRevealHost: a held focus the cook scrolled away from (#793)', () => {
-    /** A field low enough in the 295 dp area that nothing has to move. */
     const IN_VIEW: FieldMeasure = { top: 240, height: 48, offset: 0 };
-    /** The same field after the cook scrolled 750 up: far below the area. */
     const AWAY: FieldMeasure = { top: 770, height: 48, offset: 0 };
 
     function drag(rendered: ReturnType<typeof host>): void {
@@ -1188,12 +1170,14 @@ describe('useFieldRevealHost: a held focus the cook scrolled away from (#793)', 
         drag(rendered);
         await shrinkOver(rendered, 265, AWAY);
 
+        const measured = seam.measured;
         seam.measures = [AWAY];
         await act(async () => {
             keys.fire('keyboardDidShow');
             await Promise.resolve();
         });
 
+        expect(seam.measured).toBe(measured + 1);
         expect(seam.scrolls).toEqual([]);
         vi.restoreAllMocks();
     });

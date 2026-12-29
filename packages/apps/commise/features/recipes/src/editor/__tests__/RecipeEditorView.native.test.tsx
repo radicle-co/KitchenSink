@@ -37,7 +37,6 @@ const { keyboard, win, reveal } = vi.hoisted(() => ({
         scroller: undefined as { readonly current: unknown } | undefined,
         // The reveal host the editor drew with on its latest render: the test reports the visible area through it.
         host: undefined as { readonly onViewportLayout: (event: LayoutChangeEvent) => void } | undefined,
-        // Calls of the host's drag handler, and the page scroller's own drag handler.
         drags: 0,
         pageDrag: undefined as (() => void) | undefined,
     },

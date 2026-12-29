@@ -6,12 +6,11 @@ blocks record the two files that lose a row.
 TEST-CHANGE: `packages/apps/commise/features/recipes/src/editor/__tests__/RecipeEditorView.native.test.tsx` blob=6b9cd31a95ac15259abfbf5599f5cce8a3b8d799
 
 - kind: assertionEdit
-- reason: The row "hands the field reveal the scroller once it has mounted" read a mock that the screen no longer calls.
-  `layOut()` now reports on the real scroller, and the title row waits for the real measure with the same assertion.
-- coverage: `ScrollHostSnackbar.native.test.tsx`, "measures a named field against the scroller that mounted after the
-  first render". In this file, the row "puts the scroller`s end last in its content", with the keyboard closed and open.
-Both failed with `<ScrollEnd />`removed. The`pinnedHeaderScroller` row also asserts that the scroller holds the
-  sections.
+- reason: The row about the late-mounted scroller read a mock that the screen no longer calls. `layOut()` now reports on
+  the real scroller, and the title row waits for the real measure with the same assertion.
+- coverage: `ScrollHostSnackbar.native.test.tsx`, the row about a scroller that mounted after the first render. In this
+  file, the two rows about the scroller's end, with the keyboard closed and open. Both failed with `<ScrollEnd />`
+  removed. The `pinnedHeaderScroller` row also asserts that the scroller holds the sections.
 - reviewer: qse
 
 TEST-CHANGE: `packages/apps/commise/mobile/tests/components/AuthScreenFrame.native.test.tsx` blob=555e90f5e90fb9cddcc995aab7a156cb9dcc8788

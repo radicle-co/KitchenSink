@@ -28,15 +28,14 @@
  */
 import { useCallback, useContext, useEffect, useMemo, useState, type FC } from 'react';
 import { AccessibilityInfo, AppState, StyleSheet, View } from 'react-native';
-import { View as TamaguiView } from 'tamagui';
 
 import { measureFrameInWindow } from '../fieldReveal/measureField.native.js';
 import { PageFootContext } from '../popupInsets/pageFootContext.js';
-import { snackbarMaxWidth } from '../tokens/layout.js';
 import { nativeTokens } from '../tokens/native.js';
 import { SNACKBAR_GAP, type SnackbarHostProps } from './props.js';
 import { SnackbarBarContext } from './snackbarBarContext.js';
 import { SnackbarClearanceContext } from './snackbarClearanceContext.js';
+import { SnackbarBarBox } from './SnackbarBarBox.native.js';
 import { SnackbarContext } from './snackbarContext.js';
 import type { CoverRect } from './snackbarCover.js';
 import { SnackbarOutletContext } from './snackbarOutletContext.js';
@@ -237,12 +236,9 @@ export const SnackbarHost: FC<SnackbarHostProps> = ({ children, subject }) => {
                     style={[styles.region, { bottom }]}
                 >
                     {top !== undefined || current === null ? null : (
-                        <TamaguiView key={current.id} width="100%" maxWidth={snackbarMaxWidth}>
-                            {/* Measured: React Native's own view, which stretches to the bar. */}
-                            <View ref={setBarNode} collapsable={false} onLayout={reportBarLayout}>
-                                {snackbar}
-                            </View>
-                        </TamaguiView>
+                        <SnackbarBarBox key={current.id} ref={setBarNode} onLayout={reportBarLayout}>
+                            {snackbar}
+                        </SnackbarBarBox>
                     )}
                 </View>
             </View>

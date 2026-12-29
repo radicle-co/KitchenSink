@@ -9,6 +9,6 @@ import type { FC } from 'react';
 /**
  * Draws nothing on web.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const ScrollEnd: FC = () => null;

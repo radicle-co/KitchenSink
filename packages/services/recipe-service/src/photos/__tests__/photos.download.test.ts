@@ -7,22 +7,29 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createS3PhotoStorage } from '../photos.storage.js';
 
-const { signIn } = vi.hoisted(() => ({ signIn: { expiration: undefined as Date | undefined } }));
+const { signIn } = vi.hoisted(() => ({
+    signIn: { expiration: undefined as Date | undefined, renewed: undefined as Date | undefined },
+}));
 
 vi.mock('@aws-sdk/client-s3', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@aws-sdk/client-s3')>();
 
     class SignedInS3Client extends actual.S3Client {
         public constructor(config: ConstructorParameters<typeof actual.S3Client>[0]) {
-            super({
-                ...config,
-                credentials: () =>
-                    Promise.resolve({
-                        accessKeyId: 'test',
-                        secretAccessKey: 'test',
-                        ...(signIn.expiration === undefined ? {} : { expiration: signIn.expiration }),
-                    }),
-            });
+            // `memoized`, as the SDK's own chain is: the client passes each call through, with its options.
+            const provider = (options?: { forceRefresh?: boolean }) => {
+                if (options?.forceRefresh === true) {
+                    signIn.expiration = signIn.renewed;
+                }
+
+                return Promise.resolve({
+                    accessKeyId: 'test',
+                    secretAccessKey: 'test',
+                    ...(signIn.expiration === undefined ? {} : { expiration: signIn.expiration }),
+                });
+            };
+
+            super({ ...config, credentials: Object.assign(provider, { memoized: true }) });
         }
     }
 
@@ -59,6 +66,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    signIn.renewed = undefined;
     vi.useRealTimers();
 });
 
@@ -75,5 +83,22 @@ describe('presignDownload', () => {
         expect(expiresAt).toBe(end);
         expect(signedEnd(url)).toBe(end);
         expect(new URL(url).pathname).toBe('/recipes/a/photo-1');
+    });
+
+    it('renews a sign-in that has less than five minutes left, and states the new end', async () => {
+        signIn.expiration = new Date('2026-12-28T10:00:20.000Z');
+        signIn.renewed = new Date('2026-12-28T10:30:00.000Z');
+
+        const { url, expiresAt } = await download('recipes/a/photo-1');
+
+        expect(expiresAt).toBe('2026-12-28T10:30:00.000Z');
+        expect(signedEnd(url)).toBe('2026-12-28T10:30:00.000Z');
+    });
+
+    it('gives no address when the renewed sign-in has no time left', async () => {
+        signIn.expiration = new Date('2026-12-28T09:59:00.000Z');
+        signIn.renewed = signIn.expiration;
+
+        await expect(download('recipes/a/photo-1')).rejects.toThrow('ended');
     });
 });

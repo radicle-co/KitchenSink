@@ -60,12 +60,12 @@ function guard(overrides: Partial<SaveGuard> = {}): SaveGuard {
     };
 }
 
-/** The statements a transaction ran by `execute`, as text and parameters, in order. */
-function statements(control: FakeControl): { text: string; params: unknown[] }[] {
+/** The statements given to `method` (`execute` unless said), as text and parameters, in order. */
+function statements(control: FakeControl, method = 'execute'): { text: string; params: unknown[] }[] {
     const dialect = new PgDialect();
 
     return control.calls
-        .filter((call) => call.method === 'execute')
+        .filter((call) => call.method === method)
         .map((call) => {
             const { sql, params } = dialect.sqlToQuery(call.args[0] as SQL);
 
@@ -259,7 +259,13 @@ describe('PhotosDal.findByRecipe', () => {
         control.enqueue(rows);
 
         expect(await dal.findByRecipe(RECIPE_ID)).toEqual(rows);
-        expect(control.calls.some((call) => call.method === 'orderBy')).toBe(true);
+        // The cover rule's order (`coverPhotoSql.ts`), so the gallery and the cover name the same first photo.
+        const order = control.calls.find((call) => call.method === 'orderBy')?.args as SQL[];
+        expect(order.map((term) => new PgDialect().sqlToQuery(term).sql)).toEqual([
+            '"recipe_photos"."sort_order" asc',
+            '"recipe_photos"."created_at" asc',
+            '"recipe_photos"."id" asc',
+        ]);
     });
 });
 
@@ -348,11 +354,9 @@ describe('PhotosDal.reorder', () => {
 
     /** The photo id and the place of each update, in order. */
     function placesWritten(control: FakeControl): unknown[][] {
-        const dialect = new PgDialect();
-        const ids = control.calls
-            .filter((call) => call.method === 'where')
+        const ids = statements(control, 'where')
             .slice(1, -1)
-            .map((call) => dialect.sqlToQuery(call.args[0] as SQL).params[0]);
+            .map(({ params }) => params[0]);
 
         return setPayloads(control).map((set, index) => [ids[index], set['sortOrder']]);
     }

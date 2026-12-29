@@ -5,7 +5,7 @@
  * narrow port the `PhotosService` depends on. Isolating the SDK here keeps the service unit-testable
  * against a mock port (no network), while this adapter is exercised by the LocalStack integration spec.
  *
- * @sideEffect Every method issues an S3 request (presign is offline; the others hit S3).
+ * @sideEffect The presign methods can fetch a sign-in; the others issue an S3 request.
  */
 import {
     DeleteObjectCommand,
@@ -50,6 +50,9 @@ export interface PhotoDownloadPort {
 
 /** The longest a private address works, in seconds. */
 const DOWNLOAD_LIFE_SECONDS = 3600;
+
+/** A sign-in with less than this left is renewed first: the SDK still hands it out while it renews in the background. */
+const RENEW_BELOW_MS = 5 * 60 * 1000;
 
 /** The adapter as the service's storage configuration describes it. */
 export function photoStorageFromConfig(config: ConfigService): PhotoStoragePort & PhotoDownloadPort {
@@ -98,14 +101,25 @@ export function createS3PhotoStorage(config: S3PhotoStorageConfig): PhotoStorage
             return { uploadUrl, expiresIn: config.presignExpirySeconds };
         },
 
+        /** @sideEffect Reads the sign-in, and can fetch or renew it. */
         async presignDownload(s3Key: string): Promise<PhotoDownload> {
             // A signed address dies with the sign-in that signed it, so the stated end is the earlier of the two.
             // Both ends are whole seconds, as a signature's are, rounded down.
-            const { expiration } = await client.config.credentials();
+            let { expiration } = await client.config.credentials();
+
+            if (expiration !== undefined && expiration.getTime() - Date.now() < RENEW_BELOW_MS) {
+                ({ expiration } = await client.config.credentials({ forceRefresh: true }));
+            }
+
             const signedAt = Math.floor(Date.now() / 1000);
             const hourLater = signedAt + DOWNLOAD_LIFE_SECONDS;
             const end =
                 expiration === undefined ? hourLater : Math.min(hourLater, Math.floor(expiration.getTime() / 1000));
+
+            if (end <= signedAt) {
+                throw new Error('No private address: the sign-in that signs it has ended.');
+            }
+
             const url = await getSignedUrl(client, new GetObjectCommand({ Bucket: config.bucket, Key: s3Key }), {
                 signingDate: new Date(signedAt * 1000),
                 expiresIn: end - signedAt,

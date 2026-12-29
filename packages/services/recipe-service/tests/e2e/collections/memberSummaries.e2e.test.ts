@@ -153,6 +153,6 @@ describe('Collection list member summary (e2e)', () => {
         const summary = await listed();
 
         expect(summary.recipeCount).toBe(7);
-        expect(summary.coverPhotoUrls).toEqual([1, 2, 3, 4].map((n) => `${CDN}/t/${n}.jpg`));
+        expect(summary.coverPhotoUrls).toEqual([1, 2, 3, 4].map((n) => `${CDN}/t/${String(n)}.jpg`));
     });
 });

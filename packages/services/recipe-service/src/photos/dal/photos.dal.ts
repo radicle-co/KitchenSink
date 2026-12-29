@@ -216,7 +216,7 @@ export class PhotosDal {
                 .select({ id: recipePhotos.id, thumbnailKey: recipePhotos.thumbnailKey })
                 .from(recipePhotos)
                 .where(eq(recipePhotos.recipeId, recipeId))
-                .orderBy(asc(recipePhotos.sortOrder), asc(recipePhotos.createdAt))
+                .orderBy(asc(recipePhotos.sortOrder), asc(recipePhotos.createdAt), asc(recipePhotos.id))
                 .for('update');
             const shown = current.filter((row) => row.thumbnailKey !== null).map((row) => row.id);
 
@@ -291,6 +291,6 @@ export class PhotosDal {
             .select()
             .from(recipePhotos)
             .where(eq(recipePhotos.recipeId, recipeId))
-            .orderBy(asc(recipePhotos.sortOrder), asc(recipePhotos.createdAt));
+            .orderBy(asc(recipePhotos.sortOrder), asc(recipePhotos.createdAt), asc(recipePhotos.id));
     }
 }

@@ -54,6 +54,12 @@ describe('resolvePhotoViews', () => {
         ]);
     });
 
+    it('numbers the photos it shows from 1, whatever places the hidden ones hold', () => {
+        const rows = [bare('a'), copied('b'), copied('c')].map((row, sortOrder) => ({ ...row, sortOrder }));
+
+        expect(resolvePhotoViews(rows, CDN).map((photo) => photo.order)).toStrictEqual([1, 2]);
+    });
+
     it('leaves out a row with no copy and keeps the order of the others', () => {
         const rows = [copied('a'), bare('b'), copied('c')];
 

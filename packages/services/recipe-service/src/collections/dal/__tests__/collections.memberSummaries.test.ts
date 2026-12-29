@@ -68,6 +68,7 @@ describe('CollectionsDal.memberSummaries', () => {
         // photo that has one, and never another file.
         expect(sql).toContain('SELECT p.thumbnail_key AS cover_photo_key');
         expect(sql).toContain('AND p.thumbnail_key IS NOT NULL');
+        expect(sql).toContain('ORDER BY p.sort_order, p.created_at, p.id');
         expect(sql).not.toContain('s3_key');
     });
 

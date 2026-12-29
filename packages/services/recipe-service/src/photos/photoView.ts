@@ -45,7 +45,9 @@ export function resolvePhotoView(row: RecipePhotoRow, mediaCdnUrl: string): Reci
     };
 }
 
-/** The photos a list shows, in the rows' order. Pure. */
+/** The photos a list shows, in the rows' order, numbered from 1 among themselves. Pure. */
 export function resolvePhotoViews(rows: readonly RecipePhotoRow[], mediaCdnUrl: string): RecipePhoto[] {
-    return rows.flatMap((row) => resolvePhotoView(row, mediaCdnUrl) ?? []);
+    return rows
+        .flatMap((row) => resolvePhotoView(row, mediaCdnUrl) ?? [])
+        .map((view, index) => ({ ...view, order: index + 1 }));
 }

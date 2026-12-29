@@ -48,7 +48,7 @@ async function seedRecipe(db: RecipeDrizzle): Promise<string> {
 
 /** Insert a photo at a given sort order, with a small copy unless `bare`, and return its id. */
 async function seedPhoto(db: RecipeDrizzle, recipeId: string, sortOrder: number, bare = false): Promise<string> {
-    const s3Key = `recipes/${OWNER}/${recipeId}/photos/p${sortOrder}.png`;
+    const s3Key = `recipes/${OWNER}/${recipeId}/photos/p${String(sortOrder)}.png`;
     const [row] = await db
         .insert(recipePhotos)
         .values({

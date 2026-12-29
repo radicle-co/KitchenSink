@@ -5,19 +5,19 @@
  *
  * The rows are written directly, because the last step of an upload always stores both copies.
  */
-import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { recipePhotoKeyPrefix, recipePhotoLargeKey, recipePhotoThumbnailKey } from '@kitchensink/recipe-core';
 
 import { buildRecipeOpenApiDocument } from '../../../contract/openapi.js';
-import type { AccountExport } from '../../../src/account/account.schema.js';
+import { accountExportSchema } from '../../../src/account/account.schema.js';
 import type { RecipeDrizzle } from '../../../src/database/client.js';
 import { DrizzleProvider } from '../../../src/database/database.module.js';
 import { collections, recipeCollections } from '../../../src/database/schema/collections.js';
 import { recipePhotos } from '../../../src/database/schema/photos.js';
 import { recipes } from '../../../src/database/schema/recipes.js';
+import { PHOTOS_STORAGE, type PhotoStoragePort } from '../../../src/photos/photos.service.js';
 import { recipeDb } from '../../support/roleDb.js';
 import { bootRecipeApp, type BootedRecipeApp } from '../harness.js';
 
@@ -60,7 +60,7 @@ const seeded: SeededRecipe[] = [];
 
 /** A recipe of `ownerId` with one photo for each entry of `copies`. @sideEffect Database writes. */
 async function seedRecipe(ownerId: string, copies: readonly Copies[]): Promise<SeededRecipe> {
-    const [row] = await db
+    const rows = await db
         .insert(recipes)
         .values({
             ownerId,
@@ -74,17 +74,18 @@ async function seedRecipe(ownerId: string, copies: readonly Copies[]): Promise<S
             cuisine: 'Italian',
         })
         .returning({ id: recipes.id });
-    const id = row?.id ?? '';
+    const id = rows[0]?.id ?? '';
     const photos: Seeded[] = [];
 
-    for (const [sortOrder, has] of copies.entries()) {
+    // The last place is written first, so a read that does not order its rows shows it.
+    for (const [sortOrder, has] of [...copies.entries()].reverse()) {
         const upload = `${recipePhotoKeyPrefix(ownerId, id)}${String(sortOrder)}`;
         const thumbnailKey = has === 'none' ? null : recipePhotoThumbnailKey(upload);
         const largeKey = has === 'both' ? recipePhotoLargeKey(upload) : null;
         await db
             .insert(recipePhotos)
             .values({ recipeId: id, s3Key: upload, thumbnailKey, largeKey, contentType: 'image/png', sortOrder });
-        photos.push({ upload, shown: largeKey ?? thumbnailKey, cover: thumbnailKey });
+        photos.unshift({ upload, shown: largeKey ?? thumbnailKey, cover: thumbnailKey });
     }
 
     return { id, photos };
@@ -147,17 +148,19 @@ beforeAll(async () => {
     booted = await bootRecipeApp({ databaseUrl: roleDb.appUrl, devAuthUserId: COOK });
     db = booted.app.get<RecipeDrizzle>(DrizzleProvider);
 
-    // Small only; no copy at all; a photo with no copy in front of one with both; and another cook's recipe.
+    // Small only; no copy at all; a photo with no copy in front of one with both, and of two with both; and another
+    // cook's recipe, which is last.
     seeded.push(await seedRecipe(COOK, ['small']));
     seeded.push(await seedRecipe(COOK, ['none']));
     seeded.push(await seedRecipe(COOK, ['none', 'both']));
+    seeded.push(await seedRecipe(COOK, ['none', 'both', 'both']));
     seeded.push(await seedRecipe(OTHER_COOK, ['none', 'both']));
 
-    const [collection] = await db
+    const created = await db
         .insert(collections)
         .values({ ownerId: COOK, name: 'Saffron', visibility: 'private' })
         .returning({ id: collections.id });
-    collectionId = collection?.id ?? '';
+    collectionId = created[0]?.id ?? '';
     await db
         .insert(recipeCollections)
         .values(seeded.map((recipe) => ({ collectionId, recipeId: recipe.id, addedVia: 'manual' as const })));
@@ -212,35 +215,28 @@ describe('a recipe photo in an answer', () => {
     });
 
     it.each([
-        ['the list', '/api/v1/recipes?pageSize=50', 3],
-        ['search', '/api/v1/search/recipes?q=saffron&pageSize=50', 4],
-        ['the collection list', '/api/v1/collections', 4],
+        ['the list', '/api/v1/recipes?pageSize=50', 4],
+        ['search', '/api/v1/search/recipes?q=saffron&pageSize=50', 5],
+        ['the collection list', '/api/v1/collections', 5],
     ])('covers a recipe in %s with the first photo that has a small copy', async (_what, path, count) => {
         const { texts } = await read(path);
-        const covers = seeded.slice(0, count).flatMap((recipe) => recipe.photos.flatMap(({ cover }) => cover ?? []));
+        const covers = (recipe: SeededRecipe): string[] => recipe.photos.flatMap(({ cover }) => cover ?? []);
+        const answered = seeded.slice(0, count);
 
-        expect(covers.filter((cover) => !texts.some((text) => names(text, cover)))).toEqual([]);
+        // Of every small copy that was stored, the answer names the first of each recipe and no other.
+        expect(seeded.flatMap(covers).filter((cover) => texts.some((text) => names(text, cover)))).toEqual(
+            answered.flatMap((recipe) => covers(recipe).slice(0, 1)),
+        );
     });
 
     it("gives the cook an export whose private address opens the cook's own upload", async () => {
         const upload = seeded[0]?.photos[0]?.upload ?? '';
-        const s3 = new S3Client({
-            endpoint: process.env['S3_ENDPOINT'] ?? 'http://localhost:4566',
-            region: 'us-east-1',
-            forcePathStyle: true,
-            credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
-        });
-        await s3.send(
-            new PutObjectCommand({
-                Bucket: process.env['S3_BUCKET_PHOTOS'] ?? 'commise-photos',
-                Key: upload,
-                Body: BYTES,
-            }),
-        );
-        s3.destroy();
+        await booted.app
+            .get<PhotoStoragePort>(PHOTOS_STORAGE)
+            .putObject({ s3Key: upload, body: BYTES, contentType: 'image/png' }, new AbortController().signal);
 
         const response = await fetch(`${booted.baseUrl}/api/v1/account/export`);
-        const body = (await response.json()) as AccountExport;
+        const body = accountExportSchema.parse(await response.json());
         const photo = body.photos.find((entry) => entry.key === upload);
         const opened = await fetch(photo?.originalUrl ?? '');
 

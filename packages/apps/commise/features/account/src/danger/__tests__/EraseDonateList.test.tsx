@@ -102,3 +102,12 @@ describe('EraseDonateList (web) — by keyboard', () => {
         expect(onToggleRecipe.mock.calls).toEqual([['a']]);
     });
 });
+
+describe('EraseDonateList (web) — the box of a held row', () => {
+    it('draws a chosen box as held', () => {
+        const recipes = [makeDonatableRecipe({ id: 'a', title: 'Ramen' })];
+        render(<EraseDonateList recipes={recipes} selectedRecipeIds={['a']} onToggleRecipe={noop} disabled />);
+
+        expect(screen.getByRole('checkbox', { name: 'Ramen' }).querySelector('.bg-ink-muted')).not.toBeNull();
+    });
+});

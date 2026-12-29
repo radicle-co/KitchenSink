@@ -281,6 +281,42 @@ describe('useAccountEraseFlow — a press after a wait', () => {
     });
 });
 
+describe('useAccountEraseFlow — while a new try runs', () => {
+    it.each(['recipes', 'account'] as const)(
+        'holds no error line after a try that failed at the %s step',
+        async (step) => {
+            const cook = makeCook();
+            const dialog = cook.open();
+            await dialog.press();
+
+            if (step === 'account') {
+                await cook.settle('recipes', 'ok');
+            }
+
+            await cook.settle(step, 'fail');
+            await dialog.press();
+
+            expect(dialog.flow().errorLine).toBeUndefined();
+            expect(dialog.flow().alert.line).toBe('');
+        },
+    );
+
+    it('keeps the ticks of a dialog opened during a first try that then fails at the recipe step', async () => {
+        const cook = makeCook();
+        const first = cook.open();
+        first.tick('X');
+        await first.press();
+        first.unmount();
+        const again = cook.open();
+
+        await cook.settle('recipes', 'fail');
+
+        expect(again.flow().choice).toMatchObject({ disabled: false, selectedRecipeIds: ['X'] });
+        await again.press();
+        expect(cook.sent.at(-1)?.publishRecipeIds).toEqual(['X']);
+    });
+});
+
 describe('useAccountEraseFlow — the presses', () => {
     it('stays busy after a success, and a further press sends nothing', async () => {
         const cook = makeCook();

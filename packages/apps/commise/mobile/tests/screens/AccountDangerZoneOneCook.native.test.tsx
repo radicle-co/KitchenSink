@@ -669,6 +669,12 @@ describe('account erasure (mobile) — the choice is locked from the press', () 
             onlineManager.setOnline(false);
             await actAndFlush(release);
             await settle();
+            /** The assertive region that holds the page's sign-out message. */
+            const regionOfMessage = (): number =>
+                [...document.querySelectorAll('[aria-live="assertive"]')].findIndex((node) =>
+                    node.textContent?.includes(erase.signOutFailed),
+                );
+            const firstRegion = regionOfMessage();
             expect(screen.queryByRole('dialog')).toBeNull();
             await actAndFlush(() => {
                 onlineManager.setOnline(true);
@@ -687,6 +693,8 @@ describe('account erasure (mobile) — the choice is locked from the press', () 
             expect(screen.queryByRole('dialog')).toBeNull();
             expect(drawn.join()).not.toContain(erase.errorUnfinished);
             expect(screen.getByRole('button', { name: signOutLabel })).toBeTruthy();
+            // The second failure stands in the other region, so the same words are said again.
+            expect(regionOfMessage()).not.toBe(firstRegion);
         },
     );
 });

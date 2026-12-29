@@ -271,6 +271,12 @@ describe('CheckBoxGlyph (native) — disabled', () => {
         expect(disabled).toBe(rgb(role.inkMuted));
     });
 
+    it('draws the check of a held box in paper', () => {
+        const check = render(<CheckBoxGlyph checked disabled />).container.querySelector('[data-icon-name]');
+
+        expect(check?.getAttribute('data-icon-color')).toBe(role.paper);
+    });
+
     it('unchecked and disabled looks as unchecked does', () => {
         expect(fillOf(<CheckBoxGlyph checked={false} disabled />)).toBe(fillOf(<CheckBoxGlyph checked={false} />));
     });

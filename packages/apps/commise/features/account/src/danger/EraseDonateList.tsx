@@ -33,7 +33,7 @@ export const EraseDonateList: FC<DonateListProps> = ({
                 const checked = selected.has(recipe.id);
 
                 return (
-                    <li key={recipe.id}>
+                    <li key={recipe.id} className="-mx-[8px]">
                         {/* `aria-disabled`, never `disabled`: the Tab key still reaches a locked row. */}
                         <button
                             type="button"
@@ -45,7 +45,7 @@ export const EraseDonateList: FC<DonateListProps> = ({
                                     onToggleRecipe(recipe.id);
                                 }
                             }}
-                            className={`flex min-h-11 w-full items-start gap-3 rounded-md py-2 text-start ${disabled ? 'cursor-default' : PRESS_FILL_CLASS.pointer} ${FOCUS_RING_CLASS.inset}`}
+                            className={`flex min-h-11 w-full items-start gap-3 rounded-md px-[8px] py-2 text-start ${disabled ? 'cursor-default' : PRESS_FILL_CLASS.pointer} ${FOCUS_RING_CLASS.inset}`}
                         >
                             <CheckBoxGlyph checked={checked} disabled={disabled} textRole="body" />
                             <span

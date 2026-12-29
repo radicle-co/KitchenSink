@@ -868,3 +868,26 @@ describe('AccountEraseDialog (web) — the deleted groups', () => {
         expect(screen.getByText('It uses foods only you can see, so it can’t be shared.')).toBeTruthy();
     });
 });
+
+describe('AccountEraseDialog (web) — a second failure in the same words', () => {
+    it('puts the words into the other region, so they are said again', () => {
+        const props: AccountEraseDialogProps = {
+            open: true,
+            children: null,
+            confirm: makeConfirm(),
+            cancel: makeCancel(),
+            alert: { line: ERROR, occurrence: 1 },
+            announcement: '',
+            phrase: PHRASE,
+            onPhraseChange: noop,
+        };
+        const regionOf = (): number => screen.getAllByRole('alert').findIndex((node) => node.textContent === ERROR);
+        const { rerender } = render(<AccountEraseDialog {...props} />);
+        const first = regionOf();
+
+        rerender(<AccountEraseDialog {...props} alert={{ line: ERROR, occurrence: 2 }} />);
+
+        expect(regionOf()).not.toBe(first);
+        expect(regionOf()).toBeGreaterThanOrEqual(0);
+    });
+});

@@ -12,15 +12,16 @@ import type { ColorSchemeName } from '../theme/themeFor.js';
  *
  * @param tone - The surface the sheet paints.
  * @param scheme - The system's colour scheme.
- * @returns The reverse of the scheme's icons for an `inverse` sheet, and `undefined` for a `paper` sheet, which
- *     leaves the app's own style in force.
+ * @returns The reverse of the scheme's icons for an `inverse` sheet, and `undefined` for a `paper` or `canvas`
+ *     sheet, which leaves the app's own style in force.
  */
 export function sheetBarStyle(
-    tone: Extract<SurfaceTone, 'paper' | 'inverse'>,
+    tone: Extract<SurfaceTone, 'paper' | 'canvas' | 'inverse'>,
     scheme: ColorSchemeName,
 ): 'light-content' | 'dark-content' | undefined {
     switch (tone) {
         case 'paper':
+        case 'canvas':
             return undefined;
         case 'inverse':
             return scheme === 'dark' ? 'dark-content' : 'light-content';

@@ -47,7 +47,8 @@ export class AccountExportService {
      *   user's data (account-takeover-grade IDOR). This is the exact inverse of erasure's owner rule.
      * @returns The structured {@link AccountExport} document, stamped with the generation time and owner.
      * @sideEffect Reads the owner's `recipes`, `collections`, `recipe_collections`, `recipe_ratings`,
-     *   `recipe_photos`, `recipe_versions`, and `author_handles` rows.
+     *   `recipe_photos`, `recipe_versions`, and `author_handles` rows. Signs a private
+     *   address for each photo, which can fetch or renew the service's sign-in.
      */
     public async exportForOwner(ownerId: string): Promise<AccountExport> {
         const [recipeRows, collectionRows, membershipRows, ratingRows, photoRows, versionRows, authorHandleRows] =

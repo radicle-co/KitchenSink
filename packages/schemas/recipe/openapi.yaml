@@ -4334,7 +4334,9 @@ paths:
         parameter that can point it at another account. Two shape decisions differ from the API’s read contracts on
         purpose: an absent value is an explicit `null` rather than an omitted key, and a `numeric` column
         (`averageRating`) stays a STRING, because a portability document reports what is stored. Photo and version
-        entries carry METADATA and resolved CDN URLs, never bytes. Rate-limited with the tightest (export) cap."
+        entries carry METADATA and addresses, never bytes: a photo entry has a private address of the upload that
+        expires within the hour, and the lasting CDN address of the large copy. Rate-limited with the tightest (export)
+        cap."
   /api/v1/account/erasure:
     post:
       operationId: requestAccountErasure

@@ -306,7 +306,7 @@ ADR-0040 are not edited, because `adrHygiene` forbids editing an accepted ADR. T
 3. **Alternatives**: CDN snapshots, a public food read, Clerk M2M, names stored at publish (and from the version
    snapshot), `cacheComponents`.
 4. **Consequences**: previews have no WAF. The SQL form is owed. The full
-   form needs a stripped full-size image.
+   form shows a clean large copy, never the upload.
 
 ## Test Matrix
 

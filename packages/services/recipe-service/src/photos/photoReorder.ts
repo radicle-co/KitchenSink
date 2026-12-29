@@ -1,6 +1,6 @@
 /**
  * The pure rule for a valid photo reorder request: the requested id list must be an EXACT reordering of
- * the recipe's current photos — every current photo present, none missing, none extra/foreign, and no
+ * the photos a reader is shown (the caller passes those ids) — every one present, none missing, none extra/foreign, and no
  * duplicates. Anything else would leave some `sortOrder` values stale and collide (two photos at the
  * same position), corrupting the display order.
  *

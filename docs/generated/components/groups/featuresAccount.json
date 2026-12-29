@@ -4,16 +4,16 @@
     "packageName": "@commise/features-account",
     "layer": "feature",
     "coverage": {
-        "components": 16,
-        "implementations": 30,
-        "props": 108,
-        "documentedComponents": 16,
-        "implementationsWithModuleDoc": 30,
-        "implementationsWithComponentDoc": 30,
+        "components": 19,
+        "implementations": 36,
+        "props": 114,
+        "documentedComponents": 19,
+        "implementationsWithModuleDoc": 36,
+        "implementationsWithComponentDoc": 36,
         "documentedProps": 79,
-        "implementationsWithKind": 25,
+        "implementationsWithKind": 31,
         "componentsWithPatternTag": 4,
-        "crossPlatformComponents": 14
+        "crossPlatformComponents": 17
     },
     "components": [
         {
@@ -42,7 +42,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/account/src/danger/AccountEraseDialog.tsx",
                     "dir": "packages/apps/commise/features/account/src/danger",
-                    "moduleDoc": "@commise/features-account/danger/AccountEraseDialog — the WEB account-erasure dialog (CR-002 / U4b).\n\nA controlled `Dialog` built on `@radix-ui/react-dialog` — Radix owns focus-trapping, Escape-to-dismiss,\nbackdrop-click dismiss, and the `role=\"dialog\"` + `aria-labelledby`/`aria-describedby` wiring from its\n`Title`/`Description` parts, so this leaf only supplies the Commise visual language and the phrase gate. The\nhost nests the donate election in it. `onOpenChange(false)` (Escape + backdrop) maps onto the same `onCancel` the\nexplicit\nCancel button uses — one exit path, not two.\n\nThe leaf decides nothing about the confirm action: its caller says whether it is\n`disabled` and why it waits (`waitLine`), so the two platforms cannot gate differently.\n\nThe frame and type roles are the Close dialog's (`@commise/ui` `ConfirmDialog`): a `rounded-lg` `paper-overlay`\npanel, a `section-title` title, a `body` / `inkMuted` description, the design-system `Input` and buttons. The\nwarning is not painted red end to end; a `dangerText` glyph stands beside it, and its words already say\n\"permanently\" and \"cannot be undone\", so colour is never the only cue (`buildSpec.md` §10). It stays a Radix\n`Dialog`, not the `AlertDialog` under `ConfirmDialog`, because it holds a form (the phrase, and the election the\nhost nests).\n\nThe foot (the buttons, with the busy line, the error line and the waiting line above them) is the scroller's last\nchild, always. It is `sticky` at the bottom while the waiting line and the buttons are at most half of the dialog,\nand scrolls with the body when they are taller, so at a low window the phrase field can still be brought whole into\nview (`compactHeightLayout.md` §3.2). The rule does not read the error line, so a refused press never unpins the\nfoot. The scroller opts out of scroll anchoring: else the browser holds the buttons still when the error line appears\nabove them, and on a window about 150 px high the whole line is pushed out of view.",
+                    "moduleDoc": "@commise/features-account/danger/AccountEraseDialog — the WEB account-erasure dialog (CR-002 / U4b).\n\nA controlled `Dialog` built on `@radix-ui/react-dialog` — Radix owns focus-trapping, Escape-to-dismiss,\nbackdrop-click dismiss, and the `role=\"dialog\"` + `aria-labelledby`/`aria-describedby` wiring from its\n`Title`/`Description` parts, so this leaf only supplies the Commise visual language and the phrase gate. The\nhost nests the donate election in it. `onOpenChange(false)` (Escape + backdrop) maps onto the same `cancel` the\nCancel button uses — one exit path, not two.\n\nThe leaf decides nothing about the two buttons: its caller says whether each is `disabled`, whether the confirm is\n`busy` and why it waits (`waitLine`), so the two platforms cannot gate differently. A failure is seen as `errorLine`\nand heard from one hidden region, mounted empty with the dialog: a region that mounts with its text speaks at the\nopening on iOS.\n\nThe frame and type roles are the Close dialog's (`@commise/ui` `ConfirmDialog`): a `rounded-lg` `paper-overlay`\npanel, a `section-title` title, a `body` / `inkMuted` description, the design-system `Input` and buttons. The\nwarning is not painted red end to end; a `dangerText` glyph stands beside it, and its words already say\n\"permanently\" and \"cannot be undone\", so colour is never the only cue (`buildSpec.md` §10). It stays a Radix\n`Dialog`, not the `AlertDialog` under `ConfirmDialog`, because it holds a form (the phrase, and the election the\nhost nests).\n\nThe foot (the buttons, with the busy line, the error line and the waiting line above them) is the scroller's last\nchild, always. It is `sticky` at the bottom while the waiting line and the buttons are at most half of the dialog,\nand scrolls with the body when they are taller, so at a low window the phrase field can still be brought whole into\nview (`compactHeightLayout.md` §3.2). The rule does not read the error line, so a refused press never unpins the\nfoot. The scroller opts out of scroll anchoring: else the browser holds the buttons still when the error line appears\nabove them, and on a window about 150 px high the whole line is pushed out of view.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -68,12 +68,30 @@
                     "exportKind": "named",
                     "props": [
                         {
+                            "name": "alert",
+                            "type": "{ readonly line: string; readonly occurrence: number; }",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The failure that is heard, empty when there is none. `occurrence` grows with each failure, so equal words speak.",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        },
+                        {
                             "name": "announcement",
                             "type": "string",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
                             "description": "The end of a wait that was on the screen, heard once; else empty.",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        },
+                        {
+                            "name": "cancel",
+                            "type": "{ readonly disabled: boolean; readonly onPress: () => void; }",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Cancel, Escape, the backdrop and Back: all refused while `disabled`.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
@@ -86,30 +104,21 @@
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
-                            "name": "disabled",
-                            "type": "boolean",
+                            "name": "confirm",
+                            "type": "{ readonly disabled: boolean; readonly busy: boolean; readonly onPress: () => void; }",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "Whether the confirm action is disabled.",
+                            "description": "The destructive action: its state, and a press that does nothing while `disabled`.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
-                            "name": "onCancel",
-                            "type": "() => void",
+                            "name": "errorLine",
+                            "type": "string",
                             "typeDetail": null,
-                            "required": true,
+                            "required": false,
                             "defaultValue": null,
-                            "description": "Invoked when the user cancels (including Escape / backdrop dismiss on web).",
-                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
-                        },
-                        {
-                            "name": "onConfirm",
-                            "type": "() => void",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "Invoked when the user confirms; does nothing while `disabled` is true.",
+                            "description": "The failure that is seen; absent when there is none.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
@@ -137,24 +146,6 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The confirmation phrase the user has typed so far (controlled).",
-                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
-                        },
-                        {
-                            "name": "submitError",
-                            "type": "boolean",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": "false",
-                            "description": "Whether the last erasure attempt failed, so the dialog never silently stops (B17).",
-                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
-                        },
-                        {
-                            "name": "submitting",
-                            "type": "boolean",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": "false",
-                            "description": "Whether the erasure request is in flight (disables + marks the confirm action busy).",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
@@ -191,7 +182,7 @@
                             "text": "Compound Components — the dialog nests the design system's `DialogFrame` parts (`DialogBody`,\n    `DialogContent`, `DialogFooter`, `DialogActions`) and chooses between them from its own state, so each part keeps\n    one job."
                         }
                     ],
-                    "description": "The erase dialog of one opening: it composes the design system's `DialogFrame` around the body and the footer in\n`Parts`, and it refuses dismissal while an erasure is submitting.",
+                    "description": "The erase dialog of one opening: it composes the design system's `DialogFrame` around the body and the footer in\n`Parts`, and it refuses dismissal while `cancel` is disabled.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -202,12 +193,30 @@
                     "exportKind": "named",
                     "props": [
                         {
+                            "name": "alert",
+                            "type": "{ readonly line: string; readonly occurrence: number; }",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The failure that is heard, empty when there is none. `occurrence` grows with each failure, so equal words speak.",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        },
+                        {
                             "name": "announcement",
                             "type": "string",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
                             "description": "The end of a wait that was on the screen, heard once; else empty.",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        },
+                        {
+                            "name": "cancel",
+                            "type": "{ readonly disabled: boolean; readonly onPress: () => void; }",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Cancel, Escape, the backdrop and Back: all refused while `disabled`.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
@@ -220,30 +229,21 @@
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
-                            "name": "disabled",
-                            "type": "boolean",
+                            "name": "confirm",
+                            "type": "{ readonly disabled: boolean; readonly busy: boolean; readonly onPress: () => void; }",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "Whether the confirm action is disabled.",
+                            "description": "The destructive action: its state, and a press that does nothing while `disabled`.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
-                            "name": "onCancel",
-                            "type": "() => void",
+                            "name": "errorLine",
+                            "type": "string",
                             "typeDetail": null,
-                            "required": true,
+                            "required": false,
                             "defaultValue": null,
-                            "description": "Invoked when the user cancels (including Escape / backdrop dismiss on web).",
-                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
-                        },
-                        {
-                            "name": "onConfirm",
-                            "type": "() => void",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "Invoked when the user confirms; does nothing while `disabled` is true.",
+                            "description": "The failure that is seen; absent when there is none.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
@@ -274,24 +274,6 @@
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
-                            "name": "submitError",
-                            "type": "boolean",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": "false",
-                            "description": "Whether the last erasure attempt failed, so the dialog never silently stops (B17).",
-                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
-                        },
-                        {
-                            "name": "submitting",
-                            "type": "boolean",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": "false",
-                            "description": "Whether the erasure request is in flight (disables + marks the confirm action busy).",
-                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
-                        },
-                        {
                             "name": "waitLine",
                             "type": "string",
                             "typeDetail": null,
@@ -304,6 +286,198 @@
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresAccount/danger/EraseChoiceBox",
+            "name": "EraseChoiceBox",
+            "group": "featuresAccount",
+            "packageName": "@commise/features-account",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/account/src/danger",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "EraseChoiceBox",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/account/src/danger/EraseChoiceBox.tsx",
+                    "dir": "packages/apps/commise/features/account/src/danger",
+                    "moduleDoc": "@commise/features-account/danger — `EraseChoiceBox` (web): the box that holds the rows, a named group.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-account/danger — `EraseChoiceBox` (web): the box that holds the rows, a named group."
+                        }
+                    ],
+                    "description": "The inner box: nothing to see while `plain`, a card once `chip`, which the sentence then describes.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "surface",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"plain\"",
+                                "\"chip\""
+                            ],
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "EraseChoiceBox",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/account/src/danger/EraseChoiceBox.native.tsx",
+                    "dir": "packages/apps/commise/features/account/src/danger",
+                    "moduleDoc": "@commise/features-account/danger — `EraseChoiceBox` (native): the box that holds the rows.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-account/danger — `EraseChoiceBox` (native): the box that holds the rows."
+                        }
+                    ],
+                    "description": "The inner box: nothing to see while `plain`, a card once `chip`. One element in both, so the rows stay.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "surface",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"plain\"",
+                                "\"chip\""
+                            ],
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresAccount/danger/EraseChoicePanel",
+            "name": "EraseChoicePanel",
+            "group": "featuresAccount",
+            "packageName": "@commise/features-account",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/account/src/danger",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "EraseChoicePanel",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/account/src/danger/EraseChoicePanel.tsx",
+                    "dir": "packages/apps/commise/features/account/src/danger",
+                    "moduleDoc": "@commise/features-account/danger — `EraseChoicePanel` (web): the box around the sentence and the rows.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-account/danger — `EraseChoicePanel` (web): the box around the sentence and the rows."
+                        }
+                    ],
+                    "description": "The outer box: nothing to see while `plain`, the quiet panel once `chip`.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "surface",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"plain\"",
+                                "\"chip\""
+                            ],
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "EraseChoicePanel",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/account/src/danger/EraseChoicePanel.native.tsx",
+                    "dir": "packages/apps/commise/features/account/src/danger",
+                    "moduleDoc": "@commise/features-account/danger — `EraseChoicePanel` (native): the box around the sentence and the rows.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-account/danger — `EraseChoicePanel` (native): the box around the sentence and the rows."
+                        }
+                    ],
+                    "description": "The outer box: nothing to see while `plain`, the quiet panel once `chip`. One element in both, so the rows stay.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "surface",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"plain\"",
+                                "\"chip\""
+                            ],
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
                 }
             ]
         },
@@ -588,6 +762,15 @@
                     "exportKind": "named",
                     "props": [
                         {
+                            "name": "disabled",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": "false",
+                            "description": "The choice is locked: the same rows, which say that they are disabled and which a press does not change.",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        },
+                        {
                             "name": "onToggleRecipe",
                             "type": "(recipeId: string) => void",
                             "typeDetail": null,
@@ -641,6 +824,15 @@
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
+                        {
+                            "name": "disabled",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": "false",
+                            "description": "The choice is locked: the same rows, which say that they are disabled and which a press does not change.",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        },
                         {
                             "name": "onToggleRecipe",
                             "type": "(recipeId: string) => void",
@@ -739,6 +931,96 @@
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresAccount/danger/EraseLockedLine",
+            "name": "EraseLockedLine",
+            "group": "featuresAccount",
+            "packageName": "@commise/features-account",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/account/src/danger",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "EraseLockedLine",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/account/src/danger/EraseLockedLine.tsx",
+                    "dir": "packages/apps/commise/features/account/src/danger",
+                    "moduleDoc": "@commise/features-account/danger — `EraseLockedLine` (web): why the choice of recipes is locked.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-account/danger — `EraseLockedLine` (web): why the choice of recipes is locked."
+                        }
+                    ],
+                    "description": "A lock and the sentence. It is plain text: the dialog speaks it from its own region.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "line",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "EraseLockedLine",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/account/src/danger/EraseLockedLine.native.tsx",
+                    "dir": "packages/apps/commise/features/account/src/danger",
+                    "moduleDoc": "@commise/features-account/danger — `EraseLockedLine` (native): why the choice of recipes is locked.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-account/danger — `EraseLockedLine` (native): why the choice of recipes is locked."
+                        }
+                    ],
+                    "description": "A lock and the sentence. It is plain text: the dialog speaks it from its own region.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "line",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "render"

@@ -10,7 +10,7 @@ import { render } from '@commise/ui/testing/tamagui';
 import { withPlatformOs } from '@commise/ui/testing/platform-os';
 import { fireEvent } from '@testing-library/dom';
 import { createElement, useContext, type ComponentProps, type ReactElement } from 'react';
-import { AccessibilityInfo, Platform, Text, type LayoutChangeEvent, type ScrollViewProps } from 'react-native';
+import { AccessibilityInfo, Platform, Text, type LayoutChangeEvent } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { makeEditorResult } from '../../__fixtures__/editorResult.js';
@@ -38,7 +38,7 @@ const { keyboard, win, reveal } = vi.hoisted(() => ({
         // The reveal host the editor drew with on its latest render: the test reports the visible area through it.
         host: undefined as { readonly onViewportLayout: (event: LayoutChangeEvent) => void } | undefined,
         drags: 0,
-        page: {} as Pick<ScrollViewProps, 'onScrollBeginDrag' | 'onScrollToTop'>,
+        page: {} as { onScrollBeginDrag?: () => void; onScrollToTop?: () => void },
     },
 }));
 
@@ -76,7 +76,12 @@ vi.mock('react-native', async (importOriginal) => {
     return {
         ...actual,
         // react-native-web never reports a drag, so the page scroller's handler is kept for a test to call.
-        ScrollView: (props: ComponentProps<typeof actual.ScrollView>) => {
+        ScrollView: (
+            props: Omit<ComponentProps<typeof actual.ScrollView>, 'onScrollBeginDrag' | 'onScrollToTop'> & {
+                onScrollBeginDrag?: () => void;
+                onScrollToTop?: () => void;
+            },
+        ) => {
             if (props.onScrollBeginDrag !== undefined) {
                 reveal.page = props;
             }
@@ -288,12 +293,9 @@ describe('the native editor', () => {
         'tells the field reveal that the cook scrolled the page: %s (#793)',
         (event) => {
             render(view(makeEditorResult()));
-            const handler = reveal.page[event];
 
             act(() => {
-                if (handler !== undefined) {
-                    Reflect.apply(handler, undefined, []);
-                }
+                reveal.page[event]?.();
             });
 
             expect(reveal.drags).toBe(1);

@@ -23,7 +23,8 @@
  * space. It re-checks each time the visible area gets SHORTER (the keyboard rising, then the pinned footer) and never
  * on a taller area or a change of the content, so the cook's own scrolling is not undone. A host that reports the cook's
  * own scroll (`onCookScroll`) narrows the re-check: it then scrolls only when the field's bottom edge is below the area
- * now and was inside the tallest area since that scroll, so something covered it. In every other case the page stays
+ * now and was inside the tallest area since that scroll, so something covered it. The end's bottom
+ * counts the same way when the span to it fits. In every other case the page stays
  * where the cook left it (a header that grows is not a keyboard). Only a new focus request ends that record. A focus may carry an `end`
  * (an open row editor's Done and Cancel): when the span from the field's top to the end's bottom fits, that span is
  * shown, so the actions land one gap above the keyboard; otherwise the field alone is, and the field wins. An arrival pending on the
@@ -97,17 +98,17 @@ type PendingRequest = Extract<RevealRequest, { readonly kind: 'arrival' | 'focus
 export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): FieldRevealHost {
     const [state, dispatch] = useReducer(revealReducer, REVEAL_CLOSED);
     // The visible area, and how many times it has got SHORTER: a held focus re-checks on each of those and on nothing
-    // else, and counting them in state spares a ref to remember the last height. `tallestSinceDrag` is `null` until the
+    // else, and counting them in state spares a ref to remember the last height. `tallestSinceCookScroll` is `null` until the
     // cook scrolls.
-    const [area, setArea] = useState<{ height: number; shrinks: number; tallestSinceDrag: number | null }>({
+    const [area, setArea] = useState<{ height: number; shrinks: number; tallestSinceCookScroll: number | null }>({
         height: 0,
         shrinks: 0,
-        tallestSinceDrag: null,
+        tallestSinceCookScroll: null,
     });
 
-    const forgetDrag = (): void => {
+    const forgetCookScroll = (): void => {
         setArea((previous) =>
-            previous.tallestSinceDrag === null ? previous : { ...previous, tallestSinceDrag: null },
+            previous.tallestSinceCookScroll === null ? previous : { ...previous, tallestSinceCookScroll: null },
         );
     };
 
@@ -145,7 +146,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                     };
 
                 case 'focus':
-                    forgetDrag();
+                    forgetCookScroll();
                     // A focus is dropped while an arrival is pending: the arrival shows the field with its row.
                     setPending((current) => (current?.kind === 'arrival' ? current : request));
 
@@ -214,7 +215,8 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
     // Reads the shrink count as it is when the keyboard event arrives.
     const currentShrinks = useEffectEvent((): number => area.shrinks);
 
-    const currentTallestSinceDrag = useEffectEvent((): number | null => area.tallestSinceDrag);
+    // Reads the record of the cook's scroll as it is when a measurement answers.
+    const currentTallestSinceCookScroll = useEffectEvent((): number | null => area.tallestSinceCookScroll);
 
     // The iPhone's area shrinks at `keyboardWillShow` and `keyboardDidShow` follows it; React Native on Android shrinks
     // it AT `keyboardDidShow`, so a listener there would run a check that is not due and could undo the cook's scroll.
@@ -294,13 +296,8 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                     return;
                 }
 
-                const tallest = currentTallestSinceDrag();
                 const viewportNow = currentViewport();
                 const bottomEdge = measure.top + measure.height;
-
-                if (tallest !== null && (bottomEdge <= viewportNow || bottomEdge > tallest)) {
-                    return;
-                }
 
                 const endBottom = endMeasure === null ? null : endMeasure.top + endMeasure.height;
                 const bottom = focusSpanBottom({
@@ -310,6 +307,14 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                     viewport: viewportNow,
                     keep: REVEAL_GAP_DP,
                 });
+                const tallest = currentTallestSinceCookScroll();
+                // An edge something covered: below the area now, and inside it at some time since the cook's scroll.
+                const covered = (edge: number): boolean => tallest !== null && edge > viewportNow && edge <= tallest;
+
+                if (tallest !== null && !covered(bottomEdge) && !covered(bottom)) {
+                    return;
+                }
+
                 const place = spanTarget({
                     top: measure.top,
                     bottom,
@@ -437,8 +442,10 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                 previous.height === height
                     ? previous
                     : {
-                          tallestSinceDrag:
-                              previous.tallestSinceDrag === null ? null : Math.max(previous.tallestSinceDrag, height),
+                          tallestSinceCookScroll:
+                              previous.tallestSinceCookScroll === null
+                                  ? null
+                                  : Math.max(previous.tallestSinceCookScroll, height),
                           height,
                           shrinks: previous.shrinks + (previous.height > 0 && height < previous.height ? 1 : 0),
                       },
@@ -446,9 +453,9 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         },
         onCookScroll: () => {
             setArea((previous) =>
-                previous.tallestSinceDrag === previous.height
+                previous.tallestSinceCookScroll === previous.height
                     ? previous
-                    : { ...previous, tallestSinceDrag: previous.height },
+                    : { ...previous, tallestSinceCookScroll: previous.height },
             );
         },
         spacer:

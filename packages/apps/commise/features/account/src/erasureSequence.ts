@@ -18,7 +18,7 @@
  * step means "we couldn't erase, try again", while a failed `exit` means the erasure WAS accepted and only
  * leaving failed — retrying the erasure would be a lie.
  */
-import { useMutation, type UseMutationResult } from '@tanstack/react-query';
+import { useMutation, type UseMutationOptions, type UseMutationResult } from '@tanstack/react-query';
 
 import type { EraseElection } from './danger/model.js';
 import { runSequenceStep, SequenceStepError } from './sequenceStep.js';
@@ -96,7 +96,7 @@ export function useErasureSequence(
     steps: ErasureSteps,
     cook: string,
 ): UseMutationResult<void, ErasureStepError, ErasurePress> {
-    return useMutation<void, ErasureStepError, ErasurePress>({
+    const options: UseMutationOptions<void, ErasureStepError, ErasurePress> = {
         mutationKey: erasureMutationKey(cook),
         gcTime: Number.POSITIVE_INFINITY,
         mutationFn: async ({ confirmationPhrase, publishRecipeIds }) => {
@@ -115,5 +115,7 @@ export function useErasureSequence(
             await runStep('account', () => steps.eraseAccount());
             await runStep('exit', () => steps.leave());
         },
-    });
+    };
+
+    return useMutation(options);
 }

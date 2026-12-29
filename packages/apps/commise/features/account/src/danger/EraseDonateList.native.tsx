@@ -34,29 +34,33 @@ export const EraseDonateList: FC<DonateListProps> = ({
         );
     }
 
-    return recipes.map((recipe) => {
-        const checked = selected.has(recipe.id);
+    return (
+        <>
+            {recipes.map((recipe) => {
+                const checked = selected.has(recipe.id);
 
-        return (
-            <Pressable
-                key={recipe.id}
-                accessibilityRole="checkbox"
-                accessibilityLabel={recipe.title}
-                accessibilityState={{ checked, disabled }}
-                aria-checked={checked}
-                // A disabled row stays in the screen reader's order, and the platform drops its press.
-                disabled={disabled}
-                onPress={() => {
-                    onToggleRecipe(recipe.id);
-                }}
-            >
-                <XStack gap="$2" alignItems="flex-start" paddingVertical="$1">
-                    <CheckBoxGlyph checked={checked} disabled={disabled} textRole="meta" />
-                    <Text typeRole="meta" color={disabled && !checked ? '$inkMuted' : '$ink'} flex={1}>
-                        {recipe.title}
-                    </Text>
-                </XStack>
-            </Pressable>
-        );
-    });
+                return (
+                    <Pressable
+                        key={recipe.id}
+                        accessibilityRole="checkbox"
+                        accessibilityLabel={recipe.title}
+                        accessibilityState={{ checked, disabled }}
+                        aria-checked={checked}
+                        // A disabled row stays in the screen reader's order, and the platform drops its press.
+                        disabled={disabled}
+                        onPress={() => {
+                            onToggleRecipe(recipe.id);
+                        }}
+                    >
+                        <XStack gap="$2" alignItems="flex-start" paddingVertical="$1">
+                            <CheckBoxGlyph checked={checked} disabled={disabled} textRole="meta" />
+                            <Text typeRole="meta" color={disabled && !checked ? '$inkMuted' : '$ink'} flex={1}>
+                                {recipe.title}
+                            </Text>
+                        </XStack>
+                    </Pressable>
+                );
+            })}
+        </>
+    );
 };

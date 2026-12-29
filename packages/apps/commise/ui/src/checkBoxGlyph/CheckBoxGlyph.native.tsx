@@ -84,6 +84,7 @@ export const CheckBoxGlyph: FC<CheckBoxGlyphProps> = ({
     const growth = side / CHECK_BOX_MIN_SIDE;
     const motion = motionPropsOf(reduceMotion);
     const markTone = disabled ? 'paper' : 'onAction';
+    const held = checked && disabled;
 
     return (
         <CheckBoxSlot height={scaledTypeSize(textRole, textScale).lineHeight}>
@@ -91,7 +92,7 @@ export const CheckBoxGlyph: FC<CheckBoxGlyphProps> = ({
                 aria-hidden
                 importantForAccessibility="no-hide-descendants"
                 checked={checked}
-                held={checked && disabled}
+                held={held}
                 width={side}
                 height={side}
                 borderRadius={side * GLYPH_CORNER_PER_SIDE}

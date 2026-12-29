@@ -82,7 +82,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "The end of a wait that was on the screen, heard once; else empty.",
+                            "description": "The end of a wait that was on the screen, or the locked sentence, heard once; else empty.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
@@ -207,7 +207,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "The end of a wait that was on the screen, heard once; else empty.",
+                            "description": "The end of a wait that was on the screen, or the locked sentence, heard once; else empty.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
@@ -413,7 +413,7 @@
                             "text": "@commise/features-account/danger — `EraseChoicePanel` (web): the box around the sentence and the rows."
                         }
                     ],
-                    "description": "The outer box: nothing to see while `plain`, the quiet panel once `chip`.",
+                    "description": "The outer box: nothing to see while `plain`, the quiet panel once `chip`.\nThe padding is in pixels: padding that grows with the text would leave a recipe title one letter a line.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -534,7 +534,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "What is heard besides it: the end of a shown wait, else empty.",
+                            "description": "What is heard besides it: the end of a shown wait, or the locked sentence, else empty.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         }
                     ],
@@ -570,7 +570,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "What is heard besides it: the end of a shown wait, else empty.",
+                            "description": "What is heard besides it: the end of a shown wait, or the locked sentence, else empty.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         }
                     ],

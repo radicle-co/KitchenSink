@@ -6,7 +6,7 @@
 import { checkBoxSideAt } from '@commise/ui/check-box-glyph';
 import { spacing } from '@commise/ui/scale';
 import { rgb, rolesFor } from '@commise/ui/testing/system-color-scheme';
-import { ARIA_HIDDEN_CONTENT, renderWithTamagui, resolvedColour } from '@commise/ui/testing/tamagui';
+import { ARIA_HIDDEN_CONTENT, renderWithTamagui, resolvedColour, resolvedStyle } from '@commise/ui/testing/tamagui';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { CATALOG_LANGUAGES } from '@kitchensink/recipe-core/locales/route-locales';
 import { useState, type FC } from 'react';
@@ -292,6 +292,22 @@ describe('CookingStep at large text (native)', () => {
 
         expect(isInline('Add Worcestershire.')).toBe(layout === 'inline');
         expect(resolvedColour(textOf('Add Worcestershire.'), 'color')).toBe(rgb(rolesFor('light')[colour]));
+    });
+
+    it('holds the step 16 in from each side', () => {
+        draw('Stir.', 358, 1);
+        const region = screen.getByRole('region', { name: 'Step 2 of 4' });
+
+        expect(resolvedStyle(region, 'paddingLeft')).toBe('16px');
+        expect(resolvedStyle(region, 'paddingRight')).toBe('16px');
+    });
+
+    // At 2x the word is wider than half the row, so a row width divided by the scale would step the line down.
+    it('scales the words once, never the row width as well', () => {
+        draw('Add Worcestershire.', 600, 2);
+
+        expect(getComputedStyle(textOf('Add Worcestershire.')).fontSize).toBe('56px');
+        expect(isInline('Add Worcestershire.')).toBe(false);
     });
 
     it('fits Up next by the same rule', () => {

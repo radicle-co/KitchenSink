@@ -23,6 +23,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 
+import { insertRow } from '../../support/insertRow.js';
 import { ensureFoodLookup } from '../../support/lineChain.js';
 import { recipeDb } from '../../support/roleDb.js';
 
@@ -77,16 +78,8 @@ describe('the bulk-import tables (LOCAL e2e)', () => {
     // ── helpers ───────────────────────────────────────────────────────────────────────────────────────────────────
 
     /** INSERT one row from an object of columns; returns the new row. */
-    async function insert(table: string, columns: Columns): Promise<Record<string, unknown>> {
-        const names = Object.keys(columns);
-        const marks = names.map((_name, index) => `$${String(index + 1)}`);
-        const result = await pool.query(
-            `INSERT INTO ${table} (${names.join(', ')}) VALUES (${marks.join(', ')}) RETURNING *`,
-            Object.values(columns),
-        );
-
-        return result.rows[0] as Record<string, unknown>;
-    }
+    const insert = (table: string, columns: Columns): Promise<Record<string, unknown>> =>
+        insertRow(pool, table, columns);
 
     async function newImport(extra: Columns = {}, userId = USER): Promise<string> {
         const row = await insert('recipe_imports', {

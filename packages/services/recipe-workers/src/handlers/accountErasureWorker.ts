@@ -1164,8 +1164,8 @@ export const eraseRecipeRows = async (
  *  8b. **The daily import allowance ledger** (004 FR-022, 0058) — DELETED by `user_id`. It outlives a run by up to
  *     24 h, so without this a reset principal (the k6 pool, a deployed fixture user) is refused `429
  *     IMPORT_QUOTA_EXCEEDED` on a repeat run within the day.
- *  8d. **Public-version writing jobs** (0111): DELETED by `user_id`, after steps 3 and 8c, in the lock order of a job's
- *     writers (its holder, then the job).
+ *  8d. **Public-version writing jobs** (0111): DELETED by `user_id`, after the recipes and the imports, in the lock
+ *     order of a job's writers (its holder, then the job).
  *  9. **The two correction tiers** (0021 `ingredient_resolution_mappings`, 0029 `ingredient_parse_corrections`) —
  *     hard-deleted by `user_id` under the 2026-09-13 owner ruling amending ADR-0027 for a principal the claim AND the
  *     registry both name. (Erasure still does NOT sweep these tables.) Both carry three `NO ACTION` self-FKs, so the

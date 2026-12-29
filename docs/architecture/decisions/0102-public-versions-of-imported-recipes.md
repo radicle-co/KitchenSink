@@ -204,6 +204,8 @@ and the worker re-claims the job without spending an attempt.
   on Publish only.
 - `recipes.public_credit` and its value set.
 - `recipe_source_records`, its append-only trigger, and fingerprint format 1 with its stored key versions.
+- The paired keys: UNIQUE `(id, page_key)` on `recipe_source_records`, and the key on that pair from
+  `public_version_jobs`.
 - `public_version_jobs.refusal` and its four values (`factMissing`, `factAdded`, `tooSimilar`, `unreadable`).
 - `public_version_jobs.path` and its value set, the two `public_attempts` columns, `source_steps`, and the two
   AI-use counters on the item and the job.

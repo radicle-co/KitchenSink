@@ -1,4 +1,8 @@
-/** The eight states of a public-version writing job; `public_version_jobs.state` holds the same list. */
+/**
+ * The closed lists of a public-version writing job, and when a job expires. The service and the worker share them.
+ */
+
+/** The states of a job; `public_version_jobs.state` holds the same list. */
 export const PUBLIC_VERSION_JOB_STATES = [
     'pending',
     'writing',
@@ -31,11 +35,12 @@ export const JOB_WRITING_WINDOW_MS = 10 * 60 * 1000;
 export const JOB_RESTING_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /**
- * The state a job is in at `now`, from its stored state and the time that state began. Pure. The one rule that reads,
- * writes and the sweep share.
+ * The state a job is in at `now`, from its stored state and the time that state began. Pure. Reads, writes and the
+ * sweep are to share it.
  *
- * ⚠️ The write that follows an expiry must also empty `refusal`, and on the way to `cancelled` it must set
- * `finished_at` and empty `source_steps`, `facts_snapshot` and `output`, or a CHECK refuses it.
+ * ⚠️ What the write that follows an expiry must do is listed in `specs/003B-public-rewrite/data-model.md`, "State
+ * transitions". A part of it that a CHECK enforces: empty `refusal`, and on the way to `cancelled` set `finished_at`
+ * and empty `source_steps`, `facts_snapshot` and `output`.
  *
  * @param state - The stored state.
  * @param stateChangedAt - When the job entered it.

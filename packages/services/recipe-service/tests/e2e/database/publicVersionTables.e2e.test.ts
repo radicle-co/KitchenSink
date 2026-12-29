@@ -10,6 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 
+import { insertRow } from '../../support/insertRow.js';
 import { recipeDb } from '../../support/roleDb.js';
 
 const roleDb = recipeDb();
@@ -72,20 +73,8 @@ describe('the source records and writing jobs of public versions', () => {
         await migrator.end();
     });
 
-    async function insert<Row extends pg.QueryResultRow>(table: string, columns: Columns): Promise<Row> {
-        const marks = Object.keys(columns).map((_name, index) => `$${String(index + 1)}`);
-        const { rows } = await pool.query<Row>(
-            `INSERT INTO ${table} (${Object.keys(columns).join(', ')}) VALUES (${marks.join(', ')}) RETURNING *`,
-            Object.values(columns),
-        );
-        const [row] = rows;
-
-        if (row === undefined) {
-            throw new Error(`the insert into ${table} returned no row`);
-        }
-
-        return row;
-    }
+    const insert = <Row extends pg.QueryResultRow>(table: string, columns: Columns): Promise<Row> =>
+        insertRow<Row>(pool, table, columns);
 
     const record = (extra: Columns = {}): Promise<SourceRecord> =>
         insert<SourceRecord>('recipe_source_records', {

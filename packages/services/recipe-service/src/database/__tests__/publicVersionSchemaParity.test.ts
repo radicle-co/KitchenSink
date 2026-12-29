@@ -51,6 +51,12 @@ describe('the closed lists of the public-version tables', () => {
         expect(newestList(statement)).toStrictEqual(sorted(list));
     });
 
+    it('a job in a live state can have no end time', () => {
+        const statement = /CONSTRAINT public_version_jobs_live_has_no_end\s+CHECK \(state NOT IN \(([^)]*)\)/gu;
+
+        expect(newestList(statement)).toStrictEqual(sorted(PUBLIC_VERSION_LIVE_JOB_STATES));
+    });
+
     it('the live-job index covers the live states', () => {
         const statement =
             /public_version_jobs_live_page_idx ON public_version_jobs \(page_key\)\s+WHERE state IN \(([^)]*)\)/gu;

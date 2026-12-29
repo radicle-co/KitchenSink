@@ -539,7 +539,7 @@ test.describe('room for focus and taps (AE5)', () => {
             (by) => {
                 window.scrollBy(0, by);
             },
-            link.top - capsule.top - 8,
+            link.top - capsule.top - 4,
         );
         const under = await edges(first);
 

@@ -303,7 +303,7 @@ describe('/legal/sources, the public frame', () => {
         expect(document.activeElement).toBe(title());
     });
 
-    it('shows a reader without an account the card in the same order as a cook sees it (AE1)', async () => {
+    it('shows a reader without an account the card, top to bottom (AE1)', async () => {
         const ciqual: DataSourceView = {
             ...SOURCE,
             id: 'ciqual',

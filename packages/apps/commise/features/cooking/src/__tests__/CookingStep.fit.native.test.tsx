@@ -225,6 +225,16 @@ describe('CookingStep at large text (native)', () => {
         expect(screen.getByRole('checkbox').querySelector(ARIA_HIDDEN_CONTENT)).not.toBeNull();
     });
 
+    // iOS takes a paragraph's line height from its first character, so the row's text cannot open with the view.
+    it('opens the text of an inline line with a zero-width space, before the spacer', () => {
+        draw('Add Worcestershire.', 328, 2);
+
+        const [first, second] = textOf('Add Worcestershire.').childNodes;
+
+        expect(first?.textContent).toBe('\u200b');
+        expect(second).toBeInstanceOf(HTMLElement);
+    });
+
     it('fits to the row the side safe areas leave', () => {
         // One side of 12 would leave 346, which holds the 341 wide word; both leave 334, which does not.
         viewport.side = 12;

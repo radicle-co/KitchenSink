@@ -91,7 +91,7 @@ TEST-CHANGE: `packages/apps/commise/mobile/.maestro/accountErasure.yaml` blob=63
 - coverage: the flow itself; the asserts after the scroll are unchanged.
 - reviewer: qse
 
-TEST-CHANGE: `packages/tools/repoGuards/__tests__/maestroScrollPins.test.ts` blob=4cdf02efba032f22956808d3cb73a92e5df1a0ad
+TEST-CHANGE: `packages/tools/repoGuards/__tests__/maestroScrollPins.test.ts` blob=48f2a7067c6c1591f743411b6b7c1e919742fbd7
 
 - kind: assertionEdit
 - reason: the row that drops the centring line matches the new limit in the two flows. Then: a row pins each 40 s wait of the two erase flows.

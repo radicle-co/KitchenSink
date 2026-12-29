@@ -390,18 +390,18 @@ describe('scrollPinProblems judges the assert that belongs to the pin', () => {
     });
 });
 
-describe.each([
+describe.each<[name: string, longWaits: number]>([
     ['accountDangerZone.yaml', 1],
     ['accountErasure.yaml', 2],
 ])('%s centres the phrase field', (name, longWaits) => {
     it('keeps every long wait at 40 s', () => {
-        const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, name as string), 'utf8');
+        const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, name), 'utf8');
 
-        expect(source.match(/timeout: 40000\n/gu)).toHaveLength(longWaits as number);
+        expect(source.match(/timeout: 40000\n/gu)).toHaveLength(longWaits);
     });
 
     it('fails when centerElement is dropped from the scroll', () => {
-        const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, name as string), 'utf8');
+        const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, name), 'utf8');
         const dropped = source.replace(
             /(id: 'dialogFooter'\n {6}direction: DOWN\n {6}timeout: \d+\n) {6}centerElement: true\n/u,
             '$1',

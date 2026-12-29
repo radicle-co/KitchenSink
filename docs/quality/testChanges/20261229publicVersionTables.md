@@ -13,3 +13,10 @@ TEST-CHANGE: `packages/tools/repoGuards/__tests__/testResetSweepCoverage.test.ts
 - reason: the same new table, counted for the reset of a test account.
 - coverage: this file. It names a table that the reset does not empty.
 - reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/tests/e2e/import/importSchema.e2e.test.ts` blob=6668e93859e94fee414affaddac214fa379c8150
+
+- kind: fixtureEdit
+- reason: the local insert helper moves to `tests/support/insertRow.ts`, with the same statement and the same returned row. It now also throws when the insert returns no row.
+- coverage: this file. No assertion, title or row changes.
+- reviewer: qse

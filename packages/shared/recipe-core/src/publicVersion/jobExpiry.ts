@@ -39,8 +39,8 @@ export const JOB_RESTING_WINDOW_MS = 24 * 60 * 60 * 1000;
  * sweep are to share it.
  *
  * ⚠️ What the write that follows an expiry must do is listed in `specs/003B-public-rewrite/data-model.md`, "State
- * transitions". A part of it that a CHECK enforces: empty `refusal`, and on the way to `cancelled` set `finished_at`
- * and empty `source_steps`, `facts_snapshot` and `output`.
+ * transitions". It also sets `state_changed_at`. A part of it that a CHECK enforces: empty `refusal`, and on the way to
+ * `cancelled` set `finished_at` and empty `source_steps`, `facts_snapshot` and `output`.
  *
  * @param state - The stored state.
  * @param stateChangedAt - When the job entered it.

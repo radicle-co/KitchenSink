@@ -46,9 +46,9 @@ vi.mock('@clerk/nextjs', () => ({
 const { navigateTo } = vi.hoisted(() => ({ navigateTo: vi.fn() }));
 vi.mock('@/lib/navigation', () => ({ navigateTo }));
 
-const recipesState = vi.hoisted(() => ({
-    current: { recipes: [] as unknown[], isLoading: false, isError: false },
-}));
+type ReadDouble = { state: 'loading'; loaded: number } | { state: 'complete'; recipes: unknown[] };
+
+const recipesState = vi.hoisted((): { current: ReadDouble } => ({ current: { state: 'complete', recipes: [] } }));
 /** The recipe-side erasure call, and the ACCOUNT-level one (plan U2) — separate on purpose: recipe erases recipes,
  * identity erases the account and fans out, and the flow is only complete when BOTH are accepted. */
 const { erasureFn, accountEraseFn } = vi.hoisted(() => ({ erasureFn: vi.fn(), accountEraseFn: vi.fn() }));
@@ -86,7 +86,7 @@ beforeEach(() => {
     // Default: both erasure calls are ACCEPTED, so the tests below exercise the step they are about.
     erasureFn.mockReset().mockResolvedValue(undefined);
     accountEraseFn.mockReset().mockResolvedValue(undefined);
-    recipesState.current = { recipes: [], isLoading: false, isError: false };
+    recipesState.current = { state: 'complete', recipes: [] };
     clerkState.loaded = true;
     clerkState.status = 'ready';
     clerkState.session = { id: 'sess_live', user: { id: 'user_cook' } };
@@ -199,7 +199,7 @@ describe('AccountEraseForm (web) — busy through the sign-out', () => {
 
 describe('AccountEraseForm (web) — donate election wiring', () => {
     it('shows loading while the recipe list loads', async () => {
-        recipesState.current = { recipes: [], isLoading: true, isError: false };
+        recipesState.current = { state: 'loading', loaded: 0 };
         await openFlow();
 
         expect(screen.getByText('Loading your recipes')).toBeTruthy();
@@ -207,12 +207,11 @@ describe('AccountEraseForm (web) — donate election wiring', () => {
 
     it('offers only owner-only recipes for donation (public+published are excluded)', async () => {
         recipesState.current = {
+            state: 'complete',
             recipes: [
                 makeRecipe('pub', 'Public Published', 'public', 'published'),
                 makeRecipe('priv', 'Private Published', 'private', 'published'),
             ],
-            isLoading: false,
-            isError: false,
         };
         await openFlow();
 
@@ -302,9 +301,8 @@ describe('AccountEraseForm (web) — confirm', () => {
 
     it('sends the typed phrase and the donate election, then signs out on success', async () => {
         recipesState.current = {
+            state: 'complete',
             recipes: [makeRecipe('priv', 'Private Published', 'private', 'published')],
-            isLoading: false,
-            isError: false,
         };
         const user = await openFlow();
 

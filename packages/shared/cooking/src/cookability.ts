@@ -1,4 +1,5 @@
 import { RecipeStatus } from '@kitchensink/recipe-core';
+import { hasStepText } from '@kitchensink/recipe-core/step-text';
 
 /** What the rule reads about a recipe. An object, so a later requirement (spec 020's "in review") adds one field. */
 export interface CookabilityInput {
@@ -9,25 +10,14 @@ export interface CookabilityInput {
 }
 
 /**
- * How many steps a cook can cook: those whose text is not empty and not only whitespace (FR-033a). The ONE
- * definition of "a step with text", so the gate, the cook link, the place and Done all count the same steps.
+ * How many steps a cook can cook: those with text ({@link hasStepText}), so the gate, the cook link, the place and Done
+ * all count the same steps.
  *
  * @param instructions - The text of each of the recipe's steps, in order.
  * @returns The number of steps with text. Pure.
  */
 export function countCookableSteps(instructions: readonly string[]): number {
     return instructions.filter(hasStepText).length;
-}
-
-/**
- * Whether a step's text is something a cook can follow: not empty and not only whitespace (FR-033a). The ONE
- * definition, which the count above and the step list both use.
- *
- * @param text - A step's text.
- * @returns `true` when the step has text. Pure.
- */
-export function hasStepText(text: string): boolean {
-    return text.trim().length > 0;
 }
 
 /**

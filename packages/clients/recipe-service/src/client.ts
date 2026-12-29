@@ -427,16 +427,22 @@ export class RecipeServiceClient {
      * `GET /api/v1/recipes` — list the caller's recipes (paginated).
      *
      * @param params - Pagination + sort.
+     * @param options - `signal`, which cancels the request.
      * @returns A paginated page of recipes.
      * @throws {UnauthorizedError} on auth failure.
      * @sideEffect Performs an authenticated HTTP request.
      */
-    public async listRecipes(params: ListRecipesParams = {}): Promise<PaginatedResponse<Recipe>> {
-        const res = await this.send('GET', '/api/v1/recipes', undefined, {
-            page: params.page,
-            pageSize: params.pageSize,
-            sortBy: params.sortBy,
-        });
+    public async listRecipes(
+        params: ListRecipesParams = {},
+        options: { readonly signal?: AbortSignal } = {},
+    ): Promise<PaginatedResponse<Recipe>> {
+        const res = await this.send(
+            'GET',
+            '/api/v1/recipes',
+            undefined,
+            { page: params.page, pageSize: params.pageSize, sortBy: params.sortBy },
+            options.signal,
+        );
 
         return this.expect(res, 200, paginatedResponseSchema(recipeSchema));
     }

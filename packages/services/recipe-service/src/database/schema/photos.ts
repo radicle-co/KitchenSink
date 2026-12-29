@@ -3,8 +3,8 @@
  * a size limit and validated by magic bytes. There is no processing state machine.
  *
  * On confirm the service stores two copies beside the uploaded object (`s3_key`), under the same owner erasure
- * prefix: a small one (`thumbnail_key`) and a large one (`large_key`). Both columns are NULLABLE, and a row without
- * copies falls back to `s3_key`.
+ * prefix: a small one (`thumbnail_key`) and a large one (`large_key`). Both columns are NULLABLE. A reader is shown a
+ * copy or nothing, so a row with no copy is in no answer but its cook's own export.
  *
  * The 10-photos-per-recipe cap is enforced in the service layer (COUNT + advisory lock), so
  * `max_photos_per_recipe` is an advisory CHECK (true) only.
@@ -22,7 +22,7 @@ export const recipePhotos = pgTable(
             .notNull()
             .references(() => recipes.id, { onDelete: 'cascade' }),
         s3Key: text('s3_key').notNull(),
-        // The small copy's object key. NULL on a row with no copy; the cover LATERALs COALESCE to `s3_key`.
+        // The small copy's object key. NULL on a row with no copy, which is no recipe's cover.
         thumbnailKey: text('thumbnail_key'),
         // The large copy's object key. NULL on a row written before the column; a row that has it has a small one too.
         largeKey: text('large_key'),

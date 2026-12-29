@@ -247,8 +247,8 @@ describe('the GDPR containment invariant (verticals-8)', () => {
     });
 
     it('puts EVERY photo ORIGINAL key under its owner erasure prefix', () => {
-        // The recipe service builds photo original keys from recipePhotoKeyPrefix AND serves them as-is via
-        // CloudFront; if that prefix ever escaped ownerIdPrefix, a photo original would survive a
+        // The recipe service builds photo original keys from recipePhotoKeyPrefix and stores each copy under
+        // the same prefix; if that prefix ever escaped ownerIdPrefix, a photo original would survive a
         // right-to-erasure request (verticals-8). A mutation that re-rooted the photo prefix (e.g. a bucket
         // -level `photos/{recipeId}/…`) fails here.
         const owners = [OWNER, '01JOTHER000000000000000B', 'a'];

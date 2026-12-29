@@ -11,26 +11,44 @@
  * a lie, so it is NOT a submit error (B17) and is reported through `onExitFailed` instead, where the surface dismisses
  * the dead dialog and offers the sign-out as the recovery.
  *
- * ⛔ `recipesError` is `isError`, deliberately and not a loading error: a failed refresh blocks the donate election rather
- * than offering a list that may be stale, because erasure destroys every recipe the viewer is not shown.
+ * **The confirm waits for the recipes.** While they load it is not allowed, and `onConfirm` itself refuses, so a leaf
+ * that forgets to disable sends nothing. Only a ticked recipe that is offered now is sent: none after a failed read.
+ * The ticks themselves are never dropped, so a list that is read again holds them. A running re-read of a list that
+ * is already whole changes nothing here, and a re-read that fails or pauses is a wait.
  *
  * @pattern State — the dialog's phrase and election as one headless hook, with `onConfirm` as its one Command over
  *     `useErasureSequence`
  */
+import { useMessages } from '@commise/i18n/react';
 import { useState } from 'react';
 
-import { selectBlockedRecipes, selectDonatableRecipes, type ErasureElectionRecipe } from '../erasure.js';
+import { confirmsErasurePhrase, erasureListsOf, type ErasureElectionRecipe } from '../erasure.js';
 import { isErasureStepError, useErasureSequence, type ErasureSteps } from '../erasureSequence.js';
-import type { AccountEraseDialogProps, DonatableRecipe } from './model.js';
+import { accountDangerMessages } from './messages.js';
+import type { AccountEraseDialogProps, DonatableRecipe, EraseElection, EraseElectionPartsInput } from './model.js';
 
-/** The viewer's recipes as the app's read reports them: what the election needs, and the read's own state. */
-export interface EraseFlowRecipes {
-    /** The recipes the viewer owns. */
-    readonly recipes: readonly (ErasureElectionRecipe & DonatableRecipe)[];
-    /** Whether the read is still loading. */
-    readonly isLoading: boolean;
-    /** Whether the read FAILED. */
-    readonly isError: boolean;
+/** The viewer's recipes as the app's read reports them: all of them, or none and why. */
+export type EraseFlowRecipes =
+    | Exclude<EraseElection, { readonly state: 'complete' }>
+    | { readonly state: 'complete'; readonly recipes: readonly (ErasureElectionRecipe & DonatableRecipe)[] };
+
+/** What the flow hands on of each recipe: nothing beyond its id and title. */
+const listed = (rows: readonly DonatableRecipe[]): readonly DonatableRecipe[] =>
+    rows.map((recipe) => ({ id: recipe.id, title: recipe.title }));
+
+/** The read as the host draws it. Pure. */
+function electionOf(read: EraseFlowRecipes): EraseElection {
+    if (read.state !== 'complete') {
+        return read;
+    }
+
+    const { offered, deleted } = erasureListsOf(read.recipes);
+
+    return {
+        state: 'complete',
+        offered: listed(offered),
+        deleted: deleted.map((group) => ({ reason: group.reason, recipes: listed(group.recipes) })),
+    };
 }
 
 /** What the flow is given. */
@@ -45,11 +63,14 @@ export interface AccountEraseFlowInput {
     readonly onCancel: () => void;
 }
 
+/** The open dialog's props without `children`, and what the host draws the children from. */
+type AccountEraseFlowState = Omit<AccountEraseDialogProps, 'children'> & EraseElectionPartsInput;
+
 /**
  * The props of the open erasure dialog. The flow is mounted only while it is open, so `open` is always `true`.
  *
  * @param input - The recipes, the platform's steps and the two outcomes the surface owns.
- * @returns The props for `AccountEraseDialog`.
+ * @returns The props for `AccountEraseDialog`, with the election the host nests in it.
  * @sideEffect `onConfirm` irreversibly erases the recipes and the account, and ends the session.
  */
 export function useAccountEraseFlow({
@@ -57,15 +78,22 @@ export function useAccountEraseFlow({
     steps,
     onExitFailed,
     onCancel,
-}: AccountEraseFlowInput): AccountEraseDialogProps {
+}: AccountEraseFlowInput): AccountEraseFlowState {
+    const { erase } = useMessages(accountDangerMessages);
     const sequence = useErasureSequence(steps);
     const [phrase, setPhrase] = useState('');
     const [selectedRecipeIds, setSelectedRecipeIds] = useState<readonly string[]>([]);
 
-    const listed = (rows: readonly DonatableRecipe[]): readonly DonatableRecipe[] =>
-        rows.map((recipe) => ({ id: recipe.id, title: recipe.title }));
-    const donatableRecipes = listed(selectDonatableRecipes(recipes.recipes));
-    const blockedRecipes = listed(selectBlockedRecipes(recipes.recipes));
+    const election = electionOf(recipes);
+    const phraseConfirmed = confirmsErasurePhrase(phrase);
+    const waitsForRecipes = phraseConfirmed && election.state === 'loading' && !sequence.isPending;
+    const canConfirm = phraseConfirmed && election.state !== 'loading' && !sequence.isPending;
+
+    const [waitShownWhileLoading, setWaitShownWhileLoading] = useState(false);
+
+    if (election.state === 'loading' && waitShownWhileLoading !== waitsForRecipes) {
+        setWaitShownWhileLoading(waitsForRecipes);
+    }
 
     const onToggleRecipe = (recipeId: string): void => {
         setSelectedRecipeIds((current) =>
@@ -74,8 +102,16 @@ export function useAccountEraseFlow({
     };
 
     const onConfirm = (): void => {
+        if (!canConfirm) {
+            return;
+        }
+
+        setWaitShownWhileLoading(false);
+
+        const offeredIds = new Set(election.state === 'complete' ? election.offered.map((recipe) => recipe.id) : []);
+
         sequence.mutate(
-            { confirmationPhrase: phrase, publishRecipeIds: selectedRecipeIds },
+            { confirmationPhrase: phrase, publishRecipeIds: selectedRecipeIds.filter((id) => offeredIds.has(id)) },
             {
                 // An observer callback: if the flow has unmounted there is no surface left to report to, and the
                 // sequence itself is unaffected.
@@ -88,12 +124,18 @@ export function useAccountEraseFlow({
         );
     };
 
+    let announcement = '';
+
+    if (waitShownWhileLoading && phraseConfirmed && election.state !== 'loading') {
+        announcement = election.state === 'failed' ? erase.recipesError : erase.recipesReady;
+    }
+
     return {
         open: true,
-        donatableRecipes,
-        blockedRecipes,
-        recipesLoading: recipes.isLoading,
-        recipesError: recipes.isError,
+        election,
+        disabled: !canConfirm,
+        ...(waitsForRecipes ? { waitLine: erase.confirmWaits } : {}),
+        announcement,
         selectedRecipeIds,
         onToggleRecipe,
         phrase,

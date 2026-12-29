@@ -70,7 +70,7 @@ cost and needs no ledger.
 **Edits made to 027 in the same PR:**
 
 1. `027-FR-045` and its plan: spec 003B builds the engine first (`027-FR-045`).
-2. `wordShingles.ts`, in `packages/shared/wording-fingerprint` (ADR-0112): the measure takes shingle SETS, not text. `fingerprint(text, size, hash) → { formatVersion, hashes }`
+2. `wordShingles.ts`, in `packages/shared/wording-fingerprint` (ADR-0112): the measure takes shingle SETS, not text. `fingerprint(text, size, hasher) → { formatVersion, keyVersion, size, shortText, hashes }`
    uses an injected, keyed, versioned hash, with `jaccard(a, b)` and `containment(part, whole)`. 027's in-memory check, 003B's stored
    check and 020's copy check run through one function. The per-sentence check is containment, not Jaccard. The text
    fold in front of the shingles is defined in ADR-0112.

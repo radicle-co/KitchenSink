@@ -35,8 +35,8 @@
  *  - Ingredient status: left at the library default (`staleTime: 0`, no override). It is governed entirely by its
  *    `refetchInterval` below — a `staleTime` here would fight that mechanism, not complement it.
  *
- * `gcTime` is left at the library default (5 minutes) for every method: nothing this module reads has a
- * stated eviction-timing requirement, and overriding it without one would be tuning without a target.
+ * `gcTime` is left at the library default (5 minutes) for every method here: overriding it without a stated
+ * eviction-timing requirement would be tuning without a target. `useAllOwnerRecipes` states one and sets its own.
  */
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import type { QueryKey } from '@tanstack/react-query';
@@ -391,7 +391,7 @@ export function recipeQueries(client: RecipeServiceClient) {
         listInfinite: (params: ListRecipesParams = {}) =>
             infiniteQueryOptions({
                 queryKey: recipeServiceKeys.recipeListInfinite(params),
-                queryFn: ({ pageParam }) => client.listRecipes({ ...params, page: pageParam }),
+                queryFn: ({ pageParam, signal }) => client.listRecipes({ ...params, page: pageParam }, { signal }),
                 initialPageParam: 1,
                 getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.page + 1 : undefined),
                 staleTime: RECIPE_STANDARD_STALE_TIME_MS,

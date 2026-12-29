@@ -1,7 +1,7 @@
 /**
  * @module stepOfferMs — the length a step offers to time.
  */
-import { hasStepText } from '@kitchensink/cooking-core';
+import { hasStepText } from '@kitchensink/recipe-core/step-text';
 
 /** A step as the offer reads it. */
 interface OfferStep {

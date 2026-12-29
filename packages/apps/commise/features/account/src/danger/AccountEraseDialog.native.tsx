@@ -1,8 +1,8 @@
 /**
  * @module @commise/features-account/danger/AccountEraseDialog.native — the NATIVE account-erasure dialog
  * (CR-002 / U4b). The React Native leaf of `AccountEraseDialog` — the
- * SAME controlled, render contract, phrase gate, and donate election as the web leaf, so the two
- * platforms can never drift on behaviour or on which inputs enable the destructive confirm.
+ * SAME controlled, render contract as the web leaf, so the two platforms can never drift
+ * on behaviour. The flow hook decides when the destructive confirm is enabled.
  *
  * Renders nothing while `open` is false: the frame returns early rather than toggling `Modal`'s `visible`, because
  * under `react-native-web` a `Modal` keeps its portal content mounted across a `visible` toggle.
@@ -12,19 +12,16 @@
  * with nothing to move them. Taps persist through the keyboard, so the first tap on Erase presses it. On a card too low
  * to hold the phrase field and the two buttons together, the buttons are the last item of the scroller, so the cook
  * reaches both by scrolling. The busy line and the error line sit at the end of the content, under the phrase field,
- * so the footer holds only the buttons and never changes height when an erase is refused.
+ * so a refused erase never changes the footer's height. The footer holds the buttons and, while they wait for the
+ * recipes, the line that says why.
  *
- * @pattern Adapter over `@commise/ui/dialog-frame` around the same `confirmsErasurePhrase` Specification, so the phrase
- *     gate is one rule rather than one per platform.
+ * @pattern Adapter over `@commise/ui/dialog-frame`.
  * @pattern Compound Components — the dialog nests the design system's `DialogFrame` parts (`DialogBody`,
  *     `DialogContent`, `DialogFooter`, `DialogActions`) and chooses between them from its own state, so each part keeps
  *     one job.
- * @pattern The `recipesLoading` / `recipesError` booleans are DISPLAY DERIVATION of one donate-election slot, exactly
- *     as on web — same dialog, same gate, same actions in every branch.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
-import { CheckBoxGlyph } from '@commise/ui/check-box-glyph';
 import { DialogActions } from '@commise/ui/dialog-actions';
 import { DialogBody, DialogContent, DialogFooter, DialogFrame, useDialogFooterScrolls } from '@commise/ui/dialog-frame';
 import { Icon } from '@commise/ui/icon';
@@ -35,26 +32,17 @@ import { useRevealedField } from '@commise/ui/field-reveal';
 import { TextInput } from '@commise/ui/text-input';
 import { useTheme } from '@commise/ui/theme';
 import { useState, type FC } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { ACCOUNT_ERASURE_CONFIRMATION_PHRASE, confirmsErasurePhrase } from '../erasure.js';
-import { ErasePrivateFoodsNotice } from './ErasePrivateFoodsNotice.native.js';
+import { ACCOUNT_ERASURE_CONFIRMATION_PHRASE } from '../erasure.js';
+import { EraseConfirmWait } from './EraseConfirmWait.native.js';
+import { EraseConfirmWaitLine } from './EraseConfirmWaitLine.native.js';
 import { accountDangerMessages } from './messages.js';
 import type { AccountEraseDialogProps } from './model.js';
 import { useNearestOnFirstLayout } from './useNearestOnFirstLayout.native.js';
 
 /** The hardware-back handler while submitting: the dialog stays open. */
 const ignoreDismissal = (): void => undefined;
-
-/** The one-line notice that stands in for the recipe list. */
-type RecipeNotice = 'loading' | 'error' | 'empty';
-
-/** The message key each notice reads. */
-const NOTICE_MESSAGE = {
-    loading: 'recipesLoadingLabel',
-    error: 'recipesError',
-    empty: 'donateEmpty',
-} as const satisfies Record<RecipeNotice, string>;
 
 /** Props for {@link PhraseField}. */
 interface PhraseFieldProps {
@@ -85,28 +73,6 @@ const PhraseField: FC<PhraseFieldProps> = ({ phrase, onPhraseChange }) => {
             {...useRevealedField()}
         />
     );
-};
-
-/**
- * Which notice replaces the recipe list, or none when the list shows. Pure.
- *
- * @param state - The donate-election slot's display derivation, and whether it holds no recipe.
- * @returns The notice to show, loading before error before empty, or undefined.
- */
-const recipeNoticeOf = (state: {
-    readonly recipesLoading: boolean;
-    readonly recipesError: boolean;
-    readonly empty: boolean;
-}): RecipeNotice | undefined => {
-    if (state.recipesLoading) {
-        return 'loading';
-    }
-
-    if (state.recipesError) {
-        return 'error';
-    }
-
-    return state.empty ? 'empty' : undefined;
 };
 
 /**
@@ -151,12 +117,10 @@ const RevealedErrorLine: FC = () => {
  * @componentKind orchestration
  */
 const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
-    donatableRecipes,
-    blockedRecipes = [],
-    recipesLoading = false,
-    recipesError = false,
-    selectedRecipeIds,
-    onToggleRecipe,
+    children,
+    disabled,
+    waitLine,
+    announcement,
     phrase,
     onPhraseChange,
     submitting = false,
@@ -168,22 +132,22 @@ const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
     const footerScrolls = useDialogFooterScrolls();
     const [asked, setAsked] = useState(false);
     const answer = asked ? <RevealedErrorLine /> : <ErrorLine />;
-    const canConfirm = confirmsErasurePhrase(phrase) && !submitting;
-    const notice = recipeNoticeOf({ recipesLoading, recipesError, empty: donatableRecipes.length === 0 });
-    const selected = new Set(selectedRecipeIds);
+
     const footer = (
         <DialogFooter>
+            {waitLine === undefined ? null : <EraseConfirmWaitLine line={waitLine} />}
             <DialogActions sideBySideFrom={400}>
                 <Button variant="secondary" icon="x" width="fill" disabled={submitting} onPress={onCancel}>
                     {erase.cancel}
                 </Button>
                 <Button
+                    {...(waitLine === undefined ? {} : { description: waitLine })}
                     variant="destructive"
                     tone="confirm"
                     icon="trash"
                     width="fill"
                     busy={submitting}
-                    disabled={!canConfirm}
+                    disabled={disabled}
                     onPress={() => {
                         setAsked(true);
                         onConfirm();
@@ -211,45 +175,13 @@ const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
                         {erase.distinction}
                     </DesignText>
 
-                    <DesignText role="heading" typeRole="cardTitle" marginTop="$1">
-                        {erase.donateHeading}
-                    </DesignText>
-                    <DesignText typeRole="meta" color="$inkMuted">
-                        {erase.donateHelp}
-                    </DesignText>
-                    {notice === undefined ? (
-                        donatableRecipes.map((recipe) => {
-                            const checked = selected.has(recipe.id);
-
-                            return (
-                                <Pressable
-                                    key={recipe.id}
-                                    accessibilityRole="checkbox"
-                                    accessibilityLabel={recipe.title}
-                                    accessibilityState={{ checked }}
-                                    aria-checked={checked}
-                                    onPress={() => {
-                                        onToggleRecipe(recipe.id);
-                                    }}
-                                    style={styles.recipeRow}
-                                >
-                                    <CheckBoxGlyph checked={checked} textRole="meta" />
-                                    <DesignText typeRole="meta">{recipe.title}</DesignText>
-                                </Pressable>
-                            );
-                        })
-                    ) : (
-                        <DesignText typeRole="meta" color="$inkMuted">
-                            {erase[NOTICE_MESSAGE[notice]]}
-                        </DesignText>
-                    )}
-
-                    <ErasePrivateFoodsNotice recipes={blockedRecipes} />
+                    {children}
 
                     <DesignText typeRole="meta" color="$inkMuted">
                         {erase.phrasePrompt.replace('{phrase}', ACCOUNT_ERASURE_CONFIRMATION_PHRASE)}
                     </DesignText>
                     <PhraseField phrase={phrase} onPhraseChange={onPhraseChange} />
+                    <EraseConfirmWait spoken={waitLine ?? announcement} />
                     {submitting ? (
                         <LiveRegion politeness="polite" typeRole="meta" tone="inkMuted">
                             {erase.busyLabel}
@@ -289,7 +221,6 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({ open, submitti
 
 const styles = StyleSheet.create({
     warningRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-    recipeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 4 },
     input: {
         borderWidth: 1,
         borderRadius: nativeTokens.radius.sm,

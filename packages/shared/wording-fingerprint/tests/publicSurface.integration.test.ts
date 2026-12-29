@@ -1,11 +1,13 @@
 // @vitest-environment node
 /**
- * The three subpaths through the package name, so a wrong entry in the `exports` map fails here while the
+ * The subpaths through the package name, so a wrong entry in the `exports` map fails here while the
  * relative-import unit tests stay green.
  */
 import { comparisonForm, comparisonWords } from '@kitchensink/wording-fingerprint/comparison-words';
 import { goldenMismatches } from '@kitchensink/wording-fingerprint/golden-set';
+import { keyedShingleHash } from '@kitchensink/wording-fingerprint/keyed-shingle-hash';
 import { mixedScriptWords } from '@kitchensink/wording-fingerprint/script-mix';
+import { containment, fingerprint, stepsText, titleHash } from '@kitchensink/wording-fingerprint/word-shingles';
 import { describe, expect, it } from 'vitest';
 
 describe('the public surface of @kitchensink/wording-fingerprint', () => {
@@ -16,6 +18,19 @@ describe('the public surface of @kitchensink/wording-fingerprint', () => {
 
     it('flags a word that mixes scripts', () => {
         expect(mixedScriptWords('Th\u0435 pan')).toEqual(['Th\u0435']);
+    });
+
+    /**
+     * Real words and a real HMAC. Each value was computed outside this package:
+     * `printf '%s' '<run>' | openssl dgst -sha256 -mac HMAC -macopt key:<the letter k, 43 times> -binary | head -c 8 | od -An -t d8 --endian=big`
+     */
+    it('fingerprints steps and hashes a title under a key', () => {
+        const hasher = keyedShingleHash({ keyVersion: 1, key: 'k'.repeat(43) });
+        const source = fingerprint(stepsText(['Heat the pan,', 'add the butter.']), 5, hasher);
+
+        expect(source.hashes).toEqual(new Set([-242874792579891283n, -2102396391838921496n]));
+        expect(containment(fingerprint('HEAT the pan add the', 5, hasher), source)).toBe(1);
+        expect(titleHash('Tomato Soup!', hasher)).toBe(-3736219625811738564n);
     });
 
     it('finds no golden mismatch', () => {

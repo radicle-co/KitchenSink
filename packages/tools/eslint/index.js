@@ -233,10 +233,20 @@ const PACKAGE_INTERNALS_PATTERN = {
         // corpus, and the state model is not a wire shape. `recipe-state/planned` is read only by the doc generator.
         '!@kitchensink/*/recipe-state',
         '!@kitchensink/*/recipe-state/planned',
+        // `copy/banned-words` (003B-FR-064): read by the copy guard. Off the barrel, so no app bundles it.
+        '!@kitchensink/*/copy',
+        '!@kitchensink/*/copy/banned-words',
+        // `recipe-core`'s one rule for "a step with text" (008-FR-033a), off the barrel like the modules above.
+        '!@kitchensink/*/step-text',
+        // `recipe-core`'s step engine: subpath entries, and no barrel.
+        '!@kitchensink/*/step-writing',
+        '!@kitchensink/*/step-writing/*',
         // `wording-fingerprint` publishes its entry points and no barrel.
         '!@kitchensink/*/comparison-words',
         '!@kitchensink/*/script-mix',
         '!@kitchensink/*/golden-set',
+        '!@kitchensink/*/word-shingles',
+        '!@kitchensink/*/keyed-shingle-hash',
         // `difference-check`'s parser for Unicode's confusables file.
         '!@kitchensink/*/parse-confusables',
         // `deadClassSelectors` (board-css): the dead-selector detector the repo guards read.
@@ -425,7 +435,7 @@ const PACKAGE_INTERNALS_PATTERN = {
         '!@kitchensink/repo-guards/*',
     ],
     message:
-        "Import a package's barrel '@kitchensink/<package>' or one of its declared subpath exports (database/*, database-name, recipe-state, deadClassSelectors, scaling, external-url, food-name, infra, types/*, hooks, testing, users/handle-sync-publisher, denylist, core, logAttributes, or any subpath of the shared tooling packages) — don't reach into other internals.",
+        "Import a package's barrel '@kitchensink/<package>' or one of its declared subpath exports (database/*, database-name, recipe-state, step-text, step-writing/*, deadClassSelectors, scaling, external-url, food-name, infra, types/*, hooks, testing, users/handle-sync-publisher, denylist, core, logAttributes, or any subpath of the shared tooling packages) — don't reach into other internals.",
 };
 
 /**

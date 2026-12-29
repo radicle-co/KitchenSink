@@ -145,12 +145,12 @@ describe('recipe photo delete lifecycle — S3 delete + CDN invalidation (integr
         });
         expect(confirmRes.status).toBe(201);
         const photo = (await confirmRes.json()) as PhotoBody;
-        const thumbnailKey = recipePhotoThumbnailKey(photo.key);
-        const largeKey = recipePhotoLargeKey(photo.key);
+        const thumbnailKey = recipePhotoThumbnailKey(presigned.key);
+        const largeKey = recipePhotoLargeKey(presigned.key);
 
         // All three objects genuinely exist in LocalStack before delete.
         expect(await isDeleted(s3, photosBucket, largeKey)).toBe(false);
-        expect(await isDeleted(s3, photosBucket, photo.key)).toBe(false);
+        expect(await isDeleted(s3, photosBucket, presigned.key)).toBe(false);
         expect(await isDeleted(s3, photosBucket, thumbnailKey)).toBe(false);
 
         invalidateSpy = vi.spyOn(cdn, 'invalidate');
@@ -159,14 +159,14 @@ describe('recipe photo delete lifecycle — S3 delete + CDN invalidation (integr
         expect(deleteRes.status).toBe(204);
 
         // 1. All three S3 objects are genuinely gone (real HEAD 404s, not a mocked assertion).
-        expect(await isDeleted(s3, photosBucket, photo.key)).toBe(true);
+        expect(await isDeleted(s3, photosBucket, presigned.key)).toBe(true);
         expect(await isDeleted(s3, photosBucket, thumbnailKey)).toBe(true);
         expect(await isDeleted(s3, photosBucket, largeKey)).toBe(true);
 
         // 2. The real production wiring invoked the CDN port with the three paths, in ONE call.
         expect(invalidateSpy).toHaveBeenCalledTimes(1);
         expect(invalidateSpy).toHaveBeenCalledWith(
-            expect.arrayContaining([`/${photo.key}`, `/${thumbnailKey}`, `/${largeKey}`]),
+            expect.arrayContaining([`/${presigned.key}`, `/${thumbnailKey}`, `/${largeKey}`]),
         );
 
         // 3. The photo no longer appears in the recipe's list.

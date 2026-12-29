@@ -469,7 +469,7 @@
       "x": 848,
       "y": 52521,
       "w": 390,
-      "h": 2890,
+      "h": 3070,
       "title": "Data sources, no account, the whole list (web, 390)"
     },
     "LegalSourcesSignedOutScrolledWeb390.dc.html": {
@@ -483,7 +483,7 @@
       "x": 1788,
       "y": 52521,
       "w": 320,
-      "h": 2280,
+      "h": 2700,
       "title": "Data sources, no account, text at 200% (web, 320)"
     },
     "LegalSourcesSignedOutLoadingWeb390.dc.html": {

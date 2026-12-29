@@ -244,7 +244,7 @@ full-size image is owed before the full form shows large photos.
 ## R13. The signing key
 
 **Decision**: a provisioner Lambda in `infra/global` (`PublicReaderKeyStack`, one per base stage) generates the Ed25519
-pair inside AWS. The private key goes to Secrets Manager, and its ARN and the public key go to SSM. It follows the
+pair inside AWS. The private key goes to Secrets Manager, and its ARN and the public key set go to SSM. It follows the
 remote-search key's precedent, and shares that handler's pure key-generation module.
 
 **Rationale**: no person handles the private key, and a stage gets its key from its own deploy.

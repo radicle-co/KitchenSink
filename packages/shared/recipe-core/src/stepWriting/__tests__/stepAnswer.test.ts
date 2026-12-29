@@ -106,6 +106,9 @@ describe('parseStepAnswer, refusals', () => {
     it.each([
         ['a source step that does not exist', [{ text: 'Melt.', covers: [0, 1, 2, 3] }]],
         ['a source number below zero', [{ text: 'Melt.', covers: [-1, 0, 1, 2] }]],
+        // As many numbers as there are source steps, so only the range check can see these two.
+        ['the number after the last one, in place of one', [{ text: 'Melt.', covers: [0, 1, 3] }]],
+        ['a number below zero, in place of one', [{ text: 'Melt.', covers: [-1, 0, 1] }]],
         ['a last source step that nothing covers', [{ text: 'Melt.', covers: [0, 1] }]],
         ['no step at all', []],
     ])('refuses %s', (_what, steps) => {

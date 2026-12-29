@@ -39,5 +39,14 @@ export function useRevealedField(): RevealedFieldProps {
 
     const onChange = useFocusReveal(ref, focused);
 
-    return { ref, onFocus: () => setFocused(true), onBlur: () => setFocused(false), onChange };
+    return {
+        ref,
+        onFocus: () => {
+            setFocused(true);
+        },
+        onBlur: () => {
+            setFocused(false);
+        },
+        onChange,
+    };
 }

@@ -26,7 +26,7 @@ const IPV4 = /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\.?\d)/u;
 const DOTTED_ENDINGS = [
     /(?<=[\p{L}\p{M}\p{N}])\.([\p{L}\p{M}]+)/gu,
     /(?<=[a-z])[.\u3002]([a-z]+)/giu,
-    /(?<=[\p{L}\p{M}\p{N}])\.(xn--[a-z0-9-]+|[a-z]+(?![a-z0-9]))/giu,
+    /(?<=[\p{L}\p{M}\p{N}])\.(xn--[a-z0-9-]+|[a-z]+)/giu,
 ];
 
 /** Whether the ending is a real public suffix. Pure. */

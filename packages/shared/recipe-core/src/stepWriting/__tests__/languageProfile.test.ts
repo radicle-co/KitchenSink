@@ -44,6 +44,8 @@ describe('languageProfile', () => {
         ['ar', 'اغل الماء. أضف الملح.', ['اغل الماء.', 'أضف الملح.']],
         ['ru', 'Вскипятите воду. Посолите.', ['Вскипятите воду.', 'Посолите.']],
         ['ko', '물을 끓인다. 소금을 넣는다.', ['물을 끓인다.', '소금을 넣는다.']],
+        // Greek asks with `;`, which only the Greek rules take for the end of a sentence.
+        ['el', 'Έτοιμο; Σερβίρετε.', ['Έτοιμο;', 'Σερβίρετε.']],
     ])('cuts two sentences of %s', (tag, text, sentences) => {
         expect(profileOf(tag)?.sentencesOf(text)).toEqual(sentences);
     });

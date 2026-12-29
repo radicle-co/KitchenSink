@@ -27,6 +27,10 @@ describe('holdsAddress', () => {
         ['a word joiner before the dot', 'evil\u2060.com'],
         ['a zero-width joiner before the dot', 'evil\u200d.com'],
         ['a zero-width joiner inside the ending', 'evil.c\u200dom'],
+        ['capitals with an ideographic full stop', 'EVIL\u3002COM'],
+        ['a name that ends in a mark, before a Latin ending and the next word', 'हिंदी.comपर देखें'],
+        ['a name that ends in a digit, before a Latin ending and the next word', '料理24.comを見て'],
+        ['a joiner in the name and one in the ending', 'ev\u200dil.c\u200com'],
         ['a name that ends in a digit, before a Cyrillic ending', 'см. пример24.рф'],
         ['a name that ends in a digit, before a Chinese ending', '见 料理24.中国'],
         ['a zero-width non-joiner inside the ending', 'evil.c\u200com'],
@@ -65,6 +69,7 @@ describe('holdsAddress', () => {
         'Bake at 1.2.3 then.',
         'مخلوط می\u200cکنیم.',
         'Cook 1:30.',
+        'See 1.2.3.4.5 there.',
     ])('reads %j', (text) => {
         expect(holdsAddress(text)).toBe(false);
     });

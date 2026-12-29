@@ -17,6 +17,8 @@ const report = bannedCopyIn({
 });
 const absentGroups = report.absent.length === 0 ? 'none' : report.absent.join(', ');
 
+type Fixture = Readonly<Record<string, unknown>>;
+
 const CLEAN_EDITOR = { en: { source: { rightsLabel: 'From {site}' } } };
 const CLEAN_IMPORTS = { en: { choice: { title: 'Choose' } } };
 
@@ -33,7 +35,7 @@ describe('bannedCopyIn (the rule, over fixtures)', () => {
         expect(bannedCopyIn({ editor: CLEAN_EDITOR, imports: { en: {} } }).absent).toEqual(['choice']);
     });
 
-    it.each<{ name: string; editor: unknown; imports: unknown; breach: BannedCopyBreach }>([
+    it.each<{ name: string; editor: Fixture; imports: Fixture; breach: BannedCopyBreach }>([
         {
             name: 'a banned word in the source group',
             editor: { en: { source: { rightsLabel: 'This recipe is legally yours' } } },
@@ -56,7 +58,7 @@ describe('bannedCopyIn (the rule, over fixtures)', () => {
         expect(bannedCopyIn({ editor, imports }).breaches).toEqual([breach]);
     });
 
-    it.each<{ name: string; editor?: unknown; imports?: unknown; error: RegExp }>([
+    it.each<{ name: string; editor?: Fixture; imports?: Fixture; error: RegExp }>([
         { name: 'a renamed source group', editor: { en: { origin: { hint: 'x' } } }, error: /en\.source/u },
         { name: 'an empty source group', editor: { en: { source: {} } }, error: /en\.source/u },
         { name: 'an empty choice group', imports: { en: { choice: {} } }, error: /en\.choice/u },

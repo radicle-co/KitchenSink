@@ -41,13 +41,82 @@ export const GOLDEN_SET: readonly GoldenText[] = [
     ['ﾊﾞﾀｰ', ['バ', 'タ', 'ー']],
 ];
 
+/** Steps, a run size, and the hashes that they must give under the test key, in ascending signed order. */
+type GoldenRuns = readonly [steps: readonly string[], size: number, hashes: readonly bigint[]];
+
+/**
+ * Computed outside this package, one run at a time, from words written by hand:
+ * `printf '%s' '<run>' | openssl dgst -sha256 -mac HMAC -macopt key:<key> -binary | head -c 8 | od -An -t d8 --endian=big`
+ * The test key is the letter k, 43 times.
+ */
+export const GOLDEN_RUNS: readonly GoldenRuns[] = [
+    // A repeated run counts once.
+    [
+        ['The pan and the pot.', 'The pan and the pot.'],
+        5,
+        [
+            -8950692701168366324n,
+            -8836097713749314460n,
+            -2996262094866035520n,
+            1770228250920049747n,
+            2920378045217706856n,
+        ],
+    ],
+    [
+        ['The pan and the pot.', 'The pan and the pot.'],
+        2,
+        [
+            -8453981725626854698n,
+            -3875848689317903748n,
+            1819957897733697247n,
+            5921848889336722618n,
+            8719911763395191114n,
+        ],
+    ],
+    // Fewer words than the size.
+    [['Stir well'], 5, [3790039032992794077n]],
+    [['Soup'], 2, [8216908989528813305n]],
+    // An empty step.
+    [['Heat the pan', '', 'add the butter'], 5, [-2102396391838921496n, -242874792579891283n]],
+    [
+        ['Heat the pan', '', 'add the butter'],
+        2,
+        [
+            -3875848689317903748n,
+            -3287640892292737308n,
+            -3196809508163682275n,
+            3537469940725775698n,
+            8888827249215938592n,
+        ],
+    ],
+    // Words outside ASCII.
+    [['소금 약간 넣고', '잘 섞는다'], 5, [-8852985530280459285n]],
+    [
+        ['소금 약간 넣고', '잘 섞는다'],
+        2,
+        [-6122057197993919599n, 1787449237585719064n, 5769291187914123854n, 7270045914719313375n],
+    ],
+];
+
+/** A title and its hash. The second title has no word, so its message is empty. */
+type GoldenTitle = readonly [title: string, hash: bigint];
+
+export const GOLDEN_TITLES: readonly GoldenTitle[] = [
+    ['Tomato Soup', -3736219625811738564n],
+    ['!!!', 3551510263324237187n],
+];
+
 /**
  * The golden texts that do not give their pinned words.
  *
  * @param goldenSet - The texts to compute.
  * @returns One line per mismatch.
  */
-export function goldenMismatches(goldenSet: readonly GoldenText[] = GOLDEN_SET): string[] {
+export function goldenMismatches(
+    goldenSet: readonly GoldenText[] = GOLDEN_SET,
+    _runs: readonly GoldenRuns[] = GOLDEN_RUNS,
+    _titles: readonly GoldenTitle[] = GOLDEN_TITLES,
+): string[] {
     return goldenSet.flatMap(([text, words]) => {
         const expected = JSON.stringify(words);
         const got = JSON.stringify(comparisonWords(text));

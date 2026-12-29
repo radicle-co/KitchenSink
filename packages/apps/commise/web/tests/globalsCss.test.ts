@@ -2,6 +2,7 @@ import { readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+import { FOCUS_RING_OFFSET_PX, FOCUS_RING_WIDTH_PX } from '@commise/ui/focus-ring';
 import { withoutCssComments } from '@kitchensink/repo-guards/sourceComments';
 
 /**
@@ -99,18 +100,19 @@ describe('globals.css', () => {
         expect(compact).toContain('html:has([data-import-bar]) { --foot-reserve: calc(7.5rem + 1px); }');
     });
 
-    // #642: a pushed page floats no create button on web, so reserving its room leaves no band for a focused control at
-    // large text. `:where` keeps the tab-bar rule's specificity, so the import bar's rule after it still wins.
-    it('reserves only the tab bar on a pushed page below 840, ahead of the import bar’s rule', () => {
+    // #642: only a page where something floats at the foot reserves the create button's room; any other page leaves a
+    // focused control the band between the pinned bar and the snackbar. It reserves the focus ring above the tab bar.
+    it('reserves the floating room only while something floats at the foot, ahead of the import bar’s rule', () => {
         const compact = globalsCss.replace(/\s+/g, ' ');
-        const pushed =
-            '@media (width < 52.5rem) { html:has([data-tab-bar]):where(:has([data-pushed-page])) { --foot-reserve: calc(4rem + env(safe-area-inset-bottom)); } }';
-
-        expect(compact).toContain(pushed);
-        expect(compact.indexOf(pushed)).toBeGreaterThan(
-            compact.indexOf('html:has([data-tab-bar]) { --foot-reserve: calc('),
+        const ring = String(FOCUS_RING_WIDTH_PX + FOCUS_RING_OFFSET_PX);
+        const bare = `html:has([data-tab-bar]) { --foot-reserve: calc(4rem + env(safe-area-inset-bottom) + ${ring}px); }`;
+        const floating = `html:has([data-tab-bar]):where(:has([data-foot-float])) { --foot-reserve: calc(4rem + env(safe-area-inset-bottom) + max(${ring}px, var(--fab-reserved-bottom))); }`;
+        const order = [bare, floating, '@media (width >= 52.5rem)', 'html:has([data-import-bar])'].map((rule) =>
+            compact.indexOf(rule, compact.indexOf(bare)),
         );
-        expect(compact.indexOf(pushed)).toBeLessThan(compact.indexOf('html:has([data-import-bar])'));
+
+        expect(order).not.toContain(-1);
+        expect(order).toEqual([...order].sort((a, b) => a - b));
     });
 
     // Plan 0014 KTD1: one declaration owns the document's foot scroll padding, adding the snackbar's block to the foot

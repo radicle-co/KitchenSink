@@ -47,27 +47,25 @@
         scroll-padding-bottom: var(--snackbar-block, 0px);
     }
 
-    /* The document is the scroller, so the reservation under the tab bar and the floating create button (88 px,
-       `--fab-reserved-bottom` from `@commise/ui`'s theme) is its `--foot-reserve`: a focused control scrolled
-       into view is never left under them (WCAG 2.2 SC 2.4.11).
+    /* The document is the scroller, so the room under the tab bar is its `--foot-reserve`: a focused control scrolled
+       into view is never left under it (WCAG 2.2 SC 2.4.11). It holds the bar and the 4 px focus ring above it, and the
+       create button's room (88 px, `--fab-reserved-bottom`) only while something floats at the foot
+       (`[data-foot-float]`): room for a button that is not there left none for the control at large text. In a short
+       window the button is in the flow and its room is 0, so the ring's 4 px is the floor.
        Keyed on the bar being in the page, so a page without it (sign-in, a focused task) reserves nothing; the bar is
-       `display: none` from 840, where `:has` still matches, so the value is reset there. */
+       `display: none` from 840, where `:has` still matches, so the value is reset there. `:where` keeps one
+       specificity across these rules, so their order alone decides. */
     html:has([data-tab-bar]) {
-        --foot-reserve: calc(4rem + env(safe-area-inset-bottom) + var(--fab-reserved-bottom));
+        --foot-reserve: calc(4rem + env(safe-area-inset-bottom) + 4px);
+    }
+
+    html:has([data-tab-bar]):where(:has([data-foot-float])) {
+        --foot-reserve: calc(4rem + env(safe-area-inset-bottom) + max(4px, var(--fab-reserved-bottom)));
     }
 
     @media (width >= 52.5rem) {
         html:has([data-tab-bar]) {
             --foot-reserve: 0px;
-        }
-    }
-
-    /* A pushed page floats no create button, so below 840 it reserves the tab bar alone: the button's 88 px left no room
-       for a focused control between the pinned bar and a snackbar at large text. `:where` keeps the specificity of the
-       rule above, so the import bar's rule below still wins. */
-    @media (width < 52.5rem) {
-        html:has([data-tab-bar]):where(:has([data-pushed-page])) {
-            --foot-reserve: calc(4rem + env(safe-area-inset-bottom));
         }
     }
 

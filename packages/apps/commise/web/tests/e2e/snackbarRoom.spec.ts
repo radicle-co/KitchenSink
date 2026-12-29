@@ -421,11 +421,11 @@ test('P9: the foot scroll padding is a length, the tab bar’s reserve plus the 
     await expect(page.getByRole('link', { name: 'Weeknight dinners' })).toBeVisible();
     await expect.poll(() => footPadding(page)).toBe(`${String(64 + FAB_RESERVED_BOTTOM_PX)}px`);
 
-    // A pushed page floats no create button, so it reserves the tab bar alone.
+    // A page where nothing floats reserves the tab bar and the focus ring alone.
     await openCollection(page);
     const reserve = await footPadding(page);
 
-    expect(reserve).toBe('64px');
+    expect(reserve).toBe('68px');
     await remove(page, 'Roast');
     const { height } = await boxOf(bar(page));
 

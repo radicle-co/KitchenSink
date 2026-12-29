@@ -7,8 +7,8 @@
  *
  * `<main>` is the `main` container every page queries; its gutters are padding, so a query reads the content box. Below
  * `nav` its foot reserves the tab bar plus the floating create button's room (`--fab-reserved-bottom`, 88 px from
- * `@commise/ui`'s theme), and the same reservation is `--foot-reserve` (`globals.css`, keyed on the bar), which the
- * document's `scroll-padding-bottom` adds, so a focused last card is never hidden (SC 2.4.11). A page adds the
+ * `@commise/ui`'s theme). The document's `scroll-padding-bottom` adds `--foot-reserve` (`globals.css`), which holds
+ * that room only while something floats at the foot, so a focused last card is never hidden (SC 2.4.11). A page adds the
  * showing snackbar's room to that foot; a focused task's `<main>` reserves nothing, and its content holds the room
  * (`@commise/ui`'s `snackbarRoom`). `data-snackbar-page` tells the snackbar host that this is the page.
  * `--bottom-chrome` — the tab bar's height, 0 from `nav` and on a focused task — is what the floating button,

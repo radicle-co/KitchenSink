@@ -13,6 +13,8 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { isRecord } from './maestroFlowYaml.js';
+
 /** The repo root — this file sits at `packages/tools/repoGuards/__tests__/`. */
 const REPO_ROOT = join(import.meta.dirname, '../../../..');
 
@@ -53,16 +55,6 @@ export function isCopyTree(value: unknown): value is CopyTree {
         Object.keys(value).length > 0 &&
         Object.values(value).every((leaf) => typeof leaf === 'string' || isCopyTree(leaf))
     );
-}
-
-/**
- * Whether a value is an object that is not a list, so that its members can be read by name.
- *
- * @param value - Anything.
- * @returns True for a plain object. Pure.
- */
-export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /**

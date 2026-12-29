@@ -9,7 +9,8 @@
  */
 import { bannedCopyWordsIn } from '@kitchensink/recipe-core/copy/banned-words';
 
-import { copyEntriesOf, isCopyTree, isRecord } from './appCopyDuplicates.js';
+import { copyEntriesOf, isCopyTree } from './appCopyDuplicates.js';
+import { isRecord } from './maestroFlowYaml.js';
 
 /** A dictionary as loaded: one set for each locale, not yet checked. */
 type Dictionary = Readonly<Record<string, unknown>>;

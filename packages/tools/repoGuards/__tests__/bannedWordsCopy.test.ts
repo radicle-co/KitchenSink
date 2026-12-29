@@ -1,8 +1,6 @@
 // @vitest-environment node
 /**
  * Repo-wide guard: **no user-facing string about rights holds a banned word** (003B-FR-064, 016-FR-015f, T015).
- *
- * The rule runs over made-up dictionaries, then over the real ones with the same function.
  */
 import { describe, expect, it } from 'vitest';
 

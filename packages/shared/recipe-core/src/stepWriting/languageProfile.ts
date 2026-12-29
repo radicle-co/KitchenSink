@@ -6,7 +6,7 @@
 import type { OutputLanguage } from './outputLanguage.js';
 
 /** The script and the two cuts of one language. */
-export interface LanguageProfile {
+interface LanguageProfile {
     /**
      * The ISO 15924 script the language is LIKELY written in (`sr` gives Cyrillic, and Serbian is also written in
      * Latin), so no check may refuse a text by it.

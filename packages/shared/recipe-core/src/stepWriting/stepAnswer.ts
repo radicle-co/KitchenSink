@@ -36,7 +36,7 @@ const stepSchema = z.strictObject({
 const answerSchema = z.strictObject({ steps: z.array(stepSchema) });
 
 /** Why an answer was refused. */
-export type StepAnswerRefusal = 'unreadable' | 'outsideList' | 'overCap' | 'badCovers' | 'unsafeText';
+type StepAnswerRefusal = 'unreadable' | 'outsideList' | 'overCap' | 'badCovers' | 'unsafeText';
 
 /** A readable answer, or the reason it was refused. */
 export type StepAnswer =

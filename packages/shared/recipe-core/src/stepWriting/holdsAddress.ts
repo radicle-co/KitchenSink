@@ -19,12 +19,12 @@ const IPV4 = /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\.?\d)/u;
 /**
  * The places where a dot can be an address's, each capturing the ending after it. Three, because a text without spaces
  * between words puts an ending against the next word:
- * - a word in any script, then an ending in any script;
+ * - a word in any script, which may end in a digit, then an ending in any script;
  * - ASCII letters on both sides, where the ideographic full stop is a dot too;
  * - any letter, mark or digit, then an ending in ASCII.
  */
 const DOTTED_ENDINGS = [
-    /(?<=[\p{L}\p{M}])\.([\p{L}\p{M}]+)/gu,
+    /(?<=[\p{L}\p{M}\p{N}])\.([\p{L}\p{M}]+)/gu,
     /(?<=[a-z])[.\u3002]([a-z]+)/giu,
     /(?<=[\p{L}\p{M}\p{N}])\.(xn--[a-z0-9-]+|[a-z]+(?![a-z0-9]))/giu,
 ];

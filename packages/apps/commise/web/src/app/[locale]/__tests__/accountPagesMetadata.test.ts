@@ -50,6 +50,8 @@ describe.each([
     ['signUp', 'Create your account · Commise', 'Create a Commise account to keep your recipes in one place'],
 ] as const)('/%s metadata', (page, title, description) => {
     const route = ROUTES[page];
+    // Data sources is open to everybody, and stays out of search engines until the search work ships.
+    const indexing = page === 'dataSources' ? { robots: { index: false } } : {};
 
     it('reads the title and the description from the catalogue, for the request’s locale', async () => {
         const dictionary = realDictionary('en');
@@ -65,12 +67,13 @@ describe.each([
         await expect(route.generateMetadata(paramsFor('de'))).resolves.toEqual({
             title: `«${page}» · Commise`,
             description: `«${page}»`,
+            ...indexing,
         });
         expect(getDictionary).toHaveBeenCalledWith('de');
     });
 
     it('keeps its English copy', async () => {
-        await expect(route.generateMetadata(paramsFor('en'))).resolves.toEqual({ title, description });
+        await expect(route.generateMetadata(paramsFor('en'))).resolves.toEqual({ title, description, ...indexing });
     });
 
     // Next refuses a segment that exports both.

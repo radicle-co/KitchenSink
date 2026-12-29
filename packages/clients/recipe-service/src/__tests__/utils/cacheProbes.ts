@@ -52,7 +52,8 @@ const PROBE_NAMES = Object.keys(CACHE_PROBES) as CacheProbeName[];
  */
 export function seedCacheProbes(queryClient: QueryClient): void {
     for (const name of PROBE_NAMES) {
-        queryClient.setQueryData(CACHE_PROBES[name], { probe: name });
+        // An empty page's fields: a delete takes its row out of every stored list, so the list probe must read as one.
+        queryClient.setQueryData(CACHE_PROBES[name], { probe: name, data: [], total: 0 });
     }
 }
 

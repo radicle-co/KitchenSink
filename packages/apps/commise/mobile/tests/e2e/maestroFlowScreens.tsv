@@ -63,7 +63,7 @@ recipes/discoverDetailSaveCopy	HomeScreen, RecipeDetailScreen, RecipeDiscoverySc
 recipes/publishRefusedForPrivateFood	HomeScreen, RecipeDetailScreen, RecipeDiscoveryScreen, RecipeEditorScreen, RecipeListScreen, RecipeVersionsScreen
 recipes/askToMakeFoodPublic	HomeScreen, RecipeDetailScreen, RecipeDiscoveryScreen, RecipeEditorScreen, RecipeListScreen, RecipeVersionsScreen
 recipes/conflictMerge	HomeScreen, RecipeDetailScreen, RecipeEditorScreen, RecipeListScreen, RecipeVersionsScreen
-recipes/collections	CollectionDetailScreen, CollectionsScreen, HomeScreen, RecipeListScreen
+recipes/collections	CollectionDetailScreen, CollectionsScreen, HomeScreen, RecipeEditorScreen, RecipeListScreen
 recipes/collectionAddRemoveUndo	CollectionDetailScreen, CollectionsScreen, HomeScreen, RecipeListScreen
 recipes/collectionsPagination	CollectionDetailScreen, CollectionsScreen, HomeScreen, RecipeDetailScreen, RecipeListScreen
 recipes/collectionsVisibility	CollectionDetailScreen, CollectionsScreen, HomeScreen, RecipeListScreen
@@ -119,7 +119,7 @@ profileUsername	CompleteSignUpScreen, HomeScreen, login, profile, signup
 accountDangerZone	CompleteSignUpScreen, HomeScreen, login, profile, signup
 sessionHandoff	HomeScreen, login, profile, RecipeDetailScreen
 recipes/delete	HomeScreen, RecipeDetailScreen, RecipeListScreen
-accountErasure	CompleteSignUpScreen, HomeScreen, login, profile, signup
+accountErasure	CompleteSignUpScreen, HomeScreen, login, profile, RecipeDiscoveryScreen, signup
 auth/signin	HomeScreen, RecipeListScreen, login
 auth/signinHome	HomeScreen, login
 auth/signOutIfSignedIn	HomeScreen, login, profile

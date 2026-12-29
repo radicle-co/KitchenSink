@@ -397,7 +397,7 @@
       "x": 0,
       "y": 17140,
       "w": 1280,
-      "h": 828,
+      "h": 924,
       "title": "Data sources, proposal (web)",
       "expand": "fill"
     },
@@ -419,7 +419,7 @@
       "x": 1830,
       "y": 17140,
       "w": 1280,
-      "h": 1375,
+      "h": 1871,
       "title": "Data sources, loading and problems (web)",
       "expand": "fill"
     },
@@ -427,42 +427,42 @@
       "x": 3190,
       "y": 17140,
       "w": 390,
-      "h": 2876,
+      "h": 3626,
       "title": "Data sources, loading and problems (mobile)"
     },
     "LegalSources1024.dc.html": {
       "x": 0,
-      "y": 20416,
+      "y": 21166,
       "w": 1024,
-      "h": 828,
+      "h": 924,
       "title": "Data sources, proposal, 1024 px (web)",
       "expand": "fill"
     },
     "LegalSources768.dc.html": {
       "x": 1104,
-      "y": 20416,
+      "y": 21166,
       "w": 768,
-      "h": 864,
+      "h": 1024,
       "title": "Data sources, proposal, 768 px (web)",
       "expand": "fill"
     },
     "LegalSources834Mobile.dc.html": {
       "x": 2422,
-      "y": 20416,
+      "y": 21166,
       "w": 834,
       "h": 1194,
       "title": "Data sources, 834 px (mobile)"
     },
     "LegalSourcesScrolled834Mobile.dc.html": {
       "x": 4610,
-      "y": 20416,
+      "y": 21166,
       "w": 834,
       "h": 1194,
       "title": "Data sources, scrolled, 834 px (mobile)"
     },
     "LegalSources1194Mobile.dc.html": {
       "x": 3336,
-      "y": 20416,
+      "y": 21166,
       "w": 1194,
       "h": 1068,
       "title": "Data sources, 1194 px (mobile)"
@@ -583,7 +583,7 @@
     },
     "row35": {
       "x": 0,
-      "y": 20156,
+      "y": 20906,
       "text": "Data sources: breakpoints",
       "kind": "title1",
       "maxW": 2400

@@ -8727,10 +8727,12 @@
                                 "\"rating\"",
                                 "\"attention\"",
                                 "\"attentionTint\"",
+                                "\"accentTint\"",
                                 "\"danger\"",
                                 "\"dangerText\"",
                                 "\"paperRaised\"",
                                 "\"paperOverlay\"",
+                                "\"raisedEdge\"",
                                 "\"surfaceMuted\"",
                                 "\"inverse\"",
                                 "\"inverseInk\"",
@@ -8898,10 +8900,12 @@
                                 "\"rating\"",
                                 "\"attention\"",
                                 "\"attentionTint\"",
+                                "\"accentTint\"",
                                 "\"danger\"",
                                 "\"dangerText\"",
                                 "\"paperRaised\"",
                                 "\"paperOverlay\"",
+                                "\"raisedEdge\"",
                                 "\"surfaceMuted\"",
                                 "\"inverse\"",
                                 "\"inverseInk\"",
@@ -21595,7 +21599,7 @@
             "layer": "design-system",
             "dir": "packages/apps/commise/ui/src/sheet",
             "patterns": [
-                "Decorator over the design-system `OverlayHost` — it adds the window insets and the reduce-motion rule, nothing\n    else"
+                "Decorator over the design-system `OverlayHost` — it adds the window insets, the reduce-motion rule and the\n    status bar style for its fill, nothing else"
             ],
             "platforms": [
                 "native"
@@ -21609,7 +21613,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/sheet/FullScreenSheet.native.tsx",
                     "dir": "packages/apps/commise/ui/src/sheet",
-                    "moduleDoc": "@commise/ui/full-screen-sheet — the design system's full-screen modal sheet, for React Native only.\n\nThe ONE place the \"full-screen RN `Modal` sheet\" shape lives. Three feature leaves — `PullUpdatesDialog`,\n`VersionPreviewModal` and `VersionCompareView` — each hand-rolled the same `<Modal presentationStyle=\"fullScreen\">`\nwrapping a `{ flex: 1, padding: 20 }` surface, and all three shipped the same defect with it: an Android full-screen\n`Modal` window spans the ENTIRE display (the app is edge-to-edge), so a flat pad put the sheet's heading UNDER the\nstatus bar and its Cancel/confirm row UNDER the navigation bar.\n\nOn-device that meant the heading was not merely ugly but *gone*: fully occluded by the status-bar window, it dropped\nout of the accessibility hierarchy altogether — which is how Maestro's `collectionsPull` flow caught it (`Assert\n\"Pull Updates from Source Collection\" is visible` failed against a screenshot in which the text was plainly drawn),\nwhile the footer buttons overlapped the navigation bar's own tap targets.\n\nConsumers own their own content and their own `onRequestClose` meaning; this primitive owns only the modal window,\nits motion and the inset math, so a new sheet cannot reintroduce the bug by copying a neighbour. It slides in only\nwhen the platform has said reduce motion is off, by the `Sheet`'s rule (`sheetAnimationType`, curated D10, WCAG\n2.3.3).",
+                    "moduleDoc": "@commise/ui/full-screen-sheet — the design system's full-screen modal sheet, for React Native only.\n\nThe ONE place the \"full-screen RN `Modal` sheet\" shape lives. Three feature leaves — `PullUpdatesDialog`,\n`VersionPreviewModal` and `VersionCompareView` — each hand-rolled the same `<Modal presentationStyle=\"fullScreen\">`\nwrapping a `{ flex: 1, padding: 20 }` surface, and all three shipped the same defect with it: an Android full-screen\n`Modal` window spans the ENTIRE display (the app is edge-to-edge), so a flat pad put the sheet's heading UNDER the\nstatus bar and its Cancel/confirm row UNDER the navigation bar.\n\nOn-device that meant the heading was not merely ugly but *gone*: fully occluded by the status-bar window, it dropped\nout of the accessibility hierarchy altogether — which is how Maestro's `collectionsPull` flow caught it (`Assert\n\"Pull Updates from Source Collection\" is visible` failed against a screenshot in which the text was plainly drawn),\nwhile the footer buttons overlapped the navigation bar's own tap targets.\n\nConsumers own their own content and their own `onRequestClose` meaning; this primitive owns only the modal window,\nits motion, the inset math and the status bar icons over its fill, so a new sheet cannot reintroduce the bug by\ncopying a neighbour. It slides in only when the platform has said reduce motion is off, by the `Sheet`'s rule\n(`sheetAnimationType`, curated D10, WCAG 2.3.3).",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -21617,7 +21621,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Decorator over the design-system `OverlayHost` — it adds the window insets and the reduce-motion rule, nothing\n    else"
+                            "text": "Decorator over the design-system `OverlayHost` — it adds the window insets, the reduce-motion rule and the\n    status bar style for its fill, nothing else"
                         }
                     ],
                     "description": "A full-screen modal sheet whose content clears the device's system bars.",
@@ -21665,12 +21669,13 @@
                             "name": "tone",
                             "type": "enum",
                             "typeDetail": [
+                                "\"canvas\"",
                                 "\"paper\"",
                                 "\"inverse\""
                             ],
                             "required": false,
                             "defaultValue": "paper",
-                            "description": "The surface the sheet paints: `paper` (the default) or `inverse`. A token-only appearance prop. A\n`ToneScope` around the sheet cannot do it, because the sheet states its own scope and fill inside the Modal.",
+                            "description": "The surface the sheet paints: `paper` (the default), `canvas` or `inverse`. A token-only appearance prop. A\n`ToneScope` around the sheet cannot do it, because the sheet states its own scope and fill inside the Modal.",
                             "declaredIn": "packages/apps/commise/ui/src/sheet/FullScreenSheet.native.tsx"
                         }
                     ],

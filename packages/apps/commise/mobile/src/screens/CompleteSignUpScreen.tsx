@@ -158,7 +158,7 @@ export function CompleteSignUpScreen({
     const footer = (
         <AuthFooter error={error}>
             <Button icon="userPlus" size="lg" width="fill" busy={busy} onPress={() => void handleSubmit()}>
-                {t.createAccountAction}
+                {shared.createAccountAction}
             </Button>
         </AuthFooter>
     );

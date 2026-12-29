@@ -199,7 +199,7 @@ function makeSignIn(options: SignInDoubleOptions = {}, overrides: Record<string,
 function submitCredentials(password = 'pw') {
     fireEvent.change(screen.getByLabelText(auth.emailLabel), { target: { value: 'a@b.com' } });
     fireEvent.change(screen.getByLabelText(auth.passwordLabel), { target: { value: password } });
-    fireEvent.click(screen.getByRole('button', { name: auth.signInAction }));
+    fireEvent.click(screen.getByRole('button', { name: shared.signInAction }));
 }
 
 function renderLogin() {
@@ -237,7 +237,7 @@ describe('LoginScreen — chrome + design system', () => {
 
         // Copy comes from the dictionary — a hard-coded literal would break these.
         expect(screen.getByText(auth.brand)).toBeTruthy();
-        expect(screen.getByRole('button', { name: auth.signInAction })).toBeTruthy();
+        expect(screen.getByRole('button', { name: shared.signInAction })).toBeTruthy();
         expect(screen.getByRole('link', { name: shared.signUpLink })).toBeTruthy();
 
         // Every field is associated with its visible label (assistive tech names it).
@@ -256,10 +256,10 @@ describe('LoginScreen — chrome + design system', () => {
         renderLogin();
 
         fireEvent.change(screen.getByLabelText(auth.emailLabel), { target: { value: 'a@b.com' } });
-        fireEvent.click(screen.getByRole('button', { name: auth.signInAction }));
+        fireEvent.click(screen.getByRole('button', { name: shared.signInAction }));
 
         await waitFor(() => {
-            const button = screen.getByRole('button', { name: auth.signInAction });
+            const button = screen.getByRole('button', { name: shared.signInAction });
             // The busy DS Button swaps its icon for an ActivityIndicator (role=progressbar, rendered in the
             // decorative — aria-hidden — icon slot) and disables itself so the sign-in cannot be double-fired.
             expect(within(button).getByRole('progressbar', { hidden: true })).toBeTruthy();
@@ -301,7 +301,7 @@ describe('LoginScreen — sign-in flow (A-001: the password is ALWAYS checked)',
         const signIn = setup();
 
         fireEvent.change(screen.getByLabelText(auth.passwordLabel), { target: { value: 'pw' } });
-        fireEvent.click(screen.getByRole('button', { name: auth.signInAction }));
+        fireEvent.click(screen.getByRole('button', { name: shared.signInAction }));
 
         expect((await screen.findByRole('alert')).textContent).toBe(shared.emailRequired);
         expect(signIn.password).not.toHaveBeenCalled();
@@ -355,7 +355,7 @@ describe('LoginScreen — sign-in flow (A-001: the password is ALWAYS checked)',
         expect((await screen.findByRole('alert')).textContent).toBe('Incorrect password');
 
         fireEvent.change(screen.getByLabelText(auth.passwordLabel), { target: { value: 'pw' } });
-        fireEvent.click(screen.getByRole('button', { name: auth.signInAction }));
+        fireEvent.click(screen.getByRole('button', { name: shared.signInAction }));
 
         expect(await screen.findByLabelText(auth.codeLabel)).toBeTruthy();
         expect(signIn.mfa.sendEmailCode).toHaveBeenCalledTimes(1);
@@ -542,7 +542,7 @@ describe('LoginScreen — Section 8 native: order, copy and field hints', () => 
             screen.getByText(shared.brandLine),
             screen.getByLabelText(auth.emailLabel),
             screen.getByLabelText(auth.passwordLabel),
-            screen.getByRole('button', { name: auth.signInAction }),
+            screen.getByRole('button', { name: shared.signInAction }),
             screen.getByText(shared.noAccountPrompt),
             screen.getByRole('link', { name: shared.signUpLink }),
         ];
@@ -603,7 +603,7 @@ describe('LoginScreen — Section 8 native: order, copy and field hints', () => 
         setup({}, { password: vi.fn(() => new Promise<StepResult>(() => undefined)) });
 
         fireEvent.change(screen.getByLabelText(auth.emailLabel), { target: { value: 'a@b.com' } });
-        fireEvent.click(screen.getByRole('button', { name: auth.signInAction }));
+        fireEvent.click(screen.getByRole('button', { name: shared.signInAction }));
 
         await waitFor(() => expect(screen.getByLabelText(auth.emailLabel).hasAttribute('readonly')).toBe(true));
         expect(screen.getByLabelText(auth.passwordLabel).hasAttribute('readonly')).toBe(true);
@@ -655,7 +655,7 @@ describe('LoginScreen — the network error (§8 “States”)', () => {
         const alert = await screen.findByRole('alert');
 
         expect(
-            alert.compareDocumentPosition(screen.getByRole('button', { name: auth.signInAction })) &
+            alert.compareDocumentPosition(screen.getByRole('button', { name: shared.signInAction })) &
                 Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
     });
@@ -703,7 +703,7 @@ describe.each([
         expect(colour(screen.getByText(shared.brandLine))).toBe(rgb(roles.inkMuted));
         expect(colour(screen.getByText(shared.noAccountPrompt))).toBe(rgb(roles.inkMuted));
 
-        fireEvent.click(screen.getByRole('button', { name: auth.signInAction }));
+        fireEvent.click(screen.getByRole('button', { name: shared.signInAction }));
         expect(colour(await screen.findByRole('alert'))).toBe(rgb(roles.dangerText));
     });
 });

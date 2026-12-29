@@ -138,11 +138,7 @@ interface Exclusion {
 
 /** The script's exclusion table for one platform. */
 function exclusions(platform: string): readonly Exclusion[] {
-    const outcome = run({}, 'exclusions', platform);
-
-    expect(outcome.status, `exclusions ${platform} failed: ${outcome.stderr}`).toBe(0);
-
-    return outcome.stdout
+    return stdoutOf({}, 'exclusions', platform)
         .split('\n')
         .filter((line) => line.trim().length > 0)
         .map((line) => {
@@ -274,7 +270,7 @@ describe('a runner that fails', () => {
 
 describe('the Android-only detector — proved on command shapes before it is trusted on the tree', () => {
     const header = 'appId: io.commise.mobile\n---\n';
-    const fixtures: Readonly<Record<string, string>> = {
+    const fixtures = {
         bareBack: `${header}- launchApp\n- back\n`,
         pressKeyBack: `${header}- pressKey: Back\n`,
         pressKeyLower: `${header}- pressKey: back\n`,
@@ -296,10 +292,11 @@ describe('the Android-only detector — proved on command shapes before it is tr
         'common/clean': `${header}- tapOn: 'Done'\n`,
         cycleA: `${header}- runFlow: cycleB.yaml\n`,
         cycleB: `${header}- runFlow: cycleA.yaml\n`,
-    };
+    } as const;
 
     const readFixture = (flow: string): string => {
-        const body = fixtures[flow];
+        const bodies: Readonly<Record<string, string>> = fixtures;
+        const body = bodies[flow];
 
         if (body === undefined) {
             throw new Error(`fixture ${flow} is not in the table`);
@@ -326,7 +323,7 @@ describe('the Android-only detector — proved on command shapes before it is tr
         ['viaSubFlowFile', true],
         ['viaCleanSubFlow', false],
         ['cycleA', false],
-    ] as const)('%s → %s', (flow, expected) => {
+    ] as const satisfies readonly (readonly [keyof typeof fixtures, boolean])[])('%s → %s', (flow, expected) => {
         expect(flowReachesAndroidOnly(flow, readFixture)).toBe(expected);
     });
 });
@@ -376,10 +373,9 @@ describe('a flow outside the plan that turns airplane mode on says it is Android
 
 describe('the platform set', () => {
     it('is exactly android and ios', () => {
-        const outcome = run({}, 'platforms');
+        const stdout = stdoutOf({}, 'platforms');
 
-        expect(outcome.status).toBe(0);
-        expect(outcome.stdout.split('\n').filter((line) => line.length > 0)).toEqual(['android', 'ios']);
+        expect(stdout.split('\n').filter((line) => line.length > 0)).toEqual(['android', 'ios']);
     });
 
     it('REFUSES an unknown platform in every pure door, rather than defaulting to one', () => {
@@ -460,20 +456,18 @@ describe('the exclusion table holds to the flows, in both directions', () => {
 
 describe('platform-flows — the filter itself', () => {
     it('keeps every flow on android, in order', () => {
-        const outcome = run({}, 'platform-flows', 'android', ...PLANNED);
+        const stdout = stdoutOf({}, 'platform-flows', 'android', ...PLANNED);
 
-        expect(outcome.status).toBe(0);
-        expect(valuesOf(outcome.stdout, 'flow')).toEqual(PLANNED);
-        expect(valuesOf(outcome.stdout, 'excluded')).toEqual([]);
+        expect(valuesOf(stdout, 'flow')).toEqual(PLANNED);
+        expect(valuesOf(stdout, 'excluded')).toEqual([]);
     });
 
     it('drops exactly the table on iOS, keeps plan order, and SAYS what it dropped', () => {
         const excluded = new Set(exclusions('ios').map((entry) => entry.flow));
-        const outcome = run({}, 'platform-flows', 'ios', ...PLANNED);
+        const stdout = stdoutOf({}, 'platform-flows', 'ios', ...PLANNED);
 
-        expect(outcome.status).toBe(0);
-        expect(valuesOf(outcome.stdout, 'flow')).toEqual(PLANNED.filter((flow) => !excluded.has(flow)));
-        expect(valuesOf(outcome.stdout, 'excluded')).toEqual(PLANNED.filter((flow) => excluded.has(flow)));
+        expect(valuesOf(stdout, 'flow')).toEqual(PLANNED.filter((flow) => !excluded.has(flow)));
+        expect(valuesOf(stdout, 'excluded')).toEqual(PLANNED.filter((flow) => excluded.has(flow)));
     });
 
     it('refuses an empty flow list rather than reporting a filter over nothing', () => {

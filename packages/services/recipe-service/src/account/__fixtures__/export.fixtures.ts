@@ -111,6 +111,7 @@ export function makePhotoRow(overrides: Partial<RecipePhotoRow> = {}): RecipePho
         recipeId: '00000000-0000-4000-8000-00000000r001',
         s3Key: `recipes/${FIXTURE_OWNER}/photos/original.jpg`,
         thumbnailKey: `recipes/${FIXTURE_OWNER}/photos/thumb.jpg`,
+        largeKey: null,
         contentType: 'image/jpeg',
         sizeBytes: 123456,
         sortOrder: 0,

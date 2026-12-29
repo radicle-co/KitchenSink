@@ -16,6 +16,12 @@ const PRIVATE_RECIPE_ID = 'b1111111-1111-4111-8111-111111111111';
 /** The line the foot shows while the recipe list is still being read. */
 const WAIT_LINE = 'You can erase your data once your recipes have loaded.';
 
+/** The seen line of a refused erase. A hidden alert region holds the same words, so take the first match. */
+const ERASE_REFUSED = /We couldn’t start erasing your data/;
+
+/** The sentence over a choice that can no longer be changed. */
+const LOCKED_LINE = 'This part of your request is already sent, so you can’t change it.';
+
 /**
  * Account danger-zone happy path (CR-002 / U4b): the Profile page's danger zone must present CLOSURE and ERASURE as two
  * DISTINCT, non-conflatable actions — closure recoverable, erasure irreversible — and drive the
@@ -165,14 +171,80 @@ test.describe('account danger zone — closure vs erasure (CR-002/U4b)', () => {
 });
 
 /**
+ * The recipe step is accepted and the account step refused, so the choice is sent and can no longer be changed. That
+ * holds after the person left the page by a link and came back, which keeps the app loaded.
+ */
+test('the recipe choice stays locked, and is sent again, after the account step fails', async ({ page }) => {
+    test.slow();
+
+    await signInWithTicket(page);
+    const viewerId = await readViewerAppId(page);
+    await mockRecipeApi(page, {
+        viewerId,
+        paidFeatures: 'granted',
+        recipes: [
+            makeRecipeDetail({
+                id: PRIVATE_RECIPE_ID,
+                ownerId: viewerId,
+                title: 'My Private Recipe',
+                visibility: 'private',
+            }),
+        ],
+    });
+    const choices: unknown[] = [];
+    await page.route('**/api/v1/account/erasure', async (routeReq) => {
+        choices.push(routeReq.request().postDataJSON());
+        await routeReq.fulfill({
+            status: 202,
+            contentType: 'application/json',
+            body: JSON.stringify({ jobId: 'job_e2e', status: 'queued' }),
+        });
+    });
+    // Refused, so the test account is never erased. A 422 is not tried again.
+    await page.route('**/api/v1/users/me/erasure', (r) =>
+        r.fulfill({ status: 422, contentType: 'application/json', body: '{}' }),
+    );
+
+    await page.goto(route('/profile'));
+    const opener = page.getByRole('button', { name: 'Erase my data' });
+    await opener.click();
+    const dialog = page.getByRole('dialog', { name: 'Erase my data' });
+    const recipe = dialog.getByRole('checkbox', { name: 'My Private Recipe' });
+    const erase = dialog.getByRole('button', { name: 'Erase my data' });
+    await recipe.check();
+    await dialog.getByLabel('Confirmation phrase').fill('ERASE MY DATA');
+    await erase.click();
+
+    const expectLocked = async (): Promise<void> => {
+        await expect(dialog.getByText(LOCKED_LINE).first()).toBeVisible();
+        await expect(recipe).toBeChecked();
+        await expect(recipe).toHaveAttribute('aria-disabled', 'true');
+    };
+
+    await expectLocked();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Recipes' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toHaveCount(0);
+    await page.goBack();
+    await opener.click();
+
+    await expectLocked();
+    await dialog.getByLabel('Confirmation phrase').fill('ERASE MY DATA');
+    await erase.click();
+
+    const sent = { confirmationPhrase: 'ERASE MY DATA', publishRecipeIds: [PRIVATE_RECIPE_ID] };
+    await expect.poll(() => choices).toEqual([sent, sent]);
+});
+
+/**
  * The foot's top edge: the error line's top when there is one (its box carries the foot's top padding), else the
  * topmost of the waiting line and the buttons less that 8 px padding.
  */
 async function footTopOf(dialog: Locator): Promise<number> {
-    const alert = dialog.getByRole('alert');
+    const errorLine = dialog.getByText(ERASE_REFUSED).first();
 
-    if ((await alert.count()) > 0) {
-        return (await alert.boundingBox())?.y ?? 0;
+    if ((await errorLine.count()) > 0) {
+        return (await errorLine.boundingBox())?.y ?? 0;
     }
 
     const tops: number[] = [];
@@ -373,9 +445,9 @@ for (const { name, width, height, scale } of LOW_WINDOWS) {
         // From the end of the dialog, press Erase: the refused erase's whole error line shows with no scroll. Without
         // `overflow-anchor: none` the browser holds the buttons still and pushes the new line above the card.
         await pressEraseFromTheEnd(page, dialog);
-        const alert = dialog.getByRole('alert');
-        await expect(alert).toBeVisible({ timeout: 30_000 });
-        const line = await alert.boundingBox();
+        const errorLine = dialog.getByText(ERASE_REFUSED).first();
+        await expect(errorLine).toBeVisible({ timeout: 30_000 });
+        const line = await errorLine.boundingBox();
         const card = await dialog.boundingBox();
         expect((line?.y ?? 0) + 8).toBeGreaterThanOrEqual(card?.y ?? 0);
         expect((line?.y ?? 0) + (line?.height ?? 0)).toBeLessThanOrEqual((card?.y ?? 0) + (card?.height ?? 0));

@@ -9,15 +9,23 @@
  */
 import type { ReactElement } from 'react';
 
+import { EraseChoiceBox } from './EraseChoiceBox.js';
+import { EraseChoicePanel } from './EraseChoicePanel.js';
 import { EraseDeletedRecipes } from './EraseDeletedRecipes.js';
 import { EraseDonateList } from './EraseDonateList.js';
 import { EraseDonateSection } from './EraseDonateSection.js';
+import { EraseLockedLine } from './EraseLockedLine.js';
 import { EraseRecipesFailed } from './EraseRecipesFailed.js';
 import { EraseRecipesWait } from './EraseRecipesWait.js';
 import type { EraseElectionPartsInput } from './model.js';
 
 /** The body of the donate section. Pure. */
-function donateBodyOf({ election, selectedRecipeIds, onToggleRecipe }: EraseElectionPartsInput): ReactElement {
+function donateBodyOf({
+    election,
+    selectedRecipeIds,
+    onToggleRecipe,
+    disabled,
+}: EraseElectionPartsInput): ReactElement {
     switch (election.state) {
         case 'loading':
             return (
@@ -34,6 +42,7 @@ function donateBodyOf({ election, selectedRecipeIds, onToggleRecipe }: EraseElec
                     recipes={election.offered}
                     selectedRecipeIds={selectedRecipeIds}
                     onToggleRecipe={onToggleRecipe}
+                    disabled={disabled}
                 />
             );
 
@@ -53,11 +62,17 @@ function donateBodyOf({ election, selectedRecipeIds, onToggleRecipe }: EraseElec
  * @returns The elements to nest in `AccountEraseDialog`.
  */
 export function eraseElectionParts(input: EraseElectionPartsInput): ReactElement {
-    const { election } = input;
+    const { election, lockedLine } = input;
+    const surface = lockedLine === null ? 'plain' : 'chip';
 
     return (
         <>
-            <EraseDonateSection>{donateBodyOf(input)}</EraseDonateSection>
+            <EraseDonateSection>
+                <EraseChoicePanel surface={surface}>
+                    {lockedLine === null ? null : <EraseLockedLine line={lockedLine} />}
+                    <EraseChoiceBox surface={surface}>{donateBodyOf(input)}</EraseChoiceBox>
+                </EraseChoicePanel>
+            </EraseDonateSection>
             {election.state === 'complete' ? <EraseDeletedRecipes groups={election.deleted} /> : null}
         </>
     );

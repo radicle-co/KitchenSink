@@ -6,7 +6,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { CHIP_REST_FILL_CLASS, surfaceToneClass } from '@commise/ui/surface-tone';
 import { eraseElectionParts } from '../eraseElectionParts.js';
+import { EraseLockedLine } from '../EraseLockedLine.js';
+import { EraseChoiceBox } from '../EraseChoiceBox.js';
+import { EraseChoicePanel } from '../EraseChoicePanel.js';
 import { accountDangerMessages } from '../messages.js';
 import type { EraseElection } from '../model.js';
 import { makeDonatableRecipe } from '../__fixtures__/index.js';
@@ -25,10 +29,14 @@ const ignoreToggle = (): void => undefined;
 const Parts = ({
     election,
     onToggleRecipe = ignoreToggle,
+    disabled = false,
+    lockedLine = null,
 }: {
     election: EraseElection;
     onToggleRecipe?: (id: string) => void;
-}) => <>{eraseElectionParts({ election, selectedRecipeIds: [], onToggleRecipe })}</>;
+    disabled?: boolean;
+    lockedLine?: string | null;
+}) => <>{eraseElectionParts({ election, selectedRecipeIds: [], onToggleRecipe, disabled, lockedLine })}</>;
 
 describe('eraseElectionParts (web)', () => {
     it.each<[string, EraseElection]>([
@@ -79,5 +87,90 @@ describe('eraseElectionParts (web)', () => {
         rerender(<Parts election={complete} />);
 
         expect(screen.getByRole('heading', { name: erase.donateHeading })).toBe(heading);
+    });
+});
+
+describe('eraseElectionParts (web) — the locked choice', () => {
+    const whole: EraseElection = {
+        state: 'complete',
+        offered: [makeDonatableRecipe({ id: 'a', title: 'Ramen' })],
+        deleted: [],
+    };
+    it('draws no sentence while the choice is open', () => {
+        render(<Parts election={whole} />);
+
+        expect(screen.queryByText(erase.donateLocked)).toBeNull();
+    });
+
+    it('holds the rows from the press, before there is a sentence', () => {
+        render(<Parts election={whole} disabled />);
+
+        expect(screen.getByRole('checkbox').getAttribute('aria-disabled')).toBe('true');
+        expect(screen.queryByText(erase.donateLocked)).toBeNull();
+    });
+
+    it('puts the sentence over the same rows: none is drawn anew', () => {
+        const { rerender } = render(<Parts election={whole} disabled />);
+        const row = screen.getByRole('checkbox');
+
+        rerender(<Parts election={whole} disabled lockedLine={erase.donateLocked} />);
+
+        expect(screen.getByRole('checkbox')).toBe(row);
+        expect(screen.getByText(erase.donateLocked).compareDocumentPosition(row)).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+    });
+
+    it('is a group from the start, which the sentence describes once it is there', () => {
+        const { rerender } = render(<Parts election={whole} />);
+        const group = screen.getByRole('group', { name: erase.donateHeading });
+
+        expect(group.hasAttribute('aria-describedby')).toBe(false);
+
+        rerender(<Parts election={whole} disabled lockedLine={erase.donateLocked} />);
+
+        expect(document.getElementById(group.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
+            erase.donateLocked,
+        );
+    });
+});
+
+describe('EraseLockedLine (web)', () => {
+    it('sizes its lock in rem, so the lock grows with its sentence', () => {
+        const { container } = render(<EraseLockedLine line={erase.donateLocked} />);
+
+        expect(container.querySelector('svg')?.style.width).toBe('1.25rem');
+    });
+});
+
+describe('EraseChoicePanel (web) — free and locked', () => {
+    const classesOf = (surface: 'plain' | 'chip'): string =>
+        render(<EraseChoicePanel surface={surface}>x</EraseChoicePanel>).container.firstElementChild?.className ?? '';
+
+    it('is nothing to see while the choice is free and a filled panel once it is locked', () => {
+        expect(classesOf('plain')).toBe('flex flex-col');
+        cleanup();
+        expect(classesOf('chip').split(' ')).toEqual(
+            expect.arrayContaining(['rounded-lg', 'p-[14px]', ...CHIP_REST_FILL_CLASS.split(' ')]),
+        );
+    });
+});
+
+describe('EraseChoiceBox (web) — free and locked', () => {
+    const classesOf = (surface: 'plain' | 'chip'): string =>
+        render(<EraseChoiceBox surface={surface}>x</EraseChoiceBox>).container.firstElementChild?.className ?? '';
+
+    it('is nothing to see while the choice is free and a paper card once it is locked', () => {
+        expect(classesOf('plain')).toBe('flex flex-col');
+        cleanup();
+        expect(classesOf('chip').split(' ')).toEqual(
+            expect.arrayContaining([
+                'rounded-md',
+                'px-[14px]',
+                'py-1.5',
+                'shadow-sm',
+                ...surfaceToneClass('paper').split(' '),
+            ]),
+        );
     });
 });

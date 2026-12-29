@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
+import type { ReactElement } from 'react';
 
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native` leaf.
 import { CheckBoxGlyph } from '../CheckBoxGlyph.native.js';
 import { GLYPH_CORNER } from '../props.js';
+import { rgb } from '../../testing/systemColorScheme.js';
+import { role } from '../../tokens/colors.js';
 import { motionPropsOf } from '../../motion/motionPropsOf.js';
 
 // The real policy, watched: the leaf must hand it the OS preference it read, not a constant.
@@ -15,7 +18,13 @@ vi.mock('../../motion/motionPropsOf.js', async (importOriginal) => {
 });
 import { installReduceMotion } from '../../testing/reduceMotion.native.js';
 import { scaledTypeSize } from '../../text/scaledType.js';
-import { ARIA_HIDDEN_CONTENT, render, renderWithTamagui, resolvedStyle } from '../../testing/tamaguiTesting.native.js';
+import {
+    ARIA_HIDDEN_CONTENT,
+    render,
+    renderWithTamagui,
+    resolvedColour,
+    resolvedStyle,
+} from '../../testing/tamaguiTesting.native.js';
 
 /**
  * The native `CheckBoxGlyph` (build spec §1.9): checked, the check springs in from 0.9 with the signature overshoot
@@ -247,5 +256,34 @@ describe('CheckBoxGlyph (native)', () => {
                 expect(complaint.mock.calls.map((c) => String(c[0]).slice(0, 300))).toEqual([]);
             }
         });
+    });
+});
+
+describe('CheckBoxGlyph (native) — disabled', () => {
+    const fillOf = (element: ReactElement): string =>
+        resolvedColour(boxIn(render(element).container), 'backgroundColor');
+
+    it('checked and disabled: a fill that is neither the action colour nor empty', () => {
+        const disabled = fillOf(<CheckBoxGlyph checked disabled />);
+
+        expect(disabled).not.toBe(fillOf(<CheckBoxGlyph checked />));
+        expect(disabled).not.toBe(fillOf(<CheckBoxGlyph checked={false} />));
+        expect(disabled).toBe(rgb(role.inkMuted));
+    });
+
+    it('draws the check of a held box in paper', () => {
+        const check = render(<CheckBoxGlyph checked disabled />).container.querySelector('[data-icon-name]');
+
+        expect(check?.getAttribute('data-icon-color')).toBe(role.paper);
+    });
+
+    it('draws the check of a free, checked box in the colour on the action', () => {
+        const check = render(<CheckBoxGlyph checked />).container.querySelector('[data-icon-name]');
+
+        expect(check?.getAttribute('data-icon-color')).toBe(role.onAction);
+    });
+
+    it('unchecked and disabled looks as unchecked does', () => {
+        expect(fillOf(<CheckBoxGlyph checked={false} disabled />)).toBe(fillOf(<CheckBoxGlyph checked={false} />));
     });
 });

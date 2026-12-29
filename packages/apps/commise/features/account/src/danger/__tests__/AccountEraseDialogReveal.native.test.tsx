@@ -30,7 +30,7 @@ vi.mock('@commise/ui/dialog-frame', async (importOriginal) => {
 
 import { AccountEraseDialog } from '../AccountEraseDialog.native.js';
 import { EraseDonateList } from '../EraseDonateList.native.js';
-import { makeDonatableRecipe } from '../__fixtures__/index.js';
+import { makeCancel, makeConfirm, makeDonatableRecipe } from '../__fixtures__/index.js';
 
 afterEach(() => {
     cleanup();
@@ -47,12 +47,12 @@ function renderDialog(): void {
             children={
                 <EraseDonateList recipes={[makeDonatableRecipe()]} selectedRecipeIds={[]} onToggleRecipe={vi.fn()} />
             }
-            disabled
+            confirm={makeConfirm()}
+            cancel={makeCancel()}
+            alert={{ line: '', occurrence: 0 }}
             announcement=""
             phrase=""
             onPhraseChange={vi.fn()}
-            onConfirm={vi.fn()}
-            onCancel={vi.fn()}
         />,
     );
 }

@@ -18,13 +18,9 @@
  * {@link ProfileGroup} (which draws the hairline between them from its direct children). The dialogs and the alerts
  * sit OUTSIDE the group's card. Colour comes from the theme at render.
  *
- * **Both exits END THE SESSION, and neither may do so silently (ADR-0009 / B17).** The erasure's exit used to
- * be `{ onSuccess: () => void signOut() }` — a fire-and-forget side effect of the mutation, with nowhere to
- * report a problem: a failure left the viewer sitting on an authenticated danger zone for an account that no
- * longer exists, told nothing. Now it issues the app's one sign-out command and, on failure, dismisses the
- * (dead) dialog and surfaces a distinct alert plus {@link SignOutButton} as the recovery. That copy is
- * deliberately NOT the dialog's `submitError`: the erasure has ALREADY succeeded server-side (202) by then, so
- * inviting a retry of it would be a lie — the only outstanding action is leaving the session. A failed CLOSURE
+ * **Both exits END THE SESSION, and neither may do so silently (ADR-0009 / B17).** When the erasure was accepted and
+ * the sign-out fails, the dialog closes and the screen shows its own alert plus {@link SignOutButton}. The alert does
+ * not invite a second erasure: only leaving is left to do. A failed CLOSURE
  * likewise reports itself, and says WHICH step failed: `close.error` when the account is still open, but when only the
  * exit failed the row becomes an inert "Account closed" and `close.signOutFailed` plus {@link SignOutButton} take over,
  * never inviting a second close of a closed account. Both alerts are assertive `LiveRegion`s, because React Native's
@@ -67,18 +63,11 @@ import { SignOutButton } from './SignOutButton.js';
  * The mounted-while-open erasure flow: owns the recipe fetch and the mobile-bound steps, and hands the rest to the
  * shared `useAccountEraseFlow` (phrase, election, the sequence, which failure the dialog owns).
  *
- * @param props - `onClose`, invoked on any dismissal (Cancel / Escape / backdrop), and `onExitFailed`,
- *   invoked when the erasure was ACCEPTED but the follow-up sign-out failed.
+ * @param props - The signed-in cook, and `onClose`, invoked on any dismissal (Cancel / Escape / backdrop).
  *
  * @componentKind orchestration
  */
-function AccountEraseFlow({
-    onClose,
-    onExitFailed,
-}: {
-    readonly onClose: () => void;
-    readonly onExitFailed: () => void;
-}): JSX.Element {
+function AccountEraseFlow({ cook, onClose }: { readonly cook: string; readonly onClose: () => void }): JSX.Element {
     const leave = useLeaveAfterClearingReviewRecord();
     const recipes = useAllOwnerRecipes();
     const erasure = useRequestAccountErasure();
@@ -105,18 +94,14 @@ function AccountEraseFlow({
         recipesAlreadyErased: isGoneError,
     };
 
-    const { election, selectedRecipeIds, onToggleRecipe, ...dialog } = useAccountEraseFlow({
+    const { choice, ...dialog } = useAccountEraseFlow({
+        cook,
         recipes,
         steps,
-        onExitFailed,
         onCancel: onClose,
     });
 
-    return (
-        <AccountEraseDialog {...dialog}>
-            {eraseElectionParts({ election, selectedRecipeIds, onToggleRecipe })}
-        </AccountEraseDialog>
-    );
+    return <AccountEraseDialog {...dialog}>{eraseElectionParts(choice)}</AccountEraseDialog>;
 }
 
 /**
@@ -151,8 +136,8 @@ function DangerZoneOfCook(): JSX.Element {
     const cook = userId ?? undefined;
     // With no cook the client has no owner: the first to sign in would take a paused close (ADR-0054).
     const confirming = closeOpen && cook !== undefined;
-    // The erasure was accepted but the exit failed: the shared control dismisses the now-dead dialog and shows the
-    // alert + its recovery instead.
+    // The erasure was accepted but the exit failed: the shared control closes the dialog, and the page shows the
+    // alert and its recovery instead.
     const eraseControl = useAccountEraseControl(cook);
 
     return (
@@ -201,15 +186,19 @@ function DangerZoneOfCook(): JSX.Element {
             />
 
             {eraseControl.open && cook !== undefined ? (
-                <AccountEraseFlow onClose={eraseControl.closeDialog} onExitFailed={eraseControl.onExitFailed} />
+                <AccountEraseFlow cook={cook} onClose={eraseControl.closeDialog} />
             ) : null}
 
             {/* The erasure SUCCEEDED; only leaving failed. The copy says exactly that, and the recovery is the
                 sign-out control — never a prompt to retry an erasure that already happened. */}
-            <LiveRegion politeness="assertive" style={[styles.error, { color: colors.dangerText }]}>
-                {eraseControl.exitFailed ? erase.signOutFailed : ''}
+            <LiveRegion
+                politeness="assertive"
+                occurrence={eraseControl.exitFailures}
+                style={[styles.error, { color: colors.dangerText }]}
+            >
+                {eraseControl.exitFailures > 0 ? erase.signOutFailed : ''}
             </LiveRegion>
-            {eraseControl.exitFailed ? (
+            {eraseControl.exitFailures > 0 ? (
                 <ProfileGroup label={profile.signOut}>
                     <SignOutButton />
                 </ProfileGroup>

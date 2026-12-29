@@ -70,3 +70,6 @@ export function makeUserProfile(overrides: Partial<UserProfile> = {}): UserProfi
         ...overrides,
     };
 }
+
+/** What the erase dialog's alert regions say, for the hosts' tests. */
+export { said } from '../danger/__fixtures__/alerts.js';

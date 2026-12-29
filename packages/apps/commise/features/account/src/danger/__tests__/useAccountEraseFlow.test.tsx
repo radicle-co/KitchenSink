@@ -4,8 +4,8 @@
  * recipes -> account -> exit sequence, and which failure the dialog owns.
  *
  * The property that matters most is the SPLIT of failures: a failed recipe or account step is the dialog's own
- * `submitError` (nothing was erased, retrying is right), while a failed EXIT means the erasure WAS accepted, so it must
- * NOT read as a submit error (retrying would be a lie) and is reported upward instead.
+ * error line (the erasure is not finished, retrying is right), while a failed EXIT means the erasure WAS accepted, so it must
+ * NOT read as that error (retrying would be a lie). The surface's control reads it from the attempts.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
@@ -18,11 +18,14 @@ import type { ErasureSteps } from '../../erasureSequence.js';
 import { useAccountEraseFlow } from '../useAccountEraseFlow.js';
 import { accountDangerMessages } from '../messages.js';
 
-const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}>
-        {children}
-    </QueryClientProvider>
-);
+/** One client for one rendered flow: the flow reads its attempts from it across renders. */
+function makeWrapper() {
+    const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+
+    return ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+}
 
 const recipe = (
     id: string,
@@ -52,10 +55,11 @@ function setup(over: { steps?: Partial<ErasureSteps>; recipes?: FlowRecipes } = 
         recipesAlreadyErased: () => false,
         ...over.steps,
     };
-    const onExitFailed = vi.fn();
     const onCancel = vi.fn();
     let read = over.recipes ?? complete([recipe('a'), recipe('b', { visibility: RecipeVisibility.PUBLIC })]);
-    const view = renderHook(() => useAccountEraseFlow({ recipes: read, steps, onExitFailed, onCancel }), { wrapper });
+    const view = renderHook(() => useAccountEraseFlow({ cook: 'user_A', recipes: read, steps, onCancel }), {
+        wrapper: makeWrapper(),
+    });
 
     /** The app's read moves on. */
     const reads = (next: FlowRecipes): void => {
@@ -63,14 +67,14 @@ function setup(over: { steps?: Partial<ErasureSteps>; recipes?: FlowRecipes } = 
         view.rerender();
     };
 
-    return { ...view, steps, onExitFailed, onCancel, reads };
+    return { ...view, steps, onCancel, reads };
 }
 
 describe('useAccountEraseFlow', () => {
     it('⛔ splits owner-only recipes: those holding a private food are listed as deleted, never offered to keep', () => {
         const { result } = setup({ recipes: complete([recipe('a'), recipe('b', { holdsPrivateFood: true })]) });
 
-        expect(result.current.election).toEqual({
+        expect(result.current.choice.election).toEqual({
             state: 'complete',
             offered: [{ id: 'a', title: 'Recipe a' }],
             deleted: [{ reason: 'privateFood', recipes: [{ id: 'b', title: 'Recipe b' }] }],
@@ -81,7 +85,7 @@ describe('useAccountEraseFlow', () => {
         const { result } = setup();
 
         expect(result.current.open).toBe(true);
-        expect(result.current.election).toEqual({
+        expect(result.current.choice.election).toEqual({
             state: 'complete',
             offered: [{ id: 'a', title: 'Recipe a' }],
             deleted: [],
@@ -93,7 +97,7 @@ describe('useAccountEraseFlow', () => {
         (read) => {
             const { result } = setup({ recipes: read });
 
-            expect(result.current.election).toEqual(read);
+            expect(result.current.choice.election).toEqual(read);
         },
     );
 
@@ -105,10 +109,10 @@ describe('useAccountEraseFlow', () => {
             result.current.onPhraseChange(PHRASE);
         });
         act(() => {
-            result.current.onConfirm();
+            result.current.confirm.onPress();
         });
 
-        expect(result.current.disabled).toBe(true);
+        expect(result.current.confirm.disabled).toBe(true);
         expect(result.current.waitLine).toBe('You can erase your data once your recipes have loaded.');
         expect(steps.eraseRecipes).not.toHaveBeenCalled();
     });
@@ -120,12 +124,12 @@ describe('useAccountEraseFlow', () => {
             result.current.onPhraseChange('ERASE');
         });
         // Before any press: a press that got through would disable the action on its own.
-        expect(result.current.disabled).toBe(true);
+        expect(result.current.confirm.disabled).toBe(true);
         act(() => {
-            result.current.onConfirm();
+            result.current.confirm.onPress();
         });
 
-        expect(result.current.disabled).toBe(true);
+        expect(result.current.confirm.disabled).toBe(true);
         expect(steps.eraseRecipes).not.toHaveBeenCalled();
     });
 
@@ -133,20 +137,20 @@ describe('useAccountEraseFlow', () => {
         const { result, reads, steps } = setup();
 
         act(() => {
-            result.current.onToggleRecipe('a');
+            result.current.choice.onToggleRecipe('a');
         });
         act(() => {
             result.current.onPhraseChange(PHRASE);
         });
         reads({ state: 'loading', loaded: 1 });
         act(() => {
-            result.current.onConfirm();
+            result.current.confirm.onPress();
         });
 
         expect(steps.eraseRecipes).not.toHaveBeenCalled();
         reads(complete([recipe('a')]));
         act(() => {
-            result.current.onConfirm();
+            result.current.confirm.onPress();
         });
 
         await waitFor(() => {
@@ -161,14 +165,14 @@ describe('useAccountEraseFlow', () => {
         const { result, reads, steps } = setup();
 
         act(() => {
-            result.current.onToggleRecipe('a');
+            result.current.choice.onToggleRecipe('a');
         });
         act(() => {
             result.current.onPhraseChange(PHRASE);
         });
         reads(complete([recipe('a', { holdsPrivateFood: true })]));
         act(() => {
-            result.current.onConfirm();
+            result.current.confirm.onPress();
         });
 
         await waitFor(() => {
@@ -232,7 +236,7 @@ describe('useAccountEraseFlow', () => {
             result.current.onPhraseChange(PHRASE);
         });
         act(() => {
-            result.current.onConfirm();
+            result.current.confirm.onPress();
         });
         act(() => {
             reads({ state: 'loading', loaded: 0 });
@@ -260,10 +264,10 @@ describe('useAccountEraseFlow', () => {
         expect(result.current.announcement).toBe('Your recipes have loaded. You can erase your data now.');
 
         act(() => {
-            result.current.onConfirm();
+            result.current.confirm.onPress();
         });
         await waitFor(() => {
-            expect(result.current.submitError).toBe(true);
+            expect(result.current.errorLine).toBe(accountDangerMessages.en.erase.error);
         });
 
         expect(result.current.announcement).toBe('');
@@ -273,27 +277,27 @@ describe('useAccountEraseFlow', () => {
         const { result } = setup();
 
         act(() => {
-            result.current.onToggleRecipe('a');
+            result.current.choice.onToggleRecipe('a');
         });
-        expect(result.current.selectedRecipeIds).toEqual(['a']);
+        expect(result.current.choice.selectedRecipeIds).toEqual(['a']);
 
         act(() => {
-            result.current.onToggleRecipe('a');
+            result.current.choice.onToggleRecipe('a');
         });
-        expect(result.current.selectedRecipeIds).toEqual([]);
+        expect(result.current.choice.selectedRecipeIds).toEqual([]);
     });
 
     it('sends the typed phrase and the election to the recipe step, then the account step, then leaves', async () => {
         const { result, steps } = setup();
 
         act(() => {
-            result.current.onToggleRecipe('a');
+            result.current.choice.onToggleRecipe('a');
         });
         act(() => {
             result.current.onPhraseChange(PHRASE);
         });
         act(() => {
-            result.current.onConfirm();
+            result.current.confirm.onPress();
         });
 
         await waitFor(() => expect(steps.leave).toHaveBeenCalledOnce());
@@ -301,7 +305,7 @@ describe('useAccountEraseFlow', () => {
         expect(steps.eraseAccount).toHaveBeenCalledOnce();
     });
 
-    it('is submitting while the sequence runs, through the sign-out', async () => {
+    it('is submitting while the sequence runs, and stays so after the sign-out', async () => {
         let finish: () => void = () => undefined;
         const { result, steps } = setup({ steps: { leave: () => new Promise<void>((resolve) => (finish = resolve)) } });
 
@@ -309,57 +313,68 @@ describe('useAccountEraseFlow', () => {
             result.current.onPhraseChange(PHRASE);
         });
         act(() => {
-            result.current.onConfirm();
+            result.current.confirm.onPress();
         });
-        await waitFor(() => expect(result.current.submitting).toBe(true));
-        expect(result.current.disabled).toBe(true);
+        await waitFor(() => {
+            expect(result.current.confirm.busy).toBe(true);
+        });
+        expect(result.current.confirm.disabled).toBe(true);
         act(() => {
-            result.current.onConfirm();
+            result.current.confirm.onPress();
         });
 
-        act(() => finish());
-        await waitFor(() => expect(result.current.submitting).toBe(false));
+        await act(async () => {
+            finish();
+            await Promise.resolve();
+        });
+        // A success counts as running: the dialog never looks ready for another press while the session ends.
+        expect(result.current.confirm.busy).toBe(true);
         expect(steps.eraseRecipes).toHaveBeenCalledOnce();
     });
 
     it.each([
-        ['recipes', { eraseRecipes: vi.fn(async () => Promise.reject(new Error('down'))) }],
-        ['account', { eraseAccount: vi.fn(async () => Promise.reject(new Error('down'))) }],
-    ])('owns a failed %s step as its submit error and does not report an exit failure', async (_step, steps) => {
-        const { result, onExitFailed } = setup({ steps });
+        ['recipes', { eraseRecipes: vi.fn(async () => Promise.reject(new Error('down'))) }, 'error'],
+        ['account', { eraseAccount: vi.fn(async () => Promise.reject(new Error('down'))) }, 'errorUnfinished'],
+    ] as const)('says a failed %s step as its error line', async (_step, steps, line) => {
+        const { result } = setup({ steps });
 
         act(() => {
             result.current.onPhraseChange(PHRASE);
         });
         act(() => {
-            result.current.onConfirm();
+            result.current.confirm.onPress();
         });
 
-        await waitFor(() => expect(result.current.submitError).toBe(true));
-        expect(onExitFailed).not.toHaveBeenCalled();
+        await waitFor(() => {
+            expect(result.current.errorLine).toBe(accountDangerMessages.en.erase[line]);
+        });
     });
 
-    it('reports a failed EXIT upward and does NOT call it a submit error (the erasure was accepted)', async () => {
-        const { result, onExitFailed } = setup({
-            steps: { leave: vi.fn(async () => Promise.reject(new Error('stuck'))) },
-        });
+    it('does NOT say the error line for a failed EXIT: the erasure was accepted', async () => {
+        const leave = vi.fn(async () => Promise.reject(new Error('stuck')));
+        const { result } = setup({ steps: { leave } });
 
         act(() => {
             result.current.onPhraseChange(PHRASE);
         });
         act(() => {
-            result.current.onConfirm();
+            result.current.confirm.onPress();
         });
 
-        await waitFor(() => expect(onExitFailed).toHaveBeenCalledOnce());
-        expect(result.current.submitError).toBe(false);
+        await waitFor(() => {
+            expect(leave).toHaveBeenCalledOnce();
+        });
+        await waitFor(() => {
+            expect(result.current.confirm.busy).toBe(false);
+        });
+        expect(result.current.errorLine).toBeUndefined();
     });
 
     it('cancels through the caller', () => {
         const { result, onCancel } = setup();
 
         act(() => {
-            result.current.onCancel();
+            result.current.cancel.onPress();
         });
 
         expect(onCancel).toHaveBeenCalledOnce();

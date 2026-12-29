@@ -5,14 +5,17 @@
  * narrow port the `PhotosService` depends on. Isolating the SDK here keeps the service unit-testable
  * against a mock port (no network), while this adapter is exercised by the LocalStack integration spec.
  *
- * @sideEffect Every method issues an S3 request (presign is offline; reads/HEAD hit S3).
+ * @sideEffect Every method issues an S3 request (presign is offline; the others hit S3).
  */
 import {
     DeleteObjectCommand,
     GetObjectCommand,
     HeadObjectCommand,
+    NoSuchKey,
+    NotFound,
     PutObjectCommand,
     S3Client,
+    S3ServiceException,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
@@ -56,7 +59,7 @@ export function createS3PhotoStorage(config: S3PhotoStorageConfig): PhotoStorage
     return {
         async presignUpload(input: PresignUploadInput): Promise<PresignedUpload> {
             // A presigned PUT signs the object key + content type; the 5 MB bound is enforced
-            // authoritatively at `confirm` (S3 HEAD), since a presigned PUT cannot carry a size range.
+            // authoritatively at `confirm` (the read), since a presigned PUT cannot carry a size range.
             const command = new PutObjectCommand({
                 Bucket: config.bucket,
                 Key: input.s3Key,
@@ -68,35 +71,49 @@ export function createS3PhotoStorage(config: S3PhotoStorageConfig): PhotoStorage
             return { uploadUrl, expiresIn: config.presignExpirySeconds };
         },
 
-        async readMagicBytes(s3Key: string, byteCount: number): Promise<Uint8Array> {
-            const response = await client.send(
-                new GetObjectCommand({ Bucket: config.bucket, Key: s3Key, Range: `bytes=0-${byteCount - 1}` }),
-            );
+        async readAtMost(s3Key: string, byteCount: number, signal: AbortSignal): Promise<Uint8Array | undefined> {
+            try {
+                const response = await client.send(
+                    new GetObjectCommand({
+                        Bucket: config.bucket,
+                        Key: s3Key,
+                        Range: `bytes=0-${String(byteCount - 1)}`,
+                    }),
+                    { abortSignal: signal },
+                );
 
-            if (response.Body === undefined) {
-                return new Uint8Array();
+                return response.Body === undefined ? new Uint8Array() : await response.Body.transformToByteArray();
+            } catch (error) {
+                if (error instanceof NoSuchKey) {
+                    return undefined;
+                }
+
+                // S3 refuses a range on an object with no bytes.
+                if (error instanceof S3ServiceException && error.name === 'InvalidRange') {
+                    return new Uint8Array();
+                }
+
+                throw error;
             }
-
-            return response.Body.transformToByteArray();
         },
 
-        async headSize(s3Key: string): Promise<number | undefined> {
-            const response = await client.send(new HeadObjectCommand({ Bucket: config.bucket, Key: s3Key }));
+        async exists(s3Key: string, signal: AbortSignal): Promise<boolean> {
+            try {
+                await client.send(new HeadObjectCommand({ Bucket: config.bucket, Key: s3Key }), {
+                    abortSignal: signal,
+                });
 
-            return response.ContentLength;
-        },
+                return true;
+            } catch (error) {
+                if (error instanceof NotFound) {
+                    return false;
+                }
 
-        async getObject(s3Key: string): Promise<Uint8Array> {
-            const response = await client.send(new GetObjectCommand({ Bucket: config.bucket, Key: s3Key }));
-
-            if (response.Body === undefined) {
-                return new Uint8Array();
+                throw error;
             }
-
-            return response.Body.transformToByteArray();
         },
 
-        async putObject(input: PutObjectInput): Promise<void> {
+        async putObject(input: PutObjectInput, signal: AbortSignal): Promise<void> {
             await client.send(
                 new PutObjectCommand({
                     Bucket: config.bucket,
@@ -104,11 +121,12 @@ export function createS3PhotoStorage(config: S3PhotoStorageConfig): PhotoStorage
                     Body: input.body,
                     ContentType: input.contentType,
                 }),
+                { abortSignal: signal },
             );
         },
 
-        async deleteObject(s3Key: string): Promise<void> {
-            await client.send(new DeleteObjectCommand({ Bucket: config.bucket, Key: s3Key }));
+        async deleteObject(s3Key: string, signal?: AbortSignal): Promise<void> {
+            await client.send(new DeleteObjectCommand({ Bucket: config.bucket, Key: s3Key }), { abortSignal: signal });
         },
     };
 }

@@ -20,7 +20,7 @@
  *
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { HeadObjectCommand, NotFound, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { HeadObjectCommand, NotFound, S3Client } from '@aws-sdk/client-s3';
 import { recipePhotoLargeKey, recipePhotoThumbnailKey } from '@kitchensink/recipe-core';
 
 import { bootRecipeApp, type BootedRecipeApp } from '../harness.js';
@@ -119,8 +119,7 @@ describe('recipe photo delete lifecycle — S3 delete + CDN invalidation (integr
     });
 
     it('deletes all three files of a photo, clears their CDN paths, and drops the photo from the list', async () => {
-        // Upload + confirm a real, decodable PNG so confirm's thumbnail generation actually produces a
-        // second stored object — the test needs every file to exist before the delete.
+        // Upload + confirm a real, decodable PNG, so all three files exist before the delete.
         const presignRes = await fetch(`${baseUrl}/api/v1/recipes/${recipeId}/photos/upload-url`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
@@ -148,9 +147,6 @@ describe('recipe photo delete lifecycle — S3 delete + CDN invalidation (integr
         const photo = (await confirmRes.json()) as PhotoBody;
         const thumbnailKey = recipePhotoThumbnailKey(photo.key);
         const largeKey = recipePhotoLargeKey(photo.key);
-
-        // Nothing writes the large copy yet, so it is put here by hand.
-        await s3.send(new PutObjectCommand({ Bucket: photosBucket, Key: largeKey, Body: REAL_PNG_BYTES }));
 
         // All three objects genuinely exist in LocalStack before delete.
         expect(await isDeleted(s3, photosBucket, largeKey)).toBe(false);

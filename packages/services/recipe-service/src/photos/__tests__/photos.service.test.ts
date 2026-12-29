@@ -5,12 +5,11 @@
  * Pins the vertical's domain rules with NO network and NO database:
  * - `upload-url` presigns a PUT only for an allowlisted `ContentType` (jpeg/png/webp), passing the
  *   5 MB `maxBytes` bound and a recipe-scoped object key to the presigner; a disallowed type is rejected.
- * - `confirm` validates the uploaded object by MAGIC-BYTE signature (accepting jpeg/png/webp ONLY, NOT
- *   the client-sent Content-Type) AND an S3 HEAD size ≤ 5 MB, then inserts the row with the DETECTED
- *   content type. Bad magic bytes, HEIC/HEIF, and oversize objects are all rejected without an insert.
+ * - `confirm` reads the uploaded object once, accepts jpeg/png/webp by MAGIC BYTES up to 5 MB, stores two copies
+ *   and inserts the row. A try that fails leaves no file, and the whole step ends at its deadline.
  * - `list` / `delete` / `reorder` delegate to the DAL and shape rows into the `RecipePhoto` contract.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 
 // The issue path is a different product from the log line, so it needs its own observation point.
 const { mockCaptureException } = vi.hoisted(() => ({ mockCaptureException: vi.fn() }));
@@ -29,11 +28,17 @@ import {
 } from '@kitchensink/recipe-core';
 import {
     BadRequestException,
+    ConflictException,
+    HttpException,
     NotFoundException,
     PayloadTooLargeException,
     UnprocessableEntityException,
     UnsupportedMediaTypeException,
 } from '@nestjs/common';
+import sharp from 'sharp';
+import { DrizzleQueryError } from 'drizzle-orm';
+import { DatabaseError } from 'pg';
+import { Logger } from '@nestjs/common';
 
 import {
     MAX_UPLOAD_BYTES,
@@ -46,6 +51,20 @@ import type { PhotosDal } from '../dal/photos.dal.js';
 import type { RecipesService } from '../../recipes/recipes.service.js';
 import { isRecipeDomainError, notOwner, recipeNotFound } from '../../recipes/recipe.error.js';
 import { makeRecipePhotoRow } from '../../__fixtures__/index.js';
+import { makeDeepPng, ONE_PIXEL_PNG as PNG } from '../__fixtures__/pictureBytes.js';
+import { makePhotoCopies, type PhotoCopies } from '../photoCopies.js';
+import { isDeadlineExceededError } from '../../common/boundedBy.js';
+
+// The real picture work, with a seam for the tests that end it by hand.
+vi.mock('../photoCopies.js', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../photoCopies.js')>();
+
+    return { ...actual, makePhotoCopies: vi.fn(actual.makePhotoCopies) };
+});
+
+/** A row as a save gives it: with its copy. */
+const savedRow = (overrides: Parameters<typeof makeRecipePhotoRow>[0] = {}) =>
+    makeRecipePhotoRow({ thumbnailKey: 'saved.thumb.jpg', ...overrides });
 
 const OWNER = '01J000000000000000000FREE0';
 const OTHER = '01J00000000000000000OTHER0';
@@ -80,56 +99,57 @@ function fakeRecipes(
 
 // Magic-byte signatures (only the leading bytes matter to the detector).
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
-// A REAL minimal 1×1 PNG (base64). file-type parses the IHDR chunk, so the bare 8-byte signature is not
-// enough — a legitimate, complete image is the honest fixture (and not hand-crafted bytes).
-//
-// ⚠️ AND IT MUST ACTUALLY DECODE, not merely claim to. This slot previously held a 70-byte string whose
-// IDAT chunk carried a WRONG CRC over a TRUNCATED zlib stream. sharp 0.34's libpng was lenient enough to
-// read it; libvips 8.18.6 (sharp 0.35) is not, and answers `vipspng: libpng read error`. The confirm path
-// treats a thumbnail failure as non-fatal, so the only symptom was `putObject` silently never being called
-// — the malformed fixture had been asserting the DEGRADE path while the comment above claimed otherwise.
-// Two malformed variants were in use across 7 files. Verify any replacement end-to-end, not by eye:
-// every chunk CRC must match and the IDAT must inflate.
-const PNG = new Uint8Array(
-    Buffer.from(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
-        'base64',
-    ),
-);
 const WEBP = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50]);
 const HEIC = new Uint8Array([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63]);
 const GARBAGE = new Uint8Array([0x00, 0x01, 0x02, 0x03, 0x04, 0x05]);
+/** A ready answer of the picture work. */
+const COPIES: PhotoCopies = { large: PNG, small: PNG };
+/** The start of a JPEG, then nothing a decoder can use. */
+const GARBAGE_JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5]);
 
-function fakeDal(overrides: Partial<PhotosDal> = {}): PhotosDal {
-    return {
-        create: vi.fn(),
-        findByRecipe: vi.fn(),
-        findById: vi.fn(),
-        delete: vi.fn(),
-        reorder: vi.fn(),
-        countByRecipe: vi.fn(),
+/** The DAL methods the service calls. */
+type DalDouble = {
+    [K in 'create' | 'findByKey' | 'removeUnlessSaved' | 'findByRecipe' | 'findById' | 'delete' | 'reorder']: Mock<
+        PhotosDal[K]
+    >;
+};
+
+function fakeDal(overrides: Partial<DalDouble> = {}): PhotosDal & DalDouble {
+    const double: DalDouble = {
+        create: vi.fn<PhotosDal['create']>(),
+        findByKey: vi.fn<PhotosDal['findByKey']>().mockResolvedValue(undefined),
+        removeUnlessSaved: vi.fn<PhotosDal['removeUnlessSaved']>(async (_recipeId, _names, remove) => {
+            await remove();
+
+            return undefined;
+        }),
+        findByRecipe: vi.fn<PhotosDal['findByRecipe']>(),
+        findById: vi.fn<PhotosDal['findById']>(),
+        delete: vi.fn<PhotosDal['delete']>(),
+        reorder: vi.fn<PhotosDal['reorder']>(),
         ...overrides,
-    } as unknown as PhotosDal;
+    };
+
+    // The class has a private field, so a double cannot be one without a cast.
+    return double as unknown as PhotosDal & DalDouble;
 }
 
 /** A presigned-URL TTL the fake storage reports back so the service can echo `expiresIn`. */
 const PRESIGN_TTL_SECONDS = 900;
 
-function fakeStorage(overrides: Partial<PhotoStoragePort> = {}): PhotoStoragePort {
+type StorageDouble = { [K in keyof PhotoStoragePort]: Mock<PhotoStoragePort[K]> };
+
+function fakeStorage(overrides: Partial<StorageDouble> = {}): StorageDouble {
     return {
         presignUpload: vi
-            .fn()
+            .fn<PhotoStoragePort['presignUpload']>()
             .mockResolvedValue({ uploadUrl: 'https://s3.example.com/put?sig=abc', expiresIn: PRESIGN_TTL_SECONDS }),
-        readMagicBytes: vi.fn().mockResolvedValue(JPEG),
-        headSize: vi.fn().mockResolvedValue(1024),
-        // `getObject` returns a REAL, decodable 1×1 PNG by default so the confirm path's thumbnail
-        // generation (sharp) succeeds; `putObject` stores the rendition. Override `getObject` with
-        // non-decodable bytes (or a rejection) to exercise the degrade-to-no-thumbnail path.
-        getObject: vi.fn().mockResolvedValue(PNG),
-        putObject: vi.fn().mockResolvedValue(undefined),
-        deleteObject: vi.fn().mockResolvedValue(undefined),
+        readAtMost: vi.fn<PhotoStoragePort['readAtMost']>().mockResolvedValue(PNG),
+        exists: vi.fn<PhotoStoragePort['exists']>().mockResolvedValue(true),
+        putObject: vi.fn<PhotoStoragePort['putObject']>().mockResolvedValue(undefined),
+        deleteObject: vi.fn<PhotoStoragePort['deleteObject']>().mockResolvedValue(undefined),
         ...overrides,
-    } as unknown as PhotoStoragePort;
+    };
 }
 
 /** A fake {@link CdnInvalidationPort} whose `invalidate` resolves cleanly by default. */
@@ -138,6 +158,16 @@ function fakeCdn(overrides: Partial<CdnInvalidationPort> = {}): CdnInvalidationP
         invalidate: vi.fn().mockResolvedValue(undefined),
         ...overrides,
     } as unknown as CdnInvalidationPort;
+}
+
+/** A promise that the test settles by hand. */
+function deferred<T>(): { readonly promise: Promise<T>; readonly resolve: (value: T) => void } {
+    let resolve!: (value: T) => void;
+    const promise = new Promise<T>((_resolve) => {
+        resolve = _resolve;
+    });
+
+    return { promise, resolve };
 }
 
 /** A valid `upload-url` request body for a small image of the given content type. */
@@ -223,88 +253,359 @@ describe('PhotosService.createUploadUrl', () => {
     });
 });
 
+/** The three names of one upload: the file, its small copy, its large copy. */
+function namesOf(key: string): string[] {
+    return [key, recipePhotoThumbnailKey(key), recipePhotoLargeKey(key)];
+}
+
+/** A service over these doubles, with a recipe the caller owns. */
+function serviceWith(dal: PhotosDal, storage: PhotoStoragePort): PhotosService {
+    return new PhotosService(dal, storage, CONFIG, fakeRecipes(), fakeCdn());
+}
+
+/** The names a storage double was told to delete. */
+function deleted(storage: StorageDouble): string[] {
+    return storage.deleteObject.mock.calls.map(([name]) => name);
+}
+
 describe('PhotosService.confirm', () => {
     it.each([
-        ['image/jpeg', JPEG],
-        ['image/png', PNG],
-        ['image/webp', WEBP],
-    ])('validates %s magic bytes + HEAD size, then inserts the DETECTED content type', async (detected, bytes) => {
-        const row = makeRecipePhotoRow({ recipeId: RECIPE_ID, contentType: detected, sizeBytes: 2048 });
+        ['image/jpeg', 'jpeg'],
+        ['image/png', 'png'],
+        ['image/webp', 'webp'],
+    ] as const)('stores both copies of a %s, then saves the row with the detected type', async (detected, format) => {
+        const bytes = await sharp({ create: { width: 8, height: 8, channels: 3, background: { r: 1, g: 2, b: 3 } } })
+            .toFormat(format)
+            .toBuffer();
+        const row = savedRow({ recipeId: RECIPE_ID, contentType: detected });
         const create = vi.fn().mockResolvedValue(row);
-        const storage = fakeStorage({
-            readMagicBytes: vi.fn().mockResolvedValue(bytes),
-            headSize: vi.fn().mockResolvedValue(2048),
-        });
-        const service = new PhotosService(fakeDal({ create }), storage, CONFIG, fakeRecipes(), fakeCdn());
+        const storage = fakeStorage({ readAtMost: vi.fn().mockResolvedValue(bytes) });
 
-        const response = await service.confirm(OWNER, RECIPE_ID, keyFor());
+        const response = await serviceWith(fakeDal({ create }), storage).confirm(OWNER, RECIPE_ID, keyFor());
 
-        // The stored content type comes from the SNIFFED bytes, never a client-sent header.
+        const [, thumbnailKey, largeKey] = namesOf(keyFor());
+        expect(vi.mocked(storage.putObject).mock.calls.map(([put]) => [put.s3Key, put.contentType])).toEqual([
+            [thumbnailKey, 'image/jpeg'],
+            [largeKey, 'image/jpeg'],
+        ]);
         expect(create).toHaveBeenCalledWith(
-            expect.objectContaining({ recipeId: RECIPE_ID, s3Key: keyFor(), contentType: detected, sizeBytes: 2048 }),
+            {
+                recipeId: RECIPE_ID,
+                s3Key: keyFor(),
+                thumbnailKey,
+                largeKey,
+                contentType: detected,
+                sizeBytes: bytes.length,
+            },
+            expect.anything(),
         );
         expect(recipePhotoSchema.safeParse(response).success).toBe(true);
-        expect(response.key).toBe(row.s3Key);
-        expect(response.contentType).toBe(detected); // the sniffed type, surfaced on the wire
-        expect(response.order).toBe(row.sortOrder + 1); // 1-based display position
-        expect(response.url).toBe(`${CONFIG.mediaCdnUrl}/${row.s3Key}`); // server-resolved CDN url
-    });
-
-    it('rejects an object whose magic bytes are not a supported image (no insert)', async () => {
-        const create = vi.fn();
-        const storage = fakeStorage({ readMagicBytes: vi.fn().mockResolvedValue(GARBAGE) });
-        const service = new PhotosService(fakeDal({ create }), storage, CONFIG, fakeRecipes(), fakeCdn());
-
-        const error = await catchError(service.confirm(OWNER, RECIPE_ID, keyFor()));
-
-        expect(error).toBeInstanceOf(UnprocessableEntityException);
-        expect(create).not.toHaveBeenCalled();
-    });
-
-    it('rejects HEIC/HEIF by magic bytes even though the wrapper resembles an image (no insert)', async () => {
-        const create = vi.fn();
-        const storage = fakeStorage({ readMagicBytes: vi.fn().mockResolvedValue(HEIC) });
-        const service = new PhotosService(fakeDal({ create }), storage, CONFIG, fakeRecipes(), fakeCdn());
-
-        const error = await catchError(service.confirm(OWNER, RECIPE_ID, keyFor()));
-
-        expect(error).toBeInstanceOf(UnprocessableEntityException);
-        expect(create).not.toHaveBeenCalled();
-    });
-
-    it('rejects an object larger than 5 MB by its S3 HEAD size (no insert)', async () => {
-        const create = vi.fn();
-        const storage = fakeStorage({
-            readMagicBytes: vi.fn().mockResolvedValue(JPEG),
-            headSize: vi.fn().mockResolvedValue(MAX_UPLOAD_BYTES + 1),
-        });
-        const service = new PhotosService(fakeDal({ create }), storage, CONFIG, fakeRecipes(), fakeCdn());
-
-        const error = await catchError(service.confirm(OWNER, RECIPE_ID, keyFor()));
-
-        expect(error).toBeInstanceOf(PayloadTooLargeException);
-        expect(create).not.toHaveBeenCalled();
-    });
-
-    it('accepts an object exactly at the 5 MB boundary', async () => {
-        const row = makeRecipePhotoRow({ recipeId: RECIPE_ID, sizeBytes: MAX_UPLOAD_BYTES });
-        const create = vi.fn().mockResolvedValue(row);
-        const storage = fakeStorage({ headSize: vi.fn().mockResolvedValue(MAX_UPLOAD_BYTES) });
-        const service = new PhotosService(fakeDal({ create }), storage, CONFIG, fakeRecipes(), fakeCdn());
-
-        // `create` resolves the fixed boundary-sized row regardless of input, so the response is exactly
-        // `resolvePhotoView(row, CONFIG.mediaCdnUrl)` — confirm the boundary size (5 MB) was accepted
-        // by pinning the whole shaped `RecipePhoto`, not just that a value came back.
-        await expect(service.confirm(OWNER, RECIPE_ID, keyFor())).resolves.toEqual({
-            id: row.id,
-            recipeId: row.recipeId,
+        expect(response).toMatchObject({
             key: row.s3Key,
             url: `${CONFIG.mediaCdnUrl}/${row.s3Key}`,
-            contentType: row.contentType,
+            contentType: detected,
             order: row.sortOrder + 1,
-            createdAt: row.createdAt.toISOString(),
         });
+        expect(storage.deleteObject).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['bytes that are no picture', GARBAGE],
+        ['a HEIC picture', HEIC],
+        ['an empty file', new Uint8Array()],
+        ['a picture that is cut off', JPEG],
+        ['rubbish that starts like a WebP', WEBP],
+    ])('answers 422 for %s, removes the three names and saves nothing', async (_what, bytes) => {
+        const create = vi.fn();
+        const storage = fakeStorage({ readAtMost: vi.fn().mockResolvedValue(bytes) });
+
+        const error = await catchError(serviceWith(fakeDal({ create }), storage).confirm(OWNER, RECIPE_ID, keyFor()));
+
+        expect(error).toBeInstanceOf(UnprocessableEntityException);
+        expect(create).not.toHaveBeenCalled();
+        expect(deleted(storage)).toEqual(namesOf(keyFor()));
+    });
+
+    it('reads the file once, and at most one byte past the limit', async () => {
+        const storage = fakeStorage();
+        const create = vi.fn().mockResolvedValue(savedRow());
+
+        await serviceWith(fakeDal({ create }), storage).confirm(OWNER, RECIPE_ID, keyFor());
+
+        expect(vi.mocked(storage.readAtMost).mock.calls.map(([name, count]) => [name, count])).toEqual([
+            [keyFor(), MAX_UPLOAD_BYTES + 1],
+        ]);
+    });
+
+    it('accepts a file of exactly 5 MB, and answers 413 for one byte more and removes it', async () => {
+        const create = vi.fn().mockResolvedValue(savedRow());
+        const atLimit = new Uint8Array(MAX_UPLOAD_BYTES);
+        atLimit.set(PNG);
+        const fits = fakeStorage({ readAtMost: vi.fn().mockResolvedValue(atLimit) });
+
+        await serviceWith(fakeDal({ create }), fits).confirm(OWNER, RECIPE_ID, keyFor());
+
+        const over = fakeStorage({ readAtMost: vi.fn().mockResolvedValue(new Uint8Array(MAX_UPLOAD_BYTES + 1)) });
+        const error = await catchError(serviceWith(fakeDal(), over).confirm(OWNER, RECIPE_ID, keyFor()));
+
         expect(create).toHaveBeenCalledOnce();
+        expect(error).toBeInstanceOf(PayloadTooLargeException);
+        expect(deleted(over)).toEqual(namesOf(keyFor()));
+    });
+
+    it('answers 400 when no file is there, and removes nothing', async () => {
+        const removeUnlessSaved = vi.fn();
+        const storage = fakeStorage({ readAtMost: vi.fn().mockResolvedValue(undefined) });
+
+        const error = await catchError(
+            serviceWith(fakeDal({ removeUnlessSaved }), storage).confirm(OWNER, RECIPE_ID, keyFor()),
+        );
+
+        expect(error).toBeInstanceOf(BadRequestException);
+        expect(removeUnlessSaved).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['the small copy', '.thumb.jpg'],
+        ['the large copy', '.large.jpg'],
+    ])('answers 400 for the name of %s, and reads and removes nothing', async (_what, suffix) => {
+        const storage = fakeStorage();
+        const findByKey = vi.fn<PhotosDal['findByKey']>();
+        const removeUnlessSaved = vi.fn<PhotosDal['removeUnlessSaved']>();
+        const dal = fakeDal({ findByKey, removeUnlessSaved });
+
+        const error = await catchError(serviceWith(dal, storage).confirm(OWNER, RECIPE_ID, `${keyFor()}${suffix}`));
+
+        expect(error).toBeInstanceOf(BadRequestException);
+        expect(storage.readAtMost).not.toHaveBeenCalled();
+        expect(findByKey).not.toHaveBeenCalled();
+        expect(removeUnlessSaved).not.toHaveBeenCalled();
+    });
+
+    it('answers a photo that is saved already, without touching its files', async () => {
+        const row = makeRecipePhotoRow({ recipeId: RECIPE_ID, s3Key: keyFor(), thumbnailKey: `${keyFor()}.thumb.jpg` });
+        const removeUnlessSaved = vi.fn<PhotosDal['removeUnlessSaved']>();
+        const dal = fakeDal({ findByKey: vi.fn().mockResolvedValue(row), removeUnlessSaved });
+        const storage = fakeStorage();
+
+        const response = await serviceWith(dal, storage).confirm(OWNER, RECIPE_ID, keyFor());
+
+        expect(response.id).toBe(row.id);
+        expect(storage.readAtMost).not.toHaveBeenCalled();
+        expect(storage.putObject).not.toHaveBeenCalled();
+        expect(removeUnlessSaved).not.toHaveBeenCalled();
+    });
+
+    it('answers 409 for a saved photo that has no copy', async () => {
+        const row = makeRecipePhotoRow({ s3Key: keyFor(), thumbnailKey: null });
+        const dal = fakeDal({ findByKey: vi.fn().mockResolvedValue(row) });
+
+        const error = await catchError(serviceWith(dal, fakeStorage()).confirm(OWNER, RECIPE_ID, keyFor()));
+
+        expect(error).toBeInstanceOf(ConflictException);
+    });
+
+    it.each([
+        ['the read fails', { readAtMost: vi.fn().mockRejectedValue(new Error('the store is away')) }],
+        ['a copy cannot be stored', { putObject: vi.fn().mockRejectedValue(new Error('S3 5xx')) }],
+    ])('passes the fault on unchanged when %s (500), and removes the three names', async (_what, overrides) => {
+        const create = vi.fn();
+        const storage = fakeStorage(overrides);
+        const fault = await catchError(serviceWith(fakeDal({ create }), storage).confirm(OWNER, RECIPE_ID, keyFor()));
+
+        expect(fault).toBeInstanceOf(Error);
+        expect(fault).not.toBeInstanceOf(HttpException);
+        expect(create).not.toHaveBeenCalled();
+        expect(deleted(storage)).toEqual(namesOf(keyFor()));
+    });
+
+    it('waits for the write that goes on when the other failed, before it removes', async () => {
+        const second = deferred<boolean>();
+        const putObject = vi.fn().mockRejectedValueOnce(new Error('S3 5xx')).mockReturnValueOnce(second.promise);
+        const storage = fakeStorage({ putObject });
+        const answer = catchError(serviceWith(fakeDal(), storage).confirm(OWNER, RECIPE_ID, keyFor()));
+
+        await vi.waitFor(() => {
+            expect(putObject).toHaveBeenCalledTimes(2);
+        });
+        await new Promise((resolve) => setImmediate(resolve));
+        expect(storage.deleteObject).not.toHaveBeenCalled();
+        second.resolve(true);
+        await answer;
+
+        expect(deleted(storage)).toEqual(namesOf(keyFor()));
+    });
+
+    it.each([
+        ['the recipe is full', new ConflictException('full')],
+        ['the database fails', new Error('the database is away')],
+    ])('removes the three names when the save fails because %s', async (_what, failure) => {
+        const storage = fakeStorage();
+        const dal = fakeDal({ create: vi.fn().mockRejectedValue(failure) });
+
+        await expect(serviceWith(dal, storage).confirm(OWNER, RECIPE_ID, keyFor())).rejects.toBe(failure);
+
+        expect(deleted(storage)).toEqual(namesOf(keyFor()));
+    });
+
+    it('answers the saved photo when the removal finds that the save went through', async () => {
+        const row = makeRecipePhotoRow({ recipeId: RECIPE_ID, s3Key: keyFor(), thumbnailKey: `${keyFor()}.thumb.jpg` });
+        const dal = fakeDal({
+            create: vi
+                .fn()
+                .mockRejectedValue(new DrizzleQueryError('insert', [keyFor()], new Error('the answer was lost'))),
+            removeUnlessSaved: vi.fn().mockResolvedValue(row),
+        });
+        const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+
+        await expect(serviceWith(dal, fakeStorage()).confirm(OWNER, RECIPE_ID, keyFor())).resolves.toMatchObject({
+            id: row.id,
+        });
+        // The fault is not the cook's answer, so the log is where it stays.
+        const lines = warn.mock.calls.map(([line]) => String(line));
+        warn.mockRestore();
+        expect(lines).toEqual([expect.stringContaining('the answer was lost')]);
+        // The ORM's own message is the statement with its values, the upload's name among them.
+        expect(lines.join()).not.toContain(keyFor());
+    });
+
+    it('keeps the first answer when a file cannot be removed, and reports it', async () => {
+        const failure = new Error('AccessDenied');
+        const storage = fakeStorage({
+            readAtMost: vi.fn().mockResolvedValue(GARBAGE),
+            deleteObject: vi.fn().mockRejectedValueOnce(failure).mockResolvedValue(undefined),
+        });
+        mockCaptureException.mockClear();
+
+        const error = await catchError(serviceWith(fakeDal(), storage).confirm(OWNER, RECIPE_ID, keyFor()));
+
+        expect(error).toBeInstanceOf(UnprocessableEntityException);
+        expect(mockCaptureException.mock.calls).toEqual([[failure]]);
+    });
+
+    /** A fault of the database with this SQLSTATE, as the ORM throws it. */
+    function databaseFault(code: string): DrizzleQueryError {
+        const cause = new DatabaseError('refused', 0, 'error');
+        cause.code = code;
+
+        return new DrizzleQueryError('select', [], cause);
+    }
+
+    it('answers 500 when the removal does not get the lock, and removes nothing', async () => {
+        const blocked = databaseFault('55P03');
+        const dal = fakeDal({ removeUnlessSaved: vi.fn().mockRejectedValue(blocked) });
+        const storage = fakeStorage({ readAtMost: vi.fn().mockResolvedValue(GARBAGE) });
+        mockCaptureException.mockClear();
+
+        await expect(serviceWith(dal, storage).confirm(OWNER, RECIPE_ID, keyFor())).rejects.toBe(blocked);
+
+        expect(mockCaptureException).not.toHaveBeenCalled();
+        expect(storage.deleteObject).not.toHaveBeenCalled();
+    });
+
+    it('keeps the first answer when the removal fails for another reason, and reports it', async () => {
+        const fault = databaseFault('57P01');
+        const dal = fakeDal({ removeUnlessSaved: vi.fn().mockRejectedValue(fault) });
+        const storage = fakeStorage({ readAtMost: vi.fn().mockResolvedValue(GARBAGE) });
+        mockCaptureException.mockClear();
+
+        const error = await catchError(serviceWith(dal, storage).confirm(OWNER, RECIPE_ID, keyFor()));
+
+        expect(error).toBeInstanceOf(UnprocessableEntityException);
+        expect(mockCaptureException.mock.calls).toEqual([[fault]]);
+    });
+
+    it.each([
+        ['cannot be read', 'unreadable', () => Promise.resolve(GARBAGE_JPEG)],
+        // Its header alone says it is over the limit.
+        ['is too large to open', 'tooLarge', () => makeDeepPng(9000, 9000, { cutData: true })],
+    ])('logs why a picture that %s was refused, and nothing that names it', async (_what, reason, make) => {
+        const bytes = await make();
+        const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+        const storage = fakeStorage({ readAtMost: vi.fn<PhotoStoragePort['readAtMost']>().mockResolvedValue(bytes) });
+
+        await catchError(serviceWith(fakeDal(), storage).confirm(OWNER, RECIPE_ID, keyFor()));
+
+        const lines = warn.mock.calls.map(([line]) => String(line));
+        warn.mockRestore();
+        // An unreadable picture's line goes on with the image library's own words.
+        const words = reason === 'unreadable' ? ' \\S[\\s\\S]*' : '';
+        expect(lines).toEqual([
+            expect.stringMatching(new RegExp(`^A picture was refused \\(${reason}\\)\\.${words}$`, 'u')),
+        ]);
+        expect(lines.join()).not.toContain(RECIPE_ID);
+    });
+
+    it('answers 409 when the save gives a row that has no copy', async () => {
+        const create = vi.fn<PhotosDal['create']>().mockResolvedValue(makeRecipePhotoRow({ thumbnailKey: null }));
+
+        const error = await catchError(
+            serviceWith(fakeDal({ create }), fakeStorage()).confirm(OWNER, RECIPE_ID, keyFor()),
+        );
+
+        expect(error).toBeInstanceOf(ConflictException);
+    });
+
+    // The two limits run on the real clock: a store call that never answers must still give the lock back.
+    it('gives up on a check that never answers, so the save ends', async () => {
+        // A ready picture, so real picture work cannot use up the deadline before the check is asked.
+        vi.mocked(makePhotoCopies).mockResolvedValueOnce(COPIES);
+        // Measured from the stalled call, so the time of the picture work does not count.
+        let askedAt = 0;
+        const storage = fakeStorage({
+            exists: vi.fn<PhotoStoragePort['exists']>(() => {
+                askedAt ||= performance.now();
+
+                return new Promise<boolean>(() => undefined);
+            }),
+        });
+        const create = vi.fn<PhotosDal['create']>(async (_input, guard) => {
+            await guard.filesPresent();
+
+            return savedRow();
+        });
+
+        const error = await catchError(serviceWith(fakeDal({ create }), storage).confirm(OWNER, RECIPE_ID, keyFor()));
+
+        expect(isDeadlineExceededError(error)).toBe(true);
+        expect(storage.exists).toHaveBeenCalled();
+        // The check's own limit of 1.5 s, not the request's deadline of 5 s.
+        expect(performance.now() - askedAt).toBeLessThan(3000);
+        expect(deleted(storage)).toEqual(namesOf(keyFor()));
+    });
+
+    it('gives up on a removal that never answers, and keeps the first answer', async () => {
+        // Measured from the stalled call, so the time of the picture work does not count.
+        let askedAt = 0;
+        const storage = fakeStorage({
+            readAtMost: vi.fn().mockResolvedValue(GARBAGE),
+            deleteObject: vi.fn<PhotoStoragePort['deleteObject']>(() => {
+                askedAt ||= performance.now();
+
+                return new Promise<void>(() => undefined);
+            }),
+        });
+
+        const error = await catchError(serviceWith(fakeDal(), storage).confirm(OWNER, RECIPE_ID, keyFor()));
+
+        // The removal's own limit of 1.5 s.
+        expect(performance.now() - askedAt).toBeLessThan(3000);
+        expect(error).toBeInstanceOf(UnprocessableEntityException);
+    });
+
+    it('tells the save whether all three files are still stored', async () => {
+        const storage = fakeStorage({ exists: vi.fn((name: string) => Promise.resolve(!name.endsWith('.large.jpg'))) });
+        let present: boolean | undefined;
+        const create = vi.fn<PhotosDal['create']>(async (_input, guard) => {
+            present = await guard.filesPresent();
+
+            return savedRow();
+        });
+
+        await serviceWith(fakeDal({ create }), storage).confirm(OWNER, RECIPE_ID, keyFor());
+
+        expect(present).toBe(false);
+        expect(vi.mocked(storage.exists).mock.calls.map(([name]) => name)).toEqual(namesOf(keyFor()));
     });
 
     it('persists a key UNDER the token owner prefix even for a traversal-crafted recipeId (verticals-8)', async () => {
@@ -318,10 +619,10 @@ describe('PhotosService.confirm', () => {
         // The client echoes back a key that matches the (token-owner-scoped) prefix so the startsWith
         // re-check passes — this is the strongest case: the guard passed, yet containment must still hold.
         const craftedKey = `${recipePhotoKeyPrefix(OWNER, craftedRecipeId)}object-1`;
-        const row = makeRecipePhotoRow({ recipeId: craftedRecipeId, s3Key: craftedKey });
+        const row = savedRow({ recipeId: craftedRecipeId, s3Key: craftedKey });
         const create = vi.fn().mockResolvedValue(row);
         // The owner check passes for the OWNER caller on this (crafted) recipeId.
-        const service = new PhotosService(fakeDal({ create }), fakeStorage(), CONFIG, fakeRecipes(), fakeCdn());
+        const service = serviceWith(fakeDal({ create }), fakeStorage());
 
         await service.confirm(OWNER, craftedRecipeId, craftedKey);
 
@@ -341,7 +642,7 @@ describe('PhotosService.confirm', () => {
 
         expect(error).toBeInstanceOf(BadRequestException);
         expect((error as BadRequestException).message).toBe('The upload key is not scoped to this recipe.');
-        expect(storage.readMagicBytes).not.toHaveBeenCalled();
+        expect(storage.readAtMost).not.toHaveBeenCalled();
         expect(create).not.toHaveBeenCalled();
     });
 });
@@ -365,10 +666,18 @@ describe('PhotosService.list', () => {
     });
 });
 
-/** Delete one photo whose row holds these names, and return what was removed and cleared. */
-async function deleteRow(s3Key: string, thumbnailKey: string | null) {
+/**
+ * Delete one photo whose row holds these names, while the named CDN paths cannot be removed.
+ *
+ * @returns The names it tried to remove, the paths it cleared (one entry per request) and the faults it reported.
+ */
+async function deleteRow(s3Key: string, thumbnailKey: string | null, failing = new Map<string, Error>()) {
     const row = makeRecipePhotoRow({ id: 'p-1', recipeId: RECIPE_ID, s3Key, thumbnailKey });
-    const deleteObject = vi.fn<PhotoStoragePort['deleteObject']>().mockResolvedValue(undefined);
+    const deleteObject = vi.fn<PhotoStoragePort['deleteObject']>((key) => {
+        const failure = failing.get(`/${key}`);
+
+        return failure === undefined ? Promise.resolve() : Promise.reject(failure);
+    });
     const invalidate = vi.fn<CdnInvalidationPort['invalidate']>().mockResolvedValue(undefined);
     const service = new PhotosService(
         fakeDal({ delete: vi.fn().mockResolvedValue(row) }),
@@ -378,12 +687,13 @@ async function deleteRow(s3Key: string, thumbnailKey: string | null) {
         fakeCdn({ invalidate }),
     );
 
-    await service.delete(OWNER, RECIPE_ID, 'p-1');
+    mockCaptureException.mockClear();
+    await expect(service.delete(OWNER, RECIPE_ID, 'p-1')).resolves.toBeUndefined();
 
-    // Names in call order (original, small, large), and one entry per clearing request.
     return {
         deleted: deleteObject.mock.calls.map(([key]) => key),
         cleared: invalidate.mock.calls.map(([paths]) => paths),
+        reported: mockCaptureException.mock.calls.map(([error]): unknown => error),
     };
 }
 
@@ -412,11 +722,11 @@ describe('PhotosService.delete (HAZ-051/067/039 — S3 delete + CDN invalidation
 
     it('removes and clears all three names of a photo whose row holds no thumbnail name', async () => {
         const s3Key = keyFor('orig');
-        const names = [s3Key, recipePhotoThumbnailKey(s3Key), recipePhotoLargeKey(s3Key)];
+        const names = namesOf(s3Key);
 
-        const { deleted, cleared } = await deleteRow(s3Key, null);
+        const { deleted: removed, cleared } = await deleteRow(s3Key, null);
 
-        expect(deleted).toEqual(names);
+        expect(removed).toEqual(names);
         // ONE clearing request, with all three paths.
         expect(cleared).toEqual([names.map((name) => `/${name}`)]);
     });
@@ -427,25 +737,53 @@ describe('PhotosService.delete (HAZ-051/067/039 — S3 delete + CDN invalidation
         const stored = `${s3Key}.stored-small.jpg`;
         const names = [s3Key, stored, recipePhotoLargeKey(s3Key)];
 
-        const { deleted, cleared } = await deleteRow(s3Key, stored);
+        const { deleted: removed, cleared } = await deleteRow(s3Key, stored);
 
-        expect(deleted).toEqual(names);
+        expect(removed).toEqual(names);
         expect(cleared).toEqual([names.map((name) => `/${name}`)]);
     });
 
-    it('does NOT invalidate the CDN when the S3 delete fails — the origin object is still live', async () => {
-        const row = makeRecipePhotoRow({ id: 'p-1', recipeId: RECIPE_ID, s3Key: keyFor('orig'), thumbnailKey: null });
-        const del = vi.fn().mockResolvedValue(row);
-        const storage = fakeStorage({ deleteObject: vi.fn().mockRejectedValue(new Error('S3 5xx')) });
-        const cdn = fakeCdn();
-        const service = new PhotosService(fakeDal({ delete: del }), storage, CONFIG, fakeRecipes(), cdn);
+    const NAMES = namesOf(keyFor('orig'));
+    const PATHS = NAMES.map((name) => `/${name}`);
 
-        // The DB row is already gone (the user-visible delete succeeded) and the failure is a residual-
-        // cleanup concern, not a request failure — invalidating a CDN cache for an object that is STILL
-        // present at origin would be worse than a no-op (CloudFront would just re-cache it on the next
-        // fetch), so a failed S3 delete must short-circuit before invalidation is even attempted.
-        await expect(service.delete(OWNER, RECIPE_ID, 'p-1')).resolves.toBeUndefined();
-        expect(cdn.invalidate).not.toHaveBeenCalled();
+    it.each(PATHS)('tells the network to forget the two files that were removed when %s stays', async (stays) => {
+        const failure = new Error('S3 5xx');
+
+        const outcome = await deleteRow(keyFor('orig'), null, new Map([[stays, failure]]));
+
+        expect(outcome).toEqual({
+            deleted: NAMES,
+            cleared: [PATHS.filter((path) => path !== stays)],
+            reported: [failure],
+        });
+    });
+
+    it('tells the network nothing when no file could be removed, and reports each failure', async () => {
+        const failures = [new Error('one'), new Error('two'), new Error('three')];
+
+        const outcome = await deleteRow(
+            keyFor('orig'),
+            null,
+            new Map(failures.map((failure, index) => [`/${NAMES[index]}`, failure])),
+        );
+
+        expect(outcome).toEqual({ deleted: NAMES, cleared: [], reported: failures });
+    });
+
+    it('reports both reasons when two files fail for different reasons', async () => {
+        const [slow, denied] = [new Error('SlowDown'), new Error('AccessDenied')];
+
+        const outcome = await deleteRow(
+            keyFor('orig'),
+            null,
+            new Map([
+                [`/${keyFor('orig')}`, slow],
+                [`/${recipePhotoLargeKey(keyFor('orig'))}`, denied],
+            ]),
+        );
+
+        expect(outcome.reported).toEqual([slow, denied]);
+        expect(outcome.cleared).toEqual([[`/${recipePhotoThumbnailKey(keyFor('orig'))}`]]);
     });
 
     /**
@@ -587,7 +925,7 @@ describe('PhotosService recipe-ownership authorization', () => {
 
         await catchError(service.confirm(OTHER, RECIPE_ID, `recipes/${OTHER}/${RECIPE_ID}/photos/x`));
 
-        expect(storage.readMagicBytes).not.toHaveBeenCalled();
+        expect(storage.readAtMost).not.toHaveBeenCalled();
         expect(create).not.toHaveBeenCalled();
     });
 
@@ -642,104 +980,192 @@ describe('PhotosService recipe-ownership authorization', () => {
     });
 });
 
-describe('PhotosService.confirm S3 error handling', () => {
-    it('translates a thrown readMagicBytes (missing object) into 422, not a 500', async () => {
-        const storage = fakeStorage({ readMagicBytes: vi.fn().mockRejectedValue(new Error('NoSuchKey')) });
-        const service = new PhotosService(fakeDal(), storage, CONFIG, fakeRecipes(), fakeCdn());
-
-        const error = await catchError(service.confirm(OWNER, RECIPE_ID, keyFor()));
-
-        expect(error).toBeInstanceOf(UnprocessableEntityException);
+describe('PhotosService.confirm — the deadline and the one picture at a time', () => {
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     });
 
-    it('translates a thrown headSize into 422, not a 500', async () => {
-        const storage = fakeStorage({ headSize: vi.fn().mockRejectedValue(new Error('NotFound')) });
-        const service = new PhotosService(fakeDal(), storage, CONFIG, fakeRecipes(), fakeCdn());
-
-        const error = await catchError(service.confirm(OWNER, RECIPE_ID, keyFor()));
-
-        expect(error).toBeInstanceOf(UnprocessableEntityException);
-    });
-});
-
-describe('PhotosService.confirm cover-thumbnail rendition (FOLLOW-UP-CR-001-A)', () => {
-    it('generates a thumbnail, stores it BESIDE the original under the owner prefix, and persists its key', async () => {
-        const key = keyFor();
-        const thumbnailKey = recipePhotoThumbnailKey(key);
-        const row = makeRecipePhotoRow({ recipeId: RECIPE_ID, s3Key: key, thumbnailKey });
-        const create = vi.fn().mockResolvedValue(row);
-        const putObject = vi.fn().mockResolvedValue(undefined);
-        // A real decodable JPEG for the ORIGINAL read, so sharp produces a genuine rendition.
-        const getObject = vi.fn().mockResolvedValue(PNG);
-        const storage = fakeStorage({ getObject, putObject });
-        const service = new PhotosService(fakeDal({ create }), storage, CONFIG, fakeRecipes(), fakeCdn());
-
-        await service.confirm(OWNER, RECIPE_ID, key);
-
-        // The rendition is written to the DETERMINISTIC variant key from recipe-core — under the SAME owner
-        // erasure prefix as the original, which is what keeps GDPR erasure containment structural.
-        expect(getObject).toHaveBeenCalledWith(key);
-        expect(putObject).toHaveBeenCalledTimes(1);
-        const put = putObject.mock.calls[0]?.[0] as { s3Key: string; body: Uint8Array; contentType: string };
-        expect(put.s3Key).toBe(thumbnailKey);
-        expect(put.s3Key.startsWith(`recipes/${OWNER}/`)).toBe(true);
-        expect(put.contentType).toBe('image/jpeg');
-        expect(put.body.byteLength).toBeGreaterThan(0);
-
-        // ...and the persisted row carries the thumbnail key so the cover projection can serve it.
-        expect(create).toHaveBeenCalledWith(expect.objectContaining({ s3Key: key, thumbnailKey }));
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.mocked(makePhotoCopies).mockReset();
     });
 
-    it('DEGRADES when the image cannot be resized: no thumbnail key persisted, upload still confirmed', async () => {
-        const key = keyFor();
-        const row = makeRecipePhotoRow({ recipeId: RECIPE_ID, s3Key: key, thumbnailKey: null });
-        const create = vi.fn().mockResolvedValue(row);
-        const putObject = vi.fn().mockResolvedValue(undefined);
-        // The object passed magic-byte validation but is not a decodable image → sharp throws.
-        const getObject = vi.fn().mockResolvedValue(GARBAGE);
-        const storage = fakeStorage({ getObject, putObject });
-        const service = new PhotosService(fakeDal({ create }), storage, CONFIG, fakeRecipes(), fakeCdn());
+    /** Picture work that each call ends by hand. */
+    function handEndedPictures(): { started: () => number; end: (call: number) => void } {
+        const calls: ReturnType<typeof deferred<PhotoCopies>>[] = [];
+        vi.mocked(makePhotoCopies).mockImplementation(() => {
+            const call = deferred<PhotoCopies>();
+            calls.push(call);
 
-        // The confirm still succeeds — a thumbnail is an optimisation, not a save-blocking requirement.
-        // `create` resolves the fixed row regardless of input, so pin the whole shaped response (not just
-        // that it resolved) — the degrade path must still return a normal, fully-formed `RecipePhoto`.
-        await expect(service.confirm(OWNER, RECIPE_ID, key)).resolves.toEqual({
-            id: row.id,
-            recipeId: row.recipeId,
-            key: row.s3Key,
-            url: `${CONFIG.mediaCdnUrl}/${row.s3Key}`,
-            contentType: row.contentType,
-            order: row.sortOrder + 1,
-            createdAt: row.createdAt.toISOString(),
+            return call.promise;
         });
 
-        // No rendition stored, and NO thumbnailKey persisted → the cover falls back to the original.
-        expect(putObject).not.toHaveBeenCalled();
-        const createdInput = create.mock.calls[0]?.[0] as { thumbnailKey?: string };
-        expect(createdInput.thumbnailKey).toBeUndefined();
+        return {
+            started: () => calls.length,
+            end: (call) => {
+                calls.at(call)?.resolve(COPIES);
+            },
+        };
+    }
+
+    /** Start a confirm, and read its outcome later. */
+    function start(service: PhotosService, key: string): { outcome: () => unknown } {
+        let outcome: unknown = 'running';
+
+        const settle = async (): Promise<void> => {
+            try {
+                outcome = await service.confirm(OWNER, RECIPE_ID, key);
+            } catch (error) {
+                outcome = error;
+            }
+        };
+
+        void settle();
+
+        return { outcome: () => outcome };
+    }
+
+    /** Let time pass, and everything that waits on it run. */
+    const pass = async (milliseconds: number): Promise<void> => {
+        await vi.advanceTimersByTimeAsync(milliseconds);
+    };
+
+    it('stops at 5 seconds: it removes, and the work that ends later stores and saves nothing', async () => {
+        const pictures = handEndedPictures();
+        const create = vi.fn();
+        const storage = fakeStorage();
+        const call = start(serviceWith(fakeDal({ create }), storage), keyFor());
+
+        await pass(4999);
+        expect(call.outcome()).toBe('running');
+        await pass(1);
+        expect(call.outcome()).toBeInstanceOf(Error);
+        expect(call.outcome()).not.toBeInstanceOf(HttpException);
+        expect(deleted(storage)).toEqual(namesOf(keyFor()));
+
+        pictures.end(0);
+        await pass(0);
+
+        expect(storage.putObject).not.toHaveBeenCalled();
+        expect(create).not.toHaveBeenCalled();
     });
 
-    it('DEGRADES when storing the thumbnail fails, without failing the confirmed upload', async () => {
-        const key = keyFor();
-        const row = makeRecipePhotoRow({ s3Key: key, thumbnailKey: null });
-        const create = vi.fn().mockResolvedValue(row);
-        const putObject = vi.fn().mockRejectedValue(new Error('S3 5xx'));
-        const storage = fakeStorage({ getObject: vi.fn().mockResolvedValue(PNG), putObject });
-        const service = new PhotosService(fakeDal({ create }), storage, CONFIG, fakeRecipes(), fakeCdn());
+    it('stores when the work ends before the deadline, and tells the save the time left', async () => {
+        const pictures = handEndedPictures();
+        let remaining: number | undefined;
+        const create = vi.fn<PhotosDal['create']>((_input, guard) => {
+            remaining = guard.remainingMs();
 
-        // Same degrade contract as above (this time the S3 PUT for the rendition fails, not the decode) —
-        // the confirmed upload still returns the normal shaped response.
-        await expect(service.confirm(OWNER, RECIPE_ID, key)).resolves.toEqual({
-            id: row.id,
-            recipeId: row.recipeId,
-            key: row.s3Key,
-            url: `${CONFIG.mediaCdnUrl}/${row.s3Key}`,
-            contentType: row.contentType,
-            order: row.sortOrder + 1,
-            createdAt: row.createdAt.toISOString(),
+            return Promise.resolve(savedRow());
         });
+        const storage = fakeStorage();
+        start(serviceWith(fakeDal({ create }), storage), keyFor());
 
-        const createdInput = create.mock.calls[0]?.[0] as { thumbnailKey?: string };
-        expect(createdInput.thumbnailKey).toBeUndefined();
+        await pass(4000);
+        pictures.end(0);
+        await pass(0);
+
+        expect(storage.putObject).toHaveBeenCalledTimes(2);
+        expect(remaining).toBe(1000);
+    });
+
+    it('waits for an insert that runs past the deadline, and answers the photo it saved', async () => {
+        vi.mocked(makePhotoCopies).mockResolvedValue(COPIES);
+        const inserted = deferred<ReturnType<typeof makeRecipePhotoRow>>();
+        const create = vi.fn<PhotosDal['create']>(() => inserted.promise);
+        const storage = fakeStorage();
+        const row = savedRow();
+        const call = start(serviceWith(fakeDal({ create }), storage), keyFor());
+
+        await pass(6000);
+        expect(call.outcome()).toBe('running');
+        inserted.resolve(row);
+        await pass(0);
+
+        expect(call.outcome()).toMatchObject({ id: row.id });
+        expect(storage.deleteObject).not.toHaveBeenCalled();
+    });
+
+    it('gives up at the deadline on a file check that never answers', async () => {
+        const pictures = handEndedPictures();
+        const storage = fakeStorage({
+            exists: vi.fn<PhotoStoragePort['exists']>(() => new Promise<boolean>(() => undefined)),
+        });
+        const create = vi.fn<PhotosDal['create']>(async (_input, guard) => {
+            await guard.filesPresent();
+
+            return savedRow();
+        });
+        const call = start(serviceWith(fakeDal({ create }), storage), keyFor());
+
+        await pass(4500);
+        pictures.end(0);
+        await pass(0);
+        expect(call.outcome()).toBe('running');
+        await pass(500);
+
+        expect(call.outcome()).toBeInstanceOf(Error);
+    });
+
+    it('stops the writes at the deadline, and both have ended before the first removal', async () => {
+        vi.mocked(makePhotoCopies).mockResolvedValue(COPIES);
+        const events: string[] = [];
+        const putObject = vi.fn<PhotoStoragePort['putObject']>(
+            (put, signal) =>
+                new Promise((_resolve, reject) => {
+                    signal.addEventListener('abort', () => {
+                        events.push(`write ended ${put.s3Key.slice(-9)}`);
+                        reject(new Error('aborted'));
+                    });
+                }),
+        );
+        const deleteObject = vi.fn(() => {
+            events.push('removal');
+
+            return Promise.resolve();
+        });
+        const create = vi.fn();
+        start(serviceWith(fakeDal({ create }), fakeStorage({ putObject, deleteObject })), keyFor());
+
+        await pass(5000);
+
+        expect(events).toEqual(['write ended thumb.jpg', 'write ended large.jpg', 'removal', 'removal', 'removal']);
+        expect(create).not.toHaveBeenCalled();
+    });
+
+    it('starts the next picture only when the one before has really ended', async () => {
+        const pictures = handEndedPictures();
+        const service = serviceWith(
+            fakeDal({ create: vi.fn().mockResolvedValue(makeRecipePhotoRow()) }),
+            fakeStorage(),
+        );
+        const first = start(service, keyFor('one'));
+        await pass(4000);
+        start(service, keyFor('two'));
+
+        await pass(1000);
+        expect(first.outcome()).toBeInstanceOf(Error);
+        await pass(1000);
+        expect(pictures.started()).toBe(1);
+
+        pictures.end(0);
+        await pass(0);
+
+        expect(pictures.started()).toBe(2);
+    });
+
+    it('never starts a picture whose deadline passed while it waited', async () => {
+        const pictures = handEndedPictures();
+        const service = serviceWith(fakeDal(), fakeStorage());
+        start(service, keyFor('one'));
+        await pass(1000);
+        const second = start(service, keyFor('two'));
+
+        await pass(5000);
+        expect(second.outcome()).toBeInstanceOf(Error);
+        pictures.end(0);
+        await pass(0);
+
+        expect(pictures.started()).toBe(1);
     });
 });

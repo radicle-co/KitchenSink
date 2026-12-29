@@ -1079,9 +1079,13 @@ describe('useFieldRevealHost: a held focus the cook scrolled away from (#793)', 
     const IN_VIEW: FieldMeasure = { top: 240, height: 48, offset: 0 };
     const AWAY: FieldMeasure = { top: 770, height: 48, offset: 0 };
 
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
     function drag(rendered: ReturnType<typeof host>): void {
         act(() => {
-            rendered.result.current.onScrollBeginDrag();
+            rendered.result.current.onCookScroll();
         });
     }
 
@@ -1127,18 +1131,71 @@ describe('useFieldRevealHost: a held focus the cook scrolled away from (#793)', 
         expect(seam.scrolls).toEqual([{ y: 26, animated: true }]);
     });
 
-    it('follows a shrink in two steps after a nudge: its own scroll ends the record of the drag', async () => {
+    it('follows a shrink in two steps after a nudge: its own scroll keeps the record', async () => {
         const rendered = await held();
         drag(rendered);
 
         await shrinkOver(rendered, 265, IN_VIEW);
-        // Still on its way: below even the area the drag saw.
-        await shrinkOver(rendered, 200, { top: 290, height: 48, offset: 0 });
+        await shrinkOver(rendered, 200, { top: 232, height: 48, offset: 0 });
 
         expect(seam.scrolls).toEqual([
             { y: 31, animated: true },
-            { y: 146, animated: true },
+            { y: 88, animated: true },
         ]);
+    });
+
+    it('does not scroll again in the same gesture once its own scroll ran and the field is far away', async () => {
+        const rendered = await held();
+        drag(rendered);
+        await shrinkOver(rendered, 265, IN_VIEW);
+        await resize(rendered, VIEWPORT);
+
+        await shrinkOver(rendered, 265, AWAY);
+
+        expect(seam.scrolls).toEqual([{ y: 31, animated: true }]);
+    });
+
+    it('brings back the covered last line of a step taller than the area', async () => {
+        const rendered = await held();
+        drag(rendered);
+
+        await shrinkOver(rendered, 265, { top: -28, height: 320, offset: 100 });
+
+        expect(seam.scrolls).toEqual([{ y: 135, animated: true }]);
+    });
+
+    it('takes the tallest area from the latest drag, not from an earlier one', async () => {
+        const rendered = host(600);
+        seam.measures = [{ top: 20, height: 48, offset: 750 }];
+        await focusOn(rendered);
+        drag(rendered);
+        await shrinkOver(rendered, 295, { top: 20, height: 48, offset: 0 });
+        drag(rendered);
+
+        await shrinkOver(rendered, 265, { top: 352, height: 48, offset: 0 });
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('leaves a field the cook scrolled past, above the area', async () => {
+        const rendered = await held();
+        drag(rendered);
+
+        await shrinkOver(rendered, 265, { top: -20, height: 48, offset: 500 });
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it.each([
+        { edge: 'at the tallest area', top: 247, scrolls: [{ y: 38, animated: true }] },
+        { edge: 'at the new area', top: 217, scrolls: [] },
+    ])('reads a bottom edge exactly $edge', async ({ top, scrolls }) => {
+        const rendered = await held();
+        drag(rendered);
+
+        await shrinkOver(rendered, 265, { top, height: 48, offset: 0 });
+
+        expect(seam.scrolls).toEqual(scrolls);
     });
 
     it('brings back a field a later, taller area showed again (the keyboard hid and came back)', async () => {
@@ -1179,6 +1236,5 @@ describe('useFieldRevealHost: a held focus the cook scrolled away from (#793)', 
 
         expect(seam.measured).toBe(measured + 1);
         expect(seam.scrolls).toEqual([]);
-        vi.restoreAllMocks();
     });
 });

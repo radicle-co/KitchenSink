@@ -22,9 +22,9 @@
  * host holds it until the field blurs and keeps it inside the visible area by the same smallest scroll, with no blank
  * space. It re-checks each time the visible area gets SHORTER (the keyboard rising, then the pinned footer) and never
  * on a taller area or a change of the content, so the cook's own scrolling is not undone. A host that reports the cook's
- * drag (`onScrollBeginDrag`) is also left alone on a shorter area when the field did not fit in the tallest area since
- * that drag: the cook scrolled it away (a header that grows is not a keyboard). A new focus, or a scroll the focus check
- * makes, ends the record. A field taller than the area counts as scrolled away after any drag. A focus may carry an `end`
+ * own scroll (`onCookScroll`) narrows the re-check: it then scrolls only when the field's bottom edge is below the area
+ * now and was inside the tallest area since that scroll, so something covered it. In every other case the page stays
+ * where the cook left it (a header that grows is not a keyboard). Only a new focus request ends that record. A focus may carry an `end`
  * (an open row editor's Done and Cancel): when the span from the field's top to the end's bottom fits, that span is
  * shown, so the actions land one gap above the keyboard; otherwise the field alone is, and the field wins. An arrival pending on the
  * same host wins (a focus is dropped while one waits, and an arrival replaces a held focus), and a list that is open
@@ -71,8 +71,11 @@ export interface FieldRevealHost {
     readonly revealer: FieldRevealer;
     /** For the scroller's `onLayout`: the visible area. */
     readonly onViewportLayout: (event: Pick<LayoutChangeEvent, 'nativeEvent'>) => void;
-    /** For the scroller's `onScrollBeginDrag`: from here the cook's own scroll of a held field is left alone. */
-    readonly onScrollBeginDrag: () => void;
+    /**
+     * For the scroller's events of the cook's own scroll (a drag's start, the iPhone's status-bar tap): from here a
+     * shorter area brings back only a field whose bottom edge it covered.
+     */
+    readonly onCookScroll: () => void;
     /** For the `RevealSpacer` after the scroller's other children; `null` while no reveal needs it. */
     readonly spacer: RevealSpacerProps | null;
 }
@@ -87,16 +90,20 @@ type PendingRequest = Extract<RevealRequest, { readonly kind: 'arrival' | 'focus
  * Host field reveals for one scroller.
  *
  * @param scroller - The host's ref to its `ScrollView`.
- * @returns The revealer, the scroller's layout handler and the space's props.
+ * @returns The revealer, the scroller's layout and cook-scroll handlers, and the space's props.
  * @sideEffect Measures a requesting field against the scroller, and scrolls it. On the iPhone it also subscribes to
  *     `keyboardDidShow` while mounted.
  */
 export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): FieldRevealHost {
     const [state, dispatch] = useReducer(revealReducer, REVEAL_CLOSED);
     // The visible area, and how many times it has got SHORTER: a held focus re-checks on each of those and on nothing
-    // else, and counting them in state spares a ref to remember the last height. A field outside the tallest area since the
-    // cook's last drag was scrolled away; a field inside it was only covered.
-    const [area, setArea] = useState({ height: 0, shrinks: 0, tallestSinceDrag: null as number | null });
+    // else, and counting them in state spares a ref to remember the last height. `tallestSinceDrag` is `null` until the
+    // cook scrolls.
+    const [area, setArea] = useState<{ height: number; shrinks: number; tallestSinceDrag: number | null }>({
+        height: 0,
+        shrinks: 0,
+        tallestSinceDrag: null,
+    });
 
     const forgetDrag = (): void => {
         setArea((previous) =>
@@ -267,7 +274,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
 
     // A focus is checked when it is held, when the visible area gets shorter, once more when the iPhone's keyboard has
     // finished rising (`settled`), and when a list that stood in its way closes. A taller area or a change of the
-    // content checks nothing, so the cook's own scrolling is never undone.
+    // content checks nothing, and after the cook's own scroll only a covered bottom edge moves the page.
     useEffect(() => {
         const view = currentScroller();
 
@@ -288,21 +295,13 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                 }
 
                 const tallest = currentTallestSinceDrag();
+                const viewportNow = currentViewport();
+                const bottomEdge = measure.top + measure.height;
 
-                if (
-                    tallest !== null &&
-                    spanTarget({
-                        top: measure.top,
-                        bottom: measure.top + measure.height,
-                        offset: measure.offset,
-                        viewport: tallest,
-                        keep: 0,
-                    }) !== null
-                ) {
+                if (tallest !== null && (bottomEdge <= viewportNow || bottomEdge > tallest)) {
                     return;
                 }
 
-                const viewportNow = currentViewport();
                 const endBottom = endMeasure === null ? null : endMeasure.top + endMeasure.height;
                 const bottom = focusSpanBottom({
                     top: measure.top,
@@ -321,7 +320,6 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
 
                 if (place !== null) {
                     scrollTo(view, place);
-                    forgetDrag();
                 }
             },
         );
@@ -446,7 +444,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                       },
             );
         },
-        onScrollBeginDrag: () => {
+        onCookScroll: () => {
             setArea((previous) =>
                 previous.tallestSinceDrag === previous.height
                     ? previous

@@ -1,6 +1,6 @@
 # Test change: an answer shows a copy of a photo, or no photo
 
-TEST-CHANGE: `packages/services/recipe-service/src/photos/__tests__/photoView.test.ts` blob=be4cdafa6de962bf345e5275d8ff89655679d5bf
+TEST-CHANGE: `packages/services/recipe-service/src/photos/__tests__/photoView.test.ts` blob=eae4c7d867c9dc913d1f41ec2cf28ed94ae758c5
 
 - kind: assertionEdit
 - reason: a photo shows its large copy, else its small one. A row with neither is in no list and is no cover.

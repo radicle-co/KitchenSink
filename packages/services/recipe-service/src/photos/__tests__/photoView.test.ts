@@ -76,6 +76,12 @@ describe('resolveCoverUrl', () => {
         expect(resolveCoverUrl([bare('a'), copied('b')], CDN)).toBe(`${CDN}/${SMALL_KEY}`);
     });
 
+    it('takes a first photo that has only the small copy', () => {
+        const smallOnly = makeRecipePhotoRow({ id: 'a', thumbnailKey: 'a.thumb.jpg', largeKey: null });
+
+        expect(resolveCoverUrl([smallOnly, copied('b')], CDN)).toBe(`${CDN}/a.thumb.jpg`);
+    });
+
     it('answers nothing when no photo has a copy', () => {
         expect(resolveCoverUrl([bare('a')], CDN)).toBeUndefined();
         expect(resolveCoverUrl([], CDN)).toBeUndefined();

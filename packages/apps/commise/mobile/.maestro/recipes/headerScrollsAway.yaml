@@ -223,7 +223,13 @@ appId: ${APP_ID}
 - extendedWaitUntil:
       notVisible: 'Close editor'
       timeout: 20000
-# The page's Back scrolls away with the page, which the step to "Edit recipe" scrolled down.
+# The page's Back scrolls away with the page, which the step to "Edit recipe" scrolled down. The page stands scrolled
+# down, and iOS counts a button under the status bar as visible, so one swipe brings the button out first.
+- swipe:
+      start: 50%,40%
+      end: 50%,60%
+      duration: 500
+- runFlow: common/settleAfterScroll.yaml
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
@@ -231,6 +237,9 @@ appId: ${APP_ID}
           DIRECTION: UP
           TIMEOUT: 20000
 - tapOn: 'Back to My recipes'
+- extendedWaitUntil:
+      visible: 'Search your recipes'
+      timeout: 20000
 - repeat:
       times: 1
       commands:

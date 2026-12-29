@@ -19,7 +19,7 @@ export const EraseChoiceBox: FC<EraseChoiceSurfaceProps> = ({ surface, children 
         aria-describedby={surface === 'chip' ? ERASE_LOCKED_LINE_ID : undefined}
         className={
             surface === 'chip'
-                ? `flex flex-col rounded-md px-3.5 py-1.5 shadow-sm ${surfaceToneClass('paper')}`
+                ? `flex flex-col rounded-md px-[14px] py-1.5 shadow-sm ${surfaceToneClass('paper')}`
                 : 'flex flex-col'
         }
     >

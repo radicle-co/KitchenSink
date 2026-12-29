@@ -12,6 +12,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { asc, eq, sql } from 'drizzle-orm';
 import pg from 'pg';
+import { recipePhotoThumbnailKey } from '@kitchensink/recipe-core';
 
 import { createRecipeDrizzle, type RecipeDrizzle } from '../../../src/database/client.js';
 import { recipes } from '../../../src/database/schema/recipes.js';
@@ -45,13 +46,15 @@ async function seedRecipe(db: RecipeDrizzle): Promise<string> {
     return row.id;
 }
 
-/** Insert a photo at a given sort order and return its id. */
-async function seedPhoto(db: RecipeDrizzle, recipeId: string, sortOrder: number): Promise<string> {
+/** Insert a photo at a given sort order, with a small copy unless `bare`, and return its id. */
+async function seedPhoto(db: RecipeDrizzle, recipeId: string, sortOrder: number, bare = false): Promise<string> {
+    const s3Key = `recipes/${OWNER}/${recipeId}/photos/p${sortOrder}.png`;
     const [row] = await db
         .insert(recipePhotos)
         .values({
             recipeId,
-            s3Key: `recipes/${OWNER}/${recipeId}/photos/p${sortOrder}.png`,
+            s3Key,
+            thumbnailKey: bare ? null : recipePhotoThumbnailKey(s3Key),
             contentType: 'image/png',
             sortOrder,
         })
@@ -137,5 +140,21 @@ describe('PhotosDal.reorder atomic permutation guard (integration)', () => {
 
         expect(result).toBeNull();
         expect(await orderOf(db, recipeId)).toEqual(before);
+    });
+
+    it('reorders around a photo with no copy, and places it after the others', async () => {
+        const recipeId = await seedRecipe(db);
+        const a = await seedPhoto(db, recipeId, 0);
+        const hidden = await seedPhoto(db, recipeId, 1, true);
+        const b = await seedPhoto(db, recipeId, 2);
+
+        await expect(dal.reorder(recipeId, [b, a, hidden])).resolves.toBeNull();
+        await expect(dal.reorder(recipeId, [b, a])).resolves.not.toBeNull();
+
+        expect(await orderOf(db, recipeId)).toEqual([
+            [b, 0],
+            [a, 1],
+            [hidden, 2],
+        ]);
     });
 });

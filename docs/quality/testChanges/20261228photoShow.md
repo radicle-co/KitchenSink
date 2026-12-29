@@ -27,3 +27,10 @@ TEST-CHANGE: `packages/services/recipe-service/src/collections/dal/__tests__/col
 - reason: the shared cover rule selects the small copy of the first photo that has one, and no other file.
 - coverage: this test, on the SQL that runs.
 - reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/tests/e2e/photos/reorder.e2e.test.ts`
+
+- kind: assertionEdit
+- reason: a reorder names the photos that are shown. The seeded rows now have a small copy, so they are shown.
+- coverage: this file: the three rows as before, and one with a photo that has no copy between two shown ones.
+- reviewer: qse

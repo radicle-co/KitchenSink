@@ -201,37 +201,36 @@ export class PhotosDal {
     }
 
     /**
-     * Rewrite the `sortOrder` of a recipe's photos to the given id order (index 0..n-1) in one
-     * transaction, then return the reordered rows. `orderedIds` MUST be an exact reordering of the
-     * recipe's current photos; otherwise no row is touched and `null` is returned (the caller maps it to
-     * a 400). The current ids are read `FOR UPDATE` so the permutation check and the rewrite are atomic —
-     * a concurrent add/delete cannot slip in a gap or duplicate `sortOrder` between validate and write.
-     * Returning `null` (rather than throwing) keeps the DAL free of HTTP/domain-error coupling.
+     * Rewrite the `sortOrder` of a recipe's photos in one transaction, then return the rows in the new order.
+     * `orderedIds` MUST be an exact reordering of the photos a reader is shown (those with a copy); otherwise no row
+     * is touched and `null` is returned (the caller maps it to a 400). A photo with no copy takes a place after
+     * them, so no two rows share one. The current rows are read `FOR UPDATE` so the permutation check and the
+     * rewrite are atomic — a concurrent add/delete cannot slip in a gap or duplicate `sortOrder` between validate
+     * and write. Returning `null` (rather than throwing) keeps the DAL free of HTTP/domain-error coupling.
      *
      * @sideEffect Updates `sortOrder` on the recipe's `recipe_photos` rows when the request is valid.
      */
     public async reorder(recipeId: string, orderedIds: string[]): Promise<RecipePhotoRow[] | null> {
         return this.db.transaction(async (tx) => {
             const current = await tx
-                .select({ id: recipePhotos.id })
+                .select({ id: recipePhotos.id, thumbnailKey: recipePhotos.thumbnailKey })
                 .from(recipePhotos)
                 .where(eq(recipePhotos.recipeId, recipeId))
+                .orderBy(asc(recipePhotos.sortOrder), asc(recipePhotos.createdAt))
                 .for('update');
+            const shown = current.filter((row) => row.thumbnailKey !== null).map((row) => row.id);
 
-            if (
-                !isExactReorder(
-                    current.map((row) => row.id),
-                    orderedIds,
-                )
-            ) {
+            if (!isExactReorder(shown, orderedIds)) {
                 return null;
             }
 
-            for (let index = 0; index < orderedIds.length; index += 1) {
+            const hidden = current.filter((row) => row.thumbnailKey === null).map((row) => row.id);
+
+            for (const [index, id] of [...orderedIds, ...hidden].entries()) {
                 await tx
                     .update(recipePhotos)
                     .set({ sortOrder: index, updatedAt: new Date() })
-                    .where(and(eq(recipePhotos.id, orderedIds[index] as string), eq(recipePhotos.recipeId, recipeId)));
+                    .where(and(eq(recipePhotos.id, id), eq(recipePhotos.recipeId, recipeId)));
             }
 
             return this.loadByRecipe(tx, recipeId);

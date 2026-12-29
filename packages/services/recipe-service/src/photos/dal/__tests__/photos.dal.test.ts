@@ -338,4 +338,43 @@ describe('PhotosDal.reorder', () => {
         // No sort_order was rewritten — the corruption path is closed at the DAL.
         expect(setPayloads(control)).toHaveLength(0);
     });
+
+    /** The recipe's rows as the lock read returns them: a shown photo has a small copy. */
+    const current = [
+        { id: 'p-1', thumbnailKey: 'p-1.thumb.jpg' },
+        { id: 'p-hidden', thumbnailKey: null },
+        { id: 'p-2', thumbnailKey: 'p-2.thumb.jpg' },
+    ];
+
+    /** The photo id and the place of each update, in order. */
+    function placesWritten(control: FakeControl): unknown[][] {
+        const dialect = new PgDialect();
+        const ids = control.calls
+            .filter((call) => call.method === 'where')
+            .slice(1, -1)
+            .map((call) => dialect.sqlToQuery(call.args[0] as SQL).params[0]);
+
+        return setPayloads(control).map((set, index) => [ids[index], set['sortOrder']]);
+    }
+
+    it('orders the shown photos as asked, and puts a photo with no copy after them', async () => {
+        const control = createFakeDb();
+        control.enqueue(current, undefined, undefined, undefined, []);
+
+        await expect(new PhotosDal(control.db).reorder(RECIPE_ID, ['p-2', 'p-1'])).resolves.toEqual([]);
+
+        expect(placesWritten(control)).toEqual([
+            ['p-2', 0],
+            ['p-1', 1],
+            ['p-hidden', 2],
+        ]);
+    });
+
+    it('refuses a request that names a photo with no copy', async () => {
+        const control = createFakeDb();
+        control.enqueue(current);
+
+        await expect(new PhotosDal(control.db).reorder(RECIPE_ID, ['p-2', 'p-1', 'p-hidden'])).resolves.toBeNull();
+        expect(setPayloads(control)).toHaveLength(0);
+    });
 });

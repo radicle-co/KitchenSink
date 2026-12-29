@@ -598,7 +598,7 @@ export class PhotosService {
 
     /**
      * Reorder a recipe's photos to the given id order and return the reordered objects. Owner-only.
-     * `photoIds` must be an exact reordering of the recipe's current photos — a partial, duplicate, or
+     * `photoIds` must be an exact reordering of the photos the recipe shows — a partial, duplicate, or
      * foreign-id list is rejected (400) rather than silently corrupting `sortOrder`.
      */
     public async reorder(ownerId: string, recipeId: string, photoIds: string[]): Promise<RecipePhoto[]> {

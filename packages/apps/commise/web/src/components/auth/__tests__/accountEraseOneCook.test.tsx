@@ -464,7 +464,7 @@ describe('account closure (web) — one cook', () => {
     });
 });
 
-/** The dialog's confirm: the last control of that name, after the row that opened the dialog. */
+/** The dialog's confirm, as against the row of the same name that opened it. */
 const confirmButton = (): HTMLElement =>
     within(screen.getByRole('dialog')).getByRole('button', { name: 'Erase my data' });
 
@@ -487,7 +487,7 @@ describe('account erasure (web) — the choice is locked from the press', () => 
         owned = [owns('X'), owns('Y')];
     });
 
-    /** Open the dialog, tick `tick`, type the phrase and press. */
+    /** In the open dialog: tick `tick`, type the phrase and press. */
     async function press(tick: readonly string[] = []): Promise<void> {
         await settle(0);
 

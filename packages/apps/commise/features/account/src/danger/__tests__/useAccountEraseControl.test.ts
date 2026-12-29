@@ -32,6 +32,7 @@ function setup() {
         }),
         { wrapper, initialProps: first },
     );
+
     const tryFailingAt = async (next: ErasureStep): Promise<void> => {
         failAt = next;
         await act(async () => {

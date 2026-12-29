@@ -83,6 +83,7 @@ function makeCook() {
             },
         };
     };
+
     const settle = async (step: Step, outcome: Outcome): Promise<void> => {
         const end = held[step];
 
@@ -94,6 +95,7 @@ function makeCook() {
         end(outcome);
         await flush();
     };
+
     const failAtAccount = async (): Promise<void> => {
         await settle('recipes', 'ok');
         await settle('account', 'fail');

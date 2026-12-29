@@ -45,6 +45,7 @@ vi.mock('@commise/ui/dialog-frame', async (importOriginal) => {
     };
 });
 
+import { said, seenLine } from '../__fixtures__/alerts.js';
 import { makeCancel, makeConfirm, makeFailure } from '../__fixtures__/index.js';
 import { AccountEraseDialog } from '../AccountEraseDialog.native.js';
 import type { AccountEraseDialogProps } from '../model.js';
@@ -110,19 +111,9 @@ function show(overrides: Partial<AccountEraseDialogProps> = {}): (next: Partial<
     return change;
 }
 
-/** What the alert regions say; an empty region says nothing. */
-const said = (): string[] =>
-    screen
-        .queryAllByRole('alert')
-        .map((region) => region.textContent ?? '')
-        .filter((text) => text !== '');
-
-/** The failure line that is seen, as against the hidden region that speaks it. */
-const seenLine = (): HTMLElement | undefined =>
-    screen.queryAllByText(ERROR).find((node) => node.closest('[role="alert"]') === null);
-
 const erase = (): HTMLElement => screen.getByRole('button', { name: 'Erase my data' });
 const cancel = (): HTMLElement => screen.getByRole('button', { name: 'Cancel' });
+
 const alertLine = (): HTMLElement => {
     const line = seenLine();
 
@@ -132,6 +123,7 @@ const alertLine = (): HTMLElement => {
 
     return line;
 };
+
 const footerBox = (): HTMLElement => screen.getByTestId('dialogFooter');
 const nearestRequests = (): number => spy.revealer.mock.calls.filter(([request]) => request.kind === 'nearest').length;
 

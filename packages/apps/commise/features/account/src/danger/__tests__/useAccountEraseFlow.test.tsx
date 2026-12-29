@@ -4,7 +4,7 @@
  * recipes -> account -> exit sequence, and which failure the dialog owns.
  *
  * The property that matters most is the SPLIT of failures: a failed recipe or account step is the dialog's own
- * error line (nothing was erased, retrying is right), while a failed EXIT means the erasure WAS accepted, so it must
+ * error line (the erasure is not finished, retrying is right), while a failed EXIT means the erasure WAS accepted, so it must
  * NOT read as that error (retrying would be a lie). The surface's control reads it from the attempts.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

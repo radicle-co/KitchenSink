@@ -18,13 +18,9 @@
  * {@link ProfileGroup} (which draws the hairline between them from its direct children). The dialogs and the alerts
  * sit OUTSIDE the group's card. Colour comes from the theme at render.
  *
- * **Both exits END THE SESSION, and neither may do so silently (ADR-0009 / B17).** The erasure's exit used to
- * be `{ onSuccess: () => void signOut() }` — a fire-and-forget side effect of the mutation, with nowhere to
- * report a problem: a failure left the viewer sitting on an authenticated danger zone for an account that no
- * longer exists, told nothing. Now it issues the app's one sign-out command and, on failure, dismisses the
- * (dead) dialog and surfaces a distinct alert plus {@link SignOutButton} as the recovery. That copy is
- * deliberately NOT the dialog's submit error: the erasure has ALREADY succeeded server-side (202) by then, so
- * inviting a retry of it would be a lie — the only outstanding action is leaving the session. A failed CLOSURE
+ * **Both exits END THE SESSION, and neither may do so silently (ADR-0009 / B17).** When the erasure was accepted and
+ * the sign-out fails, the dialog closes and the screen shows its own alert plus {@link SignOutButton}. The alert does
+ * not invite a second erasure: only leaving is left to do. A failed CLOSURE
  * likewise reports itself, and says WHICH step failed: `close.error` when the account is still open, but when only the
  * exit failed the row becomes an inert "Account closed" and `close.signOutFailed` plus {@link SignOutButton} take over,
  * never inviting a second close of a closed account. Both alerts are assertive `LiveRegion`s, because React Native's

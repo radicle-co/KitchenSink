@@ -24,13 +24,9 @@
  * the session actually ended before navigating (B23: a sign-out issued before clerk-js has loaded resolves
  * without revoking anything), so a fake exit lands in the failure path below instead of looking like success.
  *
- * **That exit has its own failure path (B17).** It used to be fire-and-forget, so a `signOut`/navigate failure
- * AFTER the server had already accepted the erasure was swallowed: the viewer sat on an authenticated account
- * page for an account that no longer exists, with no feedback and no idea whether the erasure had happened.
- * Now the control sees the failed attempt, closes the dialog so it cannot trap focus away from the message, and the
- * surface renders a distinct alert plus the ordinary {@link LogoutButton} as the recovery.
- * The copy is deliberately NOT the dialog's `submitError` — the erasure DID succeed, so inviting a retry of it
- * would be a lie; the only outstanding action is leaving the session.
+ * **That exit has its own failure path (B17).** When the sign-out or the leave fails after the server accepted the
+ * erasure, the dialog closes, so it cannot trap focus away from the message, and the page shows its own alert plus
+ * the ordinary {@link LogoutButton}. The alert does not invite a second erasure: only leaving is left to do.
  *
  * @pattern Orchestration half of the orchestration/render split — it owns the deferred recipe fetch and the erasure
  *     Command, and nests the election's parts in the pure cross-platform `AccountEraseDialog`. The flow hook owns the

@@ -26,6 +26,7 @@ import {
 } from '@commise/ui/testing/window-snackbar';
 
 import { accountDangerMessages } from '../messages.js';
+import { said, seenLine } from '../__fixtures__/alerts.js';
 import { AccountEraseDialog } from '../AccountEraseDialog.js';
 import { EraseDeletedRecipes } from '../EraseDeletedRecipes.js';
 import { EraseDonateList } from '../EraseDonateList.js';
@@ -40,17 +41,6 @@ const READY = 'Your recipes have loaded. You can erase your data now.';
 const PHRASE = 'ERASE MY DATA';
 
 const ERROR = accountDangerMessages.en.erase.error;
-
-/** What the alert regions say; an empty region says nothing. */
-const said = (): string[] =>
-    screen
-        .queryAllByRole('alert')
-        .map((region) => region.textContent ?? '')
-        .filter((text) => text !== '');
-
-/** The failure line that is seen, as against the hidden region that speaks it. */
-const seenLine = (): HTMLElement | undefined =>
-    screen.queryAllByText(ERROR).find((node) => node.closest('[role="alert"]') === null);
 
 afterEach(cleanup);
 

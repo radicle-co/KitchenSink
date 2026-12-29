@@ -96,7 +96,7 @@ export function useAccountEraseFlow({ cook, recipes, steps, onCancel }: AccountE
     const selectedRecipeIds = sent?.publishRecipeIds ?? ticks;
     const phraseConfirmed = confirmsErasurePhrase(phrase);
     const canConfirm = phraseConfirmed && !running && election.state !== 'loading';
-    const waitsForRecipes = phraseConfirmed && !locked && election.state === 'loading';
+    const waitsForRecipes = phraseConfirmed && election.state === 'loading';
 
     const [waitShownWhileLoading, setWaitShownWhileLoading] = useState(false);
 

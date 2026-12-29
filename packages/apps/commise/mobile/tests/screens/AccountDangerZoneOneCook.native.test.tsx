@@ -513,7 +513,7 @@ describe('account erasure (mobile) — the choice is locked from the press', () 
         owned = [owns('X'), owns('Y')];
     });
 
-    /** Open the dialog, tick `tick`, type the phrase and press. */
+    /** In the open dialog: tick `tick`, type the phrase and press. */
     async function press(tick: readonly string[] = []): Promise<void> {
         await settle(0);
 

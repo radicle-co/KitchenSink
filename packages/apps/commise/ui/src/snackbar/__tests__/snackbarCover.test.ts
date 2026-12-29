@@ -25,7 +25,8 @@ describe('blockOf', () => {
     });
 
     it('is the bar, the gap under it, and the focus ring with the 8 px house gap above it', () => {
-        expect(blockOf(60)).toBe(60 + SNACKBAR_GAP + 12);
+        // 60 px of bar, the 16 px gap and the 12 px clearance.
+        expect(blockOf(60)).toBe(88);
     });
 
     it('clears the ring the focus recipe draws', () => {

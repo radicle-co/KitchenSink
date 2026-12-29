@@ -65,6 +65,8 @@ describe('SnackbarHost (web): the clearance under an open window', () => {
         expect(blockNow()).toBe('80px');
 
         rerender(tree(true));
+        // Before the region is measured again: the window's outlet has the bar, whatever the last height was.
+        expect(blockNow()).toBe('0px');
         layOut();
 
         expect(screen.getByRole('button').textContent).toBe('clearance 0');
@@ -190,6 +192,33 @@ describe('SnackbarHost (web): the room it asks for', () => {
         });
 
         expect(scrolled).toHaveBeenCalledTimes(1);
+    });
+
+    it('takes no room from the moment the bar is dismissed, before the region is measured again', () => {
+        function Undoable(): JSX.Element {
+            const { show } = useSnackbar();
+            const undo = { label: 'Undo', onAction: () => undefined };
+
+            return (
+                <button type="button" onClick={() => show({ message: 'Saved', action: undo })}>
+                    Save
+                </button>
+            );
+        }
+
+        render(
+            <SnackbarHost>
+                <Undoable />
+            </SnackbarHost>,
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+        layOut();
+
+        expect(blockNow()).toBe('80px');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+        expect(blockNow()).toBe('0px');
     });
 
     it('takes its values back when the host leaves', () => {

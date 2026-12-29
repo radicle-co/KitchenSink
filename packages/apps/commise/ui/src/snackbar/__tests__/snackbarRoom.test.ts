@@ -843,3 +843,250 @@ describe('snackbar room: it touches the document’s listeners only when that ch
         expect([...added.mock.calls, ...removed.mock.calls]).toEqual([]);
     });
 });
+
+/** What a document or window listener threw: jsdom reports it as a window `error`, never to the caller. */
+const listenerErrors = (): unknown[] => {
+    const seen: unknown[] = [];
+    window.addEventListener(
+        'error',
+        (event) => {
+            seen.push(event.error);
+            event.preventDefault();
+        },
+        { signal: errorWatch.signal },
+    );
+
+    return seen;
+};
+
+let errorWatch = new AbortController();
+
+afterEach(() => {
+    errorWatch.abort();
+    errorWatch = new AbortController();
+});
+
+const stopped = (target: Element, type: string): void => {
+    target.addEventListener(type, (event) => event.stopPropagation());
+    target.dispatchEvent(new Event(type, { bubbles: true }));
+};
+
+describe('snackbar room: nothing drawn, nothing focused', () => {
+    it('reads no bar from a region that draws nothing yet', () => {
+        const main = page(400);
+        button(main, 700).focus();
+        const empty = document.createElement('div');
+        measured(empty, () => boxAt(BAR_TOP, BAR_TOP + BAR_HEIGHT, 0, 400));
+        document.body.append(empty);
+        room.update(empty, BAR_HEIGHT);
+
+        expect(roomOf(root)).toBe('0px');
+    });
+
+    it('gives a short page no room for a focused control the bar does not cover', () => {
+        const main = page(400);
+        button(main, 100).focus();
+        show();
+
+        expect(roomOf(root)).toBe('0px');
+    });
+
+    it('records nothing when focus leaves the page while a reveal is scrolling', () => {
+        const main = page(2000);
+        const control = button(main, 700);
+        show();
+        control.focus();
+        const errors = listenerErrors();
+        button(document.body, 100).focus();
+
+        expect(errors).toEqual([]);
+    });
+
+    it('survives a resize after the control it was not revealing lost focus', () => {
+        const main = page(2000);
+        const control = button(main, 100);
+        control.focus();
+        show();
+        measured(control, () => boxAt(720, 760));
+        document.dispatchEvent(new Event('scroll'));
+        control.blur();
+        const errors = listenerErrors();
+        window.dispatchEvent(new Event('resize'));
+
+        expect(errors).toEqual([]);
+    });
+
+    it('survives a press outside the page followed by focus there', () => {
+        page(2000);
+        const header = button(document.body, 100);
+        show();
+        const errors = listenerErrors();
+        header.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+        header.focus();
+
+        expect(errors).toEqual([]);
+    });
+
+    it('works where there is no ResizeObserver, from show to release', () => {
+        vi.stubGlobal('ResizeObserver', undefined);
+        room.dispose();
+        room = createSnackbarRoom();
+        const main = page(400);
+        button(main, 100);
+
+        expect(() => {
+            show();
+            room.update(bar, 0);
+        }).not.toThrow();
+    });
+});
+
+describe('snackbar room: the edges of the window', () => {
+    it.each([
+        ['ends at the top edge', boxAt(-40, 0)],
+        ['starts at the bottom edge, beside the bar', boxAt(VIEWPORT, VIEWPORT + 40, 386, 398)],
+    ])('does not pull back a control that %s at the last look', (_name, off) => {
+        const main = page(2000);
+        const control = button(main, 100);
+        measured(control, () => off);
+        control.focus();
+        show();
+        measured(control, () => boxAt(720, 760));
+        window.dispatchEvent(new Event('resize'));
+
+        expect(control.scrolled).not.toHaveBeenCalled();
+    });
+});
+
+describe('snackbar room: what is held and watched', () => {
+    it('starts a new page from no room when a region is read after the page', () => {
+        const old = page(2000);
+        const region = addRegion(400);
+        const child = button(old, 100);
+        Object.defineProperty(root, 'scrollTop', { configurable: true, writable: true, value: 2088 - VIEWPORT });
+        show();
+        old.remove();
+        scroller(root, 2000);
+        const next = document.createElement('main');
+        next.dataset['snackbarPage'] = '';
+        document.body.prepend(next);
+        let written = '';
+        Object.defineProperty(root, 'scrollHeight', {
+            configurable: true,
+            get: () => {
+                written = roomOf(root);
+
+                return 2000;
+            },
+        });
+        report(child);
+
+        expect(region.isConnected).toBe(true);
+        expect(written).toBe('0px');
+    });
+
+    it('gives no room to a scrolling box of the page that is not a region', () => {
+        const main = page(2000);
+        const carousel = document.createElement('div');
+        scroller(carousel, 2000);
+        main.append(carousel);
+        show();
+        carousel.dispatchEvent(new Event('scroll'));
+
+        expect(roomOf(carousel)).toBe('');
+    });
+
+    it('stops listening when a resize releases the last room', () => {
+        page(2000);
+        Object.defineProperty(root, 'scrollTop', { configurable: true, writable: true, value: 2088 - VIEWPORT });
+        show();
+        room.update(bar, 0);
+        root.scrollTop = 0;
+        const removed = vi.spyOn(document, 'removeEventListener');
+        window.dispatchEvent(new Event('resize'));
+
+        expect(removed).toHaveBeenCalledWith('scroll', expect.any(Function), true);
+    });
+
+    it('watches the same content again at the next show', () => {
+        const main = page(400);
+        const child = button(main, 100);
+        show();
+        room.update(bar, 0);
+        show();
+
+        expect(resizeObserver.observed.has(child)).toBe(true);
+    });
+});
+
+describe('snackbar room: events a page stops from bubbling', () => {
+    it('still follows a focus move', () => {
+        const main = page(2000);
+        const control = button(main, 700);
+        control.addEventListener('focusin', (event) => event.stopPropagation());
+        show();
+        control.focus();
+
+        expect(control.scrolled).toHaveBeenCalledTimes(1);
+    });
+
+    it('still sees a press', () => {
+        const main = page(2000);
+        const control = button(main, 700);
+        show();
+        stopped(control, 'pointerdown');
+        control.focus();
+
+        expect(control.scrolled).not.toHaveBeenCalled();
+    });
+
+    it.each(['pointercancel', 'keydown'])('still ends a press: %s', (type) => {
+        const main = page(2000);
+        const control = button(main, 700);
+        show();
+        control.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+        stopped(control, type);
+        control.focus();
+
+        expect(control.scrolled).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['wheel', 'touchstart'])('still sees the cook act during a reveal: %s', (type) => {
+        const main = page(2000);
+        const control = button(main, 700);
+        show();
+        control.focus();
+        stopped(control, type);
+        document.dispatchEvent(new Event('scroll'));
+        show(BAR_HEIGHT + 40);
+
+        expect(control.scrolled).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('snackbar room: a bar that only grows keeps what it remembers', () => {
+    it('keeps a press through a taller bar', () => {
+        const main = page(2000);
+        const control = button(main, 700);
+        show();
+        control.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+        show(BAR_HEIGHT + 20);
+        control.focus();
+
+        expect(control.scrolled).not.toHaveBeenCalled();
+    });
+
+    it('keeps the window’s blur through a taller bar', () => {
+        const main = page(2000);
+        const control = button(main, 100);
+        control.focus();
+        show();
+        measured(control, () => boxAt(720, 760));
+        document.dispatchEvent(new Event('scroll'));
+        window.dispatchEvent(new Event('blur'));
+        show(BAR_HEIGHT + 40);
+        control.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+
+        expect(control.scrolled).not.toHaveBeenCalled();
+    });
+});

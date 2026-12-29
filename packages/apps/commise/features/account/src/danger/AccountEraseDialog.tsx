@@ -110,7 +110,14 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
 
     return (
         // ⛔ No dismissal while `cancel` is disabled: the erasure that this dialog started is still in flight.
-        <Dialog.Root open={open} onOpenChange={(next) => (next || cancel.disabled ? undefined : cancel.onPress())}>
+        <Dialog.Root
+            open={open}
+            onOpenChange={(next) => {
+                if (!next && !cancel.disabled) {
+                    cancel.onPress();
+                }
+            }}
+        >
             <Dialog.Portal>
                 <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim" />
                 <Dialog.Content ref={frameRef} className={CONTENT_CLASS}>

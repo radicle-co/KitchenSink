@@ -48,7 +48,7 @@ export interface DonateListProps {
 }
 
 /** How the box of the choice is drawn: `chip` once the sentence says why the choice is locked. */
-export type EraseChoiceSurface = 'plain' | 'chip';
+type EraseChoiceSurface = 'plain' | 'chip';
 
 /** Props for the boxes around the choice. Both are always drawn, so the rows are not mounted again at the lock. */
 export interface EraseChoiceSurfaceProps {
@@ -70,7 +70,7 @@ export type DeletedRecipesProps = { readonly groups: ErasureLists<DonatableRecip
 export interface ConfirmWaitProps {
     /** The line seen while the confirm action waits. */
     readonly line: string | undefined;
-    /** What is heard besides it: the end of a shown wait, else empty. */
+    /** What is heard besides it: the end of a shown wait, or the locked sentence, else empty. */
     readonly spoken: string;
 }
 
@@ -90,7 +90,7 @@ export interface AccountEraseDialogProps {
     readonly cancel: { readonly disabled: boolean; readonly onPress: () => void };
     /** Why the confirm action waits, seen and said as its description; absent when it does not wait. */
     readonly waitLine?: string;
-    /** The end of a wait that was on the screen, heard once; else empty. */
+    /** The end of a wait that was on the screen, or the locked sentence, heard once; else empty. */
     readonly announcement: string;
     /** The confirmation phrase the user has typed so far (controlled). */
     readonly phrase: string;

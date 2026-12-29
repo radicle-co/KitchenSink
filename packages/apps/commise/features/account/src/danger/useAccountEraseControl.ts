@@ -4,7 +4,7 @@
  *
  * Both come from this cook's erasure attempts, so they hold also when the dialog that pressed is gone. When a sign-out
  * fails the dialog is closed (on web it would hold the focus away from the message) and the surface shows its message
- * and the sign-out. The copy is `erase.signOutFailed`, not the dialog's submit error: the erasure was accepted, so
+ * and the sign-out. The copy is `erase.signOutFailed`, not the dialog's error line: the erasure was accepted, so
  * inviting a new try would be untrue.
  *
  * @pattern State — closed and open as one headless hook over the attempts
@@ -25,7 +25,8 @@ export interface AccountEraseControl {
 }
 
 /**
- * The state belongs to one cook: it starts anew, closed, whenever the cook changes.
+ * The state belongs to one cook: a change of cook closes the dialog. Mount it anew per cook, as `useErasureAttempts`
+ * asks.
  *
  * @param cook - The signed-in cook, or `undefined` when nobody is signed in.
  * @returns The erase row's state and transitions.
@@ -47,7 +48,11 @@ export function useAccountEraseControl(cook: string | undefined): AccountEraseCo
     return {
         open: openedAt === exitFailures,
         exitFailures,
-        openDialog: () => setOpenedAt(exitFailures),
-        closeDialog: () => setOpenedAt(undefined),
+        openDialog: () => {
+            setOpenedAt(exitFailures);
+        },
+        closeDialog: () => {
+            setOpenedAt(undefined);
+        },
     };
 }

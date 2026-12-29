@@ -6,8 +6,8 @@
  * passes them in.
  *
  * **The choice is locked from the press.** Where the erasure stands comes from every attempt of this cook
- * (`erasureProgressOf`), so a dialog that is opened again knows it. While the first try runs, and for good once a
- * recipe step was accepted, the dialog shows what was on the screen at that press, and each new try sends the same ids.
+ * (`erasureProgressOf`), so a dialog that is opened again knows it. While the first try runs, and once a recipe
+ * step was accepted until the app is loaded again or the cook signs out, the dialog shows what was on the screen at that press, and each new try sends the same ids.
  *
  * **Which failure is whose.** Before an accepted recipe step the dialog says that the erasing could not be started,
  * after it that it could not be finished. A failed sign-out is neither: the surface closes the dialog and says so.
@@ -52,6 +52,73 @@ function electionOf(read: EraseFlowRecipes): EraseElection {
         offered: listed(offered),
         deleted: deleted.map((group) => ({ reason: group.reason, recipes: listed(group.recipes) })),
     };
+}
+
+type ErasureProgress = ReturnType<typeof erasureProgressOf>;
+type EraseCopy = (typeof accountDangerMessages.en)['erase'];
+
+/** The locked sentence, or `null` while nothing is locked for good or no recipe is offered. Pure. */
+function lockedLineOf(progress: ErasureProgress, election: EraseElection, line: string): string | null {
+    return progress.phase === 'accepted' && election.state === 'complete' && election.offered.length > 0 ? line : null;
+}
+
+/** What this press sends: the accepted choice, or else the ticks that the list offers now. Pure. */
+function pressOf(input: {
+    readonly progress: ErasureProgress;
+    readonly phrase: string;
+    readonly ticks: readonly string[];
+    readonly shown: ErasurePress['shown'];
+}): ErasurePress {
+    const { progress, phrase, ticks, shown } = input;
+
+    if (progress.phase === 'accepted') {
+        return { ...progress.sent, confirmationPhrase: phrase };
+    }
+
+    const offered = new Set(shown.state === 'complete' ? shown.offered.map((recipe) => recipe.id) : []);
+
+    return { confirmationPhrase: phrase, publishRecipeIds: ticks.filter((id) => offered.has(id)), shown };
+}
+
+/** The failure the dialog shows. The closing sign-out takes over from both lines. Pure. */
+function errorLineOf(input: {
+    readonly attempts: Parameters<typeof erasureClosingsOf>[0];
+    readonly progress: ErasureProgress;
+    readonly heardNow: boolean;
+    readonly erase: EraseCopy;
+}): string | undefined {
+    const { attempts, progress, heardNow, erase } = input;
+
+    if (erasureClosingsOf(attempts) > 0 || attempts.at(-1)?.status !== 'error') {
+        return undefined;
+    }
+
+    if (progress.phase === 'accepted') {
+        return erase.errorUnfinished;
+    }
+
+    return heardNow ? erase.error : undefined;
+}
+
+/** What the dialog says besides a failure: the lock as it appears, or else the end of a shown wait. Pure. */
+function announcementOf(input: {
+    readonly lockedLine: string | null;
+    readonly lockedAtOpening: boolean;
+    readonly waitEnded: boolean;
+    readonly state: EraseElection['state'];
+    readonly erase: EraseCopy;
+}): string {
+    const { lockedLine, lockedAtOpening, waitEnded, state, erase } = input;
+
+    if (lockedLine !== null) {
+        return lockedAtOpening ? '' : lockedLine;
+    }
+
+    if (!waitEnded || state === 'loading') {
+        return '';
+    }
+
+    return state === 'failed' ? erase.recipesError : erase.recipesReady;
 }
 
 /** What the flow is given. */
@@ -104,10 +171,7 @@ export function useAccountEraseFlow({ cook, recipes, steps, onCancel }: AccountE
         setWaitShownWhileLoading(waitsForRecipes);
     }
 
-    const lockedLine =
-        progress.phase === 'accepted' && election.state === 'complete' && election.offered.length > 0
-            ? erase.donateLocked
-            : null;
+    const lockedLine = lockedLineOf(progress, election, erase.donateLocked);
     const [lockedAtOpening] = useState(lockedLine !== null);
 
     const onToggleRecipe = (recipeId: string): void => {
@@ -120,17 +184,6 @@ export function useAccountEraseFlow({ cook, recipes, steps, onCancel }: AccountE
         );
     };
 
-    /** What this press sends: the accepted choice, or else the ticks that the list offers now. */
-    const pressOf = (shown: ErasurePress['shown']): ErasurePress => {
-        if (progress.phase === 'accepted') {
-            return { ...progress.sent, confirmationPhrase: phrase };
-        }
-
-        const offered = new Set(shown.state === 'complete' ? shown.offered.map((recipe) => recipe.id) : []);
-
-        return { confirmationPhrase: phrase, publishRecipeIds: ticks.filter((id) => offered.has(id)), shown };
-    };
-
     const onConfirm = (): void => {
         // The cache is asked at the press: a second press can come before the first one is drawn.
         if (!canConfirm || queryClient.isMutating({ mutationKey: erasureMutationKey(cook) }) > 0) {
@@ -138,27 +191,18 @@ export function useAccountEraseFlow({ cook, recipes, steps, onCancel }: AccountE
         }
 
         setWaitShownWhileLoading(false);
-        sequence.mutate(pressOf(election));
+        sequence.mutate(pressOf({ progress, phrase, ticks, shown: election }));
     };
 
-    // The closing sign-out takes over from both lines.
-    const failed = erasureClosingsOf(attempts) === 0 && attempts.at(-1)?.status === 'error';
     const heardNow = failures > failuresAtOpening;
-    let errorLine: string | undefined;
-
-    if (failed && progress.phase === 'accepted') {
-        errorLine = erase.errorUnfinished;
-    } else if (failed && heardNow) {
-        errorLine = erase.error;
-    }
-
-    let announcement = '';
-
-    if (lockedLine !== null) {
-        announcement = lockedAtOpening ? '' : lockedLine;
-    } else if (waitShownWhileLoading && phraseConfirmed && election.state !== 'loading') {
-        announcement = election.state === 'failed' ? erase.recipesError : erase.recipesReady;
-    }
+    const errorLine = errorLineOf({ attempts, progress, heardNow, erase });
+    const announcement = announcementOf({
+        lockedLine,
+        lockedAtOpening,
+        waitEnded: waitShownWhileLoading && phraseConfirmed,
+        state: election.state,
+        erase,
+    });
 
     return {
         open: true,

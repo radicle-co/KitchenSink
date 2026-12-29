@@ -83,7 +83,7 @@ const runStep = <T>(step: ErasureStep, run: () => Promise<T>): Promise<T> =>
  * recipe job is in flight but `410 ALREADY_ERASED` once it has completed, so that answer counts as the step done;
  * otherwise a retry could never reach the account step again.
  *
- * Every attempt stays in the cache until the app is loaded again (`gcTime`), because a later try must send what the
+ * Every attempt stays in the cache until the app is loaded again or the cook signs out (`gcTime`), because a later try must send what the
  * accepted one sent, also after the dialog was closed.
  *
  * @param steps - The platform's three steps (see {@link ErasureSteps}); read when the mutation starts.

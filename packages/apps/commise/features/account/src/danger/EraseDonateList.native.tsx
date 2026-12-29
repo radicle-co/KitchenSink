@@ -33,6 +33,7 @@ export const EraseDonateList: FC<DonateListProps> = ({
     ) : (
         recipes.map((recipe) => {
             const checked = selected.has(recipe.id);
+            const titleColor = disabled && !checked ? '$inkMuted' : '$ink';
 
             return (
                 <Pressable
@@ -49,7 +50,7 @@ export const EraseDonateList: FC<DonateListProps> = ({
                 >
                     <XStack gap="$2" alignItems="flex-start" paddingVertical="$1">
                         <CheckBoxGlyph checked={checked} disabled={disabled} textRole="meta" />
-                        <Text typeRole="meta" color={disabled && !checked ? '$inkMuted' : '$ink'}>
+                        <Text typeRole="meta" color={titleColor} flex={1}>
                             {recipe.title}
                         </Text>
                     </XStack>

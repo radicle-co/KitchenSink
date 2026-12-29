@@ -83,6 +83,7 @@ export const CheckBoxGlyph: FC<CheckBoxGlyphProps> = ({
     const side = checkBoxSideAt(textRole, textScale);
     const growth = side / CHECK_BOX_MIN_SIDE;
     const motion = motionPropsOf(reduceMotion);
+    const markTone = disabled ? 'paper' : 'onAction';
 
     return (
         <CheckBoxSlot height={scaledTypeSize(textRole, textScale).lineHeight}>
@@ -99,7 +100,7 @@ export const CheckBoxGlyph: FC<CheckBoxGlyphProps> = ({
                     // Mounts when checked, so the named spring plays as it enters (`motionPropsOf`).
                     <CheckMark {...motion.check}>
                         <CheckMarkSize scale={growth}>
-                            <Icon name="check" size={CHECK_MARK_ICON_SIZE} tone={disabled ? 'paper' : 'onAction'} />
+                            <Icon name="check" size={CHECK_MARK_ICON_SIZE} tone={markTone} />
                         </CheckMarkSize>
                     </CheckMark>
                 ) : null}

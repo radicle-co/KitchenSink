@@ -19,6 +19,7 @@
  * losing track of which file is active, double-counting the cap) fails these assertions, not just a
  * happy-path smoke test.
  */
+import { UnexpectedResponseError } from '@kitchensink/recipe-service-client';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -822,5 +823,29 @@ describe('useRecipePhotoUploadQueue — held until the recipe exists', () => {
 
         expect(result.current.items[0]?.status).toBe('failed');
         expect(result.current.items[0]?.errorMessage).toBe(VALIDATION_MESSAGES.badType);
+    });
+});
+
+describe('useRecipePhotoUploadQueue — a file that can never be a photo', () => {
+    it('fails it with the file-type sentence, offers no retry, and runs no follow-up (Replace keeps the old photo)', async () => {
+        useCreatePhotoUploadUrlMock.mockReturnValue({
+            mutateAsync: vi.fn().mockResolvedValue({ uploadUrl: 'https://s3.example/put', key: 'k' }),
+        });
+        useConfirmPhotoUploadMock.mockReturnValue({
+            mutateAsync: vi.fn().mockRejectedValue(new UnexpectedResponseError(422)),
+        });
+        const onUploaded = vi.fn();
+        const { result } = renderHook(() => useHarness(1));
+
+        act(() => {
+            result.current.queue.enqueue([makeQueueFile({ onUploaded })]);
+        });
+
+        await waitFor(() => {
+            expect(result.current.queue.items).toMatchObject([
+                { status: 'failed', errorMessage: VALIDATION_MESSAGES.badType, retryable: false },
+            ]);
+        });
+        expect(onUploaded).not.toHaveBeenCalled();
     });
 });

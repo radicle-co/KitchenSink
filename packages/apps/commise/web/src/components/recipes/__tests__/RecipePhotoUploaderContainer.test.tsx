@@ -26,6 +26,7 @@
  * workspace's internal path. The REAL `useRecipePhotoUpload` and `useRecipePhotoUploadQueue` run on top, so the
  * queued→uploading→ok/failed lifecycle the cleanup effect reacts to is authentic, not asserted-via-mock.
  */
+import { UnexpectedResponseError } from '@kitchensink/recipe-service-client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -41,7 +42,7 @@ const {
     // Per-test knobs for the doubled presign mutation: `stuck` never settles (a file still mid-flight when the
     // container unmounts / while a swap must stay uncommitted); `fail` rejects it (the REAL upload hook turns
     // that into a `failed` verdict, so the queue marks the file `failed`).
-    const state = { stuck: false, fail: false };
+    const state = { stuck: false, fail: false, lastStep: [] as Error[] };
 
     return {
         photosQueryMock: vi.fn(),
@@ -61,7 +62,18 @@ const {
                 return { uploadUrl: 'https://s3.example/put', key: 'k1' };
             },
         },
-        confirmUploadMutation: { mutateAsync: async (): Promise<undefined> => undefined },
+        // Each queued error answers one call of the last step; with none left the step succeeds.
+        confirmUploadMutation: {
+            mutateAsync: async (): Promise<undefined> => {
+                const error = state.lastStep.shift();
+
+                if (error !== undefined) {
+                    throw error;
+                }
+
+                return undefined;
+            },
+        },
     };
 });
 
@@ -105,6 +117,7 @@ beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200 }));
     uploadState.stuck = false;
     uploadState.fail = false;
+    uploadState.lastStep = [];
     photosQueryMock.mockReset().mockReturnValue({ data: [] });
     deletePhotoMock.mockReset().mockReturnValue({ mutate: vi.fn(), isPending: false, variables: undefined });
     reorderPhotoMock.mockReset().mockReturnValue({ mutate: vi.fn(), isPending: false, variables: undefined });
@@ -480,5 +493,37 @@ describe('RecipePhotoUploaderContainer (web) — cancel-safe replace (U6)', () =
 
         expect(deleteMutate).toHaveBeenCalledWith({ id: 'rec_1', photoId: 'ph_1' }, expect.any(Object));
         expect(screen.queryByRole('alert')).toBeNull();
+    });
+});
+
+describe('RecipePhotoUploaderContainer (web) — a failed last step', () => {
+    it('says the file type is not supported, and offers no Retry, when the file can never be a photo', async () => {
+        uploadState.lastStep = [new UnexpectedResponseError(422)];
+        const user = userEvent.setup();
+        render(<Managed recipeId="rec_1" />);
+
+        await user.upload(screen.getByLabelText('Add photo'), makeFile('a.png'));
+
+        await waitFor(() =>
+            expect(
+                screen.getByRole('alert', {
+                    name: /That file type isn’t supported\. Use a JPEG, PNG, or WebP photo\./u,
+                }),
+            ).toBeTruthy(),
+        );
+        expect(screen.queryByRole('button', { name: /Retry/u })).toBeNull();
+    });
+
+    it('offers Retry after any other fault, and Retry uploads the file', async () => {
+        uploadState.lastStep = [new UnexpectedResponseError(500)];
+        const user = userEvent.setup();
+        render(<Managed recipeId="rec_1" />);
+
+        await user.upload(screen.getByLabelText('Add photo'), makeFile('a.png'));
+        await user.click(await screen.findByRole('button', { name: 'Retry upload of a.png' }));
+
+        await waitFor(() => {
+            expect(screen.queryByRole('alert')).toBeNull();
+        });
     });
 });

@@ -19,8 +19,8 @@ import { createServiceLogger } from '@kitchensink/service-logging';
 import type { BootedServiceApp } from '@kitchensink/service-test-harness';
 
 import type { UserId } from '../../src/types/index.js';
-import { noopHandleSyncPublisher } from '../../src/users/handleSync.publisher.js';
-import { UsersService } from '../../src/users/users.service.js';
+import { SqsService } from '../../src/queue/sqs.service.js';
+import { AVATAR_MEDIA, type AvatarMediaPort } from '../../src/users/avatarMedia.js';
 import { AGE_REQUEST } from '../support/ageAssuranceRequests.js';
 import { bootIdentityApp } from '../support/identityApp.js';
 import { identityDb } from '../support/roleDb.js';
@@ -175,30 +175,21 @@ describe('age assurance routes (real Postgres)', () => {
         );
     }
 
-    /** Close the cook's account as the app does. */
+    /** Close the cook's account through the app's own route. The avatar store and the queue are never called. */
     async function closeAccount(): Promise<void> {
-        const users = new UsersService(
-            db,
-            { enqueueDeletion: vi.fn().mockResolvedValue(undefined) } as never,
-            {} as never,
-            noopHandleSyncPublisher,
-            { removeAll: vi.fn().mockResolvedValue(undefined) } as never,
-            false,
-        );
+        const removeAll = vi
+            .spyOn(booted.app.get<AvatarMediaPort>(AVATAR_MEDIA), 'removeAll')
+            .mockResolvedValue(undefined);
+        const enqueue = vi.spyOn(booted.app.get(SqsService), 'enqueueDeletion').mockResolvedValue(undefined);
 
-        await users.deleteUserMe(
-            await users.resolveOrCreateFromClaims({
-                sub: 'sub_cook',
-                email: 'sub_cook@example.com',
-                firstName: 'A',
-                lastName: 'Cook',
-                scopes: [],
-                permissions: [],
-                roles: [],
-                testPrincipal: false,
-                publishAgeMet: false,
-            }),
-        );
+        try {
+            expect((await call(cook, 'DELETE', '/api/v1/users/me')).status).toBe(202);
+            expect(removeAll).toHaveBeenCalledTimes(1);
+            expect(enqueue).toHaveBeenCalledTimes(1);
+        } finally {
+            removeAll.mockRestore();
+            enqueue.mockRestore();
+        }
     }
 
     const erase = (handle: Parameters<typeof eraseIdentityRow>[0]): Promise<boolean> =>
@@ -384,6 +375,9 @@ describe('age assurance routes (real Postgres)', () => {
             await confirm();
             await closeAccount();
 
+            const { rows } = await pool.query<{ status: string }>('SELECT status FROM users WHERE id = $1', [cook]);
+
+            expect(rows).toEqual([{ status: 'tombstoned' }]);
             expect(await records()).toHaveLength(1);
 
             await setStatus('active');

@@ -1,34 +1,22 @@
-import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { ACCOUNT_SUSPENDED_CODE, ACCOUNT_SUSPENDED_MESSAGE } from '@kitchensink/clerk-verify';
-import { AgeAssuranceDAO, type UserRow } from '@kitchensink/identity-db';
+import { AgeAssuranceDAO } from '@kitchensink/identity-db';
 
 import type { AuthorizerContext } from '../auth/decorators/currentUser.decorator.js';
+import { inactiveAccountRefusal } from '../users/domain/accountRefusal.js';
 import type { AgeAssurance, RecordAgeAssuranceRequest } from './ageAssurance.schema.js';
 
 /** The DAO operations this service uses, so a test stands in for the DAO without a cast. */
 export type AgeAssuranceStore = Pick<AgeAssuranceDAO, 'findWithStatus' | 'recordForActiveUser'>;
 
-/**
- * Refuse every account that is not active. A suspended account always gets the suspension code; any other status, and
- * a missing user, is a closed account.
- *
- * @param status - The account's status as the database has it, `undefined` for no user.
- * @throws ForbiddenException when the status is not `active`.
- */
-function assertActive(status: UserRow['status'] | undefined): void {
-    if (status === 'suspended') {
-        throw new ForbiddenException({ code: ACCOUNT_SUSPENDED_CODE, message: ACCOUNT_SUSPENDED_MESSAGE });
-    }
-
-    if (status !== 'active') {
-        throw new ForbiddenException('Account is closed');
-    }
-}
+/** What a suspended account is told: the suspension code, which the clients read. */
+const SUSPENDED_BODY = { code: ACCOUNT_SUSPENDED_CODE, message: ACCOUNT_SUSPENDED_MESSAGE };
 
 /**
  * The signed-in viewer's age assurance (ADR-0116).
  *
- * Both calls decide on the status in the DATABASE, not on the token.
+ * Both calls decide on the status in the DATABASE, not on the token. A suspended account always gets the suspension
+ * code; any other status that is not active, and a missing user, is a closed account.
  */
 @Injectable()
 export class AgeAssuranceService {
@@ -43,13 +31,15 @@ export class AgeAssuranceService {
      * @sideEffect Inserts at most one `age_assurances` row.
      */
     async recordAgeAssurance(ctx: AuthorizerContext, body: RecordAgeAssuranceRequest): Promise<void> {
-        assertActive(
-            await this.store.recordForActiveUser(ctx.userId, {
-                floorMet: body.floor,
-                wordingVersion: body.wordingVersion,
-                locale: body.locale,
-            }),
-        );
+        const status = await this.store.recordForActiveUser(ctx.userId, {
+            floorMet: body.floor,
+            wordingVersion: body.wordingVersion,
+            locale: body.locale,
+        });
+
+        if (status !== 'active') {
+            throw inactiveAccountRefusal(status, SUSPENDED_BODY);
+        }
     }
 
     /**
@@ -61,8 +51,11 @@ export class AgeAssuranceService {
      */
     async getAgeAssurance(ctx: AuthorizerContext): Promise<AgeAssurance> {
         const found = await this.store.findWithStatus(ctx.userId);
-        assertActive(found?.status);
 
-        return { floorMet: found?.floorMet ?? null };
+        if (found?.status !== 'active') {
+            throw inactiveAccountRefusal(found?.status, SUSPENDED_BODY);
+        }
+
+        return { floorMet: found.floorMet };
     }
 }

@@ -1,6 +1,6 @@
 # Test change: the recipe choice of the erase dialog is locked from the press
 
-TEST-CHANGE: `packages/apps/commise/features/account/src/__tests__/erasureSequence.test.tsx` blob=cdbe3dce86f5f8170932739a5cf09fb80e299bc9
+TEST-CHANGE: `packages/apps/commise/features/account/src/__tests__/erasureSequence.test.tsx` blob=0d8071dd51ebcb3386e983ce8b60f989af099eb6
 
 - kind: fixtureEdit
 - reason: the sequence takes the cook, and a press also holds the list that was on the screen.
@@ -14,14 +14,14 @@ TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/Accoun
 - coverage: this file, and `AccountEraseDialogSpoken.native.test.tsx` for the order of what is heard. The rule that no failure shows while a request runs moved to `useAccountEraseFlowAttempts.test.tsx`.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialog.test.tsx` blob=c5efd9ff6cbcb1879ff0ddb22f6d56fe57949f72
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialog.test.tsx` blob=c9dc194c2c4ff0bce185b2484d8c9d51354b1374
 
 - kind: assertionEdit
 - reason: the same as on the phone: the state of each button, the words of a failure, and one hidden region that speaks it.
 - coverage: this file. The rule that no failure shows while a request runs moved to `useAccountEraseFlowAttempts.test.tsx`.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialogFooter.native.test.tsx` blob=46ef28d5630266b83e5b1926be5d6368dcf8c6a9
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialogFooter.native.test.tsx` blob=002af9cd07758704d5b79e0e39ea8f117deab74d
 
 - kind: assertionEdit
 - reason: the finder of the failure takes the seen line, not the hidden region. The footer row looks for the words, because the seen line has no alert role now.
@@ -42,7 +42,7 @@ TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/Accoun
 - coverage: this file. No assertion changes.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/EraseDonateList.test.tsx` blob=4ff261d8abaae67177db942139cd32646f3ada8e
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/EraseDonateList.test.tsx` blob=c88d733b76785fb90fd358a4c03a1dcb8802a42d
 
 - kind: assertionEdit
 - reason: a row of the list is a button with the checkbox role now, so the state is read from `aria-checked`.
@@ -63,28 +63,28 @@ TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/eraseE
 - coverage: this file. No earlier assertion changes.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/useAccountEraseControl.test.ts` blob=368d3be61cda375ddefc5947509c79fb01a5556c
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/useAccountEraseControl.test.ts` blob=794afff757d98ec0944778419da0478d823940a8
 
 - kind: assertionEdit
 - reason: the control reads a failed sign-out from the attempts and no longer takes a callback. The rows run the real sequence and count the failures.
 - coverage: this file. That the next cook sees no message is held by `accountEraseOneCook.test.tsx` and `AccountDangerZoneOneCook.native.test.tsx`.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/useAccountEraseFlow.test.tsx` blob=ddc8ace2c36bf8ce96eac0da48462019d958b3e5
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/useAccountEraseFlow.test.tsx` blob=bf11b11786d66ea12a24d9e9492c5857991d5294
 
 - kind: assertionEdit
 - reason: the flow gives the state of each button and the words of a failure. A failure at the account step has words of its own. After a success the button stays busy until the session ends.
 - coverage: this file and `useAccountEraseFlowAttempts.test.tsx`. That a failed sign-out reaches the page is held by `useAccountEraseControl.test.ts`.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/mobile/tests/screens/AccountDangerZone.native.test.tsx` blob=5e369a3f7a48ca176b2129db44cd81e30094599c
+TEST-CHANGE: `packages/apps/commise/mobile/tests/screens/AccountDangerZone.native.test.tsx` blob=9db588898b612b9343afbc9129b89d353531c622
 
 - kind: assertionEdit
 - reason: a failure at the account step has words of its own. A sign-out is refused as the app refuses it, with the connection off, and the client is not called. The check for the text of a client error is gone, because that error cannot occur in this row.
 - coverage: this file.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/mobile/tests/screens/AccountDangerZoneOneCook.native.test.tsx` blob=b87b1affa95e84d982a70b2f461206d43a4993ec
+TEST-CHANGE: `packages/apps/commise/mobile/tests/screens/AccountDangerZoneOneCook.native.test.tsx` blob=224d3b49b56defac1005e7e0574736944d39c2db
 
 - kind: fixtureEdit
 - reason: the doubles can refuse a request, return recipes and keep the cook on the screen after the session ended.
@@ -98,14 +98,14 @@ TEST-CHANGE: `packages/apps/commise/web/src/components/app/__tests__/searchShort
 - coverage: this file. No assertion changes.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/web/src/components/auth/__tests__/AccountEraseForm.test.tsx` blob=647dc078a4b4af1d6ebd41faa95e692acbe27afa
+TEST-CHANGE: `packages/apps/commise/web/src/components/auth/__tests__/AccountEraseForm.test.tsx` blob=ec204d60a4d5d4107241ce92505a9c00fc622a76
 
 - kind: delete
 - reason: one row is deleted: "surfaces the same alert when the sign-out resolves but the navigation throws". The app has no signed-in cook at that moment, so the state of the row cannot occur. A failure that late is open in issue #732. The other rows read what the regions say, and the sign-out is refused with the connection off.
 - coverage: this file, for a sign-out that is refused and for one that ends without the session ending.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/web/src/components/auth/__tests__/accountEraseOneCook.test.tsx` blob=df3374677e0e902824c60446229b178992247640
+TEST-CHANGE: `packages/apps/commise/web/src/components/auth/__tests__/accountEraseOneCook.test.tsx` blob=4417090521bfc985f6b3f4b6266094f8d8c7f730
 
 - kind: assertionEdit
 - reason: the region for a failure is always there, so "no message" means that every region is empty and the words are not on the page. The doubles are the same as on the phone.

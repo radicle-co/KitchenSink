@@ -6,12 +6,12 @@
     "coverage": {
         "components": 116,
         "implementations": 180,
-        "props": 1655,
+        "props": 1657,
         "documentedComponents": 116,
         "implementationsWithModuleDoc": 180,
         "implementationsWithComponentDoc": 166,
-        "documentedProps": 1311,
-        "implementationsWithKind": 148,
+        "documentedProps": 1313,
+        "implementationsWithKind": 149,
         "componentsWithPatternTag": 115,
         "crossPlatformComponents": 64
     },
@@ -1327,6 +1327,15 @@
                             "declaredIn": "packages/apps/commise/ui/src/checkBoxGlyph/props.ts"
                         },
                         {
+                            "name": "disabled",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": "false",
+                            "description": "The row cannot be changed. Only a checked box looks different: a muted fill in place of the action colour.",
+                            "declaredIn": "packages/apps/commise/ui/src/checkBoxGlyph/props.ts"
+                        },
+                        {
                             "name": "textRole",
                             "type": "enum",
                             "typeDetail": [
@@ -1375,7 +1384,12 @@
                         }
                     ],
                     "description": "The native whole-row checkbox's box.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -1386,6 +1400,15 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "Whether the row is checked: the box fills and the check springs in.",
+                            "declaredIn": "packages/apps/commise/ui/src/checkBoxGlyph/props.ts"
+                        },
+                        {
+                            "name": "disabled",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": "false",
+                            "description": "The row cannot be changed. Only a checked box looks different: a muted fill in place of the action colour.",
                             "declaredIn": "packages/apps/commise/ui/src/checkBoxGlyph/props.ts"
                         },
                         {
@@ -1414,7 +1437,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 }
             ]
         },

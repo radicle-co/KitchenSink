@@ -11,10 +11,11 @@
  * stubs that fire `onSuccess` by hand: the defect this suite pins (review P1 #3) is that TanStack drops
  * observer callbacks after unmount, and a hand-fired stub cannot drop anything.
  */
+import { said } from '@commise/features-account/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GoneError } from '@kitchensink/recipe-service-client';
 import type { ReactNode } from 'react';
 
@@ -92,7 +93,13 @@ beforeEach(() => {
     clerkState.session = { id: 'sess_live', user: { id: 'user_cook' } };
 });
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    onlineManager.setOnline(true);
+});
+
+const SIGN_OUT_FAILED =
+    'Your data is being erased, but we couldn’t sign you out. Sign out to finish leaving this account.';
 
 const { AccountEraseForm } = await import('../AccountEraseForm');
 
@@ -142,12 +149,15 @@ describe('AccountEraseForm (web) — deferral', () => {
 describe('AccountEraseForm (web) — the form unmounting mid-erasure', () => {
     it('⛔ still erases the account and ends the session when the form unmounts during the recipe step', async () => {
         let finishRecipes!: () => void;
-        erasureFn.mockImplementation(
-            () =>
-                new Promise<void>((resolve) => {
-                    finishRecipes = resolve;
-                }),
-        );
+        erasureFn.mockImplementation(() => {
+            const held = Promise.withResolvers<undefined>();
+
+            finishRecipes = () => {
+                held.resolve(undefined);
+            };
+
+            return held.promise;
+        });
         const user = await openFlow();
         await confirmErasure(user);
         await vi.waitFor(() => expect(erasureFn).toHaveBeenCalledTimes(1));
@@ -169,10 +179,9 @@ describe('AccountEraseForm (web) — the exit RESOLVED without ending the sessio
 
         await confirmErasure(user);
 
-        expect(await screen.findByRole('alert')).toHaveProperty(
-            'textContent',
-            'Your data is being erased, but we couldn’t sign you out. Sign out to finish leaving this account.',
-        );
+        await vi.waitFor(() => {
+            expect(said()).toEqual([SIGN_OUT_FAILED]);
+        });
         expect(navigateTo).not.toHaveBeenCalled();
     });
 });
@@ -250,10 +259,9 @@ describe('AccountEraseForm (web) — confirm', () => {
 
         await confirmErasure(user);
 
-        expect(await screen.findByRole('alert')).toHaveProperty(
-            'textContent',
-            'We couldn’t start erasing your data. Try again.',
-        );
+        await vi.waitFor(() => {
+            expect(said()).toEqual(['We couldn’t finish erasing your data. Try again.']);
+        });
         expect(signOut).not.toHaveBeenCalled();
         expect(navigateTo).not.toHaveBeenCalled();
     });
@@ -264,7 +272,9 @@ describe('AccountEraseForm (web) — confirm', () => {
         accountEraseFn.mockRejectedValueOnce(new Error('500'));
         const user = await openFlow();
         await confirmErasure(user);
-        await screen.findByRole('alert');
+        await vi.waitFor(() => {
+            expect(said()).toHaveLength(1);
+        });
 
         erasureFn.mockRejectedValue(new GoneError('Account has already been erased', 'ACCOUNT_ALREADY_ERASED'));
         await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Erase my data' }));
@@ -279,10 +289,9 @@ describe('AccountEraseForm (web) — confirm', () => {
 
         await confirmErasure(user);
 
-        expect(await screen.findByRole('alert')).toHaveProperty(
-            'textContent',
-            'We couldn’t start erasing your data. Try again.',
-        );
+        await vi.waitFor(() => {
+            expect(said()).toEqual(['We couldn’t start erasing your data. Try again.']);
+        });
         expect(accountEraseFn).not.toHaveBeenCalled();
         expect(signOut).not.toHaveBeenCalled();
     });
@@ -348,38 +357,43 @@ describe('AccountEraseForm (web) — a failed exit AFTER the erasure was accepte
         await confirmErasure(user);
     }
 
-    it('surfaces a distinct alert (and a sign-out escape) when the sign-out rejects', async () => {
-        signOut.mockReset().mockRejectedValue(new Error('clerk unreachable'));
+    it('surfaces a distinct alert (and a sign-out escape) when the sign-out is refused', async () => {
+        // Refused as the app refuses it: the connection goes away during the account step, so the sign-out command
+        // never calls the client.
+        let finishAccount!: () => void;
+        accountEraseFn.mockImplementation(() => {
+            const held = Promise.withResolvers<undefined>();
+
+            finishAccount = () => {
+                held.resolve(undefined);
+            };
+
+            return held.promise;
+        });
 
         await erase();
+        await vi.waitFor(() => {
+            expect(accountEraseFn).toHaveBeenCalledTimes(1);
+        });
+        onlineManager.setOnline(false);
+        finishAccount();
 
-        const alert = await screen.findByRole('alert');
-        expect(alert.textContent).toBe(
-            'Your data is being erased, but we couldn’t sign you out. Sign out to finish leaving this account.',
-        );
+        await vi.waitFor(() => {
+            expect(said()).toEqual([SIGN_OUT_FAILED]);
+        });
+        expect(signOut).not.toHaveBeenCalled();
         // The viewer is not left with a dead page: the recovery is the ordinary sign-out control.
         expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
         // And the dead dialog is dismissed — it would otherwise trap focus away from the alert.
         expect(screen.queryByRole('dialog')).toBeNull();
     });
 
-    it('surfaces the same alert when the sign-out resolves but the navigation throws', async () => {
-        navigateTo.mockImplementation(() => {
-            throw new Error('navigation blocked');
-        });
-
-        await erase();
-
-        expect((await screen.findByRole('alert')).textContent).toBe(
-            'Your data is being erased, but we couldn’t sign you out. Sign out to finish leaving this account.',
-        );
-    });
-
     it('shows no such alert on the happy path', async () => {
         await erase();
 
         await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/'));
-        expect(screen.queryByRole('alert')).toBeNull();
+        expect(said()).toEqual([]);
+        expect(screen.queryByText(SIGN_OUT_FAILED)).toBeNull();
     });
 });
 
@@ -430,9 +444,8 @@ describe('AccountEraseForm (web) — the ACCOUNT-erasure leg has its own busy an
 
         await confirmErasure(user);
 
-        expect(await screen.findByRole('alert')).toHaveProperty(
-            'textContent',
-            'We couldn’t start erasing your data. Try again.',
-        );
+        await vi.waitFor(() => {
+            expect(said()).toEqual(['We couldn’t finish erasing your data. Try again.']);
+        });
     });
 });

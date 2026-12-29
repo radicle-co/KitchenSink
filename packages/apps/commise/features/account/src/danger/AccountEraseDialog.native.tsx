@@ -41,7 +41,7 @@ import { accountDangerMessages } from './messages.js';
 import type { AccountEraseDialogProps } from './model.js';
 import { useNearestOnFirstLayout } from './useNearestOnFirstLayout.native.js';
 
-/** The hardware-back handler while submitting: the dialog stays open. */
+/** The hardware-back handler while Cancel is refused: the dialog stays open. */
 const ignoreDismissal = (): void => undefined;
 
 /** Props for {@link PhraseField}. */
@@ -76,34 +76,30 @@ const PhraseField: FC<PhraseFieldProps> = ({ phrase, onPhraseChange }) => {
 };
 
 /**
- * The refused-erase line: an alert, in the danger colour.
+ * The failure line, in the danger colour. It is only seen: the dialog speaks a failure from its own region.
  *
  * @componentKind render
  */
-const ErrorLine: FC = () => {
-    const { erase } = useMessages(accountDangerMessages);
-
-    return (
-        <DesignText role="alert" typeRole="meta" color="$dangerText">
-            {erase.error}
-        </DesignText>
-    );
-};
+const ErrorLine: FC<{ readonly line: string }> = ({ line }) => (
+    <DesignText typeRole="meta" color="$dangerText">
+        {line}
+    </DesignText>
+);
 
 /**
- * The error line of a press that was just refused: the same line, and it shows itself once, at its first layout
+ * The failure line of a press that was just refused: the same line, and it shows itself once, at its first layout
  * report. It is its own component, and not a flag on {@link ErrorLine}, because a prop that switches a behaviour on is
  * banned (`docs/CODING_STANDARDS.md` §11.1): the dialog chooses between the two from its own state.
  *
  * @sideEffect Asks the reveal host, once, to show the line if it is hidden.
  * @componentKind orchestration
  */
-const RevealedErrorLine: FC = () => {
-    const line = useNearestOnFirstLayout();
+const RevealedErrorLine: FC<{ readonly line: string }> = ({ line }) => {
+    const layout = useNearestOnFirstLayout();
 
     return (
-        <View {...line}>
-            <ErrorLine />
+        <View {...layout}>
+            <ErrorLine line={line} />
         </View>
     );
 };
@@ -118,26 +114,40 @@ const RevealedErrorLine: FC = () => {
  */
 const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
     children,
-    disabled,
     waitLine,
     announcement,
     phrase,
     onPhraseChange,
-    submitting = false,
-    submitError = false,
-    onConfirm,
-    onCancel,
+    errorLine,
+    alert,
+    confirm,
+    cancel,
 }) => {
     const { erase } = useMessages(accountDangerMessages);
     const footerScrolls = useDialogFooterScrolls();
     const [asked, setAsked] = useState(false);
-    const answer = asked ? <RevealedErrorLine /> : <ErrorLine />;
+    let answer = null;
+
+    if (errorLine !== undefined) {
+        answer = asked ? <RevealedErrorLine line={errorLine} /> : <ErrorLine line={errorLine} />;
+    }
+
+    // Spoken only for a press of this opening: a region that mounts with its text speaks at the opening on iOS.
+    const busy = asked ? (
+        <LiveRegion politeness="polite" typeRole="meta" tone="inkMuted">
+            {erase.busyLabel}
+        </LiveRegion>
+    ) : (
+        <DesignText typeRole="meta" color="$inkMuted">
+            {erase.busyLabel}
+        </DesignText>
+    );
 
     const footer = (
         <DialogFooter>
             {waitLine === undefined ? null : <EraseConfirmWaitLine line={waitLine} />}
             <DialogActions sideBySideFrom={400}>
-                <Button variant="secondary" icon="x" width="fill" disabled={submitting} onPress={onCancel}>
+                <Button variant="secondary" icon="x" width="fill" disabled={cancel.disabled} onPress={cancel.onPress}>
                     {erase.cancel}
                 </Button>
                 <Button
@@ -146,11 +156,11 @@ const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
                     tone="confirm"
                     icon="trash"
                     width="fill"
-                    busy={submitting}
-                    disabled={disabled}
+                    busy={confirm.busy}
+                    disabled={confirm.disabled}
                     onPress={() => {
                         setAsked(true);
-                        onConfirm();
+                        confirm.onPress();
                     }}
                 >
                     {erase.confirm}
@@ -181,13 +191,14 @@ const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
                         {erase.phrasePrompt.replace('{phrase}', ACCOUNT_ERASURE_CONFIRMATION_PHRASE)}
                     </DesignText>
                     <PhraseField phrase={phrase} onPhraseChange={onPhraseChange} />
+                    {/* Before the wait's region: iOS speaks in the order of the tree, and an assertive text that came
+                    second would cut off the polite one. */}
+                    <LiveRegion politeness="assertive" occurrence={alert.occurrence} visuallyHidden>
+                        {alert.line}
+                    </LiveRegion>
                     <EraseConfirmWait spoken={waitLine ?? announcement} />
-                    {submitting ? (
-                        <LiveRegion politeness="polite" typeRole="meta" tone="inkMuted">
-                            {erase.busyLabel}
-                        </LiveRegion>
-                    ) : null}
-                    {submitError && !submitting ? answer : null}
+                    {confirm.busy ? busy : null}
+                    {answer}
                 </DialogContent>
                 {footerScrolls ? footer : null}
             </DialogBody>
@@ -198,23 +209,22 @@ const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
 
 /**
  * The erase dialog of one opening: it composes the design system's `DialogFrame` around the body and the footer in
- * `Parts`, and it refuses dismissal while an erasure is submitting.
+ * `Parts`, and it refuses dismissal while `cancel` is disabled.
  *
  * @componentKind orchestration
  */
-export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({ open, submitting = false, onCancel, ...rest }) => {
+export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({ open, ...parts }) => {
     const { erase } = useMessages(accountDangerMessages);
 
     return (
-        // ⛔ No dismissal while `submitting`, as on web: the caller's erasure is still in flight, and dismissing
-        // unmounts the caller that finishes it.
+        // ⛔ No dismissal while `cancel` is disabled, as on web: the erasure that this dialog started is in flight.
         <DialogFrame
             open={open}
-            onRequestClose={submitting ? ignoreDismissal : onCancel}
+            onRequestClose={parts.cancel.disabled ? ignoreDismissal : parts.cancel.onPress}
             title={erase.title}
             role="dialog"
         >
-            <Parts {...rest} submitting={submitting} onCancel={onCancel} />
+            <Parts {...parts} />
         </DialogFrame>
     );
 };

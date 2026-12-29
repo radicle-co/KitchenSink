@@ -5,9 +5,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen, within } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
-import { render, renderWithTamagui } from '@commise/ui/testing/tamagui';
+import { render, renderWithTamagui, resolvedColour } from '@commise/ui/testing/tamagui';
 import { scaledTypeSize } from '@commise/ui/scaled-type';
 import { nativeTokens } from '@commise/ui/native';
+import { role } from '@commise/ui/colors';
+import { rgb } from '@commise/ui/testing/system-color-scheme';
 
 import { EraseDonateList } from '../EraseDonateList.native.js';
 import { makeDonatableRecipe } from '../__fixtures__/index.js';
@@ -76,5 +78,35 @@ describe('EraseDonateList (native)', () => {
         fireEvent.click(screen.getByRole('checkbox', { name: 'Ramen' }));
 
         expect(onToggleRecipe).toHaveBeenCalledWith('a');
+    });
+});
+
+describe('EraseDonateList (native) — disabled', () => {
+    it('says that a row is disabled, and a press changes nothing', () => {
+        const onToggleRecipe = vi.fn();
+        render(<EraseDonateList recipes={[ramen]} selectedRecipeIds={[]} onToggleRecipe={onToggleRecipe} disabled />);
+        const row = screen.getByRole('checkbox', { name: ramen.title });
+
+        fireEvent.click(row);
+
+        expect(row.getAttribute('aria-disabled')).toBe('true');
+        expect(onToggleRecipe).not.toHaveBeenCalled();
+    });
+});
+
+describe('EraseDonateList (native) — the look of a held row', () => {
+    it('draws a chosen title in ink and one that is not chosen muted', () => {
+        renderWithTamagui(
+            <EraseDonateList
+                recipes={[ramen, makeDonatableRecipe({ id: 'b', title: 'Miso Soup' })]}
+                selectedRecipeIds={['a']}
+                onToggleRecipe={noop}
+                disabled
+            />,
+            'light',
+        );
+
+        expect(resolvedColour(screen.getByText('Ramen'), 'color')).toBe(rgb(role.ink));
+        expect(resolvedColour(screen.getByText('Miso Soup'), 'color')).toBe(rgb(role.inkMuted));
     });
 });

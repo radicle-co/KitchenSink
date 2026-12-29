@@ -4,9 +4,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
-import { render } from '@commise/ui/testing/tamagui';
+import { createElement, type ReactElement } from 'react';
+import { render, renderWithTamagui, resolvedColour } from '@commise/ui/testing/tamagui';
+import { role } from '@commise/ui/colors';
+import { rgb } from '@commise/ui/testing/system-color-scheme';
 
 import { eraseElectionParts } from '../eraseElectionParts.js';
+import { EraseLockedLine } from '../EraseLockedLine.native.js';
+import { EraseChoiceBox } from '../EraseChoiceBox.native.js';
+import { EraseChoicePanel } from '../EraseChoicePanel.native.js';
 import { accountDangerMessages } from '../messages.js';
 import type { EraseElection } from '../model.js';
 import { makeDonatableRecipe } from '../__fixtures__/index.js';
@@ -22,13 +28,32 @@ const complete: EraseElection = {
 
 const ignoreToggle = (): void => undefined;
 
+// Every `YStack`'s props, recorded: react-native-web cannot show whether Android keeps a view's node.
+const stacks = vi.hoisted(() => ({ rendered: [] as Record<string, unknown>[] }));
+vi.mock('tamagui', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('tamagui')>();
+
+    return {
+        ...actual,
+        YStack: (props: Record<string, unknown>) => {
+            stacks.rendered.push(props);
+
+            return createElement(actual.YStack, props);
+        },
+    };
+});
+
 const Parts = ({
     election,
     onToggleRecipe = ignoreToggle,
+    disabled = false,
+    lockedLine = null,
 }: {
     election: EraseElection;
     onToggleRecipe?: (id: string) => void;
-}) => <>{eraseElectionParts({ election, selectedRecipeIds: [], onToggleRecipe })}</>;
+    disabled?: boolean;
+    lockedLine?: string | null;
+}) => <>{eraseElectionParts({ election, selectedRecipeIds: [], onToggleRecipe, disabled, lockedLine })}</>;
 
 describe('eraseElectionParts (native)', () => {
     it.each<[string, EraseElection]>([
@@ -79,5 +104,89 @@ describe('eraseElectionParts (native)', () => {
         rerender(<Parts election={complete} />);
 
         expect(screen.getByRole('heading', { name: erase.donateHeading })).toBe(heading);
+    });
+});
+
+describe('eraseElectionParts (native) — the locked choice', () => {
+    const whole: EraseElection = {
+        state: 'complete',
+        offered: [makeDonatableRecipe({ id: 'a', title: 'Ramen' })],
+        deleted: [],
+    };
+    it('draws no sentence while the choice is open', () => {
+        render(<Parts election={whole} />);
+
+        expect(screen.queryByText(erase.donateLocked)).toBeNull();
+    });
+
+    it('holds the rows from the press, before there is a sentence', () => {
+        render(<Parts election={whole} disabled />);
+
+        expect(screen.getByRole('checkbox').getAttribute('aria-disabled')).toBe('true');
+        expect(screen.queryByText(erase.donateLocked)).toBeNull();
+    });
+
+    it('puts the sentence over the same rows: none is drawn anew', () => {
+        const { rerender } = render(<Parts election={whole} disabled />);
+        const row = screen.getByRole('checkbox');
+
+        rerender(<Parts election={whole} disabled lockedLine={erase.donateLocked} />);
+
+        expect(screen.getByRole('checkbox')).toBe(row);
+        expect(screen.getByText(erase.donateLocked).compareDocumentPosition(row)).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+    });
+});
+
+describe('EraseLockedLine (native)', () => {
+    it('draws its lock larger when the system text is larger', () => {
+        const { container } = renderWithTamagui(<EraseLockedLine line={erase.donateLocked} />, 'light', 2);
+
+        expect(Number(container.querySelector('[data-icon-name]')?.getAttribute('data-icon-size'))).toBeGreaterThan(20);
+    });
+});
+
+describe('EraseChoiceBox and EraseChoicePanel (native) — free and locked', () => {
+    const draw = (element: ReactElement): HTMLElement => {
+        const node = renderWithTamagui(element, 'light').container.querySelector('[data-testid="child"]');
+
+        return node?.parentElement as HTMLElement;
+    };
+
+    const child = <span data-testid="child" />;
+
+    it('draws the box as a raised card only once the choice is locked', () => {
+        const free = getComputedStyle(draw(<EraseChoiceBox surface="plain">{child}</EraseChoiceBox>));
+        expect(parseFloat(free.paddingBlock || '0')).toBe(0);
+        expect(parseFloat(free.paddingInline || '0')).toBe(0);
+        expect(free.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+        expect(free.boxShadow).toBe('');
+        cleanup();
+
+        const box = draw(<EraseChoiceBox surface="chip">{child}</EraseChoiceBox>);
+        const locked = getComputedStyle(box);
+        expect(locked.paddingBlock).toBe('6px');
+        expect(locked.paddingInline).toBe('14px');
+        expect(resolvedColour(box, 'backgroundColor')).toBe(rgb(role.paper));
+        expect(locked.boxShadow).not.toBe('');
+    });
+
+    it.each(['plain', 'chip'] as const)('keeps the panel a view of its own on Android while %s', (surface) => {
+        stacks.rendered.length = 0;
+        draw(<EraseChoicePanel surface={surface}>{child}</EraseChoicePanel>);
+
+        expect(stacks.rendered.map((props) => props['collapsable'])).toContain(false);
+    });
+
+    it('draws the panel around it only once the choice is locked', () => {
+        const free = getComputedStyle(draw(<EraseChoicePanel surface="plain">{child}</EraseChoicePanel>));
+        expect(parseFloat(free.paddingTop)).toBe(0);
+        expect(free.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+        cleanup();
+
+        const panel = getComputedStyle(draw(<EraseChoicePanel surface="chip">{child}</EraseChoicePanel>));
+        expect(panel.paddingTop).toBe('14px');
+        expect(panel.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
     });
 });

@@ -14,13 +14,16 @@ import { ForbiddenError, recipeServiceKeys } from '@kitchensink/recipe-service-c
 import { RecipeServiceProvider } from '@kitchensink/recipe-service-client/hooks';
 import { createFakeRecipeServiceClient, makePaginatedResponse } from '@kitchensink/recipe-service-client/testing';
 
+/** The account step: accepted unless a case refuses it. */
+const { eraseMe } = vi.hoisted(() => ({ eraseMe: vi.fn(() => Promise.resolve<undefined>(undefined)) }));
+
 vi.mock('@clerk/nextjs', () => ({
     useClerk: () => ({ loaded: true, status: 'ready', session: null }),
     useAuth: () => ({ signOut: vi.fn(() => Promise.resolve(undefined)), userId: 'user_cook' }),
 }));
 vi.mock('@/lib/navigation', () => ({ navigateTo: vi.fn() }));
 vi.mock('@/hooks/useProfileServiceClient', () => ({
-    useProfileServiceClient: () => ({ eraseMe: () => Promise.resolve(undefined) }),
+    useProfileServiceClient: () => ({ eraseMe }),
 }));
 
 const { AccountEraseForm } = await import('../AccountEraseForm');
@@ -894,8 +897,111 @@ describe('the erase dialog — the order of the rows', () => {
         });
         await afterTimers();
 
-        expect(screen.getAllByRole('checkbox').map((element) => element.closest('label')?.textContent)).toEqual(
+        expect(screen.getAllByRole('checkbox').map((element) => element.textContent)).toEqual(
             Array.from({ length: 101 }, (_, index) => `Recipe ${String(index + 1)}`),
         );
+    });
+});
+
+describe('the erase dialog — the choice through a growing list and a refused step', () => {
+    const others = Array.from({ length: 98 }, (_, index) => owned(`R${String(index)}`));
+    const ACCEPTED = { jobId: 'job-1', status: 'queued' } as const;
+
+    /** Press Erase and wait for the recipe request with that place in the list. */
+    const pressFor = async (erase: ReturnType<typeof setup>['erase'], call: number): Promise<void> => {
+        await vi.waitFor(() => {
+            expect(blocked()).toBe(false);
+        });
+        fireEvent.click(confirm());
+        await vi.waitFor(() => {
+            expect(erase).toHaveBeenCalledTimes(call);
+        });
+        await afterTimers();
+    };
+
+    const idsSent = (erase: ReturnType<typeof setup>['erase']) =>
+        erase.mock.calls.map(([input]) => input.publishRecipeIds);
+
+    it('keeps both ticks while a later page is missing, and sends both again after the list lost one', async () => {
+        const { list, erase, queryClient } = setup();
+        erase.mockResolvedValue(ACCEPTED);
+        eraseMe.mockRejectedValueOnce(new ForbiddenError());
+        list.mockResolvedValue(pageOf([X, ...others, W]));
+        open();
+        typePhrase();
+        await vi.waitFor(() => {
+            expect(box('W')).not.toBeNull();
+        });
+        tick('X');
+        tick('W');
+
+        // The list grows to 101, so W now stands on page 2, and page 2 fails.
+        const first = pageOf([X, NEW, ...others], 1, true, 101);
+        list.mockImplementation((params) => (params?.page === 2 ? refused() : Promise.resolve(first)));
+        await reread(queryClient);
+        await vi.waitFor(() => {
+            expect(blocked()).toBe(true);
+        });
+        fireEvent.click(confirm());
+        expect(erase).not.toHaveBeenCalled();
+
+        list.mockImplementation((params) => Promise.resolve(params?.page === 2 ? pageOf([W], 2, false, 101) : first));
+        await reread(queryClient);
+        await pressFor(erase, 1);
+
+        list.mockReset().mockResolvedValue(pageOf([NEW, ...others, W]));
+        await reread(queryClient);
+        await pressFor(erase, 2);
+
+        expect(idsSent(erase)).toEqual([
+            ['X', 'W'],
+            ['X', 'W'],
+        ]);
+    });
+
+    it('can choose once a list that never loaded has loaded after a refused recipe step', async () => {
+        const { list, erase, queryClient } = setup();
+        erase.mockRejectedValueOnce(new ForbiddenError()).mockReturnValue(new Promise(() => undefined));
+        list.mockImplementation(refused);
+        open();
+        typePhrase();
+        await screen.findAllByText(FAILED);
+        await pressFor(erase, 1);
+
+        // The hook does not read again by itself after a failure: the invalidation starts the read.
+        list.mockReset().mockResolvedValue(pageOf([X, W]));
+        await reread(queryClient);
+        await vi.waitFor(() => {
+            expect(box('X')).not.toBeNull();
+        });
+        tick('X');
+        tick('W');
+        await pressFor(erase, 2);
+
+        expect(idsSent(erase)).toEqual([[], ['X', 'W']]);
+    });
+
+    it('draws no list in the retry of a press that was made without one', async () => {
+        const { list, erase, queryClient } = setup();
+        erase.mockResolvedValue(ACCEPTED);
+        eraseMe.mockRejectedValueOnce(new ForbiddenError());
+        list.mockImplementation(refused);
+        open();
+        typePhrase();
+        await screen.findAllByText(FAILED);
+        await pressFor(erase, 1);
+
+        list.mockReset().mockResolvedValue(pageOf([X, W]));
+        await reread(queryClient);
+        await vi.waitFor(() => {
+            expect(listQuery(queryClient)?.state.status).toBe('success');
+        });
+        await afterTimers();
+
+        // The new read was answered with both recipes, and the locked dialog still draws neither.
+        expect(JSON.stringify(listQuery(queryClient)?.state.data)).toContain('Recipe W');
+        expect(box('X')).toBeNull();
+        await pressFor(erase, 2);
+        expect(idsSent(erase)).toEqual([[], []]);
     });
 });

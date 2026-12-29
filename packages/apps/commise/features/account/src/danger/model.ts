@@ -43,10 +43,25 @@ export interface DonateListProps {
     readonly selectedRecipeIds: readonly string[];
     /** Toggle a recipe's donation election. */
     readonly onToggleRecipe: (recipeId: string) => void;
+    /** The choice is locked: the same rows, which say that they are disabled and which a press does not change. */
+    readonly disabled?: boolean;
+}
+
+/** How the box of the choice is drawn: `chip` once the sentence says why the choice is locked. */
+type EraseChoiceSurface = 'plain' | 'chip';
+
+/** Props for the boxes around the choice. Both are always drawn, so the rows are not mounted again at the lock. */
+export interface EraseChoiceSurfaceProps {
+    readonly surface: EraseChoiceSurface;
+    readonly children: ReactNode;
 }
 
 /** The election and its ticks: what `eraseElectionParts` draws from. */
-export type EraseElectionPartsInput = Omit<DonateListProps, 'recipes'> & { readonly election: EraseElection };
+export type EraseElectionPartsInput = Required<Omit<DonateListProps, 'recipes'>> & {
+    readonly election: EraseElection;
+    /** Why it can no longer be changed, once a recipe step was accepted; else `null`. */
+    readonly lockedLine: string | null;
+};
 
 /** Props for the `EraseDeletedRecipes` leaves. */
 export type DeletedRecipesProps = { readonly groups: ErasureLists<DonatableRecipe>['deleted'] };
@@ -55,36 +70,34 @@ export type DeletedRecipesProps = { readonly groups: ErasureLists<DonatableRecip
 export interface ConfirmWaitProps {
     /** The line seen while the confirm action waits. */
     readonly line: string | undefined;
-    /** What is heard besides it: the end of a shown wait, else empty. */
+    /** What is heard besides it: the end of a shown wait, or the locked sentence, else empty. */
     readonly spoken: string;
 }
 
 /**
  * Controlled prop contract for the account-ERASURE dialog: an irreversibility warning, the parts the host nests
- * as `children`, and the confirmation-phrase gate. `disabled` is decided once, in the flow, so both platforms gate
- * identically.
+ * as `children`, and the confirmation-phrase gate. The state of both buttons is decided once, in the flow, so both
+ * platforms gate identically.
  */
 export interface AccountEraseDialogProps {
     /** Whether the dialog is shown. When `false` the component renders nothing. */
     readonly open: boolean;
     /** What the host nests between the warning and the phrase field: the parts of the donate election. */
     readonly children: ReactNode;
-    /** Whether the confirm action is disabled. */
-    readonly disabled: boolean;
+    /** The destructive action: its state, and a press that does nothing while `disabled`. */
+    readonly confirm: { readonly disabled: boolean; readonly busy: boolean; readonly onPress: () => void };
+    /** Cancel, Escape, the backdrop and Back: all refused while `disabled`. */
+    readonly cancel: { readonly disabled: boolean; readonly onPress: () => void };
     /** Why the confirm action waits, seen and said as its description; absent when it does not wait. */
     readonly waitLine?: string;
-    /** The end of a wait that was on the screen, heard once; else empty. */
+    /** The end of a wait that was on the screen, or the locked sentence, heard once; else empty. */
     readonly announcement: string;
     /** The confirmation phrase the user has typed so far (controlled). */
     readonly phrase: string;
     /** Report a change to the typed confirmation phrase. */
     readonly onPhraseChange: (value: string) => void;
-    /** Whether the erasure request is in flight (disables + marks the confirm action busy). */
-    readonly submitting?: boolean;
-    /** Whether the last erasure attempt failed, so the dialog never silently stops (B17). */
-    readonly submitError?: boolean;
-    /** Invoked when the user confirms; does nothing while `disabled` is true. */
-    readonly onConfirm: () => void;
-    /** Invoked when the user cancels (including Escape / backdrop dismiss on web). */
-    readonly onCancel: () => void;
+    /** The failure that is seen; absent when there is none. */
+    readonly errorLine?: string;
+    /** The failure that is heard, empty when there is none. `occurrence` grows with each failure, so equal words speak. */
+    readonly alert: { readonly line: string; readonly occurrence: number };
 }

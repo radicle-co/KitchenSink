@@ -340,12 +340,12 @@ describe('hasOpenModal — the app’s real dialogs', () => {
             <AccountEraseDialog
                 open
                 children={null}
-                disabled
+                confirm={{ disabled: true, busy: false, onPress: noop }}
+                cancel={{ disabled: false, onPress: noop }}
+                alert={{ line: '', occurrence: 0 }}
                 announcement=""
                 phrase=""
                 onPhraseChange={noop}
-                onConfirm={noop}
-                onCancel={noop}
             />
         );
     }

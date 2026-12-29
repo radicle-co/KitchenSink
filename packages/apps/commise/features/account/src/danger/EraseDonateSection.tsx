@@ -5,6 +5,7 @@
 import { useMessages } from '@commise/i18n/react';
 import type { FC, ReactNode } from 'react';
 
+import { ERASE_DONATE_HEADING_ID } from './eraseChoiceIds.js';
 import { accountDangerMessages } from './messages.js';
 
 /**
@@ -16,8 +17,8 @@ export const EraseDonateSection: FC<{ readonly children: ReactNode }> = ({ child
     const { erase } = useMessages(accountDangerMessages);
 
     return (
-        <section aria-labelledby="erase-donate-heading" className="flex flex-col gap-2">
-            <h3 id="erase-donate-heading" className="text-label text-ink">
+        <section aria-labelledby={ERASE_DONATE_HEADING_ID} className="flex flex-col gap-2">
+            <h3 id={ERASE_DONATE_HEADING_ID} className="text-label text-ink">
                 {erase.donateHeading}
             </h3>
             <p className="text-meta text-ink-muted">{erase.donateHelp}</p>

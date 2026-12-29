@@ -78,3 +78,16 @@ describe('EraseDonateList (native)', () => {
         expect(onToggleRecipe).toHaveBeenCalledWith('a');
     });
 });
+
+describe('EraseDonateList (native) — disabled', () => {
+    it('says that a row is disabled, and a press changes nothing', () => {
+        const onToggleRecipe = vi.fn();
+        render(<EraseDonateList recipes={[ramen]} selectedRecipeIds={[]} onToggleRecipe={onToggleRecipe} disabled />);
+        const row = screen.getByRole('checkbox', { name: ramen.title });
+
+        fireEvent.click(row);
+
+        expect(row.getAttribute('aria-disabled')).toBe('true');
+        expect(onToggleRecipe).not.toHaveBeenCalled();
+    });
+});

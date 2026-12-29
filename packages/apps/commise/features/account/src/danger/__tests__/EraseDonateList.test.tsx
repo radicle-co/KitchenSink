@@ -32,8 +32,8 @@ describe('EraseDonateList (web)', () => {
             />,
         );
 
-        expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Ramen' }).checked).toBe(false);
-        expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Miso Soup' }).checked).toBe(true);
+        expect(screen.getByRole('checkbox', { name: 'Ramen' }).getAttribute('aria-checked')).toBe('false');
+        expect(screen.getByRole('checkbox', { name: 'Miso Soup' }).getAttribute('aria-checked')).toBe('true');
     });
 
     it('reports a recipe toggle upward with the recipe id', async () => {
@@ -50,5 +50,36 @@ describe('EraseDonateList (web)', () => {
         await user.click(screen.getByRole('checkbox', { name: 'Ramen' }));
 
         expect(onToggleRecipe).toHaveBeenCalledWith('a');
+    });
+});
+
+describe('EraseDonateList (web) — disabled', () => {
+    const ramen = makeDonatableRecipe({ id: 'a', title: 'Ramen' });
+    const miso = makeDonatableRecipe({ id: 'b', title: 'Miso Soup' });
+
+    it('keeps each row in the Tab order, says it is disabled, and a press or Space changes nothing', async () => {
+        const user = userEvent.setup();
+        const onToggleRecipe = vi.fn();
+        render(<EraseDonateList recipes={[ramen]} selectedRecipeIds={[]} onToggleRecipe={onToggleRecipe} disabled />);
+        const row = screen.getByRole('checkbox', { name: 'Ramen' });
+
+        expect(row.getAttribute('aria-disabled')).toBe('true');
+        expect(row.hasAttribute('disabled')).toBe(false);
+
+        await user.tab();
+
+        expect(document.activeElement).toBe(row);
+
+        await user.keyboard(' ');
+        await user.click(row);
+
+        expect(onToggleRecipe).not.toHaveBeenCalled();
+    });
+
+    it('keeps a chosen title in ink and draws one that is not chosen muted', () => {
+        render(<EraseDonateList recipes={[ramen, miso]} selectedRecipeIds={['a']} onToggleRecipe={noop} disabled />);
+
+        expect(screen.getByText('Ramen').className).not.toContain('text-ink-muted');
+        expect(screen.getByText('Miso Soup').className).toContain('text-ink-muted');
     });
 });

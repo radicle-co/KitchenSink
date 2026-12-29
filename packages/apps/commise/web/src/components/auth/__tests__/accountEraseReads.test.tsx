@@ -894,7 +894,7 @@ describe('the erase dialog — the order of the rows', () => {
         });
         await afterTimers();
 
-        expect(screen.getAllByRole('checkbox').map((element) => element.closest('label')?.textContent)).toEqual(
+        expect(screen.getAllByRole('checkbox').map((element) => element.textContent)).toEqual(
             Array.from({ length: 101 }, (_, index) => `Recipe ${String(index + 1)}`),
         );
     });

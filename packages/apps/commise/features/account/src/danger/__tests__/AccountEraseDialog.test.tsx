@@ -592,6 +592,24 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
         expect(growFootWhileFocused(field, 600)).toEqual([field()]);
     });
 
+    it('scrolls nothing when something in the body that is not the phrase field has focus', () => {
+        const row = (): HTMLElement => screen.getByRole('checkbox', { name: 'Ramen' });
+        layout({ frame: 600, buttons: 132, whole: 132 });
+        renderDialog({
+            phrase: PHRASE,
+            children: donate([makeDonatableRecipe({ id: 'a', title: 'Ramen' })]),
+            announcement: READY,
+        });
+        report();
+        row().focus();
+        scrolled.mockClear();
+
+        layout({ frame: 600, buttons: 132, whole: 180 });
+        report();
+
+        expect(scrolled.mock.contexts).toEqual([]);
+    });
+
     it('scrolls nothing when a foot button has focus', () => {
         expect(growFootWhileFocused(() => screen.getByRole('button', { name: 'Cancel' }), 600)).toEqual([]);
     });

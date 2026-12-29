@@ -6,7 +6,7 @@
  * The rows are written directly, because the last step of an upload always stores both copies.
  */
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { recipePhotoKeyPrefix, recipePhotoLargeKey, recipePhotoThumbnailKey } from '@kitchensink/recipe-core';
@@ -164,7 +164,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-    await db.delete(collections).where(inArray(collections.ownerId, [COOK]));
+    await db.delete(collections).where(eq(collections.ownerId, COOK));
     await db.delete(recipes).where(inArray(recipes.ownerId, [COOK, OTHER_COOK]));
     await booted.close();
 });

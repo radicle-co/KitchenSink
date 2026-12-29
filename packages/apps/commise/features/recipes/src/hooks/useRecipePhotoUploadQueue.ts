@@ -69,7 +69,8 @@
  * Because retry re-validates, a client-rejected file can NEVER succeed on a re-attempt — so every public item
  * carries a {@link RecipePhotoQueueItem.retryable} discriminator saying whether Retry is a real affordance at
  * all. Only a settled TRANSPORT failure is retryable; a validation rejection, or a file the service can never read as
- * a photo, offers Remove and nothing else, which is what the grid leaves render. That keeps "which failures can a retry fix?" a single fact owned here,
+ * a photo, offers Remove and nothing else, which is what the grid leaves render. That keeps "which failures can a
+ * retry fix?" a single fact owned here,
  * beside the admission gate that creates the distinction, rather than re-derived in each platform's leaf.
  */
 import { useEffect, useEffectEvent, useReducer, useState } from 'react';
@@ -513,7 +514,7 @@ export function useRecipePhotoUploadQueue(
         })();
         // ⛔ NO CLEANUP that cancels the in-flight settle. `state.items` is a dep, so a cleanup would fire
         // whenever the cook enqueues another file — cancelling a settle for an upload still in progress and
-        // stranding it as permanently `uploading`. `startUpload` and `settle` are Effect Events and are never dependencies.
+        // stranding it as permanently `uploading`. `startUpload` and `settle` are Effect Events, never dependencies.
     }, [state.items, activeFileId, hold]);
 
     // "drain": run each owed `onUploaded` continuation exactly once, from COMMITTED reducer state.

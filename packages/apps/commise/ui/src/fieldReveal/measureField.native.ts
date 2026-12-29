@@ -13,8 +13,9 @@
  *
  * @pattern Adapter over React Native's `measureLayout` and `ScrollView.scrollTo`
  */
-import type { ScrollView } from 'react-native';
+import type { HostInstance, ScrollView } from 'react-native';
 
+import type { CoverRect } from '../snackbar/snackbarCover.js';
 import type { FieldBox, FieldPlace } from './fieldReveal.js';
 import type { RevealTarget } from './fieldRevealContext.js';
 
@@ -70,6 +71,21 @@ export function measureField(field: RevealTarget, scroller: RevealScroller): Pro
                 resolve(null);
             },
         );
+    });
+}
+
+/**
+ * Measure a node's frame in the window.
+ *
+ * @param node - A mounted native view. One that left the tree measures empty, which covers nothing.
+ * @returns Its edges, in dp.
+ * @sideEffect Reads native layout.
+ */
+export function measureFrameInWindow(node: Pick<HostInstance, 'measureInWindow'>): Promise<CoverRect> {
+    return new Promise((resolve) => {
+        node.measureInWindow((x, y, width, height) => {
+            resolve({ top: y, bottom: y + height, left: x, right: x + width });
+        });
     });
 }
 

@@ -186,6 +186,7 @@ describe('the bulk-import tables (LOCAL e2e)', () => {
         it('recipe_import_items', async () => {
             expect(await columnsOf('recipe_import_items')).toEqual([
                 'allowance_spent_at',
+                'channel',
                 'citation',
                 'cook_time_minutes',
                 'created_at',
@@ -202,6 +203,9 @@ describe('the bulk-import tables (LOCAL e2e)', () => {
                 'payload',
                 'payload_bytes',
                 'prep_time_minutes',
+                'public_attempts',
+                'public_writer_calls',
+                'public_writer_cost_micro_usd',
                 'recipe_id',
                 'refusal',
                 'review',

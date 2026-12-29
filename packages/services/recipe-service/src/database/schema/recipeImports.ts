@@ -10,6 +10,7 @@
  */
 import { inArray, sql, type InferInsertModel, type InferSelectModel } from 'drizzle-orm';
 import {
+    bigint,
     boolean,
     check,
     doublePrecision,
@@ -20,6 +21,7 @@ import {
     numeric,
     pgTable,
     primaryKey,
+    smallint,
     text,
     timestamp,
     unique,
@@ -41,6 +43,12 @@ export const IMPORT_VISIBILITIES = ['public', 'private'] as const;
 
 /** Where an item stands. `ready` is not a stage: readiness is computed from the lines, never stored. */
 export const IMPORT_STAGES = ['received', 'parsing', 'matched', 'saved'] as const;
+
+/**
+ * How an item arrived: from a file of recipes, or as one pasted recipe. Kept apart from the allowance ledger's
+ * `IMPORT_ALLOWANCE_CHANNELS`: the two change for different reasons.
+ */
+export const IMPORT_ITEM_CHANNELS = ['bulk', 'paste'] as const;
 
 /** The cook's mark on an item in the wizard. Mirrors `ITEM_REVIEWS`. */
 export const IMPORT_ITEM_REVIEWS = ['pending', 'reviewed', 'skipped'] as const;
@@ -148,6 +156,14 @@ export const recipeImportItems = pgTable(
         heldCookKey: text('held_cook_key'),
         /** Unrecognised save failures in a row at this revision; the cap holds the item, a decision resets it (0084). */
         saveFailures: integer('save_failures').notNull().default(0),
+        /** Never changes after the insert (a trigger, 0109). A `paste` item is its import's only one, at place 0. */
+        channel: text('channel').notNull().default('bulk'),
+        /** The writer's attempts at the public version, 0 to 3 (0109). */
+        publicAttempts: smallint('public_attempts').notNull().default(0),
+        /** The writer's AI calls for this item (0109). */
+        publicWriterCalls: integer('public_writer_calls').notNull().default(0),
+        /** What those calls cost, in millionths of a US dollar (0109). */
+        publicWriterCostMicroUsd: bigint('public_writer_cost_micro_usd', { mode: 'number' }).notNull().default(0),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
     },
@@ -211,8 +227,11 @@ export const recipeImportItems = pgTable(
         check('recipe_import_items_recipe_needs_save', sql`${table.recipeId} IS NULL OR ${table.savedAt} IS NOT NULL`),
         check(
             'recipe_import_items_job_needs_payment',
-            sql`${table.parseJobId} IS NULL OR ${table.allowanceSpentAt} IS NOT NULL`,
+            sql`${table.parseJobId} IS NULL OR ${table.allowanceSpentAt} IS NOT NULL OR ${table.channel} = 'paste'`,
         ),
+        check('recipe_import_items_channel_check', inArray(table.channel, [...IMPORT_ITEM_CHANNELS])),
+        check('recipe_import_items_paste_at_zero', sql`${table.channel} = 'bulk' OR ${table.ordinal} = 0`),
+        check('recipe_import_items_public_attempts_check', sql`${table.publicAttempts} BETWEEN 0 AND 3`),
         check(
             'recipe_import_items_statement_authored',
             sql`${table.statementKind} IS DISTINCT FROM 'authored' OR (${table.citation} IS NULL AND ${table.sourceKind} IS NULL)`,

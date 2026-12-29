@@ -12,11 +12,11 @@ import { ERASE_LOCKED_LINE_ID } from './eraseChoiceIds.js';
  * @componentKind render
  */
 export const EraseLockedLine: FC<{ readonly line: string }> = ({ line }) => (
-    <div className="flex items-start gap-3 px-0.5">
+    <div className="flex flex-wrap items-start gap-[12px] px-[2px]">
         <span className="shrink-0 text-action-text">
-            <Icon name="lock" size={20} />
+            <Icon name="lock" size={20} scaleWith={{ role: 'caption' }} />
         </span>
-        <p id={ERASE_LOCKED_LINE_ID} className="text-caption text-ink">
+        <p id={ERASE_LOCKED_LINE_ID} className="min-w-0 flex-1 basis-32 text-caption text-ink">
             {line}
         </p>
     </div>

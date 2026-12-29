@@ -13,7 +13,7 @@ import { XStack } from 'tamagui';
  */
 export const EraseLockedLine: FC<{ readonly line: string }> = ({ line }) => (
     <XStack gap="$3" paddingHorizontal={2} alignItems="flex-start">
-        <Icon name="lock" size={20} tone="actionText" />
+        <Icon name="lock" size={20} tone="actionText" scaleWith={{ role: 'caption' }} />
         <Text typeRole="caption" color="$ink" flex={1}>
             {line}
         </Text>

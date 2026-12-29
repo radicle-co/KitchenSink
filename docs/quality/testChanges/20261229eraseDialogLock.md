@@ -49,14 +49,14 @@ TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/EraseD
 - coverage: this file, with new rows for the keyboard and for a row that cannot be changed.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/eraseElectionParts.native.test.tsx` blob=4108df6897ac7b419579ca699ebf4aaad4b67d79
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/eraseElectionParts.native.test.tsx` blob=c45b014d5b5c23468e53fb534d3e42896932954f
 
 - kind: fixtureEdit
 - reason: the parts take two more values: whether the choice is held, and the sentence that says why.
 - coverage: this file. No earlier assertion changes. New rows show the sentence over the same rows.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/eraseElectionParts.test.tsx` blob=800bcabdaffd8423e6b7889edc33636f856d14d6
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/eraseElectionParts.test.tsx` blob=1dffb2c311c9ee1bc28232971fc5acf58d0ad3f0
 
 - kind: fixtureEdit
 - reason: the same two values on web.
@@ -84,7 +84,7 @@ TEST-CHANGE: `packages/apps/commise/mobile/tests/screens/AccountDangerZone.nativ
 - coverage: this file.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/mobile/tests/screens/AccountDangerZoneOneCook.native.test.tsx` blob=49587dcaa548ebf7f0807460eaec8002b98cf4a0
+TEST-CHANGE: `packages/apps/commise/mobile/tests/screens/AccountDangerZoneOneCook.native.test.tsx` blob=b87b1affa95e84d982a70b2f461206d43a4993ec
 
 - kind: fixtureEdit
 - reason: the doubles can refuse a request, return recipes and keep the cook on the screen after the session ended.
@@ -105,7 +105,7 @@ TEST-CHANGE: `packages/apps/commise/web/src/components/auth/__tests__/AccountEra
 - coverage: this file, for a sign-out that is refused and for one that ends without the session ending.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/web/src/components/auth/__tests__/accountEraseOneCook.test.tsx` blob=fc52d4e5ce842f592f82366f1cc698e08b7b9643
+TEST-CHANGE: `packages/apps/commise/web/src/components/auth/__tests__/accountEraseOneCook.test.tsx` blob=df3374677e0e902824c60446229b178992247640
 
 - kind: assertionEdit
 - reason: the region for a failure is always there, so "no message" means that every region is empty and the words are not on the page. The doubles are the same as on the phone.

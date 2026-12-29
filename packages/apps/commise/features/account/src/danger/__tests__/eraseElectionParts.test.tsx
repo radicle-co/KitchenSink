@@ -7,6 +7,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { eraseElectionParts } from '../eraseElectionParts.js';
+import { EraseLockedLine } from '../EraseLockedLine.js';
 import { accountDangerMessages } from '../messages.js';
 import type { EraseElection } from '../model.js';
 import { makeDonatableRecipe } from '../__fixtures__/index.js';
@@ -128,5 +129,13 @@ describe('eraseElectionParts (web) — the locked choice', () => {
         expect(document.getElementById(group.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
             erase.donateLocked,
         );
+    });
+});
+
+describe('EraseLockedLine (web)', () => {
+    it('sizes its lock in rem, so the lock grows with its sentence', () => {
+        const { container } = render(<EraseLockedLine line={erase.donateLocked} />);
+
+        expect(container.querySelector('svg')?.style.width).toBe('1.25rem');
     });
 });

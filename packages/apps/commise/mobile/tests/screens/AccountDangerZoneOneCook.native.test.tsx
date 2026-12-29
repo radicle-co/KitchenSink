@@ -675,6 +675,7 @@ describe('account erasure (mobile) — the choice is locked from the press', () 
                     node.textContent?.includes(erase.signOutFailed),
                 );
             const firstRegion = regionOfMessage();
+            expect(firstRegion).toBeGreaterThanOrEqual(0);
             expect(screen.queryByRole('dialog')).toBeNull();
             await actAndFlush(() => {
                 onlineManager.setOnline(true);
@@ -695,6 +696,7 @@ describe('account erasure (mobile) — the choice is locked from the press', () 
             expect(screen.getByRole('button', { name: signOutLabel })).toBeTruthy();
             // The second failure stands in the other region, so the same words are said again.
             expect(regionOfMessage()).not.toBe(firstRegion);
+            expect(regionOfMessage()).toBeGreaterThanOrEqual(0);
         },
     );
 });

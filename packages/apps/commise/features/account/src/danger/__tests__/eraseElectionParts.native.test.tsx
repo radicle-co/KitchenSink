@@ -4,9 +4,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
-import { render } from '@commise/ui/testing/tamagui';
+import { render, renderWithTamagui } from '@commise/ui/testing/tamagui';
 
 import { eraseElectionParts } from '../eraseElectionParts.js';
+import { EraseLockedLine } from '../EraseLockedLine.native.js';
 import { accountDangerMessages } from '../messages.js';
 import type { EraseElection } from '../model.js';
 import { makeDonatableRecipe } from '../__fixtures__/index.js';
@@ -115,5 +116,13 @@ describe('eraseElectionParts (native) — the locked choice', () => {
         expect(screen.getByText(erase.donateLocked).compareDocumentPosition(row)).toBe(
             Node.DOCUMENT_POSITION_FOLLOWING,
         );
+    });
+});
+
+describe('EraseLockedLine (native)', () => {
+    it('draws its lock larger when the system text is larger', () => {
+        const { container } = renderWithTamagui(<EraseLockedLine line={erase.donateLocked} />, 'light', 2);
+
+        expect(Number(container.querySelector('[data-icon-name]')?.getAttribute('data-icon-size'))).toBeGreaterThan(20);
     });
 });

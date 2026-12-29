@@ -83,3 +83,22 @@ describe('EraseDonateList (web) — disabled', () => {
         expect(screen.getByText('Miso Soup').className).toContain('text-ink-muted');
     });
 });
+
+describe('EraseDonateList (web) — by keyboard', () => {
+    it('Space on a free row chooses it once', async () => {
+        const user = userEvent.setup();
+        const onToggleRecipe = vi.fn();
+        render(
+            <EraseDonateList
+                recipes={[makeDonatableRecipe({ id: 'a', title: 'Ramen' })]}
+                selectedRecipeIds={[]}
+                onToggleRecipe={onToggleRecipe}
+            />,
+        );
+
+        await user.tab();
+        await user.keyboard(' ');
+
+        expect(onToggleRecipe.mock.calls).toEqual([['a']]);
+    });
+});

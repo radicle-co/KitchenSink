@@ -248,6 +248,23 @@ describe('useAccountEraseFlow — a dialog that is opened again', () => {
     });
 });
 
+describe('useAccountEraseFlow — opened again after a failed first try', () => {
+    it('says nothing of the earlier failure, seen or heard, and holds no tick', async () => {
+        const cook = makeCook();
+        const first = cook.open();
+        first.tick('X');
+        await first.press();
+        await cook.settle('recipes', 'fail');
+        first.unmount();
+
+        const again = cook.open();
+
+        expect(again.flow().errorLine).toBeUndefined();
+        expect(again.flow().alert).toEqual({ line: '', occurrence: 0 });
+        expect(again.flow().choice).toMatchObject({ disabled: false, selectedRecipeIds: [] });
+    });
+});
+
 describe('useAccountEraseFlow — the presses', () => {
     it('stays busy after a success, and a further press sends nothing', async () => {
         const cook = makeCook();

@@ -1,8 +1,10 @@
 /**
- * The golden set of format 1: texts and the words they must give, written by hand from the rules. A difference means
- * that stored fingerprints and new ones no longer agree.
+ * The golden set of format 1: texts with the words they must give, written by hand from the rules, and texts with the
+ * hashes they must give. A difference means that stored fingerprints and new ones no longer agree.
  */
 
+import { keyedShingleHash } from '../keyedShingleHash.js';
+import { fingerprint, stepsText, titleHash } from '../wordShingles.js';
 import { comparisonWords } from './comparisonWords.js';
 
 /** A text and its words. */
@@ -101,26 +103,47 @@ export const GOLDEN_RUNS: readonly GoldenRuns[] = [
 /** A title and its hash. The second title has no word, so its message is empty. */
 type GoldenTitle = readonly [title: string, hash: bigint];
 
+/** The title rows. */
 export const GOLDEN_TITLES: readonly GoldenTitle[] = [
     ['Tomato Soup', -3736219625811738564n],
     ['!!!', 3551510263324237187n],
 ];
 
+const GOLDEN_HASHER = keyedShingleHash({ keyVersion: 1, key: 'k'.repeat(43) });
+
+function runMismatches([steps, size, hashes]: GoldenRuns): string[] {
+    const got = fingerprint(stepsText(steps), size, GOLDEN_HASHER).hashes;
+    const same = got.size === hashes.length && hashes.every((hash) => got.has(hash));
+    const label = `${JSON.stringify(steps)} at size ${size}`;
+
+    return same ? [] : [`${label}: expected ${hashes.join(' ')}, got ${[...got].join(' ')}`];
+}
+
+function titleMismatches([title, hash]: GoldenTitle): string[] {
+    const got = titleHash(title, GOLDEN_HASHER);
+
+    return got === hash ? [] : [`${JSON.stringify(title)} as a title: expected ${hash}, got ${got}`];
+}
+
+function wordMismatches([text, words]: GoldenText): string[] {
+    const expected = JSON.stringify(words);
+    const got = JSON.stringify(comparisonWords(text));
+
+    return got === expected ? [] : [`${JSON.stringify(text)}: expected ${expected}, got ${got}`];
+}
+
 /**
- * The golden texts that do not give their pinned words.
+ * The golden rows that do not give their pinned words or hashes.
  *
- * @param goldenSet - The texts to compute.
+ * @param goldenSet - The texts to cut into words.
+ * @param runs - The steps to fingerprint.
+ * @param titles - The titles to hash.
  * @returns One line per mismatch.
  */
 export function goldenMismatches(
     goldenSet: readonly GoldenText[] = GOLDEN_SET,
-    _runs: readonly GoldenRuns[] = GOLDEN_RUNS,
-    _titles: readonly GoldenTitle[] = GOLDEN_TITLES,
+    runs: readonly GoldenRuns[] = GOLDEN_RUNS,
+    titles: readonly GoldenTitle[] = GOLDEN_TITLES,
 ): string[] {
-    return goldenSet.flatMap(([text, words]) => {
-        const expected = JSON.stringify(words);
-        const got = JSON.stringify(comparisonWords(text));
-
-        return got === expected ? [] : [`${JSON.stringify(text)}: expected ${expected}, got ${got}`];
-    });
+    return [...goldenSet.flatMap(wordMismatches), ...runs.flatMap(runMismatches), ...titles.flatMap(titleMismatches)];
 }

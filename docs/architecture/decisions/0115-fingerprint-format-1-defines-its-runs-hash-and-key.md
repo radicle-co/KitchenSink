@@ -66,8 +66,13 @@ column for its sizes before the first record is written.
   consumer decides what "no number" means.
 - A stored set does not say that its source was that short. A source of three words, copied whole into a longer text,
   shares no run with it. When a stored set holds one hash, a consumer can also hash the shorter runs of the new text.
-- Words that change places inside a run change every run that holds them, and a sentence moved elsewhere changes only
-  the runs at its two ends.
+- Words that change places inside a run change every run that holds them. A sentence moved elsewhere changes the runs
+  that cross its two ends. A sentence shorter than the size has no other runs, so short steps in a new order share
+  nothing.
+- A step number or a word such as "Step 1" in front of each step is a word like any other. A copy of short steps that
+  adds or drops these numbers shares no run with its source. No rule removes them, because the word for "step" differs
+  in every language. The measurement of honest overlap includes such copies, and the rule can still change before the
+  first record.
 - Whoever holds the key can test whether a phrase is in a stored fingerprint.
 
 ## Consequences

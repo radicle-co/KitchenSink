@@ -1296,4 +1296,45 @@ describe('useFieldRevealHost: a held focus the cook scrolled away from (#793)', 
         expect(seam.measured).toBe(measured + 1);
         expect(seam.scrolls).toEqual([]);
     });
+
+    function type(rendered: ReturnType<typeof host>): void {
+        act(() => {
+            rendered.result.current.revealer({ kind: 'typed', field });
+        });
+    }
+
+    it('holds the field again once the cook types after scrolling away', async () => {
+        const rendered = await held();
+        drag(rendered);
+        type(rendered);
+
+        await shrinkOver(rendered, 265, AWAY);
+
+        expect(seam.scrolls).toEqual([{ y: 561, animated: true }]);
+    });
+
+    it('leaves the page when the cook types first and scrolls away after', async () => {
+        const rendered = await held();
+        type(rendered);
+        drag(rendered);
+
+        await shrinkOver(rendered, 265, AWAY);
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('measures and moves nothing on typing alone', async () => {
+        const rendered = await held();
+        drag(rendered);
+        const measured = seam.measured;
+
+        seam.measures = [AWAY];
+        type(rendered);
+        await act(async () => {
+            await Promise.resolve();
+        });
+
+        expect(seam.measured).toBe(measured);
+        expect(seam.scrolls).toEqual([]);
+    });
 });

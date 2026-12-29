@@ -120,6 +120,7 @@ const answeredOnly =
 
                 return host(request);
             case 'focus':
+            case 'typed':
             case 'list':
             case 'arrival':
             case 'start':

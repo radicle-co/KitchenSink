@@ -559,8 +559,9 @@ honoured on Android only. So a field's error reaches a screen reader as its `acc
   scroll (`spanTarget`), checked when the request arrives, and lays no blank space out.
   **A focus stays armed until the field blurs**, and re-checks each time the visible area gets SHORTER: the keyboard
   rises, and then the pinned footer settles, and the field must end inside the last of those. Once the cook scrolls the page, a shorter area moves it only when
-  it covers the field's bottom edge, or the end it was shown with, that was in view since that scroll. Only a new focus
-  request ends that (#793). Today only the recipe editor reports the cook's scroll. It never re-checks when
+  it covers the field's bottom edge, or the end it was shown with, that was in view since that scroll. A new focus
+  request ends that (#793), and so does typing: each native text field sends `typed` on change, which forgets the
+  scroll and moves nothing by itself, so the next shorter area holds the field again. It never re-checks when
   the area gets taller or the content resizes, so the cook's own scrolling is not undone. (The earlier text, "at most
   once", would have shown the field above the keyboard and then lost it behind the footer.) A `Combobox` whose list
   opens still sends its `list` request: while a list is armed or open the host skips the focus check, and checks it

@@ -25,7 +25,8 @@
  * own scroll (`onCookScroll`) narrows the re-check: it then scrolls only when the field's bottom edge is below the area
  * now and was inside the tallest area since that scroll, so something covered it. The end's bottom
  * counts the same way when the span to it fits. In every other case the page stays
- * where the cook left it (a header that grows is not a keyboard). Only a new focus request ends that record. A focus may carry an `end`
+ * where the cook left it (a header that grows is not a keyboard). A new focus request ends that record, and so does
+ * typing (`kind: 'typed'`), which checks and moves nothing by itself. A focus may carry an `end`
  * (an open row editor's Done and Cancel): when the span from the field's top to the end's bottom fits, that span is
  * shown, so the actions land one gap above the keyboard; otherwise the field alone is, and the field wins. An arrival pending on the
  * same host wins (a focus is dropped while one waits, and an arrival replaces a held focus), and a list that is open
@@ -153,6 +154,13 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                     return () => {
                         setPending((current) => (current === request ? null : current));
                     };
+
+                case 'typed':
+                    // Typing says the cook wants the field again. It forgets only: a check here would aim at the field's
+                    // bottom and pull the page from a cursor in the middle of a long field.
+                    forgetCookScroll();
+
+                    return () => undefined;
 
                 case 'target':
                     // The field the cook was taken to is the field to show, so nothing held earlier may move it again.

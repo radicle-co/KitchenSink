@@ -394,6 +394,21 @@ const accounts: readonly ColumnAccount[] = [
     },
     {
         table: 'recipe_import_items',
+        column: 'public_attempts',
+        why: 'No request field writes it; the CHECK holds it to 0 to 3 (migration 0109).',
+    },
+    {
+        table: 'recipe_import_items',
+        column: 'public_writer_calls',
+        why: 'Counted by the server for each AI call of the writer; no wire field sets it.',
+    },
+    {
+        table: 'recipe_import_items',
+        column: 'public_writer_cost_micro_usd',
+        why: 'Summed by the server from the cost of each AI call of the writer; no wire field sets it.',
+    },
+    {
+        table: 'recipe_import_items',
         column: 'servings',
         fields: [
             { field: 'RecordImportChoicesRequest.servings', schema: recordImportChoicesRequestSchema.shape.servings },

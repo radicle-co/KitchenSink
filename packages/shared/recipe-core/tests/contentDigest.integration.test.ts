@@ -12,11 +12,13 @@ describe('the content digest of a recipe', () => {
     it('is the SHA-256 of its fixed form', () => {
         const language = parseOutputLanguage('fr');
 
-        expect(language).toBeDefined();
+        if (language === undefined) {
+            throw new Error('not a language tag');
+        }
 
         const digest = contentDigest(
             {
-                language: language!,
+                language,
                 steps: ['Mélanger "doucement".', 'Cuire 25 min.'],
                 ingredients: [
                     {

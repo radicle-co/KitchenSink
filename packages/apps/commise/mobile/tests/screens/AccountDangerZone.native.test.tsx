@@ -24,7 +24,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 // Its leaves draw through the design system's Tamagui `Text` (ADR-0080), so the tree renders in its provider.
 import { render, resolvedColour } from '@commise/ui/testing/tamagui';
-import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
 
 import { RecipeStatus, RecipeVisibility, type Recipe } from '@kitchensink/recipe-core';
@@ -33,7 +33,11 @@ import { GoneError } from '@kitchensink/recipe-service-client';
 import { useAllOwnerRecipes } from '@kitchensink/recipe-service-client/hooks';
 import { role, roleDark } from '@commise/ui/colors';
 import { rgb, systemScheme } from '@commise/ui/testing/system-color-scheme';
-import { ClosureStepError, type ClosureStep } from '@commise/features-account';
+import {
+    ClosureStepError,
+    signOutAndVerify as realSignOutAndVerify,
+    type ClosureStep,
+} from '@commise/features-account';
 import { accountDangerMessages } from '@commise/features-account/danger';
 import { profileMessages } from '@commise/features-account/profile';
 
@@ -127,6 +131,7 @@ beforeEach(() => {
 
 afterEach(() => {
     systemScheme.current = null;
+    onlineManager.setOnline(true);
     cleanup();
 });
 
@@ -459,25 +464,47 @@ describe('AccountDangerZone (native) — erase (irreversible)', () => {
         expect(signOut).not.toHaveBeenCalled();
     });
 
-    it('reports an accepted erasure whose sign-out FAILED, without claiming the erasure failed', async () => {
-        signOutAndVerify.mockRejectedValue(new Error('sign-out did not take effect: session sess_live is active'));
+    /**
+     * Press erase with a sign-out that is refused as the app refuses it: the connection goes away during the account
+     * step, so the sign-out command never calls the client.
+     */
+    async function eraseWithRefusedSignOut(): Promise<void> {
+        let finishAccount: () => void = () => undefined;
+        accountEraseFn.mockImplementation(
+            () =>
+                new Promise<void>((resolve) => {
+                    finishAccount = resolve;
+                }),
+        );
+        signOutAndVerify.mockImplementation(() =>
+            realSignOutAndVerify({ loaded: true, status: 'ready', session: null }, signOut, {
+                cook: 'user_cook',
+                isOnline: () => onlineManager.isOnline(),
+            }),
+        );
         confirmErasure();
+        await waitFor(() => expect(accountEraseFn).toHaveBeenCalledTimes(1));
+        onlineManager.setOnline(false);
+        finishAccount();
+    }
+
+    it('reports an accepted erasure whose sign-out FAILED, without claiming the erasure failed', async () => {
+        await eraseWithRefusedSignOut();
 
         const alert = await screen.findByRole('alert');
+        expect(signOut).not.toHaveBeenCalled();
         expect(alert.textContent).toBe(erase.signOutFailed);
         // `role="alert"` alone is silent on iOS; the live region speaks it on both platforms (SC 4.1.3).
         expect(alert.getAttribute('aria-live')).toBe('assertive');
         // The erasure DID succeed (202), so inviting a retry of it would be a lie.
         expect(screen.queryByText(erase.error)).toBeNull();
-        // …and the raw error never reaches the viewer.
-        expect(screen.queryByText(/sess_live/)).toBeNull();
     });
 
     it('dismisses the now-dead dialog when the exit fails, and offers signing out as the recovery', async () => {
-        signOutAndVerify.mockRejectedValue(new Error('nope'));
-        confirmErasure();
+        await eraseWithRefusedSignOut();
 
         await screen.findByRole('alert');
+        expect(signOut).not.toHaveBeenCalled();
         // The dialog would otherwise trap focus inside a flow whose account no longer exists.
         expect(screen.queryByLabelText('Confirmation phrase')).toBeNull();
         expect(screen.getByRole('button', { name: profileMessages.en.signOut })).toBeTruthy();

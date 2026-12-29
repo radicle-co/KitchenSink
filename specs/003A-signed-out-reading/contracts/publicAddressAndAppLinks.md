@@ -148,8 +148,9 @@ a sign-in return, web sign-in breaks on any phone with the app installed (`021-F
 4. **The check comes first.** These routes have no request limit of their own, and none is added: their callers are our
    own servers, which ask for many readers, and a limit could refuse them. The secret is the protection. The routes
    carry `@SkipThrottle()` and take no body, and the guard answers `401` before any pipe, handler or database read. So a
-   refused call with a malformed id gets `401`, not `400`. Before the feature opens, every web page that calls a lookup
-   has a request limit in front of it.
+   refused call with a malformed id gets `401`, not `400`. Two page paths of
+   the web call a lookup, `/{locale}/recipe/*` and `/{locale}/recipes/{id}`. The page rate rule (U11) limits both, and it
+   is applied before the feature opens.
 5. **The compare.** The SHA-256 of the given value is compared with the SHA-256 of `current` and of `previous`, each
    with `timingSafeEqual`, both always computed, unless `previous` is empty. The hashes have one length, so a value of
    another length neither throws nor answers earlier. An empty `previous` is never compared. An empty or missing given

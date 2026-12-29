@@ -442,7 +442,10 @@ without credentials.
     - A value that is neither current nor previous gets no exemption. An empty header gets no exemption.
 - [ ] T067 {U8} [US5] Implement the rate-exemption header and the scope-down statement, and write the rotation runbook step: add the new value to the WAF rule, then the web host, then remove the old one.
 - [ ] T068 {U11} [P] [US5] Unit test first, for `WEB/firewall/publicPageRateRule.ts`, in `WEB/tests/firewall/publicPageRateRule.test.ts`.
-    - It builds the rule for `/{locale}/recipe/*`: a per-address key, a ceiling, `429` with `Retry-After`, no cookie, no challenge.
+    - It builds one rule for `/{locale}/recipe/*` and `/{locale}/recipes/{id}`: a per-address key, a ceiling, `429` with `Retry-After`, no cookie, no challenge.
+    - The rule's own path pattern is run over a table. It matches a public recipe page and an in-app detail page, in two locales. It does not match the recipe list, `/recipes/new`, `/recipes/{id}/edit`, `/cook` or `/versions`. Red: drop either path.
+    - A closed list names each page path that calls a lookup, the middleware's included, and the rule matches each one. Red: add a path that the rule does not match.
+    - A signed-in cook opens the in-app detail page too, and a list loads its links ahead. The ceiling leaves room for that use, and a comment beside the number says how it was counted.
     - If the live configuration differs, the drift check fails.
     - An identical live configuration reports no drift.
 - [ ] T068a {U11} [P] [US5] Integration test (mocked HTTP) in `WEB/tests/__integration__/firewallApply.integration.test.ts`: `firewall:apply` reads the live configuration before it writes, and the PATCH body equals the built rule.
@@ -450,7 +453,7 @@ without credentials.
     - The script reads the live configuration and prints any drift.
     - Then it writes through Vercel REST `PATCH /v1/security/firewall/config`.
     - An operator runs it by hand. CI runs no firewall script and holds no Vercel credential (owner 2026-11-21).
-- [ ] T070 {U14} [US5] Production only, once after the first deploy: a run past the limit gets `429` with `Retry-After`, and the same bytes come back with and without a token. A second `firewall:apply` reports no drift (U11).
+- [ ] T070 {U14} [US5] Production only, once after the first deploy: on each of the two page paths, and on the API, a run past the limit gets `429` with `Retry-After`, and the same bytes come back with and without a token. A second `firewall:apply` reports no drift (U11).
     - An https link opens the app on iPhone and Android. Until this check runs, the association is unproven.
 
 ---
@@ -514,6 +517,7 @@ stored on the visitor's device.
 - [ ] T082 {U14} Run the selected dark Playwright specs and Maestro flows (T080, T081) once at the wrap-up PR's final head. The feature is not done until it merges.
 - [ ] T083 {U14} Open an issue that owes the open-page tests for the day the first gate opens: the Playwright, Maestro and deployed flows of US1, US2 and US6 against an open recipe.
     - The issue also owes one check on each stage before it opens: one open recipe shows its food names.
+    - The issue also owes one more check before the feature opens: `firewall:apply` reports no drift, with both page paths in the rule.
     - The issue also owes the `?then=save`, `?then=saveCopy` and Maestro return flows from T080 and T081.
 
 ## Test changes owed

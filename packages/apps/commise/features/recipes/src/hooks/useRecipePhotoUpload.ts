@@ -42,6 +42,7 @@
  *     external, non-declarative object is the ref rule's carve-out, and "non-null IS an upload in flight"
  *     is why the guard and the abort handle are ONE ref rather than a ref plus a boolean.
  */
+import { isRecipeServiceClientError } from '@kitchensink/recipe-service-client';
 import { useConfirmPhotoUpload, useCreatePhotoUploadUrl } from '@kitchensink/recipe-service-client/hooks';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -85,6 +86,8 @@ export interface RecipePhotoUploadFile {
 export type RecipePhotoUploadOutcome =
     | { readonly status: 'ok' }
     | { readonly status: 'failed'; readonly errorMessage: string }
+    /** The service can never read this file as a photo, so sending it again changes nothing. */
+    | { readonly status: 'unsupported' }
     | { readonly status: 'busy' };
 
 /** The state + action {@link useRecipePhotoUpload} exposes to a leaf. */
@@ -96,8 +99,9 @@ export interface UseRecipePhotoUploadResult {
     /**
      * Run the presign → PUT → confirm sequence for an already-acquired file, resolving what it amounted to.
      *
-     * NEVER REJECTS: every failure resolves as {@link RecipePhotoUploadOutcome}'s `failed` arm (and is also
-     * reflected in `errorMessage`, for the leaves that render it). An upload already in flight resolves
+     * NEVER REJECTS: a file the service can never read as a photo resolves {@link RecipePhotoUploadOutcome}'s
+     * `unsupported` arm; every other failure resolves `failed` (and is also reflected in `errorMessage`, for the
+     * leaves that render it). An upload already in flight resolves
      * `busy` and starts nothing — see the single-flight contract above.
      */
     readonly upload: (file: RecipePhotoUploadFile) => Promise<RecipePhotoUploadOutcome>;
@@ -167,7 +171,16 @@ export function useRecipePhotoUpload(recipeId: string, uploadErrorMessage: strin
                     throw new Error(`Photo upload failed with status ${response.status}`);
                 }
 
-                await confirmUpload.mutateAsync({ id: recipeId, request: { key, contentType: file.contentType } });
+                try {
+                    await confirmUpload.mutateAsync({ id: recipeId, request: { key, contentType: file.contentType } });
+                } catch (error) {
+                    // Only the last step judges the file itself, and 422 is its one answer for that.
+                    if (isRecipeServiceClientError(error) && error.status === 422) {
+                        return { status: 'unsupported' };
+                    }
+
+                    throw error;
+                }
 
                 return { status: 'ok' };
             } catch {

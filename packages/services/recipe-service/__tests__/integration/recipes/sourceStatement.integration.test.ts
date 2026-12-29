@@ -234,6 +234,23 @@ describe('POST /api/v1/recipes — a statement makes a private web copy', () => 
         );
     });
 
+    it('keeps a tracking parameter on the recipe’s link and leaves it out of the evidence row’s key', async () => {
+        const link = 'https://www.allrecipes.com/recipe/1/soup/?utm_source=mail';
+
+        const response = await call('POST', '/api/v1/recipes', {
+            ...DRAFT_BODY,
+            visibility: 'private',
+            statement: { ...STATEMENT, citation: link },
+        });
+
+        expect(response.status).toBe(201);
+        expect(await response.json()).toMatchObject({ sourceUrl: link });
+        expect(insertEvidence.mock.calls[0]?.[1]).toMatchObject({
+            sourceUrl: link,
+            sourceKey: 'https://www.allrecipes.com/recipe/1/soup',
+        });
+    });
+
     it('stores a link whose own brackets close it whole, and drops only the sentence punctuation after it', async () => {
         const page = 'https://en.wikipedia.org/wiki/Pie_(food)';
         const response = await call('POST', '/api/v1/recipes', {

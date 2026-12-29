@@ -41,3 +41,10 @@ TEST-CHANGE: `packages/tools/repoGuards/__tests__/specTableCollisions.test.ts` b
 - reason: the table stands in the package that declares it and in the migration that creates it, as `settings` does. The list of such pairs gains it by name.
 - coverage: this file. A table with another pair of owners, or one that is not named, still fails.
 - reviewer: qse
+
+TEST-CHANGE: `packages/services/identity/tests/e2e/migration0017OverExistingRows.e2e.test.ts` blob=93f041b55fb254a198d207d981f4c4934b55787b
+
+- kind: fixtureEdit
+- reason: the test first builds the schema as it was at migration 0016. The service's runner expects every table of today, and `age_assurances` does not exist at 0016, so this first step calls `applyMigrations` with the table `users`.
+- coverage: this file. The step under test still goes through the service's runner, and no assertion changes.
+- reviewer: qse

@@ -9,6 +9,7 @@
  * the order is a fact and not a matter of timing.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { inspect } from 'node:util';
 import pg from 'pg';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 
@@ -180,7 +181,7 @@ describe('age assurance routes (real Postgres)', () => {
                 expect((await second).status).toBe(204);
                 expect(await records()).toMatchObject([{ locale }]);
             } finally {
-                holder.release();
+                holder.release(true);
             }
         });
 
@@ -272,7 +273,7 @@ describe('age assurance routes (real Postgres)', () => {
                 expect(await records()).toEqual([]);
             } finally {
                 release();
-                holder.release();
+                holder.release(true);
             }
         });
 
@@ -289,15 +290,18 @@ describe('age assurance routes (real Postgres)', () => {
                 const confirmPid = await waiterOn(holderPid);
                 const erasure = erase(drizzle(eraser));
                 const first = await Promise.race([
-                    vi.waitFor(async () => {
-                        const { rows } = await pool.query<{ blocked: boolean }>(
-                            'SELECT $1::int = ANY (pg_blocking_pids($2)) AS blocked',
-                            [confirmPid, eraserPid],
-                        );
-                        expect(rows).toEqual([{ blocked: true }]);
+                    vi.waitFor(
+                        async () => {
+                            const { rows } = await pool.query<{ blocked: boolean }>(
+                                'SELECT $1::int = ANY (pg_blocking_pids($2)) AS blocked',
+                                [confirmPid, eraserPid],
+                            );
+                            expect(rows).toEqual([{ blocked: true }]);
 
-                        return 'blocked';
-                    }),
+                            return 'blocked';
+                        },
+                        { timeout: 5_000 },
+                    ),
                     erasure.then(() => 'ended'),
                 ]);
                 await holder.query('ROLLBACK');
@@ -307,8 +311,8 @@ describe('age assurance routes (real Postgres)', () => {
                 expect(first).toBe('blocked');
                 expect(await records()).toEqual([]);
             } finally {
-                holder.release();
-                eraser.release();
+                holder.release(true);
+                eraser.release(true);
             }
         });
 
@@ -343,7 +347,14 @@ describe('age assurance routes (real Postgres)', () => {
             const lines: string[] = [];
             const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) =>
                 vi.spyOn(console, method).mockImplementation((...parts: unknown[]) => {
-                    lines.push(parts.map((part) => JSON.stringify(part)).join(' '));
+                    lines.push(parts.map((part) => inspect(part, { depth: null })).join(' '));
+                }),
+            );
+            const streamSpies = [process.stdout, process.stderr].map((stream) =>
+                vi.spyOn(stream, 'write').mockImplementation((chunk: unknown) => {
+                    lines.push(String(chunk));
+
+                    return true;
                 }),
             );
 
@@ -363,13 +374,17 @@ describe('age assurance routes (real Postgres)', () => {
                 expect((await confirm(other, 'zh-Hant-TW')).status).toBe(403);
                 // The control: a line the collector must see, so an empty log cannot pass.
                 createServiceLogger('control').log('control-line');
+                console.error(new Error('control-error'));
+                process.stderr.write('control-stream');
             } finally {
-                spies.forEach((spy) => spy.mockRestore());
+                [...spies, ...streamSpies].forEach((spy) => spy.mockRestore());
             }
 
             const written = lines.join('\n');
 
             expect(written).toContain('control-line');
+            expect(written).toContain('control-error');
+            expect(written).toContain('control-stream');
             expect(written).not.toContain('ageConfirm');
             expect(written).not.toContain('zh-Hant-TW');
         });

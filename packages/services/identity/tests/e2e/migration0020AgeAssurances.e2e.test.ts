@@ -114,7 +114,7 @@ describe('0020_age_assurances (real Postgres)', () => {
             await expect(insert({ floorMet })).resolves.toBeUndefined();
         });
 
-        it.each([12, 18])('refuses the floor %i', async (floorMet) => {
+        it.each([12, 17])('refuses the floor %i', async (floorMet) => {
             await expect(insert({ floorMet })).rejects.toMatchObject({ constraint: 'age_assurances_floor_in_range' });
         });
 

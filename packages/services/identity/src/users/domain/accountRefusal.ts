@@ -1,11 +1,10 @@
 /**
  * The `403` an account that is not active gets.
  *
- * ⛔ Two bodies are in use for a suspended account: the text `User is suspended`, and the suspension code object that
- * the age routes send. Each caller passes its own, kept on purpose because it is today's wire. One body for all is a
- * wire decision for later.
+ * ⛔ Routes do not agree on what a suspended account is told, and this module keeps each route's body on purpose
+ * because it is today's wire. One body for all is a wire decision for later.
  *
- * @pattern Specification
+ * @pattern Policy — the one place an account status becomes a refusal
  */
 import { ForbiddenException } from '@nestjs/common';
 import type { UserRow } from '@kitchensink/identity-db';

@@ -1,4 +1,4 @@
--- 0111 — the source records and the writing jobs of public versions (T029, T174, T215).
+-- 0111 — the source records and the writing jobs of public versions (T029, T174).
 --
 -- `recipe_source_records` says what a third-party import read from its page. It only grows. `public_version_jobs` holds
 -- the writing of one public version: its state, its holder and, while it can still be written again, its text.

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { boxRoomAt, fitLine, fitRow, keepsHangingIndent, type LineRole } from '../fitLine.js';
+import { typeRole } from '../../tokens/typography.js';
 import { softHyphenate } from '../softHyphenate.js';
 import { wordWidthEm } from '../wordWidth.js';
 
@@ -47,6 +48,30 @@ describe('fitLine', () => {
 
     it('lets a dash end a word, as the platforms break there', () => {
         expect(fitLine('slow-simmering', 328, 'readingLarge', 2).typeRole).toBe('readingLarge');
+    });
+});
+
+describe('the exact boundaries', () => {
+    // A slash, because a word that is handed on to be broken gains a break there even when it fits.
+    it('adds no break to a word exactly as wide as the row', () => {
+        const rowWidth = wordWidthEm('salt/pepper') * typeRole.readingBody.size;
+
+        expect(fitLine('salt/pepper', rowWidth, 'readingBody', 1).text).toBe('salt/pepper');
+    });
+
+    it('leaves two letters either side of a letter-by-letter break', () => {
+        expect(softHyphenate('xxxxxxxx', 0.1)).toBe(['xx', 'x', 'x', 'x', 'x', 'xx'].join(SHY));
+    });
+
+    it('leaves a part after a typed hyphen as typed when it just fits', () => {
+        expect(softHyphenate('salt-Worcestershire', wordWidthEm('Worcestershire'))).toBe('salt-\u200bWorcestershire');
+    });
+
+    it('keeps a pattern piece whole when it just fits with its hyphen', () => {
+        const pieces = ['tem', 'per', 'a', 'ture'];
+        const widest = Math.max(...pieces.map((piece) => wordWidthEm(`${piece}-`)));
+
+        expect(softHyphenate('temperature', widest)).toBe(pieces.join(SHY));
     });
 });
 

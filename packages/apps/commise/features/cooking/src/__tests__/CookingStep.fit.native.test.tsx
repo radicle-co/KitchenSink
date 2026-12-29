@@ -5,7 +5,8 @@
  */
 import { checkBoxSideAt } from '@commise/ui/check-box-glyph';
 import { spacing } from '@commise/ui/scale';
-import { ARIA_HIDDEN_CONTENT, renderWithTamagui } from '@commise/ui/testing/tamagui';
+import { rgb, rolesFor } from '@commise/ui/testing/system-color-scheme';
+import { ARIA_HIDDEN_CONTENT, renderWithTamagui, resolvedColour } from '@commise/ui/testing/tamagui';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { CATALOG_LANGUAGES } from '@kitchensink/recipe-core/locales/route-locales';
 import { useState, type FC } from 'react';
@@ -270,6 +271,27 @@ describe('CookingStep at large text (native)', () => {
 
         expect(textOf(word).textContent).not.toContain(SHY);
         expect(textOf(word)).toBe(before);
+    });
+
+    it.each([
+        ['hanging', 390, false, 'ink'],
+        ['hanging', 390, true, 'inkMuted'],
+        ['inline', 200, false, 'ink'],
+        ['inline', 200, true, 'inkMuted'],
+    ] as const)('draws the words of a %s row %i wide, ticked %s, in %s', (layout, width, checked, colour) => {
+        viewport.width = width;
+        renderWithTamagui(
+            <CookingStep
+                label="Step 2 of 4"
+                track={{ total: 4, position: 2 }}
+                focus={{ ...line('Add Worcestershire.'), checked }}
+                then={[]}
+            />,
+            'light',
+        );
+
+        expect(isInline('Add Worcestershire.')).toBe(layout === 'inline');
+        expect(resolvedColour(textOf('Add Worcestershire.'), 'color')).toBe(rgb(rolesFor('light')[colour]));
     });
 
     it('fits Up next by the same rule', () => {

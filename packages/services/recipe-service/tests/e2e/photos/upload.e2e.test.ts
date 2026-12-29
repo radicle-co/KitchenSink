@@ -239,9 +239,9 @@ describe('recipe photo upload lifecycle (integration)', () => {
         });
         expect(confirmRes.status).toBe(422);
 
-        const listRes = await fetch(`${baseUrl}/api/v1/recipes/${recipeId}/photos`);
-        const list = (await listRes.json()) as PhotoBody[];
-        expect(list.some((entry) => entry.key.startsWith(presigned.key))).toBe(false); // no row persisted
+        // No row is saved. The table says so: the list leaves out a row with no copy, so it cannot.
+        const saved = await admin.query('SELECT 1 FROM recipe_photos WHERE s3_key = $1', [presigned.key]);
+        expect(saved.rows).toEqual([]);
     });
 
     it('confirm persists the DETECTED content type, not a spoofed declared one (REQ-013)', async () => {

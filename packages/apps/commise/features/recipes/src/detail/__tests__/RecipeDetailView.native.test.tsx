@@ -31,6 +31,7 @@ import {
     idleUnreachableRetry,
 } from '../../__fixtures__/index.js';
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
+import { layOutStrip } from '../__fixtures__/layOutStrip.js';
 import { QUANTITY_LINE_SHAPES } from '../__fixtures__/quantityLineShapes.js';
 import type { VisibilityNotice } from '../../actions/visibilityNotice.js';
 import { RecipeDetailBody } from '../RecipeDetailBody.native.js';
@@ -978,6 +979,7 @@ describe('RecipeDetailView (native) — hero cover (mockup screenRecipeDetail)',
      * once, at full size, and no second carousel repeats it.
      */
     it('shows the cover photo once: the lead surface IS the carousel, slide 1 the cover', () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
         const photos = [0, 1, 2].map((index) =>
             makePhoto({ id: `pho_${String(index)}`, url: `https://cdn/p${String(index)}.jpg` }),
         );
@@ -988,10 +990,14 @@ describe('RecipeDetailView (native) — hero cover (mockup screenRecipeDetail)',
             />,
         );
 
-        // The slides themselves render after layout (see `PhotoCarousel.native.test.tsx`); what exists before it is
-        // enough here: one photo surface, and no thumbnail-sized cover painted beside it.
-        expect(container.innerHTML).not.toContain('p0.thumb.jpg');
         expect(screen.getAllByLabelText('Recipe photos')).toHaveLength(1);
+
+        // The slides are drawn once the strip knows its width; slide 1 shows the large address, never the thumbnail.
+        layOutStrip(361);
+
+        expect(screen.getByLabelText('Lamb photo 1').innerHTML).toContain('https://cdn/p0.jpg');
+        expect(container.innerHTML).not.toContain('p0.thumb.jpg');
+        vi.useRealTimers();
     });
 
     // REWRITTEN IN SLICE 1 (designer, iosBatch1): the no-photo band is the tint only, with no monogram letter.

@@ -19,7 +19,6 @@
  * is read from the strip's scroll offset and set directly when a chevron is pressed, which also scrolls the strip. react-native-web's `ScrollView` scrolls its node with `node.scroll`, which jsdom does not implement, so the
  * suite serves one and asserts the offset a press asks for.
  */
-import { resizeObserver as observer } from '@commise/ui/testing/resize-observer';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 // The detail leaves draw through the design system's Tamagui components (ADR-0080), so the tree renders in its provider.
 import { render, rendersNothing, resolvedColour } from '@commise/ui/testing/tamagui';
@@ -31,6 +30,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rgb, rolesFor, systemScheme } from '@commise/ui/testing/system-color-scheme';
 
 import { makePhoto } from '../../__fixtures__/index.js';
+import { layOutStrip } from '../__fixtures__/layOutStrip.js';
 import { PhotoCarousel } from '../PhotoCarousel.native.js';
 
 const state = vi.hoisted(() => ({ modal: undefined as ComponentProps<typeof ModalType> | undefined }));
@@ -99,22 +99,6 @@ function windowHeight(height: number): void {
     Object.defineProperty(document.documentElement, 'clientHeight', { value: height, configurable: true });
     act(() => {
         window.dispatchEvent(new Event('resize'));
-    });
-}
-
-/** Lay the strip out at `width`: the carousel's container is the node labelled "Recipe photos". */
-function layOutStrip(width: number): void {
-    const container = screen.getByLabelText('Recipe photos');
-
-    Object.defineProperty(container, 'offsetWidth', { value: width, configurable: true });
-    act(() => {
-        observer.callback?.(
-            [...observer.observed].map((target) => ({ target }) as unknown as ResizeObserverEntry),
-            {} as ResizeObserver,
-        );
-    });
-    act(() => {
-        vi.runOnlyPendingTimers();
     });
 }
 

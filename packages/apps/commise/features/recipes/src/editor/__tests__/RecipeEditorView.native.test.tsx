@@ -75,7 +75,7 @@ vi.mock('react-native', async (importOriginal) => {
             return { ...real, width: win.width ?? real.width, height: win.height ?? real.height };
         },
         // The on-screen keyboard, as `useKeyboardShown` reads it: a test sets `keyboard.shown` before rendering, or
-        // opens and closes it under a mounted editor (`openKeyboard`, `closeKeyboard`).
+        // opens and closes it under a mounted editor (`moveKeyboard`).
         Keyboard: {
             ...actual.Keyboard,
             isVisible: () => keyboard.shown,

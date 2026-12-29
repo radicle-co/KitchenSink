@@ -8,8 +8,8 @@
  *
  * **Which failure is whose.** A failed `recipes` or `account` step erased nothing the viewer could not retry, so it is the
  * dialog's own `submitError`. A failed `exit` means the erasure WAS accepted and only leaving failed: retrying it would be
- * a lie, so it is NOT a submit error (B17) and is reported through `onExitFailed` instead, where the surface dismisses
- * the dead dialog and offers the sign-out as the recovery.
+ * a lie, so it is NOT a submit error (B17). The surface's control sees it among the attempts, closes the dead dialog
+ * and offers the sign-out as the recovery.
  *
  * **The confirm waits for the recipes.** While they load it is not allowed, and `onConfirm` itself refuses, so a leaf
  * that forgets to disable sends nothing. Only a ticked recipe that is offered now is sent: none after a failed read.
@@ -59,8 +59,6 @@ export interface AccountEraseFlowInput {
     readonly recipes: EraseFlowRecipes;
     /** The platform's three steps (see {@link ErasureSteps}), read when the mutation starts. */
     readonly steps: ErasureSteps;
-    /** The erasure was ACCEPTED and only the exit failed. */
-    readonly onExitFailed: () => void;
     /** The viewer dismissed the dialog (Cancel / Escape / backdrop). */
     readonly onCancel: () => void;
 }
@@ -71,17 +69,11 @@ type AccountEraseFlowState = Omit<AccountEraseDialogProps, 'children'> & EraseEl
 /**
  * The props of the open erasure dialog. The flow is mounted only while it is open, so `open` is always `true`.
  *
- * @param input - The recipes, the platform's steps and the two outcomes the surface owns.
+ * @param input - The cook, the recipes, the platform's steps and how the surface closes the dialog.
  * @returns The props for `AccountEraseDialog`, with the election the host nests in it.
  * @sideEffect `onConfirm` irreversibly erases the recipes and the account, and ends the session.
  */
-export function useAccountEraseFlow({
-    cook,
-    recipes,
-    steps,
-    onExitFailed,
-    onCancel,
-}: AccountEraseFlowInput): AccountEraseFlowState {
+export function useAccountEraseFlow({ cook, recipes, steps, onCancel }: AccountEraseFlowInput): AccountEraseFlowState {
     const { erase } = useMessages(accountDangerMessages);
     const sequence = useErasureSequence(steps, cook);
     const [phrase, setPhrase] = useState('');
@@ -113,22 +105,11 @@ export function useAccountEraseFlow({
 
         const offeredIds = new Set(election.state === 'complete' ? election.offered.map((recipe) => recipe.id) : []);
 
-        sequence.mutate(
-            {
-                confirmationPhrase: phrase,
-                publishRecipeIds: selectedRecipeIds.filter((id) => offeredIds.has(id)),
-                shown: election,
-            },
-            {
-                // An observer callback: if the flow has unmounted there is no surface left to report to, and the
-                // sequence itself is unaffected.
-                onError: (error) => {
-                    if (isErasureStepError(error, 'exit')) {
-                        onExitFailed();
-                    }
-                },
-            },
-        );
+        sequence.mutate({
+            confirmationPhrase: phrase,
+            publishRecipeIds: selectedRecipeIds.filter((id) => offeredIds.has(id)),
+            shown: election,
+        });
     };
 
     let announcement = '';

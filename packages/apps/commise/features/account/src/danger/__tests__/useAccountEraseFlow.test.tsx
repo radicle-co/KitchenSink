@@ -5,7 +5,7 @@
  *
  * The property that matters most is the SPLIT of failures: a failed recipe or account step is the dialog's own
  * `submitError` (nothing was erased, retrying is right), while a failed EXIT means the erasure WAS accepted, so it must
- * NOT read as a submit error (retrying would be a lie) and is reported upward instead.
+ * NOT read as a submit error (retrying would be a lie). The surface's control reads it from the attempts.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
@@ -52,13 +52,9 @@ function setup(over: { steps?: Partial<ErasureSteps>; recipes?: FlowRecipes } = 
         recipesAlreadyErased: () => false,
         ...over.steps,
     };
-    const onExitFailed = vi.fn();
     const onCancel = vi.fn();
     let read = over.recipes ?? complete([recipe('a'), recipe('b', { visibility: RecipeVisibility.PUBLIC })]);
-    const view = renderHook(
-        () => useAccountEraseFlow({ cook: 'user_A', recipes: read, steps, onExitFailed, onCancel }),
-        { wrapper },
-    );
+    const view = renderHook(() => useAccountEraseFlow({ cook: 'user_A', recipes: read, steps, onCancel }), { wrapper });
 
     /** The app's read moves on. */
     const reads = (next: FlowRecipes): void => {
@@ -66,7 +62,7 @@ function setup(over: { steps?: Partial<ErasureSteps>; recipes?: FlowRecipes } = 
         view.rerender();
     };
 
-    return { ...view, steps, onExitFailed, onCancel, reads };
+    return { ...view, steps, onCancel, reads };
 }
 
 describe('useAccountEraseFlow', () => {
@@ -328,8 +324,8 @@ describe('useAccountEraseFlow', () => {
     it.each([
         ['recipes', { eraseRecipes: vi.fn(async () => Promise.reject(new Error('down'))) }],
         ['account', { eraseAccount: vi.fn(async () => Promise.reject(new Error('down'))) }],
-    ])('owns a failed %s step as its submit error and does not report an exit failure', async (_step, steps) => {
-        const { result, onExitFailed } = setup({ steps });
+    ])('owns a failed %s step as its submit error', async (_step, steps) => {
+        const { result } = setup({ steps });
 
         act(() => {
             result.current.onPhraseChange(PHRASE);
@@ -339,13 +335,11 @@ describe('useAccountEraseFlow', () => {
         });
 
         await waitFor(() => expect(result.current.submitError).toBe(true));
-        expect(onExitFailed).not.toHaveBeenCalled();
     });
 
-    it('reports a failed EXIT upward and does NOT call it a submit error (the erasure was accepted)', async () => {
-        const { result, onExitFailed } = setup({
-            steps: { leave: vi.fn(async () => Promise.reject(new Error('stuck'))) },
-        });
+    it('does NOT call a failed EXIT a submit error: the erasure was accepted', async () => {
+        const leave = vi.fn(async () => Promise.reject(new Error('stuck')));
+        const { result } = setup({ steps: { leave } });
 
         act(() => {
             result.current.onPhraseChange(PHRASE);
@@ -354,7 +348,8 @@ describe('useAccountEraseFlow', () => {
             result.current.onConfirm();
         });
 
-        await waitFor(() => expect(onExitFailed).toHaveBeenCalledOnce());
+        await waitFor(() => expect(leave).toHaveBeenCalledOnce());
+        await waitFor(() => expect(result.current.submitting).toBe(false));
         expect(result.current.submitError).toBe(false);
     });
 

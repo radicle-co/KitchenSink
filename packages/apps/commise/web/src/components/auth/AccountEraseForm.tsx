@@ -27,8 +27,8 @@
  * **That exit has its own failure path (B17).** It used to be fire-and-forget, so a `signOut`/navigate failure
  * AFTER the server had already accepted the erasure was swallowed: the viewer sat on an authenticated account
  * page for an account that no longer exists, with no feedback and no idea whether the erasure had happened.
- * Now the flow reports that failure upward, the (dead) dialog is dismissed so it cannot trap focus away from
- * the message, and the surface renders a distinct alert plus the ordinary {@link LogoutButton} as the recovery.
+ * Now the control sees the failed attempt, closes the dialog so it cannot trap focus away from the message, and the
+ * surface renders a distinct alert plus the ordinary {@link LogoutButton} as the recovery.
  * The copy is deliberately NOT the dialog's `submitError` — the erasure DID succeed, so inviting a retry of it
  * would be a lie; the only outstanding action is leaving the session.
  *
@@ -38,6 +38,7 @@
  */
 import { useAuth } from '@clerk/nextjs';
 import { useMessages } from '@commise/i18n/react';
+import { LiveRegion } from '@commise/ui/live-region';
 import { ProfileRow } from '@commise/features-account/profile';
 import { type ErasureSteps } from '@commise/features-account';
 import {
@@ -60,20 +61,11 @@ import { useProfileServiceClient } from '@/hooks/useProfileServiceClient';
  * `useAccountEraseFlow` (phrase, election, the sequence, which failure the dialog owns). Mounted only when the flow is
  * open (so the recipe fetch fires on demand), and always renders the dialog as `open`.
  *
- * @param props - `onClose`, invoked on any dismissal (Cancel / Escape / backdrop), and `onExitFailed`,
- *   invoked when the erasure was ACCEPTED but the follow-up sign-out / navigation failed.
+ * @param props - The signed-in cook, and `onClose`, invoked on any dismissal (Cancel / Escape / backdrop).
  *
  * @componentKind orchestration
  */
-function AccountEraseFlow({
-    cook,
-    onClose,
-    onExitFailed,
-}: {
-    readonly cook: string;
-    readonly onClose: () => void;
-    readonly onExitFailed: () => void;
-}) {
+function AccountEraseFlow({ cook, onClose }: { readonly cook: string; readonly onClose: () => void }) {
     const { signOutAndLeave } = useSignOutAndLeave();
     const recipes = useAllOwnerRecipes();
     const erasure = useRequestAccountErasure();
@@ -101,7 +93,6 @@ function AccountEraseFlow({
         cook,
         recipes,
         steps,
-        onExitFailed,
         onCancel: onClose,
     });
 
@@ -113,9 +104,23 @@ function AccountEraseFlow({
 }
 
 /**
+ * The erase row, its dialog and the message of a failed sign-out, anew for each cook (ADR-0054): what reads a cook's
+ * erasure attempts is not told when only the cook changes.
+ *
  * @componentKind orchestration
  */
 export function AccountEraseForm() {
+    const { userId } = useAuth();
+
+    return <EraseZoneOfCook key={userId ?? ''} />;
+}
+
+/**
+ * The erase controls, for as long as one cook is signed in.
+ *
+ * @componentKind orchestration
+ */
+function EraseZoneOfCook() {
     const { erase } = useMessages(accountDangerMessages);
     const { userId } = useAuth();
     const cook = userId ?? undefined;
@@ -124,23 +129,16 @@ export function AccountEraseForm() {
     return (
         <>
             <ProfileRow label={erase.trigger} hint={erase.rowHint} tone="danger" chevron onPress={control.openDialog} />
-            {/* One flow per cook (ADR-0054): a flow that stayed mounted would take the next cook's clients. */}
-            {control.open && cook !== undefined ? (
-                <AccountEraseFlow
-                    key={cook}
-                    cook={cook}
-                    onClose={control.closeDialog}
-                    onExitFailed={control.onExitFailed}
-                />
-            ) : null}
-            {control.exitFailed && (
-                <>
-                    <p role="alert" className="px-4 pb-3 text-meta text-danger-text">
-                        {erase.signOutFailed}
-                    </p>
-                    <LogoutButton />
-                </>
-            )}
+            {control.open && cook !== undefined ? <AccountEraseFlow cook={cook} onClose={control.closeDialog} /> : null}
+            {/* Mounted before there is anything to say, because a live region speaks a change of its text. */}
+            <LiveRegion
+                politeness="assertive"
+                occurrence={control.exitFailures}
+                className="block px-4 pb-3 text-meta text-danger-text"
+            >
+                {control.exitFailures > 0 ? erase.signOutFailed : ''}
+            </LiveRegion>
+            {control.exitFailures > 0 ? <LogoutButton /> : null}
         </>
     );
 }

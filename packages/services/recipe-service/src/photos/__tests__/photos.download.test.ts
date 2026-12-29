@@ -86,7 +86,7 @@ describe('presignDownload', () => {
     });
 
     it('renews a sign-in that has less than five minutes left, and states the new end', async () => {
-        signIn.expiration = new Date('2026-12-28T10:00:20.000Z');
+        signIn.expiration = new Date('2026-12-28T10:04:50.000Z');
         signIn.renewed = new Date('2026-12-28T10:30:00.000Z');
 
         const { url, expiresAt } = await download('recipes/a/photo-1');

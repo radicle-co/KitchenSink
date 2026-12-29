@@ -226,7 +226,7 @@ export function LoginScreen({ onSignUp, onNeedsFields }: LoginScreenProps): JSX.
                 disabled={!signIn || social.busyProvider !== null}
                 onPress={() => void (onCredentials ? handleSignIn() : handleVerifyCode())}
             >
-                {onCredentials ? t.signInAction : t.verifyAction}
+                {onCredentials ? shared.signInAction : t.verifyAction}
             </Button>
         </AuthFooter>
     );

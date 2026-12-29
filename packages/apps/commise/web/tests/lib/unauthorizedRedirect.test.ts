@@ -44,7 +44,7 @@
  * Removing the bound makes "bounds the stored list" fail on length; keeping the OLDEST entries instead of
  * the newest makes the same case fail on the path it just recorded.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
     MAX_ATTEMPTED_PATHS,
@@ -280,5 +280,40 @@ describe('redirectToSignInOnce (circuit breaker)', () => {
         // intervening surfaces to evict anything at all.
         window.history.replaceState(null, '', '/en-US/surface-0');
         expect(redirectToSignInOnce()).toBe(true);
+    });
+});
+
+describe('redirectToSignInOnce on a page that anybody may read', () => {
+    beforeEach(() => {
+        mockNavigateTo.mockClear();
+        sessionStorage.clear();
+        resetUnauthorizedRecovery();
+    });
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
+        vi.resetModules();
+        window.history.pushState({}, '', '/');
+    });
+
+    it.each([
+        { basePath: '', path: '/en-US/legal/sources' },
+        { basePath: '/pr-7', path: '/pr-7/en-GB/legal/sources' },
+    ])('does not navigate and records nothing at $path', async ({ basePath, path }) => {
+        vi.stubEnv('NEXT_PUBLIC_BASE_PATH', basePath);
+        vi.resetModules();
+        const recovery = await import('@/lib/unauthorizedRedirect');
+        window.history.pushState({}, '', path);
+
+        expect(recovery.redirectToSignInOnce()).toBe(false);
+        expect(mockNavigateTo).not.toHaveBeenCalled();
+        expect(sessionStorage).toHaveLength(0);
+    });
+
+    it('still navigates from a page that needs a session', () => {
+        window.history.pushState({}, '', '/en-US/profile');
+
+        expect(redirectToSignInOnce()).toBe(true);
+        expect(mockNavigateTo).toHaveBeenCalledOnce();
     });
 });

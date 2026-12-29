@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { signInWithTicket } from './utils/auth';
 import { route } from './utils/basePath';
 import { mockRecipeApi } from './utils/recipeApi';
+import { SOURCES } from './utils/dataSourcesFixture';
 import { expectBackPinnedWhileScrolling, expectEyebrowBackAndNoBar } from './utils/pinnedBackBar';
 import { applyTextScale } from './utils/textScale';
 
@@ -15,39 +16,6 @@ import { applyTextScale } from './utils/textScale';
  * The page reads food-service from the browser (plan 002 S5, `NEXT_PUBLIC_FOOD_API_URL`), so the interception sees
  * the read. Selectors are role and label only.
  */
-
-/** Two sources as the endpoint sends them: USDA unconverted, Ciqual converted, with a French credit. */
-const SOURCES = {
-    sources: [
-        {
-            id: 'usda',
-            shortName: 'USDA',
-            name: 'FoodData Central',
-            publisher: 'U.S. Department of Agriculture, Agricultural Research Service',
-            edition: 'SR Legacy 2018-04, Foundation 2026-04-30, FNDDS 2021-2023, Branded 2026-04-30',
-            licenceName: 'CC0 1.0 Universal',
-            licenceUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
-            attribution:
-                'U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human Nutrition Research Center. FoodData Central.',
-            attributionLanguage: 'en',
-            homepage: 'https://fdc.nal.usda.gov/',
-            converted: false,
-        },
-        {
-            id: 'ciqual',
-            shortName: 'Ciqual',
-            name: 'Ciqual French food composition table',
-            publisher: 'Anses',
-            edition: '2025',
-            licenceName: 'Licence Ouverte / Open Licence 2.0',
-            licenceUrl: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/',
-            attribution: 'Anses. 2025. Table de composition nutritionnelle des aliments Ciqual.',
-            attributionLanguage: 'fr',
-            homepage: 'https://ciqual.anses.fr/',
-            converted: true,
-        },
-    ],
-};
 
 test.describe('the Data sources page (curated plan R55)', () => {
     test('Profile opens it, and it lists USDA and Ciqual with their licence links', async ({ page }) => {
@@ -200,6 +168,55 @@ test.describe('the Data sources page: the pinned back bar', () => {
             await expect(page.getByRole('heading', { level: 1, name: 'Data sources' })).toBeVisible();
 
             await expectEyebrowBackAndNoBar(page, 'Back to Profile');
+        });
+    });
+});
+
+/**
+ * 003A-DATASOURCES2: the frame is right in the page as it is sent, before any script runs. A `page.request` read is the
+ * server's HTML, with the context's cookies.
+ */
+test.describe('the Data sources page as it is sent', () => {
+    test('to a cook, it has the app navigation and no way to sign in', async ({ page }) => {
+        await signInWithTicket(page);
+
+        const html = await (await page.request.get(route('/legal/sources'))).text();
+
+        expect(html).toContain('<nav');
+        expect(html).not.toContain('Create account');
+    });
+
+    test.describe('to a reader without a session', () => {
+        test.use({ storageState: { cookies: [], origins: [] } });
+
+        test('it has the public header and no app navigation', async ({ page }) => {
+            const html = await (await page.request.get(route('/legal/sources'))).text();
+
+            expect(html).toContain('Create account');
+            expect(html).not.toContain('<nav');
+        });
+
+        test('it lists USDA and Ciqual at the same address, asked for with no credential', async ({ page }) => {
+            const credentials: (string | undefined)[] = [];
+            await page.route('**/api/v1/foods/sources', (request) => {
+                credentials.push(request.request().headers()['authorization']);
+
+                return request.fulfill({ json: SOURCES });
+            });
+
+            await page.goto(route('/legal/sources'));
+
+            await expect(page.getByRole('heading', { level: 1, name: 'Data sources' })).toBeVisible();
+            await expect(
+                page.getByRole('link', { name: 'CC0 1.0 Universal, license for USDA (opens in a new tab)' }),
+            ).toBeVisible();
+            await expect(page.getByRole('region', { name: 'Anses' })).toBeVisible();
+            await expect(page).toHaveURL(/\/legal\/sources$/u);
+            await expect(page.getByRole('navigation')).toHaveCount(0);
+            await expect(page.getByRole('link', { name: /^Back/u })).toHaveCount(0);
+            await expect(page.getByRole('button', { name: /^Back/u })).toHaveCount(0);
+            expect(credentials.length).toBeGreaterThan(0);
+            expect(credentials.every((credential) => credential === undefined)).toBe(true);
         });
     });
 });

@@ -24,6 +24,7 @@ import { recipeQueries } from '@kitchensink/recipe-service-client';
 import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
 
 import { RecipeListScreen } from '../../src/screens/RecipeListScreen.js';
+import { inNavigation } from '../__fixtures__/inNavigation.js';
 import { makeLibraryData, makePublicRecipe, makeRecipePage } from '../__fixtures__/recipes.js';
 
 // react-native-web does not implement `sendAccessibilityEvent`; the heading hand-off is asserted as the call it makes.
@@ -59,7 +60,7 @@ function seedLibrary(recipes: readonly Recipe[]): void {
 }
 
 function render(ui: ReactElement) {
-    return renderWithRecipeClient(ui, client, { queryClient });
+    return renderWithRecipeClient(inNavigation(ui), client, { queryClient });
 }
 
 const noop = (): void => undefined;

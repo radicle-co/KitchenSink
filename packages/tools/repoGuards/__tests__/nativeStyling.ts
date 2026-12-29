@@ -9,6 +9,8 @@
  * - each other access to a `StyleSheet` member (`hairlineWidth`, `absoluteFill`, `flatten`, …);
  * - each JSX attribute named `style` or ending in `Style` (`contentContainerStyle`, …), whatever its value.
  *
+ * The one attribute not counted is `barStyle` on React Native's `StatusBar`: it names the colour of the system icons.
+ *
  * `StyleSheet` is React Native's when it is a value import from `react-native`, renamed or not, or reached through a
  * namespace import. Tamagui 3 has no `…Style` props of its own (a press or hover style is a `press:` modifier inside a
  * value), so a `…Style` attribute is React Native styling on any element. Reading is by the TypeScript parser: a
@@ -58,6 +60,16 @@ function styleSheetBindingsOf(file: ts.SourceFile): StyleSheetBindings {
     return { names: localsOf(bindings, 'StyleSheet'), namespaces: bindings.namespaces };
 }
 
+/** The JSX tag names that are React Native's own `StatusBar` in this file. */
+function statusBarTagsOf(file: ts.SourceFile): ReadonlySet<string> {
+    const bindings = valueBindingsOf(file, isReactNative);
+
+    return new Set([
+        ...localsOf(bindings, 'StatusBar'),
+        ...[...bindings.namespaces].map((name) => `${name}.StatusBar`),
+    ]);
+}
+
 function isStyleSheet(expression: ts.Expression, { names, namespaces }: StyleSheetBindings): boolean {
     if (ts.isIdentifier(expression)) {
         return names.has(expression.text);
@@ -101,6 +113,7 @@ export function nativeStylingUses(source: string, fileName: string): NativeStyli
     const file = parseModule(fileName, source);
     const lines = source.split('\n');
     const bindings = styleSheetBindingsOf(file);
+    const statusBarTags = statusBarTagsOf(file);
     const honours = fileName.startsWith(DESIGN_SYSTEM);
     const counted: NativeStylingUse[] = [];
     const exempt: NativeStylingUse[] = [];
@@ -145,7 +158,12 @@ export function nativeStylingUses(source: string, fileName: string): NativeStyli
             record(node);
         }
 
-        if (ts.isJsxAttribute(node) && STYLE_ATTRIBUTE.test(node.name.getText(file))) {
+        if (
+            ts.isJsxAttribute(node) &&
+            STYLE_ATTRIBUTE.test(node.name.getText(file)) &&
+            // `StatusBar`'s `barStyle` names the colour of the system icons, not a style.
+            !(node.name.getText(file) === 'barStyle' && statusBarTags.has(node.parent.parent.tagName.getText(file)))
+        ) {
             record(node);
         }
 

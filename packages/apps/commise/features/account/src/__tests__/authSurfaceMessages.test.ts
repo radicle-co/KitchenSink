@@ -21,6 +21,11 @@ describe('authSurfaceMessages', () => {
         expect(en.signUpLink).toBe('Create an account');
     });
 
+    it('names the two ways in, on the buttons and links of both platforms and the public page header', () => {
+        expect(en.signInAction).toBe('Sign in');
+        expect(en.createAccountAction).toBe('Create account');
+    });
+
     it('asks for an email address, and a valid one, never naming a username the product does not offer', () => {
         expect(en.emailRequired).toBe('Enter your email address.');
         expect(en.emailInvalid).toBe('Enter a valid email address.');

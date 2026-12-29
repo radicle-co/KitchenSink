@@ -10,7 +10,7 @@ import { AppShell } from '@/components/app/AppShell';
 import { withBasePath } from '@/lib/basePath';
 
 /**
- * The `/legal/sources` route content (curated U25, design §S16), the Data sources page inside the shared shell.
+ * The signed-in cook's `/legal/sources` (curated U25, design §S16), the Data sources page inside the shared shell.
  * Kept out of `page.tsx` so the route segment exports only Next.js-valid fields. The page reads food-service directly
  * through the app-wide `FoodServiceProvider` (plan 002 S5).
  *

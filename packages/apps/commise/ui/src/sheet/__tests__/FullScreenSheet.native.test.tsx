@@ -12,7 +12,7 @@ import { act, cleanup, screen } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 import { createElement, type ComponentProps } from 'react';
-import { AccessibilityInfo, Text, type Modal as ModalType } from 'react-native';
+import { AccessibilityInfo, Text, type Modal as ModalType, type StatusBarProps } from 'react-native';
 
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
 import { render } from '../../testing/tamaguiTesting.native.js';
@@ -30,12 +30,18 @@ const INSETS = { top: 24, right: 8, bottom: 16, left: 4 } as const;
 
 const recorded = vi.hoisted(() => ({ modal: undefined as ComponentProps<typeof ModalType> | undefined }));
 
-// The real Modal, with the props it was given recorded: its motion is the contract under test.
+const system = vi.hoisted((): { scheme: 'light' | 'dark' } => ({ scheme: 'light' }));
+
+// The real Modal, with the props it was given recorded: its motion is the contract under test. react-native-web's
+// `StatusBar` draws nothing, so a marker stands in for it, carrying the props the native status bar would be given.
 vi.mock('react-native', async (importOriginal) => {
     const actual = await importOriginal<typeof import('react-native')>();
 
     return {
         ...actual,
+        useColorScheme: () => system.scheme,
+        StatusBar: ({ barStyle, animated }: StatusBarProps) =>
+            createElement('span', { 'aria-label': `status bar ${String(barStyle)}, animated ${String(animated)}` }),
         Modal: (props: ComponentProps<typeof ModalType>) => {
             recorded.modal = props;
 
@@ -47,6 +53,7 @@ vi.mock('react-native', async (importOriginal) => {
 afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    system.scheme = 'light';
 });
 
 /**
@@ -202,6 +209,48 @@ describe('FullScreenSheet (native) — tone', () => {
     it('paints the inverse surface when the tone is inverse', () => {
         expect(fillOf('inverse')).toBeTruthy();
         expect(fillOf('inverse')).not.toBe(fillOf('paper'));
+    });
+});
+
+// #708 (decisions/0174): the status bar icons sit over the sheet's fill, so a reversed sheet reverses them while it is
+// mounted. A paper sheet says nothing, which leaves the app's own style in force.
+describe('FullScreenSheet (native) — status bar', () => {
+    const sheet = (tone?: 'paper' | 'inverse') => (
+        <FullScreenSheet label="Tone sheet" onRequestClose={() => undefined} {...(tone === undefined ? {} : { tone })}>
+            <Text>{'SHEET BODY'}</Text>
+        </FullScreenSheet>
+    );
+    const statusBar = () => screen.queryByLabelText(/^status bar/u)?.getAttribute('aria-label');
+
+    it.each([
+        { scheme: 'light', style: 'light-content' },
+        { scheme: 'dark', style: 'dark-content' },
+    ] as const)('an inverse sheet in the $scheme scheme asks for $style, animated', ({ scheme, style }) => {
+        system.scheme = scheme;
+        render(sheet('inverse'));
+
+        expect(statusBar()).toBe(`status bar ${style}, animated true`);
+    });
+
+    it('a paper sheet leaves the status bar alone', () => {
+        render(sheet());
+
+        expect(statusBar()).toBeUndefined();
+    });
+
+    it('follows a scheme change while it is open', () => {
+        const { rerender } = render(sheet('inverse'));
+        system.scheme = 'dark';
+        rerender(sheet('inverse'));
+
+        expect(statusBar()).toBe('status bar dark-content, animated true');
+    });
+
+    it('takes its style with it when it unmounts', () => {
+        const { unmount } = render(sheet('inverse'));
+        unmount();
+
+        expect(statusBar()).toBeUndefined();
     });
 });
 

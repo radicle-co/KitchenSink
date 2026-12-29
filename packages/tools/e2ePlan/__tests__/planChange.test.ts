@@ -332,4 +332,13 @@ describe('planChange: the narrowed set offered for the bundle check', () => {
 
         expect(plan.unbundled).toEqual({ files: ['src/orphan.ts'], mobile: { kind: 'some', picks: [] } });
     });
+
+    it('offers to clear a shared file that the web reaches and the phone graph does not hold', async () => {
+        const web = model('web', { 'src/shared.ts': reached({ screens: ['/a'] }) });
+        const loader = async () => ({ ...(await load(web, model('mobile', {}))()), isBundleCandidate: () => true });
+
+        const plan = await planChange(['src/shared.ts'], loader, { fullSuite: false });
+
+        expect(plan.unbundled).toEqual({ files: ['src/shared.ts'], mobile: { kind: 'some', picks: [] } });
+    });
 });

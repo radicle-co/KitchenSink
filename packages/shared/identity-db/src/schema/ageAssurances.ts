@@ -3,7 +3,7 @@ import { integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 import { users } from './users.js';
 import type { UserId } from '../ulid.js';
 
-/** How a cook's age floor was established. Only `self_attested` is written today. */
+/** How a cook's age floor was established. */
 type AgeAssuranceBasis = 'self_attested' | 'payment_verified' | 'operator_reviewed';
 
 /**

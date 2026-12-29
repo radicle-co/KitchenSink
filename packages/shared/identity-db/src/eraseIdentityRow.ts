@@ -11,8 +11,8 @@
  *
  * It applies the erased field-scrub ({@link computeProfileScrub}('erasure') → `{id}` only: name/picture
  * destroyed, email → a ULID-keyed placeholder, `status='erased'`), purges the companion `accounts`/
- * `profiles`/`settings`/`age_assurances` rows, and appends the append-only R8 `lifecycle_events` audit row — all in ONE transaction, so
- * a partial failure never leaves the row half-erased or the audit missing. The row itself is NEVER
+ * `profiles`/`settings`/`age_assurances` rows, and appends the append-only R8 `lifecycle_events` audit row — all
+ * in ONE transaction, so a partial failure never leaves the row half-erased or the audit missing. The row itself is NEVER
  * hard-deleted (R1) and its `identityId` is left intact (so it stays resolvable).
  *
  * Setting `status='erased'` is also what makes the R10 anti-resurrection guard cover a webhook-erased user:

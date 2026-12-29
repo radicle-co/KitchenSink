@@ -7,7 +7,7 @@ import type { UserRow } from '../schema/users.js';
 import type { UserId } from '../ulid.js';
 
 /** What a cook confirmed, and the evidence for it. */
-export interface AgeConfirmation {
+interface AgeConfirmation {
     readonly floorMet: number;
     /** The wording the cook saw. */
     readonly wordingVersion: string;
@@ -37,7 +37,7 @@ export class AgeAssuranceDAO {
             .leftJoin(ageAssurances, eq(ageAssurances.userId, users.id))
             .where(eq(users.id, userId));
 
-        return rows[0];
+        return rows.at(0);
     }
 
     /**
@@ -55,11 +55,8 @@ export class AgeAssuranceDAO {
      */
     async recordForActiveUser(userId: UserId, confirmation: AgeConfirmation): Promise<UserRow['status'] | undefined> {
         return this.db.transaction(async (tx) => {
-            const [user] = await tx
-                .select({ status: users.status })
-                .from(users)
-                .where(eq(users.id, userId))
-                .for('share');
+            const rows = await tx.select({ status: users.status }).from(users).where(eq(users.id, userId)).for('share');
+            const user = rows.at(0);
 
             if (user?.status === 'active') {
                 await tx

@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-29
-- **Related:** ADR-0081 (suspension travels in the signed token), ADR-0102 (public versions)
+- **Related:** ADR-0059 (a user's settings), ADR-0081 (suspension travels in the signed token), ADR-0102 (public versions)
 
 ## Context
 
@@ -17,6 +17,10 @@ A cook confirms once that they are 16 or over, before the first Publish. Identit
 5. No service keeps a copy of the answer.
 
 Built with this record: identity's table and its two routes. The call from recipe-service, its setting and the question come with Publish.
+
+## The record
+
+One row for each account. Both routes decide on the account's status in the database, not on the token. The write reads the user row `FOR SHARE` in its own transaction, so an erasure and a confirmation cannot pass each other. An erasure deletes the record. A closure and a settings reset keep it. The body is strict: an unknown field is a `400`. The first record stays. The change that first writes a lower floor or another basis also builds how a record is raised.
 
 ## Consequences
 

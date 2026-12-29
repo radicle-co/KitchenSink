@@ -276,7 +276,11 @@ const identityOpenApiSpec: OpenApiSpec<typeof components> = {
                 responses: {
                     '200': { description: 'The floor on record.', schema: 'AgeAssurance' },
                     '401': unauthorized,
-                    '403': { description: 'The account is closed (`Account is closed`).', schema: 'ApiError' },
+                    '403': {
+                        description:
+                            'The account is closed (`Account is closed`) or suspended, as the database has it.',
+                        schema: 'ApiError',
+                    },
                 },
             },
             post: {
@@ -291,7 +295,9 @@ const identityOpenApiSpec: OpenApiSpec<typeof components> = {
                     '400': { description: 'A value or a field this route does not take.', schema: 'ApiError' },
                     '401': unauthorized,
                     '403': {
-                        description: 'The account is closed (`Account is closed`). Nothing was written.',
+                        description:
+                            'The account is closed (`Account is closed`) or suspended, as the database has it. ' +
+                            'Nothing was written.',
                         schema: 'ApiError',
                     },
                 },

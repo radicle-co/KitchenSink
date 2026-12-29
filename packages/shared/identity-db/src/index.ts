@@ -32,7 +32,7 @@ export type {
 
 export { AccountDAO } from './dao/account.dao.js';
 export type { AccountTier } from './dao/account.dao.js';
-export { AgeAssuranceDAO, type AgeConfirmation } from './dao/ageAssurance.dao.js';
+export { AgeAssuranceDAO } from './dao/ageAssurance.dao.js';
 export { SettingsDAO, type SettingsPatch } from './dao/settings.dao.js';
 export { UserDAO, type StampedByline } from './dao/user.dao.js';
 export { newProfileClock, profileClock } from './profileClock.js';

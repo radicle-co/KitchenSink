@@ -28,8 +28,7 @@ function assertActive(status: UserRow['status'] | undefined): void {
 /**
  * The signed-in viewer's age assurance (ADR-0116).
  *
- * Both calls decide on the status in the DATABASE: a token signed before a suspension carries no mark, and the
- * middleware refuses only closed and erased accounts.
+ * Both calls decide on the status in the DATABASE, not on the token.
  */
 @Injectable()
 export class AgeAssuranceService {

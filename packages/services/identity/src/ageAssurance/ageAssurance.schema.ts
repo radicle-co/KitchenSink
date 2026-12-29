@@ -19,7 +19,7 @@ export const recordAgeAssuranceRequestSchema = z.strictObject({
     floor: z.literal(16),
     /** The wording the cook saw. */
     wordingVersion: z.literal('ageConfirm.v1'),
-    /** The language the question was shown in, as a language tag. The database holds the same two rules. */
+    /** The language the question was shown in, as a language tag. */
     locale: z
         .string()
         .min(2)

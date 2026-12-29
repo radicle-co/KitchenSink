@@ -146,6 +146,13 @@ describe('jaccard and containment', () => {
         expect(jaccard(whole, part)).toBe(4 / 16);
     });
 
+    it('counts the shared runs when neither text stands whole in the other', () => {
+        const changed = fingerprint(WORDS.map((word, at) => (at === 9 ? 'plum' : word)).join(' '), 5, hasher);
+
+        expect(jaccard(whole, changed)).toBe(11 / 21);
+        expect(containment(changed, whole)).toBe(11 / 16);
+    });
+
     it('gives 0 when no run is shared', () => {
         expect(containment(other, whole)).toBe(0);
         expect(jaccard(other, whole)).toBe(0);

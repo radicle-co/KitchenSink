@@ -218,7 +218,7 @@ describe('the import item channel over items that already exist', () => {
             ['bulk', 'paste'],
             ['paste', 'bulk'],
         ])('refuses to change an item from %s to %s', async (from, to) => {
-            const { import_id: importId } = await insertItem({ channel: from });
+            const { import_id: importId } = await insertItem({ channel: from, ...(await withJob(true)) });
 
             await expect(update(importId, 'channel = $2', [to])).rejects.toMatchObject({
                 code: CHECK_VIOLATION,
@@ -233,8 +233,11 @@ describe('the import item channel over items that already exist', () => {
         });
 
         it('takes a parse job on a pasted item that has not paid', async () => {
-            await expect(insertItem({ channel: 'paste', ...(await withJob(false)) })).resolves.toMatchObject({
-                allowance_spent_at: null,
+            const item = await insertItem({ channel: 'paste', ...(await withJob(false)) });
+
+            expect(item).toMatchObject({ allowance_spent_at: null });
+            await expect(update(item.import_id, "stage = 'matched', matched_at = now()")).resolves.toMatchObject({
+                rowCount: 1,
             });
         });
 

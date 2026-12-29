@@ -1,4 +1,4 @@
--- 0110 — validate the CHECKs that 0109 added as NOT VALID (003B-P1a).
+-- 0110 — validate the CHECKs that 0109 added as NOT VALID (T215).
 --
 -- A file of its own, so the scan does not run under 0109's ACCESS EXCLUSIVE lock: `VALIDATE CONSTRAINT` takes only
 -- SHARE UPDATE EXCLUSIVE, and reads and writes carry on while it runs.

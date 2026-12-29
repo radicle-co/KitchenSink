@@ -53,6 +53,8 @@ function electionOf(read: EraseFlowRecipes): EraseElection {
 
 /** What the flow is given. */
 export interface AccountEraseFlowInput {
+    /** The signed-in cook. The flow is mounted anew for another one. */
+    readonly cook: string;
     /** The viewer's recipes (the app's read). */
     readonly recipes: EraseFlowRecipes;
     /** The platform's three steps (see {@link ErasureSteps}), read when the mutation starts. */
@@ -74,13 +76,14 @@ type AccountEraseFlowState = Omit<AccountEraseDialogProps, 'children'> & EraseEl
  * @sideEffect `onConfirm` irreversibly erases the recipes and the account, and ends the session.
  */
 export function useAccountEraseFlow({
+    cook,
     recipes,
     steps,
     onExitFailed,
     onCancel,
 }: AccountEraseFlowInput): AccountEraseFlowState {
     const { erase } = useMessages(accountDangerMessages);
-    const sequence = useErasureSequence(steps);
+    const sequence = useErasureSequence(steps, cook);
     const [phrase, setPhrase] = useState('');
     const [selectedRecipeIds, setSelectedRecipeIds] = useState<readonly string[]>([]);
 
@@ -111,7 +114,11 @@ export function useAccountEraseFlow({
         const offeredIds = new Set(election.state === 'complete' ? election.offered.map((recipe) => recipe.id) : []);
 
         sequence.mutate(
-            { confirmationPhrase: phrase, publishRecipeIds: selectedRecipeIds.filter((id) => offeredIds.has(id)) },
+            {
+                confirmationPhrase: phrase,
+                publishRecipeIds: selectedRecipeIds.filter((id) => offeredIds.has(id)),
+                shown: election,
+            },
             {
                 // An observer callback: if the flow has unmounted there is no surface left to report to, and the
                 // sequence itself is unaffected.

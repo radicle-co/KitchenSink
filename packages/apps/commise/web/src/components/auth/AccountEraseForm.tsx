@@ -66,9 +66,11 @@ import { useProfileServiceClient } from '@/hooks/useProfileServiceClient';
  * @componentKind orchestration
  */
 function AccountEraseFlow({
+    cook,
     onClose,
     onExitFailed,
 }: {
+    readonly cook: string;
     readonly onClose: () => void;
     readonly onExitFailed: () => void;
 }) {
@@ -96,6 +98,7 @@ function AccountEraseFlow({
     };
 
     const { election, selectedRecipeIds, onToggleRecipe, ...dialog } = useAccountEraseFlow({
+        cook,
         recipes,
         steps,
         onExitFailed,
@@ -123,7 +126,12 @@ export function AccountEraseForm() {
             <ProfileRow label={erase.trigger} hint={erase.rowHint} tone="danger" chevron onPress={control.openDialog} />
             {/* One flow per cook (ADR-0054): a flow that stayed mounted would take the next cook's clients. */}
             {control.open && cook !== undefined ? (
-                <AccountEraseFlow key={cook} onClose={control.closeDialog} onExitFailed={control.onExitFailed} />
+                <AccountEraseFlow
+                    key={cook}
+                    cook={cook}
+                    onClose={control.closeDialog}
+                    onExitFailed={control.onExitFailed}
+                />
             ) : null}
             {control.exitFailed && (
                 <>

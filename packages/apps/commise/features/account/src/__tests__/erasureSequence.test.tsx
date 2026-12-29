@@ -16,12 +16,14 @@ import {
     ErasureStepError,
     isErasureStepError,
     useErasureSequence,
+    type ErasurePress,
     type RecipeErasureInput,
 } from '../erasureSequence.js';
 
 afterEach(cleanup);
 
 const input: RecipeErasureInput = { confirmationPhrase: 'ERASE MY DATA', publishRecipeIds: ['r1'] };
+const press: ErasurePress = { ...input, shown: { state: 'failed' } };
 
 /** Stands in for the recipe service's `410 ALREADY_ERASED`; the platform's predicate recognises it. */
 const alreadyErased = new Error('410 Account has already been erased');
@@ -59,9 +61,9 @@ function arrange() {
 describe('useErasureSequence', () => {
     it('runs recipes, then account, then leave, in that order, passing the input to the recipe step', async () => {
         const { wrapper, steps, calls } = arrange();
-        const { result } = renderHook(() => useErasureSequence(steps), { wrapper });
+        const { result } = renderHook(() => useErasureSequence(steps, 'user_A'), { wrapper });
 
-        act(() => result.current.mutate(input));
+        act(() => result.current.mutate(press));
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(calls).toEqual(['recipes', 'account', 'leave']);
@@ -72,9 +74,9 @@ describe('useErasureSequence', () => {
         const { wrapper, steps } = arrange();
         const gate = deferred();
         steps.leave.mockReturnValue(gate.promise);
-        const { result } = renderHook(() => useErasureSequence(steps), { wrapper });
+        const { result } = renderHook(() => useErasureSequence(steps, 'user_A'), { wrapper });
 
-        act(() => result.current.mutate(input));
+        act(() => result.current.mutate(press));
 
         await waitFor(() => expect(steps.leave).toHaveBeenCalled());
         expect(result.current.isPending).toBe(true);
@@ -89,9 +91,9 @@ describe('useErasureSequence', () => {
             await recipeStep.promise;
             calls.push('recipes');
         });
-        const { result, unmount } = renderHook(() => useErasureSequence(steps), { wrapper });
+        const { result, unmount } = renderHook(() => useErasureSequence(steps, 'user_A'), { wrapper });
 
-        act(() => result.current.mutate(input));
+        act(() => result.current.mutate(press));
         await waitFor(() => expect(steps.eraseRecipes).toHaveBeenCalled());
         unmount();
         await act(async () => recipeStep.resolve());
@@ -103,9 +105,9 @@ describe('useErasureSequence', () => {
     it('stops before the account step when the recipe step fails, and names the step', async () => {
         const { wrapper, steps } = arrange();
         steps.eraseRecipes.mockRejectedValue(new Error('503'));
-        const { result } = renderHook(() => useErasureSequence(steps), { wrapper });
+        const { result } = renderHook(() => useErasureSequence(steps, 'user_A'), { wrapper });
 
-        act(() => result.current.mutate(input));
+        act(() => result.current.mutate(press));
 
         await waitFor(() => expect(result.current.isError).toBe(true));
         expect(steps.eraseAccount).not.toHaveBeenCalled();
@@ -120,9 +122,9 @@ describe('useErasureSequence', () => {
     it('treats an already-erased answer from the recipe step as done and runs the account step and sign-out', async () => {
         const { wrapper, steps, calls } = arrange();
         steps.eraseRecipes.mockRejectedValue(alreadyErased);
-        const { result } = renderHook(() => useErasureSequence(steps), { wrapper });
+        const { result } = renderHook(() => useErasureSequence(steps, 'user_A'), { wrapper });
 
-        act(() => result.current.mutate(input));
+        act(() => result.current.mutate(press));
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(calls).toEqual(['account', 'leave']);
@@ -131,9 +133,9 @@ describe('useErasureSequence', () => {
     it('stops before the sign-out when the account step fails, and names the step', async () => {
         const { wrapper, steps } = arrange();
         steps.eraseAccount.mockRejectedValue(new Error('500'));
-        const { result } = renderHook(() => useErasureSequence(steps), { wrapper });
+        const { result } = renderHook(() => useErasureSequence(steps, 'user_A'), { wrapper });
 
-        act(() => result.current.mutate(input));
+        act(() => result.current.mutate(press));
 
         await waitFor(() => expect(result.current.isError).toBe(true));
         expect(steps.leave).not.toHaveBeenCalled();
@@ -144,9 +146,9 @@ describe('useErasureSequence', () => {
         const { wrapper, steps } = arrange();
         const cause = new Error('sign-out did not take effect');
         steps.leave.mockRejectedValue(cause);
-        const { result } = renderHook(() => useErasureSequence(steps), { wrapper });
+        const { result } = renderHook(() => useErasureSequence(steps, 'user_A'), { wrapper });
 
-        act(() => result.current.mutate(input));
+        act(() => result.current.mutate(press));
 
         await waitFor(() => expect(result.current.isError).toBe(true));
         expect(isErasureStepError(result.current.error, 'exit')).toBe(true);

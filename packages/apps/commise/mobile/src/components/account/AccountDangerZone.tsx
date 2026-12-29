@@ -73,9 +73,11 @@ import { SignOutButton } from './SignOutButton.js';
  * @componentKind orchestration
  */
 function AccountEraseFlow({
+    cook,
     onClose,
     onExitFailed,
 }: {
+    readonly cook: string;
     readonly onClose: () => void;
     readonly onExitFailed: () => void;
 }): JSX.Element {
@@ -106,6 +108,7 @@ function AccountEraseFlow({
     };
 
     const { election, selectedRecipeIds, onToggleRecipe, ...dialog } = useAccountEraseFlow({
+        cook,
         recipes,
         steps,
         onExitFailed,
@@ -201,7 +204,11 @@ function DangerZoneOfCook(): JSX.Element {
             />
 
             {eraseControl.open && cook !== undefined ? (
-                <AccountEraseFlow onClose={eraseControl.closeDialog} onExitFailed={eraseControl.onExitFailed} />
+                <AccountEraseFlow
+                    cook={cook}
+                    onClose={eraseControl.closeDialog}
+                    onExitFailed={eraseControl.onExitFailed}
+                />
             ) : null}
 
             {/* The erasure SUCCEEDED; only leaving failed. The copy says exactly that, and the recovery is the

@@ -108,7 +108,6 @@ function principalFor(token: string): {
     permissions: string[];
     roles: readonly Role[];
     testPrincipal: boolean;
-    publishAgeMet: boolean;
 } {
     switch (token) {
         case 'user':
@@ -119,7 +118,6 @@ function principalFor(token: string): {
                 permissions: [],
                 roles: [],
                 testPrincipal: false,
-                publishAgeMet: false,
             };
         case 'admin':
             return {
@@ -129,7 +127,6 @@ function principalFor(token: string): {
                 permissions: [],
                 roles: [],
                 testPrincipal: false,
-                publishAgeMet: false,
             };
         case 'm2m':
             return {
@@ -139,7 +136,6 @@ function principalFor(token: string): {
                 permissions: [],
                 roles: [],
                 testPrincipal: false,
-                publishAgeMet: false,
             };
         case 'flooder':
             return {
@@ -149,7 +145,6 @@ function principalFor(token: string): {
                 permissions: [],
                 roles: [],
                 testPrincipal: false,
-                publishAgeMet: false,
             };
         case 'user_nosync':
             // A verified user token whose external_id has not been backfilled yet (first-token race):
@@ -160,7 +155,6 @@ function principalFor(token: string): {
                 permissions: [],
                 roles: [],
                 testPrincipal: false,
-                publishAgeMet: false,
             };
         default:
             throw new ClerkVerificationError();

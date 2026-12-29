@@ -300,7 +300,7 @@ Every row here is written red first. The acceptance rows AE2 to AE5 live here, i
 - [x] T140 {P3b} k6 scenario for the age assurance routes (`packages/services/identity/tests/load/ageAssurance.load.js`). Hand-run only; add no automatic trigger.
 - [ ] T141 {U2-U5} [US1] Client: the age question and what follows it, as FR-016 says, with no forced new token. "Not now" (same size as the confirm button) closes the dialog, publishes nothing, returns focus to Publish and returns the cook to the review screen, where the job stays ready and the normal private exit (the path's not-now key) still works; nothing is saved automatically. The flows that show the question use an account that the run makes or uses up; every other flow that publishes confirms first in its setup. Component tests first.
 - [ ] T142 {P11} After T138: the editor's make-public and set-visibility routes adopt `publishAgeAllowed`, so those two routes are gated too (FR-016); "could not ask" is there the editor's ordinary retryable save error. Integration test first.
-- [ ] T143 {P3b} Removed (ADR-0116): `publishAgeMet` leaves `@kitchensink/clerk-verify`.
+- [x] T143 {P3b} Removed (ADR-0116): `publishAgeMet` leaves `@kitchensink/clerk-verify`.
 
 ## Phase 6c: Input door for cook-typed public text
 

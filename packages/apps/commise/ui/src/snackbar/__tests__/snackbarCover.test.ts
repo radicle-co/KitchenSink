@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { FOCUS_RING_CLASS } from '../../focusRing/focusRingClass.js';
 import {
     blockOf,
+    coverOf,
     coveredByBar,
     needsClearance,
     nextSnackbarRoom,
@@ -18,6 +19,25 @@ import { SNACKBAR_GAP } from '../props.js';
 
 const bar: CoverRect = { top: 500, bottom: 560, left: 16, right: 366 };
 const box = (edges: Partial<CoverRect>): CoverRect => ({ top: 480, bottom: 520, left: 20, right: 120, ...edges });
+
+describe('coverOf', () => {
+    it('is nothing with no bar', () => {
+        expect(coverOf(800, null)).toBe(0);
+    });
+
+    it('is the scroller below the bar, and the focus ring with the 8 px house gap above it', () => {
+        expect(coverOf(600, bar)).toBe(112);
+    });
+
+    it('is never negative: a scroller that ends above the clearance has nothing covered', () => {
+        expect(coverOf(488, bar)).toBe(0);
+        expect(coverOf(300, bar)).toBe(0);
+    });
+
+    it('is nothing for an empty bar', () => {
+        expect(coverOf(800, { ...bar, bottom: bar.top })).toBe(0);
+    });
+});
 
 describe('blockOf', () => {
     it('is nothing for an empty region', () => {

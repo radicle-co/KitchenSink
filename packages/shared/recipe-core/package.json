@@ -48,6 +48,7 @@
         "./parsing/parse-answer": "./src/parsing/parseAnswer.ts",
         "./scaling": "./src/scaling.ts",
         "./step-text": "./src/stepText.ts",
+        "./source-link-key": "./src/sourceLinkKey.ts",
         "./external-url": "./src/externalUrl.ts",
         "./recipe-state": "./src/recipeState/recipeState.ts",
         "./recipe-state/planned": "./src/recipeState/plannedTransitions.ts",

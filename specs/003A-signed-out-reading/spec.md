@@ -506,9 +506,9 @@ The 021 Sessions of 2026-10-27 to 2026-11-04 were read first, and nothing settle
   user id. Comments are not built yet: the public form gains
   them, picked from the comments schema, in the same release that ships comments. The terms say a comment on a public
   recipe is public (`016-FR-012c`).
-- **FR-026**: A public photo MUST be a derived image with its metadata stripped (`021-FR-071`). Until a stripped
-  full-size image exists, the public forms carry the thumbnail only, and a photo with no thumbnail is left out. The
-  original upload MUST never be served, because it can carry GPS data.
+- **FR-026**: A public photo MUST be a derived image with its metadata stripped (`021-FR-071`). The public
+  forms carry each photo's large copy, else its small one, and a photo with no copy is left out. The original upload
+  MUST never be served, because it can carry GPS data.
 - **FR-027**: A signed-out visitor at the in-app recipe address MUST be sent to the public address only when the public
   read answers that the recipe is open. Otherwise today's sign-in redirect, with its return path, MUST stay. _Sequencing
   note on `021-FR-018`:_ while the feature ships dark, every public read is not available, so an unconditional redirect

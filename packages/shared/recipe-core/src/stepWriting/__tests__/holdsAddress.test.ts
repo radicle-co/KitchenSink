@@ -68,6 +68,8 @@ describe('holdsAddress', () => {
         ['an ending in capitals before the next word', '料理.COMを見て'],
         ['a Hiragana ending before the next word', '料理.みんなを見て'],
         ['a long ending before the next word', '料理.ファッションを見て'],
+        ['a long ASCII-code ending after an ideographic full stop', 'evil\u3002xn--vermgensberater-ctb'],
+        ['a long ASCII-code ending after a name in any script', '料理.xn--vermgensberater-ctb'],
     ])('finds %s', (_what, text) => {
         expect(holdsAddress(text)).toBe(true);
     });
@@ -102,6 +104,7 @@ describe('holdsAddress', () => {
         'sel\u3002Préchauffez',
         'Flour//250 g',
         'See 1234.1.1.1 there.',
+        'See 1.1.1.1234 there.',
     ])('reads %j', (text) => {
         expect(holdsAddress(text)).toBe(false);
     });

@@ -172,6 +172,26 @@ describe('verifyClerkToken', () => {
         expect((await verifyClerkToken('tok', CONFIG)).testPrincipal).toBe(false);
     });
 
+    it('reads the publishing age limit as met from public_metadata.ageFloorMet (003B-FR-016)', async () => {
+        mockVerify.mockResolvedValue({
+            sub: 'user_1',
+            azp: 'https://app.example.com',
+            public_metadata: { ageFloorMet: 16 },
+        } as never);
+
+        expect((await verifyClerkToken('tok', CONFIG)).publishAgeMet).toBe(true);
+    });
+
+    it.each([
+        ['absent public_metadata', {}],
+        ['a null public_metadata', { public_metadata: null }],
+        ['a string public_metadata', { public_metadata: 'ageFloorMet' }],
+    ])('verifies the token and reads the age limit as not met for %s', async (_label, extra) => {
+        mockVerify.mockResolvedValue({ sub: 'user_1', azp: 'https://app.example.com', ...extra } as never);
+
+        expect((await verifyClerkToken('tok', CONFIG)).publishAgeMet).toBe(false);
+    });
+
     /**
      * Roles (plan 2026-10-14-009 D3): read from the signed `public_metadata.roles` only, and expanded into scopes HERE,
      * once, so identity, recipe, food and the edge all see the same effective scopes.

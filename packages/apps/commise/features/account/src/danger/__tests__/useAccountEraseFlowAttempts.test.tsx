@@ -333,6 +333,23 @@ describe('useAccountEraseFlow — the presses', () => {
         expect(dialog.onCancel).not.toHaveBeenCalled();
     });
 
+    it('is still locked in an open dialog when a much later try fails at the recipe step', async () => {
+        const cook = makeCook();
+        const dialog = cook.open();
+        dialog.tick('X');
+        await dialog.press();
+        await cook.failAtAccount();
+        await dialog.press();
+        await cook.failAtAccount();
+        await act(async () => void (await vi.advanceTimersByTimeAsync(6 * 60_000)));
+
+        await dialog.press();
+        await cook.settle('recipes', 'fail');
+
+        expect(dialog.flow().choice).toMatchObject({ disabled: true, selectedRecipeIds: ['X'] });
+        expect(dialog.flow().errorLine).toBe(erase.errorUnfinished);
+    });
+
     it('is still locked after more time than the cache keeps an unused mutation, twice', async () => {
         const cook = makeCook();
         const first = cook.open();

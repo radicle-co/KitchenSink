@@ -69,6 +69,9 @@ const bind: ScrollBind = {
     onScroll: vi.fn(),
     onScrollBeginDrag: noop,
     onMomentumScrollEnd: noop,
+    onScrollEndDrag: () => undefined,
+    onLayout: () => undefined,
+    onContentSizeChange: () => undefined,
     scrollEventThrottle: 16,
 };
 
@@ -95,6 +98,9 @@ describe('RecipeListResults (native) — a plain FlashList over an Animated scro
         expect(list?.['onScroll']).toBe(bind.onScroll);
         expect(list?.['onScrollBeginDrag']).toBe(bind.onScrollBeginDrag);
         expect(list?.['onMomentumScrollEnd']).toBe(bind.onMomentumScrollEnd);
+        expect(list?.['onScrollEndDrag']).toBe(bind.onScrollEndDrag);
+        expect(list?.['onLayout']).toBe(bind.onLayout);
+        expect(list?.['onContentSizeChange']).toBe(bind.onContentSizeChange);
     });
 
     it('supplies the scroller through renderScrollComponent, with the SAME function on every render', () => {

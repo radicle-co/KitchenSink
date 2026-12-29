@@ -26,22 +26,30 @@
  * State updates only when a derived fact flips (`nextScrollState` returns the same object otherwise), so a scroll does
  * not re-render the screen every frame.
  *
+ * It is also the field reveal host for that scroller, and it makes the room the snackbar needs at the scroller's end
+ * (`useScrollEnd`, drawn by `ScrollEnd`). A scroller with no `ScrollEnd` keeps the revealer of whatever is above the host.
+ *
  * ORCHESTRATION of the screen's scroll: it holds the state its chrome reads and moves the scroller.
  *
  * @pattern Mediator over the screen's one native scroller — the chrome reads, nothing else moves it
+ * @pattern Facade — the scroller's one field reveal host and snackbar room, behind `bind`
  * @pattern Observer — the scroll spy, through the one `currentSectionOf` algorithm
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type FC, type ReactNode } from 'react';
 import { Animated } from 'react-native';
 
+import { FieldRevealContext } from '../fieldReveal/fieldRevealContext.js';
 import { useReduceMotion } from '../motion/useReduceMotion.native.js';
 import type { LayoutReport, ScrollBind, ScrollHostApi, ScrollHostProps, ScrollReport, ScrollTarget } from './props.js';
 import { createCurrentChangeSubject } from './currentChange.js';
 import { currentSectionOf } from './currentSection.js';
+import { ScrollCoverContext } from './scrollCoverContext.js';
 import { FieldTargetContext, nearestStartKey } from './fieldTarget.js';
 import { ScrollHostContext } from './scrollHostContext.js';
 import { INITIAL_SCROLL_STATE, nextScrollState } from './scrollState.js';
 import { nativeTokens } from '../tokens/native.js';
+import { scrollTargetTo } from './scrollTargetTo.js';
+import { useScrollEnd } from './useScrollEnd.native.js';
 
 /** How close to the end counts as the end, px: a fractional content height never quite reaches it. */
 const END_SLOP_PX = 1;
@@ -67,15 +75,6 @@ const NO_SECTIONS: readonly string[] = [];
 interface Hold {
     readonly id: string;
     readonly settled: boolean;
-}
-
-/** Move a scroller to a y, whichever kind it is. */
-function scrollTargetTo(target: ScrollTarget, y: number, animated: boolean): void {
-    if ('scrollTo' in target) {
-        target.scrollTo({ y, animated });
-    } else {
-        target.scrollToOffset({ offset: y, animated });
-    }
 }
 
 /**
@@ -262,21 +261,33 @@ export const ScrollHost: FC<ScrollHostProps> = ({ sections = NO_SECTIONS, activa
         [scrollY],
     );
 
-    const bind = useMemo<ScrollBind>(
-        () => ({
-            ref: attach,
-            onScroll,
-            onScrollBeginDrag: () => setHeld(undefined),
-            onMomentumScrollEnd: () => setHeld((hold) => (hold === undefined ? hold : { ...hold, settled: true })),
-            scrollEventThrottle: 16,
-        }),
-        [attach, onScroll],
-    );
+    const scrollEnd = useScrollEnd(scroller);
+    // Built anew each render: each handler reads this render's room, bar and reveal.
+    const bind: ScrollBind = {
+        ref: attach,
+        onScroll: (event) => {
+            onScroll(event);
+            scrollEnd.onScroll(event);
+        },
+        onScrollBeginDrag: () => setHeld(undefined),
+        onScrollEndDrag: scrollEnd.onScrollSettled,
+        onMomentumScrollEnd: () => {
+            setHeld((hold) => (hold === undefined ? hold : { ...hold, settled: true }));
+            scrollEnd.onScrollSettled();
+        },
+        onLayout: scrollEnd.onLayout,
+        onContentSizeChange: scrollEnd.onContentSizeChange,
+        scrollEventThrottle: 16,
+    };
 
     return (
         <ScrollHostContext.Provider value={api}>
             <FieldTargetContext.Provider value={targets}>
-                {typeof children === 'function' ? <BoundScreen render={children} bind={bind} /> : children}
+                <FieldRevealContext.Provider value={scrollEnd.revealer}>
+                    <ScrollCoverContext.Provider value={scrollEnd.end}>
+                        {typeof children === 'function' ? <BoundScreen render={children} bind={bind} /> : children}
+                    </ScrollCoverContext.Provider>
+                </FieldRevealContext.Provider>
             </FieldTargetContext.Provider>
         </ScrollHostContext.Provider>
     );

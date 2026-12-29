@@ -64,14 +64,10 @@ const {
         },
         // Each queued error answers one call of the last step; with none left the step succeeds.
         confirmUploadMutation: {
-            mutateAsync: async (): Promise<undefined> => {
+            mutateAsync: (): Promise<undefined> => {
                 const error = state.lastStep.shift();
 
-                if (error !== undefined) {
-                    throw error;
-                }
-
-                return undefined;
+                return error === undefined ? Promise.resolve(undefined) : Promise.reject(error);
             },
         },
     };
@@ -504,18 +500,19 @@ describe('RecipePhotoUploaderContainer (web) — a failed last step', () => {
 
         await user.upload(screen.getByLabelText('Add photo'), makeFile('a.png'));
 
-        await waitFor(() =>
+        await waitFor(() => {
             expect(
                 screen.getByRole('alert', {
                     name: /That file type isn’t supported\. Use a JPEG, PNG, or WebP photo\./u,
                 }),
-            ).toBeTruthy(),
-        );
+            ).toBeTruthy();
+        });
         expect(screen.queryByRole('button', { name: /Retry/u })).toBeNull();
     });
 
     it('offers Retry after any other fault, and Retry uploads the file', async () => {
         uploadState.lastStep = [new UnexpectedResponseError(500)];
+        const lastStep = vi.spyOn(confirmUploadMutation, 'mutateAsync');
         const user = userEvent.setup();
         render(<Managed recipeId="rec_1" />);
 
@@ -523,7 +520,11 @@ describe('RecipePhotoUploaderContainer (web) — a failed last step', () => {
         await user.click(await screen.findByRole('button', { name: 'Retry upload of a.png' }));
 
         await waitFor(() => {
+            expect(lastStep).toHaveBeenCalledTimes(2);
+        });
+        await waitFor(() => {
             expect(screen.queryByRole('alert')).toBeNull();
         });
+        lastStep.mockRestore();
     });
 });

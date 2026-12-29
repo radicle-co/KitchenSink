@@ -15,12 +15,12 @@ import { render } from '@commise/ui/testing/tamagui';
 const { lastStep } = vi.hoisted(() => ({ lastStep: vi.fn() }));
 
 vi.mock('@kitchensink/recipe-service-client/hooks', () => ({
-    useRecipeServiceClient: () => ({ emitAnalyticsEvents: async () => undefined }),
+    useRecipeServiceClient: () => ({ emitAnalyticsEvents: () => Promise.resolve() }),
     useRecipePhotos: () => ({ data: [] }),
     useDeleteRecipePhoto: () => ({ mutate: vi.fn(), isPending: false, variables: undefined }),
     useReorderRecipePhotos: () => ({ mutate: vi.fn(), isPending: false, variables: undefined }),
     useCreatePhotoUploadUrl: () => ({
-        mutateAsync: async () => ({ uploadUrl: 'https://s3.example/put', key: 'k' }),
+        mutateAsync: () => Promise.resolve({ uploadUrl: 'https://s3.example/put', key: 'k' }),
     }),
     useConfirmPhotoUpload: () => ({ mutateAsync: lastStep }),
 }));

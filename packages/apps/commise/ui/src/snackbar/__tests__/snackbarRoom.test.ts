@@ -1003,6 +1003,8 @@ describe('snackbar room: what is held and watched', () => {
         room.update(bar, 0);
         root.scrollTop = 0;
         const removed = vi.spyOn(document, 'removeEventListener');
+        // Spies outlive their test here: forget what an earlier one removed.
+        removed.mockClear();
         window.dispatchEvent(new Event('resize'));
 
         expect(removed).toHaveBeenCalledWith('scroll', expect.any(Function), true);

@@ -181,34 +181,46 @@ upload row of the LOCAL e2e, a decision on per-preview database buckets, and a c
 
 ### U1: Token contracts, `PublicReaderKeyStack`, the signer
 
-- [ ] T025 {U1} [P] Unit test: claims built and parsed, the 120 s cap, `kid`, per `contracts/publicReaderToken.md`, in `RC/src/__tests__/publicReaderToken.test.ts` and `RS/src/publicRead/__tests__/publicReaderToken.signer.test.ts`.
-    - The 120 s window is accepted, and 121 s is refused.
+- [ ] T025 {U1} [P] Unit test: claims built and parsed, per `contracts/publicReaderToken.md`, in `RC/src/__tests__/publicReaderToken.test.ts` and `RS/src/publicRead/__tests__/publicReaderToken.signer.test.ts`.
+    - `kid` is the thumbprint of the JWK, `iat` is now, `exp` is `iat + 60`, and `sub` is the service's.
 - [ ] T026 {U1} [P] Synth test: the secret is not in the template, the SSM outputs exist, and the provisioner is not in the VPC, in `IG/__tests__/PublicReaderKeyStack.test.ts`.
+    - A pointer outside the trusted set is refused.
+    - Two generations give two keys in the set and one pointer, and the pointer depends on its custom resource.
+    - recipe-service's grant names this key's tag and its own base stage. The condition of a `sandbox` role does not match the tag of `prod`.
+    - The logical ids of the remote-search key do not change.
 - [ ] T027 {U1} Implement the token and the signer:
     - `RC/src/publicReaderToken.ts`
     - `RS/src/publicRead/publicReaderToken.signer.ts`
     - `IG/lib/platform/PublicReaderKeyStack.ts`
-    - `IG/src/publicReaderSigningKey/handler.ts` (Ed25519, not in the VPC)
-    - `RS/src/config/config.types.ts` and `loadConfig.ts` (signing key, key id), with failing rows first in the existing `RS/src/config/__tests__/loadConfig.test.ts`
+    - `IG/src/publicReaderSigningKey/handler.ts` (Ed25519, not in the VPC). Add it to the entry points of `IG/esbuild.mjs`. `IG/src/remoteSearchSigningKey/signingKeyProvisioner.ts` takes the kind of key as a Strategy, and no copy of it is made
+    - A unit test on the real handler: its answer and its log line are compared whole and hold no private part. For a damaged stored value, the error equals the fixed message and has no `cause`. A search for the whole `d` proves nothing, because a parse error quotes only a part of it. Red: add the cause
+    - The provisioner's life rows, as one table over both kinds of key: Create over CloudFormation's random value, and over no value, writes one key and answers its public half (red: treat a parse error as a refusal). Create over a stored key keeps it. Create over a JSON object that is not a usable key is refused and writes nothing (`ed25519Jwk` only; for `rsa2048Pem` the row is a PEM key that is not usable). Update keeps the key and answers the same public key. Update of a secret that lost its key is refused. Delete touches nothing. Red: write always
+    - `RS/src/config/config.types.ts` and `loadConfig.ts` (signing key), with failing rows first in the existing `RS/src/config/__tests__/loadConfig.test.ts`: with the key missing, not JSON, or of the wrong kind, the config loads, and the log line, compared whole, is the fixed message with no `cause`. Red: let the parse error through, and add the cause
     - `RS/infra/lib/RecipeServiceStack.ts` (signing key secret), with a failing row first in the existing `RS/infra/__tests__/RecipeServiceStack.test.ts`
     - The signer-to-verifier round trip is an integration row in U2 (T029), because the verifier is built there.
 
 ### U2: Food internal routes and the `publicReader` audience
 
 - [ ] T028 {U2} [P] Unit tests in `FS/src/auth/__tests__/publicReaderAuth.service.test.ts` and `FS/src/foods/domain/__tests__/testPickedRootPolicy.test.ts`.
-    - The verifier refuses a wrong `iss`, `aud`, `alg` or `sub`.
-    - It refuses an expired token and a window over 120 s.
-    - It accepts the current and the previous key id.
+    - The verifier refuses a wrong `iss`, `aud` or `sub`. Each row uses a token that is right in all else and signed with a trusted key, or the signature refuses it and the row proves nothing. Red, one at a time: leave the option out of `jwtVerify`.
+    - It refuses `alg: none`, and an `HS256` token made with the public key as its secret.
+    - With `exp` far ahead, an age of 125 s is accepted and 126 s is refused.
+    - The signer's own token is accepted at 64 s and refused at 65 s.
+    - An `iat` 5 s ahead is accepted, and 6 s ahead is refused.
+    - It refuses a token with no `iat`, no `exp` or no `kid`.
+    - It accepts each key of a set of two.
+    - A key set that is empty, holds a `d` or names a `kid` twice refuses every token.
+    - An expired token, a wrongly signed one and one with an unknown `kid` get the same `401`, compared whole.
     - `marksRealHold(publicReader)` is `false`.
-    - A window of 120 s is accepted, and 121 s is refused.
-    - A third, unknown key id is refused.
+    - An unknown `kid` is refused.
 - [ ] T029 {U2} [P] Integration test (mocked): a private food is `absent`, no hold is written, `no-store`, no `/v1` alias, in `FS/tests/publicRead.integration.test.ts`.
-    - A token made by U1's real signer passes food's verifier, and the same token with one claim changed is refused.
+    - A token that U1's real signer makes with the provisioner's real JWK passes food's verifier. For each of `iss`, `aud` and `sub`, a token with that one claim wrong, signed again with the same key, is refused.
 - [ ] T030 {U2} [P] LOCAL e2e: against Postgres, a test-picked root stays unheld after a public read, in `FS/tests/e2e/publicRead.e2e.test.ts`.
 - [ ] T031 {U2} Implement the food side:
     - `FS/src/foods/publicRead.controller.ts`, `FS/src/auth/publicReader.guard.ts` and `FS/src/auth/publicReaderAuth.service.ts`
     - changes to `testPickedRootPolicy.ts` and `foods.module.ts`
-    - `FS/src/config/env.schema.ts` and `FS/infra/lib/FoodServiceStack.ts` (public key from SSM), with failing rows first in the existing `FS/src/config/__tests__/env.schema.test.ts` and `FS/infra/__tests__/FoodServiceStack.test.ts`
+    - `FS/src/config/env.schema.ts` and `FS/infra/lib/FoodServiceStack.ts` (public key set from SSM), with failing rows first in the existing `FS/src/config/__tests__/env.schema.test.ts` and `FS/infra/__tests__/FoodServiceStack.test.ts`
+    - A key set that is missing, empty, not JSON, holds a `d` or names a `kid` twice never stops food: rows in `env.schema.test.ts`, and one integration row in `FS/tests/publicRead.integration.test.ts` where the app boots, `/health` answers `200`, both internal routes answer `401`, and one error is logged without the value. Red: parse the set strictly in the env schema
     - `packages/clients/food-service/src/client.ts` (`apiPrefix`), with a failing unit row first in `packages/clients/food-service/src/__tests__/client.test.ts`: the public read path has no `/v1` alias
 
 ### Guards (land with the unit that first needs each)
@@ -237,6 +249,7 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
 ### U4: The recipe public endpoint
 
 - [ ] T035 {U4} [P] [US1] Unit test: each form's allowlist fails on any forbidden key, `authorDisplayName` and `authorUsername` included. Small and large copies only, and no photo URL contains the row id, the owner id or an owner token. Food down gives `200`, every `foodName` null and `missingNutritionCount` equal to the line count. No answer is `503`. An `erased` author projects exactly `author: { kind: 'former' }`, by value, in `RS/src/publicRead/domain/__tests__/publicRecipeProjection.test.ts`.
+    - With no usable signing key, no call to food runs, and the answer is `200` with every `foodName` null.
     - A full fixture projects every allowed key, by value. A projection that returns an empty object fails.
     - If `contentOpen` closes, no remote call runs. T059 keeps the same row at the integration tier.
 - [ ] T036 {U4} [US1] Integration test (mocked): every database read runs on one transaction opened `repeatable read, read only`, none on the root handle, and the food call runs after it closes. Signer-to-verifier round trips with the real food verifier. The route is `GET /api/v1/public/{locale}/recipes/{id}`. No analytics, in `RS/__tests__/integration/publicRead/publicRecipes.integration.test.ts`.
@@ -486,6 +499,7 @@ stored on the visitor's device.
     - Maestro opens links through the app scheme in `linkingConfig`, because applinks exist only in production builds.
 - [ ] T082 {U14} Run the selected dark Playwright specs and Maestro flows (T080, T081) once at the wrap-up PR's final head. The feature is not done until it merges.
 - [ ] T083 {U14} Open an issue that owes the open-page tests for the day the first gate opens: the Playwright, Maestro and deployed flows of US1, US2 and US6 against an open recipe.
+    - The issue also owes one check on each stage before it opens: one open recipe shows its food names.
     - The issue also owes the `?then=save`, `?then=saveCopy` and Maestro return flows from T080 and T081.
 
 ## Test changes owed

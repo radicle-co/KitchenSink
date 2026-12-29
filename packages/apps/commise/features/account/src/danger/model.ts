@@ -43,13 +43,22 @@ export interface DonateListProps {
     readonly selectedRecipeIds: readonly string[];
     /** Toggle a recipe's donation election. */
     readonly onToggleRecipe: (recipeId: string) => void;
+    /** The choice is locked: the same rows, which say that they are disabled and which a press does not change. */
+    readonly disabled?: boolean;
+}
+
+/** How the box of the choice is drawn: `chip` once the sentence says why the choice is locked. */
+export type EraseChoiceSurface = 'plain' | 'chip';
+
+/** Props for the boxes around the choice. Both are always drawn, so the rows are not mounted again at the lock. */
+export interface EraseChoiceSurfaceProps {
+    readonly surface: EraseChoiceSurface;
+    readonly children: ReactNode;
 }
 
 /** The election and its ticks: what `eraseElectionParts` draws from. */
-export type EraseElectionPartsInput = Omit<DonateListProps, 'recipes'> & {
+export type EraseElectionPartsInput = Required<Omit<DonateListProps, 'recipes'>> & {
     readonly election: EraseElection;
-    /** Whether the choice is locked: from the press on. */
-    readonly disabled: boolean;
     /** Why it can no longer be changed, once a recipe step was accepted; else `null`. */
     readonly lockedLine: string | null;
 };

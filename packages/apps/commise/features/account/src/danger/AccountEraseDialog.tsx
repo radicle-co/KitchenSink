@@ -96,7 +96,9 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
         if (
             (waitLine === undefined && announcement === '') ||
             unpinned ||
-            !(focused instanceof HTMLElement) ||
+            // Only the phrase field, the dialog's one input, can be covered. A scroll to the title or to a locked
+            // row would pull the cook back up.
+            !(focused instanceof HTMLInputElement) ||
             !scroller?.contains(focused) ||
             foot?.contains(focused)
         ) {

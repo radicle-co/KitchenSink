@@ -17,7 +17,12 @@ import type { DonateListProps } from './model.js';
  *
  * @componentKind render
  */
-export const EraseDonateList: FC<DonateListProps> = ({ recipes, selectedRecipeIds, onToggleRecipe }) => {
+export const EraseDonateList: FC<DonateListProps> = ({
+    recipes,
+    selectedRecipeIds,
+    onToggleRecipe,
+    disabled = false,
+}) => {
     const { erase } = useMessages(accountDangerMessages);
     const selected = new Set(selectedRecipeIds);
 
@@ -34,15 +39,19 @@ export const EraseDonateList: FC<DonateListProps> = ({ recipes, selectedRecipeId
                     key={recipe.id}
                     accessibilityRole="checkbox"
                     accessibilityLabel={recipe.title}
-                    accessibilityState={{ checked }}
+                    accessibilityState={{ checked, disabled }}
                     aria-checked={checked}
+                    // A disabled row stays in the screen reader's order, and the platform drops its press.
+                    disabled={disabled}
                     onPress={() => {
                         onToggleRecipe(recipe.id);
                     }}
                 >
                     <XStack gap="$2" alignItems="flex-start" paddingVertical="$1">
-                        <CheckBoxGlyph checked={checked} textRole="meta" />
-                        <Text typeRole="meta">{recipe.title}</Text>
+                        <CheckBoxGlyph checked={checked} disabled={disabled} textRole="meta" />
+                        <Text typeRole="meta" color={disabled && !checked ? '$inkMuted' : '$ink'}>
+                            {recipe.title}
+                        </Text>
                     </XStack>
                 </Pressable>
             );

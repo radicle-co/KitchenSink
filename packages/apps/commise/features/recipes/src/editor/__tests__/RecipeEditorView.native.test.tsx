@@ -7,9 +7,10 @@ import { LocaleProvider } from '@commise/i18n/react';
 import { act, cleanup, screen, within } from '@testing-library/react';
 // Its leaves draw through the design system's Tamagui `Text` (ADR-0080), so the tree renders in its provider.
 import { render } from '@commise/ui/testing/tamagui';
+import { withPlatformOs } from '@commise/ui/testing/platform-os';
 import { fireEvent } from '@testing-library/dom';
 import { useContext, type ReactElement } from 'react';
-import { AccessibilityInfo, Text, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, Platform, Text, type LayoutChangeEvent } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { makeEditorResult } from '../../__fixtures__/editorResult.js';
@@ -26,8 +27,11 @@ import { RecipeEditorView } from '../RecipeEditorView.native.js';
 import { RecipePhotoManager } from '../../photos/RecipePhotoManager.native.js';
 
 const { keyboard, win, reveal } = vi.hoisted(() => ({
-    keyboard: { shown: false },
-    win: { width: undefined as number | undefined },
+    keyboard: {
+        shown: false,
+        listeners: new Map<string, Set<(event: { readonly endCoordinates: { readonly height: number } }) => void>>(),
+    },
+    win: { width: undefined as number | undefined, height: undefined as number | undefined },
     // The scroller the editor hands the field reveal on its latest render.
     reveal: {
         scroller: undefined as { readonly current: unknown } | undefined,
@@ -64,17 +68,32 @@ vi.mock('react-native', async (importOriginal) => {
     return {
         ...actual,
         AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: vi.fn() },
-        // A window width a test sets; unset, the real one.
-        useWindowDimensions: () =>
-            win.width === undefined
-                ? actual.useWindowDimensions()
-                : { ...actual.useWindowDimensions(), width: win.width },
-        // The on-screen keyboard, as `useKeyboardShown` reads it: a test sets `keyboard.shown` before rendering.
+        // A window size a test sets; unset, the real one.
+        useWindowDimensions: () => {
+            const real = actual.useWindowDimensions();
+
+            return { ...real, width: win.width ?? real.width, height: win.height ?? real.height };
+        },
+        // The on-screen keyboard, as `useKeyboardShown` reads it: a test sets `keyboard.shown` before rendering, or
+        // opens and closes it under a mounted editor (`openKeyboard`, `closeKeyboard`).
         Keyboard: {
             ...actual.Keyboard,
             isVisible: () => keyboard.shown,
             metrics: () => (keyboard.shown ? { screenX: 0, screenY: 500, width: 390, height: 300 } : undefined),
-            addListener: () => ({ remove: () => undefined }),
+            addListener: (
+                event: string,
+                listener: (event: { readonly endCoordinates: { readonly height: number } }) => void,
+            ) => {
+                const listening = keyboard.listeners.get(event) ?? new Set();
+                listening.add(listener);
+                keyboard.listeners.set(event, listening);
+
+                return {
+                    remove: () => {
+                        listening.delete(listener);
+                    },
+                };
+            },
         },
     };
 });
@@ -83,10 +102,26 @@ afterEach(() => {
     cleanup();
     keyboard.shown = false;
     win.width = undefined;
+    win.height = undefined;
     reveal.scroller = undefined;
     reveal.host = undefined;
     vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
 });
+
+/** Open or close the keyboard under a mounted editor, by the event the platform under test sends. */
+function moveKeyboard(shown: boolean): void {
+    const events =
+        Platform.OS === 'ios'
+            ? { open: 'keyboardWillShow', close: 'keyboardWillHide' }
+            : { open: 'keyboardDidShow', close: 'keyboardDidHide' };
+
+    act(() => {
+        keyboard.shown = shown;
+        keyboard.listeners.get(shown ? events.open : events.close)?.forEach((listener) => {
+            listener({ endCoordinates: { height: shown ? 300 : 0 } });
+        });
+    });
+}
 
 /** Says whether its section is the one the cook is in, as a leaf reads it. */
 function PresenceProbe({ name }: { readonly name: string }): ReactElement {
@@ -129,6 +164,22 @@ function view(editor: UseRecipeEditorResult, over: Partial<RecipeEditorViewProps
             />
         </LocaleProvider>
     );
+}
+
+/** A never-published draft's conflict. */
+function conflictState(): UseRecipeEditorResult['state'] {
+    return {
+        status: 'conflict',
+        theirs: {} as never,
+        draft: makeFilledRecipeFormValues(),
+        mergeSelections: {},
+        server: { versionNumber: 4, updatedAt: '2026-10-09T10:00:00.000Z', snapshot: {} as never },
+        mineSnapshot: {} as never,
+        diff: { rows: [], isEmpty: false } as never,
+        versionsBehind: 4,
+        neverPublished: true,
+        isResolving: false,
+    };
 }
 
 /**
@@ -444,18 +495,7 @@ describe('the native editor', () => {
 
     it('a never-published draft`s conflict replaces the form, in the draft`s words', () => {
         const editor = makeEditorResult({
-            state: {
-                status: 'conflict',
-                theirs: {} as never,
-                draft: makeFilledRecipeFormValues(),
-                mergeSelections: {},
-                server: { versionNumber: 4, updatedAt: '2026-10-09T10:00:00.000Z', snapshot: {} as never },
-                mineSnapshot: {} as never,
-                diff: { rows: [], isEmpty: false } as never,
-                versionsBehind: 4,
-                neverPublished: true,
-                isResolving: false,
-            },
+            state: conflictState(),
         });
         render(view(editor));
 
@@ -938,5 +978,154 @@ describe('the native editor while a finish waits for its photos', () => {
         render(view(makeEditorResult({ state: { status: 'done' } }), { photosAtRisk: true }));
 
         expect(screen.getByRole('heading', { name: 'Photos & publish' })).toBeTruthy();
+    });
+});
+
+/**
+ * 566G5KeyboardFrame: sideways, an Android keyboard leaves no room for a food suggestion, so the title bar steps aside
+ * (`useTopBarCollapsed`). The iPhone, an upright phone and a tablet keep it.
+ */
+describe('the title bar while the keyboard is open', () => {
+    const SIDEWAYS = 400;
+    const draft = (over: Parameters<typeof makeEditorResult>[0] = {}): UseRecipeEditorResult =>
+        makeEditorResult({ lifecycle: 'neverPublished', recipeId: 'rec_1', ...over });
+    const close = (): HTMLElement | null => screen.queryByRole('button', { name: 'Close editor' });
+    const title = (): HTMLElement | null => screen.queryByRole('heading', { name: 'New recipe' });
+    const menu = (): HTMLElement | null => screen.queryByRole('button', { name: 'More editor actions' });
+
+    it.each([
+        { os: 'android', height: 479, shown: true, away: true },
+        { os: 'android', height: 480, shown: true, away: false },
+        { os: 'android', height: 479, shown: false, away: false },
+        { os: 'ios', height: 479, shown: true, away: false },
+        { os: 'ios', height: 480, shown: true, away: false },
+    ] as const)(
+        'is away: $away on $os in a $height dp window, keyboard open: $shown',
+        ({ os, height, shown, away }) => {
+            win.height = height;
+
+            withPlatformOs(os, () => {
+                render(view(draft()));
+
+                if (shown) {
+                    moveKeyboard(true);
+                }
+
+                expect(close() === null).toBe(away);
+                expect(title() === null).toBe(away);
+                expect(menu() === null).toBe(away);
+            });
+        },
+    );
+
+    it('is back with Close, the status and the menu when the keyboard closes', () => {
+        win.height = SIDEWAYS;
+
+        withPlatformOs('android', () => {
+            render(view(draft({ saveStatus: { kind: 'keptOnDevice', store: 'disk', awaiting: 'checkpoint' } })));
+            moveKeyboard(true);
+            expect(close()).toBeNull();
+            expect(screen.queryByText('Saved on this device')).toBeNull();
+
+            moveKeyboard(false);
+
+            expect(close()).not.toBeNull();
+            expect(menu()).not.toBeNull();
+            expect(screen.getByText('Saved on this device')).toBeTruthy();
+        });
+    });
+
+    it('leaves the field and the scroller where they are: the same nodes, the text and the focus', () => {
+        win.height = SIDEWAYS;
+
+        withPlatformOs('android', () => {
+            render(
+                view(draft(), {
+                    sections: {
+                        details: <></>,
+                        ingredients: (
+                            <Input
+                                id="ingredient-field"
+                                label="Add an ingredient"
+                                value="Flou"
+                                onChangeText={vi.fn()}
+                            />
+                        ),
+                        steps: <></>,
+                        photos: <></>,
+                    },
+                }),
+            );
+            const field = screen.getByRole('textbox', { name: 'Add an ingredient' });
+            const scroller = screen.getByTestId('pinnedHeaderScroller');
+            act(() => {
+                field.focus();
+            });
+
+            for (const shown of [true, false]) {
+                moveKeyboard(shown);
+
+                expect(screen.getByRole('textbox', { name: 'Add an ingredient' })).toBe(field);
+                expect(screen.getByTestId('pinnedHeaderScroller')).toBe(scroller);
+                expect((field as HTMLInputElement).value).toBe('Flou');
+                expect(document.activeElement).toBe(field);
+            }
+        });
+    });
+
+    it.each([
+        { status: { kind: 'deviceFailed' }, text: "Couldn't save on this device" },
+        { status: { kind: 'syncFailed', failure: 'transient' }, text: "Couldn't save. Retrying." },
+        { status: { kind: 'syncFailed', failure: 'terminal' }, text: "Couldn't save" },
+        { status: { kind: 'syncFailed', failure: 'unknown' }, text: "Couldn't confirm your save" },
+    ] as const)('still announces $text once with the bar away', ({ status, text }) => {
+        win.height = SIDEWAYS;
+
+        withPlatformOs('android', () => {
+            keyboard.shown = true;
+            render(view(draft({ saveStatus: status })));
+
+            expect(close()).toBeNull();
+            expect(screen.getAllByText(text)).toHaveLength(1);
+        });
+    });
+
+    it('keeps the failure alert in the action bar, and shows the status of that time when it comes back', () => {
+        win.height = SIDEWAYS;
+
+        withPlatformOs('android', () => {
+            const { rerender } = render(view(draft()));
+            moveKeyboard(true);
+
+            rerender(
+                view(
+                    draft({
+                        saveStatus: { kind: 'syncFailed', failure: 'terminal' },
+                        parked: { failure: 'terminal', kind: 'update' },
+                    }),
+                ),
+            );
+
+            const bar = screen.getByRole('group', { name: 'Recipe actions' }).parentElement;
+            expect(within(bar as HTMLElement).getByRole('alert')).toBeTruthy();
+
+            moveKeyboard(false);
+
+            const header = title()?.parentElement;
+            expect(within(header as HTMLElement).getByText("Couldn't save")).toBeTruthy();
+        });
+    });
+
+    it('opens the conflict view when a conflict arrives while the bar is away', () => {
+        win.height = SIDEWAYS;
+
+        withPlatformOs('android', () => {
+            const { rerender } = render(view(draft()));
+            moveKeyboard(true);
+
+            rerender(view(draft({ state: conflictState() })));
+
+            expect(screen.getByRole('heading', { name: 'This draft changed somewhere else' })).toBeTruthy();
+        });
     });
 });

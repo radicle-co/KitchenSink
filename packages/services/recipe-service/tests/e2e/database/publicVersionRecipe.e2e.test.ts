@@ -355,6 +355,13 @@ describe('the recipe columns for a public version over recipes that already exis
             await expect(insertRecipe(copyOf(record))).resolves.toMatchObject({ source_page_key: null });
         });
 
+        it('keeps the engine version of a public version', async () => {
+            const page = await insertSourceRecord(pool);
+            const written = insertRecipe(publicVersion(page, { engine_version: 'model#abc' }));
+
+            await expect(written).resolves.toMatchObject({ engine_version: 'model#abc' });
+        });
+
         it.each([0, 3])('counts %i attempts', async (attempts) => {
             await expect(insertRecipe({ public_attempts: attempts })).resolves.toMatchObject({
                 public_attempts: attempts,

@@ -118,11 +118,11 @@ describe('the bulk-import CHECK vocabularies are the code vocabularies', () => {
      * wins, found by scanning the migrations (never a hard-coded number), so a later narrowing is caught too.
      */
     it.each([
-        ['statement_kind', IMPORT_STATEMENT_KINDS],
-        ['channel', IMPORT_ITEM_CHANNELS],
+        ['statement_kind', 'IMPORT_STATEMENT_KINDS', IMPORT_STATEMENT_KINDS],
+        ['channel', 'IMPORT_ITEM_CHANNELS', IMPORT_ITEM_CHANNELS],
     ] as const)(
-        'recipe_import_items.%s: the latest migration that states the CHECK equals the list',
-        (column, list) => {
+        'recipe_import_items.%s: the latest migration that states the CHECK equals %s',
+        (column, _name, list) => {
             const statements = checkStatements(column);
 
             expect(statements.length).toBeGreaterThan(0);

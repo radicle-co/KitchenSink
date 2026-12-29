@@ -13,10 +13,7 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { isRecord } from './maestroFlowYaml.js';
-
-/** The repo root — this file sits at `packages/tools/repoGuards/__tests__/`. */
-const REPO_ROOT = join(import.meta.dirname, '../../../..');
+import { isRecord, REPO_ROOT } from './maestroFlowYaml.js';
 
 /** A dictionary tree: nested objects ending in strings. */
 export interface CopyTree {

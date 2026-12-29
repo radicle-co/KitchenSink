@@ -24,7 +24,7 @@ export interface BannedCopyBreach {
 }
 
 /** What the rule read and found. */
-export interface BannedCopyReport {
+interface BannedCopyReport {
     /** Every path read, as `<locale>.<path>`. */
     readonly read: readonly string[];
     readonly breaches: readonly BannedCopyBreach[];

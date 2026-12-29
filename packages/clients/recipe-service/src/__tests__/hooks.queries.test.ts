@@ -906,6 +906,29 @@ describe('useAllOwnerRecipes', () => {
         expect(listRecipes).toHaveBeenNthCalledWith(2, { pageSize: 100, page: 2 }, signal);
     });
 
+    it('never draws "failed" between two pages that answer', async () => {
+        const client = makeGuardedClient();
+        vi.spyOn(client, 'listRecipes')
+            .mockResolvedValueOnce(makePaginatedResponse([makeRecipe({ id: 'r1' })], { hasMore: true, page: 1 }))
+            .mockResolvedValueOnce(makePaginatedResponse([makeRecipe({ id: 'r2' })], { hasMore: false, page: 2 }));
+        const drawn: string[] = [];
+
+        const { result } = renderRecipeHook(
+            () => {
+                const read = useAllOwnerRecipes();
+                drawn.push(read.state);
+
+                return read;
+            },
+            { client },
+        );
+
+        await waitFor(() => {
+            expect(result.current.state).toBe('complete');
+        });
+        expect(drawn).not.toContain('failed');
+    });
+
     it('reads a one-page list once, and not again while it stays open', async () => {
         const client = makeGuardedClient();
         const listRecipes = vi

@@ -1,9 +1,9 @@
 # Test change: the erase dialog waits for the whole recipe list
 
-TEST-CHANGE: `packages/clients/recipe-service/src/__tests__/hooks.queries.test.ts` blob=f9d8ea6e0e9ec491577097310e8b3a625a4a41b1
+TEST-CHANGE: `packages/clients/recipe-service/src/__tests__/hooks.queries.test.ts` blob=4619bbd6902458f22ee3edb12e98db9a1d7be915
 
 - kind: delete
-- reason: the owner-list read answers one state (loading, failed or complete), so the rows compare that whole result. The row for a failure in the middle of the pager is deleted: it had the same set-up and state as the row that proves the pager stops. Then: rows are added for a paused re-read and for the read that starts again after a failure.
+- reason: the owner-list read answers one state (loading, failed or complete), so the rows compare that whole result. The row for a failure in the middle of the pager is deleted: it had the same set-up and state as the row that proves the pager stops. Then: rows are added for a paused re-read and for the read that starts again after a failure. One row holds that a two-page read never draws failed between its pages.
 - coverage: this file. With `data` left out of the pager effect, the three-page row fails. The row that proves the pager stops covers the deleted one. Then: this file. No expected value of an older row changes.
 - reviewer: qse
 

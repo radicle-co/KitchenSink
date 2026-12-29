@@ -48,7 +48,7 @@ import {
 } from '@kitchensink/recipe-core';
 
 import { PhotosDal } from './dal/photos.dal.js';
-import { resolvePhotoView, resolvePhotoViews } from './photoView.js';
+import { resolvePhotoViews } from './photoView.js';
 import { isPhotoCopyError, makePhotoCopies, PHOTO_COPY_CONTENT_TYPE, type PhotoCopies } from './photoCopies.js';
 import { postgresErrorOf } from '../database/postgresError.js';
 import { boundedBy } from '../common/boundedBy.js';
@@ -336,7 +336,7 @@ export class PhotosService {
 
             const saved = await boundedBy(deadline.signal, () => this.dal.findByKey(recipeId, key));
 
-            return saved === undefined ? await this.saveOrRemove(recipeId, key, deadline) : this.answerSaved(saved);
+            return await (saved === undefined ? this.saveOrRemove(recipeId, key, deadline) : this.answerSaved(saved));
         } finally {
             clearTimeout(timer);
         }
@@ -498,12 +498,14 @@ export class PhotosService {
     }
 
     /**
-     * The answer for a photo that is saved already.
+     * The answer for a photo that is saved already, in the place the list gives it.
      *
      * @throws `ConflictException` when it has no copy, so there is nothing to show.
+     * @sideEffect Reads `recipe_photos`.
      */
-    private answerSaved(row: RecipePhotoRow): RecipePhoto {
-        const view = resolvePhotoView(row, this.config.mediaCdnUrl);
+    private async answerSaved(row: RecipePhotoRow): Promise<RecipePhoto> {
+        const rows = await this.dal.findByRecipe(row.recipeId);
+        const view = resolvePhotoViews(rows, this.config.mediaCdnUrl).find((photo) => photo.id === row.id);
 
         if (view === undefined) {
             throw new ConflictException('This photo has no copy to show.');

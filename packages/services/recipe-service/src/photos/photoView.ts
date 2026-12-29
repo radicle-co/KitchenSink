@@ -4,10 +4,10 @@
  * Shared by the photos vertical (list/confirm/reorder responses) AND the recipes vertical (which embeds
  * a recipe's photos in the `RecipeDetail` read), so the single stored object → wire shape is defined ONCE:
  * the server resolves the full CDN `url` (clients never concatenate), and
- * `order` is the 1-based display position (the stored `sort_order` is 0-based).
+ * `order` is the 1-based display position among the photos that are shown.
  *
  * A reader is shown a copy or nothing: a photo shows its large copy, else its small one, and a row with neither is
- * left out. A recipe's cover is the small copy of its first photo that has one; `coverPhotoSql.ts` says it in SQL.
+ * left out. A recipe's cover is the small copy of its first photo that has one.
  */
 import type { RecipePhoto } from '@kitchensink/recipe-core';
 
@@ -31,8 +31,8 @@ export function resolveCoverUrl(rows: readonly RecipePhotoRow[], mediaCdnUrl: st
     return key == null ? undefined : resolveCdnUrl(mediaCdnUrl, key);
 }
 
-/** Map one row to the `RecipePhoto` contract, or `undefined` when the row has no copy. Pure. */
-export function resolvePhotoView(row: RecipePhotoRow, mediaCdnUrl: string): RecipePhoto | undefined {
+/** A row's view without its place in the list, or `undefined` when the row has no copy. Pure. */
+function unnumberedView(row: RecipePhotoRow, mediaCdnUrl: string): Omit<RecipePhoto, 'order'> | undefined {
     const key = shownKeyOf(row);
 
     if (key === null) {
@@ -45,7 +45,6 @@ export function resolvePhotoView(row: RecipePhotoRow, mediaCdnUrl: string): Reci
         key,
         url: resolveCdnUrl(mediaCdnUrl, key),
         contentType: PHOTO_COPY_CONTENT_TYPE,
-        order: row.sortOrder + 1,
         createdAt: row.createdAt.toISOString(),
     };
 }
@@ -53,6 +52,6 @@ export function resolvePhotoView(row: RecipePhotoRow, mediaCdnUrl: string): Reci
 /** The photos a list shows, in the rows' order, numbered from 1 among themselves. Pure. */
 export function resolvePhotoViews(rows: readonly RecipePhotoRow[], mediaCdnUrl: string): RecipePhoto[] {
     return rows
-        .flatMap((row) => resolvePhotoView(row, mediaCdnUrl) ?? [])
+        .flatMap((row) => unnumberedView(row, mediaCdnUrl) ?? [])
         .map((view, index) => ({ ...view, order: index + 1 }));
 }

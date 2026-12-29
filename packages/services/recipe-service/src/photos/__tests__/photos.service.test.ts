@@ -51,6 +51,7 @@ import type { PhotosDal } from '../dal/photos.dal.js';
 import type { RecipesService } from '../../recipes/recipes.service.js';
 import { isRecipeDomainError, notOwner, recipeNotFound } from '../../recipes/recipe.error.js';
 import { makeRecipePhotoRow } from '../../__fixtures__/index.js';
+import type { RecipePhotoRow } from '../../database/schema/index.js';
 import { makeDeepPng, ONE_PIXEL_PNG as PNG } from '../__fixtures__/pictureBytes.js';
 import { makePhotoCopies, type PhotoCopies } from '../photoCopies.js';
 import { isDeadlineExceededError } from '../../common/boundedBy.js';
@@ -123,7 +124,17 @@ function fakeDal(overrides: Partial<DalDouble> = {}): PhotosDal & DalDouble {
 
             return undefined;
         }),
-        findByRecipe: vi.fn<PhotosDal['findByRecipe']>(),
+        // Unless a test says otherwise, the recipe holds the row that the double gave.
+        findByRecipe: vi.fn<PhotosDal['findByRecipe']>(() =>
+            Promise.resolve(
+                [double.create, double.findByKey, double.removeUnlessSaved]
+                    .flatMap((method) => method.mock.settledResults)
+                    .flatMap((result) =>
+                        result.type === 'fulfilled' && result.value !== undefined ? [result.value] : [],
+                    )
+                    .slice(-1),
+            ),
+        ),
         findById: vi.fn<PhotosDal['findById']>(),
         delete: vi.fn<PhotosDal['delete']>(),
         reorder: vi.fn<PhotosDal['reorder']>(),
@@ -268,6 +279,46 @@ function deleted(storage: StorageDouble): string[] {
     return storage.deleteObject.mock.calls.map(([name]) => name);
 }
 
+describe('the order that a confirm answers', () => {
+    const row = (id: string, sortOrder: number): RecipePhotoRow => savedRow({ recipeId: RECIPE_ID, id, sortOrder });
+    const hidden = savedRow({ recipeId: RECIPE_ID, id: 'p-hidden', thumbnailKey: null, largeKey: null, sortOrder: 0 });
+    const added = row('p-added', 2);
+    const recipeRows = (): Mock => vi.fn().mockResolvedValue([hidden, row('p-earlier', 1), added, row('p-later', 3)]);
+
+    it.each([
+        ['a new upload', { create: vi.fn().mockResolvedValue(added) }],
+        ['an upload that is saved already', { findByKey: vi.fn().mockResolvedValue(added) }],
+    ])('is the one the list gives, for %s after a photo that is not shown', async (_what, dal) => {
+        const findByRecipe = recipeRows();
+        const service = serviceWith(fakeDal({ ...dal, findByRecipe }), fakeStorage());
+
+        const response = await service.confirm(OWNER, RECIPE_ID, keyFor());
+
+        expect(findByRecipe).toHaveBeenCalledWith(RECIPE_ID);
+        expect([response.id, response.order]).toStrictEqual(['p-added', 2]);
+        expect((await service.list(OWNER, RECIPE_ID)).map((photo) => [photo.id, photo.order])).toStrictEqual([
+            ['p-earlier', 1],
+            ['p-added', 2],
+            ['p-later', 3],
+        ]);
+    });
+
+    it('fails without removing the saved photo when the read after the save fails, and a retry answers it', async () => {
+        const failure = new Error('read failed');
+        const findByRecipe = vi.fn().mockRejectedValueOnce(failure).mockResolvedValue([added]);
+        const findByKey = vi.fn().mockResolvedValueOnce(undefined).mockResolvedValue(added);
+        const dal = fakeDal({ create: vi.fn().mockResolvedValue(added), findByKey, findByRecipe });
+        const storage = fakeStorage();
+        const service = serviceWith(dal, storage);
+
+        await expect(service.confirm(OWNER, RECIPE_ID, keyFor())).rejects.toBe(failure);
+        expect(dal.removeUnlessSaved).not.toHaveBeenCalled();
+        expect(storage.deleteObject).not.toHaveBeenCalled();
+
+        await expect(service.confirm(OWNER, RECIPE_ID, keyFor())).resolves.toMatchObject({ id: 'p-added', order: 1 });
+    });
+});
+
 describe('PhotosService.confirm', () => {
     it.each([
         ['image/jpeg', 'jpeg'],
@@ -305,7 +356,7 @@ describe('PhotosService.confirm', () => {
             key: row.largeKey,
             url: `${CONFIG.mediaCdnUrl}/${String(row.largeKey)}`,
             contentType: 'image/jpeg',
-            order: row.sortOrder + 1,
+            order: 1,
         });
         expect(storage.deleteObject).not.toHaveBeenCalled();
     });

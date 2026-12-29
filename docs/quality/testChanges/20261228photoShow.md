@@ -1,10 +1,10 @@
 # Test change: an answer shows a copy of a photo, or no photo
 
-TEST-CHANGE: `packages/services/recipe-service/src/photos/__tests__/photoView.test.ts` blob=8e00ed0ff7efde72bc112fc67c276f13bee9d8af
+TEST-CHANGE: `packages/services/recipe-service/src/photos/__tests__/photoView.test.ts` blob=be4cdafa6de962bf345e5275d8ff89655679d5bf
 
 - kind: assertionEdit
 - reason: a photo shows its large copy, else its small one. A row with neither is in no list and is no cover.
-- coverage: this file, one row for each case of the gallery and of the cover. Red with the upload as a fallback, the small copy first, or the first row as the cover.
+- coverage: this file, one row for each case of the gallery and of the cover. Red with the upload as a fallback, the small copy first, or the first row as the cover. The expected place is written as a number.
 - reviewer: qse
 
 TEST-CHANGE: `packages/services/recipe-service/src/recipes/__tests__/recipes.service.test.ts` blob=46f80c3ad7efd2e40caadbe4e3daf420bbe6af5e
@@ -14,11 +14,11 @@ TEST-CHANGE: `packages/services/recipe-service/src/recipes/__tests__/recipes.ser
 - coverage: the cover rows of this file. Red with the upload as a fallback, the small copy first, or the first row as the cover.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-service/src/photos/__tests__/photos.service.test.ts` blob=0962cd5094e6f4fa902def47514f8879994e34e0
+TEST-CHANGE: `packages/services/recipe-service/src/photos/__tests__/photos.service.test.ts` blob=80eaa418cf159db85fcebb16017d021a6fd4f6c3
 
 - kind: assertionEdit
 - reason: the answer of the last step names the large copy, and a JPEG. Rows that stand for a photo with no copy now say so for both names.
-- coverage: this file. Red with the upload as a fallback, or the small copy first.
+- coverage: this file. Red with the upload as a fallback, or the small copy first. The answer of the last step gives the place that the list gives, written as a number. The double of the database now holds the row that it gave. The new rows were red before the change.
 - reviewer: qse
 
 TEST-CHANGE: `packages/services/recipe-service/src/collections/dal/__tests__/collections.memberSummaries.test.ts` blob=42e724b8e331966fad5bce13704a3f81c0f71504
@@ -77,11 +77,11 @@ TEST-CHANGE: `packages/services/recipe-service/tests/e2e/photos/delete.e2e.test.
 - coverage: this file, with the same checks on all three files. Red with a delete that leaves the large copy.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-service/__tests__/integration/photos/photoConfirm.integration.test.ts` blob=ead4bb70d7ae112f3fb6f5ed739e55fd7c5b45a3
+TEST-CHANGE: `packages/services/recipe-service/__tests__/integration/photos/photoConfirm.integration.test.ts` blob=40129955d3c6feafbb7ee3fd0f27ec72087c7bdd
 
 - kind: assertionEdit
 - reason: the shared photo row now has both copies, so a row that stands for a photo with no copy says so for both.
-- coverage: the same row, with the same expected 409. Red with a last step that answers a photo with no copy.
+- coverage: the same row, with the same expected 409. Red with a last step that answers a photo with no copy. One new row reads the place from the answer.
 - reviewer: qse
 
 TEST-CHANGE: `packages/services/recipe-service/tests/e2e/collections/memberSummaries.e2e.test.ts` blob=a70b23bef3bac033b5284509e7a6190479fda4ff

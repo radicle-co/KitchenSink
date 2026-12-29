@@ -40,7 +40,7 @@ describe('resolvePhotoViews', () => {
                 key: LARGE_KEY,
                 url: `${CDN}/${LARGE_KEY}`,
                 contentType: 'image/jpeg',
-                order: row.sortOrder + 1,
+                order: 1,
                 createdAt: row.createdAt.toISOString(),
             },
         ]);

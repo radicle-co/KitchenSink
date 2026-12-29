@@ -8,7 +8,12 @@
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { recipePhotoKeyPrefix, recipePhotoLargeKey, recipePhotoThumbnailKey } from '@kitchensink/recipe-core';
+import {
+    recipePhotoKeyPrefix,
+    recipePhotoLargeKey,
+    recipePhotoSchema,
+    recipePhotoThumbnailKey,
+} from '@kitchensink/recipe-core';
 
 import { buildRecipeOpenApiDocument } from '../../../contract/openapi.js';
 import { accountExportSchema } from '../../../src/account/account.schema.js';
@@ -227,6 +232,24 @@ describe('a recipe photo in an answer', () => {
         expect(seeded.flatMap(covers).filter((cover) => texts.some((text) => names(text, cover)))).toEqual(
             answered.flatMap((recipe) => covers(recipe).slice(0, 1)),
         );
+    });
+
+    it('answers a repeated confirm with the place that the list gives, after a photo that is not shown', async () => {
+        const recipe = seeded.at(3);
+        const upload = recipe?.photos[2]?.upload ?? '';
+        const url = `${booted.baseUrl}/api/v1/recipes/${recipe?.id ?? ''}/photos`;
+
+        const confirmed = await fetch(`${url}/confirm`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ key: upload, contentType: 'image/png' }),
+        });
+        const photo = recipePhotoSchema.parse(await confirmed.json());
+        const list = recipePhotoSchema.array().parse(await (await fetch(url)).json());
+
+        expect(photo.order).toBe(2);
+        expect(list.map((entry) => entry.order)).toEqual([1, 2]);
+        expect(list[1]?.id).toBe(photo.id);
     });
 
     it("gives the cook an export whose private address opens the cook's own upload", async () => {

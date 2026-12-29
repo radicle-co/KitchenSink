@@ -43,6 +43,7 @@ throughput regression here degrades everything.
 | ------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `sessionHotPath.load.js`        | `GET /api/v1/users/me` + `GET /health/ready`         | profile p95 ≤ 500ms **and p99 ≤ 1s** (NFR-011a); readiness stays 200 and p95 ≤ 1s _while the service is saturated_               |
 | `authRejection.load.js`         | `GET /api/v1/users/me` with 5 bad credentials        | every invalid credential → `401` (SC-006), rejection p95 ≤ 250ms, and legitimate traffic keeps its 500ms budget during the storm |
+| `ageAssurance.load.js`          | `POST` + `GET /api/v1/users/me/age-assurance`        | record p95 ≤ 500ms and read p95 ≤ 500ms; the read answers the floor just recorded                                                |
 | `adminUserSearch.load.js`       | `GET /api/v1/admin/users` (`?email` `?name` `?sub`)  | `ilike` scan p95 ≤ 1s; primary-key probe p95 ≤ 500ms (the indexed contrast)                                                      |
 | `provisioningAndRename.load.js` | first request for an unseen `sub`; `PATCH /users/me` | first-sight provisioning p95 ≤ 1s; rename p95 ≤ 500ms                                                                            |
 
@@ -186,7 +187,7 @@ docker run -d --name identity-load --network host \
     -e CLERK_AUTHORIZED_PARTIES=https://identity-load.test \
     identity-load:local
 
-# 4. Run the suite (all four, in the order that matters — see below).
+# 4. Run the suite (all of it, in the order that matters — see below).
 IDENTITY_API_BASE_URL=http://localhost:3001 npm run test:load
 
 # …or one scenario, with a machine-readable summary for triage:
@@ -195,7 +196,7 @@ k6 run --summary-export=k6-hotpath-summary.json tests/load/sessionHotPath.load.j
 
 ### ⚠️ Script ORDER is load-bearing — `provisioning-and-rename` runs LAST
 
-`npm run test:load` runs `session-hot-path` → `auth-rejection` → `admin-user-search` →
+`npm run test:load` runs `session-hot-path` → `auth-rejection` → `age-assurance` → `admin-user-search` →
 `provisioning-and-rename`, and that order is deliberate on two counts:
 
 1. **`provisioning-and-rename` is the only write-heavy script**, inserting thousands of users. Running it

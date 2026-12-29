@@ -11,6 +11,7 @@ import { QueueModule } from './queue/queue.module.js';
 import { UsersModule } from './users/users.module.js';
 import { AdminModule } from './admin/admin.module.js';
 import { SettingsModule } from './settings/settings.module.js';
+import { AgeAssuranceModule } from './ageAssurance/ageAssurance.module.js';
 import { AuthMiddleware } from './auth/middleware/auth.middleware.js';
 import { ApiExceptionFilter } from './common/filters/apiException.filter.js';
 import { SentryContextMiddleware } from './observability/sentryContext.middleware.js';
@@ -25,6 +26,7 @@ import { SentryContextMiddleware } from './observability/sentryContext.middlewar
         QueueModule,
         UsersModule,
         SettingsModule,
+        AgeAssuranceModule,
         AdminModule,
     ],
     controllers: [],

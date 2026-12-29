@@ -154,22 +154,31 @@ The output is present only in `ready`. It holds no source text, and the job's `s
 - `422 { code: 'tooSimilar' }` from the wording check.
 - `503 { code: 'checkUnavailable' }` when the stored fingerprint's key version cannot be read. It is retryable and
   raises the alarm. The job stays `ready` and no attempt is spent, so the client can send Publish again (FR-050a).
+  It has a second cause: recipe-service could not ask identity for the age confirmation (FR-016). The job stays
+  `ready`, nothing is charged, and one failure raises no alarm.
 - `409 { code: 'privateCopyChanged' }` on the Both path (FR-045).
 - `409 { code: 'offerChanged', offer }` as for starting a job.
 - `409 { code: 'publicExists', recipeId }` when another cook's version now holds the page. It takes precedence over
   `offerChanged`.
-- `403 { code: 'ageConfirmNeeded' }`: the principal has no `publishAgeMet`, the `Principal` field parsed from the signed `public_metadata.ageFloorMet` claim (`publishAgeAllowed`, FR-016). Only
+- `403 { code: 'ageConfirmNeeded' }`: identity has no confirmation of 16 on record (`publishAgeAllowed`, FR-016). Only
   Publish is gated, and so is the Publish step of the later route. The client shows `ageConfirm.*` (wording
-  `ageConfirm.v1`). On "I'm 16 or over" it calls the identity route below, then `getToken({ skipCache: true })` (on
-  mobile with the `commise-native` template), then retries Publish once. A second `403` shows an error and never loops.
+  `ageConfirm.v1`). On "I'm 16 or over" it calls the identity route below and then presses Publish once more by
+  itself. A second `ageConfirmNeeded` shows `checkUnavailable.*` and never asks again (FR-016).
 
 ## Identity: age assurance
 
-`POST /api/v1/me/age-assurance` with `{ floor: 16, wordingVersion: 'ageConfirm.v1', locale }`. It writes the
-`age_assurances` row first, then sets the Clerk `public_metadata.ageFloorMet` claim to the integer `16`. It is idempotent.
+`POST /api/v1/users/me/age-assurance` with `{ floor: 16, wordingVersion: 'ageConfirm.v1', locale }`, with the
+cook's own token. It writes one `age_assurances` row for the account; the first record stays.
 
-- `204` on success. A repeat call writes no second row.
-- `503` when the claim write fails. The row stays, and a retry writes only the claim.
+- `204` on success, also for a repeat call, which changes nothing.
+- `400` for another value or a field the route does not take.
+- `401` with no valid token.
+- `403` with the suspension code, or "Account is closed".
+
+`GET /api/v1/users/me/age-assurance` answers the floor on record.
+
+- `200 { floorMet: 16 | null }` (another whole number is possible and does not allow Publish).
+- `401` and `403` as for the `POST`.
 
 ## Retry
 

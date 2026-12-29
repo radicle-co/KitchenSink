@@ -13,3 +13,10 @@ TEST-CHANGE: `packages/services/recipe-workers/tests/e2e/erasure/mediaKeyErasure
 - reason: the expected error text was out of date. The row now expects the reason and the recipe.
 - coverage: this file. Red with another reason, and red when nothing is refused.
 - reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/tests/e2e/recipes/sourceStatement.e2e.test.ts` blob=99a88b616cd9dc6caa066a855ba12baac25b8c16
+
+- kind: assertionEdit
+- reason: the comparison was out of date: each recipe has its own random media key, so that column is left out by its name, as the id is.
+- coverage: this file. Red when one of the two ways stores another column differently.
+- reviewer: qse

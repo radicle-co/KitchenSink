@@ -162,7 +162,7 @@ const change = async (cook: string | undefined): Promise<void> => {
     });
 };
 
-/** The page inside the app's providers; `onPage: false` is the cook having left it. */
+/** The app's own client, for the status of an attempt. */
 let appClient: QueryClient;
 
 /** Hands the test the app's own client, to read the status of an attempt. */
@@ -176,6 +176,7 @@ function ClientProbe(): null {
     return null;
 }
 
+/** The page inside the app's providers; `onPage: false` is the cook having left it. */
 const app = (onPage: boolean) => (
     <RecipeProviders>
         <ClientProbe />

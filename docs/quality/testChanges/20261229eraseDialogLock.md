@@ -105,7 +105,7 @@ TEST-CHANGE: `packages/apps/commise/web/src/components/auth/__tests__/AccountEra
 - coverage: this file, for a sign-out that is refused and for one that ends without the session ending.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/web/src/components/auth/__tests__/accountEraseOneCook.test.tsx` blob=4417090521bfc985f6b3f4b6266094f8d8c7f730
+TEST-CHANGE: `packages/apps/commise/web/src/components/auth/__tests__/accountEraseOneCook.test.tsx` blob=94997ae172e01b33c48e439158ad0829968476ed
 
 - kind: assertionEdit
 - reason: the region for a failure is always there, so "no message" means that every region is empty and the words are not on the page. The doubles are the same as on the phone.

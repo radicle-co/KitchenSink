@@ -7,7 +7,8 @@
  *
  * **The choice is locked from the press.** Where the erasure stands comes from every attempt of this cook
  * (`erasureProgressOf`), so a dialog that is opened again knows it. While the first try runs, and once a recipe
- * step was accepted until the app is loaded again or the cook signs out, the dialog shows what was on the screen at that press, and each new try sends the same ids.
+ * step was accepted until the app is loaded again or the cook signs out, the dialog shows what was on the screen at
+ * that press, and each new try sends the same ids.
  *
  * **Which failure is whose.** Before an accepted recipe step the dialog says that the erasing could not be started,
  * after it that it could not be finished. A failed sign-out is neither: the surface closes the dialog and says so.
@@ -26,7 +27,7 @@ import { useState } from 'react';
 import { confirmsErasurePhrase, erasureListsOf, type ErasureElectionRecipe } from '../erasure.js';
 import { erasureMutationKey, useErasureSequence, type ErasurePress, type ErasureSteps } from '../erasureSequence.js';
 import { useErasureAttempts } from '../useErasureAttempts.js';
-import { erasureClosingsOf, erasureProgressOf } from './erasureProgress.js';
+import { erasureClosingsOf, erasureProgressOf, type ErasureProgress } from './erasureProgress.js';
 import { accountDangerMessages } from './messages.js';
 import type { AccountEraseDialogProps, DonatableRecipe, EraseElection, EraseElectionPartsInput } from './model.js';
 
@@ -54,10 +55,9 @@ function electionOf(read: EraseFlowRecipes): EraseElection {
     };
 }
 
-type ErasureProgress = ReturnType<typeof erasureProgressOf>;
 type EraseCopy = (typeof accountDangerMessages.en)['erase'];
 
-/** The locked sentence, or `null` while nothing is locked for good or no recipe is offered. Pure. */
+/** The locked sentence, or `null` while no recipe step was accepted or no recipe is offered. Pure. */
 function lockedLineOf(progress: ErasureProgress, election: EraseElection, line: string): string | null {
     return progress.phase === 'accepted' && election.state === 'complete' && election.offered.length > 0 ? line : null;
 }

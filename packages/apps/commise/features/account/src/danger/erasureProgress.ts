@@ -17,7 +17,7 @@ export type ErasureAttempt = Pick<
 >;
 
 /** Where the erasure stands. */
-type ErasureProgress =
+export type ErasureProgress =
     | { readonly phase: 'choosing' }
     | { readonly phase: 'firstTry'; readonly sent: ErasurePress }
     | { readonly phase: 'accepted'; readonly sent: ErasurePress; readonly running: boolean };

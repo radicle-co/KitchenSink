@@ -143,7 +143,9 @@ const reread = async (queryClient: ReturnType<typeof setup>['queryClient']): Pro
 };
 
 const listQuery = (queryClient: ReturnType<typeof setup>['queryClient']) =>
-    queryClient.getQueryCache().find({ queryKey: recipeServiceKeys.recipeListInfinite({ pageSize: 100 }) });
+    queryClient
+        .getQueryCache()
+        .find({ queryKey: recipeServiceKeys.recipeListInfinite({ pageSize: 100, sortBy: 'createdAt' }) });
 const pageCalls = (list: ReturnType<typeof setup>['list'], page: number): number =>
     list.mock.calls.filter(([params]) => params?.page === page).length;
 

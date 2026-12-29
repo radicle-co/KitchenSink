@@ -904,8 +904,8 @@ describe('useAllOwnerRecipes', () => {
             expect(result.current).toEqual({ state: 'complete', recipes: [...page1, ...page2] });
         });
         const signal: { signal: unknown } = { signal: expect.any(AbortSignal) };
-        expect(listRecipes).toHaveBeenNthCalledWith(1, { pageSize: 100, page: 1 }, signal);
-        expect(listRecipes).toHaveBeenNthCalledWith(2, { pageSize: 100, page: 2 }, signal);
+        expect(listRecipes).toHaveBeenNthCalledWith(1, { pageSize: 100, page: 1, sortBy: 'createdAt' }, signal);
+        expect(listRecipes).toHaveBeenNthCalledWith(2, { pageSize: 100, page: 2, sortBy: 'createdAt' }, signal);
     });
 
     it('reads by creation date, an order that the published contract has', async () => {

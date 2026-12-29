@@ -45,6 +45,8 @@ function selectOwnerRecipes(data: InfiniteData<PaginatedResponse<Recipe>>) {
  * The account-erasure donate election (CR-002 / U4b) is the input to an IRREVERSIBLE action: any owner-only
  * recipe the user is never shown is destroyed. So the recipes are handed out only when every page is in.
  *
+ * They come newest first by creation date, which an edit does not change.
+ *
  * - A running re-read keeps a whole list.
  * - A list that was whole is withdrawn when a re-read fails for good, or pauses without a connection. Only a read
  *   that worked brings it back, and after a failure the app reads again every {@link REREAD_AFTER_FAILURE_MS} ms.
@@ -68,7 +70,7 @@ export function useAllOwnerRecipes(pageSize = ALL_OWNER_RECIPES_PAGE_SIZE): Owne
     // and its status, so only a newer value proves that a read worked.
     const [withdrawnAt, setWithdrawnAt] = useState<number>();
     const { data, dataUpdatedAt, hasNextPage, fetchStatus, isError, fetchNextPage } = useInfiniteQuery({
-        ...recipeQueries(client).listInfinite({ pageSize }),
+        ...recipeQueries(client).listInfinite({ pageSize, sortBy: 'createdAt' }),
         gcTime: 0,
         select: selectOwnerRecipes,
         refetchInterval: (query) => (wasWhole && query.state.status === 'error' ? REREAD_AFTER_FAILURE_MS : false),

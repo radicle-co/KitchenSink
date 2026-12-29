@@ -54,7 +54,7 @@ const digestOfLine = (overrides: Partial<DigestedIngredient>): string =>
  * {"v":1,"lang":"fr","steps":["Mélanger \"doucement\".","Cuire 25 min."],"ingredients":[{"quantity":2,
  * "quantityHigh":null,"unit":"cup","food":{"text":"purée"},"note":null,"preparation":null}]}
  *
- * (one line, with no space at the break). Each other row changes exactly the value its name says.
+ * (one line, with no space at the break). Each other row changes exactly what its name says.
  */
 const goldenRows: readonly (readonly [string, Partial<DigestedContent>, string])[] = [
     ['the base recipe', {}, '6a8222e070295de40b19d19f5bc3bd2e3c9adcac1685165381af11d445bc84bf'],
@@ -98,6 +98,11 @@ const goldenRows: readonly (readonly [string, Partial<DigestedContent>, string])
         '"preparation":"tamisée"',
         { ingredients: [makeLine({ preparation: 'tamisée' })] },
         '81393637d385c266a7770751ad06e8456682c34f1c3eab4c1bcc7e62a541d3bc',
+    ],
+    [
+        'a second line with the text "sel", after the first',
+        { ingredients: [makeLine(), makeLine({ displayText: 'sel' })] },
+        'b572d308787dde6e8dd7b2b56097f639dfae50e8075e544b066429c420725040',
     ],
 ];
 

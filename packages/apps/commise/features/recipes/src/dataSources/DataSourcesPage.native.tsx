@@ -4,9 +4,9 @@
  *
  * The React Native twin of `DataSourcesPage.tsx` for a host with no stack to push a page onto: the recipe detail opens
  * it over itself, and a sheet returns the cook to the same place. Profile pushes `DataSourcesPushedPage` instead (A-026).
- * The page is a `FullScreenSheet` here: its title and a Close (the shared icon button) at the top end, then the two
- * intro sentences and the read's state, which the host passes as `children`, in one scrolling column. Close and Android
- * back both reach `onRequestClose`, the sheet's one way out.
+ * The page is a `FullScreenSheet` here, on the `canvas` ground: its title and a Close (the shared icon button) at
+ * the top end, then the two intro sentences and the read's state, which the host passes as `children`, in one
+ * scrolling column. Close and Android back both reach `onRequestClose`, the sheet's one way out.
  *
  * Focus (§S16): once the sheet is presented, the reading cursor moves to the title, and again when
  * `headingFocusSignal` advances (a retry that took Try again away). Returning it to the control that opened the sheet
@@ -46,6 +46,8 @@ export const DataSourcesPage: FC<DataSourcesPageNativeProps> = ({ onRequestClose
             label={messages.title}
             onRequestClose={onRequestClose}
             onShow={() => setShown((count) => count + 1)}
+            // The source cards are `paperRaised`, which would vanish on the default `paper`.
+            tone="canvas"
         >
             <View style={styles.header}>
                 <Text ref={titleRef} accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>

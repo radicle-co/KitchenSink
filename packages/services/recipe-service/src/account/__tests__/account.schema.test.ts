@@ -53,6 +53,10 @@ import {
 import { makeActingPrincipal } from '../../auth/__fixtures__/actingPrincipal.fixtures.js';
 
 const CONFIG: AccountExportConfig = { mediaCdnUrl: 'https://cdn.example.com' };
+const DOWNLOADS = {
+    presignDownload: () =>
+        Promise.resolve({ url: 'https://store.example.com/k?signed', expiresAt: '2026-07-24T01:00:00.000Z' }),
+};
 const JOB_ID = '00000000-0000-4000-8000-0000000000e1';
 
 /** Every row set the export DAL can return, fully populated. */
@@ -84,7 +88,7 @@ function makeEmptyDal(): { [K in keyof AccountExportDal]: ReturnType<typeof vi.f
 describe('the published account-export document is TRUE of what AccountExportService emits', () => {
     it('parses a fully-populated export — every nullable column set, every collection embedded', async () => {
         const dal = makeFullDal();
-        const service = new AccountExportService(dal as unknown as AccountExportDal, CONFIG);
+        const service = new AccountExportService(dal as unknown as AccountExportDal, DOWNLOADS, CONFIG);
 
         const result = await service.exportForOwner(FIXTURE_OWNER);
 
@@ -118,7 +122,7 @@ describe('the published account-export document is TRUE of what AccountExportSer
                 editorDisplayName: null,
             }),
         ]);
-        const service = new AccountExportService(dal as unknown as AccountExportDal, CONFIG);
+        const service = new AccountExportService(dal as unknown as AccountExportDal, DOWNLOADS, CONFIG);
 
         const result = await service.exportForOwner(FIXTURE_OWNER);
 
@@ -133,7 +137,7 @@ describe('the published account-export document is TRUE of what AccountExportSer
     it('parses a TOMBSTONED recipe — an export is a faithful mirror, so a soft-deleted row is included', async () => {
         const dal = makeFullDal();
         dal.listRecipes.mockResolvedValue([makeRecipeRow({ deletedAt: new Date('2026-03-01T00:00:00.000Z') })]);
-        const service = new AccountExportService(dal as unknown as AccountExportDal, CONFIG);
+        const service = new AccountExportService(dal as unknown as AccountExportDal, DOWNLOADS, CONFIG);
 
         const result = await service.exportForOwner(FIXTURE_OWNER);
 
@@ -142,7 +146,7 @@ describe('the published account-export document is TRUE of what AccountExportSer
     });
 
     it('parses an EMPTY export (nothing held) — every root is [] and none is absent', async () => {
-        const service = new AccountExportService(makeEmptyDal() as unknown as AccountExportDal, CONFIG);
+        const service = new AccountExportService(makeEmptyDal() as unknown as AccountExportDal, DOWNLOADS, CONFIG);
 
         const result = await service.exportForOwner(FIXTURE_OWNER);
 
@@ -150,7 +154,7 @@ describe('the published account-export document is TRUE of what AccountExportSer
     });
 
     it('echoes the VERIFIED owner into the document, so the export self-documents whose data it is', async () => {
-        const service = new AccountExportService(makeEmptyDal() as unknown as AccountExportDal, CONFIG);
+        const service = new AccountExportService(makeEmptyDal() as unknown as AccountExportDal, DOWNLOADS, CONFIG);
 
         const result = await service.exportForOwner(FIXTURE_OWNER);
 
@@ -170,6 +174,7 @@ describe('the published erasure-acceptance bodies are TRUE of what ErasureServic
                 hasCompletedJob: vi.fn().mockResolvedValue(false),
                 insertQueuedJob: vi.fn().mockResolvedValue(JOB_ID),
                 findActiveJob: vi.fn().mockResolvedValue(undefined),
+                replaceChoiceOnWaitingJob: vi.fn().mockResolvedValue(JOB_ID),
                 ...dal,
             } as unknown as ErasureJobsDal,
             { enqueue: vi.fn().mockResolvedValue(undefined) } as unknown as ErasureQueuePort,
@@ -193,6 +198,7 @@ describe('the published erasure-acceptance bodies are TRUE of what ErasureServic
         const service = makeErasureService({
             insertQueuedJob: vi.fn().mockResolvedValue(undefined),
             findActiveJob: vi.fn().mockResolvedValue({ id: JOB_ID, status: 'running' }),
+            replaceChoiceOnWaitingJob: vi.fn().mockResolvedValue(JOB_ID),
         });
 
         const result = await service.requestErasure(makeActingPrincipal(FIXTURE_OWNER), {

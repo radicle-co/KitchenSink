@@ -63,13 +63,14 @@
  * through `'queued'`/`'uploading'` — so "start next" never drives it into `uploader.upload`, and its bytes
  * are never transmitted. Re-validating on `retry` (not just `enqueue`) closes the same gate on a deliberate
  * re-attempt of an already-rejected file, so "validate before transmission" holds on every path a file can
- * reach the underlying single-flight hook — including the one arm ("start next"/"settle") this hook shares
- * with genuine (network/server) upload failures, which never needs to know validation exists at all.
+ * reach the underlying single-flight hook. "start next" knows nothing of validation; "settle" needs the validation copy
+ * only for a file the service refuses as `unsupported`.
  *
  * Because retry re-validates, a client-rejected file can NEVER succeed on a re-attempt — so every public item
  * carries a {@link RecipePhotoQueueItem.retryable} discriminator saying whether Retry is a real affordance at
- * all. Only a settled TRANSPORT failure is retryable; a validation rejection offers Remove and nothing else,
- * which is what the grid leaves render. That keeps "which failures can a retry fix?" a single fact owned here,
+ * all. Only a settled TRANSPORT failure is retryable; a validation rejection, or a file the service can never read as
+ * a photo, offers Remove and nothing else, which is what the grid leaves render. That keeps "which failures can a
+ * retry fix?" a single fact owned here,
  * beside the admission gate that creates the distinction, rather than re-derived in each platform's leaf.
  */
 import { useEffect, useEffectEvent, useReducer, useState } from 'react';
@@ -146,12 +147,13 @@ export interface RecipePhotoQueueItem {
      * `true` only for a TRANSPORT/server failure: the bytes reached (or tried to reach) the wire and the
      * attempt lost, so re-driving the same file is a genuinely different roll of the dice.
      *
-     * `false` for everything else, and deliberately so in two distinct cases:
+     * `false` for everything else, and deliberately so:
      *  - **Nothing to retry** — `queued` / `uploading` / `ok`.
      *  - **A CLIENT-VALIDATION rejection** (REQ-011 too large / REQ-012 wrong type). `retry` re-runs
      *    {@link validatePhotoFile} by design (see the module doc's admission-control note), and the file has
      *    not changed, so the identical pure check re-fails identically — the attempt can never succeed. The
      *    only meaningful action there is Remove, and the leaf must offer exactly that.
+     *  - **A file the service can never read as a photo** (`unsupported`). The same bytes get the same answer.
      */
     readonly retryable: boolean;
 }
@@ -203,8 +205,8 @@ interface StoredItem {
     readonly errorMessage?: string;
     /**
      * Set ONLY on the transport-failure transition (`fail`) — the sole failure mode a re-attempt can change.
-     * Every other transition (`admit`, i.e. `enqueue`/`retry`, and `succeed`) leaves it absent, which is
-     * projected as `retryable: false`. See {@link RecipePhotoQueueItem.retryable}.
+     * Every other transition (`admit`, i.e. `enqueue`/`retry`, `succeed`, and an `unsupported` verdict) leaves it
+     * absent, which is projected as `retryable: false`. See {@link RecipePhotoQueueItem.retryable}.
      */
     readonly retryable?: true;
 }
@@ -235,7 +237,12 @@ type QueueAction =
       }
     | { readonly type: 'succeed'; readonly fileId: number }
     | { readonly type: 'fail'; readonly fileId: number; readonly errorMessage: string }
-    | { readonly type: 'settle'; readonly fileId: number; readonly outcome: RecipePhotoUploadOutcome }
+    | {
+          readonly type: 'settle';
+          readonly fileId: number;
+          readonly outcome: RecipePhotoUploadOutcome;
+          readonly validationMessages: RecipePhotoValidationMessages;
+      }
     | { readonly type: 'continuationRan'; readonly fileId: number }
     | { readonly type: 'retry'; readonly fileId: number; readonly validationMessages: RecipePhotoValidationMessages }
     | { readonly type: 'remove'; readonly fileId: number };
@@ -261,6 +268,20 @@ function admit(
     return validation.ok
         ? { fileId, file, status: 'queued' }
         : { fileId, file, status: 'failed', errorMessage: validationErrorMessage(validation.code, validationMessages) };
+}
+
+/** The queue with one file marked failed. `retryable` only for a loss that a new attempt can change. Pure. */
+function markFailed(
+    state: QueueState,
+    fileId: number,
+    failure: Required<Pick<StoredItem, 'errorMessage'>> & Pick<StoredItem, 'retryable'>,
+): QueueState {
+    return {
+        ...state,
+        items: state.items.map((item) =>
+            item.fileId === fileId ? { fileId, file: item.file, status: 'failed', ...failure } : item,
+        ),
+    };
 }
 
 /** Pure reducer for the queue's stored state. Exported for nothing beyond this module — kept file-local. */
@@ -301,28 +322,34 @@ function queueReducer(state: QueueState, action: QueueAction): QueueState {
                 return state;
             }
 
-            if (action.outcome.status === 'busy') {
-                // The uploader refused to START, which is ABSENCE, not an outcome. Leave the item `queued`
-                // so the next commit re-drives it; marking it either way would be a lie about a file whose
-                // bytes never moved.
-                return state;
+            switch (action.outcome.status) {
+                case 'busy':
+                    // The uploader refused to START, which is ABSENCE, not an outcome. Leave the item `queued`
+                    // so the next commit re-drives it; marking it either way would be a lie about a file whose
+                    // bytes never moved.
+                    return state;
+                case 'failed':
+                    return queueReducer(state, {
+                        type: 'fail',
+                        fileId: action.fileId,
+                        errorMessage: action.outcome.errorMessage,
+                    });
+                case 'unsupported':
+                    // The file is the fault, so it fails like a rejection at admission: no Retry, nothing owed.
+                    return markFailed(state, action.fileId, { errorMessage: action.validationMessages.badType });
+                case 'ok':
+                    return {
+                        ...queueReducer(state, { type: 'succeed', fileId: action.fileId }),
+                        // Owed only when this transition is the one that marked it `ok` — an already-`ok` item
+                        // cannot owe a second continuation.
+                        owedContinuations:
+                            present.status === 'ok'
+                                ? state.owedContinuations
+                                : [...state.owedContinuations, action.fileId],
+                    };
+                default:
+                    return action.outcome satisfies never;
             }
-
-            if (action.outcome.status === 'failed') {
-                return queueReducer(state, {
-                    type: 'fail',
-                    fileId: action.fileId,
-                    errorMessage: action.outcome.errorMessage,
-                });
-            }
-
-            return {
-                ...queueReducer(state, { type: 'succeed', fileId: action.fileId }),
-                // Owed only when this transition is the one that marked it `ok` — an already-`ok` item
-                // cannot owe a second continuation.
-                owedContinuations:
-                    present.status === 'ok' ? state.owedContinuations : [...state.owedContinuations, action.fileId],
-            };
         }
 
         case 'continuationRan':
@@ -331,21 +358,8 @@ function queueReducer(state: QueueState, action: QueueAction): QueueState {
                 owedContinuations: state.owedContinuations.filter((fileId) => fileId !== action.fileId),
             };
         case 'fail':
-            return {
-                ...state,
-                items: state.items.map((item) =>
-                    item.fileId === action.fileId
-                        ? {
-                              fileId: item.fileId,
-                              file: item.file,
-                              status: 'failed',
-                              errorMessage: action.errorMessage,
-                              // A transport/server loss — the ONE failure a re-attempt can genuinely change.
-                              retryable: true,
-                          }
-                        : item,
-                ),
-            };
+            // A transport/server loss: the ONE failure a re-attempt can genuinely change.
+            return markFailed(state, action.fileId, { errorMessage: action.errorMessage, retryable: true });
         case 'retry':
             // Re-runs the SAME admission check `enqueue` uses (not a bare status flip to 'queued'): the
             // file itself never changed since it was first rejected, so a validation-failed item retried
@@ -442,6 +456,10 @@ export function useRecipePhotoUploadQueue(
     // `uploader.upload` is reached through an Effect Event: the drive must use the CURRENT uploader, but a new
     // uploader reference is not a reason to drive — re-firing on it could start a second upload.
     const startUpload = useEffectEvent((file: RecipePhotoQueueFile) => uploader.upload(file));
+    // An Effect Event too, for the same reason: it reads the CURRENT copy without the copy driving an upload.
+    const settle = useEffectEvent((fileId: number, outcome: RecipePhotoUploadOutcome) => {
+        dispatch({ type: 'settle', fileId, outcome, validationMessages });
+    });
 
     useEffect(() => {
         // Held: the recipe has no server id to presign against. `hold` is a dependency, so the moment the id arrives
@@ -470,7 +488,7 @@ export function useRecipePhotoUploadQueue(
             // ⚠️ Dispatched unconditionally, including after unmount: React 18 makes a post-unmount state
             // update a silent no-op, so no mounted-flag is owed HERE. The continuation is the part that must
             // not run after unmount, and it is fired from the drain effect below for exactly that reason.
-            dispatch({ type: 'settle', fileId: next.fileId, outcome });
+            settle(next.fileId, outcome);
 
             // ⛔ NOT CLEARED ON `busy`, AND THAT IS WHAT STOPS A SPIN. A `busy` verdict leaves the item
             // `queued` and the reducer state identical, so clearing the active id would re-fire this very
@@ -485,7 +503,7 @@ export function useRecipePhotoUploadQueue(
         })();
         // ⛔ NO CLEANUP that cancels the in-flight settle. `state.items` is a dep, so a cleanup would fire
         // whenever the cook enqueues another file — cancelling a settle for an upload still in progress and
-        // stranding it as permanently `uploading`. `startUpload` is an Effect Event and is never a dependency.
+        // stranding it as permanently `uploading`. `startUpload` and `settle` are Effect Events, never dependencies.
     }, [state.items, activeFileId, hold]);
 
     // "drain": run each owed `onUploaded` continuation exactly once, from COMMITTED reducer state.

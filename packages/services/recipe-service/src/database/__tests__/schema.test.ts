@@ -20,6 +20,7 @@ import {
     recipePhotos,
     recipeRatings,
     authorHandles,
+    ownerMediaKeys,
     recipeVersions,
     recipeVersionPendingArchives,
     collections,
@@ -143,6 +144,16 @@ describe('recipe-service schema — table contracts (T011–T014, T118, T119, T1
             tags: { type: 'text[]', notNull: true },
             author_handle: { type: 'text', notNull: false },
             author_username: { type: 'text', notNull: false },
+            // 0104 — marks a recipe whose cook erased their account.
+            author_erased: { type: 'boolean', notNull: true },
+            media_key: { type: 'uuid', notNull: true },
+            // 0112 — the facts of a public version and of a cook's copy of one.
+            source_record_id: { type: 'uuid', notNull: false },
+            source_page_key: { type: 'text', notNull: false },
+            public_credit: { type: 'text', notNull: false },
+            engine_version: { type: 'text', notNull: false },
+            public_attempts: { type: 'smallint', notNull: true },
+            wording_hold: { type: 'boolean', notNull: true },
             status: { type: 'text', notNull: true },
             // ADR-0058 — nullable: NULL exactly while the recipe has never been published. Set and kept by the 0053
             // trigger, which `tests/e2e/draftVersions.e2e.test.ts` proves against a real Postgres.
@@ -323,6 +334,11 @@ describe('recipe-service schema — table contracts (T011–T014, T118, T119, T1
             held_cook_key: { type: 'text', notNull: false },
             // Unrecognised save failures in a row at this revision (0084).
             save_failures: { type: 'integer', notNull: true },
+            // How the item arrived, and what the public version of its recipe has cost so far.
+            channel: { type: 'text', notNull: true },
+            public_attempts: { type: 'smallint', notNull: true },
+            public_writer_calls: { type: 'integer', notNull: true },
+            public_writer_cost_micro_usd: { type: 'bigint', notNull: true },
             created_at: { type: 'timestampwithtimezone', notNull: true },
             updated_at: { type: 'timestampwithtimezone', notNull: true },
         });
@@ -378,8 +394,10 @@ describe('recipe-service schema — table contracts (T011–T014, T118, T119, T1
             id: { type: 'uuid', notNull: true },
             recipe_id: { type: 'uuid', notNull: true },
             s3_key: { type: 'text', notNull: true },
-            // The cover-thumbnail rendition key (FOLLOW-UP-CR-001-A) — nullable (pre-feature / degraded rows).
+            // The cover-thumbnail rendition key (FOLLOW-UP-CR-001-A) — nullable (a row with no copy).
             thumbnail_key: { type: 'text', notNull: false },
+            // The large copy — NULL on a row written before it.
+            large_key: { type: 'text', notNull: false },
             content_type: { type: 'text', notNull: true },
             size_bytes: { type: 'integer', notNull: false },
             sort_order: { type: 'integer', notNull: true },
@@ -475,6 +493,14 @@ describe('recipe-service schema — table contracts (T011–T014, T118, T119, T1
         });
     });
 
+    it('owner_media_keys', () => {
+        expect(getTableName(ownerMediaKeys)).toBe('owner_media_keys');
+        expectColumns(ownerMediaKeys, {
+            owner_id: { type: 'varchar(255)', notNull: true },
+            media_key: { type: 'uuid', notNull: true },
+        });
+    });
+
     it('account_erasure_jobs (T122)', () => {
         expect(getTableName(accountErasureJobs)).toBe('account_erasure_jobs');
         expectColumns(accountErasureJobs, {
@@ -486,6 +512,7 @@ describe('recipe-service schema — table contracts (T011–T014, T118, T119, T1
             // CR-002 / U3b+U3a: the durable DONATE election + the captured removed-recipe set (crash-convergence).
             publish_recipe_ids: { type: 'jsonb', notNull: false },
             removed_recipe_ids: { type: 'jsonb', notNull: false },
+            removed_media_keys: { type: 'jsonb', notNull: false },
             // CR-002 / U4a (migration 0018): the R8 audit fields — who/what triggered the erasure and when
             // it was confirmed. trigger_source is NOT NULL (default 'user'); actor/confirmed_at are nullable
             // (backfilled for pre-0018 rows, always written by the app on new rows).

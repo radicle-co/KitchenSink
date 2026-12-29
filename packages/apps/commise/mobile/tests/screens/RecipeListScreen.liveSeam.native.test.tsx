@@ -18,6 +18,7 @@ import { renderWithRecipeClient } from '@commise/test-utils';
 import { RecipeServiceClient } from '@kitchensink/recipe-service-client';
 
 import { RecipeListScreen } from '../../src/screens/RecipeListScreen.js';
+import { inNavigation } from '../__fixtures__/inNavigation.js';
 import { makePublicRecipe, makeRecipePage } from '../__fixtures__/recipes.js';
 
 // The grid/list choice is an account setting (ADR-0059) with its own tests (`tests/hooks/useRecipeViewSetting.native.test.tsx`);
@@ -51,7 +52,7 @@ describe('RecipeListScreen (live seam) — a successful load with zero recipes',
     it('reaches the empty state, with the loading branch FLIPPED', async () => {
         const client = clientOver(answeringFetch(makeRecipePage([])));
 
-        renderWithRecipeClient(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} />, client);
+        renderWithRecipeClient(inNavigation(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} />), client);
 
         expect(await screen.findByText('Your recipe box is empty')).toBeTruthy();
         // Not merely "the empty copy appeared": the skeleton region must be GONE.
@@ -61,7 +62,7 @@ describe('RecipeListScreen (live seam) — a successful load with zero recipes',
     it('offers the first-run create CTA (the FAB is suppressed on empty)', async () => {
         const client = clientOver(answeringFetch(makeRecipePage([])));
 
-        renderWithRecipeClient(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} />, client);
+        renderWithRecipeClient(inNavigation(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} />), client);
 
         expect(await screen.findByRole('button', { name: 'Add a recipe' })).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'New recipe' })).toBeNull();
@@ -72,7 +73,7 @@ describe('RecipeListScreen (live seam) — a HUNG request', () => {
     it('settles on the error state with a retry, never a permanent skeleton', async () => {
         const client = clientOver(hangingFetch());
 
-        renderWithRecipeClient(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} />, client);
+        renderWithRecipeClient(inNavigation(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} />), client);
 
         expect(await screen.findByRole('alert')).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
@@ -88,7 +89,7 @@ describe('RecipeListScreen (live seam) — a populated load', () => {
         ]);
         const client = clientOver(answeringFetch(page));
 
-        renderWithRecipeClient(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} />, client);
+        renderWithRecipeClient(inNavigation(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} />), client);
 
         expect(await screen.findByRole('link', { name: 'Weeknight Pasta' })).toBeTruthy();
         expect(screen.getByRole('link', { name: 'Fish Tacos' })).toBeTruthy();

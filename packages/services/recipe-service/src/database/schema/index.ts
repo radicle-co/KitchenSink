@@ -142,6 +142,7 @@ export type { RecipePhotoRow, NewRecipePhotoRow } from './photos.js';
 export { recipeRatings } from './ratings.js';
 export type { RecipeRatingRow, NewRecipeRatingRow } from './ratings.js';
 
+export { ownerMediaKeys } from './ownerMediaKeys.js';
 export { authorHandles } from './authorHandles.js';
 export type { AuthorHandleRow, AuthorHandleInsert } from './authorHandles.js';
 
@@ -248,3 +249,7 @@ export type {
 
 // ── convenience re-exports ────────────────────────────────────────────────────────────────────────
 export type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
+
+// ── public versions (0111): what an import read from its page, and the writing of one public version ──────────
+export { recipeSourceRecords } from './recipeSourceRecords.js';
+export { publicVersionJobs } from './publicVersionJobs.js';

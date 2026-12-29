@@ -235,16 +235,15 @@ exists. The owner confirmed it on 2026-11-09 (spec Q7). 021 owes its removal: `0
 
 ## R12. Photos
 
-**Decision**: public forms carry each photo's thumbnail only. A photo with no thumbnail is left out.
+**Decision**: public forms carry each photo's large copy, else its small one. A photo with no copy is left out.
 
-**Rationale**: an original upload can carry GPS data in its metadata (`021-FR-071`). The cover projection today falls
-back from the thumbnail to the original (`COALESCE(thumbnail_key, s3_key)`), which would leak it. A stripped
-full-size image is owed before the full form shows large photos.
+**Rationale**: an original upload can carry GPS data in its metadata (`021-FR-071`). Both copies are made from its
+pixels and carry none of it. The cover is the small copy of the first photo that has one.
 
 ## R13. The signing key
 
 **Decision**: a provisioner Lambda in `infra/global` (`PublicReaderKeyStack`, one per base stage) generates the Ed25519
-pair inside AWS. The private key goes to Secrets Manager, and its ARN and the public key go to SSM. It follows the
+pair inside AWS. The private key goes to Secrets Manager, and its ARN and the public key set go to SSM. It follows the
 remote-search key's precedent, and shares that handler's pure key-generation module.
 
 **Rationale**: no person handles the private key, and a stage gets its key from its own deploy.

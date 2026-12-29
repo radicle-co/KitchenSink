@@ -18,7 +18,7 @@ const { signOut, getToken, clerkState } = vi.hoisted(() => ({
     clerkState: {
         loaded: true,
         status: 'ready' as 'degraded' | 'error' | 'loading' | 'ready',
-        session: null as { id: string } | null | undefined,
+        session: null as { id: string; user: { id: string } } | null | undefined,
     },
 }));
 // `useAuth().signOut` is Clerk's LOAD-SAFE wrapper — the one the sign-out command must use (B23). `useClerk()`
@@ -35,7 +35,7 @@ vi.mock('@clerk/nextjs', () => ({
             return clerkState.session;
         },
     }),
-    useAuth: () => ({ signOut, getToken }),
+    useAuth: () => ({ userId: 'user_A', signOut, getToken }),
 }));
 
 const { navigateTo } = vi.hoisted(() => ({ navigateTo: vi.fn() }));
@@ -50,6 +50,9 @@ vi.mock('@/lib/identityServiceClient', () => ({
     },
 }));
 
+/** Clerk's live session names the cook `useAuth().userId` names. */
+const liveSession = { id: 'sess_live', user: { id: 'user_A' } };
+
 beforeEach(() => {
     signOut.mockReset().mockImplementation(async () => {
         clerkState.loaded = true;
@@ -61,7 +64,7 @@ beforeEach(() => {
     tokenSources.length = 0;
     clerkState.loaded = true;
     clerkState.status = 'ready';
-    clerkState.session = { id: 'sess_live' };
+    clerkState.session = liveSession;
 });
 
 afterEach(cleanup);
@@ -111,6 +114,8 @@ describe('AccountCloseForm (web) — the bearer token', () => {
         await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Close account' }));
 
         const source = tokenSources.at(-1);
+        // The close above ended the session; a token is minted only for a cook who is signed in (ADR-0054).
+        clerkState.session = liveSession;
 
         expect(typeof source).toBe('function');
         await expect((source as () => Promise<string>)()).resolves.toBe('fresh-token');
@@ -125,6 +130,8 @@ describe('AccountCloseForm (web) — the bearer token', () => {
         await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Close account' }));
 
         const source = tokenSources.at(-1) as (options?: { forceRefresh?: boolean }) => Promise<string>;
+        // The close above ended the session; a token is minted only for a cook who is signed in (ADR-0054).
+        clerkState.session = liveSession;
         await source({ forceRefresh: true });
 
         expect(getToken).toHaveBeenLastCalledWith({ skipCache: true });

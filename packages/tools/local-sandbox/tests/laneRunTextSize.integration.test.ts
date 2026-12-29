@@ -92,13 +92,21 @@ function rig(options: { lost?: Promise<Error>; aborted?: () => boolean } = {}): 
         recordTextSize: () => undefined,
         recordLocale: () => undefined,
         staggerMs: 0,
+        treeMoved: () => Promise.resolve(undefined),
         log: () => undefined,
     };
 
     return { deps, lockFile, calls, sizes };
 }
 
-const request = { platforms: ['android'], requested: 1, selection: 'all', textSize: 'largest' } as const;
+const request = {
+    platforms: ['android'],
+    requested: 1,
+    selection: 'all',
+    iosDevice: 'iphone',
+    androidDevice: 'phone',
+    textSize: 'largest',
+} as const;
 
 describe('runLaneRun over the real host lock', () => {
     it('writes and resets the size only while the lock file is there, and removes the file last', async () => {

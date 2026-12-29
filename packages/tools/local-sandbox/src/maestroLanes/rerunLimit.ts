@@ -2,13 +2,15 @@
  * The rerun limit of `maestro:lanes`: a flow gets one rerun after a failed run, then a
  * problem report is filed. The door enforces it so nobody has to remember it.
  *
- * A key names one attempt target: platform, iOS device, flow id, HEAD sha and the digest of the flow's own file. A
+ * A key names one attempt target: platform, device class, flow id, HEAD sha and the digest of the flow's own file. A
  * fixed flow or a new commit is a new key, so the limit never blocks work that changed something. Both functions are
  * pure: the door reads and writes the history file (`rerunHistoryStore.ts`) and says what ran.
  *
  * @pattern Specification — `rerunDecision` is one pure predicate over the history that says whether a run may start
  */
 import { z } from 'zod';
+
+import { DEFAULT_ANDROID_DEVICE, type AndroidDevice } from './androidDevice.js';
 
 /** Failed runs of one key after which the next run is refused. */
 const RERUN_LIMIT = 2;
@@ -36,10 +38,11 @@ export type RerunHistory = z.infer<typeof rerunHistorySchema>;
 
 export const EMPTY_RERUN_HISTORY: RerunHistory = { version: 1, entries: {} };
 
-/** The parts of a key. `device` matters on iOS only. */
+/** The parts of a key. `device` matters on iOS only, `androidDevice` on Android only. */
 interface RerunKeyParts {
     readonly platform: string;
     readonly device: string | undefined;
+    readonly androidDevice: AndroidDevice;
     readonly flowId: string;
     readonly head: string;
     /** The digest of the flow's own YAML file. */
@@ -49,11 +52,13 @@ interface RerunKeyParts {
 /**
  * The key of one attempt target. Pure.
  *
- * @param parts - The platform, the iOS device, the flow id, the HEAD sha and the flow file's content digest.
- * @returns One string, equal for equal parts. The device is read for iOS only.
+ * @param parts - The platform, its device class, the flow id, the HEAD sha and the flow file's content digest.
+ * @returns One string, equal for equal parts. Each platform reads its own class, and the default phone adds nothing, so
+ *   its keys are the same as before there were Android classes.
  */
 export function rerunKey(parts: RerunKeyParts): string {
-    const device = parts.platform === 'ios' ? (parts.device ?? '') : '';
+    const android = parts.androidDevice === DEFAULT_ANDROID_DEVICE ? '' : parts.androidDevice;
+    const device = parts.platform === 'ios' ? (parts.device ?? '') : android;
 
     return [parts.platform, device, parts.flowId, parts.head, parts.digest].join('|');
 }

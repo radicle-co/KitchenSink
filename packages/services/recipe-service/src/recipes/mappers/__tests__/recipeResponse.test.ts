@@ -135,6 +135,30 @@ describe('toRecipeResponse', () => {
         expect(response.steps).toStrictEqual([{ stepNumber: 1, instruction: 'Mix the ingredients.' }]);
     });
 
+    it('answers a recipe whose cook erased their account key for key as any other (0104)', () => {
+        const respond = (authorErased: boolean) =>
+            toRecipeResponse(
+                { recipe: makeRecipeRow({ id: 'recipe-1', authorErased }), steps: [], ingredients: [] },
+                new Map(),
+                READER,
+            );
+
+        expect(respond(true)).toStrictEqual(respond(false));
+    });
+
+    it('answers two recipes that differ only in their media key alike, so the key never leaves', () => {
+        const respond = (mediaKey: string) =>
+            toRecipeResponse(
+                { recipe: makeRecipeRow({ id: 'recipe-1', mediaKey }), steps: [], ingredients: [] },
+                new Map(),
+                READER,
+            );
+
+        expect(respond('3c2b1a0f-9e8d-4c7b-a6f5-4e3d2c1b0a9f')).toStrictEqual(
+            respond('7b0f6f0e-2a5a-4c1d-9b6e-1f2a3b4c5d6e'),
+        );
+    });
+
     it('⛔ refuses to render a line whose view is missing, rather than inventing one', () => {
         expect(() =>
             toRecipeResponse(

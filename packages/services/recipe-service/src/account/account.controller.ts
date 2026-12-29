@@ -23,7 +23,7 @@
  * The `export` route has no body or query, so the pipe is inert on it: `nestjs-zod`'s pipe returns the value
  * untouched for any parameter whose metatype is not a `createZodDto` class.
  */
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, UsePipes } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, HttpStatus, Post, UsePipes } from '@nestjs/common';
 import { ZodValidationPipe } from 'nestjs-zod';
 
 import { CurrentPrincipal, OwnerId } from '../auth/currentPrincipal.decorator.js';
@@ -64,6 +64,8 @@ export class AccountController {
      */
     @Get('export')
     @ExportRateLimit()
+    // The answer holds private addresses, so nothing may keep it.
+    @Header('Cache-Control', 'private, no-store')
     public async exportAccount(@OwnerId() ownerId: string): Promise<AccountExport> {
         return this.exporter.exportForOwner(ownerId);
     }
@@ -79,8 +81,8 @@ export class AccountController {
      * The body is optional; Express yields `{}` when none is sent, which the DTO accepts.
      *
      * Rate-limited as a write (not a bespoke tighter limit): erasure is an authenticated, self-only,
-     * idempotent async-enqueue (repeat calls return `410 ALREADY_ERASED` or re-accept the same job), so
-     * the generous write cap is sufficient and a dedicated group would be unjustified indirection.
+     * idempotent async-enqueue (repeat calls return `410 ALREADY_ERASED` or re-accept the same job, replacing its choice
+     * until the job's row step ran), so the generous write cap is sufficient and a dedicated group would be unjustified indirection.
      *
      * `@SkipErasureLock()` (HAZ-052): this route is a POST — normally exactly what `ErasureLockGuard`
      * locks — but it is the route that REPORTS "erasure already in flight" via its own idempotent C-007

@@ -10,10 +10,11 @@
  * @pattern Test Double (Stub) — `getBoundingClientRect` answers from a rule the test states
  */
 
-/** The size a rule gives an element; `height` defaults to 0. */
+/** The size a rule gives an element, and where it starts; `height` and `top` default to 0. */
 export interface StubbedSize {
     readonly width: number;
     readonly height?: number;
+    readonly top?: number;
 }
 
 /**
@@ -33,9 +34,9 @@ export function stubBoundingRects(sizeOf: (element: Element) => StubbedSize | un
             return original.call(this);
         }
 
-        const { width, height = 0 } = size;
+        const { width, height = 0, top = 0 } = size;
 
-        return { x: 0, y: 0, top: 0, left: 0, width, height, right: width, bottom: height, toJSON: () => ({}) };
+        return { x: 0, y: top, top, left: 0, width, height, right: width, bottom: top + height, toJSON: () => ({}) };
     };
 
     return () => {

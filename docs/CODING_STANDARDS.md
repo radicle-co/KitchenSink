@@ -864,6 +864,26 @@ when the pull request is ready. ADR-0111 holds the full reasoning.
   entry for the runner, so it refuses on a developer machine on purpose.
 - **Diagnosis runs.** `MAESTRO_DIAGNOSIS='<reason>'` starts a run on a commit that is on `origin/main`. It waives the
   draft, closed, CI and head refusals, keeps the refusal for uncommitted changes, and writes no pass record.
+- **Device evidence.** The door's report says, per platform, whether a run is device evidence for the pull request
+  head. One pure rule decides it, `evidenceVerdict` in `packages/tools/e2ePlan/src/runLedger.ts`, over the run ledger
+  alone. A run is evidence only when it is a complete tier run on that platform at that head. A one-off run, a `--flows`
+  run and a diagnosis run are never evidence. An iPad run is a one-off run, so it is never iOS evidence, and it moves
+  no iOS stamp. A platform's run also proves nothing when a lane did not exit 0, the screen check failed, a text size
+  or locale did not hold, or HEAD or the tree moved while it ran: its run is left without an end line. The run must
+  start from a base the rule accepts: the merge base with the fetched base, the branch's own pass record, or no base
+  with the whole tier selected. It must pass every flow: a failed flow is never evidence, even when the same failure
+  is at the merge base. A flow that did not run is reported as "not run", never as "passed", and a skipped flow stops
+  a run from being evidence.
+- **Flows only the sandbox can run.** The runner's local filter (`MAESTRO_SANDBOX_ONLY_FLOWS` in `runMaestroFlows.sh`)
+  leaves these flows out of a local run. They are not selected, not in the run's counts and not in its digest. The tier
+  digest comes from the same filter, so a whole local run can still be evidence. The report names them "not run on this
+  host". A local run gives no device evidence for them. They run only against the sandbox Clerk instance.
+- **A failure that also fails on main.** The report prints it as "fails on main too", never as passed. It still counts
+  as a failure, and it still blocks a merge. Owner ruling 2026-12-14: always fix in the PR. A failure already on main,
+  on a run a PR requires at its final head, is fixed in that PR. Pairing only tells a reader that the PR did not cause
+  it. The same failure means the same flow, first failed step and stored error text, byte for byte, in a run on the same
+  platform at the merge base. The failure class is not compared, and a failure with no step or no text never pairs. Only
+  the door's own ledger files give base runs, because the door refuses a dirty working copy.
 
 #### The test-change record
 
@@ -876,8 +896,8 @@ rewritten test says so in its doc comment (CLAUDE.md, deleting or weakening a te
 A change that deletes, skips, loosens or special-cases a test, edits an assertion, narrows which flows a change
 selects, or removes a flow, comes with one record file for the PR: `docs/quality/testChanges/<yyyymmdd><topic>.md`, for
 example `20261214maestroFlowRemoval.md`. One file per PR, with no hyphens in its name. For each test file, flow file or
-narrowing row changed in one of these ways the record holds one line `TEST-CHANGE: <repo path>` (for a narrowing, the
-path of the row table it edits, named in ADR-0086 section 4), followed by:
+narrowing row changed in one of these ways the record holds one line `TEST-CHANGE: <repo path> blob=<blob>` (for a
+narrowing, the path of the row table it edits, named in ADR-0086 section 4), followed by:
 
 - `kind:` one of delete, skip, loosen, specialCase, assertionEdit, narrowing, removal;
 - `reason:` why the test changed;
@@ -886,11 +906,23 @@ path of the row table it edits, named in ADR-0086 section 4), followed by:
 - `reviewer:` the person who reviewed the change; that person approves the pull request's final head, by a GitHub
   approval or a pull request comment `approved: <reviewer> <head sha>`.
 
+`<blob>` is what `git rev-parse HEAD:<repo path>` prints for the file as the pull request leaves it, or `absent` for a
+file it deletes or renames out of the test paths. A renamed test is recorded under its new path. A later edit of the
+file changes the blob, so the line must be written again. CI's repository guards (`testChangeRecords`) refuse, without
+such a line: a deleted test file, or one renamed out of the test paths; an added skip or `.only`; a net loss of
+assertions. They do not see an assertion weakened at the same count, a special case or a removed step that asserts
+nothing, and they cannot judge a record's honesty: reviewers hold all of the rules above.
+
 A record covers only the test changes in the pull request that adds the record file. A record already on main covers
 nothing in a later pull request: a later change to the same test file needs a new record in that pull request.
 
 A reviewer rejects a record whose `reason:` does not match the diff, or whose `coverage:` names no test that fails when
 the behaviour is weakened. A diff that only adds tests or assertions needs no record.
+
+CI does not yet check the flow-screen tables (`maestroFlowScreens.tsv`, `specScreens.tsv`) or `narrowings.json`. A lost
+screen or row there still needs a `TEST-CHANGE` record, and the reviewer checks by hand that it is there. The CI check
+does not see `ctx.skip()`, a test config's `exclude` or `testIgnore`, or an assertion inside a `/* */` block whose lines
+do not start with `*`. The reviewer looks for these.
 
 ### Test File Location
 
@@ -1509,6 +1541,39 @@ Enforced by `packages/tools/repoGuards/__tests__/patternRegister.test.ts`, over 
 "refs are near-forbidden" rule, made checkable — as a set-equality register with a per-site verdict and a
 substantive reason, so a new ref cannot land untriaged and a removed one cannot leave a stale exemption
 behind.
+
+### 11.3 Button labels never wrap (owner rulings 2026-12-12 and 2026-12-13)
+
+Every button, on web, iOS and Android, follows these rules at every text size the person can choose.
+
+1. A button label is always on one line. No label wraps to a second line.
+2. A button has one height per text size. A long label never makes a button taller. The buttons in a row have the
+   same height. All buttons grow together when the person picks a larger text size.
+3. When the full label does not fit, the button shows its short label. The short label is its own localized string
+   in every locale. It is never the full label cut with an ellipsis. Every button whose full label can fail to fit
+   at 320 CSS px at 200% text, or at 300 dp or pt at font scale 2, has a `*Short` message key or a fallback recorded
+   under rule 5.
+4. The accessible name is always the full label. The words of the visible short label start the accessible name
+   (WCAG 2.5.3, Label in Name).
+5. When the short label also does not fit, the designer picks the fallback for that button's context and records it
+   in the feature's design decision. Allowed fallbacks include:
+    - the row's buttons move to separate lines, each at its own width;
+    - an icon with the full label as its accessible name (secondary actions with a known glyph only);
+    - a build check that holds every locale's short label to the narrowest supported width.
+6. These are forbidden on every button, in every context:
+    - a label that wraps;
+    - a button that runs off the screen, is clipped, or needs a horizontal scroll;
+    - a button that is taller, or has bigger label text, on a phone or tablet than on desktop at the same text size
+      (width is not covered: a full-width phone button is allowed);
+    - an ellipsis, a line clamp, a smaller font, `adjustsFontSizeToFit`, or `nowrap` on the visible label.
+7. The shared Button chooses between the full and the short label (an orchestration step; plan 0017 builds it as
+   `FitLabel`). A caller passes both strings as data, never measures a label, and never passes a prop that selects
+   which label shows (11.1). The choice is valid only where layout sets the button's width.
+
+**Enforced by:** rule 6's size part by `buttonWebSizeNoBreakpoint.test.ts` and `buttonNativeSizeNoMedia.test.ts` in
+`packages/tools/repoGuards/__tests__/`; rules 3 and 4, for every `*Short` message key and the native 300 floor, by
+`shortButtonLabels.test.ts` in `packages/apps/commise/ui/src/button/__tests__/`. The rest, the web floor and the no-cut
+guard included, is checked in review. Existing buttons that do not yet follow these rules are tracked in issue #678.
 
 ---
 

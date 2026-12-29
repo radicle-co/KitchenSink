@@ -160,6 +160,7 @@ function rig(
             records.push(record);
         },
         staggerMs: 0,
+        treeMoved: () => Promise.resolve(undefined),
         log: (line) => {
             logs.push(line);
         },
@@ -168,7 +169,13 @@ function rig(
     return { deps, lockFile, calls, records, bookkeeping, device, spawnEnvs, logs };
 }
 
-const request = { platforms: ['ios'], requested: 1, selection: 'all' } as const;
+const request = {
+    platforms: ['ios'],
+    requested: 1,
+    selection: 'all',
+    iosDevice: 'iphone',
+    androidDevice: 'phone',
+} as const;
 
 describe('a run under --locale en-GB', () => {
     it('writes the locale after the text-size prepare and before the lane, resets it before the text size, all under the lock (AE3)', async () => {

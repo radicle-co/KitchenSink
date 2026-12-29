@@ -10,7 +10,7 @@
 - **Supersedes:** [ADR-0105](0105-a-held-recipe-is-hidden-never-made-private.md) Decision 7, the sentence "A cleared
   correction does not make a 'from another person' recipe readable. It stays hidden until spec 016's family source type
   ships and the cook confirms the giver agreed", and the clause that PR 5 adds that term. The grant is that term. Decision
-  8 of ADR-0105 is not amended: the kept set stays "public, published and not held from readers", and the wrapper below
+  8 of ADR-0105 is not amended: the kept set stays "public, published, not deleted by the cook and not held from readers". The wrapper below
   makes a granted recipe not held.
 - **Supersedes:** [ADR-0106](0106-a-correction-hold-has-two-ways-back-each-one-audited-record.md) Decision 6, in part.
   The fourth term is reached through the wrapper `recipe_from_person_unpermitted`. The guard checks that the newest

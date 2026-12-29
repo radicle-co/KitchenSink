@@ -2,10 +2,10 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-14
-- **Relates to:** [ADR-0110](0110-a-device-run-leaves-a-run-ledger.md) (the ledger a run writes, and the base kinds a
-  diagnosis run records), [ADR-0086](0086-local-end-to-end-runs-select-by-impact.md) (the pass record a green run moves)
-  and [ADR-0088](0088-local-maestro-runs-in-lanes-under-one-host-owned-orchestrator.md) (lane planning). It adds a gate
-  before a run. It changes neither the selection nor the lanes.
+- **Relates to:** [ADR-0113](0113-a-device-run-leaves-a-run-ledger-and-a-paired-failure-blocks.md) (the ledger a run
+  writes, and the base kinds a diagnosis run records), [ADR-0086](0086-local-end-to-end-runs-select-by-impact.md) (the
+  pass record a green run moves) and [ADR-0088](0088-local-maestro-runs-in-lanes-under-one-host-owned-orchestrator.md)
+  (lane planning). It adds a gate before a run. It changes neither the selection nor the lanes.
 - **Drivers:** owner, 2026-12-13, "Let's focus everything on that and get the maestro updates done".
 
 ## Context
@@ -32,8 +32,9 @@ CI had not passed. Other paths reached the runner (`local:maestro flows`, `npm r
     - `headMoved`: the local head is not the pull request's head.
     - `dirtyWorkingCopy`: the working copy has uncommitted changes.
     - `ciUnreadable`: the CI verdict could not be read or ordered.
-    - `ciNotPassed`: the latest `ci / CI verdict` run at the head did not pass. GitHub judges a required check by its
-      latest result, so the run that started last decides.
+    - `ciNotPassed`: a `ci / CI verdict` run at the head did not pass. Any such run that has not completed refuses;
+      once all have completed, the run that started last decides, as GitHub judges a required check by its latest
+      result.
     - `turboScmBase`: `TURBO_SCM_BASE` is set outside CI.
     - `notOnOriginMain`: a diagnosis run is on a commit that is not on origin/main.
     - `noDiagnosisReason`: `MAESTRO_DIAGNOSIS` has no reason.

@@ -38,7 +38,7 @@ cooking/cookingAlarm	CookingModeScreen, HomeScreen, RecipeDetailScreen, RecipeLi
 home	HomeScreen, RecipeListScreen
 recipes/rating	HomeScreen, RecipeDetailScreen, RecipeDiscoveryScreen, RecipeEditorScreen, RecipeListScreen, RecipeVersionsScreen
 recipes/listDetail	HomeScreen, RecipeDetailScreen, RecipeEditorScreen, RecipeListScreen, RecipeVersionsScreen
-recipes/headerScrollsAway	HomeScreen, RecipeListScreen
+recipes/headerScrollsAway	HomeScreen, RecipeDetailScreen, RecipeEditorScreen, RecipeListScreen
 recipes/viewSetting	HomeScreen, RecipeListScreen
 shell/tabBar	CompleteSignUpScreen, HomeScreen, RecipeDetailScreen, RecipeDiscoveryScreen, RecipeListScreen, login, profile, signup
 recipes/landscape	HomeScreen, RecipeDetailScreen, RecipeDiscoveryScreen, RecipeEditorScreen, RecipeListScreen, RecipeVersionsScreen
@@ -63,7 +63,7 @@ recipes/discoverDetailSaveCopy	HomeScreen, RecipeDetailScreen, RecipeDiscoverySc
 recipes/publishRefusedForPrivateFood	HomeScreen, RecipeDetailScreen, RecipeDiscoveryScreen, RecipeEditorScreen, RecipeListScreen, RecipeVersionsScreen
 recipes/askToMakeFoodPublic	HomeScreen, RecipeDetailScreen, RecipeDiscoveryScreen, RecipeEditorScreen, RecipeListScreen, RecipeVersionsScreen
 recipes/conflictMerge	HomeScreen, RecipeDetailScreen, RecipeEditorScreen, RecipeListScreen, RecipeVersionsScreen
-recipes/collections	CollectionDetailScreen, CollectionsScreen, HomeScreen, RecipeListScreen
+recipes/collections	CollectionDetailScreen, CollectionsScreen, HomeScreen, RecipeEditorScreen, RecipeListScreen
 recipes/collectionAddRemoveUndo	CollectionDetailScreen, CollectionsScreen, HomeScreen, RecipeListScreen
 recipes/collectionsPagination	CollectionDetailScreen, CollectionsScreen, HomeScreen, RecipeDetailScreen, RecipeListScreen
 recipes/collectionsVisibility	CollectionDetailScreen, CollectionsScreen, HomeScreen, RecipeListScreen
@@ -83,6 +83,7 @@ recipes/cuisineField	HomeScreen, RecipeDetailScreen, RecipeEditorScreen, RecipeL
 recipes/pasteList	HomeScreen, RecipeEditorScreen, RecipeListScreen
 recipes/pasteListSettle	HomeScreen, RecipeDetailScreen, RecipeEditorScreen, RecipeListScreen, RecipeVersionsScreen
 recipes/pasteMatchChoose	HomeScreen, RecipeEditorScreen, RecipeListScreen
+recipes/scrollStepHeaderClear	HomeScreen, RecipeEditorScreen, RecipeListScreen
 recipes/pastePublishOpenChoices	HomeScreen, RecipeEditorScreen, RecipeListScreen
 recipes/sourceFromPaste	HomeScreen, RecipeDetailScreen, RecipeEditorScreen, RecipeListScreen
 recipes/sourceStatement	HomeScreen, RecipeDetailScreen, RecipeEditorScreen, RecipeListScreen
@@ -118,7 +119,7 @@ profileUsername	CompleteSignUpScreen, HomeScreen, login, profile, signup
 accountDangerZone	CompleteSignUpScreen, HomeScreen, login, profile, signup
 sessionHandoff	HomeScreen, login, profile, RecipeDetailScreen
 recipes/delete	HomeScreen, RecipeDetailScreen, RecipeListScreen
-accountErasure	CompleteSignUpScreen, HomeScreen, login, profile, signup
+accountErasure	CompleteSignUpScreen, HomeScreen, login, profile, RecipeDiscoveryScreen, signup
 auth/signin	HomeScreen, RecipeListScreen, login
 auth/signinHome	HomeScreen, login
 auth/signOutIfSignedIn	HomeScreen, login, profile

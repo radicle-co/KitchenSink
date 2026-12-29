@@ -52,6 +52,7 @@ describe('lane naming and ports', () => {
     it('names lane Simulators by lane number, an iPhone lane and an iPad lane apart', () => {
         expect(laneSimulatorName(3, 'iphone')).toBe('ks-maestro-lane-3');
         expect(laneSimulatorName(3, 'ipad')).toBe('ks-maestro-ipad-3');
+        expect(laneSimulatorName(3, 'iphone-se')).toBe('ks-maestro-se-3');
     });
 
     it('refuses a lane outside 1..IOS_MAX_LANES, in either class', () => {
@@ -63,10 +64,11 @@ describe('lane naming and ports', () => {
         }
     });
 
-    it('knows exactly two device classes, and refuses any other word', () => {
-        expect(IOS_DEVICES).toEqual(['iphone', 'ipad']);
+    it('knows exactly these device classes, and refuses any other word', () => {
+        expect(IOS_DEVICES).toEqual(['iphone', 'ipad', 'iphone-se']);
         expect(isIosDevice('iphone')).toBe(true);
         expect(isIosDevice('ipad')).toBe(true);
+        expect(isIosDevice('iphone-se')).toBe(true);
 
         for (const raw of ['', 'iPad', 'ipod', ' ipad', 'ipad ']) {
             expect(isIosDevice(raw)).toBe(false);

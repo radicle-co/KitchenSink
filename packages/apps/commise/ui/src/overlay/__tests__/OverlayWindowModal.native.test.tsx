@@ -15,6 +15,8 @@ import { AccessibilityInfo, Pressable, Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { JSX } from 'react';
 
+import { DialogBody } from '../../dialogFrame/DialogBody.native.js';
+import { DialogContent } from '../../dialogFrame/DialogContent.native.js';
 import { DialogFrame } from '../../dialogFrame/DialogFrame.native.js';
 import { Sheet } from '../../sheet/Sheet.native.js';
 import { SnackbarHost } from '../../snackbar/SnackbarHost.native.js';
@@ -77,7 +79,11 @@ describe('the window is the one modal view', () => {
         [
             'a centred dialog',
             <DialogFrame key="dialog" open onRequestClose={() => undefined} title="Erase it?" role="dialog">
-                <Shower />
+                <DialogBody>
+                    <DialogContent>
+                        <Shower />
+                    </DialogContent>
+                </DialogBody>
             </DialogFrame>,
             'Erase it?',
         ],

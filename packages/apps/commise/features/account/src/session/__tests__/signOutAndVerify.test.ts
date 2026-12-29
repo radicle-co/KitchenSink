@@ -24,16 +24,17 @@ import {
     SignOutNotVerifiedError,
     type SignOutVerificationClient,
 } from '../signOutAndVerify.js';
+import { isSessionSubjectChangedError } from '../subjectBoundToken.js';
 
 /** The device is online: what every test outside the offline block runs under. */
-const ONLINE = { isOnline: () => true } as const;
+const ONLINE = { cook: undefined, isOnline: () => true } as const;
 
 /** A mutable stand-in for the identity client, starting from a signed-IN, fully loaded state. */
 function makeClient(overrides: Partial<SignOutVerificationClient> = {}) {
     return {
         status: 'ready' as SignOutVerificationClient['status'],
         loaded: true,
-        session: { id: 'sess_live' } as SignOutVerificationClient['session'],
+        session: { id: 'sess_live', user: null } as SignOutVerificationClient['session'],
         ...overrides,
     };
 }
@@ -109,7 +110,7 @@ describe('signOutAndVerify', () => {
 
         it('checks the post-condition AFTER the sign-out, not before', async () => {
             // The client starts SIGNED IN. An implementation that asserted before delegating would reject.
-            const client = makeClient({ session: { id: 'sess_before' } });
+            const client = makeClient({ session: { id: 'sess_before', user: null } });
             const signOut = makeRealSignOut(client);
 
             await expect(signOutAndVerify(client, signOut, ONLINE)).resolves.toBeUndefined();
@@ -138,6 +139,61 @@ describe('signOutAndVerify', () => {
     });
 });
 
+describe('signOutAndVerify — the cook it is for', () => {
+    const FOR_A = { ...ONLINE, cook: 'user_A' } as const;
+
+    it('signs nobody out, and ends no device session, when another cook is signed in', async () => {
+        const client = makeClient({ session: { id: 'sess_b', user: { id: 'user_B' } } });
+        const signOut = makeRealSignOut(client);
+        const endDeviceSession = vi.fn(() => Promise.resolve());
+
+        await expect(signOutAndVerify(client, signOut, { ...FOR_A, endDeviceSession })).rejects.toSatisfy(
+            isSessionSubjectChangedError,
+        );
+        expect(signOut).not.toHaveBeenCalled();
+        expect(endDeviceSession).not.toHaveBeenCalled();
+    });
+
+    it('signs out the cook it is for', async () => {
+        const client = makeClient({ session: { id: 'sess_a', user: { id: 'user_A' } } });
+        const signOut = makeRealSignOut(client);
+
+        await expect(signOutAndVerify(client, signOut, FOR_A)).resolves.toBeUndefined();
+        expect(signOut).toHaveBeenCalledTimes(1);
+    });
+
+    // The adapters pass no cook while `useAuth()` has no id, and the session can be live then.
+    it('signs out the live session when no cook is named', async () => {
+        const client = makeClient({ session: { id: 'sess_b', user: { id: 'user_B' } } });
+        const signOut = makeRealSignOut(client);
+
+        await expect(signOutAndVerify(client, signOut, ONLINE)).resolves.toBeUndefined();
+        expect(signOut).toHaveBeenCalledTimes(1);
+    });
+
+    // Clerk's `signOut()` ends every session the browser holds, not only this tab's, so with none live it is not asked.
+    it('does not ask Clerk to sign out when no session is live, and still ends the device session', async () => {
+        const client = makeClient({ session: null });
+        const signOut = makeRealSignOut(client);
+        const endDeviceSession = vi.fn(() => Promise.resolve());
+
+        await expect(signOutAndVerify(client, signOut, { ...FOR_A, endDeviceSession })).resolves.toBeUndefined();
+        expect(signOut).not.toHaveBeenCalled();
+        expect(endDeviceSession).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        ['the SDK has not loaded', { loaded: false, session: null }],
+        ['a sign-out has begun', { loaded: true, session: undefined }],
+    ])('still delegates when %s', async (_name, state) => {
+        const client = makeClient(state);
+        const signOut = makeRealSignOut(client);
+
+        await expect(signOutAndVerify(client, signOut, FOR_A)).resolves.toBeUndefined();
+        expect(signOut).toHaveBeenCalledTimes(1);
+    });
+});
+
 /**
  * ADR-0057 / ADR-0054: the cook's device state — the editor's drafts and the outbox — ends with their session, and only
  * once the session is PROVEN ended. Cleared before the proof, a failed sign-out would leave a still-signed-in cook with
@@ -150,11 +206,11 @@ describe('signOutAndVerify — offline', () => {
         const endDeviceSession = vi.fn(async () => undefined);
 
         await expect(
-            signOutAndVerify(client, signOut, { isOnline: () => false, endDeviceSession }),
+            signOutAndVerify(client, signOut, { cook: undefined, isOnline: () => false, endDeviceSession }),
         ).rejects.toBeInstanceOf(SignOutNotVerifiedError);
         expect(signOut).not.toHaveBeenCalled();
         expect(endDeviceSession).not.toHaveBeenCalled();
-        expect(client.session).toEqual({ id: 'sess_live' });
+        expect(client.session).toEqual({ id: 'sess_live', user: null });
     });
 
     it('reads the connection when it is run, not when it was built', async () => {
@@ -163,9 +219,11 @@ describe('signOutAndVerify — offline', () => {
         const signOut = makeRealSignOut(client);
         const isOnline = () => online;
 
-        await expect(signOutAndVerify(client, signOut, { isOnline })).rejects.toBeInstanceOf(SignOutNotVerifiedError);
+        await expect(signOutAndVerify(client, signOut, { cook: undefined, isOnline })).rejects.toBeInstanceOf(
+            SignOutNotVerifiedError,
+        );
         online = true;
-        await expect(signOutAndVerify(client, signOut, { isOnline })).resolves.toBeUndefined();
+        await expect(signOutAndVerify(client, signOut, { cook: undefined, isOnline })).resolves.toBeUndefined();
         expect(signOut).toHaveBeenCalledTimes(1);
     });
 });

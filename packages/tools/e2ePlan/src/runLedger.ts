@@ -45,6 +45,9 @@ const phases = z
     .record(z.string().regex(/^[A-Za-z0-9_.-]{1,24}$/u), z.number().nonnegative())
     .refine((record) => Object.keys(record).length <= 16, 'at most 16 phases');
 const commit = z.string().regex(/^[0-9a-f]{40}$/u);
+
+/** Whether the ledger accepts `value` as a commit. */
+export const isCommit = (value: string): boolean => commit.safeParse(value).success;
 const digest = z.string().regex(/^[0-9a-f]{64}$/u);
 
 /*
@@ -143,6 +146,8 @@ const startCommon = {
     host: ident(HOST_BYTES),
     platform: z.enum(['android', 'ios']),
     head: commit,
+    /** The pull request the run was for, when the writer knows it. Optional, so a version 1 line without it reads. */
+    pr: z.number().int().positive().optional(),
     selected: z.number().int().nonnegative(),
     selection: digest,
     reasons: z.array(z.string()),
@@ -174,7 +179,7 @@ const flowCommon = {
     phases,
 };
 
-/** An absent step or error text means unknown, and an unknown failure never pairs with a base failure. */
+/** An absent step or error text means unknown, and such a failure never pairs with a base failure. */
 const FlowEvent = z.discriminatedUnion('outcome', [
     z.object({ ...flowCommon, outcome: z.literal('passed') }),
     z.object({ ...flowCommon, outcome: z.literal('skipped') }),
@@ -421,11 +426,15 @@ export interface Pairing {
 
 /**
  * Which failed flows of a run also fail in a base run at the SAME merge base: the same flow, the same failed step and
- * the same error text. A failure with no step or no text is unknown and never pairs. A base run counts only when it ran
- * on that merge base commit on the same platform.
+ * the same error text, byte for byte as the ledger stores it. A failure with no step or no text is unknown and never
+ * pairs. A base run counts only when it ran on that merge base commit on the same platform. The failure class is not
+ * compared: a person sets it at triage, and a pair is how they learn that a failure is main's.
  *
  * @param run - The PR run.
- * @param baseRuns - Runs at the merge base (diagnosis runs on main), from any ledger.
+ * @param baseRuns - Runs at the merge base, of any kind and whether complete or not. A flow line is written only after
+ *   its flow ends, so it is a whole observation even when its run is not complete. The caller reads only the door's
+ *   own ledger files: the door refuses a dirty working copy and a story writer does not, so a dirty tree cannot record
+ *   a false failure on main.
  * @param mergeBase - The merge base commit of the PR head with the fetched base.
  * @returns The failed flows of the run, split into paired and unpaired.
  */
@@ -447,14 +456,11 @@ export function pairFailures(run: RunSummary, baseRuns: readonly RunSummary[], m
             continue;
         }
 
-        const known =
-            flow.failureClass !== 'unknown' && flow.firstFailedStep !== undefined && flow.errorText !== undefined;
+        const known = flow.firstFailedStep !== undefined && flow.errorText !== undefined;
         const matches =
             known &&
             baseFailures.some(
                 (other) =>
-                    other.failureClass === flow.failureClass &&
-                    other.failureClass !== 'unknown' &&
                     other.flow === flow.flow &&
                     other.firstFailedStep === flow.firstFailedStep &&
                     other.errorText === flow.errorText,
@@ -473,26 +479,50 @@ export interface EvidenceContext {
     readonly ownPassRecordCommit: string | undefined;
     /** The digest of the flow ids of the whole tier for the run's platform, from the planner (`selectionDigest`). */
     readonly tierDigest: string;
-    /** Runs at the merge base, for pairing the PR run's failures. */
-    readonly baseRuns: readonly RunSummary[];
+    /** The platform the question is about; a run on another platform is not evidence for it. */
+    readonly platform: 'android' | 'ios';
+    /** The PR head the question is about; a run of another head is not evidence for it. */
+    readonly prHead: string;
+}
+
+/** A run's answer as device evidence, and why when its kind or completeness decides it. */
+export interface Verdict {
+    readonly evidence: 'yes' | 'no';
+    readonly reason?: string;
 }
 
 /**
  * Whether a run is device evidence for a PR head (MPOLICY R6): a complete tier run (never a diagnosis or a one-off run)
  * from a base the rule accepts (the merge base with the fetched base, this branch's own pass record, or no base with the
- * whole tier selected), that either passed every flow, or failed only flows that pair with the same failure at the
- * merge base. A skipped flow never passes. The head is checked by the caller, which knows the PR head.
+ * whole tier selected), on the asked platform and PR head, that passed every flow. A failed flow never counts, even
+ * when the same failure is on main, and a skipped flow never passes.
  *
  * @param run - The run.
  * @param context - What the reader knows from outside the ledger.
- * @returns `yes` or `no`.
+ * @returns `yes` or `no`, with the reason for a run of a kind, or a completeness, that can never be `yes`.
  */
-export function evidenceVerdict(run: RunSummary, context: EvidenceContext): 'yes' | 'no' {
+export function evidenceVerdict(run: RunSummary, context: EvidenceContext): Verdict {
     const { start, end } = run;
 
+    if (start?.runKind === 'oneOff' || start?.runKind === 'diagnosis') {
+        const kind = start.runKind === 'oneOff' ? 'one-off' : 'diagnosis';
+
+        return { evidence: 'no', reason: `a ${kind} run is never evidence` };
+    }
+
+    if (!run.complete) {
+        return { evidence: 'no', reason: 'the run is not complete' };
+    }
+
     // A run that selected nothing ran nothing, however complete its lines are.
-    if (!run.complete || start === undefined || end === undefined || start.runKind !== 'tier' || start.selected === 0) {
-        return 'no';
+    if (
+        start === undefined ||
+        end === undefined ||
+        start.selected === 0 ||
+        start.platform !== context.platform ||
+        start.head !== context.prHead
+    ) {
+        return { evidence: 'no' };
     }
 
     const { base } = start;
@@ -504,13 +534,10 @@ export function evidenceVerdict(run: RunSummary, context: EvidenceContext): 'yes
         (base.kind === 'none' && start.selection === context.tierDigest);
 
     if (!baseOk || [...run.flows.values()].some((flow) => flow.outcome === 'skipped')) {
-        return 'no';
+        return { evidence: 'no' };
     }
 
-    // The flow events are the facts; `end` is a summary that `complete` already made agree with them.
-    if (![...run.flows.values()].some((flow) => flow.outcome === 'failed')) {
-        return 'yes';
-    }
-
-    return pairFailures(run, context.baseRuns, context.mergeBaseWithFetchedBase).unpaired.length === 0 ? 'yes' : 'no';
+    // Owner ruling 2026-12-14, always fix in the PR: any failed flow, paired with main or not, is never evidence.
+    // `pairFailures` is a report fact only. The flow events are the facts; `end` is a summary `complete` made agree.
+    return { evidence: [...run.flows.values()].some((flow) => flow.outcome === 'failed') ? 'no' : 'yes' };
 }

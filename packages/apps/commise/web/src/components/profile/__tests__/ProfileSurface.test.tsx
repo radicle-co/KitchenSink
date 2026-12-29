@@ -36,9 +36,11 @@ const { patchMe, getSettings, patchSettings, refetch, push, profileQuery, clerkU
 }));
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+const clerk = vi.hoisted(() => ({ session: { user: { id: 'user_cook' } } }));
 vi.mock('@clerk/nextjs', () => ({
+    useClerk: () => clerk,
     useUser: () => ({ user: clerkUser.current }),
-    useAuth: () => ({ getToken: async () => 'tok', isSignedIn: true }),
+    useAuth: () => ({ getToken: () => Promise.resolve('tok'), isSignedIn: true, userId: 'user_cook' }),
 }));
 vi.mock('@/lib/basePath', () => ({ withBasePath: (path: string) => path }));
 vi.mock('@/lib/identityServiceClient', () => ({

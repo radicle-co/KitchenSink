@@ -15,7 +15,9 @@
  * scroller replacing the old one (the screen's list remounted) from the same one re-attaching, and only the first resets the
  * offset, the scroll state, a held section and a waiting jump.
  *
- * A jump asked for before its section has reported its layout (a deep link, on mount) lands when that layout arrives.
+ * A jump puts its section's top 16 dp under the scroller's top (web's `scroll-mt-4`), or on the activation line when
+ * that sits higher. A jump asked for before its section has reported its layout (a deep link, on mount) lands when that
+ * layout arrives.
  * A jump holds `current` on the section it named, even when the page is too short for that section to reach the line,
  * until the cook leaves it: a drag, `scrollToTop`, or any scroll once the jump's own scroll has ended. The jump's
  * scroll ends at its momentum end (Android reports one for a programmatic `scrollTo`) or, for a jump that moved
@@ -39,12 +41,24 @@ import { currentSectionOf } from './currentSection.js';
 import { FieldTargetContext, nearestStartKey } from './fieldTarget.js';
 import { ScrollHostContext } from './scrollHostContext.js';
 import { INITIAL_SCROLL_STATE, nextScrollState } from './scrollState.js';
+import { nativeTokens } from '../tokens/native.js';
 
 /** How close to the end counts as the end, px: a fractional content height never quite reaches it. */
 const END_SLOP_PX = 1;
 
 /** How long a jump's own scroll is given to end when it reports no momentum end (a jump that did not move). */
 const JUMP_SETTLE_MS = 1_000;
+
+/** How far under the scroller's top a jump puts a section, dp: web's `scroll-mt-4`. */
+const SECTION_LANDING_GAP_DP = nativeTokens.spacing[4];
+
+/**
+ * Where a jump to a section scrolls. The section never lands under the spy's line. The spy then names that section when
+ * the next one starts more than the rest of the line (`activationOffset` minus the gap) lower and the page is not at its
+ * end. Pure.
+ */
+const landingOffsetOf = (top: number, activationOffset: number): number =>
+    Math.max(0, top - Math.min(SECTION_LANDING_GAP_DP, activationOffset));
 
 /** The default section list: one array, so an omitted `sections` does not rebuild the scroll handler every render. */
 const NO_SECTIONS: readonly string[] = [];
@@ -163,7 +177,7 @@ export const ScrollHost: FC<ScrollHostProps> = ({ sections = NO_SECTIONS, activa
                 setHeld({ id, settled: false });
 
                 if (scroller !== null && top !== undefined) {
-                    scrollTargetTo(scroller, Math.max(0, top - activationOffset), !reduceMotion);
+                    scrollTargetTo(scroller, landingOffsetOf(top, activationOffset), !reduceMotion);
                 } else {
                     setPendingJump(id);
                 }
@@ -215,7 +229,7 @@ export const ScrollHost: FC<ScrollHostProps> = ({ sections = NO_SECTIONS, activa
                 setTops((previous) => (previous[id] === y ? previous : { ...previous, [id]: y }));
 
                 if (pendingJump === id && scroller !== null) {
-                    scrollTargetTo(scroller, Math.max(0, y - activationOffset), !reduceMotion);
+                    scrollTargetTo(scroller, landingOffsetOf(y, activationOffset), !reduceMotion);
                     setPendingJump(undefined);
                 }
             },

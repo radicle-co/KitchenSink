@@ -156,7 +156,13 @@ describe('FoodAuthGuard — verification-concurrency bound (FR-052)', () => {
     });
 
     it('releases the slot after a verification so capacity recovers', async () => {
-        mockVerify.mockResolvedValue({ sub: 'user_1', scopes: [], permissions: [], roles: [], testPrincipal: false });
+        mockVerify.mockResolvedValue({
+            sub: 'user_1',
+            scopes: [],
+            permissions: [],
+            roles: [],
+            testPrincipal: false,
+        });
         const shedder = new AuthLoadShedder({ maxConcurrent: 1, shedThreshold: 1000, shedWindowMs: 60_000 });
         const guard = new FoodAuthGuard(shedder);
 

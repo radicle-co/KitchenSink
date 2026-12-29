@@ -29,7 +29,7 @@ import type * as S3Module from '@aws-sdk/client-s3';
 import { CreateBucketCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { ownerMediaPrefix, recipeMediaPrefix } from '@kitchensink/recipe-core';
+import { ownerIdPrefix, recipeIdPrefix } from '@kitchensink/recipe-core';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 import { isValid as isValidUlid } from 'ulidx';
@@ -280,7 +280,7 @@ describe('test-principal reset — the real handler on the real schema (ADR-0040
         );
         await db.execute(sql`
             INSERT INTO recipe_photos (recipe_id, s3_key, content_type)
-            VALUES (${publicRecipe}, ${`${recipeMediaPrefix(PRINCIPAL, publicRecipe)}photos/cover`}, 'image/jpeg')
+            VALUES (${publicRecipe}, ${`${recipeIdPrefix(PRINCIPAL, publicRecipe)}photos/cover`}, 'image/jpeg')
         `);
         await db.execute(sql`
             INSERT INTO recipe_versions (recipe_id, version_number, snapshot, created_by, editor_handle)
@@ -330,7 +330,9 @@ describe('test-principal reset — the real handler on the real schema (ADR-0040
 
         const referencedFood = await insertPrivateFood(PRINCIPAL, 'referenced by a bystander');
         const unreferencedFood = await insertPrivateFood(PRINCIPAL, 'unreferenced');
-        await lineRecipeAgainst(bystanderRecipe, referencedFood);
+        // Private: a published public recipe can hold no line on a private food (migration 0064).
+        const bystanderPrivate = await insertRecipe(BYSTANDER, 'Bystander private');
+        await lineRecipeAgainst(bystanderPrivate, referencedFood);
         await lineRecipeAgainst(privateRecipe, referencedFood);
 
         await db.execute(sql`
@@ -366,22 +368,22 @@ describe('test-principal reset — the real handler on the real schema (ADR-0040
 
         // ── Objects: under the principal's prefix in BOTH buckets (incl. an orphan with no row), and a bystander's ──
         const principalKeys = [
-            `${recipeMediaPrefix(PRINCIPAL, publicRecipe)}photos/cover`,
-            `${recipeMediaPrefix(PRINCIPAL, '00000000-0000-4000-8000-00000000dead')}orphan.jpg`,
+            `${recipeIdPrefix(PRINCIPAL, publicRecipe)}photos/cover`,
+            `${recipeIdPrefix(PRINCIPAL, '00000000-0000-4000-8000-00000000dead')}orphan.jpg`,
         ];
 
         for (const key of principalKeys) {
             await putObject(MEDIA_BUCKET, key);
         }
 
-        await putObject(ARCHIVE_BUCKET, `${recipeMediaPrefix(PRINCIPAL, publicRecipe)}versions/1.json`);
-        const bystanderKey = `${recipeMediaPrefix(BYSTANDER, bystanderRecipe)}photos/cover`;
+        await putObject(ARCHIVE_BUCKET, `${recipeIdPrefix(PRINCIPAL, publicRecipe)}versions/1.json`);
+        const bystanderKey = `${recipeIdPrefix(BYSTANDER, bystanderRecipe)}photos/cover`;
         await putObject(MEDIA_BUCKET, bystanderKey);
-        await putObject(ARCHIVE_BUCKET, `${recipeMediaPrefix(BYSTANDER, bystanderRecipe)}versions/1.json`);
+        await putObject(ARCHIVE_BUCKET, `${recipeIdPrefix(BYSTANDER, bystanderRecipe)}versions/1.json`);
 
         // POSITIVE first, so every zero below is a claim about rows that existed.
         expect(await count(sql`SELECT count(*)::int AS count FROM recipes WHERE owner_id = ${PRINCIPAL}`)).toBe(3);
-        expect(await listKeys(MEDIA_BUCKET, ownerMediaPrefix(PRINCIPAL))).toHaveLength(2);
+        expect(await listKeys(MEDIA_BUCKET, ownerIdPrefix(PRINCIPAL))).toHaveLength(2);
         const signalsBefore = await db.execute<{ save_count: string }>(
             sql`SELECT save_count FROM recipe_impact_signals WHERE recipe_id = ${bystanderRecipe}`,
         );
@@ -425,8 +427,8 @@ describe('test-principal reset — the real handler on the real schema (ADR-0040
             corrections: 0,
             correction_binding: 0,
         });
-        expect(await listKeys(MEDIA_BUCKET, ownerMediaPrefix(PRINCIPAL))).toEqual([]);
-        expect(await listKeys(ARCHIVE_BUCKET, ownerMediaPrefix(PRINCIPAL))).toEqual([]);
+        expect(await listKeys(MEDIA_BUCKET, ownerIdPrefix(PRINCIPAL))).toEqual([]);
+        expect(await listKeys(ARCHIVE_BUCKET, ownerIdPrefix(PRINCIPAL))).toEqual([]);
 
         // ── Every bystander row survives, repaired only where the principal's rows were entangled ─────────────
         const clone = await db.execute<{ cloned_from_id: string | null }>(
@@ -479,8 +481,8 @@ describe('test-principal reset — the real handler on the real schema (ADR-0040
              WHERE id = ${bystanderRetiredCorrection}
         `);
         expect(retiredCorrection.rows).toEqual([{ retired: true, superseded_by: null }]);
-        expect(await listKeys(MEDIA_BUCKET, ownerMediaPrefix(BYSTANDER))).toEqual([bystanderKey]);
-        expect(await listKeys(ARCHIVE_BUCKET, ownerMediaPrefix(BYSTANDER))).toHaveLength(1);
+        expect(await listKeys(MEDIA_BUCKET, ownerIdPrefix(BYSTANDER))).toEqual([bystanderKey]);
+        expect(await listKeys(ARCHIVE_BUCKET, ownerIdPrefix(BYSTANDER))).toHaveLength(1);
 
         // ── The bookkeeping: the registry is KEPT, the job is completed ──────────────────────────────────────
         expect(await count(sql`SELECT count(*)::int AS count FROM test_principals WHERE user_id = ${PRINCIPAL}`)).toBe(
@@ -491,12 +493,12 @@ describe('test-principal reset — the real handler on the real schema (ADR-0040
         // ── A SECOND reset of the same slot runs cleanly ─────────────────────────────────────────────────────
         await db.execute(sql`INSERT INTO test_reset_jobs (user_id) VALUES (${PRINCIPAL})`);
         const nextRunRecipe = await insertRecipe(PRINCIPAL, 'Next run', { visibility: 'public' });
-        await putObject(MEDIA_BUCKET, `${recipeMediaPrefix(PRINCIPAL, nextRunRecipe)}photos/cover`);
+        await putObject(MEDIA_BUCKET, `${recipeIdPrefix(PRINCIPAL, nextRunRecipe)}photos/cover`);
 
         await runHandler(resetEvent(PRINCIPAL));
 
         expect(await count(sql`SELECT count(*)::int AS count FROM recipes WHERE owner_id = ${PRINCIPAL}`)).toBe(0);
-        expect(await listKeys(MEDIA_BUCKET, ownerMediaPrefix(PRINCIPAL))).toEqual([]);
+        expect(await listKeys(MEDIA_BUCKET, ownerIdPrefix(PRINCIPAL))).toEqual([]);
         expect((await jobs(PRINCIPAL)).map((job) => job.status)).toEqual(['completed', 'completed']);
     });
 
@@ -506,14 +508,14 @@ describe('test-principal reset — the real handler on the real schema (ADR-0040
 
         // The next test run starts writing the moment the reset completes…
         const nextRunRecipe = await insertRecipe(PRINCIPAL, 'Next run fixture', { visibility: 'public' });
-        const nextRunKey = `${recipeMediaPrefix(PRINCIPAL, nextRunRecipe)}photos/cover`;
+        const nextRunKey = `${recipeIdPrefix(PRINCIPAL, nextRunRecipe)}photos/cover`;
         await putObject(MEDIA_BUCKET, nextRunKey);
 
         // …and SQS redelivers the old message.
         await expect(runHandler(resetEvent(PRINCIPAL))).resolves.toBeUndefined();
 
         expect(await count(sql`SELECT count(*)::int AS count FROM recipes WHERE id = ${nextRunRecipe}`)).toBe(1);
-        expect(await listKeys(MEDIA_BUCKET, ownerMediaPrefix(PRINCIPAL))).toEqual([nextRunKey]);
+        expect(await listKeys(MEDIA_BUCKET, ownerIdPrefix(PRINCIPAL))).toEqual([nextRunKey]);
     });
 
     it('⛔ acknowledges a duplicate delivery of a RUNNING reset without purging what that run has not yet reached', async () => {
@@ -523,7 +525,7 @@ describe('test-principal reset — the real handler on the real schema (ADR-0040
         await registerAndQueue(PRINCIPAL);
         expect(await claimTestResetJob(db, PRINCIPAL)).toMatchObject({ attempts: 1 });
         const written = await insertRecipe(PRINCIPAL, 'Written while the first purge runs', { visibility: 'private' });
-        const key = `${recipeMediaPrefix(PRINCIPAL, written)}photos/cover`;
+        const key = `${recipeIdPrefix(PRINCIPAL, written)}photos/cover`;
         await putObject(MEDIA_BUCKET, key);
 
         await expect(runHandler(resetEvent(PRINCIPAL))).resolves.toBeUndefined();
@@ -531,7 +533,7 @@ describe('test-principal reset — the real handler on the real schema (ADR-0040
         expect(await count(sql`SELECT count(*)::int AS count FROM recipes WHERE id = ${written}`)).toBe(1);
         // `toContain`, not `toEqual`: the buckets outlive each case, so an earlier case's un-purged object may share the
         // prefix. What this case owns is that ITS object survived.
-        expect(await listKeys(MEDIA_BUCKET, ownerMediaPrefix(PRINCIPAL))).toContain(key);
+        expect(await listKeys(MEDIA_BUCKET, ownerIdPrefix(PRINCIPAL))).toContain(key);
         // Still the first delivery's: running, one attempt, no annotation.
         expect(await jobs(PRINCIPAL)).toEqual([{ status: 'running', attempts: 1, last_error: null }]);
     });
@@ -564,14 +566,14 @@ describe('test-principal reset — the real handler on the real schema (ADR-0040
     it('REFUSES an owner the registry does not name: deletes nothing, fails the delivery, stays non-terminal', async () => {
         await registerAndQueue(UNREGISTERED, false);
         const recipe = await insertRecipe(UNREGISTERED, 'Real data', { visibility: 'public' });
-        const key = `${recipeMediaPrefix(UNREGISTERED, recipe)}photos/cover`;
+        const key = `${recipeIdPrefix(UNREGISTERED, recipe)}photos/cover`;
         await putObject(MEDIA_BUCKET, key);
 
         const outcome = await runHandler(resetEvent(UNREGISTERED)).catch((error: unknown) => error);
 
         expect(isMisroutedErasureMessageError(outcome)).toBe(true);
         expect(await count(sql`SELECT count(*)::int AS count FROM recipes WHERE id = ${recipe}`)).toBe(1);
-        expect(await listKeys(MEDIA_BUCKET, ownerMediaPrefix(UNREGISTERED))).toEqual([key]);
+        expect(await listKeys(MEDIA_BUCKET, ownerIdPrefix(UNREGISTERED))).toEqual([key]);
         // Released back to `queued` (non-terminal) with the reason, so SQS's redelivery re-claims it and fails again
         // toward the DLQ, and the sweeper's give-up path can later retire it. Left `running`, every redelivery would
         // claim nothing and acknowledge itself as a duplicate.

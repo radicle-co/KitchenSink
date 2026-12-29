@@ -5,7 +5,7 @@
  * sees S3: the endpoint returns the archived object in the SAME `RecipeVersion` shape a DB row would.
  *
  * The version-archive WORKER (recipe-workers) writes these objects; this is the read side. Keyed by the
- * shared `recipeVersionArchiveKey` scheme so both address the identical object.
+ * shared `versionArchiveKeyUnder` scheme so both address the identical object.
  *
  * @module
  */

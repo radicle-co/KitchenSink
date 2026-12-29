@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { emptyUsage, recordSample, summarizeUsage } from '../laneUsage.js';
-import { androidLaneProcesses, iosLaneProcesses, parseMacCpuTime, parseMacPs } from '../macUsage.js';
+import { androidLaneProcesses, iosLaneProcesses, parseMacCpuTime, parseMacPs, usageTargetOf } from '../macUsage.js';
 
 describe('parseMacCpuTime', () => {
     it('reads minutes and seconds with centiseconds', () => {
@@ -84,5 +84,17 @@ describe('androidLaneProcesses', () => {
 
     it('does not take a port that only starts the same way', () => {
         expect(androidLaneProcesses(rows, { consolePort: '555', laneHome: '/nowhere' })).toEqual([]);
+    });
+});
+
+describe('usageTargetOf: what the watcher watches', () => {
+    it.each([
+        [[], 'ios', 'iphone'],
+        [['ipad'], 'ios', 'ipad'],
+        [['iphone-se'], 'ios', 'iphone-se'],
+        [['android'], 'android', 'iphone'],
+        [['android', 'ipad'], 'android', 'ipad'],
+    ] as const)('for %o watches %s, iOS class %s', (argv, platform, iosDevice) => {
+        expect(usageTargetOf(argv)).toEqual({ platform, iosDevice });
     });
 });

@@ -755,7 +755,10 @@ const paths: Readonly<Record<string, Partial<Record<HttpMethod, Operation>>>> = 
                 '201': { description: 'The persisted photo.', schema: 'RecipePhoto' },
                 '403': NOT_OWNER,
                 '404': RECIPE_NOT_FOUND,
-                '409': { description: 'The recipe already has the maximum of 10 photos.', schema: 'ErrorResponse' },
+                '409': {
+                    description: 'The recipe already has the maximum of 10 photos, or the saved photo has no copy.',
+                    schema: 'ErrorResponse',
+                },
                 '413': { description: 'The stored object exceeds the 5 MB cap.', schema: 'ErrorResponse' },
                 '422': {
                     description: 'The stored bytes are not a servable jpeg, png, or webp.',
@@ -1393,7 +1396,7 @@ const paths: Readonly<Record<string, Partial<Record<HttpMethod, Operation>>>> = 
             operationId: 'exportAccount',
             summary: 'Export everything the recipe service holds for the caller.',
             description:
-                'GDPR Art. 15 (access) + Art. 20 (portability). The read-only INVERSE of erasure: it returns the same owner-scoped roots erasure removes or keeps. Scoped ENTIRELY by the verified token — there is no body or query parameter that can point it at another account. Two shape decisions differ from the API’s read contracts on purpose: an absent value is an explicit `null` rather than an omitted key, and a `numeric` column (`averageRating`) stays a STRING, because a portability document reports what is stored. Photo and version entries carry METADATA and resolved CDN URLs, never bytes. Rate-limited with the tightest (export) cap.',
+                'GDPR Art. 15 (access) + Art. 20 (portability). The read-only INVERSE of erasure: it returns the same owner-scoped roots erasure removes or keeps. Scoped ENTIRELY by the verified token — there is no body or query parameter that can point it at another account. Two shape decisions differ from the API’s read contracts on purpose: an absent value is an explicit `null` rather than an omitted key, and a `numeric` column (`averageRating`) stays a STRING, because a portability document reports what is stored. Photo and version entries carry METADATA and addresses, never bytes: a photo entry has a private address of the upload that expires within the hour, and the lasting CDN address of the large copy. Rate-limited with the tightest (export) cap.',
             responses: {
                 '200': { description: 'The caller’s full export.', schema: 'AccountExport' },
                 ...sharedErrorResponses(),
@@ -1405,7 +1408,7 @@ const paths: Readonly<Record<string, Partial<Record<HttpMethod, Operation>>>> = 
             operationId: 'requestAccountErasure',
             summary: 'Request irreversible erasure of the caller’s account data.',
             description:
-                'IRREVERSIBLE. `confirmationPhrase` is the intent gate and is REQUIRED; its VALUE is checked by the service, not by request validation, so the accepted literal is deliberately NOT published as an enum here — a `400` reports a mismatch without echoing what was expected. There is no `ownerId` field: the owner comes from the verified token, and the body is strict, so a smuggled one is rejected with a 400 rather than stripped — which matters here because the operation is irreversible, and it applies equally to a misspelled `publishRecipeIds`, whose silent loss would have removed recipes the caller elected to donate. Idempotent per C-007 — an in-flight job is RETURNED rather than a second one started, and there is no `409`, because a duplicate erasure request is the same request again. `publishRecipeIds` is the optional per-recipe DONATE election (CR-002 / U3b): a listed recipe is published and KEPT under a pseudonymous handle the erased owner no longer controls, instead of being removed; absent or empty means donate nothing.',
+                'IRREVERSIBLE. `confirmationPhrase` is the intent gate and is REQUIRED; its VALUE is checked by the service, not by request validation, so the accepted literal is deliberately NOT published as an enum here — a `400` reports a mismatch without echoing what was expected. There is no `ownerId` field: the owner comes from the verified token, and the body is strict, so a smuggled one is rejected with a 400 rather than stripped — which matters here because the operation is irreversible, and it applies equally to a misspelled `publishRecipeIds`, whose silent loss would have removed recipes the caller elected to donate. Idempotent per C-007: an in-flight job is RETURNED rather than a second one started, and there is no `409`. A repeated request returns the same job and replaces its `publishRecipeIds` choice, also with an empty one, until the recipes have been processed; after that the last choice saved before then stands. `publishRecipeIds` is the optional per-recipe DONATE election (CR-002 / U3b): a listed recipe is published and KEPT under a pseudonymous handle the erased owner no longer controls, instead of being removed; absent or empty means donate nothing.',
             requestBody: {
                 description: 'The confirmation phrase, plus the optional donate election.',
                 required: true,

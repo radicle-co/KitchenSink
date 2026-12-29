@@ -69,6 +69,55 @@ export function dataSourceCardModel(source: DataSourceView, messages: DataSource
     };
 }
 
+/** The card's content width, in units of text, from which a term stands beside its value. */
+const BESIDE_FROM = 320;
+/** The width from which it stands beside its value with more room. */
+const ROOMY_FROM = 576;
+
+/** How a source card sets a term and its value. */
+export type SourceCardLayout = 'stacked' | 'beside' | 'roomy';
+
+/**
+ * How the card sets a term and its value: the web card states the same two limits as container rules. Pure.
+ *
+ * @param contentWidth - The width the card has for its content.
+ * @param cappedScale - The text scale the card is drawn at.
+ * @returns The layout.
+ */
+export function sourceCardLayoutOf(contentWidth: number, cappedScale: number): SourceCardLayout {
+    const width = contentWidth / cappedScale;
+
+    if (width < BESIDE_FROM) {
+        return 'stacked';
+    }
+
+    return width < ROOMY_FROM ? 'beside' : 'roomy';
+}
+
+/** A date inside a text, alone between characters that are not digits: `YYYY-MM-DD`, `YYYY-YYYY` or `YYYY-MM`. */
+const DATE = /(?<!\d)(\d{4}-\d{2}-\d{2}|\d{4}-\d{4}|\d{4}-\d{2})(?!\d)/;
+
+/**
+ * A text cut at its dates, so a browser can be told to keep each date on one line. No character is added or changed:
+ * the joined pieces are the text. Pure.
+ *
+ * @param text - The text to cut.
+ * @returns The pieces in order, each with where it starts in the text.
+ */
+export function piecesAroundDates(
+    text: string,
+): readonly { readonly at: number; readonly text: string; readonly isDate: boolean }[] {
+    let at = 0;
+
+    // `split` with a capturing group puts each date at an odd index.
+    return text.split(DATE).flatMap((piece, index) => {
+        const start = at;
+        at += piece.length;
+
+        return piece === '' ? [] : [{ at: start, text: piece, isDate: index % 2 === 1 }];
+    });
+}
+
 /** Props for `DataSourceCard`: one source. */
 export interface DataSourceCardProps {
     /** One source a stored value cites, as the food service sends it. */

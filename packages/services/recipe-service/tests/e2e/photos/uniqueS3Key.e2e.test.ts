@@ -13,7 +13,7 @@ import pg from 'pg';
 import { createRecipeDrizzle, type RecipeDrizzle } from '../../../src/database/client.js';
 import { recipes } from '../../../src/database/schema/recipes.js';
 import { recipePhotos } from '../../../src/database/schema/photos.js';
-import { PhotosDal } from '../../../src/photos/dal/photos.dal.js';
+import { PhotosDal, type CreatePhotoInput, type SaveGuard } from '../../../src/photos/dal/photos.dal.js';
 import { recipeDb } from '../../support/roleDb.js';
 
 const roleDb = recipeDb();
@@ -71,54 +71,39 @@ describe('recipe_photos.s3_key is unique (integration)', () => {
         ).rejects.toThrow();
     });
 
-    it('a retried create returns the SAME row and stores one', async () => {
-        const input = {
-            recipeId,
-            s3Key: `recipes/${OWNER}/${recipeId}/photos/retried`,
-            contentType: 'image/png',
-            sizeBytes: 10,
-        };
+    /** A row to save, with both copy names, and a save whose files are all there. */
+    const input = (s3Key: string): CreatePhotoInput => ({
+        recipeId,
+        s3Key,
+        thumbnailKey: `${s3Key}.thumb.jpg`,
+        largeKey: `${s3Key}.large.jpg`,
+        contentType: 'image/png',
+        sizeBytes: 10,
+    });
+    const guard: SaveGuard = {
+        signal: new AbortController().signal,
+        remainingMs: () => 4000,
+        filesPresent: () => Promise.resolve(true),
+    };
 
-        const first = await dal.create(input);
-        const second = await dal.create(input);
+    it('a retried create returns the SAME row and stores one', async () => {
+        const retried = input(`recipes/${OWNER}/${recipeId}/photos/retried`);
+
+        const first = await dal.create(retried, guard);
+        const second = await dal.create(retried, guard);
 
         expect(second.id).toBe(first.id);
         expect(await db.select().from(recipePhotos).where(eq(recipePhotos.recipeId, recipeId))).toHaveLength(1);
-    });
-
-    it('a retry records the thumbnail when the first confirm stored none, and never changes an existing one', async () => {
-        const s3Key = `recipes/${OWNER}/${recipeId}/photos/degraded`;
-        const first = await dal.create({ recipeId, s3Key, contentType: 'image/png', sizeBytes: 10 });
-        expect(first.thumbnailKey).toBeNull();
-
-        const retry = await dal.create({
-            recipeId,
-            s3Key,
-            thumbnailKey: `${s3Key}.thumb`,
-            contentType: 'image/png',
-            sizeBytes: 10,
-        });
-        const third = await dal.create({
-            recipeId,
-            s3Key,
-            thumbnailKey: `${s3Key}.other`,
-            contentType: 'image/png',
-            sizeBytes: 10,
-        });
-
-        expect(retry.id).toBe(first.id);
-        expect(retry.thumbnailKey).toBe(`${s3Key}.thumb`);
-        expect(third.thumbnailKey).toBe(`${s3Key}.thumb`);
     });
 
     it('a retry at the 10-photo cap still answers, instead of failing as over the cap', async () => {
         const keys = Array.from({ length: 10 }, (_k, i) => `recipes/${OWNER}/${recipeId}/photos/cap${i}`);
 
         for (const s3Key of keys) {
-            await dal.create({ recipeId, s3Key, contentType: 'image/png', sizeBytes: 10 });
+            await dal.create(input(s3Key), guard);
         }
 
-        const again = await dal.create({ recipeId, s3Key: keys[9]!, contentType: 'image/png', sizeBytes: 10 });
+        const again = await dal.create(input(keys[9]), guard);
 
         expect(again.s3Key).toBe(keys[9]);
         expect(await db.select().from(recipePhotos).where(eq(recipePhotos.recipeId, recipeId))).toHaveLength(10);

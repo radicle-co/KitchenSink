@@ -157,6 +157,22 @@ describe('verifyClerkToken', () => {
     });
 
     it.each([
+        ['absent', {}],
+        ['null', { public_metadata: null }],
+        ['a string', { public_metadata: 'scopes' }],
+    ])('verifies the token and grants nothing when public_metadata is %s', async (_label, extra) => {
+        mockVerify.mockResolvedValue({ sub: 'user_1', azp: 'https://app.example.com', ...extra } as never);
+
+        expect(await verifyClerkToken('tok', CONFIG)).toMatchObject({
+            sub: 'user_1',
+            scopes: [],
+            roles: [],
+            permissions: [],
+            testPrincipal: false,
+        });
+    });
+
+    it.each([
         ['absent public_metadata', {}],
         ['a truthy NON-boolean ("true")', { public_metadata: { testPrincipal: 'true' } }],
         ['a truthy NON-boolean (1)', { public_metadata: { testPrincipal: 1 } }],

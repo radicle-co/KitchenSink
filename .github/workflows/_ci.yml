@@ -2160,6 +2160,10 @@ jobs:
             - name: Run wording-fingerprint integration tests
               if: ${{ contains(fromJSON(steps.scope.outputs.packages), '@kitchensink/wording-fingerprint') }}
               run: npm run test:integration --workspace=@kitchensink/wording-fingerprint
+            # recipe-core through its package name, so a missing `exports` entry fails here. No Docker, no network.
+            - name: Run recipe-core integration tests
+              if: ${{ contains(fromJSON(steps.scope.outputs.packages), '@kitchensink/recipe-core') }}
+              run: npm run test:integration --workspace=@kitchensink/recipe-core
             # The golden set of the built package on the engines that run it: the service image's base and AWS's Lambda
             # image. A stored fingerprint cannot be made again, so the two must give the same words.
             - name: Run the wording-fingerprint golden set in the service and Lambda images

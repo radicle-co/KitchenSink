@@ -337,8 +337,8 @@ export const storageConfigSchema = z.object({
     PRESIGNED_URL_EXPIRY_SECONDS: z.coerce.number().int().positive().default(900),
 
     /**
-     * Cover-thumbnail rendition — longest-edge bound in px (FOLLOW-UP-CR-001-A). The confirm path resizes
-     * the uploaded original into a JPEG bounded to this size and serves it as `coverPhotoUrl`. Default 400
+     * Cover-thumbnail rendition — longest-edge bound in px (FOLLOW-UP-CR-001-A). The confirm path makes
+     * it from the large copy, as a JPEG bounded to this size and serves it as `coverPhotoUrl`. Default 400
      * (comfortably covers a ~300px card tile at 1–1.5× density). Tunable per stage; format is fixed JPEG.
      */
     THUMBNAIL_MAX_PX: z.coerce.number().int().positive().default(400),

@@ -873,12 +873,15 @@ describe('every image-pushing leg of prod-deploy.yml has a smoke a stale task wo
         expect(missing).toMatch(/--preflight-path \/v1\/foods\/nutrition/);
         expect(missing).toMatch(/--preflight-path \/api\/v1\/foods\/catalog\/search/);
         expect(missing).toMatch(/--preflight-path \/v1\/foods\/catalog\/search/);
+        expect(missing).toMatch(/--preflight-path \/api\/v1\/foods\/sources/);
+        expect(missing).toMatch(/--preflight-path \/v1\/foods\/sources/);
         expect(
             findShallowImageSmokes(
                 foodLeg(
                     '--web-origin https://example.com ' +
                         '--preflight-path /api/v1/foods/nutrition --preflight-path /v1/foods/nutrition ' +
-                        '--preflight-path /api/v1/foods/catalog/search --preflight-path /v1/foods/catalog/search',
+                        '--preflight-path /api/v1/foods/catalog/search --preflight-path /v1/foods/catalog/search ' +
+                        '--preflight-path /api/v1/foods/sources --preflight-path /v1/foods/sources',
                 ),
             ),
         ).toEqual([]);
@@ -889,7 +892,8 @@ describe('every image-pushing leg of prod-deploy.yml has a smoke a stale task wo
             foodLeg(
                 '--web-origin https://example.com --preflight-path /api/v1/foods/nutrition ' +
                     '--preflight-path /v1/foods/nutrition --preflight-path /api/v1/foods/catalog/search ' +
-                    '--preflight-path /v1/foods/catalog/search --deny-preflight-path /v1/foods/nutrition',
+                    '--preflight-path /v1/foods/catalog/search --preflight-path /api/v1/foods/sources ' +
+                    '--preflight-path /v1/foods/sources --deny-preflight-path /v1/foods/nutrition',
             ),
         );
 
@@ -905,6 +909,8 @@ describe('every image-pushing leg of prod-deploy.yml has a smoke a stale task wo
             '/v1/foods/nutrition',
             '/api/v1/foods/catalog/search',
             '/v1/foods/catalog/search',
+            '/api/v1/foods/sources',
+            '/v1/foods/sources',
         ]);
     });
 

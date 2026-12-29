@@ -47,16 +47,19 @@ export function settingRecorders(): Pick<LaneRunDeps, 'recordTextSize' | 'record
  * the per-platform answer (#662).
  */
 export function laneRunRequest(
-    args: Pick<LaneArgs, 'requested' | 'textSize' | 'locale' | 'selection'>,
+    args: Pick<LaneArgs, 'requested' | 'textSize' | 'locale' | 'selection' | 'iosDevice' | 'androidDevice'>,
     platforms: readonly LanePlatform[],
     selection: LaneRunRequest['selection'],
 ): LaneRunRequest {
     return {
         platforms,
         requested: args.requested,
+        iosDevice: args.iosDevice,
+        androidDevice: args.androidDevice,
         ...(args.textSize === undefined ? {} : { textSize: args.textSize }),
         ...(args.locale === undefined ? {} : { locale: args.locale }),
         selection: Array.isArray(args.selection) ? args.selection : selection,
+        ...(args.iosDevice === 'ipad' ? { iosDevice: args.iosDevice } : {}),
     };
 }
 

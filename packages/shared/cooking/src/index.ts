@@ -6,7 +6,7 @@
  */
 
 // ── Cookability: which steps count, and whether a recipe can be cooked ─────────
-export { countCookableSteps, hasStepText, isCookable } from './cookability.js';
+export { countCookableSteps, isCookable } from './cookability.js';
 export type { CookabilityInput } from './cookability.js';
 
 // ── Errors ───────────────────────────────────────────────────────────────────

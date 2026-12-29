@@ -92,8 +92,8 @@ permitted `nowrap` is on a short inline link inside a sentence (for example "Sig
 ⛔ Never `overflow-wrap: break-word` (Tailwind `break-words`) on a flex item. It lets min-content shrink to one
 character, which is the cause of E3. Use `overflow-wrap: anywhere` only on an unbroken user string (URL, email) in a
 block that is not a flex item.
-**Standing exception:** at 200% text size or iOS accessibility text sizes, `Button` can wrap its label to two
-balanced lines. That beats clipping.
+**Superseded:** `docs/CODING_STANDARDS.md` §11.3 replaces the former exception that let a `Button` label wrap at 200%
+text size. A button label never wraps.
 
 ### 1.2 Breakpoints
 
@@ -185,10 +185,12 @@ readers onto it, then delete the old key.
 | `rating`        | `#171B20` (`charcoal`)      | `#EBEFF2`                 |
 | `attention`     | `#8C5A00` (`warning-dark`)  | `#EFBA64`                 |
 | `attentionTint` | `rgba(245, 176, 65, 0.2)`   | `rgba(245, 176, 65, 0.2)` |
+| `accentTint`    | `#E9F1F9`                   | `#2A3D50`                 |
 | `danger`        | `#C05238` (`error`)         | `#E07A60`                 |
 | `dangerText`    | `#A53E27` (`error-dark`)    | `#EC8E76`                 |
 | `paperRaised`   | `#FFFFFF` (`snow`)          | `#212B36`                 |
 | `paperOverlay`  | `#FFFFFF` (`snow`)          | `#26313D`                 |
+| `raisedEdge`    | `#FFFFFF` (`snow`)          | `#39434D`                 |
 | `surfaceMuted`  | `#E9EDF2` (`pearl`)         | `#212B36`                 |
 | `inverse`       | `#171B20` (`charcoal`)      | `#EBEFF2`                 |
 | `inverseInk`    | `#FFFFFF` (`snow`)          | `#171B20`                 |
@@ -220,6 +222,8 @@ What each role is for:
 | `rating`        | filled stars only. **Never text.** The number beside the stars is `ink`.             |
 | `attention`     | "Choose a match" and other needs-attention text                                      |
 | `attentionTint` | the fill of a needs-attention state, under an `ink` or `attention` label             |
+| `accentTint`    | the fill of the credit row on a data source card                                     |
+| `raisedEdge`    | the 1 px edge of a raised card, seen in the dark theme only                          |
 | `danger`        | the fill of a destructive confirm button only                                        |
 | `dangerText`    | destructive actions and failures, as text                                            |
 | `paperRaised`   | a surface raised above `paper`, such as a choice panel                               |
@@ -1398,7 +1402,7 @@ phone 390                                        768 (@regular)                 
 - **Scroll budget at 390 × 844:** header 56 + section bar 48 + `ActionBar` 72 leaves about 668 px. One-line ingredient
   rows are 48 px, so about ten fit on one screen. Today six ingredients take two and a half screens.
 - **Keyboard open (phones):** the section bar hides and the `ActionBar` unpins (`compactHeightLayout.md` A1: bars
-  unpin past half the frame). The header stays, so one bar holds the top edge. Both return when the keyboard closes.
+  unpin past half the frame). The header stays, so one bar holds the top edge. One exception: on Android, in a window compact in height, the header leaves too (`compactHeightLayout.md` §5.6). All return when the keyboard closes.
   The focused field scrolls to `block: 'nearest'` above the keyboard (`KeyboardAvoider` on native).
 
 ### 7.2 `SectionIndex` (`ui/src/sectionIndex/`)
@@ -2342,8 +2346,10 @@ saved on one platform shows on the other (Playwright and Maestro, one sandbox us
 ### 9.2 Legal sources
 
 `content-reading`, back to Profile, H1 "Data sources" (`largeTitle`, wrap:2). Each source card: H2 publisher, the
-dataset name in `body` 600, then a `dl`. Below 600 each `dt` stacks above its `dd`. From 600, two columns (`dt` 120 px).
-External links show "↗" and carry the visually hidden text "(opens in a new tab)", and they open in a new tab (E33).
+dataset name in `body`, then a `dl`. A `dt` stacks above its `dd` in a card narrower than `20rem`, stands beside it from
+there, and has a wider column from `36rem`. The credit row is tinted `accentTint`. External links are underlined, show
+"↗", have "(opens in a new tab)" in their accessible name and open in a new tab (E33). The card is specified in
+`ingredientSpecialization.md` §S16.
 
 ### 9.3 The 404 and the crash page
 

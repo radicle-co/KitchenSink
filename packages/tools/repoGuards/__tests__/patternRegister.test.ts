@@ -213,6 +213,14 @@ const REF_SITES: Readonly<Record<string, RefSite>> = {
         verdict: 'sanctioned',
         why: 'One node handle, the trigger, for `.focus()` when a host requests focus (a level-triggered request, acknowledged once taken). `.focus()` has no declarative form, and Radix owns every other focus move.',
     },
+    'web/app/[locale]/legal/sources/FocusSurvivesFrame': {
+        verdict: 'sanctioned',
+        why: 'One node handle, the frame, asked `contains(document.activeElement)` in the layout cleanup, before React removes it. Whether focus is inside an element that is about to leave has no declarative form.',
+    },
+    'web/components/publicPage/PublicPageHeader': {
+        verdict: 'sanctioned',
+        why: 'Node handles of the sentinel and the row, handed to the two hooks that watch them (`IntersectionObserver`, `ResizeObserver`). Only the browser knows whether the page has moved and whether the row has wrapped.',
+    },
     'web/components/recipes/RecipePhotoUploaderContainer': {
         verdict: 'sanctioned-adjacent',
         why: 'Two file-input handles (one to reset `.value` — the only way to re-fire `change` for the same file — and one to open the picker programmatically) plus a fileId→Object-URL ledger revoked per item and on unmount. `createObjectURL`/`revokeObjectURL` is a two-call browser API whose lifetime React does not model, and the ledger never drives a render.',
@@ -301,6 +309,10 @@ const REF_MODULES: Readonly<Record<string, RefSite>> = {
         verdict: 'sanctioned',
         why: "ONE `useRef`, the text input's node, handed back for the caller to spread onto the input. The field reveal host measures that native node (`measureLayout`), which has no declarative form, and it never leaves the module except through the ref the caller attaches. The focus state beside it is plain state: the request follows it (sent on focus, released on blur or unmount) in `useFocusReveal`.",
     },
+    'packages/apps/commise/features/account/src/danger/useNearestOnFirstLayout.native.ts': {
+        verdict: 'sanctioned',
+        why: "ONE `useRef`, the error line's node, handed back for the caller to spread onto the line's box. The field reveal host measures that native node (`measureLayout`), which has no declarative form, and it never leaves the module except through the ref the caller attaches. The request follows the first layout report (sent once from an effect on the state that report sets, released on unmount) and a later report or a re-render sends nothing; the same shape as `useRevealedField`, for an element that shows itself and not a field that holds focus.",
+    },
     'packages/apps/commise/ui/src/screenReaderFocus/useScreenReaderFocusOnSignal.native.ts': {
         verdict: 'sanctioned',
         why: "The native twin: `node` is a host node whose sole use is `AccessibilityInfo.sendAccessibilityEvent(node, 'focus')` (through `moveScreenReaderFocus`), the imperative screen-reader API with no declarative form, moving the reading cursor only. `seen` is the same in-effect previous-value latch as the web hook.",
@@ -346,7 +358,7 @@ const REF_MODULES: Readonly<Record<string, RefSite>> = {
  * `undeclared-kind` finding (`docs/generated/components/findings.json`), and the test below holds the two equal
  * as SETS. The NOPROPS guard replaces this count with the K1 keys of its baseline.
  */
-const LAYER_UNSTATED_CENSUS = 177;
+const LAYER_UNSTATED_CENSUS = 176;
 
 /**
  * Trigger 4 of the kinds rule: render-tagged leaves that put element children inside one of our own components. Under
@@ -360,7 +372,6 @@ const LAYER_UNSTATED_CENSUS = 177;
  * render leaf that nests is retagged or fixed, never appended.
  */
 const TRIGGER4_PENDING: readonly string[] = [
-    'packages/apps/commise/features/account/src/danger/AccountEraseDialog.native.tsx#AccountEraseDialog',
     'packages/apps/commise/features/account/src/danger/AccountEraseDialog.tsx#AccountEraseDialog',
     'packages/apps/commise/features/account/src/profile/ProfileAccountGroup.tsx#ProfileAccountGroup',
     'packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx#CookingLineRow',
@@ -434,7 +445,6 @@ const TRIGGER4_PENDING: readonly string[] = [
     'packages/apps/commise/mobile/src/components/auth/AuthSwitchLink.tsx#AuthSwitchLink',
     'packages/apps/commise/ui/src/button/Button.tsx#Button',
     'packages/apps/commise/ui/src/chip/ChipRow.tsx#ChipRow',
-    'packages/apps/commise/ui/src/dialogFrame/DialogFrame.native.tsx#DialogFrame',
     'packages/apps/commise/ui/src/iconButton/IconButton.native.tsx#IconButton',
     'packages/apps/commise/ui/src/iconButton/IconButton.tsx#IconButton',
     'packages/apps/commise/ui/src/largeTitleHeader/CondensedTitleBar.tsx#CondensedTitleBar',
@@ -459,6 +469,7 @@ const TRIGGER4_PENDING: readonly string[] = [
 const MIXED_KIND_IDS: readonly string[] = [
     'designSystem/largeTitleHeader/CondensedTitleBar',
     'designSystem/sheet/Sheet',
+    'featuresAccount/danger/AccountEraseDialog',
     'featuresRecipes/collections/CollectionListFrame',
     'featuresRecipes/form/IngredientRow',
     'featuresRecipes/import/ImportModeChoice',
@@ -470,6 +481,8 @@ const MIXED_KIND_IDS: readonly string[] = [
 // TEST-CHANGE (KINDS): RedactedAnalytics (Vercel's `Analytics` is not ours), RecipeHero (its photo parts take no
 // children) and RecipeNutritionSlot (it switches on a reading it is handed) left DECLARED_ORCHESTRATION: read from
 // their bodies, none performs an orchestration act, so each is now `@componentKind render`.
+// TEST-CHANGE (573-T1): the native AccountEraseDialog is `@componentKind orchestration` (it nests `DialogFrame` and
+// `Parts`), so its key left TRIGGER4_PENDING. Its web leaf stays `render`, so the id joined MIXED_KIND_IDS.
 // TEST-CHANGE (KINDS): AuthScreenFrame joined DECLARED_ORCHESTRATION. Its module-local `AuthFrame` provides the field
 // reveal context and chooses the footer slot from keyboard state, and the export's kind covers the acts of the
 // module-local components it renders.

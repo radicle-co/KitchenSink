@@ -317,6 +317,87 @@ describe('laneHost.sh', () => {
         expect(run('laneHost.sh', ['ensure', 'x; rm -rf /'], sandbox).status).not.toBe(0);
     });
 
+    const SE_TYPE = 'com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation';
+
+    it('creates an SE lane under its own name, and leaves the shared iPhone lane alone', () => {
+        const sandbox = makeSandbox();
+        withSimulators(sandbox, [
+            {
+                name: 'ks-maestro-lane-1',
+                udid: 'PHONE',
+                deviceTypeIdentifier: 'com.apple.CoreSimulator.SimDeviceType.iPhone-17',
+            },
+        ]);
+        const result = run('laneHost.sh', ['ensure', '1', 'iphone-se'], sandbox);
+
+        expect(result.stdout.trim()).toBe('NEW-UDID');
+        expect(callsOf(sandbox)).toEqual([`XCRUN simctl create ks-maestro-se-1 ${SE_TYPE} ${RUNTIME}`]);
+    });
+
+    const everyClass = [
+        { name: 'ks-maestro-lane-1', udid: 'PHONE' },
+        { name: 'ks-maestro-ipad-1', udid: 'PAD' },
+        { name: 'ks-maestro-se-1', udid: 'SE1' },
+        { name: 'ks-maestro-se-2', udid: 'SE2' },
+        { name: 'ks-maestro-se-x', udid: 'NOTALANE' },
+    ];
+
+    it('delete-class shuts down and deletes the Simulators of that class only', () => {
+        const sandbox = makeSandbox();
+        withSimulators(sandbox, everyClass);
+
+        expect(run('laneHost.sh', ['delete-class', 'iphone-se'], sandbox).status).toBe(0);
+        expect(callsOf(sandbox)).toEqual([
+            'XCRUN simctl shutdown SE1',
+            'XCRUN simctl delete SE1',
+            'XCRUN simctl shutdown SE2',
+            'XCRUN simctl delete SE2',
+        ]);
+    });
+
+    it.each(['iphone', 'ipad', '', 'ipod'])('delete-class refuses %j: the shared lanes are never deleted', (device) => {
+        const sandbox = makeSandbox();
+        withSimulators(sandbox, everyClass);
+
+        expect(run('laneHost.sh', ['delete-class', device], sandbox).status).not.toBe(0);
+        expect(callsOf(sandbox)).toEqual([]);
+    });
+
+    it('cleanup deletes the lane Simulators of every class', () => {
+        const sandbox = makeSandbox();
+        withSimulators(sandbox, everyClass);
+
+        expect(run('laneHost.sh', ['cleanup'], sandbox).status).toBe(0);
+        expect(callsOf(sandbox).filter((call) => call.includes(' delete '))).toEqual([
+            'XCRUN simctl delete PHONE',
+            'XCRUN simctl delete PAD',
+            'XCRUN simctl delete SE1',
+            'XCRUN simctl delete SE2',
+        ]);
+    });
+
+    it('check-type prints the type the Simulator reports when it is the type of the class', () => {
+        const sandbox = makeSandbox();
+        withSimulators(sandbox, [{ name: 'ks-maestro-se-1', udid: 'SE1', deviceTypeIdentifier: SE_TYPE }]);
+        const result = run('laneHost.sh', ['check-type', 'SE1', 'iphone-se'], sandbox);
+
+        expect(result.status, result.stderr).toBe(0);
+        expect(result.stdout.trim()).toBe(SE_TYPE);
+    });
+
+    it.each([
+        ['another type', [{ name: 'ks-maestro-se-1', udid: 'SE1', deviceTypeIdentifier: 'type.other' }]],
+        ['no type', [{ name: 'ks-maestro-se-1', udid: 'SE1' }]],
+        ['no such Simulator', []],
+    ])('check-type refuses %s, so no flow runs on the wrong size', (_label, devices) => {
+        const sandbox = makeSandbox();
+        withSimulators(sandbox, devices);
+        const result = run('laneHost.sh', ['check-type', 'SE1', 'iphone-se'], sandbox);
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain(SE_TYPE);
+    });
+
     it('erases a Simulator it shut down first', () => {
         const sandbox = makeSandbox();
         withSimulators(sandbox, []);

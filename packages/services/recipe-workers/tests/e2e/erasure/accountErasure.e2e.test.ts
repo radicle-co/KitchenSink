@@ -2,20 +2,20 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { CreateBucketCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { pseudonymizedAuthorHandle, recipeMediaPrefix } from '@kitchensink/recipe-core';
+import { pseudonymizedAuthorHandle, recipeIdPrefix } from '@kitchensink/recipe-core';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 
 import {
     claimErasureJob,
-    eraseRecipeObjects,
     eraseRecipeRows,
     erasureJobExistsForOwner,
     markErasureJobCompleted,
-    ownerMediaPrefix,
+    ownerIdPrefix,
     recordErasureJobError,
 } from '../../../src/handlers/accountErasureWorker.js';
 import { recipeWorkersDb } from '../roleDb.js';
+import { sweepOneRecipe } from '../sweepOneRecipe.js';
 
 /**
  * T137 (worker half) — the SCOPED account-erasure worker's DESTRUCTIVE seams against real Postgres + real
@@ -26,9 +26,9 @@ import { recipeWorkersDb } from '../roleDb.js';
  * emitted SQL. What a fake db CANNOT establish — and what this tier is exclusively for — is whether the
  * REAL schema does what the handler assumes, now under the scoped (owner-only) erasure:
  *
- *   - **The two-axis keep/remove rule is real.** Only PostgreSQL evaluating `NOT (visibility='public' AND
- *     status='published')` against real rows proves an owner-only recipe (private OR draft) is removed while
- *     a truly-public recipe survives — a fake db can only prove the statement ran.
+ *   - **The keep/remove rule is real.** Only PostgreSQL evaluating NOT the kept set against real rows proves an
+ *     owner-only recipe (private OR draft) is removed while a truly-public recipe survives — a fake db can only prove
+ *     the statement ran.
  *   - **The cascade graph is real.** Every child table (`recipe_steps`, `ingredients` — the LINES since
  *     migration 0051 — `recipe_photos`, `recipe_versions`, `recipe_collections`,
  *     `recipe_version_pending_archives`) vanishes with its REMOVED recipe by `ON DELETE CASCADE`;
@@ -210,7 +210,7 @@ describe('account-erasure worker — scoped erasure on the real schema (T137 int
         `);
         await db.execute(sql`
             INSERT INTO recipe_photos (recipe_id, s3_key, content_type)
-            VALUES (${ownerOnly}, ${`${recipeMediaPrefix(OWNER_A, ownerOnly)}photos/cover.jpg`}, 'image/jpeg')
+            VALUES (${ownerOnly}, ${`${recipeIdPrefix(OWNER_A, ownerOnly)}photos/cover.jpg`}, 'image/jpeg')
         `);
         const version = await db.execute<{ id: string }>(sql`
             INSERT INTO recipe_versions (recipe_id, version_number, snapshot, created_by)
@@ -224,7 +224,7 @@ describe('account-erasure worker — scoped erasure on the real schema (T137 int
 
         // A public-visibility DRAFT — owner-only REGARDLESS of visibility (the two-axis rule). REMOVED.
         const publicDraft = await insertRecipe(OWNER_A, 'Public Draft', { visibility: 'public', status: 'draft' });
-        // A TOMBSTONED owner-only recipe — the "no deleted_at filter" mutation target. REMOVED.
+        // A TOMBSTONED private recipe: removed. A `deleted_at IS NULL` term beside the rule would keep it.
         const tombstoned = await insertRecipe(OWNER_A, 'Tombstoned', { visibility: 'private', deletedAt: true });
         // A recipe OWNER_B has cloned — the NO-ACTION self-FK. Owner-only → REMOVED, so its clone detaches.
         const clonedSource = await insertRecipe(OWNER_A, 'Cloned Source', { visibility: 'private' });
@@ -404,28 +404,28 @@ describe('account-erasure worker — scoped erasure on the real schema (T137 int
         await s3.send(
             new PutObjectCommand({
                 Bucket: MEDIA_BUCKET,
-                Key: `${recipeMediaPrefix(OWNER_A, REMOVED)}photos/cover.jpg`,
+                Key: `${recipeIdPrefix(OWNER_A, REMOVED)}photos/cover.jpg`,
                 Body: 'a',
             }),
         );
         await s3.send(
             new PutObjectCommand({
                 Bucket: ARCHIVE_BUCKET,
-                Key: `${recipeMediaPrefix(OWNER_A, REMOVED)}versions/1.json`,
+                Key: `${recipeIdPrefix(OWNER_A, REMOVED)}versions/1.json`,
                 Body: 'a',
             }),
         );
         await s3.send(
             new PutObjectCommand({
                 Bucket: MEDIA_BUCKET,
-                Key: `${recipeMediaPrefix(OWNER_A, KEPT)}photos/cover.jpg`,
+                Key: `${recipeIdPrefix(OWNER_A, KEPT)}photos/cover.jpg`,
                 Body: 'k',
             }),
         );
         await s3.send(
             new PutObjectCommand({
                 Bucket: MEDIA_BUCKET,
-                Key: `${recipeMediaPrefix(OWNER_B, B_RECIPE)}cover.jpg`,
+                Key: `${recipeIdPrefix(OWNER_B, B_RECIPE)}cover.jpg`,
                 Body: 'b',
             }),
         );
@@ -437,23 +437,23 @@ describe('account-erasure worker — scoped erasure on the real schema (T137 int
         };
 
         // Sweep ONLY the removed recipe's prefix, per bucket.
-        expect(await eraseRecipeObjects(s3, MEDIA_BUCKET, OWNER_A, REMOVED)).toBe(1);
-        expect(await eraseRecipeObjects(s3, ARCHIVE_BUCKET, OWNER_A, REMOVED)).toBe(1);
+        expect(await sweepOneRecipe(s3, MEDIA_BUCKET, OWNER_A, REMOVED)).toBe(1);
+        expect(await sweepOneRecipe(s3, ARCHIVE_BUCKET, OWNER_A, REMOVED)).toBe(1);
 
         // The removed recipe's prefix is empty in BOTH buckets...
-        expect(await listKeys(MEDIA_BUCKET, recipeMediaPrefix(OWNER_A, REMOVED))).toEqual([]);
-        expect(await listKeys(ARCHIVE_BUCKET, recipeMediaPrefix(OWNER_A, REMOVED))).toEqual([]);
+        expect(await listKeys(MEDIA_BUCKET, recipeIdPrefix(OWNER_A, REMOVED))).toEqual([]);
+        expect(await listKeys(ARCHIVE_BUCKET, recipeIdPrefix(OWNER_A, REMOVED))).toEqual([]);
         // ...the KEPT recipe's media SURVIVES (the whole point of the scoped sweep)...
-        expect(await listKeys(MEDIA_BUCKET, recipeMediaPrefix(OWNER_A, KEPT))).toHaveLength(1);
+        expect(await listKeys(MEDIA_BUCKET, recipeIdPrefix(OWNER_A, KEPT))).toHaveLength(1);
         // ...and B's object is untouched.
-        expect(await listKeys(MEDIA_BUCKET, ownerMediaPrefix(OWNER_B))).toHaveLength(1);
+        expect(await listKeys(MEDIA_BUCKET, ownerIdPrefix(OWNER_B))).toHaveLength(1);
 
         // Idempotent replay over an already-swept recipe deletes nothing.
-        expect(await eraseRecipeObjects(s3, MEDIA_BUCKET, OWNER_A, REMOVED)).toBe(0);
+        expect(await sweepOneRecipe(s3, MEDIA_BUCKET, OWNER_A, REMOVED)).toBe(0);
 
         // Clean up the objects this test created (no owner-scoped DB teardown covers S3).
-        await eraseRecipeObjects(s3, MEDIA_BUCKET, OWNER_A, KEPT);
-        await eraseRecipeObjects(s3, MEDIA_BUCKET, OWNER_B, B_RECIPE);
+        await sweepOneRecipe(s3, MEDIA_BUCKET, OWNER_A, KEPT);
+        await sweepOneRecipe(s3, MEDIA_BUCKET, OWNER_B, B_RECIPE);
     });
 
     it('claims → completes → replays clean, and resumes a job left running by a crash', async () => {
@@ -479,7 +479,7 @@ describe('account-erasure worker — scoped erasure on the real schema (T137 int
         const resumeClaim = await claimErasureJob(db, OWNER_JOB);
         expect(resumeClaim?.id).toBe(jobId);
 
-        await markErasureJobCompleted(db, jobId);
+        await markErasureJobCompleted(db, jobId, [], OWNER_JOB);
         const completed = await db.execute<{ status: string; last_error: string | null }>(
             sql`SELECT status, last_error FROM account_erasure_jobs WHERE id = ${jobId}`,
         );

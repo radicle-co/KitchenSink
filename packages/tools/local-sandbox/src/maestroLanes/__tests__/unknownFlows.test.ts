@@ -39,7 +39,11 @@ describe('refusalForUnknownFlows: the door refuses an unknown named id and nothi
     });
 
     it('refuses a named list holding an unknown id, with the refusal line', () => {
-        expect(refusalForUnknownFlows(['recipes/a', 'zzz'], known)).toBe(unknownFlowRefusal(['zzz']));
+        // Written out, so a change to the line a person reads is a change to this test.
+        expect(refusalForUnknownFlows(['recipes/a', 'zzz'], known)).toBe(
+            'maestro:lanes: no such flow: zzz. Use the full flow id without a .yaml suffix, such as ' +
+                'recipes/sourceStatementPaidSite. Nothing was started.',
+        );
     });
 
     it.each(['all', 'changed'] as const)('says nothing for `%s`, and never reads the runner plan', (selection) => {

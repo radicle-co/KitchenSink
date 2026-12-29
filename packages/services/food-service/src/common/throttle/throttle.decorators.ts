@@ -8,8 +8,8 @@
  * before any interceptor, so the in-memory per-minute cap cuts a burst before the budget reaches the database.
  *
  * The caps sit on the routes a cook calls that make source calls (resolve and the remote pick), and on the food
- * searches. Add and batch stay uncapped by decision: spec 003 FR-043 and FR-043b put no intake cap on add-by-name
- * (owner, 2026-09-15).
+ * searches. The public data sources list, which needs no sign-in, is capped per address. Add and batch stay uncapped
+ * by decision: spec 003 FR-043 and FR-043b put no intake cap on add-by-name (owner, 2026-09-15).
  * `__tests__/throttle.decorators.test.ts` holds the list of capped routes.
  *
  * @pattern Decorator — composes `UseGuards`, `Throttle`, `UseInterceptors` and the cost metadata into one annotation
@@ -18,12 +18,14 @@
 import { SetMetadata, UseGuards, UseInterceptors, applyDecorators } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 
+import { AddressThrottlerGuard } from './addressThrottler.guard.js';
 import { RequesterSourceBudgetInterceptor } from './requesterSourceBudget.interceptor.js';
 import { SearchThrottlerGuard } from './searchThrottler.guard.js';
 import { adoptCost, resolveCost, SOURCE_CALL_COST_METADATA } from './sourceCallCost.js';
 import {
     ADOPT_PER_USER_LIMIT,
     DEFAULT_THROTTLER_NAME,
+    PUBLIC_READ_PER_ADDRESS_LIMIT,
     RESOLVE_PER_USER_LIMIT,
     SEARCH_PER_USER_LIMIT,
     THROTTLE_WINDOW_MS,
@@ -71,5 +73,18 @@ export function SearchRateLimit(): MethodDecorator & ClassDecorator {
     return applyDecorators(
         UseGuards(SearchThrottlerGuard),
         Throttle({ [DEFAULT_THROTTLER_NAME]: { limit: SEARCH_PER_USER_LIMIT, ttl: THROTTLE_WINDOW_MS } }),
+    );
+}
+
+/**
+ * Cap a read that needs no sign-in at {@link PUBLIC_READ_PER_ADDRESS_LIMIT} per address per window, with no rate-limit
+ * headers ({@link AddressThrottlerGuard}). Signed-in callers count against their address too: the request is the same.
+ *
+ * @returns The composed route decorator.
+ */
+export function PublicReadRateLimit(): MethodDecorator & ClassDecorator {
+    return applyDecorators(
+        UseGuards(AddressThrottlerGuard),
+        Throttle({ [DEFAULT_THROTTLER_NAME]: { limit: PUBLIC_READ_PER_ADDRESS_LIMIT, ttl: THROTTLE_WINDOW_MS } }),
     );
 }

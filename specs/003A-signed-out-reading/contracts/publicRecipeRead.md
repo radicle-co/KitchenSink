@@ -65,7 +65,7 @@ interface PublicFacts {
     averageRating?: number; // absent with no rating (001-FR-013a)
     ratingCount: number;
     nutrition: PublicNutritionState; // picked from the recipe nutrition state, partial flag included
-    photos: { url: string }[]; // thumbnails only (FR-026); no row id or owner id in the address (data-model, Photo addresses)
+    photos: { url: string }[]; // large, else small (FR-026); no row id or owner id in the address (data-model, Photo addresses)
 }
 
 interface PublicFull extends PublicFacts {
@@ -83,6 +83,10 @@ interface PublicFull extends PublicFacts {
     }[];
     steps: { position: number; instruction: string; timerSeconds?: number }[];
     missingNutritionCount: number;
+    // Always sent. true: the Nutrition section shows the data sources line and link. Set by recipe-core's
+    // `hasCatalogNutrition` on the full recipe view, before the public fields are picked. A client that meets an answer
+    // without it shows the line.
+    hasCatalogNutrition: boolean;
     licence: PublicLicence; // REQUIRED. No 016 value exists yet, so `full` cannot be built until 016 ships
     credit?: PublicCredit; // adapted, family, public domain basis, a clone source while it is open, or a
     // Commise-written version's disclosure and free-site domain (021-FR-014)

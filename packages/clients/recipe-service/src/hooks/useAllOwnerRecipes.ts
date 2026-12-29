@@ -1,5 +1,6 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import type { PaginatedResponse, Recipe } from '@kitchensink/recipe-core';
+import { useInfiniteQuery, type InfiniteData } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 
 import { recipeQueries } from '../queries.js';
 import { useRecipeServiceClient } from './recipeServiceProvider.js';
@@ -7,51 +8,102 @@ import { useRecipeServiceClient } from './recipeServiceProvider.js';
 /** Page size for {@link useAllOwnerRecipes}' underlying list calls — bulk pages, not a render page. */
 export const ALL_OWNER_RECIPES_PAGE_SIZE = 100;
 
+/** How long after a failed re-read of a whole list the next one starts. */
+const REREAD_AFTER_FAILURE_MS = 10_000;
+
+/** The owner's whole recipe list, as far as it has been read. Only `complete` holds recipes. */
+type OwnerRecipesRead =
+    | {
+          readonly state: 'loading';
+          /** How many recipes are in. */
+          readonly loaded: number;
+          /** How many there are. Absent before the first page, and once the list was whole. */
+          readonly total?: number;
+      }
+    | { readonly state: 'failed' }
+    | { readonly state: 'complete'; readonly recipes: readonly Recipe[] };
+
+/**
+ * The pages as one list, each id once: the list is read by offset, so a recipe that arrives between two page reads
+ * pushes the last one of a page onto the next page too. Module-level, so the query memoises the list's identity.
+ */
+function selectOwnerRecipes(data: InfiniteData<PaginatedResponse<Recipe>>) {
+    const byId = new Map<string, Recipe>();
+
+    for (const recipe of data.pages.flatMap((page) => page.data)) {
+        if (!byId.has(recipe.id)) {
+            byId.set(recipe.id, recipe);
+        }
+    }
+
+    return { recipes: [...byId.values()], total: data.pages.at(-1)?.total };
+}
+
 /**
  * `GET /api/v1/recipes` — the caller's ENTIRE recipe list, eagerly paged to completion.
  *
  * The account-erasure donate election (CR-002 / U4b) is the input to an IRREVERSIBLE action: any owner-only
- * recipe the user is never shown would be silently destroyed. So the election MUST see every page, not just
- * the first — a fixed `pageSize` cap (the trap this replaces) drops recipe N+1 onward. This drives
- * `recipeQueries().listInfinite` to exhaustion — on each render, if another page exists and none is in
- * flight, it fetches the next — and reports `isLoading` (and withholds `isComplete`) until the final page is
- * in, so a caller never presents a partial set as the full donatable list.
+ * recipe the user is never shown is destroyed. So the recipes are handed out only when every page is in.
  *
- * The `useEffect` is an external-system sync (driving TanStack Query's pager to completion), not initial
- * data fetch — the query owns the fetch; the effect only advances the cursor.
+ * They come newest first by creation date, which an edit does not change.
  *
- * **A FAILURE ends the wait.** `isLoading` ORs in `hasNextPage`, which is derived from pagination metadata,
- * not from fetch state: when a page after the first fails, no page is appended, so `hasNextPage` stays true
- * forever and the composite `isLoading` latched true permanently. Both erasure surfaces branch
- * `recipesLoading ? … : recipesError ? …`, so that made the error branch unreachable and the donate election
- * spun with no retry. `failed` therefore gates BOTH the pager (never re-issue a fetch that just failed) and
- * `isLoading` (a settled failure is not a wait), and it folds `isFetchNextPageError` into `isError` so a
- * mid-pager failure is as visible as an initial one.
+ * - A running re-read keeps a whole list.
+ * - A list that was whole is withdrawn when a re-read fails for good, or pauses without a connection. Only a read
+ *   that worked brings it back, and after a failure the app reads again every {@link REREAD_AFTER_FAILURE_MS} ms.
+ * - `failed` means the app has stopped trying, and the list was never whole.
+ * - `loading` is the remainder, so a read paused without a connection waits instead of reading as empty. Once the
+ *   list was whole it carries no `total`: a count beside a list that was taken away would read as progress.
+ *
+ * Each opening reads anew: `gcTime: 0` drops the list when its last reader goes, and the query hands its cancel
+ * signal to the request (`listInfinite`), so a read still running at that moment cannot outlive it.
+ *
+ * The `useEffect` is an external-system sync (driving TanStack Query's pager), not a data fetch. It asks only while the
+ * query is idle: a page that PAUSES would otherwise be asked for again and again.
  *
  * @param pageSize - Page size for the underlying list calls (default {@link ALL_OWNER_RECIPES_PAGE_SIZE}).
- * @returns The flattened recipes plus `isLoading` (true until fully paged), `isError`, and `isComplete`.
+ * @returns The one read state.
  */
-export function useAllOwnerRecipes(pageSize = ALL_OWNER_RECIPES_PAGE_SIZE) {
+export function useAllOwnerRecipes(pageSize = ALL_OWNER_RECIPES_PAGE_SIZE): OwnerRecipesRead {
     const client = useRecipeServiceClient();
-    const query = useInfiniteQuery(recipeQueries(client).listInfinite({ pageSize }));
-    const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
-    const failed = query.isError || query.isFetchNextPageError;
+    const [wasWhole, setWasWhole] = useState(false);
+    // The `dataUpdatedAt` of the list that was taken away. The library's "continue" after a pause keeps the old data
+    // and its status, so only a newer value proves that a read worked.
+    const [withdrawnAt, setWithdrawnAt] = useState<number>();
+    const { data, dataUpdatedAt, hasNextPage, fetchStatus, isError, fetchNextPage } = useInfiniteQuery({
+        ...recipeQueries(client).listInfinite({ pageSize, sortBy: 'createdAt' }),
+        gcTime: 0,
+        select: selectOwnerRecipes,
+        refetchInterval: (query) => (wasWhole && query.state.status === 'error' ? REREAD_AFTER_FAILURE_MS : false),
+    });
+    const whole = data !== undefined && !hasNextPage;
 
+    // Set while drawing, not in an effect, which would draw one frame as "failed".
+    if (whole && !isError && !wasWhole) {
+        setWasWhole(true);
+    }
+
+    if (wasWhole && (isError || fetchStatus === 'paused') && withdrawnAt !== dataUpdatedAt) {
+        setWithdrawnAt(dataUpdatedAt);
+    }
+
+    // `data` is an input: a page that answers before React draws "fetching" changes nothing else here.
     useEffect(() => {
-        if (hasNextPage && !isFetchingNextPage && !failed) {
+        if (hasNextPage && fetchStatus === 'idle' && !isError) {
             void fetchNextPage();
         }
-    }, [hasNextPage, isFetchingNextPage, fetchNextPage, failed]);
+    }, [data, hasNextPage, fetchStatus, isError, fetchNextPage]);
 
-    const recipes = query.data?.pages.flatMap((page) => page.data) ?? [];
+    if (whole && !isError && fetchStatus !== 'paused' && withdrawnAt !== dataUpdatedAt) {
+        return { state: 'complete', recipes: data.recipes };
+    }
+
+    if (isError && fetchStatus === 'idle' && !wasWhole) {
+        return { state: 'failed' };
+    }
 
     return {
-        recipes,
-        // Until the last page lands there is still a page owed → the election is INCOMPLETE. Surface as
-        // loading and withhold isComplete so no caller treats a partial set as the full list. A failure is
-        // NOT a wait: once the pager has failed, the caller must see the error branch, not a spinner.
-        isLoading: !failed && (query.isLoading || isFetchingNextPage || hasNextPage),
-        isError: failed,
-        isComplete: query.isSuccess && !hasNextPage && !failed,
+        state: 'loading',
+        loaded: data?.recipes.length ?? 0,
+        ...(wasWhole || data?.total === undefined ? {} : { total: data.total }),
     };
 }

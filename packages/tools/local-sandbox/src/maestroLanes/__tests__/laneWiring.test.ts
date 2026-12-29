@@ -22,12 +22,20 @@ afterEach(() => {
 });
 
 const selection = { android: ['a'], ios: 'all' } as const;
+const DEFAULTS = { iosDevice: 'iphone', androidDevice: 'phone' } as const;
 
 describe('the request the door hands the lane run', () => {
     it('carries the locale and the text size the command line named, beside the lane limit', () => {
         expect(
             laneRunRequest(
-                { requested: 3, textSize: 'largest', locale: 'en-GB', selection: 'all' },
+                {
+                    requested: 3,
+                    textSize: 'largest',
+                    locale: 'en-GB',
+                    selection: 'all',
+                    iosDevice: 'iphone',
+                    androidDevice: 'phone',
+                },
                 ['android'],
                 selection,
             ),
@@ -37,11 +45,33 @@ describe('the request the door hands the lane run', () => {
             textSize: 'largest',
             locale: 'en-GB',
             selection,
+            iosDevice: 'iphone',
+            androidDevice: 'phone',
         });
     });
 
+    it('carries the device classes the command line named', () => {
+        const request = laneRunRequest(
+            { selection: 'all', iosDevice: 'iphone-se', androidDevice: 'phone-320x568' },
+            ['ios'],
+            selection,
+        );
+
+        expect(request).toMatchObject({ iosDevice: 'iphone-se', androidDevice: 'phone-320x568' });
+    });
+
+    it('carries an iPad run, so it moves no iOS stamp', () => {
+        expect(
+            laneRunRequest(
+                { requested: 1, selection: 'all', iosDevice: 'ipad', androidDevice: 'phone' },
+                ['ios'],
+                selection,
+            ),
+        ).toMatchObject({ iosDevice: 'ipad' });
+    });
+
     it('leaves the locale and the text size out when the command line named none', () => {
-        const request = laneRunRequest({ requested: undefined, selection: 'all' }, ['ios'], selection);
+        const request = laneRunRequest({ requested: undefined, selection: 'all', ...DEFAULTS }, ['ios'], selection);
 
         expect('locale' in request).toBe(false);
         expect('textSize' in request).toBe(false);
@@ -51,18 +81,22 @@ describe('the request the door hands the lane run', () => {
 
 describe('the flows a person named reach the lane run (#662)', () => {
     it('passes `--flows` as the selection itself, not the per-platform record the bin builds', () => {
-        const request = laneRunRequest({ requested: undefined, selection: ['recipes/a'] }, ['ios'], selection);
+        const request = laneRunRequest(
+            { requested: undefined, selection: ['recipes/a'], ...DEFAULTS },
+            ['ios'],
+            selection,
+        );
 
         expect(request.selection).toEqual(['recipes/a']);
     });
 
     it('keeps the per-platform record for `all` and for the impact selector, which name nothing', () => {
-        expect(laneRunRequest({ requested: undefined, selection: 'all' }, ['ios'], selection).selection).toBe(
-            selection,
-        );
-        expect(laneRunRequest({ requested: undefined, selection: 'changed' }, ['ios'], selection).selection).toBe(
-            selection,
-        );
+        expect(
+            laneRunRequest({ requested: undefined, selection: 'all', ...DEFAULTS }, ['ios'], selection).selection,
+        ).toBe(selection);
+        expect(
+            laneRunRequest({ requested: undefined, selection: 'changed', ...DEFAULTS }, ['ios'], selection).selection,
+        ).toBe(selection);
     });
 });
 

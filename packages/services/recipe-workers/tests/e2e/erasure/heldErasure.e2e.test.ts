@@ -5,6 +5,8 @@
  * not the cook elected to donate it, and never donates it. A readable public recipe is kept pseudonymized, or donated when
  * elected, as before. The unit tests pin the emitted SQL; only the database decides what the function answers for a row.
  */
+import { randomUUID } from 'node:crypto';
+
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -162,5 +164,50 @@ describe('erasure of a recipe held from readers (ADR-0105)', () => {
         );
 
         expect(Number(rows[0]?.n)).toBe(0);
+    });
+
+    /** A published public version on a page of its own (migration 0112). It names `origin` only. */
+    async function insertPublicVersion(wordingHold: boolean): Promise<string> {
+        const pageKey = `https://example.org/${randomUUID()}`;
+        const { rows } = await db.execute<{ id: string }>(sql`
+            WITH record AS (
+                INSERT INTO recipe_source_records (source_key, source_class, classification, classification_inputs,
+                    fingerprint_format, fingerprint_key_version, step_shingles, title_shingles, title_hash, page_key)
+                VALUES ('example.org', 'site', 'open', '{}', 1, 1, '{1}', '{1}', 2, ${pageKey})
+                RETURNING id, page_key
+            )
+            INSERT INTO recipes (owner_id, title, description, servings, prep_time_minutes, cook_time_minutes,
+                                 total_time_minutes, visibility, status, origin, source_record_id, source_page_key,
+                                 public_credit, wording_hold)
+            SELECT ${COOK}, 'public version probe', 'probe', 2, 5, 5, 10, 'public', 'published', 'commiseWritten', id,
+                   page_key, 'free', ${wordingHold}
+              FROM record
+            RETURNING id
+        `);
+        const id = rows[0]?.id;
+
+        if (typeof id !== 'string') {
+            throw new Error('test setup: the public version insert returned no id');
+        }
+
+        return id;
+    }
+
+    it('removes a wording-held public version, elected or not, and keeps one without the hold with its page', async () => {
+        const heldElected = await insertPublicVersion(true);
+        const heldNotElected = await insertPublicVersion(true);
+        const readable = await insertPublicVersion(false);
+
+        await erase([heldElected]);
+
+        expect(await survivor(heldElected)).toBeUndefined();
+        expect(await survivor(heldNotElected)).toBeUndefined();
+        expect(await survivor(readable)).toEqual({ visibility: 'public' });
+
+        const { rows } = await db.execute<{ source_page_key: string | null }>(
+            sql`SELECT source_page_key FROM recipes WHERE id = ${readable}`,
+        );
+
+        expect(rows[0]?.source_page_key).toMatch(/^https:\/\/example\.org\//);
     });
 });

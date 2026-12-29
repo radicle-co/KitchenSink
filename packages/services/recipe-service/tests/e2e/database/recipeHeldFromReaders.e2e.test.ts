@@ -12,6 +12,8 @@ import pg from 'pg';
 
 import { PRIVATE_ONLY_SOURCE_KEYS } from '@kitchensink/recipe-core';
 
+import { insertRow } from '../../support/insertRow.js';
+import { insertSourceRecord } from '../../support/insertSourceRecord.js';
 import { recipeDb } from '../../support/roleDb.js';
 
 const roleDb = recipeDb();
@@ -304,6 +306,118 @@ describe('recipe_held_from_readers (migration 0098)', () => {
             }
 
             expect(await heldOf(id)).toBe(true);
+        });
+    });
+
+    // Migration 0112: the fifth term. Only a public version can have the hold (T410).
+    describe('the wording term (migration 0112)', () => {
+        /** A public version, or a cook's copy of one, on a page of its own. */
+        async function seedVersion(n: number, over: Record<string, unknown> = {}): Promise<string> {
+            const record = await insertSourceRecord(pool);
+            const origin = over['origin'] ?? 'commiseWritten';
+
+            await insertRow(pool, 'recipes', {
+                id: rid(n),
+                owner_id: OWNER_ID,
+                title: 'Public version',
+                description: '',
+                prep_time_minutes: 1,
+                cook_time_minutes: 1,
+                total_time_minutes: 2,
+                servings: 4,
+                visibility: 'public',
+                status: 'draft',
+                origin,
+                source_record_id: record.id,
+                source_page_key: origin === 'commiseWritten' ? record.page_key : null,
+                public_credit: 'free',
+                ...over,
+            });
+
+            return rid(n);
+        }
+
+        it('reads a public version and its copy without a hold', async () => {
+            expect(await heldOf(await seedVersion(50))).toBe(false);
+            expect(await heldOf(await seedVersion(51, { origin: 'unstated' }))).toBe(false);
+        });
+
+        it('is held by the wording hold alone', async () => {
+            expect(await heldOf(await seedVersion(52, { wording_hold: true }))).toBe(true);
+        });
+
+        it('refuses a copy that carries the hold', async () => {
+            await expect(seedVersion(53, { origin: 'unstated', wording_hold: true })).rejects.toMatchObject({
+                code: '23514',
+                constraint: 'recipes_wording_hold_public_version',
+            });
+        });
+
+        // Each older term keeps a held version held: nothing is lost beside the new one.
+        it.each([
+            ['the correction hold', { source_correction_hold: true }, []],
+            ['cook evidence', {}, [BOOK]],
+        ] as const)('stays held with the hold and %s', async (_name, over, evidence) => {
+            const id = await seedVersion(54, { wording_hold: true, ...over });
+
+            for (const e of evidence) {
+                await insertRow(pool, 'recipe_source_evidence', {
+                    recipe_id: id,
+                    capture: e.capture,
+                    source_kind: e.sourceKind,
+                    citation: e.citation,
+                });
+            }
+
+            expect(await heldOf(id)).toBe(true);
+        });
+
+        it('stays held with the hold and a past from-person attestation', async () => {
+            const id = await seedVersion(55, { wording_hold: true });
+
+            await insertRow(pool, 'recipe_statement_attestations', {
+                recipe_id: id,
+                recipe_ref: id,
+                account_id: OWNER_ID,
+                mode: 'explicit',
+                choice: 'fromPerson',
+                wording_version: 'fromPerson.v1',
+                locale: 'en',
+                action: 'update',
+            });
+
+            expect(await heldOf(id)).toBe(true);
+        });
+
+        it('stays held with the hold and a private-only label, by a built row', async () => {
+            const { rows } = await pool.query<{ held: boolean }>(
+                `SELECT recipe_held_from_readers(jsonb_populate_record(NULL::recipes, $1::jsonb), $2::jsonb) AS held`,
+                [
+                    JSON.stringify({
+                        id: rid(56),
+                        source_type: 'imported_paid',
+                        source_kind: 'paid_site',
+                        wording_hold: true,
+                    }),
+                    KEYS,
+                ],
+            );
+
+            expect(rows.at(0)?.held).toBe(true);
+        });
+
+        it('answers false, never NULL, for a built row that names no hold', async () => {
+            expect(await builtHeld('user_created', null, false)).toBe(false);
+        });
+
+        it('is STABLE, PARALLEL SAFE and pins its search path', async () => {
+            const { rows } = await pool.query<{ provolatile: string; proparallel: string; proconfig: string[] }>(
+                `SELECT provolatile, proparallel, proconfig FROM pg_proc WHERE proname = 'recipe_held_from_readers'`,
+            );
+
+            expect(rows).toEqual([
+                { provolatile: 's', proparallel: 's', proconfig: ['search_path=pg_catalog, public, pg_temp'] },
+            ]);
         });
     });
 });

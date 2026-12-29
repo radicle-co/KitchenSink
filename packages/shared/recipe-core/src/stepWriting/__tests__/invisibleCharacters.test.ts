@@ -55,6 +55,7 @@ describe('withoutInvisible', () => {
     // A Hangul filler shows as a blank, so it parts what stands beside it.
     it.each(['\u115f', '\u1160', '\u3164', '\uffa0'])('makes %j a space', (filler) => {
         expect(withoutInvisible(`2${filler}1/2`)).toBe('2 1/2');
+        expect(withoutInvisible(`a${filler}b${filler}c`)).toBe('a b c');
     });
 
     // Persian and Hindi spell words with these two.

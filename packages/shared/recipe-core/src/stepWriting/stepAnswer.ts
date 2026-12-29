@@ -21,7 +21,7 @@ import { holdsControlCharacter, holdsDirectionControl, withoutInvisible } from '
 /** The most text one written step may hold. */
 const MAX_STEP_CHARS = 2_000;
 
-/** The longest answer that is read at all: room for every step at its longest, and a bound on the work. */
+/** The longest answer that is read at all: room for 80 full steps written without escapes, and a bound on the work. */
 const MAX_ANSWER_CHARS = 200_000;
 
 /** The most steps an answer may hold, however long the source is. */

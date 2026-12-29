@@ -13,8 +13,8 @@ import { withoutInvisible } from './invisibleCharacters.js';
 /** A link with its scheme: a web or mail link, or any scheme before a double slash. */
 const LINK = /https?:|mailto:|[a-z]:\/\//iu;
 
-/** An IPv4 number. The ideographic full stop is a point too. */
-const IPV4 = /(?<![\d.\u3002])(?:\d{1,3}[.\u3002]){3}\d{1,3}(?![.\u3002]?\d)/u;
+/** An IPv4 number. Between its four numbers the ideographic full stop is a point too; around them it ends a sentence. */
+const IPV4 = /(?<![\d.])(?:\d{1,3}[.\u3002]){3}\d{1,3}(?!\.?\d)/u;
 
 /** A dot after a word of any script, which may end in a digit, then an ending in any script. */
 const ANY_SCRIPT_ENDING = /(?<=[\p{L}\p{M}\p{N}])\.([\p{L}\p{M}]+)/gu;

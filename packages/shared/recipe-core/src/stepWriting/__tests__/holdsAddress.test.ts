@@ -60,6 +60,14 @@ describe('holdsAddress', () => {
         ['a picture before the dot', 'evil\u{1f373}.com'],
         ['another scheme with a double slash', 'tg://resolve'],
         ['an IPv4 number with ideographic full stops', '192\u3002168\u30021\u30021'],
+        ['an IPv4 number after a sentence with an ideographic full stop', '加水。1.2.3.4'],
+        ['an IPv4 number that ends such a sentence', '看1.2.3.4。5克盐'],
+        ['a hyphen before an ideographic full stop', 'evil-2\u3002com'],
+        ['a picture with a skin colour before the dot', 'evil\u{1f44d}\u{1f3fd}.com'],
+        ['an ASCII-code ending after a name in any script', '料理.xn--p1ai'],
+        ['an ending in capitals before the next word', '料理.COMを見て'],
+        ['a Hiragana ending before the next word', '料理.みんなを見て'],
+        ['a long ending before the next word', '料理.ファッションを見て'],
     ])('finds %s', (_what, text) => {
         expect(holdsAddress(text)).toBe(true);
     });
@@ -93,6 +101,7 @@ describe('holdsAddress', () => {
         'sel.Préchauffez',
         'sel\u3002Préchauffez',
         'Flour//250 g',
+        'See 1234.1.1.1 there.',
     ])('reads %j', (text) => {
         expect(holdsAddress(text)).toBe(false);
     });

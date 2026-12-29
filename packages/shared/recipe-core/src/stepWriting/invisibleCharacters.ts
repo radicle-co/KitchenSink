@@ -33,7 +33,7 @@ export function withoutInvisible(text: string): string {
 }
 
 /**
- * Whether the text holds a character that no written step may hold: it shows as nothing or cannot be stored.
+ * Whether the text holds a control, half of a character or an annotation mark.
  *
  * @param text - Any text.
  * @returns True when it holds one. A line break and a tab are not one. Pure.

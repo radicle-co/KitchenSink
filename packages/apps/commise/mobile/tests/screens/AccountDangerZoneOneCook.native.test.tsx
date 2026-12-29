@@ -680,7 +680,7 @@ describe('account erasure (mobile) — the choice is locked from the press', () 
             const drawn: string[] = [];
             const observer = new MutationObserver(() => drawn.push(document.body.textContent ?? ''));
             observer.observe(document.body, { subtree: true, childList: true, characterData: true });
-            script[leg] = ['refused'];
+            script[leg].push('refused');
             await press();
             observer.disconnect();
 

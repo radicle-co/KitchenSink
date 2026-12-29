@@ -114,7 +114,7 @@ describe('the import item channel over items that already exist', () => {
         pool.query(`UPDATE recipe_import_items SET ${set} WHERE import_id = $1 RETURNING *`, [importId, ...values]);
 
     const itemOf = async (importId: string) =>
-        (await pool.query('SELECT * FROM recipe_import_items WHERE import_id = $1', [importId])).rows;
+        (await pool.query<Columns>('SELECT * FROM recipe_import_items WHERE import_id = $1', [importId])).rows;
 
     const refusedBy = (promise: Promise<unknown>, constraint: string) =>
         expect(promise).rejects.toMatchObject({ code: CHECK_VIOLATION, constraint });

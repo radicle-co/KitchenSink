@@ -1,6 +1,6 @@
 # Test change: an answer shows a copy of a photo, or no photo
 
-TEST-CHANGE: `packages/services/recipe-service/src/photos/__tests__/photoView.test.ts` blob=7c6b60dbba5a1c89b253803e7c4c083cd41664a9
+TEST-CHANGE: `packages/services/recipe-service/src/photos/__tests__/photoView.test.ts` blob=8e00ed0ff7efde72bc112fc67c276f13bee9d8af
 
 - kind: assertionEdit
 - reason: a photo shows its large copy, else its small one. A row with neither is in no list and is no cover.
@@ -21,14 +21,14 @@ TEST-CHANGE: `packages/services/recipe-service/src/photos/__tests__/photos.servi
 - coverage: this file.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-service/src/collections/dal/__tests__/collections.memberSummaries.test.ts` blob=3b978d3609683197ad91ea3418a2c0872841983e
+TEST-CHANGE: `packages/services/recipe-service/src/collections/dal/__tests__/collections.memberSummaries.test.ts` blob=42e724b8e331966fad5bce13704a3f81c0f71504
 
 - kind: assertionEdit
 - reason: the shared cover rule selects the small copy of the first photo that has one, and no other file.
 - coverage: this test, on the SQL that runs.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-service/tests/e2e/photos/reorder.e2e.test.ts` blob=e1756322e9387f97de69fef6900aa4200dec2fec
+TEST-CHANGE: `packages/services/recipe-service/tests/e2e/photos/reorder.e2e.test.ts` blob=6bc86cacc580d2d23f4919135c88a4caffbce264
 
 - kind: assertionEdit
 - reason: a reorder names the photos that are shown. The seeded rows now have a small copy, so they are shown.
@@ -52,7 +52,7 @@ TEST-CHANGE: `packages/services/recipe-service/src/account/__tests__/export.serv
 TEST-CHANGE: `packages/services/recipe-service/src/account/__tests__/account.schema.test.ts` blob=d1d3be60066b5b82ac83250b000e99c4889e1d8e
 
 - kind: assertionEdit
-- reason: the export service takes the signer of those addresses; no assertion changed.
+- reason: the export service takes the signer of those addresses, so this file gives it one more constructor argument.
 - coverage: this file, unchanged in what it asserts.
 - reviewer: qse
 
@@ -84,14 +84,14 @@ TEST-CHANGE: `packages/services/recipe-service/__tests__/integration/photos/phot
 - coverage: the same row, with the same expected 409.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-service/tests/e2e/collections/memberSummaries.e2e.test.ts` blob=e60c982cb52e958fa8a1778254f24951949f230b
+TEST-CHANGE: `packages/services/recipe-service/tests/e2e/collections/memberSummaries.e2e.test.ts` blob=a70b23bef3bac033b5284509e7a6190479fda4ff
 
 - kind: assertionEdit
 - reason: a cover is a small copy; a photo with no copy gives no cover.
 - coverage: this file: the same counts, order and cap, and one row for a photo with no copy.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-service/tests/e2e/recipes/softDelete.e2e.test.ts` blob=208af30c0f6c851970b6c832a191f6412b5f6992
+TEST-CHANGE: `packages/services/recipe-service/tests/e2e/recipes/softDelete.e2e.test.ts` blob=9b5a1ae0f6cb99b81ccb797353a19bf586488dcd
 
 - kind: assertionEdit
 - reason: the answer names the large copy, so the upload name is read from the row.
@@ -102,5 +102,33 @@ TEST-CHANGE: `packages/services/recipe-service/tests/e2e/contract/photosContract
 
 - kind: assertionEdit
 - reason: the answer names the large copy and its content type.
+- coverage: this file.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/recipes/src/detail/__tests__/PhotoCarousel.native.test.tsx` blob=0b97d8bbaf42be8bf1db5f348cc916573ca4192a
+
+- kind: assertionEdit
+- reason: the helper that lays the strip out moved to a fixture, which the detail view test uses too.
+- coverage: this file, with the same assertions.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/recipes/src/detail/__tests__/RecipeDetailView.native.test.tsx` blob=b1a7c2977bb95d53c791d1e25799b9bb32b3cbbe
+
+- kind: assertionEdit
+- reason: the cover row lays the strip out and reads the first slide, so a swapped address fails it.
+- coverage: the same row, which also expects no small copy on the screen. The fake timers go back after each row.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/web/src/components/recipes/__tests__/RecipePhotoUploaderContainer.test.tsx` blob=3ed070f37e797c6ff6be16a5319496e0fad4fde2
+
+- kind: assertionEdit
+- reason: the double of the last step can fail a call that a test queues.
+- coverage: this file, with two rows for a failed last step; the Retry row expects a second call.
+- reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/src/photos/dal/__tests__/photos.dal.test.ts` blob=b7cc6b5702486841d57cc5a927daef5a42cf952c
+
+- kind: assertionEdit
+- reason: one helper reads the statements of any call, and the order of a read now ends with the id.
 - coverage: this file.
 - reviewer: qse

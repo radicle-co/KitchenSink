@@ -21,6 +21,11 @@
  * spelling must not slip past it. The allowlist is checked from the other side too — an entry that no longer
  * schedules anything is stale, so the exemption cannot outlive the cron it excused.
  *
+ * ## No cron reaches a device run (SELECT-R8)
+ *
+ * Maestro never runs on a timer, the two kept crons included. The reach is {@link reachesDeviceRun}: a device step, a door script that names it, or a
+ * `uses:` chain to one. NOT seen: a scheduled job that starts a device workflow by `gh workflow run` or `workflow_run`.
+ *
  * ## Mutation evidence
  *
  *   1. A `schedule:` restored to `sandboxReap.yml` (or any other file) → `no workflow outside the allowlist
@@ -34,6 +39,9 @@ import { fileURLToPath } from 'node:url';
 
 import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
+
+import { deviceScripts } from './deviceScripts.js';
+import { reachesDeviceRun } from './deviceWorkflows.js';
 
 const WORKFLOW_DIR = fileURLToPath(new URL('../../../../.github/workflows/', import.meta.url));
 
@@ -119,5 +127,62 @@ describe('no workflow is scheduled, except the two the owner kept (2026-10-12)',
 
     it('the guard sees a real workflow tree, not an empty directory', () => {
         expect(workflows().length).toBeGreaterThan(10);
+    });
+});
+
+/** The workflows with a `schedule:` that reach a device run. Keys are repo-relative paths, values the YAML text. Pure. */
+function scheduledDeviceWorkflows(
+    texts: ReadonlyMap<string, string>,
+    scripts: readonly string[] = [],
+): readonly string[] {
+    return [...reachesDeviceRun(texts, scripts)].filter((path) => hasSchedule(parse(texts.get(path) ?? '') as unknown));
+}
+
+const fixture = (name: string): string => `.github/workflows/${name}`;
+const cron = 'on:\n  schedule:\n    - cron: "0 0 * * *"\n';
+const called = 'on: workflow_call\n';
+const calls = (name: string): string => `jobs:\n  call:\n    uses: ./${fixture(name)}\n`;
+const runs = (command: string): string =>
+    `jobs:\n  run:\n    runs-on: ubuntu-latest\n    steps:\n      - run: ${command}\n`;
+const maestro = runs('npm run test:e2e:android');
+
+describe('no scheduled workflow reaches a device run', () => {
+    it.each([
+        ['its own Maestro step', { 'a.yml': cron + maestro }, ['a.yml']],
+        [
+            'a reusable workflow with a Maestro job',
+            { 'a.yml': cron + calls('b.yml'), 'b.yml': called + maestro },
+            ['a.yml'],
+        ],
+        [
+            'a Maestro job two calls down',
+            { 'a.yml': cron + calls('b.yml'), 'b.yml': called + calls('c.yml'), 'c.yml': called + maestro },
+            ['a.yml'],
+        ],
+        ['no device step anywhere', { 'a.yml': cron + calls('b.yml'), 'b.yml': called + runs('npm ci') }, []],
+        ['a device step with no cron', { 'a.yml': `on: push\n${maestro}` }, []],
+        [
+            'a cron a device workflow calls, with no device step of its own',
+            { 'a.yml': `on: push\n${maestro}${calls('b.yml').replace('jobs:\n', '')}`, 'b.yml': cron + runs('npm ci') },
+            [],
+        ],
+    ])('%s', (_label, files, expected) => {
+        const texts = new Map(Object.entries(files).map(([name, text]) => [fixture(name), text]));
+
+        expect(scheduledDeviceWorkflows(texts)).toEqual(expected.map(fixture));
+    });
+
+    it('refuses a cron that a door script names', () => {
+        const texts = new Map([[fixture('a.yml'), cron + runs('npm ci')]]);
+
+        expect(scheduledDeviceWorkflows(texts, [`gh workflow run ${fixture('a.yml')}`])).toEqual([fixture('a.yml')]);
+    });
+
+    it('holds for the real workflow tree', () => {
+        const texts = new Map(
+            workflows().map(({ file }) => [fixture(file), readFileSync(join(WORKFLOW_DIR, file), 'utf8')]),
+        );
+
+        expect(scheduledDeviceWorkflows(texts, deviceScripts())).toEqual([]);
     });
 });

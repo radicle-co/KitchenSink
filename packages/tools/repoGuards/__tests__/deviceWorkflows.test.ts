@@ -6,22 +6,13 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { DEVICE_WORKFLOWS, isTestFile } from '@kitchensink/e2e-plan/impactPolicy';
+import { DEVICE_WORKFLOWS } from '@kitchensink/e2e-plan/impactPolicy';
 import { describe, expect, it } from 'vitest';
 
+import { deviceScripts } from './deviceScripts.js';
 import { deviceWorkflows } from './deviceWorkflows.js';
-import { withoutComments } from './sourceComments.js';
 
 const repo = resolve(import.meta.dirname, '../../../..');
-
-/** The door, the runner and the local stack. The policy is left out: a list that found itself could never go stale. */
-const SCRIPT_ROOTS = [
-    'packages/tools/local-sandbox',
-    'packages/tools/e2ePlan/bin',
-    'packages/tools/e2ePlan/src',
-    'packages/apps/commise/mobile/tests/e2e',
-    'infra',
-];
 
 /** The workflows a device job waits on with `gh run list`, which the workflow texts do not show as a call. */
 const WAITED_ON = ['.github/workflows/sandbox-identity-deploy.yml'];
@@ -40,10 +31,7 @@ const step = (run: string): string => `jobs:\n  a:\n    steps:\n      - run: ${r
 describe('the workflows that reach a device run', () => {
     it('are exactly the ones the planner declares', () => {
         const workflows = new Map(tracked('.github/workflows').map((file) => [file, read(file)]));
-        const scripts = tracked(...SCRIPT_ROOTS)
-            .filter((file) => !isTestFile(file) && !file.endsWith('.md'))
-            .filter((file) => file !== 'packages/tools/e2ePlan/src/impactPolicy.ts')
-            .map((file) => withoutComments(file, read(file)));
+        const scripts = deviceScripts();
 
         // A renamed workflow would otherwise stay on the list and match nothing.
         expect(WAITED_ON.filter((file) => !workflows.has(file))).toEqual([]);

@@ -16,23 +16,30 @@ interface Job {
     readonly steps?: readonly { readonly run?: string; readonly with?: { readonly script?: string } }[];
 }
 
-/**
- * @param workflows - Repo-relative workflow path to its YAML text.
- * @param scripts - The text of each door, runner and stack file, comments removed.
- * @param waitedOn - The workflows a device job waits on by name, which no `uses:` shows.
- * @returns The workflow paths that reach a device run, sorted.
- */
-export function deviceWorkflows(
-    workflows: ReadonlyMap<string, string>,
-    scripts: readonly string[],
-    waitedOn: readonly string[] = [],
-): readonly string[] {
-    const jobs = new Map(
+const jobsOf = (workflows: ReadonlyMap<string, string>): ReadonlyMap<string, readonly Job[]> =>
+    new Map(
         [...workflows].map(([path, text]) => [
             path,
             Object.values((parse(text) as { jobs?: Record<string, Job> }).jobs ?? {}),
         ]),
     );
+
+const calleesOf = (jobs: readonly Job[]): readonly string[] =>
+    jobs.flatMap((job) => (job.uses?.startsWith(`./${WORKFLOWS}`) === true ? [job.uses.slice(2)] : []));
+
+/**
+ * The workflows that START a device run: a device step, a script that names them, and every caller of those. What such
+ * a workflow calls or waits on is not here, because it starts nothing.
+ *
+ * @param workflows - Repo-relative workflow path to its YAML text.
+ * @param scripts - The text of each door, runner and stack file, comments removed.
+ * @returns The workflow paths. Pure.
+ */
+export function reachesDeviceRun(
+    workflows: ReadonlyMap<string, string>,
+    scripts: readonly string[],
+): ReadonlySet<string> {
+    const jobs = jobsOf(workflows);
     const found = new Set(scripts.flatMap((text) => text.match(NAMED) ?? []));
 
     for (const [path, own] of jobs) {
@@ -45,23 +52,35 @@ export function deviceWorkflows(
         }
     }
 
-    const callees = (path: string): readonly string[] =>
-        (jobs.get(path) ?? []).flatMap((job) =>
-            job.uses?.startsWith(`./${WORKFLOWS}`) === true ? [job.uses.slice(2)] : [],
-        );
-
     for (let size = -1; size !== found.size;) {
         size = found.size;
-        [...jobs.keys()]
-            .filter((path) => callees(path).some((callee) => found.has(callee)))
-            .forEach((path) => found.add(path));
+        [...jobs]
+            .filter(([, own]) => calleesOf(own).some((callee) => found.has(callee)))
+            .forEach(([path]) => found.add(path));
     }
+
+    return found;
+}
+
+/**
+ * @param workflows - Repo-relative workflow path to its YAML text.
+ * @param scripts - The text of each door, runner and stack file, comments removed.
+ * @param waitedOn - The workflows a device job waits on by name, which no `uses:` shows.
+ * @returns The workflow paths that reach a device run, sorted.
+ */
+export function deviceWorkflows(
+    workflows: ReadonlyMap<string, string>,
+    scripts: readonly string[],
+    waitedOn: readonly string[] = [],
+): readonly string[] {
+    const jobs = jobsOf(workflows);
+    const found = new Set(reachesDeviceRun(workflows, scripts));
 
     waitedOn.forEach((path) => found.add(path));
 
     // A set walks what is added to it while it is walked, so this reaches every callee of a callee.
     for (const path of found) {
-        callees(path).forEach((callee) => found.add(callee));
+        calleesOf(jobs.get(path) ?? []).forEach((callee) => found.add(callee));
     }
 
     return [...found].sort((a, b) => a.localeCompare(b));

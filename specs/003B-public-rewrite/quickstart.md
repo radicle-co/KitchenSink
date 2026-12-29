@@ -10,7 +10,7 @@ Nothing here runs today. The feature is planned, not built.
     - the steps are new, and every amount, time and temperature matches the paste.
     - "Show my copy" shows the pasted steps.
     - the credit and licence lines show, and no page photo.
-6. Publish with a test cook that has no age claim. The age question shows. Choose "Not now": nothing publishes and the
+6. Publish with a test cook that has no age confirmation on record. The age question shows. Choose "Not now": nothing publishes and the
    review screen returns. Publish again and choose "I'm 16 or over". The recipe publishes after one retry and reads
    "Checking".
 7. Edit its steps back to the pasted wording. The save is refused.

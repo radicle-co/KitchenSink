@@ -165,9 +165,9 @@ Rules:
 
 ## Identity
 
-Identity's database gains the `age_assurances` table now, as defined in `specs/016-legal-compliance-framework/data-model.md` §3 (FR-016, FR-016b). This feature writes `basis = self_attested`, `floor_met = 16`, `wording_version = ageConfirm.v1` and the cook's `locale`. Account erasure
-deletes the row, and the erasure coverage test covers it. The Clerk claim `public_metadata.ageFloorMet` (the integer `16`) is set after the
-row is written. Recipe-service holds no age data. `clerk-verify` parses the claim into the `Principal` field `publishAgeMet`.
+Identity's database gains the `age_assurances` table now, as defined in `specs/016-legal-compliance-framework/data-model.md` §3 (FR-016, FR-016b), keyed by `user_id`. This feature writes `basis = self_attested`, `floor_met = 16`, `wording_version = ageConfirm.v1` and the cook's `locale`. Account erasure
+deletes the row, and the erasure coverage test covers it. Recipe-service reads the floor over identity's route at Publish and keeps
+no copy (ADR-0116).
 
 ## Source evidence retained
 

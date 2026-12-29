@@ -9,8 +9,10 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { withPlatformOs } from '../../testing/platformOs.native.js';
 import { useCompactHeight } from '../useCompactHeight.native.js';
 import { useFrameCollapsed } from '../useFrameCollapsed.native.js';
+import { useTopBarCollapsed } from '../useTopBarCollapsed.native.js';
 
 const state = vi.hoisted(() => ({ keyboardShown: false }));
 
@@ -68,4 +70,27 @@ describe('useFrameCollapsed', () => {
 
         expect(renderHook(() => useFrameCollapsed()).result.current).toBe(false);
     });
+});
+
+describe('useTopBarCollapsed', () => {
+    it.each([
+        { os: 'android', height: 479, keyboardShown: true, collapsed: true },
+        { os: 'android', height: 480, keyboardShown: true, collapsed: false },
+        { os: 'android', height: 479, keyboardShown: false, collapsed: false },
+        { os: 'android', height: 480, keyboardShown: false, collapsed: false },
+        { os: 'ios', height: 479, keyboardShown: true, collapsed: false },
+        { os: 'ios', height: 480, keyboardShown: true, collapsed: false },
+        { os: 'ios', height: 479, keyboardShown: false, collapsed: false },
+        { os: 'ios', height: 480, keyboardShown: false, collapsed: false },
+    ] as const)(
+        'is $collapsed on $os in a $height dp window, keyboard shown: $keyboardShown',
+        ({ os, height, keyboardShown, collapsed }) => {
+            windowHeight(height);
+            state.keyboardShown = keyboardShown;
+
+            withPlatformOs(os, () => {
+                expect(renderHook(() => useTopBarCollapsed()).result.current).toBe(collapsed);
+            });
+        },
+    );
 });

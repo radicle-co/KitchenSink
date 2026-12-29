@@ -15,6 +15,14 @@
         "./golden-set": {
             "types": "./dist/format1/goldenSet.d.ts",
             "default": "./dist/format1/goldenSet.js"
+        },
+        "./word-shingles": {
+            "types": "./dist/wordShingles.d.ts",
+            "default": "./dist/wordShingles.js"
+        },
+        "./keyed-shingle-hash": {
+            "types": "./dist/keyedShingleHash.d.ts",
+            "default": "./dist/keyedShingleHash.js"
         }
     },
     "engines": {

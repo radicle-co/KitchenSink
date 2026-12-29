@@ -147,6 +147,13 @@ describe('recipe-service schema — table contracts (T011–T014, T118, T119, T1
             // 0104 — marks a recipe whose cook erased their account.
             author_erased: { type: 'boolean', notNull: true },
             media_key: { type: 'uuid', notNull: true },
+            // 0112 — the facts of a public version and of a cook's copy of one.
+            source_record_id: { type: 'uuid', notNull: false },
+            source_page_key: { type: 'text', notNull: false },
+            public_credit: { type: 'text', notNull: false },
+            engine_version: { type: 'text', notNull: false },
+            public_attempts: { type: 'smallint', notNull: true },
+            wording_hold: { type: 'boolean', notNull: true },
             status: { type: 'text', notNull: true },
             // ADR-0058 — nullable: NULL exactly while the recipe has never been published. Set and kept by the 0053
             // trigger, which `tests/e2e/draftVersions.e2e.test.ts` proves against a real Postgres.
@@ -327,6 +334,11 @@ describe('recipe-service schema — table contracts (T011–T014, T118, T119, T1
             held_cook_key: { type: 'text', notNull: false },
             // Unrecognised save failures in a row at this revision (0084).
             save_failures: { type: 'integer', notNull: true },
+            // How the item arrived, and what the public version of its recipe has cost so far.
+            channel: { type: 'text', notNull: true },
+            public_attempts: { type: 'smallint', notNull: true },
+            public_writer_calls: { type: 'integer', notNull: true },
+            public_writer_cost_micro_usd: { type: 'bigint', notNull: true },
             created_at: { type: 'timestampwithtimezone', notNull: true },
             updated_at: { type: 'timestampwithtimezone', notNull: true },
         });

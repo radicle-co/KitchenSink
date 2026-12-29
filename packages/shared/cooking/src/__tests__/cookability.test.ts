@@ -1,22 +1,7 @@
 import { RecipeStatus } from '@kitchensink/recipe-core';
 import { describe, expect, it } from 'vitest';
 
-import { countCookableSteps, hasStepText, isCookable } from '../cookability.js';
-
-/** The one predicate for "a step with text" (FR-033a), which the step list and the count both use. */
-describe('hasStepText', () => {
-    it.each([
-        ['Heat the oil.', true],
-        ['  Heat the oil.  ', true],
-        ['x', true],
-        ['', false],
-        ['   ', false],
-        ['\n\t', false],
-        [' ', false],
-    ])('%j -> %s', (text, expected) => {
-        expect(hasStepText(text)).toBe(expected);
-    });
-});
+import { countCookableSteps, isCookable } from '../cookability.js';
 
 /**
  * FR-033a: a step whose text is empty or only whitespace is not a step for the cook. Only steps with text

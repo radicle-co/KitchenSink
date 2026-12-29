@@ -132,8 +132,8 @@ export type ConfirmPhotoRequest = z.infer<typeof confirmPhotoRequestSchema>;
 /**
  * Body of `PATCH /api/v1/recipes/{id}/photos/reorder`.
  *
- * The recipe's photo ids in their desired display order; the DAL rewrites each row's `sortOrder` to the
- * index in this array. Non-empty, because an empty array asks for no reordering at all and the honest answer
+ * The ids of the photos a reader is shown, in their desired display order; the DAL rewrites each row's `sortOrder` to
+ * the index in this array. Non-empty, because an empty array asks for no reordering at all and the honest answer
  * to that is a `400`, not a silent success.
  */
 export const reorderPhotosRequestSchema = z.strictObject({

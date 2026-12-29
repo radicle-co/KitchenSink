@@ -25,6 +25,7 @@ import { AVATAR_MEDIA, type AvatarMediaPort } from './avatarMedia.js';
 import { accounts, lifecycleEvents, profiles, users } from '@kitchensink/identity-db';
 import { DrizzleProvider } from '../database/database.module.js';
 import { SqsService } from '../queue/sqs.service.js';
+import { accountClosed, inactiveAccountRefusal } from './domain/accountRefusal.js';
 import { paidFeatureAccess } from './domain/paidFeatureAccess.js';
 import { PAID_FEATURES_GATE } from './paidFeaturesGate.provider.js';
 import type { AuthorizerContext } from '../auth/decorators/currentUser.decorator.js';
@@ -182,7 +183,7 @@ export class UsersService {
             // session token would otherwise pass. Recovery is admin-mediated reactivation, never a
             // self-service sign-in. (Mirrors resolveUser's status gate.)
             if (userRow.status === 'tombstoned' || userRow.status === 'erased') {
-                throw new ForbiddenException('Account is closed');
+                throw accountClosed();
             }
 
             // Heal an incomplete existing user (missing account OR profile — the old check looked only at
@@ -477,7 +478,7 @@ export class UsersService {
         // that a later reactivation would lift; a closed or erased row must not be re-tombstoned. Refused here, not
         // in the auth middleware: a suspended user must still be able to ERASE (GDPR).
         if (existing.status !== 'active') {
-            throw new ForbiddenException(existing.status === 'suspended' ? 'User is suspended' : 'Account is closed');
+            throw inactiveAccountRefusal(existing.status, 'User is suspended');
         }
 
         const now = new Date();

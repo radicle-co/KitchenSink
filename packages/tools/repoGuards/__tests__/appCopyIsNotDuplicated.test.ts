@@ -19,28 +19,19 @@
  * The allow-list below is the escape hatch, and every entry owes a reason. Adding one to silence a failure is the
  * mistake the guard exists to stop: move the sentence to a shared `messages.ts` instead.
  */
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
-
 import { describe, expect, it } from 'vitest';
 
 import {
     copyEntriesOf,
     duplicateCopyOf,
     isCopyTree,
+    loadDictionary,
     type AllowedDuplicate,
     type CopyTree,
 } from './appCopyDuplicates.js';
 
-/** The repo root — this file sits at `packages/tools/repoGuards/__tests__/`. */
-const REPO_ROOT = join(import.meta.dirname, '../../../..');
-
 /**
- * One app's English dictionary, loaded from its source.
- *
- * Loaded by a computed specifier on purpose: the web dictionary imports a type through the web app's `@/` alias, which this
- * package's compiler cannot resolve, and a static import would make this package type-check another app's tree. Vitest
- * resolves the module at run time, where the alias is already erased (it is a type-only import).
+ * One app's English dictionary.
  *
  * @param file - Repo-relative path of the app's `messages.ts`.
  * @param exportName - The dictionary's export name.
@@ -48,9 +39,7 @@ const REPO_ROOT = join(import.meta.dirname, '../../../..');
  * @sideEffect Imports a source module.
  */
 async function englishCopyOf(file: string, exportName: string): Promise<CopyTree> {
-    const loaded: unknown = await import(pathToFileURL(join(REPO_ROOT, file)).href);
-    const dictionary = (loaded as Record<string, unknown>)[exportName];
-    const en = (dictionary as { en?: unknown } | undefined)?.en;
+    const { en } = await loadDictionary(file, exportName);
 
     if (!isCopyTree(en)) {
         throw new Error(`${file} must export ${exportName} with an "en" set of strings`);

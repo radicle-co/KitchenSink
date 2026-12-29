@@ -96,6 +96,9 @@ export const EXPECTED_TABLES = [
     'recipe_imports',
     'recipe_import_items',
     'recipe_import_lines',
+    // Public versions (0111): the erasure and the purge delete a cook's jobs, and the e2e shows the records stay.
+    'public_version_jobs',
+    'recipe_source_records',
     // The band tables (0036): the gate's band feedback and the revocation drain write and read them through
     // recipe-core's `BandAuthorityStore`, and `pasteOrigin.e2e.test.ts` reads them to prove a verdict names no band.
     'resolution_band_authority',

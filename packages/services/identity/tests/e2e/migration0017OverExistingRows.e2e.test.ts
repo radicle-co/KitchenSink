@@ -18,7 +18,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import pg from 'pg';
 
-import { DATABASE_ROLES, readMigrationManifest } from '@kitchensink/db-schema-guard';
+import { applyMigrations, DATABASE_ROLES, NO_TABLE_POLICY, readMigrationManifest } from '@kitchensink/db-schema-guard';
 import { provisionRdsLikeDatabase } from '@kitchensink/service-test-harness';
 
 import { runMigrations } from '../../src/lambdas/migrate/handler.js';
@@ -79,11 +79,16 @@ describe('0017_users_provider_deleted_at over an already-populated database', ()
 
     it('applies, and un-reconciles an erased row that was reconciled before the provider stamp existed', async () => {
         const before = migrationsThrough(LAST_BEFORE);
-        await runMigrations({
+        // Not `runMigrations`: it expects every table the schema declares today, and a later one is not built yet.
+        await applyMigrations({
             pool,
             migrationsDir: before,
+            label: 'identity',
+            expectedTables: ['users'],
             expectManifestSha: readMigrationManifest(before).sha,
             database: DATABASE,
+            roles: DATABASE_ROLES.identity,
+            tablePolicy: NO_TABLE_POLICY,
         });
         await pool.query(`SET ROLE "${DATABASE_ROLES.identity.owner}"`);
         await pool.query(

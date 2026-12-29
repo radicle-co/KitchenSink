@@ -234,6 +234,23 @@ describe('POST /api/v1/recipes — a statement makes a private web copy', () => 
         );
     });
 
+    it('keeps a tracking parameter on the recipe’s link and leaves it out of the evidence row’s key', async () => {
+        const link = 'https://www.allrecipes.com/recipe/1/soup/?utm_source=mail';
+
+        const response = await call('POST', '/api/v1/recipes', {
+            ...DRAFT_BODY,
+            visibility: 'private',
+            statement: { ...STATEMENT, citation: link },
+        });
+
+        expect(response.status).toBe(201);
+        expect(await response.json()).toMatchObject({ sourceUrl: link });
+        expect(insertEvidence.mock.calls[0]?.[1]).toMatchObject({
+            sourceUrl: link,
+            sourceKey: 'https://www.allrecipes.com/recipe/1/soup',
+        });
+    });
+
     it('stores a link whose own brackets close it whole, and drops only the sentence punctuation after it', async () => {
         const page = 'https://en.wikipedia.org/wiki/Pie_(food)';
         const response = await call('POST', '/api/v1/recipes', {
@@ -401,6 +418,49 @@ describe('PATCH /api/v1/recipes/{id} — the source can be settled, also after t
             expect.anything(),
         );
         expect(update.mock.calls[0]?.[1]).not.toHaveProperty('visibility');
+    });
+
+    /** A draft that stores `sourceUrl` as the cook’s own stated web link. */
+    function webDraft(sourceUrl: string): RecipeRow {
+        return makeRecipeRow({
+            id: RECIPE_ID,
+            ownerId: COOK,
+            status: 'draft',
+            visibility: 'private',
+            sourceType: 'imported_public',
+            sourceKind: 'public_web',
+            statementKind: 'source',
+            sourceUrl,
+            sourceAttribution: 'allrecipes.com',
+        });
+    }
+
+    it('writes the clean link when the cook removes a tracking parameter from the link of a draft', async () => {
+        stored = webDraft(`${LINK}?utm_source=mail`);
+
+        const response = await call('PATCH', `/api/v1/recipes/${RECIPE_ID}`, {
+            expectedVersion: 1,
+            statement: STATEMENT,
+        });
+
+        expect(response.status).toBe(200);
+        expect(update.mock.calls[0]?.[1]).toMatchObject({ provenance: { sourceUrl: LINK } });
+        expect(await response.json()).toMatchObject({ sourceUrl: LINK });
+    });
+
+    it('writes no source column and no evidence for the same link with another #fragment', async () => {
+        stored = webDraft(`${LINK}#top`);
+
+        const response = await call('PATCH', `/api/v1/recipes/${RECIPE_ID}`, {
+            expectedVersion: 1,
+            title: 'Soup 2',
+            statement: { ...STATEMENT, citation: `${LINK}#steps` },
+        });
+
+        expect(response.status).toBe(200);
+        expect(update).toHaveBeenCalledOnce();
+        expect(update.mock.calls[0]?.[1]).not.toHaveProperty('provenance');
+        expect(insertEvidence).not.toHaveBeenCalled();
     });
 
     it('leaves the source alone when the body carries no statement', async () => {

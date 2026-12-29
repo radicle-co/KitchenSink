@@ -57,6 +57,11 @@ import * as schema from '@kitchensink/identity-db';
  */
 const accounts: readonly ColumnAccount[] = [
     {
+        table: 'age_assurances',
+        column: 'floor_met',
+        why: 'ADR-0116: the request takes the literal 16 only, so no client number can reach the column; its CHECK holds 13 to 16.',
+    },
+    {
         table: 'users',
         column: 'status_version',
         why: 'U10: incremented by the service inside the transaction that changes the status. No wire field sets it, and a person would need 2^31 status changes to overflow it.',
@@ -103,7 +108,11 @@ describe('storage capacity — every wire bound fits the column it writes', () =
         const bounded = collectBoundedColumns(schema).map((column) => `${column.table}.${column.column}`);
 
         expect(bounded).not.toContain('users.email');
-        expect(bounded.sort()).toEqual(['users.status_applied_version', 'users.status_version']);
+        expect([...bounded].sort((a, b) => a.localeCompare(b))).toEqual([
+            'age_assurances.floor_met',
+            'users.status_applied_version',
+            'users.status_version',
+        ]);
     });
 
     it('recognizes every column type this schema uses (it THROWS on one it does not)', () => {

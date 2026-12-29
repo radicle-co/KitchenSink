@@ -11,8 +11,8 @@
  *
  * It applies the erased field-scrub ({@link computeProfileScrub}('erasure') → `{id}` only: name/picture
  * destroyed, email → a ULID-keyed placeholder, `status='erased'`), purges the companion `accounts`/
- * `profiles`/`settings` rows, and appends the append-only R8 `lifecycle_events` audit row — all in ONE transaction, so
- * a partial failure never leaves the row half-erased or the audit missing. The row itself is NEVER
+ * `profiles`/`settings`/`age_assurances` rows, and appends the append-only R8 `lifecycle_events` audit row — all
+ * in ONE transaction, so a partial failure never leaves the row half-erased or the audit missing. The row itself is NEVER
  * hard-deleted (R1) and its `identityId` is left intact (so it stays resolvable).
  *
  * Setting `status='erased'` is also what makes the R10 anti-resurrection guard cover a webhook-erased user:
@@ -25,6 +25,7 @@ import type { IdentityWriter } from './identityWriter.js';
 import type { UserId } from './ulid.js';
 
 import { accounts } from './schema/accounts.js';
+import { ageAssurances } from './schema/ageAssurances.js';
 import { lifecycleEvents } from './schema/lifecycleEvents.js';
 import { profiles } from './schema/profiles.js';
 import { settings } from './schema/settings.js';
@@ -79,7 +80,8 @@ export interface EraseIdentityInput {
  * @param now - The transaction instant (stamped on `updatedAt` and `occurredAt`).
  * @returns `true` when the row was erased; `false` when `expectedStatus` was given and the row no longer had it,
  * in which case nothing was changed.
- * @sideEffect Updates the `users` row, deletes the `accounts`/`profiles`/`settings` rows, inserts a `lifecycle_events` row.
+ * @sideEffect Updates the `users` row, deletes the `accounts`/`profiles`/`settings`/`age_assurances` rows, inserts a
+ * `lifecycle_events` row.
  */
 export async function eraseIdentityRow(db: IdentityWriter, input: EraseIdentityInput, now: Date): Promise<boolean> {
     const directive = computeProfileScrub('erasure', input.userId);
@@ -104,6 +106,8 @@ export async function eraseIdentityRow(db: IdentityWriter, input: EraseIdentityI
             await tx.delete(profiles).where(eq(profiles.userId, input.userId));
             // ADR-0059: a user's settings are personal data. Closure keeps the row; erasure is the only deletion.
             await tx.delete(settings).where(eq(settings.userId, input.userId));
+            // ADR-0116: the age record is personal data, kept on closure like the settings.
+            await tx.delete(ageAssurances).where(eq(ageAssurances.userId, input.userId));
         }
 
         await tx.insert(lifecycleEvents).values({

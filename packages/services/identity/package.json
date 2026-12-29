@@ -19,7 +19,7 @@
         "test:integration": "vitest run --config vitest.integration.config.ts",
         "test:load:tokens": "tsx tests/load/prepareClerkTokens.ts",
         "test:load:db": "tsx tests/load/prepareDb.ts",
-        "test:load": "k6 run tests/load/sessionHotPath.load.js && k6 run tests/load/authRejection.load.js && k6 run tests/load/adminUserSearch.load.js && k6 run tests/load/provisioningAndRename.load.js",
+        "test:load": "k6 run tests/load/sessionHotPath.load.js && k6 run tests/load/authRejection.load.js && k6 run tests/load/ageAssurance.load.js && k6 run tests/load/adminUserSearch.load.js && k6 run tests/load/provisioningAndRename.load.js",
         "lint": "eslint .",
         "typecheck": "tsc --noEmit",
         "format": "prettier --write .",

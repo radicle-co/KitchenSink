@@ -76,7 +76,7 @@ vi.mock('@kitchensink/recipe-service-client/hooks', () => {
         useInfiniteSearchRecipes: () => ({ isLoading: false, isError: false, data: undefined }),
         useCollectionsInfinite: () => ({ isLoading: false, isError: false, data: undefined }),
         useSearchIngredients: () => ({ isLoading: false, data: undefined }),
-        useAllOwnerRecipes: () => ({ recipes: [], isLoading: false, isError: false }),
+        useAllOwnerRecipes: () => ({ state: 'complete', recipes: [] }),
         useDeleteRecipe: () => idle,
         useSetRecipeVisibility: () => idle,
         // ADR-0073: the detail decides Make private from the cook's private slots; this file is not about them, so a slot is free.

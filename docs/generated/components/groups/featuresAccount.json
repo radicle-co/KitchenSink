@@ -4,16 +4,16 @@
     "packageName": "@commise/features-account",
     "layer": "feature",
     "coverage": {
-        "components": 10,
-        "implementations": 18,
-        "props": 97,
-        "documentedComponents": 10,
-        "implementationsWithModuleDoc": 18,
-        "implementationsWithComponentDoc": 18,
-        "documentedProps": 74,
-        "implementationsWithKind": 13,
+        "components": 16,
+        "implementations": 30,
+        "props": 108,
+        "documentedComponents": 16,
+        "implementationsWithModuleDoc": 30,
+        "implementationsWithComponentDoc": 30,
+        "documentedProps": 79,
+        "implementationsWithKind": 25,
         "componentsWithPatternTag": 4,
-        "crossPlatformComponents": 8
+        "crossPlatformComponents": 14
     },
     "components": [
         {
@@ -24,11 +24,10 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/account/src/danger",
             "patterns": [
-                "Adapter over `@commise/ui/dialog-frame` around the same `confirmsErasurePhrase` Specification, so the phrase\n    gate is one rule rather than one per platform.",
-                "Adapter over `@radix-ui/react-dialog` for the modal semantics, around a Specification —\n    `confirmsErasurePhrase` — that is the whole gate on the destructive confirm.",
+                "Adapter over `@commise/ui/dialog-frame`.",
+                "Adapter over `@radix-ui/react-dialog` for the modal semantics.",
                 "Compound Components — the dialog nests the design system's `DialogFrame` parts (`DialogBody`,\n    `DialogContent`, `DialogFooter`, `DialogActions`) and chooses between them from its own state, so each part keeps\n    one job.",
-                "The `recipesLoading` / `recipesError` booleans are DISPLAY DERIVATION of one donate-election slot, exactly\n    as on web — same dialog, same gate, same actions in every branch.",
-                "The `recipesLoading` / `recipesError` booleans are DISPLAY DERIVATION of one donate-election slot, not a\n    behaviour switch: every branch renders the same dialog with the same phrase gate and the same actions, so §11\n    is satisfied without lifting them to the orchestration layer."
+                "Compound Components — the host nests the parts of the election."
             ],
             "platforms": [
                 "web",
@@ -43,7 +42,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/account/src/danger/AccountEraseDialog.tsx",
                     "dir": "packages/apps/commise/features/account/src/danger",
-                    "moduleDoc": "@commise/features-account/danger/AccountEraseDialog — the WEB account-erasure dialog (CR-002 / U4b).\n\nA controlled `Dialog` built on `@radix-ui/react-dialog` — Radix owns focus-trapping, Escape-to-dismiss,\nbackdrop-click dismiss, and the `role=\"dialog\"` + `aria-labelledby`/`aria-describedby` wiring from its\n`Title`/`Description` parts, so this leaf only supplies the Commise visual language, the donate election,\nand the phrase gate. `onOpenChange(false)` (Escape + backdrop) maps onto the same `onCancel` the explicit\nCancel button uses — one exit path, not two.\n\nThe confirm action is enabled ONLY when {@link confirmsErasurePhrase} accepts the typed phrase and no\nsubmit is in flight — the SAME predicate the native leaf uses, so the two platforms gate identically and\nneither can enable a confirmation the server would `400`.\n\nThe frame and type roles are the Close dialog's (`@commise/ui` `ConfirmDialog`): a `rounded-lg` `paper-overlay`\npanel, a `section-title` title, a `body` / `inkMuted` description, the design-system `Input` and buttons. The\nwarning is not painted red end to end; a `dangerText` glyph stands beside it, and its words already say\n\"permanently\" and \"cannot be undone\", so colour is never the only cue (`buildSpec.md` §10). It stays a Radix\n`Dialog`, not the `AlertDialog` under `ConfirmDialog`, because it holds a form (the donate election and the phrase).\n\nThe foot (the buttons, with the busy line and the error line above them) is the scroller's last child, always. It is\n`sticky` at the bottom while the buttons are at most half of the dialog, and scrolls with the body when they are\ntaller, so at a low window the phrase field can still be brought whole into view (`compactHeightLayout.md` §3.2). The\nrule reads the buttons, not the error line, so a refused press never unpins the foot. The scroller opts out of scroll\nanchoring: else the browser holds the buttons still when the error line appears above them, and on a window about 150\npx high the whole line is pushed out of view.",
+                    "moduleDoc": "@commise/features-account/danger/AccountEraseDialog — the WEB account-erasure dialog (CR-002 / U4b).\n\nA controlled `Dialog` built on `@radix-ui/react-dialog` — Radix owns focus-trapping, Escape-to-dismiss,\nbackdrop-click dismiss, and the `role=\"dialog\"` + `aria-labelledby`/`aria-describedby` wiring from its\n`Title`/`Description` parts, so this leaf only supplies the Commise visual language and the phrase gate. The\nhost nests the donate election in it. `onOpenChange(false)` (Escape + backdrop) maps onto the same `onCancel` the\nexplicit\nCancel button uses — one exit path, not two.\n\nThe leaf decides nothing about the confirm action: its caller says whether it is\n`disabled` and why it waits (`waitLine`), so the two platforms cannot gate differently.\n\nThe frame and type roles are the Close dialog's (`@commise/ui` `ConfirmDialog`): a `rounded-lg` `paper-overlay`\npanel, a `section-title` title, a `body` / `inkMuted` description, the design-system `Input` and buttons. The\nwarning is not painted red end to end; a `dangerText` glyph stands beside it, and its words already say\n\"permanently\" and \"cannot be undone\", so colour is never the only cue (`buildSpec.md` §10). It stays a Radix\n`Dialog`, not the `AlertDialog` under `ConfirmDialog`, because it holds a form (the phrase, and the election the\nhost nests).\n\nThe foot (the buttons, with the busy line, the error line and the waiting line above them) is the scroller's last\nchild, always. It is `sticky` at the bottom while the waiting line and the buttons are at most half of the dialog,\nand scrolls with the body when they are taller, so at a low window the phrase field can still be brought whole into\nview (`compactHeightLayout.md` §3.2). The rule does not read the error line, so a refused press never unpins the\nfoot. The scroller opts out of scroll anchoring: else the browser holds the buttons still when the error line appears\nabove them, and on a window about 150 px high the whole line is pushed out of view.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -51,11 +50,11 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Adapter over `@radix-ui/react-dialog` for the modal semantics, around a Specification —\n    `confirmsErasurePhrase` — that is the whole gate on the destructive confirm."
+                            "text": "Adapter over `@radix-ui/react-dialog` for the modal semantics."
                         },
                         {
                             "name": "pattern",
-                            "text": "The `recipesLoading` / `recipesError` booleans are DISPLAY DERIVATION of one donate-election slot, not a\n    behaviour switch: every branch renders the same dialog with the same phrase gate and the same actions, so §11\n    is satisfied without lifting them to the orchestration layer."
+                            "text": "Compound Components — the host nests the parts of the election."
                         }
                     ],
                     "description": "The account-erasure dialog, web leaf.",
@@ -69,21 +68,30 @@
                     "exportKind": "named",
                     "props": [
                         {
-                            "name": "blockedRecipes",
-                            "type": "readonly DonatableRecipe[]",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": "[]",
-                            "description": "The owner-only recipes the erasure DELETES because a line uses a food only the owner can see (ADR-0029 section 6).\nListed under \"These will be deleted\" before the phrase, with no way to keep them. Absent is none.",
-                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
-                        },
-                        {
-                            "name": "donatableRecipes",
-                            "type": "readonly DonatableRecipe[]",
+                            "name": "announcement",
+                            "type": "string",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "The owner-only recipes offered for donation (already filtered to eligible; may be empty).",
+                            "description": "The end of a wait that was on the screen, heard once; else empty.",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        },
+                        {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "What the host nests between the warning and the phrase field: the parts of the donate election.",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        },
+                        {
+                            "name": "disabled",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Whether the confirm action is disabled.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
@@ -101,7 +109,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "Invoked when the user confirms (only reachable while the phrase gate is satisfied).",
+                            "description": "Invoked when the user confirms; does nothing while `disabled` is true.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
@@ -111,15 +119,6 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "Report a change to the typed confirmation phrase.",
-                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
-                        },
-                        {
-                            "name": "onToggleRecipe",
-                            "type": "(recipeId: string) => void",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "Toggle a recipe's donation election.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
@@ -141,33 +140,6 @@
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
-                            "name": "recipesError",
-                            "type": "boolean",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": "false",
-                            "description": "Whether loading the owner's recipes FAILED. Erasure must still proceed (the election is optional) — the\ndialog surfaces that nothing will be published rather than blocking the destructive action (B17).",
-                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
-                        },
-                        {
-                            "name": "recipesLoading",
-                            "type": "boolean",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": "false",
-                            "description": "Whether the owner's recipes are still loading (show a status, not the election yet).",
-                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
-                        },
-                        {
-                            "name": "selectedRecipeIds",
-                            "type": "readonly string[]",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The ids currently elected for donation (a controlled selection the container owns).",
-                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
-                        },
-                        {
                             "name": "submitError",
                             "type": "boolean",
                             "typeDetail": null,
@@ -184,13 +156,19 @@
                             "defaultValue": "false",
                             "description": "Whether the erasure request is in flight (disables + marks the confirm action busy).",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        },
+                        {
+                            "name": "waitLine",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Why the confirm action waits, seen and said as its description; absent when it does not wait.",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         }
                     ],
                     "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [
-                        "recipesError",
-                        "recipesLoading"
-                    ],
+                    "booleanPropsSelectingSubtree": [],
                     "kind": "render"
                 },
                 {
@@ -198,7 +176,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/account/src/danger/AccountEraseDialog.native.tsx",
                     "dir": "packages/apps/commise/features/account/src/danger",
-                    "moduleDoc": "@commise/features-account/danger/AccountEraseDialog.native — the NATIVE account-erasure dialog\n(CR-002 / U4b). The React Native leaf of `AccountEraseDialog` — the\nSAME controlled, render contract, phrase gate, and donate election as the web leaf, so the two\nplatforms can never drift on behaviour or on which inputs enable the destructive confirm.\n\nRenders nothing while `open` is false: the frame returns early rather than toggling `Modal`'s `visible`, because\nunder `react-native-web` a `Modal` keeps its portal content mounted across a `visible` toggle.\n\nThe window, the scrim, the safe area, the keyboard and the card are the design system's `DialogFrame`\n(`docs/design/compactHeightLayout.md` §9): sideways, the keyboard used to cover the phrase field and both actions,\nwith nothing to move them. Taps persist through the keyboard, so the first tap on Erase presses it. On a card too low\nto hold the phrase field and the two buttons together, the buttons are the last item of the scroller, so the cook\nreaches both by scrolling. The busy line and the error line sit at the end of the content, under the phrase field,\nso the footer holds only the buttons and never changes height when an erase is refused.",
+                    "moduleDoc": "@commise/features-account/danger/AccountEraseDialog.native — the NATIVE account-erasure dialog\n(CR-002 / U4b). The React Native leaf of `AccountEraseDialog` — the\nSAME controlled, render contract as the web leaf, so the two platforms can never drift\non behaviour. The flow hook decides when the destructive confirm is enabled.\n\nRenders nothing while `open` is false: the frame returns early rather than toggling `Modal`'s `visible`, because\nunder `react-native-web` a `Modal` keeps its portal content mounted across a `visible` toggle.\n\nThe window, the scrim, the safe area, the keyboard and the card are the design system's `DialogFrame`\n(`docs/design/compactHeightLayout.md` §9): sideways, the keyboard used to cover the phrase field and both actions,\nwith nothing to move them. Taps persist through the keyboard, so the first tap on Erase presses it. On a card too low\nto hold the phrase field and the two buttons together, the buttons are the last item of the scroller, so the cook\nreaches both by scrolling. The busy line and the error line sit at the end of the content, under the phrase field,\nso a refused erase never changes the footer's height. The footer holds the buttons and, while they wait for the\nrecipes, the line that says why.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -206,15 +184,11 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Adapter over `@commise/ui/dialog-frame` around the same `confirmsErasurePhrase` Specification, so the phrase\n    gate is one rule rather than one per platform."
+                            "text": "Adapter over `@commise/ui/dialog-frame`."
                         },
                         {
                             "name": "pattern",
                             "text": "Compound Components — the dialog nests the design system's `DialogFrame` parts (`DialogBody`,\n    `DialogContent`, `DialogFooter`, `DialogActions`) and chooses between them from its own state, so each part keeps\n    one job."
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "The `recipesLoading` / `recipesError` booleans are DISPLAY DERIVATION of one donate-election slot, exactly\n    as on web — same dialog, same gate, same actions in every branch."
                         }
                     ],
                     "description": "The erase dialog of one opening: it composes the design system's `DialogFrame` around the body and the footer in\n`Parts`, and it refuses dismissal while an erasure is submitting.",
@@ -228,21 +202,30 @@
                     "exportKind": "named",
                     "props": [
                         {
-                            "name": "blockedRecipes",
-                            "type": "readonly DonatableRecipe[]",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": "[]",
-                            "description": "The owner-only recipes the erasure DELETES because a line uses a food only the owner can see (ADR-0029 section 6).\nListed under \"These will be deleted\" before the phrase, with no way to keep them. Absent is none.",
-                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
-                        },
-                        {
-                            "name": "donatableRecipes",
-                            "type": "readonly DonatableRecipe[]",
+                            "name": "announcement",
+                            "type": "string",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "The owner-only recipes offered for donation (already filtered to eligible; may be empty).",
+                            "description": "The end of a wait that was on the screen, heard once; else empty.",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        },
+                        {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "What the host nests between the warning and the phrase field: the parts of the donate election.",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        },
+                        {
+                            "name": "disabled",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Whether the confirm action is disabled.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
@@ -260,7 +243,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "Invoked when the user confirms (only reachable while the phrase gate is satisfied).",
+                            "description": "Invoked when the user confirms; does nothing while `disabled` is true.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
@@ -270,15 +253,6 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "Report a change to the typed confirmation phrase.",
-                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
-                        },
-                        {
-                            "name": "onToggleRecipe",
-                            "type": "(recipeId: string) => void",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "Toggle a recipe's donation election.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
@@ -300,33 +274,6 @@
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
-                            "name": "recipesError",
-                            "type": "boolean",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": "false",
-                            "description": "Whether loading the owner's recipes FAILED. Erasure must still proceed (the election is optional) — the\ndialog surfaces that nothing will be published rather than blocking the destructive action (B17).",
-                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
-                        },
-                        {
-                            "name": "recipesLoading",
-                            "type": "boolean",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": "false",
-                            "description": "Whether the owner's recipes are still loading (show a status, not the election yet).",
-                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
-                        },
-                        {
-                            "name": "selectedRecipeIds",
-                            "type": "readonly string[]",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The ids currently elected for donation (a controlled selection the container owns).",
-                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
-                        },
-                        {
                             "name": "submitError",
                             "type": "boolean",
                             "typeDetail": null,
@@ -343,6 +290,15 @@
                             "defaultValue": "false",
                             "description": "Whether the erasure request is in flight (disables + marks the confirm action busy).",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        },
+                        {
+                            "name": "waitLine",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Why the confirm action waits, seen and said as its description; absent when it does not wait.",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -352,8 +308,107 @@
             ]
         },
         {
-            "id": "featuresAccount/danger/ErasePrivateFoodsNotice",
-            "name": "ErasePrivateFoodsNotice",
+            "id": "featuresAccount/danger/EraseConfirmWait",
+            "name": "EraseConfirmWait",
+            "group": "featuresAccount",
+            "packageName": "@commise/features-account",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/account/src/danger",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": true,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "EraseConfirmWait",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/account/src/danger/EraseConfirmWait.tsx",
+                    "dir": "packages/apps/commise/features/account/src/danger",
+                    "moduleDoc": "@commise/features-account/danger — `EraseConfirmWait` (web): why the confirm action waits, and the word that\nthe wait is over. Two regions, both mounted and empty before there is anything to say: one is seen, one is only\nheard, so neither ever switches between the two.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-account/danger — `EraseConfirmWait` (web): why the confirm action waits, and the word that"
+                        }
+                    ],
+                    "description": "The waiting line and the spoken end of the wait.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "line",
+                            "type": "string | undefined",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The line seen while the confirm action waits.",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        },
+                        {
+                            "name": "spoken",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "What is heard besides it: the end of a shown wait, else empty.",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "EraseConfirmWait",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/account/src/danger/EraseConfirmWait.native.tsx",
+                    "dir": "packages/apps/commise/features/account/src/danger",
+                    "moduleDoc": "@commise/features-account/danger — `EraseConfirmWait` (native): what is said aloud while the confirm action\nwaits, and when the wait is over. The visible line is `EraseConfirmWaitLine`. The words are spoken by one hidden\nregion in the content, mounted and empty before there is anything to say: Android speaks only a change of a region\nthat exists, and the footer mounts again when it moves into the scroller.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-account/danger — `EraseConfirmWait` (native): what is said aloud while the confirm action"
+                        }
+                    ],
+                    "description": "What a screen reader hears: the waiting line, then the end of the wait.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "spoken",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "What is heard besides it: the end of a shown wait, else empty.",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresAccount/danger/EraseConfirmWaitLine",
+            "name": "EraseConfirmWaitLine",
             "group": "featuresAccount",
             "packageName": "@commise/features-account",
             "layer": "feature",
@@ -367,15 +422,69 @@
             "documented": true,
             "implementations": [
                 {
-                    "name": "ErasePrivateFoodsNotice",
+                    "name": "EraseConfirmWaitLine",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/account/src/danger/ErasePrivateFoodsNotice.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/account/src/danger/EraseConfirmWaitLine.native.tsx",
                     "dir": "packages/apps/commise/features/account/src/danger",
-                    "moduleDoc": "@commise/features-account/danger — `ErasePrivateFoodsNotice` (native): the \"These will be deleted\" block of the\nerasure dialog (private foods spec section 8): owner-only recipes that use a food only the owner can see, which the\nerasure deletes whatever is elected. Plain text, nothing focusable, stated before the phrase is typed. Its own file\nand Tamagui only, because `AccountEraseDialog.native.tsx` is still React Native `StyleSheet` styling that only falls.\n\nDraws nothing for an empty list.",
+                    "moduleDoc": "@commise/features-account/danger — `EraseConfirmWaitLine` (native): why the confirm action waits, as plain\ntext in the dialog's footer.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/features-account/danger — `ErasePrivateFoodsNotice` (native): the \"These will be deleted\" block of the"
+                            "text": "@commise/features-account/danger — `EraseConfirmWaitLine` (native): why the confirm action waits, as plain"
+                        }
+                    ],
+                    "description": "The waiting line.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "line",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresAccount/danger/EraseDeletedRecipes",
+            "name": "EraseDeletedRecipes",
+            "group": "featuresAccount",
+            "packageName": "@commise/features-account",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/account/src/danger",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "EraseDeletedRecipes",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/account/src/danger/EraseDeletedRecipes.tsx",
+                    "dir": "packages/apps/commise/features/account/src/danger",
+                    "moduleDoc": "@commise/features-account/danger — `EraseDeletedRecipes` (web): \"These will be deleted\", with one sentence\nover each reason's recipes. Plain text, nothing focusable, stated before the phrase is typed. Draws nothing for no\ngroup.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-account/danger — `EraseDeletedRecipes` (web): \"These will be deleted\", with one sentence"
                         }
                     ],
                     "description": "The block.",
@@ -389,10 +498,420 @@
                     "exportKind": "named",
                     "props": [
                         {
+                            "name": "groups",
+                            "type": "readonly { readonly reason: \"hidden\" | \"privateFood\"; readonly recipes: readonly DonatableRecipe[]; }[]",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "EraseDeletedRecipes",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/account/src/danger/EraseDeletedRecipes.native.tsx",
+                    "dir": "packages/apps/commise/features/account/src/danger",
+                    "moduleDoc": "@commise/features-account/danger — `EraseDeletedRecipes` (native): \"These will be deleted\", with one sentence\nover each reason's recipes. Plain text, nothing focusable, stated before the phrase is typed. Draws nothing for no\ngroup.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-account/danger — `EraseDeletedRecipes` (native): \"These will be deleted\", with one sentence"
+                        }
+                    ],
+                    "description": "The block.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "groups",
+                            "type": "readonly { readonly reason: \"hidden\" | \"privateFood\"; readonly recipes: readonly DonatableRecipe[]; }[]",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresAccount/danger/EraseDonateList",
+            "name": "EraseDonateList",
+            "group": "featuresAccount",
+            "packageName": "@commise/features-account",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/account/src/danger",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "EraseDonateList",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/account/src/danger/EraseDonateList.tsx",
+                    "dir": "packages/apps/commise/features/account/src/danger",
+                    "moduleDoc": "@commise/features-account/danger — `EraseDonateList` (web): the recipes a cook may keep public, as\ncheckboxes, or the line that says there are none.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-account/danger — `EraseDonateList` (web): the recipes a cook may keep public, as"
+                        }
+                    ],
+                    "description": "The list.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "onToggleRecipe",
+                            "type": "(recipeId: string) => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Toggle a recipe's donation election.",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        },
+                        {
                             "name": "recipes",
                             "type": "readonly DonatableRecipe[]",
                             "typeDetail": null,
                             "required": true,
+                            "defaultValue": null,
+                            "description": "The recipes offered to keep public.",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        },
+                        {
+                            "name": "selectedRecipeIds",
+                            "type": "readonly string[]",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The ids currently elected for donation (a controlled selection the container owns).",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "EraseDonateList",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/account/src/danger/EraseDonateList.native.tsx",
+                    "dir": "packages/apps/commise/features/account/src/danger",
+                    "moduleDoc": "@commise/features-account/danger — `EraseDonateList` (native): the recipes a cook may keep public, as\ncheckbox rows, or the line that says there are none.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-account/danger — `EraseDonateList` (native): the recipes a cook may keep public, as"
+                        }
+                    ],
+                    "description": "The list. It returns its rows without a box.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "onToggleRecipe",
+                            "type": "(recipeId: string) => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Toggle a recipe's donation election.",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        },
+                        {
+                            "name": "recipes",
+                            "type": "readonly DonatableRecipe[]",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipes offered to keep public.",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        },
+                        {
+                            "name": "selectedRecipeIds",
+                            "type": "readonly string[]",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The ids currently elected for donation (a controlled selection the container owns).",
+                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresAccount/danger/EraseDonateSection",
+            "name": "EraseDonateSection",
+            "group": "featuresAccount",
+            "packageName": "@commise/features-account",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/account/src/danger",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "EraseDonateSection",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/account/src/danger/EraseDonateSection.tsx",
+                    "dir": "packages/apps/commise/features/account/src/danger",
+                    "moduleDoc": "@commise/features-account/danger — `EraseDonateSection` (web): the heading and help of the choice to keep\nrecipes public, around what the host nests.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-account/danger — `EraseDonateSection` (web): the heading and help of the choice to keep"
+                        }
+                    ],
+                    "description": "The section.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "EraseDonateSection",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/account/src/danger/EraseDonateSection.native.tsx",
+                    "dir": "packages/apps/commise/features/account/src/danger",
+                    "moduleDoc": "@commise/features-account/danger — `EraseDonateSection` (native): the heading and help of the choice to\nkeep recipes public, around what the host nests.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-account/danger — `EraseDonateSection` (native): the heading and help of the choice to"
+                        }
+                    ],
+                    "description": "The section. It returns a fragment.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresAccount/danger/EraseRecipesFailed",
+            "name": "EraseRecipesFailed",
+            "group": "featuresAccount",
+            "packageName": "@commise/features-account",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/account/src/danger",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "EraseRecipesFailed",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/account/src/danger/EraseRecipesFailed.tsx",
+                    "dir": "packages/apps/commise/features/account/src/danger",
+                    "moduleDoc": "@commise/features-account/danger — `EraseRecipesFailed` (web): the line that stands where the recipes\nwould, when their list could not load.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-account/danger — `EraseRecipesFailed` (web): the line that stands where the recipes"
+                        }
+                    ],
+                    "description": "The line.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "EraseRecipesFailed",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/account/src/danger/EraseRecipesFailed.native.tsx",
+                    "dir": "packages/apps/commise/features/account/src/danger",
+                    "moduleDoc": "@commise/features-account/danger — `EraseRecipesFailed` (native): the line that stands where the recipes\nwould, when their list could not load.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-account/danger — `EraseRecipesFailed` (native): the line that stands where the recipes"
+                        }
+                    ],
+                    "description": "The line.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresAccount/danger/EraseRecipesWait",
+            "name": "EraseRecipesWait",
+            "group": "featuresAccount",
+            "packageName": "@commise/features-account",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/account/src/danger",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "EraseRecipesWait",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/account/src/danger/EraseRecipesWait.tsx",
+                    "dir": "packages/apps/commise/features/account/src/danger",
+                    "moduleDoc": "@commise/features-account/danger — `EraseRecipesWait` (web): the recipe list is still being read. The status\nsays it once; the count and the bar are outside it, or a long read would be spoken page by page.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-account/danger — `EraseRecipesWait` (web): the recipe list is still being read. The status"
+                        }
+                    ],
+                    "description": "The wait, with how far it is once the first page says how many there are.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "loaded",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        },
+                        {
+                            "name": "total",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "EraseRecipesWait",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/account/src/danger/EraseRecipesWait.native.tsx",
+                    "dir": "packages/apps/commise/features/account/src/danger",
+                    "moduleDoc": "@commise/features-account/danger — `EraseRecipesWait` (native): the recipe list is still being read. The\nregion says it once; the count and the bar are outside it, or a long read would be spoken page by page.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-account/danger — `EraseRecipesWait` (native): the recipe list is still being read. The"
+                        }
+                    ],
+                    "description": "The wait, with how far it is once the first page says how many there are.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "loaded",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        },
+                        {
+                            "name": "total",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": false,
                             "defaultValue": null,
                             "description": "",
                             "declaredIn": null

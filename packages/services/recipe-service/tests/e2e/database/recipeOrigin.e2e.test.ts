@@ -8,6 +8,7 @@
 import { afterEach, beforeAll, afterAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 
+import { insertSourceRecord } from '../../support/insertSourceRecord.js';
 import { recipeDb } from '../../support/roleDb.js';
 
 const roleDb = recipeDb();
@@ -117,6 +118,16 @@ describe('recipes.origin on the full schema (migration 0103)', () => {
 
         if (web) {
             named.push(['source_url', 'https://example.com/r']);
+        }
+
+        // A public version names its source record, holds its page and carries its credit (migration 0112).
+        if (columns.origin === 'commiseWritten') {
+            const record = await insertSourceRecord(pool);
+            named.push(
+                ['source_record_id', record.id],
+                ['source_page_key', record.page_key],
+                ['public_credit', 'free'],
+            );
         }
 
         for (const [name, value] of named) {

@@ -2,15 +2,13 @@
  * The import item's channel and public-version counters against a real PostgreSQL: items written before the columns
  * keep working, each new rule binds a new row before it is validated, and the channel of an item never changes.
  */
-import { mkdtempSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 
-import { DATABASE_ROLES, NO_TABLE_POLICY, applyMigrations, readMigrationManifest } from '@kitchensink/db-schema-guard';
+import { DATABASE_ROLES, readMigrationManifest } from '@kitchensink/db-schema-guard';
 import {
     poolForDroppableDatabase,
     provisionRdsLikeDatabase,
@@ -18,6 +16,7 @@ import {
 } from '@kitchensink/service-test-harness';
 
 import { ensureDatabaseExists, runMigrations } from '../../../src/lambdas/migrate/handler.js';
+import { migrateThrough } from '../../support/migrateThrough.js';
 
 const DATABASE = 'kitchensink_recipes_import_item_channel';
 const sourceMigrationsDir = join(dirname(fileURLToPath(import.meta.url)), '../../../src/database/migrations');
@@ -49,32 +48,8 @@ describe('the import item channel over items that already exist', () => {
     let master: pg.Pool;
     let maintenancePool: pg.Pool;
     let pool: pg.Pool;
-    const stopDirs: string[] = [];
     let paidItem: string;
     let unpaidItem: string;
-
-    /** Applies the migrations up to and including `last`, as the database stood after that file. */
-    async function migrateThrough(last: string): Promise<void> {
-        const migrationsDir = mkdtempSync(join(tmpdir(), 'importItemChannel-'));
-        stopDirs.push(migrationsDir);
-
-        for (const file of readdirSync(sourceMigrationsDir).filter(
-            (name) => name.endsWith('.sql') && name.localeCompare(last) <= 0,
-        )) {
-            symlinkSync(join(sourceMigrationsDir, file), join(migrationsDir, file));
-        }
-
-        await applyMigrations({
-            pool,
-            migrationsDir,
-            label: 'recipe',
-            expectedTables: ['recipe_import_items'],
-            expectManifestSha: readMigrationManifest(migrationsDir).sha,
-            database: DATABASE,
-            roles: DATABASE_ROLES.recipe,
-            tablePolicy: NO_TABLE_POLICY,
-        });
-    }
 
     async function insert(table: string, columns: Columns): Promise<Record<string, unknown>> {
         const names = Object.keys(columns);
@@ -140,17 +115,18 @@ describe('the import item channel over items that already exist', () => {
         await ensureDatabaseExists({ maintenancePool, databaseName: DATABASE });
         pool = poolForDroppableDatabase(provisioned.urlFor(DATABASE_ROLES.recipe.migrator, DATABASE));
 
-        await migrateThrough('0108_recipe_photo_large_key_validate.sql');
+        await migrateThrough({
+            pool,
+            database: DATABASE,
+            last: '0108_recipe_photo_large_key_validate.sql',
+            expectedTables: ['recipe_import_items'],
+        });
 
         paidItem = String((await insertItem(await withJob(true))).import_id);
         unpaidItem = String((await insertItem()).import_id);
     });
 
     afterAll(async () => {
-        for (const dir of stopDirs) {
-            rmSync(dir, { recursive: true, force: true });
-        }
-
         await pool.end();
         await maintenancePool.end();
         await master.query(`DROP DATABASE IF EXISTS "${DATABASE}" WITH (FORCE)`);
@@ -159,7 +135,7 @@ describe('the import item channel over items that already exist', () => {
 
     describe('after the first file, before the second', () => {
         beforeAll(async () => {
-            await migrateThrough(EXPAND);
+            await migrateThrough({ pool, database: DATABASE, last: EXPAND, expectedTables: ['recipe_import_items'] });
         });
 
         it('reads each item written before as a bulk item with nothing counted', async () => {

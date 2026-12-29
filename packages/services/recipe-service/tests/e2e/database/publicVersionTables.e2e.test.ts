@@ -11,6 +11,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 
 import { insertRow } from '../../support/insertRow.js';
+import { insertSourceRecord, type SourceRecordRow } from '../../support/insertSourceRecord.js';
 import { recipeDb } from '../../support/roleDb.js';
 
 const roleDb = recipeDb();
@@ -27,11 +28,6 @@ const ENDED = ['budgetSpent', 'cancelled', 'published'];
 const TEXTS = ['source_steps', 'facts_snapshot', 'output'];
 
 type Columns = Record<string, unknown>;
-
-interface SourceRecord {
-    readonly id: string;
-    readonly page_key: string;
-}
 
 interface Job {
     readonly id: string;
@@ -76,23 +72,10 @@ describe('the source records and writing jobs of public versions', () => {
     const insert = <Row extends pg.QueryResultRow>(table: string, columns: Columns): Promise<Row> =>
         insertRow<Row>(pool, table, columns);
 
-    const record = (extra: Columns = {}): Promise<SourceRecord> =>
-        insert<SourceRecord>('recipe_source_records', {
-            source_key: 'example.org',
-            source_class: 'site',
-            classification: 'open',
-            classification_inputs: '{}',
-            fingerprint_format: 1,
-            fingerprint_key_version: 1,
-            step_shingles: ['-9223372036854775808', '9223372036854775807'],
-            title_shingles: ['1'],
-            title_hash: '2',
-            page_key: `https://example.org/${randomUUID()}`,
-            ...extra,
-        });
+    const record = (extra: Columns = {}): Promise<SourceRecordRow> => insertSourceRecord(pool, extra);
 
     /** A job on a page of its own unless `extra` names a record. */
-    async function job(extra: Columns = {}, source?: SourceRecord): Promise<Job> {
+    async function job(extra: Columns = {}, source?: SourceRecordRow): Promise<Job> {
         const { id, page_key: pageKey } = source ?? (await record());
 
         return insert<Job>('public_version_jobs', {

@@ -719,7 +719,8 @@ describe('a pasted web link as the recipe source (e2e)', () => {
         /**
          * heldPublicSave U8, parity (plan U8, qse Q3, S15): `heldSave: 'private'` ends in the same stored state as set-visibility
          * to private followed by the same PATCH. The accepted difference: neither differs in version here, because
-         * set-visibility does not bump it and the PATCH bumps once on both routes. Ids, media keys and timestamps differ by nature.
+         * set-visibility does not bump it and the PATCH bumps once on both routes. Ids, media keys and timestamps
+         * differ by nature.
          */
         it('PATCH with heldSave "private" ends in the same state as set-visibility private plus the same PATCH', async () => {
             const viaChoice = await heldRecipe();

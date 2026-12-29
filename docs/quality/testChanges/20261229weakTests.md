@@ -14,7 +14,7 @@ TEST-CHANGE: `packages/services/recipe-workers/tests/e2e/erasure/mediaKeyErasure
 - coverage: this file. Red with another reason, and red when nothing is refused.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-service/tests/e2e/recipes/sourceStatement.e2e.test.ts` blob=99a88b616cd9dc6caa066a855ba12baac25b8c16
+TEST-CHANGE: `packages/services/recipe-service/tests/e2e/recipes/sourceStatement.e2e.test.ts` blob=6cfa21b14e38f0380f5bc10d8b7239ee7e07cba5
 
 - kind: assertionEdit
 - reason: the comparison was out of date: each recipe has its own random media key, so that column is left out by its name, as the id is.

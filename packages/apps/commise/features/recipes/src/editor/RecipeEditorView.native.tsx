@@ -11,7 +11,8 @@
  * - the action bar sits outside the scroller in the thumb zone, and becomes the scroller's last content when the
  *   header and the bar together would take more than half the frame (`usePinnedFooter`; `compactHeightLayout.md` A1);
  * - while the keyboard is open the section bar hides, so the header alone holds the top edge (build spec §7.1). The
- *   pinning measures the header alone, so the bar hiding never moves the action bar back;
+ *   pinning measures the header alone, so the bar hiding never moves the action bar back. On Android in a window compact
+ *   in height the header goes too (`useTopBarCollapsed`): Back closes the keyboard and brings it back;
  * - an ingredient field whose list opens behind the bar or the keyboard is revealed (`useFieldRevealHost`), over the
  *   host's one scroller; and the cook's drag on that scroller closes an open food list unless it began on the list
  *   (`useScrollerDragHost`).
@@ -31,7 +32,7 @@ import {
 } from '@commise/ui/field-reveal';
 import { KeyboardAvoider } from '@commise/ui/keyboard-avoider';
 import { gutterOf } from '@commise/ui/container-class';
-import { useContainerClass, useKeyboardShown, usePinnedFooter } from '@commise/ui/layout';
+import { useContainerClass, useKeyboardShown, usePinnedFooter, useTopBarCollapsed } from '@commise/ui/layout';
 import { LiveRegion } from '@commise/ui/live-region';
 import { nativeTokens } from '@commise/ui/native';
 import { ScrollHost, useScrollHost, type ScrollBind } from '@commise/ui/scroll-host';
@@ -114,6 +115,7 @@ const EditorScreen: FC<RecipeEditorViewProps & { readonly bind: ScrollBind }> = 
     const gutter = gutterOf(useWindowDimensions().width);
     const pinning = usePinnedFooter();
     const keyboardShown = useKeyboardShown();
+    const topBarAway = useTopBarCollapsed();
     // §7.1 "Keyboard open (phones): the section bar hides and the ActionBar unpins" (A-006): the bar then scrolls with the
     // form as its last item, so the keys leave the form every pixel they can. Beside the rail (wide) the form is tall.
     const unpinned = pinning.unpinned || (keyboardShown && !wide);
@@ -181,27 +183,30 @@ const EditorScreen: FC<RecipeEditorViewProps & { readonly bind: ScrollBind }> = 
     return (
         <KeyboardAvoider style={[styles.container, { backgroundColor: colors.canvas }]}>
             <View style={styles.frame} onLayout={pinning.onFrameLayout}>
-                <View onLayout={pinning.onTopLayout}>
-                    <EditorHeader
-                        title={chrome.title}
-                        status={chrome.status.text}
-                        closeLabel={m.close}
-                        onClose={page.close}
-                        {...(chrome.discard === undefined
-                            ? {}
-                            : {
-                                  menu: {
-                                      triggerLabel: m.more,
-                                      closeLabel: m.discard.keep,
-                                      discardLabel: chrome.discard.menuLabel,
-                                      onDiscard: page.askToDiscard,
-                                      ...(chrome.discard.unavailable === undefined
-                                          ? {}
-                                          : { discardUnavailable: chrome.discard.unavailable }),
-                                  },
-                              })}
-                    />
-                </View>
+                {/* The box goes with the header, never an empty one: `usePinnedFooter` would record 0 for it. */}
+                {topBarAway ? null : (
+                    <View onLayout={pinning.onTopLayout}>
+                        <EditorHeader
+                            title={chrome.title}
+                            status={chrome.status.text}
+                            closeLabel={m.close}
+                            onClose={page.close}
+                            {...(chrome.discard === undefined
+                                ? {}
+                                : {
+                                      menu: {
+                                          triggerLabel: m.more,
+                                          closeLabel: m.discard.keep,
+                                          discardLabel: chrome.discard.menuLabel,
+                                          onDiscard: page.askToDiscard,
+                                          ...(chrome.discard.unavailable === undefined
+                                              ? {}
+                                              : { discardUnavailable: chrome.discard.unavailable }),
+                                      },
+                                  })}
+                        />
+                    </View>
+                )}
                 {wide || keyboardShown || draining ? null : index}
                 <LiveRegion politeness="polite" visuallyHidden>
                     {chrome.status.announced ? (chrome.status.text ?? '') : ''}

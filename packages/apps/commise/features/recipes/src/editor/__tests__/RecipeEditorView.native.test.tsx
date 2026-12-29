@@ -507,6 +507,7 @@ describe('the native editor', () => {
     /**
      * Keyboard open (build spec §7.1): the section bar hides, so the header alone holds the top edge, and comes back
      * when the keyboard closes. The bar is the index's narrow presentation, a button named for the current section.
+     * Android in a window compact in height is the one case where the header goes too (the title bar rows below).
      */
     it('hides the section bar while the keyboard is open', () => {
         render(view(makeEditorResult()));

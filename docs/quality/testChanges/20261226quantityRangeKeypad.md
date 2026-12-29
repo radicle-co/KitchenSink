@@ -1,6 +1,6 @@
 # Test change: quantityRange reaches the range controls with the keypad up (#566)
 
-TEST-CHANGE: `packages/apps/commise/mobile/.maestro/recipes/quantityRange.yaml`
+TEST-CHANGE: `packages/apps/commise/mobile/.maestro/recipes/quantityRange.yaml` blob=7e2dc157f5e10a1ac9202606bab50cecf9acb7bc
 
 - kind: assertionEdit
 - reason: With the keypad up, `Add a range` and `Remove range` are below the visible part of the ingredient sheet, and one

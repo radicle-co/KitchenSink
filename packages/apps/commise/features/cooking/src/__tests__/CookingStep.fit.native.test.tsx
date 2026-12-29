@@ -10,8 +10,8 @@ import { ARIA_HIDDEN_CONTENT, renderWithTamagui, resolvedColour, resolvedStyle }
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { CATALOG_LANGUAGES } from '@kitchensink/recipe-core/locales/route-locales';
 import { useState, type FC, type ReactNode } from 'react';
-import { AccessibilityInfo } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AccessibilityInfo, Platform } from 'react-native';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 const viewport = vi.hoisted(() => ({ width: 390, side: 0 }));
 /** The words of each text drawn, with the Android hyphenation it asked for: react-native-web drops that prop. */
@@ -25,7 +25,7 @@ vi.mock('@commise/ui/text', async (importOriginal) => {
         const words = Children.toArray(props.children)
             .filter((child) => typeof child === 'string')
             .join('');
-        hyphenation.set(words.replace(/^\u200b/, '').replaceAll('\u00ad', ''), props['android_hyphenationFrequency']);
+        hyphenation.set(words.replaceAll('\u00ad', ''), props['android_hyphenationFrequency']);
 
         return createElement(actual.Text, props);
     };
@@ -62,9 +62,6 @@ afterEach(() => {
 
 const SHY = '\u00ad';
 
-/** The words a person reads: no soft hyphen, and not the zero-width space that opens an inline row. */
-const shown = (text: string): string => text.replace(/^\u200b/, '').replaceAll(SHY, '');
-
 const line = (text: string): CookingLineView => ({ key: text, text, checked: false, onToggle: vi.fn() });
 
 /** Draw the step in a window that leaves a line row this wide: the step's two gutters are 16 each. */
@@ -81,7 +78,7 @@ const draw = (focus: string, rowWidth: number, scale: number) => {
 /** The element that draws the line's words: the innermost one holding all of them and nothing else. */
 const textOf = (name: string): HTMLElement => {
     const found = [...document.body.querySelectorAll<HTMLElement>('*')]
-        .filter((element) => shown(element.textContent) === name)
+        .filter((element) => element.textContent.replaceAll(SHY, '') === name)
         .filter((element) => element.style.fontSize !== '' || getComputedStyle(element).fontSize !== '')
         .at(-1);
 
@@ -228,14 +225,23 @@ describe('CookingStep at large text (native)', () => {
         expect(screen.getByRole('checkbox').querySelector(ARIA_HIDDEN_CONTENT)).not.toBeNull();
     });
 
-    // iOS takes a paragraph's line height from its first character, so the row's text cannot open with the view.
-    it('opens the text of an inline line with a zero-width space, before the spacer', () => {
+    // iOS takes a paragraph's line height from its first character, so the row's text cannot open with the view. With
+    // that character, Android was seen to draw no hyphen.
+    it.each([
+        ['ios', '\u200b'],
+        ['android', ''],
+    ] as const)('opens an inline line on %s with "%s" before the spacer', (os, opening) => {
+        const platform = Platform.OS;
+        Platform.OS = os;
+        onTestFinished(() => {
+            Platform.OS = platform;
+        });
         draw('Add Worcestershire.', 328, 2);
 
-        const first = textOf('Add Worcestershire.').firstChild;
+        const drawn = textOf(`${opening}Add Worcestershire.`);
 
-        expect(first?.textContent).toBe('\u200b');
-        expect(first?.nextSibling).toBeInstanceOf(HTMLElement);
+        expect(drawn.firstElementChild).not.toBeNull();
+        expect(drawn.firstChild instanceof HTMLElement).toBe(opening === '');
     });
 
     it('fits to the row the side safe areas leave', () => {

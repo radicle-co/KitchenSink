@@ -36,7 +36,7 @@ const OTHERS = ['Bring the butter to room temperature.', 'Die Schwarzwälderkirs
 /** The innermost element holding all of the line's words. */
 const textOf = (name: string): HTMLElement => {
     const found = [...document.body.querySelectorAll<HTMLElement>('*')]
-        .filter((element) => element.textContent.replace(/^\u200b/, '').replaceAll('\u00ad', '') === name)
+        .filter((element) => element.textContent.replaceAll('\u00ad', '') === name)
         .filter((element) => resolvedStyle(element, 'fontSize') !== '')
         .at(-1);
 

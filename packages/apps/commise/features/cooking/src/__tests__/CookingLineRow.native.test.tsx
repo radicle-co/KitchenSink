@@ -193,7 +193,7 @@ describe('CookingLineRow (native), fitted', () => {
             throw new Error('The row draws no words.');
         }
 
-        expect(words.textContent.replace(/^\u200b/, '').replaceAll('\u00ad', '')).toBe(word);
+        expect(words.textContent.replaceAll('\u00ad', '')).toBe(word);
         expect(getComputedStyle(words).fontSize).toBe('18px');
     });
 });

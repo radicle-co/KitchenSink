@@ -8,6 +8,7 @@ import { touchFloor } from '@commise/ui/layout';
 import { androidHyphenation, boxRoomAt, ZERO_WIDTH_SPACE } from '@commise/ui/line-fit';
 import { Text, useTextScale } from '@commise/ui/text';
 import type { FC } from 'react';
+import { Platform } from 'react-native';
 import { XStack } from 'tamagui';
 
 import { LINE_GAP } from './cookingLayout.js';
@@ -33,8 +34,8 @@ export const CookingLineRowInline: FC<CookingLineLayoutProps> = ({ checked, type
                 flex={1}
                 android_hyphenationFrequency={androidHyphenation(drawnText)}
             >
-                {/* iOS takes the paragraph's line height from its first character, so text must open it. */}
-                {ZERO_WIDTH_SPACE}
+                {/* iOS takes the line height from the first character; Android was seen to lose its hyphens with one. */}
+                {Platform.OS === 'ios' ? ZERO_WIDTH_SPACE : null}
                 <XStack width={boxRoomAt(typeRole, textScale, LINE_GAP.px)} height={1} />
                 {drawnText}
             </Text>

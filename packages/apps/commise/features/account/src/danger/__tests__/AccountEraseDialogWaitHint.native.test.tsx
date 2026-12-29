@@ -22,6 +22,7 @@ vi.mock('react-native', async (importOriginal) => {
     };
 });
 
+import { makeCancel, makeConfirm } from '../__fixtures__/index.js';
 import { AccountEraseDialog } from '../AccountEraseDialog.native.js';
 
 afterEach(() => {
@@ -37,13 +38,13 @@ const hintOfConfirm = (waits: boolean): unknown => {
         <AccountEraseDialog
             open
             children={null}
-            disabled
+            confirm={makeConfirm()}
+            cancel={makeCancel()}
+            alert={{ line: '', occurrence: 0 }}
             announcement=""
             {...(waits ? { waitLine: WAIT } : {})}
             phrase=""
             onPhraseChange={noop}
-            onConfirm={noop}
-            onCancel={noop}
         />,
     );
 

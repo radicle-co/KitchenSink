@@ -4,12 +4,13 @@
  * A controlled `Dialog` built on `@radix-ui/react-dialog` — Radix owns focus-trapping, Escape-to-dismiss,
  * backdrop-click dismiss, and the `role="dialog"` + `aria-labelledby`/`aria-describedby` wiring from its
  * `Title`/`Description` parts, so this leaf only supplies the Commise visual language and the phrase gate. The
- * host nests the donate election in it. `onOpenChange(false)` (Escape + backdrop) maps onto the same `onCancel` the
- * explicit
+ * host nests the donate election in it. `onOpenChange(false)` (Escape + backdrop) maps onto the same `cancel` the
  * Cancel button uses — one exit path, not two.
  *
- * The leaf decides nothing about the confirm action: its caller says whether it is
- * `disabled` and why it waits (`waitLine`), so the two platforms cannot gate differently.
+ * The leaf decides nothing about the two buttons: its caller says whether each is `disabled`, whether the confirm is
+ * `busy` and why it waits (`waitLine`), so the two platforms cannot gate differently. A failure is seen as `errorLine`
+ * and heard from one hidden region, mounted empty with the dialog: a region that mounts with its text speaks at the
+ * opening on iOS.
  *
  * The frame and type roles are the Close dialog's (`@commise/ui` `ConfirmDialog`): a `rounded-lg` `paper-overlay`
  * panel, a `section-title` title, a `body` / `inkMuted` description, the design-system `Input` and buttons. The
@@ -32,6 +33,7 @@ import { Button } from '@commise/ui/button';
 import { DialogActions } from '@commise/ui/dialog-actions';
 import { Icon } from '@commise/ui/icon';
 import { FieldLabel, Input } from '@commise/ui/input';
+import { LiveRegion } from '@commise/ui/live-region';
 import { surfaceToneClass } from '@commise/ui/surface-tone';
 import { usePinnedFooter } from '@commise/ui/pinned-footer';
 import { useRenderedHeight } from '@commise/ui/rendered-height';
@@ -64,15 +66,14 @@ const FOOT_CLASS = ['flex shrink-0 flex-col', surfaceToneClass('paperOverlay')].
 export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     open,
     children,
-    disabled,
     waitLine,
     announcement,
     phrase,
     onPhraseChange,
-    submitting = false,
-    submitError = false,
-    onConfirm,
-    onCancel,
+    errorLine,
+    alert,
+    confirm,
+    cancel,
 }) => {
     const { erase } = useMessages(accountDangerMessages);
     // The foot is the scroller's last item. It is `sticky` at the scroller's bottom while the waiting line and the
@@ -106,9 +107,8 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     }, [announcement, foot, footHeight, unpinned, waitLine]);
 
     return (
-        // ⛔ No dismissal while `submitting`: the caller's erasure is still in flight, and dismissing unmounts the
-        // caller that finishes it.
-        <Dialog.Root open={open} onOpenChange={(next) => (next || submitting ? undefined : onCancel())}>
+        // ⛔ No dismissal while `cancel` is disabled: the erasure that this dialog started is still in flight.
+        <Dialog.Root open={open} onOpenChange={(next) => (next || cancel.disabled ? undefined : cancel.onPress())}>
             <Dialog.Portal>
                 <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim" />
                 <Dialog.Content ref={frameRef} className={CONTENT_CLASS}>
@@ -148,14 +148,15 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                                 </div>
                             </div>
                             <div ref={setFoot} className={`${FOOT_CLASS}${unpinned ? '' : ' sticky bottom-0'}`}>
-                                {submitting ? (
+                                {confirm.busy ? (
                                     <p className="px-6 pt-2 text-meta text-ink-muted">{erase.busyLabel}</p>
                                 ) : null}
-                                {submitError && !submitting ? (
-                                    <p role="alert" className="px-6 pt-2 text-meta text-danger-text">
-                                        {erase.error}
-                                    </p>
-                                ) : null}
+                                {errorLine === undefined ? null : (
+                                    <p className="px-6 pt-2 text-meta text-danger-text">{errorLine}</p>
+                                )}
+                                <LiveRegion politeness="assertive" occurrence={alert.occurrence} visuallyHidden>
+                                    {alert.line}
+                                </LiveRegion>
                                 <div ref={footerRef}>
                                     <EraseConfirmWait line={waitLine} spoken={announcement} />
                                     <div className="px-6 pb-6 pt-2">
@@ -164,8 +165,8 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                                                 variant="secondary"
                                                 icon="x"
                                                 width="fill"
-                                                disabled={submitting}
-                                                onPress={onCancel}
+                                                disabled={cancel.disabled}
+                                                onPress={cancel.onPress}
                                             >
                                                 {erase.cancel}
                                             </Button>
@@ -175,9 +176,9 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                                                 tone="confirm"
                                                 icon="trash"
                                                 width="fill"
-                                                busy={submitting}
-                                                disabled={disabled}
-                                                onPress={onConfirm}
+                                                busy={confirm.busy}
+                                                disabled={confirm.disabled}
+                                                onPress={confirm.onPress}
                                             >
                                                 {erase.confirm}
                                             </Button>

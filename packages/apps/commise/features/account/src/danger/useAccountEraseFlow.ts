@@ -23,7 +23,7 @@ import { useMessages } from '@commise/i18n/react';
 import { useState } from 'react';
 
 import { confirmsErasurePhrase, erasureListsOf, type ErasureElectionRecipe } from '../erasure.js';
-import { isErasureStepError, useErasureSequence, type ErasureSteps } from '../erasureSequence.js';
+import { isErasureStepError, useErasureAttempts, useErasureSequence, type ErasureSteps } from '../erasureSequence.js';
 import { accountDangerMessages } from './messages.js';
 import type { AccountEraseDialogProps, DonatableRecipe, EraseElection, EraseElectionPartsInput } from './model.js';
 
@@ -76,6 +76,8 @@ type AccountEraseFlowState = Omit<AccountEraseDialogProps, 'children'> & EraseEl
 export function useAccountEraseFlow({ cook, recipes, steps, onCancel }: AccountEraseFlowInput): AccountEraseFlowState {
     const { erase } = useMessages(accountDangerMessages);
     const sequence = useErasureSequence(steps, cook);
+    const failures = useErasureAttempts(cook).filter((attempt) => attempt.status === 'error').length;
+    const [failuresAtOpening] = useState(failures);
     const [phrase, setPhrase] = useState('');
     const [selectedRecipeIds, setSelectedRecipeIds] = useState<readonly string[]>([]);
 
@@ -118,19 +120,23 @@ export function useAccountEraseFlow({ cook, recipes, steps, onCancel }: AccountE
         announcement = election.state === 'failed' ? erase.recipesError : erase.recipesReady;
     }
 
+    const errorLine =
+        isErasureStepError(sequence.error, 'recipes') || isErasureStepError(sequence.error, 'account')
+            ? erase.error
+            : undefined;
+
     return {
         open: true,
         election,
-        disabled: !canConfirm,
+        confirm: { disabled: !canConfirm, busy: sequence.isPending, onPress: onConfirm },
+        cancel: { disabled: sequence.isPending, onPress: onCancel },
         ...(waitsForRecipes ? { waitLine: erase.confirmWaits } : {}),
         announcement,
         selectedRecipeIds,
         onToggleRecipe,
         phrase,
         onPhraseChange: setPhrase,
-        submitting: sequence.isPending,
-        submitError: isErasureStepError(sequence.error, 'recipes') || isErasureStepError(sequence.error, 'account'),
-        onConfirm,
-        onCancel,
+        ...(errorLine === undefined ? {} : { errorLine }),
+        alert: { line: errorLine ?? '', occurrence: failures - failuresAtOpening },
     };
 }

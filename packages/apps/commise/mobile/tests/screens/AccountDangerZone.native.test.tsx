@@ -110,6 +110,13 @@ function setRecipes(recipes: readonly Recipe[]): void {
 
 const { close, erase } = accountDangerMessages.en;
 
+/** What the alert regions say; an empty region says nothing. */
+const alerts = (): string[] =>
+    screen
+        .queryAllByRole('alert')
+        .map((region) => region.textContent ?? '')
+        .filter((text) => text !== '');
+
 function setDeleteAccount(state: { isPending?: boolean; failedAt?: ClosureStep } = {}): void {
     useDeleteAccountMock.mockReturnValue({
         mutate: deleteMutate,
@@ -397,7 +404,7 @@ describe('AccountDangerZone (native) — erase (irreversible)', () => {
         accountEraseFn.mockRejectedValue(new Error('503'));
         confirmErasure();
 
-        expect(await screen.findByText(erase.error)).toBeTruthy();
+        await waitFor(() => expect(alerts()).toEqual([erase.error]));
         expect(accountEraseFn).toHaveBeenCalledTimes(1);
         expect(clearReviewRecord).not.toHaveBeenCalled();
         expect(signOutAndVerify).not.toHaveBeenCalled();
@@ -423,7 +430,7 @@ describe('AccountDangerZone (native) — erase (irreversible)', () => {
         accountEraseFn.mockRejectedValue(new Error('500'));
         confirmErasure();
 
-        expect(await screen.findByText(erase.error)).toBeTruthy();
+        await waitFor(() => expect(alerts()).toEqual([erase.error]));
         expect(accountEraseFn).toHaveBeenCalledTimes(1);
         expect(signOutAndVerify).not.toHaveBeenCalled();
     });
@@ -432,7 +439,7 @@ describe('AccountDangerZone (native) — erase (irreversible)', () => {
         // The recipe job completed between attempts, so the retry's recipe leg is a 410, not a 202: that is done.
         accountEraseFn.mockRejectedValueOnce(new Error('500'));
         confirmErasure();
-        expect(await screen.findByText(erase.error)).toBeTruthy();
+        await waitFor(() => expect(alerts()).toEqual([erase.error]));
 
         erasureFn.mockRejectedValue(new GoneError('Account has already been erased', 'ACCOUNT_ALREADY_ERASED'));
         const eraseButtons = screen.getAllByRole('button', { name: 'Erase my data' });
@@ -446,7 +453,7 @@ describe('AccountDangerZone (native) — erase (irreversible)', () => {
         erasureFn.mockRejectedValue(new Error('503'));
         confirmErasure();
 
-        expect(await screen.findByText(erase.error)).toBeTruthy();
+        await waitFor(() => expect(alerts()).toEqual([erase.error]));
         expect(accountEraseFn).not.toHaveBeenCalled();
         expect(signOutAndVerify).not.toHaveBeenCalled();
     });
@@ -558,6 +565,6 @@ describe('AccountDangerZone (native) — the ACCOUNT-erasure leg has its own bus
         const confirms = screen.getAllByRole('button', { name: erase.confirm });
         fireEvent.click(confirms[confirms.length - 1] as HTMLElement);
 
-        expect(await screen.findByText(erase.error)).toBeTruthy();
+        await waitFor(() => expect(alerts()).toEqual([erase.error]));
     });
 });

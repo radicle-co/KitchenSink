@@ -61,16 +61,18 @@ export interface ConfirmWaitProps {
 
 /**
  * Controlled prop contract for the account-ERASURE dialog: an irreversibility warning, the parts the host nests
- * as `children`, and the confirmation-phrase gate. `disabled` is decided once, in the flow, so both platforms gate
- * identically.
+ * as `children`, and the confirmation-phrase gate. The state of both buttons is decided once, in the flow, so both
+ * platforms gate identically.
  */
 export interface AccountEraseDialogProps {
     /** Whether the dialog is shown. When `false` the component renders nothing. */
     readonly open: boolean;
     /** What the host nests between the warning and the phrase field: the parts of the donate election. */
     readonly children: ReactNode;
-    /** Whether the confirm action is disabled. */
-    readonly disabled: boolean;
+    /** The destructive action: its state, and a press that does nothing while `disabled`. */
+    readonly confirm: { readonly disabled: boolean; readonly busy: boolean; readonly onPress: () => void };
+    /** Cancel, Escape, the backdrop and Back: all refused while `disabled`. */
+    readonly cancel: { readonly disabled: boolean; readonly onPress: () => void };
     /** Why the confirm action waits, seen and said as its description; absent when it does not wait. */
     readonly waitLine?: string;
     /** The end of a wait that was on the screen, heard once; else empty. */
@@ -79,12 +81,8 @@ export interface AccountEraseDialogProps {
     readonly phrase: string;
     /** Report a change to the typed confirmation phrase. */
     readonly onPhraseChange: (value: string) => void;
-    /** Whether the erasure request is in flight (disables + marks the confirm action busy). */
-    readonly submitting?: boolean;
-    /** Whether the last erasure attempt failed, so the dialog never silently stops (B17). */
-    readonly submitError?: boolean;
-    /** Invoked when the user confirms; does nothing while `disabled` is true. */
-    readonly onConfirm: () => void;
-    /** Invoked when the user cancels (including Escape / backdrop dismiss on web). */
-    readonly onCancel: () => void;
+    /** The failure that is seen; absent when there is none. */
+    readonly errorLine?: string;
+    /** The failure that is heard, empty when there is none. `occurrence` grows with each failure, so equal words speak. */
+    readonly alert: { readonly line: string; readonly occurrence: number };
 }

@@ -4,7 +4,7 @@ import { users } from './users.js';
 import type { UserId } from '../ulid.js';
 
 /** How a cook's age floor was established. Only `self_attested` is written today. */
-export type AgeAssuranceBasis = 'self_attested' | 'payment_verified' | 'operator_reviewed';
+type AgeAssuranceBasis = 'self_attested' | 'payment_verified' | 'operator_reviewed';
 
 /**
  * One row per user: the age floor on record, and the evidence for it (ADR-0116). No birth date and no age.

@@ -49,6 +49,27 @@ describe('fitLine', () => {
     it('lets a dash end a word, as the platforms break there', () => {
         expect(fitLine('slow-simmering', 328, 'readingLarge', 2).typeRole).toBe('readingLarge');
     });
+
+    // Android ends no word at a typed hyphen or dash, so a zero-width space says where it may.
+    it.each([
+        ['medium-high', 'medium-\u200bhigh'],
+        ['350\u2013375\u00b0F', '350\u2013\u200b375\u00b0F'],
+        ['350-375\u00b0F', '350-375\u00b0F'],
+        ['-20\u00b0C', '-20\u00b0C'],
+        ['\u201318\u00b0C', '\u201318\u00b0C'],
+    ])('draws %s on a 328 row as %s', (text, drawn) => {
+        expect(fitLine(text, 328, 'readingLarge', 2).text).toBe(drawn);
+    });
+
+    it('leaves Android no word over 44 characters where a hyphen joins two', () => {
+        const { text } = fitLine('Mini-Schwarzw\u00e4lderkirschtorte', 370, 'readingLarge', 2);
+
+        expect(text.replaceAll(SHY, '').replaceAll('\u200b', '')).toBe('Mini-Schwarzw\u00e4lderkirschtorte');
+
+        for (const word of text.split(/[\s\u200b]/u)) {
+            expect(word.length).toBeLessThanOrEqual(44);
+        }
+    });
 });
 
 describe('the exact boundaries', () => {
@@ -250,10 +271,10 @@ describe('softHyphenate and the longest word Android hyphenates', () => {
         ['Schwarzwaelderkirschtorte.', 'Schwarzwälderkirschtorte.'].flatMap((word) =>
             [288, 370, 379].map((row) => [word, row] as const),
         ),
-    )('keeps %s on a %d row within 45 characters, every piece on the row', (word, row) => {
+    )('keeps %s on a %d row within 44 characters, every piece on the row', (word, row) => {
         const broken = softHyphenate(word, row / size);
 
-        expect(broken.length).toBeLessThanOrEqual(45);
+        expect(broken.length).toBeLessThanOrEqual(44);
         expect(plain(broken)).toBe(word);
 
         for (const piece of broken.split(SHY)) {
@@ -261,22 +282,30 @@ describe('softHyphenate and the longest word Android hyphenates', () => {
         }
     });
 
-    // A combining mark adds one character and no break point: 24 letters make 45 characters, one mark makes 46.
-    it('leaves a word of 45 characters as it was, and joins the pieces of one of 46', () => {
-        const atLimit = softHyphenate('q'.repeat(24), 8);
-        const over = softHyphenate(`q\u0301${'q'.repeat(23)}`, 8);
+    // A combining mark adds one character and no break point: 23 letters make 43, one mark makes 44, 24 letters 45.
+    it('leaves a word of 44 characters as it was, and joins the pieces of one of 45', () => {
+        const atLimit = softHyphenate(`q\u0301${'q'.repeat(22)}`, 8);
+        const over = softHyphenate('q'.repeat(24), 8);
 
-        expect(atLimit).toHaveLength(45);
-        expect(atLimit.split(SHY)).toHaveLength(22);
-        expect(over.length).toBeLessThanOrEqual(45);
+        expect(atLimit).toHaveLength(44);
+        expect(atLimit.split(SHY)).toHaveLength(21);
+        expect(over.length).toBeLessThanOrEqual(44);
         expect(over.split(SHY).length).toBeLessThan(22);
     });
 
-    it('joins no piece across a digit', () => {
-        const word = 'abcdefghijklmnopqrstuvwx7abcdefghij';
-        const broken = softHyphenate(word, 8);
+    it.each([
+        ['no hyphen beside its digit', `${'q'.repeat(10)}7${'q'.repeat(14)}`, 8, 'qqqqq|qqqq|q7qqq|qqqqq|qqqq|qq'],
+        ['pieces of half the row', `q\u0301${'q'.repeat(23)}`, 8, 'q\u0301qqq|qqqqq|qqqqq|qqqqq|qqqqq'],
+        ['pieces of half the row', 'Schwarzwaelderkirschtorte.', 379 / size, 'Schwarz|waelderki|rschtorte.'],
+    ])('joins to %s: %s', (_, word, maxEm, drawn) => {
+        expect(softHyphenate(word, maxEm).replaceAll(SHY, '|')).toBe(drawn);
+    });
 
-        expect(broken).not.toMatch(/\p{N}\u00ad|\u00ad\p{N}/u);
-        expect(plain(broken)).toBe(word);
+    it('measures each part, not the whole word', () => {
+        const part = ['qq', ...'q'.repeat(16), 'qq'].join(SHY);
+
+        expect(softHyphenate(`${'q'.repeat(20)}/${'q'.repeat(20)}`, 8)).toBe(
+            `${['qq', ...'q'.repeat(17), 'q/'].join(SHY)}\u200b${part}`,
+        );
     });
 });

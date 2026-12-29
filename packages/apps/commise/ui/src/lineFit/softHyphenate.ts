@@ -18,15 +18,18 @@ const CLUSTERS =
 /** The fewest letters either side of a letter-by-letter break. */
 const EDGE = 2;
 
-/** Android hyphenates no word longer than this, soft hyphens counted: it breaks one at any letter, with no mark. */
-const ANDROID_LONGEST_HYPHENATED = 45;
+/**
+ * The longest part that keeps its soft hyphens. Android hyphenates no word over 45 characters, soft hyphens and the
+ * zero-width space after a part counted: it breaks one at any letter, with no mark.
+ */
+const LONGEST_PART = 44;
 
 /**
  * A part too long for Android, with neighbouring pieces joined left to right while the joined piece and its hyphen fill
  * at most half the row, which leaves room for Android's rounding. It joins existing points only. Pure.
  */
 function joinPieces(part: string, maxEm: number): string {
-    if (part.length <= ANDROID_LONGEST_HYPHENATED) {
+    if (part.length <= LONGEST_PART) {
         return part;
     }
 
@@ -62,7 +65,7 @@ const BESIDE_AMOUNT = new RegExp(`(?<=[\\p{N}\\p{Pd}])${SOFT_HYPHEN}|${SOFT_HYPH
  * sign, and a soft hyphen inside a part that is still too wide. A soft hyphen never touches a digit or a typed hyphen, so a run of digits stays whole
  * here and breaks only as the platform breaks it. Pure.
  *
- * A part longer than Android hyphenates has its pieces joined. A word of more than about 40 letters can still pass that
+ * A part longer than Android hyphenates has its pieces joined. A word of about 35 letters or more can still pass that
  * length, and Android then breaks it with no mark.
  *
  * @param word - One word, with any punctuation attached to it.

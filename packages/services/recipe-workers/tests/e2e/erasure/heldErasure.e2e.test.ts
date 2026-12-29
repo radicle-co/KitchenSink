@@ -5,8 +5,6 @@
  * not the cook elected to donate it, and never donates it. A readable public recipe is kept pseudonymized, or donated when
  * elected, as before. The unit tests pin the emitted SQL; only the database decides what the function answers for a row.
  */
-import { randomUUID } from 'node:crypto';
-
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -15,6 +13,7 @@ import pg from 'pg';
 
 import { eraseRecipeRows } from '../../../src/handlers/accountErasureWorker.js';
 import { recipeWorkersDb } from '../roleDb.js';
+import { insertSourceRecord } from './insertSourceRecord.js';
 
 const roleDb = recipeWorkersDb();
 const COOK = '01JHELDERASURECOOK00000001';
@@ -168,20 +167,13 @@ describe('erasure of a recipe held from readers (ADR-0105)', () => {
 
     /** A published public version on a page of its own (migration 0112). It names `origin` only. */
     async function insertPublicVersion(wordingHold: boolean): Promise<string> {
-        const pageKey = `https://example.org/${randomUUID()}`;
+        const record = await insertSourceRecord(db);
         const { rows } = await db.execute<{ id: string }>(sql`
-            WITH record AS (
-                INSERT INTO recipe_source_records (source_key, source_class, classification, classification_inputs,
-                    fingerprint_format, fingerprint_key_version, step_shingles, title_shingles, title_hash, page_key)
-                VALUES ('example.org', 'site', 'open', '{}', 1, 1, '{1}', '{1}', 2, ${pageKey})
-                RETURNING id, page_key
-            )
             INSERT INTO recipes (owner_id, title, description, servings, prep_time_minutes, cook_time_minutes,
                                  total_time_minutes, visibility, status, origin, source_record_id, source_page_key,
                                  public_credit, wording_hold)
-            SELECT ${COOK}, 'public version probe', 'probe', 2, 5, 5, 10, 'public', 'published', 'commiseWritten', id,
-                   page_key, 'free', ${wordingHold}
-              FROM record
+            VALUES (${COOK}, 'public version probe', 'probe', 2, 5, 5, 10, 'public', 'published', 'commiseWritten',
+                    ${record.id}, ${record.pageKey}, 'free', ${wordingHold})
             RETURNING id
         `);
         const id = rows[0]?.id;

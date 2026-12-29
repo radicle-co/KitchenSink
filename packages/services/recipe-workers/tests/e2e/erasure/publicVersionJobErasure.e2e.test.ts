@@ -5,8 +5,6 @@
  * By the time the jobs are deleted their holders are gone and their links are empty, so each job is looked for by the id
  * written down before the run.
  */
-import { randomUUID } from 'node:crypto';
-
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -15,6 +13,7 @@ import pg from 'pg';
 
 import { eraseRecipeRows, purgeTestPrincipalRows } from '../../../src/handlers/accountErasureWorker.js';
 import { recipeWorkersDb } from '../roleDb.js';
+import { insertSourceRecord } from './insertSourceRecord.js';
 
 const roleDb = recipeWorkersDb();
 const USER_ERASED = '01JPUBLICJOBERASUREERASED0';
@@ -56,17 +55,6 @@ describe('public-version jobs — erasure and purge (LOCAL e2e)', () => {
         return row.id;
     }
 
-    async function sourceRecord(): Promise<{ id: string; pageKey: string }> {
-        const pageKey = `https://example.org/${randomUUID()}`;
-        const id = await idOf(sql`
-            INSERT INTO recipe_source_records (source_key, source_class, classification, classification_inputs,
-                fingerprint_format, fingerprint_key_version, step_shingles, title_shingles, title_hash, page_key)
-            VALUES ('example.org', 'site', 'open', '{}', 1, 1, '{1}', '{1}', 1, ${pageKey}) RETURNING id
-        `);
-
-        return { id, pageKey };
-    }
-
     /** One job with an import item for a holder, and one with a private recipe. */
     async function seed(userId: string): Promise<Seeded> {
         const importId = await idOf(sql`
@@ -83,8 +71,8 @@ describe('public-version jobs — erasure and purge (LOCAL e2e)', () => {
                                  servings, visibility, source_type, status)
             VALUES (${userId}, 'Private copy', '', 1, 1, 2, 1, 'private', 'user_created', 'draft') RETURNING id
         `);
-        const itemRecord = await sourceRecord();
-        const recipeRecord = await sourceRecord();
+        const itemRecord = await insertSourceRecord(db);
+        const recipeRecord = await insertSourceRecord(db);
         const itemJob = await idOf(sql`
             INSERT INTO public_version_jobs (source_record_id, page_key, user_id, state, path,
                 import_item_import_id, import_item_ordinal)

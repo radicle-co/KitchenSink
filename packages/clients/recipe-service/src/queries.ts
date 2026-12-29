@@ -89,6 +89,9 @@ function byCodeUnits(a: string, b: string): number {
 
 // ─── Query-key factory ──────────────────────────────────────────────────────────────────────────
 
+/** The segment every nutrition batch is keyed under. */
+const RECIPE_NUTRITIONS = ['recipe-service', 'recipes', 'nutrition'] as const;
+
 /**
  * Stable query-key factory for every recipe-service query (use its prefixes for invalidation).
  *
@@ -152,7 +155,9 @@ export const recipeServiceKeys = {
      * NOT stale these figures: they are derived from FOOD's data, which a recipe write does not change.
      */
     recipeNutrition: (recipeIds: readonly string[]) =>
-        ['recipe-service', 'recipes', 'nutrition', [...recipeIds].sort()] as const,
+        [...RECIPE_NUTRITIONS, [...recipeIds].sort(byCodeUnits)] as const,
+    /** Prefix over every `recipeNutrition(ids)` — the address for "every cached batch". */
+    recipeNutritions: RECIPE_NUTRITIONS,
     /** Prefix over every `recipeSearch(params)` — the address for "every cached recipe search, whatever the terms". */
     recipeSearches: ['recipe-service', 'search', 'recipes'] as const,
     recipeSearch: (params: RecipeSearchQuery = {}) => ['recipe-service', 'search', 'recipes', params] as const,

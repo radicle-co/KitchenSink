@@ -141,9 +141,10 @@ a sign-in return, web sign-in breaks on any phone with the app installed (`021-F
    because we keep one set of values at the web host for all previews. Two SSM parameters,
    `/kitchensink/{baseStage}/caller-secrets/web-secret-arn` and `…/notice-intake-secret-arn`, hold the ARNs.
    recipe-service gets the whole JSON of each as an ECS secret, by ARN, in `WEB_CALLER_SECRET` and
-   `NOTICE_INTAKE_CALLER_SECRET`. The web host holds the `current` value alone in `RECIPE_CALLER_SECRET`. Nothing may
-   change how the stack generates the first value, the secret's name or its logical id, because CloudFormation then
-   makes a new value.
+   `NOTICE_INTAKE_CALLER_SECRET`. The web host holds the `current` value alone in `RECIPE_CALLER_SECRET`. The stack
+   gives a secret no name, because a retained secret with a fixed name blocks the next deploy after a failed first one.
+   Nothing may change how the stack generates the first value, or the logical id, because CloudFormation then makes a
+   new value.
 4. **The check comes first.** These routes have no request limit of their own, and none is added: their callers are our
    own servers, which ask for many readers, and a limit could refuse them. The secret is the protection. The routes
    carry `@SkipThrottle()` and take no body, and the guard answers `401` before any pipe, handler or database read. So a

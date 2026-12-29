@@ -48,10 +48,11 @@
  * @pattern Facade — one headless hook over the `fitsBelow` and span (`spanReveal.ts`) Specifications, the
  *     `revealReducer` State and the `measureField` Adapter, and an Observer: the iPhone's `keyboardDidShow`
  */
-import { useEffect, useEffectEvent, useReducer, useState, type RefObject } from 'react';
+import { useContext, useEffect, useEffectEvent, useReducer, useState, type RefObject } from 'react';
 import { Keyboard, Platform, type LayoutChangeEvent } from 'react-native';
 
 import { useReduceMotion } from '../motion/useReduceMotion.native.js';
+import { SnackbarBarContext } from '../snackbar/snackbarBarContext.js';
 import { TARGET_GAP_DP, centreTarget } from './centreReveal.js';
 import {
     REVEAL_CLOSED,
@@ -63,9 +64,10 @@ import {
     spacerHeight,
 } from './fieldReveal.js';
 import type { FieldRevealer, ListRequest, RevealRequest } from './fieldRevealContext.js';
-import { measureField, scrollContentTo, type RevealScroller } from './measureField.native.js';
+import { measureCover, measureField, scrollContentTo, type RevealScroller } from './measureField.native.js';
 import type { RevealSpacerProps } from './RevealSpacer.native.js';
 import { coveredSince, focusSpanBottom, spanTarget, startSpanTarget } from './spanReveal.js';
+import { useBarReveal } from './useBarReveal.native.js';
 
 /** What the host renders with. */
 export interface FieldRevealHost {
@@ -80,6 +82,12 @@ export interface FieldRevealHost {
     readonly onCookScroll: () => void;
     /** For the `RevealSpacer` after the scroller's other children; `null` while no reveal needs it. */
     readonly spacer: RevealSpacerProps | null;
+    /** For the scroller's `onContentSizeChange`, where the host makes room for the snackbar. */
+    readonly onContentSizeChange: (width: number, height: number) => void;
+    /** The cook's scroll ended (a drag or its momentum). */
+    readonly onScrollSettled: () => void;
+    /** A control waits for room above the bar that the content does not have. */
+    readonly needsRoom: boolean;
 }
 
 /** A request to show an element once: its start, or only if it is hidden. */
@@ -112,8 +120,11 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
             previous.tallestSinceCookScroll === null ? previous : { ...previous, tallestSinceCookScroll: null },
         );
     };
-
+    // The scroller's real height. The bar's cover is taken off it where fit and placement are decided, and nowhere else:
+    // the blank space and the "laid out" gates need the real one.
     const viewport = area.height;
+    const bar = useContext(SnackbarBarContext);
+    const [contentHeight, setContentHeight] = useState(0);
     // How many shrinks the area had at the last `keyboardDidShow` (iPhone only). A held focus re-checks when this
     // changes, that is, once per keyboard that made the area shorter, after the last step of the shrink.
     const [settled, setSettled] = useState(0);
@@ -125,6 +136,28 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
     const [target, setTarget] = useState<Extract<RevealRequest, { readonly kind: 'target' }> | null>(null);
     // The element a deep link named, waiting to be put at the top; one-shot.
     const [start, setStart] = useState<StartRequest | null>(null);
+    // Reads the reduce-motion answer as it is when the scroll runs; a change of it re-checks nothing.
+    const scrollTo = useEffectEvent((view: RevealScroller, y: number): void => {
+        scrollContentTo(view, y, reduceMotion === false);
+    });
+    // Reads the scroller as it is when the check runs: the owner may hand the host a fresh `{ current }` wrapper on
+    // every render (scrolling re-renders it), and that must not re-run a check.
+    const currentScroller = useEffectEvent((): RevealScroller | null => scroller.current);
+    // How much of the scroller the bar takes, measured when a check answers; without a bar nothing is measured.
+    const coverNow = useEffectEvent((view: RevealScroller): Promise<number> | number =>
+        bar === null ? 0 : measureCover(view, bar),
+    );
+    const focus = pending?.kind === 'focus' ? pending : null;
+    // A list that is open shows its own rows by its own rule, and a focus waits for it to close.
+    const listOpen = state.kind !== 'closed';
+    const { holdClear, needsRoom, onScrollSettled } = useBarReveal({
+        bar,
+        focus: listOpen ? null : focus,
+        scroller,
+        height: viewport,
+        contentHeight,
+        animated: reduceMotion === false,
+    });
     const [revealer] = useState(() => {
         // The element the cook was taken to is the one to show, so nothing held earlier may move it again.
         const holdStart = (request: StartRequest): (() => void) => {
@@ -162,6 +195,9 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
 
                     return () => undefined;
 
+                case 'clear':
+                    return holdClear(request);
+
                 case 'target':
                     // The field the cook was taken to is the field to show, so nothing held earlier may move it again.
                     setPending(null);
@@ -196,8 +232,8 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
             return;
         }
 
-        void measureField(request.field, view).then((measure) => {
-            if (measure !== null && !fitsBelow(measure, request.below, viewport)) {
+        void Promise.all([measureField(request.field, view), coverNow(view)]).then(([measure, cover]) => {
+            if (measure !== null && !fitsBelow(measure, request.below, viewport - cover)) {
                 dispatch({ kind: 'misfit', field: request.field, target: revealTarget(measure) });
             }
         });
@@ -210,14 +246,6 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         }
     }, [armed, viewport]);
 
-    // Reads the reduce-motion answer as it is when the scroll runs; a change of it re-checks nothing.
-    const scrollTo = useEffectEvent((view: RevealScroller, y: number): void => {
-        scrollContentTo(view, y, reduceMotion === false);
-    });
-
-    // Reads the scroller as it is when the check runs: the owner may hand the host a fresh `{ current }` wrapper on
-    // every render (scrolling re-renders it), and that must not re-run a check.
-    const currentScroller = useEffectEvent((): RevealScroller | null => scroller.current);
     // Reads the visible area as it is when a measurement answers.
     const currentViewport = useEffectEvent((): number => viewport);
     // Reads the shrink count as it is when the keyboard event arrives.
@@ -253,7 +281,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
 
         let released = false;
 
-        void measureField(arrival.field, view).then((measure) => {
+        void Promise.all([measureField(arrival.field, view), coverNow(view)]).then(([measure, cover]) => {
             if (released || measure === null) {
                 return;
             }
@@ -262,7 +290,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                 top: measure.top - arrival.above,
                 bottom: measure.top + measure.height,
                 offset: measure.offset,
-                viewport,
+                viewport: viewport - cover,
                 keep: REVEAL_GAP_DP,
             });
 
@@ -277,9 +305,6 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         };
     }, [arrival, viewport]);
 
-    const focus = pending?.kind === 'focus' ? pending : null;
-    // A list that is open shows its own rows by its own rule, and a focus waits for it to close.
-    const listOpen = state.kind !== 'closed';
     const laidOut = viewport > 0;
 
     // A focus is checked when it is held, when the visible area gets shorter, once more when the iPhone's keyboard has
@@ -298,46 +323,48 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         // simply absent, and the field is shown alone.
         const { end } = focus;
 
-        void Promise.all([measureField(focus.field, view), end === undefined ? null : measureField(end, view)]).then(
-            ([measure, endMeasure]) => {
-                if (released || measure === null) {
-                    return;
-                }
+        void Promise.all([
+            measureField(focus.field, view),
+            end === undefined ? null : measureField(end, view),
+            coverNow(view),
+        ]).then(([measure, endMeasure, cover]) => {
+            if (released || measure === null) {
+                return;
+            }
 
-                const viewportNow = currentViewport();
-                const bottomEdge = measure.top + measure.height;
+            const viewportNow = currentViewport() - cover;
+            const bottomEdge = measure.top + measure.height;
 
-                const endBottom = endMeasure === null ? null : endMeasure.top + endMeasure.height;
-                const bottom = focusSpanBottom({
-                    top: measure.top,
-                    bottom: bottomEdge,
-                    endBottom,
-                    viewport: viewportNow,
-                    keep: REVEAL_GAP_DP,
-                });
-                const tallest = currentTallestSinceCookScroll();
+            const endBottom = endMeasure === null ? null : endMeasure.top + endMeasure.height;
+            const bottom = focusSpanBottom({
+                top: measure.top,
+                bottom: bottomEdge,
+                endBottom,
+                viewport: viewportNow,
+                keep: REVEAL_GAP_DP,
+            });
+            const tallest = currentTallestSinceCookScroll();
 
-                if (
-                    tallest !== null &&
-                    !coveredSince({ edge: bottomEdge, viewport: viewportNow, tallest }) &&
-                    !coveredSince({ edge: bottom, viewport: viewportNow, tallest })
-                ) {
-                    return;
-                }
+            if (
+                tallest !== null &&
+                !coveredSince({ edge: bottomEdge, viewport: viewportNow, tallest }) &&
+                !coveredSince({ edge: bottom, viewport: viewportNow, tallest })
+            ) {
+                return;
+            }
 
-                const place = spanTarget({
-                    top: measure.top,
-                    bottom,
-                    offset: measure.offset,
-                    viewport: viewportNow,
-                    keep: REVEAL_GAP_DP,
-                });
+            const place = spanTarget({
+                top: measure.top,
+                bottom,
+                offset: measure.offset,
+                viewport: viewportNow,
+                keep: REVEAL_GAP_DP,
+            });
 
-                if (place !== null) {
-                    scrollTo(view, place);
-                }
-            },
-        );
+            if (place !== null) {
+                scrollTo(view, place);
+            }
+        });
 
         return () => {
             released = true;
@@ -366,7 +393,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         if (view === null) {
             shown();
         } else {
-            void measureField(target.field, view).then((measure) => {
+            void Promise.all([measureField(target.field, view), coverNow(view)]).then(([measure, cover]) => {
                 const place =
                     measure === null
                         ? null
@@ -374,7 +401,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                               top: measure.top,
                               height: measure.height,
                               offset: measure.offset,
-                              viewport: currentViewport(),
+                              viewport: currentViewport() - cover,
                               keep: TARGET_GAP_DP,
                           });
 
@@ -403,7 +430,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
 
         let released = false;
 
-        void measureField(start.field, view).then((measure) => {
+        void Promise.all([measureField(start.field, view), coverNow(view)]).then(([measure, cover]) => {
             if (released) {
                 return;
             }
@@ -415,7 +442,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                           top: measure.top,
                           bottom: measure.top + measure.height,
                           offset: measure.offset,
-                          viewport: currentViewport(),
+                          viewport: currentViewport() - cover,
                           keep: REVEAL_GAP_DP,
                       });
 
@@ -445,6 +472,9 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
 
     return {
         revealer,
+        needsRoom,
+        onScrollSettled,
+        onContentSizeChange: (_width, height) => setContentHeight(height),
         onViewportLayout: (event) => {
             const { height } = event.nativeEvent.layout;
 

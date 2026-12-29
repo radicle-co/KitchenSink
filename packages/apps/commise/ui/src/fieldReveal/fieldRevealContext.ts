@@ -38,6 +38,8 @@ export type RevealTarget = Pick<HostInstance, 'measureLayout'>;
  * - A `nearest` is an element the screen asked to show only if it is hidden (`ScrollHost.showIfHidden`): the host
  *   scrolls it by the smallest amount that shows it, once, and not at all when it already shows. It asks for no cursor
  *   either.
+ * - A `clear` is a control the screen-reader cursor was moved to: while the snackbar shows, the host keeps it above the
+ *   bar (`useBarReveal`). It asks for nothing without a bar.
  * - A `target` is a field the screen named, a refused Publish's or a refused Done's: the host scrolls it to the middle
  *   of the visible area, once, and then calls `onShown`, where the field moves the screen-reader cursor to itself.
  *
@@ -50,7 +52,8 @@ export type RevealRequest =
     | { readonly kind: 'typed'; readonly field: RevealTarget }
     | { readonly kind: 'target'; readonly field: RevealTarget; readonly onShown: () => void }
     | { readonly kind: 'start'; readonly field: RevealTarget }
-    | { readonly kind: 'nearest'; readonly field: RevealTarget };
+    | { readonly kind: 'nearest'; readonly field: RevealTarget }
+    | { readonly kind: 'clear'; readonly field: RevealTarget };
 
 /** The request of a field's list: the one kind the opening's reducer holds. */
 export type ListRequest = Extract<RevealRequest, { readonly kind: 'list' }>;

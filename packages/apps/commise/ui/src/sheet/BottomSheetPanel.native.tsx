@@ -125,6 +125,7 @@ const answeredOnly =
             case 'arrival':
             case 'start':
             case 'nearest':
+            case 'clear':
                 return revealNothing(request);
         }
     };

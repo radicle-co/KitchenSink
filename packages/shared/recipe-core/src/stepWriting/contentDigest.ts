@@ -13,7 +13,7 @@
  * - the cook's nutrition numbers: no step states them;
  * - the writer's version: a new writer does not change the recipe.
  *
- * **Which steps.** A step counts when {@link hasText} is true for it. A caller that numbers or chooses source steps
+ * **Which steps.** A step counts when {@link hasStepText} is true for it. A caller that numbers or chooses source steps
  * uses the same function, or a blank step added in the middle keeps the digest and moves every later number.
  *
  * **Known limit: a line with no display text is known by the id of its food** (`food_lookups.id`). The id can change
@@ -34,6 +34,7 @@ import { z } from 'zod';
 
 import type { IngredientQuantity } from '../ingredientQuantity.js';
 import type { HexDigest } from '../resolution/verificationKey.js';
+import { hasStepText } from '../stepText.js';
 import type { OutputLanguage } from './outputLanguage.js';
 
 /**
@@ -98,16 +99,6 @@ function tidyOrNull(text: string | null): string | null {
 }
 
 /**
- * Whether a step holds anything but white space. Pure.
- *
- * @param line - The step as saved.
- * @returns `true` when the digest keeps it.
- */
-export function hasText(line: string): boolean {
-    return tidy(line) !== '';
-}
-
-/**
  * An amount as the column holds it. Pure.
  *
  * Never rounded: the database can round a middle value the other way.
@@ -163,7 +154,7 @@ export function contentDigest(content: DigestedContent, hexDigest: HexDigest): C
     const bytes = JSON.stringify({
         v: 1,
         lang: content.language,
-        steps: content.steps.filter(hasText).map(tidy),
+        steps: content.steps.filter(hasStepText).map(tidy),
         ingredients: content.ingredients.map(digestedLine),
     });
 

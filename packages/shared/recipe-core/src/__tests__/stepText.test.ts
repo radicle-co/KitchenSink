@@ -11,7 +11,7 @@ describe('hasStepText', () => {
         ['', false],
         ['   ', false],
         ['\n\t', false],
-        [' ', false],
+        [' ', false],
         ['\ufeff', false],
         ['\u00a0', false],
         ['\u0085', true],

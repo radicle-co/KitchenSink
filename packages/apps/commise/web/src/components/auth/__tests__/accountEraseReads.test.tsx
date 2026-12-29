@@ -994,10 +994,12 @@ describe('the erase dialog — the choice through a growing list and a refused s
         list.mockReset().mockResolvedValue(pageOf([X, W]));
         await reread(queryClient);
         await vi.waitFor(() => {
-            expect(list).toHaveBeenCalled();
+            expect(listQuery(queryClient)?.state.status).toBe('success');
         });
         await afterTimers();
 
+        // The new read was answered with both recipes, and the locked dialog still draws neither.
+        expect(JSON.stringify(listQuery(queryClient)?.state.data)).toContain('Recipe W');
         expect(box('X')).toBeNull();
         await pressFor(erase, 2);
         expect(idsSent(erase)).toEqual([[], []]);

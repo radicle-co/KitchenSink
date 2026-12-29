@@ -345,6 +345,8 @@ describe('useAccountEraseFlow — the presses', () => {
 
         await dialog.press();
         await cook.settle('recipes', 'fail');
+        // The dialog watches only its newest try, so this is when the cache would drop the accepted ones.
+        await act(async () => void (await vi.advanceTimersByTimeAsync(6 * 60_000)));
 
         expect(dialog.flow().choice).toMatchObject({ disabled: true, selectedRecipeIds: ['X'] });
         expect(dialog.flow().errorLine).toBe(erase.errorUnfinished);

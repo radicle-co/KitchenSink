@@ -62,6 +62,23 @@ describe('the erase dialog on iOS — a refused press that locks the choice', ()
         ]);
     });
 
+    it('queues the sentence behind the failure when "recipes ready" was said before the press', () => {
+        const { rerender } = render(<AccountEraseDialog {...props} />);
+        rerender(<AccountEraseDialog {...props} announcement={erase.recipesReady} />);
+        // The press empties the line, so the sentence does not replace the region's own older text.
+        rerender(<AccountEraseDialog {...props} announcement="" />);
+        announce.mockClear();
+
+        rerender(
+            <AccountEraseDialog {...props} {...makeFailure(erase.errorUnfinished)} announcement={erase.donateLocked} />,
+        );
+
+        expect(announce.mock.calls).toEqual([
+            [erase.errorUnfinished, { queue: false }],
+            [erase.donateLocked, { queue: true }],
+        ]);
+    });
+
     it('says a second failure in the same words again', () => {
         const { rerender } = render(<AccountEraseDialog {...props} />);
         rerender(<AccountEraseDialog {...props} {...makeFailure(erase.errorUnfinished)} />);

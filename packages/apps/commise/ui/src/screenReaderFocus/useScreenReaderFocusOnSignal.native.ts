@@ -12,11 +12,12 @@
  * `AccessibilityInfo.sendAccessibilityEvent` takes a host node and has no declarative form. `seen` is compared and
  * advanced inside the effect, so a discarded render cannot consume the change and a remount does not move the cursor.
  *
- * @pattern Adapter over `moveScreenReaderFocus`, driven by a caller-owned signal
+ * @pattern Adapter over `useMoveFocus`, driven by a caller-owned signal
  */
 import { useEffect, useRef, type RefObject } from 'react';
 
-import { moveScreenReaderFocus, type FocusableNode } from './moveScreenReaderFocus.native.js';
+import type { FocusableNode } from './moveScreenReaderFocus.native.js';
+import { useMoveFocus } from './useMoveFocus.native.js';
 
 /**
  * A ref to attach to the node that takes screen-reader focus when `signal` changes.
@@ -28,6 +29,7 @@ import { moveScreenReaderFocus, type FocusableNode } from './moveScreenReaderFoc
 export function useScreenReaderFocusOnSignal<T extends FocusableNode>(signal: number): RefObject<T | null> {
     const node = useRef<T | null>(null);
     const seen = useRef(signal);
+    const move = useMoveFocus();
 
     useEffect(() => {
         if (seen.current === signal) {
@@ -35,8 +37,8 @@ export function useScreenReaderFocusOnSignal<T extends FocusableNode>(signal: nu
         }
 
         seen.current = signal;
-        moveScreenReaderFocus(node.current);
-    }, [signal]);
+        move(node.current);
+    }, [signal, move]);
 
     return node;
 }

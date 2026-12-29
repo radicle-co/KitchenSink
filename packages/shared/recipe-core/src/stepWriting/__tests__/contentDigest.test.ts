@@ -8,7 +8,7 @@ import { z } from 'zod';
 
 import type { IngredientQuantity } from '../../ingredientQuantity.js';
 import type { HexDigest } from '../../resolution/verificationKey.js';
-import { contentDigest, hasText, type DigestedContent, type DigestedIngredient } from '../contentDigest.js';
+import { contentDigest, type DigestedContent, type DigestedIngredient } from '../contentDigest.js';
 import { parseOutputLanguage, type OutputLanguage } from '../outputLanguage.js';
 
 const sha256: HexDigest = (input) => createHash('sha256').update(input, 'utf8').digest('hex');
@@ -131,8 +131,10 @@ describe('contentDigest ignores what a cook cannot have meant as a change', () =
         expect(digestOf({ steps: ['Mix.', ' \u00a0 ', 'Bake.'] })).toBe(digestOf({ steps: ['Mix.', 'Bake.'] }));
     });
 
-    it('keeps a step that holds only U+FEFF', () => {
-        expect(digestOf({ steps: ['a', '\ufeff'] })).not.toBe(digestOf({ steps: ['a'] }));
+    // Which steps count is 008-FR-033a's rule, and `trim()` removes U+FEFF and keeps U+0085.
+    it('counts the steps that Cooking Mode counts', () => {
+        expect(digestOf({ steps: ['a', '\ufeff'] })).toBe(digestOf({ steps: ['a'] }));
+        expect(digestOf({ steps: ['a', '\u0085'] })).not.toBe(digestOf({ steps: ['a'] }));
     });
 
     it('reads the two ways to store "é" as one', () => {
@@ -313,16 +315,5 @@ describe('contentDigest hash function', () => {
         ['128 digits', 'a'.repeat(128)],
     ])('refuses one that answers %s', (_name, answer) => {
         expect(() => contentDigest(makeContent(), () => answer)).toThrow(z.ZodError);
-    });
-});
-
-describe('hasText', () => {
-    it.each(['', ' ', '\u00a0', '\u0085\t\n'])('is false for white space only (%j)', (line) => {
-        expect(hasText(line)).toBe(false);
-    });
-
-    // A zero-width space stays in the digest, so a line that holds one has text.
-    it.each(['a', '\u200b'])('is true for %j', (line) => {
-        expect(hasText(line)).toBe(true);
     });
 });

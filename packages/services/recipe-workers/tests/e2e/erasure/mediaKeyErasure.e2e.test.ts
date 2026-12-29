@@ -434,7 +434,7 @@ describe('both key forms — the real erasure handlers on the real schema', () =
         await put(files);
         await db.execute(sql`DELETE FROM owner_media_keys WHERE owner_id = ${COOK}`);
 
-        await expect(erase()).rejects.toThrow(COOK);
+        await expect(erase()).rejects.toThrow(`the cook's media key is missing, recipe ${removed.id}`);
 
         expect(await listKeys()).toEqual(files);
         expect((await job(jobId))?.status).toBe('running');

@@ -5,9 +5,9 @@
  * steps that a written step stands for, counted from 0.
  *
  * The reasons for a refusal:
- * - `unsafeText`: a direction control, or a step that holds an address;
+ * - `unsafeText`: a direction control, or a step that holds an address or a control character;
  * - `outsideList`: a good answer with something beside it, such as prose, a code fence or a field nobody asked for;
- * - `unreadable`: not JSON, or not the shape asked for;
+ * - `unreadable`: longer than any answer can be, not JSON, or not the shape asked for;
  * - `overCap`: more steps than the source can give;
  * - `badCovers`: a step names a source step that does not exist, or a source step is in no `covers`.
  *
@@ -16,10 +16,13 @@
 import { z } from 'zod';
 
 import { holdsAddress } from './holdsAddress.js';
-import { holdsDirectionControl, withoutInvisible } from './invisibleCharacters.js';
+import { holdsControlCharacter, holdsDirectionControl, withoutInvisible } from './invisibleCharacters.js';
 
 /** The most text one written step may hold. */
 const MAX_STEP_CHARS = 2_000;
+
+/** The longest answer that is read at all: room for every step at its longest, and a bound on the work. */
+const MAX_ANSWER_CHARS = 200_000;
 
 /** The most steps an answer may hold, however long the source is. */
 const MAX_STEPS = 80;
@@ -36,12 +39,12 @@ const stepSchema = z.strictObject({
 const answerSchema = z.strictObject({ steps: z.array(stepSchema) });
 
 /** Why an answer was refused. */
-type StepAnswerRefusal = 'unreadable' | 'outsideList' | 'overCap' | 'badCovers' | 'unsafeText';
+type AnswerRefusal = 'unreadable' | 'outsideList' | 'overCap' | 'badCovers' | 'unsafeText';
 
 /** A readable answer, or the reason it was refused. */
 export type StepAnswer =
     | { readonly ok: true; readonly steps: z.infer<typeof answerSchema>['steps'] }
-    | { readonly ok: false; readonly refused: StepAnswerRefusal };
+    | { readonly ok: false; readonly refused: AnswerRefusal };
 
 /** The value that the text holds as JSON, or `undefined` when it is not JSON. Pure. */
 function readJson(text: string): unknown {
@@ -74,10 +77,10 @@ function coversEverySource(covers: readonly number[], sourceStepCount: number): 
 }
 
 /**
- * Read the writer's answer.
+ * Read the writer's answer. With a repeated key JSON keeps the last value, and only that one is read and checked.
  *
  * @param raw - The model's reply, as it came.
- * @param sourceStepCount - How many steps the source has: a whole number from 1.
+ * @param sourceStepCount - How many source steps with text the writer was given: a whole number from 1.
  * @returns The steps with their text unchanged, or the first reason to refuse them. Pure.
  * @throws {RangeError} When `sourceStepCount` is not a whole number from 1.
  */
@@ -86,7 +89,11 @@ export function parseStepAnswer(raw: string, sourceStepCount: number): StepAnswe
         throw new RangeError('sourceStepCount must be a whole number from 1');
     }
 
-    const refuse = (refused: StepAnswerRefusal): StepAnswer => ({ ok: false, refused });
+    const refuse = (refused: AnswerRefusal): StepAnswer => ({ ok: false, refused });
+
+    if (raw.length > MAX_ANSWER_CHARS) {
+        return refuse('unreadable');
+    }
 
     if (holdsDirectionControl(raw)) {
         return refuse('unsafeText');
@@ -122,7 +129,7 @@ export function parseStepAnswer(raw: string, sourceStepCount: number): StepAnswe
     }
 
     // Again on the decoded text: a control can arrive as an escape, which the raw answer does not show.
-    if (steps.some(({ text }) => holdsDirectionControl(text) || holdsAddress(text))) {
+    if (steps.some(({ text }) => holdsDirectionControl(text) || holdsControlCharacter(text) || holdsAddress(text))) {
         return refuse('unsafeText');
     }
 

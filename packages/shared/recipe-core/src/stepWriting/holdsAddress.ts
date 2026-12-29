@@ -4,34 +4,64 @@
  * A site is a dotted word whose ending is a real public suffix (the Public Suffix List, through `tldts`), so an
  * abbreviation such as `z.B.` is not one. A forgotten space can look like one (`Stir.In`): that is refused too.
  *
- * @pattern Adapter
+ * @pattern Specification
  */
 import { parse } from 'tldts';
 
 import { withoutInvisible } from './invisibleCharacters.js';
 
-/** A link with its scheme. */
-const LINK = /https?:|mailto:/iu;
+/** A link with its scheme: a web or mail link, or any scheme before a double slash. */
+const LINK = /https?:|mailto:|[a-z]:\/\//iu;
 
-/** An IPv4 number. */
-const IPV4 = /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\.?\d)/u;
+/** An IPv4 number. The ideographic full stop is a point too. */
+const IPV4 = /(?<![\d.\u3002])(?:\d{1,3}[.\u3002]){3}\d{1,3}(?![.\u3002]?\d)/u;
+
+/** A dot after a word of any script, which may end in a digit, then an ending in any script. */
+const ANY_SCRIPT_ENDING = /(?<=[\p{L}\p{M}\p{N}])\.([\p{L}\p{M}]+)/gu;
 
 /**
- * The places where a dot can be an address's, each capturing the ending after it. Three, because a text without spaces
+ * The other places where a dot can be an address's, each capturing the ending after it, because a text without spaces
  * between words puts an ending against the next word:
- * - a word in any script, which may end in a digit, then an ending in any script;
- * - ASCII letters on both sides, where the ideographic full stop is a dot too;
- * - any letter, mark or digit, then an ending in ASCII.
+ * - a name in ASCII that holds a letter, then an ASCII ending, where the ideographic full stop is a dot too;
+ * - any letter, mark, digit or picture, then an ending in ASCII.
+ * An ASCII ending stops before a Latin letter, so that `sel.Préchauffez` is not read as the ending `pr`.
  */
-const DOTTED_ENDINGS = [
-    /(?<=[\p{L}\p{M}\p{N}])\.([\p{L}\p{M}]+)/gu,
-    /(?<=[a-z])[.\u3002]([a-z]+)/giu,
-    /(?<=[\p{L}\p{M}\p{N}])\.(xn--[a-z0-9-]+|[a-z]+)/giu,
+const ASCII_ENDINGS = [
+    /[.\u3002](?<=[a-z][a-z0-9-]*.)(xn--[a-z0-9-]+|[a-z]+)(?!\p{Script=Latin})/giu,
+    /(?<=[\p{L}\p{M}\p{N}\p{So}\p{Sk}])\.(xn--[a-z0-9-]+|[a-z]+)(?!\p{Script=Latin})/giu,
 ];
+
+/** An ending in a script that can write the next word with no space before it. */
+const UNSPACED_SCRIPT = /^[\p{scx=Han}\p{scx=Hira}\p{scx=Kana}\p{scx=Hang}\p{scx=Thai}]/u;
+
+/** The longest beginning of such a word that is asked as an ending. */
+const LONGEST_UNSPACED_ENDING = 24;
 
 /** Whether the ending is a real public suffix. Pure. */
 function isPublicSuffix(ending: string): boolean {
     return parse(`a.${ending.toLowerCase()}`, { extractHostname: false, validateHostname: false }).isIcann === true;
+}
+
+/**
+ * What can be the ending in the word after a dot: the word itself, and in a script without spaces also each of its
+ * beginnings, from 2 characters. Pure.
+ */
+function possibleEndings(word: string): readonly string[] {
+    if (!UNSPACED_SCRIPT.test(word)) {
+        return [word];
+    }
+
+    const characters = Array.from(word);
+    const beginnings = Array.from({ length: Math.min(characters.length, LONGEST_UNSPACED_ENDING) - 1 }, (_, index) =>
+        characters.slice(0, index + 2).join(''),
+    );
+
+    return [word, ...beginnings];
+}
+
+/** The word after each dot that the pattern finds. Pure. */
+function wordsAfterDots(text: string, dotted: RegExp): readonly string[] {
+    return Array.from(text.matchAll(dotted), ([, word]) => word);
 }
 
 /**
@@ -47,8 +77,7 @@ export function holdsAddress(text: string): boolean {
     return (
         LINK.test(copy) ||
         IPV4.test(copy) ||
-        DOTTED_ENDINGS.some((dotted) =>
-            Array.from(copy.matchAll(dotted)).some(([, ending = '']) => isPublicSuffix(ending)),
-        )
+        wordsAfterDots(copy, ANY_SCRIPT_ENDING).flatMap(possibleEndings).some(isPublicSuffix) ||
+        ASCII_ENDINGS.flatMap((dotted) => wordsAfterDots(copy, dotted)).some(isPublicSuffix)
     );
 }

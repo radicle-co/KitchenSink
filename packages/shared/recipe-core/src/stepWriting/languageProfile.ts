@@ -1,5 +1,6 @@
 /**
  * What the platform knows about writing a language: its script and how its text is cut. No entry is written by hand.
+ * For servers only: Hermes, the phone app's engine, has no `Intl.Segmenter`.
  *
  * @pattern Adapter
  */

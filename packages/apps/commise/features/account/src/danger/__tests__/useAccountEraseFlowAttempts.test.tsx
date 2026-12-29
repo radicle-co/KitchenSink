@@ -334,5 +334,10 @@ describe('useAccountEraseFlow — the presses', () => {
             expect(again.flow().choice).toMatchObject({ disabled: true, selectedRecipeIds: ['X'] });
             again.unmount();
         }
+
+        await cook.open().press();
+
+        // A dialog that was opened again has no ticks of its own: the ids come from the accepted press.
+        expect(cook.sent.map((input) => input.publishRecipeIds)).toEqual([['X'], ['X']]);
     });
 });

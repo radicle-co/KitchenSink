@@ -128,6 +128,10 @@
         "./public-version/job-expiry": {
             "types": "./dist/publicVersion/jobExpiry.d.ts",
             "default": "./dist/publicVersion/jobExpiry.js"
+        },
+        "./source-link-key": {
+            "types": "./dist/sourceLinkKey.d.ts",
+            "default": "./dist/sourceLinkKey.js"
         }
     },
     "dependencies": {

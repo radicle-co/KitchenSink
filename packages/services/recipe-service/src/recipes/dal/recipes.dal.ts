@@ -682,7 +682,8 @@ export class RecipesDal {
     }
 
     /**
-     * List one owner's active recipes, newest-first by default, with pagination.
+     * List one owner's active recipes, newest-first by default, with pagination. Recipes with an equal sort value come
+     * by id, ascending, so every read gives the same order.
      *
      * @sideEffect Reads `recipes` (page + count) and the page's cover photos.
      */
@@ -706,7 +707,7 @@ export class RecipesDal {
             })
             .from(recipes)
             .where(where)
-            .orderBy(orderBy)
+            .orderBy(orderBy, asc(recipes.id))
             .limit(pageSize)
             .offset(offset);
 

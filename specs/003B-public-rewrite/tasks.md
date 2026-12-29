@@ -261,7 +261,7 @@ Every row here is written red first. The acceptance rows AE2 to AE5 live here, i
 
 ### Tests first
 
-- [ ] T077 {B1} [P] Unit test: `sourceLinkKey` (fragment and `utm_*` removed, normalised) is one pure function in `RC/sourceLink.ts`, the single key that replaces `sourceKeyOf` (that function moves here and `RS/recipes/domain/sourceEvidence.ts` imports it); a paste with no detected address has no key, in `RC/__tests__/sourceLink.test.ts`.
+- [x] T077 {B1} [P] Unit test: `sourceLinkKey`, one pure function in `RC/sourceLinkKey.ts`, gives the key of a proved link by 004's C-001 rule (the fragment, the slashes at the end of the path and the tracking parameters are removed); a text that is not a usable link has no key, in `RC/__tests__/sourceLinkKey.test.ts`. The comparison of two links on a save is not this key: it ignores the fragment only.
 - [ ] T078 {B2} [P] Unit test: admission reads a source hint through `parseSourceLink`, keeps only a usable public web link, sets kind `paid_site` and suggests the paid label for a domain in the paid-site list, in `RS/import/__tests__/importEvidenceAdmission.test.ts`.
 - [ ] T181 {B2} Unit test: admission carries the page's declared language (the page `lang` or JSON-LD `inLanguage`) on the import evidence as `evidence.page.language`, and leaves it empty when the page declares none, in `RS/import/__tests__/importEvidenceAdmission.test.ts` (the file of T078).
 - [ ] T079 {B3} [P] Unit test: the ordered `needs` list (`importItemIssueOf`, `importSaveGap`) gives statement and attestation rows per item in one order, in `RS/import/__tests__/importNeeds.test.ts`.
@@ -284,7 +284,7 @@ Every row here is written red first. The acceptance rows AE2 to AE5 live here, i
 - [ ] T088 {B5} HELD until link import has a design (link import has no UI in the first web release). Implement the server link import: device result accepted first, server fetch second, never for a known paid site (answer: ask the cook to paste), and a paste never fetches. No safe-fetch client exists in the tree: this task builds it in slice B5 (a maintained request-filtering agent over `node:https`, a robots reader, redirect, time and size limits), and it stays off by default.
 - [ ] T089 {B2} Implement the paste switch (`IMPORT_PASTE_MODE`, signed grant `recipes:import:paste`) and one pure `pasteImportAllowed(mode, scopes)` in `RC/`.
 - [ ] T090 {B4} Service e2e (deployed) for `copies` and a create against the preview, and a k6 scenario `packages/services/recipe-service/tests/load/importCopies.load.js` (hand-run only).
-- [ ] T352 {B1} Implement `sourceLinkKey` in `RC/sourceLink.ts`, move `sourceKeyOf` there and point `RS/recipes/domain/sourceEvidence.ts` at it (T077 first).
+- [x] T352 {B1} Implement `sourceLinkKey` in `RC/sourceLinkKey.ts` (subpath `@kitchensink/recipe-core/source-link-key`) and use it for the `source_key` of a new evidence row in `RS/recipes/domain/sourceEvidence.ts`. The link comparison on a save keeps its own rule, which ignores the fragment only, in `RS/recipes/domain/sourceCorrectionPolicy.ts` (T077 first).
 
 ## Phase 6b: Age assurance and the Publish gate
 

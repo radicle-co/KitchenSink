@@ -16,6 +16,7 @@ import {
     type RecipeStatementKind,
     type SourceEvidenceFacts,
 } from '@kitchensink/recipe-core';
+import { sourceLinkKey } from '@kitchensink/recipe-core/source-link-key';
 
 import type { NewRecipeSourceEvidenceRow } from '../../database/schema/recipeSourceEvidence.js';
 import type { ResolvedProvenance } from './provenancePolicy.js';
@@ -33,23 +34,6 @@ export interface EvidenceFacts {
 
 /** The registrable domains the cook has proved they own (016 FR-069 site claims). None are built: always empty. */
 const NO_VERIFIED_SITE_CLAIMS: readonly string[] = [];
-
-/**
- * The key a later paste matches a source by: the proved address without its `#fragment`, which never names a different page.
- * ⚠️ OPEN: tracking parameters and a trailing slash are NOT normalised here; the duplicate lookup settles that rule before it
- * writes any `pastedPage` row (the table is append-only, so a stored key cannot be rewritten). One function, so that ruling
- * changes one place.
- *
- * @param address - The proved web address (`parseSourceLink`'s `url`).
- * @returns The key. Pure.
- */
-export function sourceKeyOf(address: string): string {
-    const page = new URL(address);
-
-    page.hash = '';
-
-    return page.href;
-}
 
 /**
  * How a statement reached the service: `editor` (the cook's own statement on a recipe write, which captures a pasted link or a
@@ -79,7 +63,7 @@ function evidenceRowOf(provenance: ResolvedProvenance, path: EvidenceCapturePath
             return {
                 capture: path === 'editor' ? 'editorLink' : 'importFile',
                 sourceUrl: provenance.sourceUrl,
-                sourceKey: sourceKeyOf(provenance.sourceUrl),
+                sourceKey: sourceLinkKey(provenance.sourceUrl),
                 // The site `parseSourceLink` proved, which `resolveStatementProvenance` stores as the attribution.
                 sourceDomain: provenance.sourceAttribution,
                 sourceKind: 'public_web',

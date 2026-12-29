@@ -310,10 +310,10 @@ describe('softHyphenate and the longest word Android hyphenates', () => {
     });
 
     it('measures each part, not the whole word', () => {
-        const part = ['qq', ...'q'.repeat(16), 'qq'].join(SHY);
+        const part = ['qq', ...Array<string>(16).fill('q'), 'qq'].join(SHY);
 
         expect(softHyphenate(`${'q'.repeat(20)}/${'q'.repeat(20)}`, 8)).toBe(
-            `${['qq', ...'q'.repeat(17), 'q/'].join(SHY)}\u200b${part}`,
+            `${['qq', ...Array<string>(17).fill('q'), 'q/'].join(SHY)}\u200b${part}`,
         );
     });
 });

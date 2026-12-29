@@ -63,6 +63,7 @@ import {
     spacerHasRoom,
     spacerHeight,
 } from './fieldReveal.js';
+import type { LayoutReport } from '../scrollHost/props.js';
 import type { FieldRevealer, ListRequest, RevealRequest } from './fieldRevealContext.js';
 import { measureCover, measureField, scrollContentTo, type RevealScroller } from './measureField.native.js';
 import type { RevealSpacerProps } from './RevealSpacer.native.js';
@@ -74,7 +75,7 @@ export interface FieldRevealHost {
     /** For `FieldRevealContext`. Its identity never changes. */
     readonly revealer: FieldRevealer;
     /** For the scroller's `onLayout`: the visible area. */
-    readonly onViewportLayout: (event: Pick<LayoutChangeEvent, 'nativeEvent'>) => void;
+    readonly onViewportLayout: (event: LayoutReport) => void;
     /**
      * For the scroller's events of the cook's own scroll (a drag's start, the iPhone's status-bar tap): from here a
      * shorter area brings back only a field whose bottom edge it covered. A new focus or typing (`typed`) ends that.

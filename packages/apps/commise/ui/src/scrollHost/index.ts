@@ -4,6 +4,7 @@
  * section algorithm.
  */
 export { ScrollHost } from './ScrollHost.js';
+export { ScrollEnd } from './ScrollEnd.js';
 export { useScrollHost } from './scrollHostContext.js';
 export { useOptionalScrollHost } from './useOptionalScrollHost.js';
 export { currentSectionOf } from './currentSection.js';

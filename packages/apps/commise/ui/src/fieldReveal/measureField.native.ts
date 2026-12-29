@@ -15,6 +15,7 @@
  */
 import type { HostInstance, ScrollView } from 'react-native';
 
+import { scrollTargetTo } from '../scrollHost/scrollTargetTo.js';
 import { coverOf, type CoverRect } from '../snackbar/snackbarCover.js';
 import type { FieldBox, FieldPlace } from './fieldReveal.js';
 import type { RevealTarget } from './fieldRevealContext.js';
@@ -144,6 +145,19 @@ export function measureInScroller(field: RevealTarget, scroller: RevealScroller)
 }
 
 /**
+ * A scroller's frame in the window.
+ *
+ * @param scroller - The scroller.
+ * @returns Its edges, or `null` before it mounts.
+ * @sideEffect Reads native layout.
+ */
+export function measureScrollerFrame(scroller: RevealScroller): Promise<CoverRect | null> {
+    const view = nodeOf(scroller);
+
+    return view === null ? Promise.resolve(null) : measureFrameInWindow(view);
+}
+
+/**
  * How much of a scroller's foot the bar takes now ({@link coverOf}).
  *
  * @param scroller - The scroller.
@@ -166,9 +180,5 @@ export function measureCover(scroller: RevealScroller, bar: CoverRect | null): P
  * @sideEffect Scrolls the native scroll view.
  */
 export function scrollContentTo(scroller: RevealScroller, y: number, animated: boolean): void {
-    if ('scrollTo' in scroller) {
-        scroller.scrollTo({ y, animated });
-    } else {
-        scroller.scrollToOffset({ offset: y, animated });
-    }
+    scrollTargetTo(scroller, y, animated);
 }

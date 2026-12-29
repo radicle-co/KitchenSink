@@ -51,8 +51,7 @@
        `--fab-reserved-bottom` from `@commise/ui`'s theme) is its `--foot-reserve`: a focused control scrolled
        into view is never left under them (WCAG 2.2 SC 2.4.11).
        Keyed on the bar being in the page, so a page without it (sign-in, a focused task) reserves nothing; the bar is
-       `display: none` from 840, where `:has` still matches, so the value is reset there. Same numbers as `<main>`'s foot
-       in `HomeChrome.tsx`. */
+       `display: none` from 840, where `:has` still matches, so the value is reset there. */
     html:has([data-tab-bar]) {
         --foot-reserve: calc(4rem + env(safe-area-inset-bottom) + var(--fab-reserved-bottom));
     }
@@ -60,6 +59,15 @@
     @media (width >= 52.5rem) {
         html:has([data-tab-bar]) {
             --foot-reserve: 0px;
+        }
+    }
+
+    /* A pushed page floats no create button, so below 840 it reserves the tab bar alone: the button's 88 px left no room
+       for a focused control between the pinned bar and a snackbar at large text. `:where` keeps the specificity of the
+       rule above, so the import bar's rule below still wins. */
+    @media (width < 52.5rem) {
+        html:has([data-tab-bar]):where(:has([data-pushed-page])) {
+            --foot-reserve: calc(4rem + env(safe-area-inset-bottom));
         }
     }
 

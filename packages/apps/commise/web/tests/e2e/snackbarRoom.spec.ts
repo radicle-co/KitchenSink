@@ -77,13 +77,38 @@ async function boxOf(locator: Locator): Promise<{ x: number; y: number; width: n
     return rect;
 }
 
-/** The control, its ring and the house gap are all above the bar. */
+/**
+ * The lowest edge of what covers the control from above: its scrolling region's top (cooking's top bar stands above the
+ * region), and every bar pinned at the top of the window, one stacked under another included; what reaches the
+ * window's foot (a scrim, a side bar) is not a top bar. 0 where nothing covers it.
+ */
+const pinnedTop = (control: Locator): Promise<number> =>
+    control.evaluate((node) => {
+        const own = node.getBoundingClientRect();
+        const pinned = [...node.ownerDocument.body.querySelectorAll('*')]
+            .filter((other) => {
+                const { position } = getComputedStyle(other);
+
+                return !other.contains(node) && (position === 'fixed' || position === 'sticky');
+            })
+            .map((other) => other.getBoundingClientRect())
+            .filter((box) => box.height > 0 && box.bottom < window.innerHeight - 1)
+            .filter((box) => box.left < own.right && box.right > own.left)
+            .sort((a, b) => a.top - b.top);
+        const region = node.closest('[data-snackbar-region]')?.getBoundingClientRect().top ?? 0;
+
+        return pinned.reduce((edge, box) => (box.top <= edge + 1 ? Math.max(edge, box.bottom) : edge), region);
+    });
+
+/** The control and its ring are below the pinned top bar, and they and the house gap are above the snackbar. */
 async function expectClearOfBar(control: Locator, page: Page): Promise<void> {
     await expect
         .poll(async () => {
             const target = await boxOf(control);
+            const underBar = target.y + target.height + GAP_ABOVE_BAR - (await boxOf(bar(page))).y;
+            const underTop = (await pinnedTop(control)) - (target.y - FOCUS_RING_WIDTH_PX - FOCUS_RING_OFFSET_PX);
 
-            return target.y + target.height + GAP_ABOVE_BAR - (await boxOf(bar(page))).y;
+            return Math.max(underBar, underTop);
         })
         .toBeLessThanOrEqual(1);
 }
@@ -216,6 +241,8 @@ test('P2: with the bar showing, Tab to a covered control reveals it', async ({ p
     await page.getByRole('button', { name: 'More actions for Soup' }).focus();
     await tabTo(page, last);
     await expectClearOfBar(last, page);
+    // A pushed page: the top edge the row checks is the pinned Back bar, not the window's.
+    expect(await pinnedTop(last)).toBeGreaterThan(0);
 });
 
 test('P6: a short page whose last line the bar covers gets room, without moving', async ({ page }) => {
@@ -316,6 +343,7 @@ test('P7: after a version is restored, the row’s menu stays clear of the Undo 
     await bar(page).hover();
     await menu.focus();
     await expectClearOfBar(menu, page);
+    expect(await pinnedTop(menu)).toBeGreaterThan(0);
 });
 
 for (const size of [
@@ -388,12 +416,16 @@ for (const [name, size, font] of [
 test('P9: the foot scroll padding is a length, the tab bar’s reserve plus the bar’s block', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seed(page);
+    // A page with the create button reserves the tab bar's height, then the button above it.
+    await page.goto(route('/collections'));
+    await expect(page.getByRole('link', { name: 'Weeknight dinners' })).toBeVisible();
+    await expect.poll(() => footPadding(page)).toBe(`${String(64 + FAB_RESERVED_BOTTOM_PX)}px`);
+
+    // A pushed page floats no create button, so it reserves the tab bar alone.
     await openCollection(page);
     const reserve = await footPadding(page);
 
-    expect(reserve).toMatch(/^\d+(\.\d+)?px$/u);
-    // The tab bar's height, then the create button above it.
-    expect(Number.parseFloat(reserve)).toBe(64 + FAB_RESERVED_BOTTOM_PX);
+    expect(reserve).toBe('64px');
     await remove(page, 'Roast');
     const { height } = await boxOf(bar(page));
 

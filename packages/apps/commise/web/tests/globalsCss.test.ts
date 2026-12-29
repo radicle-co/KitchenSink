@@ -99,6 +99,20 @@ describe('globals.css', () => {
         expect(compact).toContain('html:has([data-import-bar]) { --foot-reserve: calc(7.5rem + 1px); }');
     });
 
+    // #642: a pushed page floats no create button on web, so reserving its room leaves no band for a focused control at
+    // large text. `:where` keeps the tab-bar rule's specificity, so the import bar's rule after it still wins.
+    it('reserves only the tab bar on a pushed page below 840, ahead of the import bar’s rule', () => {
+        const compact = globalsCss.replace(/\s+/g, ' ');
+        const pushed =
+            '@media (width < 52.5rem) { html:has([data-tab-bar]):where(:has([data-pushed-page])) { --foot-reserve: calc(4rem + env(safe-area-inset-bottom)); } }';
+
+        expect(compact).toContain(pushed);
+        expect(compact.indexOf(pushed)).toBeGreaterThan(
+            compact.indexOf('html:has([data-tab-bar]) { --foot-reserve: calc('),
+        );
+        expect(compact.indexOf(pushed)).toBeLessThan(compact.indexOf('html:has([data-import-bar])'));
+    });
+
     // Plan 0014 KTD1: one declaration owns the document's foot scroll padding, adding the snackbar's block to the foot
     // reserve. A second writer would win or lose by order, and drop one of the two.
     it('composes the foot scroll padding from the reserve and the snackbar block, in one place', () => {

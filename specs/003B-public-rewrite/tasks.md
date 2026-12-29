@@ -300,7 +300,7 @@ Every row here is written red first. The acceptance rows AE2 to AE5 live here, i
 - [ ] T140 {P3b} k6 scenario for the age assurance route. Hand-run only; add no automatic trigger.
 - [ ] T141 {U2-U5} [US1] Client: on `403 ageConfirmNeeded` show `ageConfirm.*`; on "I'm 16 or over" call identity, `getToken({ skipCache: true })` (mobile: `commise-native` template), retry Publish once; a second `403` shows an error. "Not now" (same size as the confirm button) closes the dialog, publishes nothing, returns focus to Publish and returns the cook to the review screen, where the job stays ready and the normal private exit (the path's not-now key) still works; nothing is saved automatically. Component tests first.
 - [ ] T142 {P11} After PR #322: the editor's make-public and set-visibility routes adopt `publishAgeAllowed`, so those two routes are gated too (FR-016). Integration test first.
-- [ ] T143 {P3b} [P] Unit test first, then implement: `@kitchensink/clerk-verify` and recipe-service `auth/principal.ts` parse the signed `public_metadata.ageFloorMet` claim into the `Principal` field `publishAgeMet`; a missing claim, or any value other than the integer `16`, reads false.
+- [ ] T143 {P3b} [P] Unit test first, then implement: `@kitchensink/clerk-verify` and recipe-service `auth/principal.ts` parse the signed `public_metadata.ageFloorMet` claim into the `Principal` field `publishAgeMet`; a missing claim, or any value other than the integer `16`, reads false. Done: the parser and `publishAgeMet` on `VerifiedClerkClaims` in `@kitchensink/clerk-verify`. Open: the `Principal` field, which lands with its first reader (T131, T138).
 
 ## Phase 6c: Input door for cook-typed public text
 

@@ -62,3 +62,17 @@ TEST-CHANGE: `packages/services/recipe-service/tests/e2e/account/accountExport.e
 - reason: the address of the upload is the private one.
 - coverage: this test, and photoShow.e2e.test.ts, which opens that address.
 - reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/tests/e2e/photos/upload.e2e.test.ts`
+
+- kind: assertionEdit
+- reason: the answer names the large copy and its content type; the detected type of the upload is read from the row.
+- coverage: this file. The row that expects no photo now matches the name of the upload and of each copy.
+- reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/tests/e2e/photos/delete.e2e.test.ts`
+
+- kind: assertionEdit
+- reason: the three names are worked out from the upload name, because the answer now names a copy.
+- coverage: this file, with the same checks on all three files.
+- reviewer: qse

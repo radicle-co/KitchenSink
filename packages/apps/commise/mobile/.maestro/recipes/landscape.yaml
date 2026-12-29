@@ -282,6 +282,11 @@ onFlowComplete:
       text: 'Ingredients'
       childOf:
           text: 'Recipe sections'
+# The heading is not under the chrome either. The strip's tab of the same name starts above the scroller.
+- assertVisible:
+      text: 'Ingredients'
+      below:
+          id: pinnedHeaderScroller
 - assertVisible: 'Add an ingredient'
 # ⛔ On iOS the field counts as visible while the pinned action bar covers it: with the label at [94,298][780,315] and
 # the field at [95,341][624,389], the bar at [62,306][812,382] hides the field and the tap on the label lands on the bar's

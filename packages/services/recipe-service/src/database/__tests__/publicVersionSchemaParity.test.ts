@@ -16,6 +16,7 @@ import {
 } from '@kitchensink/recipe-core/public-version/job-expiry';
 
 import { SOURCE_RECORD_CLASSES, SOURCE_RECORD_CLASSIFICATIONS } from '../schema/recipeSourceRecords.js';
+import { RECIPE_PUBLIC_CREDITS } from '../schema/recipes.js';
 
 const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), '../migrations');
 const sql = readdirSync(migrationsDir)
@@ -45,6 +46,7 @@ describe('the closed lists of the public-version tables', () => {
         ['public_version_jobs_refusal_check', PUBLIC_VERSION_JOB_REFUSALS],
         ['recipe_source_records_source_class_check', SOURCE_RECORD_CLASSES],
         ['recipe_source_records_classification_check', SOURCE_RECORD_CLASSIFICATIONS],
+        ['recipes_public_credit_value', RECIPE_PUBLIC_CREDITS],
     ])('%s holds the list the code names', (name, list) => {
         const statement = new RegExp(`CONSTRAINT ${name}\\s+CHECK \\([a-z_]+ IN\\s*\\(([^)]*)\\)`, 'gu');
 

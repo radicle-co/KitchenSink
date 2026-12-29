@@ -4,7 +4,7 @@ import type pg from 'pg';
  * Inserts one row that names only the given columns, and returns it as the database wrote it. The names come from a
  * test, never from input.
  *
- * @param pool - The connection to write on.
+ * @param pool - The pool, or the client of an open transaction, to write on.
  * @param table - The table.
  * @param columns - Column names with their values.
  * @returns The inserted row.
@@ -12,7 +12,7 @@ import type pg from 'pg';
  * @sideEffect Writes one row.
  */
 export async function insertRow<Row extends pg.QueryResultRow>(
-    pool: pg.Pool,
+    pool: pg.Pool | pg.PoolClient,
     table: string,
     columns: Record<string, unknown>,
 ): Promise<Row> {

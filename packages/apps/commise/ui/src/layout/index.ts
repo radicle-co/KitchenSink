@@ -20,4 +20,5 @@ export { useContainerClass } from './useContainerClass.native.js';
 export { useFrameCollapsed } from './useFrameCollapsed.native.js';
 export { useKeyboardHidden } from './useKeyboardHidden.native.js';
 export { useKeyboardShown } from './useKeyboardShown.native.js';
+export { useTopBarCollapsed } from './useTopBarCollapsed.native.js';
 export { usePinnedFooter, type PinnedFooter } from './usePinnedFooter.native.js';

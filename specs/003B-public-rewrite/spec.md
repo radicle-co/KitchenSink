@@ -440,8 +440,8 @@ confirmation, make it public, and read it signed out. Revoke it as staff and rea
   same version. A later cook who chooses "For everyone" or "Both" while one holds the page is shown it (`publicExists.published`,
   `publicExists.link`) and can keep a private copy. That cook never writes a second one. A cook's own "Adapted by you"
   recipe (FR-015, door two) is not a public version and does not hold the page. A cook's copy of a public version (`RecipesService.clone`) never holds or takes the page key and never counts for `publicExists`.
-- **FR-034a**: A public version holds its page through the source page key. The key MUST be held for the life of the row
-  and released only when the version is deleted. No hide, review outcome, publisher opt-out or move to private releases it,
+- **FR-034a**: A public version holds its page through the source page key. The key MUST be held until the version is
+  deleted, and released only then. A delete in the app (`deleted_at`) frees it at once, although the row stays. No hide, review outcome, publisher opt-out or move to private releases it,
   because an overturned decision would otherwise collide on the unique index. A later cook sees the normal choice after a
   delete. While the version is hidden, held in 020's review or private, a later cook sees `publicExists.inReview` and
   Private only (C-27, ADR-0102 decision 3).

@@ -1402,7 +1402,7 @@ phone 390                                        768 (@regular)                 
 - **Scroll budget at 390 × 844:** header 56 + section bar 48 + `ActionBar` 72 leaves about 668 px. One-line ingredient
   rows are 48 px, so about ten fit on one screen. Today six ingredients take two and a half screens.
 - **Keyboard open (phones):** the section bar hides and the `ActionBar` unpins (`compactHeightLayout.md` A1: bars
-  unpin past half the frame). The header stays, so one bar holds the top edge. Both return when the keyboard closes.
+  unpin past half the frame). The header stays, so one bar holds the top edge. One exception: on Android, in a window compact in height, the header leaves too (`compactHeightLayout.md` §5.6). All return when the keyboard closes.
   The focused field scrolls to `block: 'nearest'` above the keyboard (`KeyboardAvoider` on native).
 
 ### 7.2 `SectionIndex` (`ui/src/sectionIndex/`)

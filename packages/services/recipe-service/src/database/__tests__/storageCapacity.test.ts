@@ -363,6 +363,7 @@ const accounts: readonly ColumnAccount[] = [
         why: 'Computed by the server; no request field writes it.',
     })),
     { table: 'public_version_jobs', column: 'user_id', why: PRINCIPAL_DERIVED },
+    { table: 'recipes', column: 'public_attempts', why: 'Computed by the server; no request field writes it.' },
 
     // ── bulk recipe import (ADR-0072, 0059) ───────────────────────────────────────────────────────
     { table: 'recipe_imports', column: 'user_id', why: PRINCIPAL_DERIVED },

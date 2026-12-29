@@ -68,11 +68,13 @@ and no paid hold, and the source is classified `thirdParty`. The source record k
 - `recipes.source_record_id` (uuid, foreign key to `recipe_source_records`, no cascade) says the text derives from a
   source record. It is set on a public version and on a cook's copy of one.
 - `recipes.source_page_key` (text) holds the page key on a public version only. A partial
-  `UNIQUE (source_page_key) WHERE source_page_key IS NOT NULL` gives one public version per page and is Publish's
-  idempotency key. The key is held for the life of the row. No hide, review outcome or audience change releases it,
-  and only delete does. An overturned decision would otherwise collide on the unique index.
-- Four CHECKs hold the shape, under these names:
+  `UNIQUE (source_page_key) WHERE source_page_key IS NOT NULL AND deleted_at IS NULL` gives one public version per page
+  and is Publish's idempotency key. The key is held until the version is deleted. A delete in the app (`deleted_at`)
+  frees it at once, although the row stays. No hide, review outcome or audience change releases it: an overturned
+  decision would otherwise collide on the unique index.
+- These CHECKs hold the shape, under these names:
     - `recipes_public_version_has_record`: `origin <> 'commiseWritten' OR source_record_id IS NOT NULL`;
+    - `recipes_public_version_has_page_key`: `origin <> 'commiseWritten' OR source_page_key IS NOT NULL`;
     - `recipes_page_key_only_public_version`: `source_page_key IS NULL OR origin = 'commiseWritten'`;
     - `recipes_record_origins`: `source_record_id IS NULL OR origin IN ('commiseWritten', 'unstated')`, so a recipe with
       a record cannot be declared the cook's own;
@@ -100,7 +102,8 @@ Publish is the cook's acceptance of the licence for their later edits. It is rec
 ### 5. The credit is stored on the recipe
 
 `recipes.public_credit` (text, `free` or `paid`) is set in the Publish transaction from the credit the cook was shown,
-with two CHECKs: the value, and `(public_credit IS NOT NULL) = (source_record_id IS NOT NULL)`. Display reads this
+with two CHECKs: the value (`recipes_public_credit_value`), and
+`(public_credit IS NOT NULL) = (source_record_id IS NOT NULL)` (`recipes_public_credit_iff_record`). Display reads this
 column. `free` names and links the site's registrable domain, read through the source record. `paid` names no site and
 its structured data carries no `isBasedOn`. A copy inherits the value at clone.
 
@@ -183,8 +186,7 @@ and the worker re-claims the job without spending an attempt.
   `checkUnavailable` until the key is restored.
 - A cook's copy of a public version cannot go public. Making it public as the cook's own adaptation is parked with
   `021-FR-005`.
-- A hidden public version keeps its page key, so it blocks other cooks from that page until it is deleted. Releasing
-  the key later is a one-row UPDATE, so keeping it is the reversible choice.
+- A hidden public version keeps its page key, so it blocks other cooks from that page until it is deleted. Releasing the key without a delete needs a migration that changes `recipes_public_version_has_page_key`.
 - A rollback of either binary keeps the fifth term in force, so held readers stay hidden. It fails closed. The term is
   forward-only. A service rolled back past 003B runs no wording check, so it can leave a too-close edit readable on an
   unheld version. This is write-side and accepted. The same rollback lets the cook state a source on a copy, and
@@ -195,7 +197,8 @@ and the worker re-claims the job without spending an attempt.
 ## One-way doors
 
 - `origin = 'commiseWritten'` as written by Publish, the copy's origin `unstated`, `recipes.source_record_id`,
-  `recipes.source_page_key` with its partial unique index, and the four named CHECKs.
+  `recipes.source_page_key` with its partial unique index and that index's condition, the named CHECKs of decision 3,
+  and `recipes.engine_version`.
 - `recipes.wording_hold`, its CHECK, the fifth term of `recipe_held_from_readers`, and the owner-only wire value
   `hiddenReason: 'tooClose'`.
 - The derived label "Written by Commise" and the licence `cc-by-sa-4.0`, which installed clients localize and
@@ -204,8 +207,8 @@ and the worker re-claims the job without spending an attempt.
   on Publish only.
 - `recipes.public_credit` and its value set.
 - `recipe_source_records`, its append-only trigger, and fingerprint format 1 with its stored key versions.
-- The paired keys: UNIQUE `(id, page_key)` on `recipe_source_records`, and the key on that pair from
-  `public_version_jobs`.
+- The paired keys: UNIQUE `(id, page_key)` on `recipe_source_records`, and the keys on that pair from
+  `public_version_jobs` and from `recipes`.
 - `public_version_jobs.refusal` and its four values (`factMissing`, `factAdded`, `tooSimilar`, `unreadable`).
 - `public_version_jobs.path` and its value set, the two `public_attempts` columns, `source_steps`, and the two
   AI-use counters on the item and the job.

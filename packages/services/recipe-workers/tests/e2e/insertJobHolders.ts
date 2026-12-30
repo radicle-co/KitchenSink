@@ -8,13 +8,14 @@ export interface JobHolders {
 }
 
 /**
- * Inserts an import with one paste item, and a private recipe, each with a count of attempts used.
+ * Inserts an import with a paste item and a bulk item, and a private recipe. The counts of attempts used go to the recipe
+ * and to the paste item, which is the holder. A write that loses the ordinal reaches the other item too.
  *
  * @param db - The connection to write on.
  * @param seed - Whose they are, and the two counts.
- * @returns The item's key and the recipe's id.
+ * @returns The holding item's key and the recipe's id.
  * @throws {Error} when an insert returns no row.
- * @sideEffect Writes an import, its item and a recipe.
+ * @sideEffect Writes an import, its items and a recipe.
  */
 export async function insertJobHolders(
     db: NodePgDatabase,
@@ -22,7 +23,7 @@ export async function insertJobHolders(
 ): Promise<JobHolders> {
     const { rows: imports } = await db.execute<{ id: string }>(sql`
         INSERT INTO recipe_imports (user_id, expected_total, match_mode, visibility)
-        VALUES (${seed.userId}, 1, 'review', 'private') RETURNING id
+        VALUES (${seed.userId}, 2, 'review', 'private') RETURNING id
     `);
     const importId = imports.at(0)?.id;
 
@@ -32,7 +33,8 @@ export async function insertJobHolders(
 
     await db.execute(sql`
         INSERT INTO recipe_import_items (import_id, ordinal, title, payload, channel, public_attempts)
-        VALUES (${importId}, 0, 'Soup', '{"steps":["Boil"]}', 'paste', ${seed.itemAttempts ?? 0})
+        VALUES (${importId}, 1, 'Bread', '{"steps":["Bake"]}', 'bulk', 0),
+               (${importId}, 0, 'Soup', '{"steps":["Boil"]}', 'paste', ${seed.itemAttempts ?? 0})
     `);
     const { rows: recipes } = await db.execute<{ id: string }>(sql`
         INSERT INTO recipes (owner_id, title, description, prep_time_minutes, cook_time_minutes, total_time_minutes,

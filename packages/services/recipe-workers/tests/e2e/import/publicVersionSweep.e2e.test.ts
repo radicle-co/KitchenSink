@@ -92,12 +92,24 @@ describe('public version job sweep (LOCAL e2e)', () => {
     }
 
     async function countsOf(held: JobHolders) {
-        const { rows } = await db.execute<{ item: number; recipe: number }>(sql`
-            SELECT (SELECT public_attempts FROM recipe_import_items WHERE import_id = ${held.item.importId}) AS item,
+        const { rows } = await db.execute<{ item: number; other: number; recipe: number }>(sql`
+            SELECT (SELECT public_attempts FROM recipe_import_items
+                     WHERE import_id = ${held.item.importId} AND ordinal = ${held.item.ordinal}) AS item,
+                   (SELECT public_attempts FROM recipe_import_items
+                     WHERE import_id = ${held.item.importId} AND ordinal <> ${held.item.ordinal}) AS other,
                    (SELECT public_attempts FROM recipes WHERE id = ${held.recipeId}) AS recipe
         `);
 
         return rows.at(0);
+    }
+
+    /** Whether the job's end time is within the last ten seconds, by the database's clock. */
+    async function endedJustNow(id: string): Promise<boolean> {
+        const { rows } = await db.execute<{ recent: boolean | null }>(sql`
+            SELECT now() - finished_at < interval '10 seconds' AS recent FROM public_version_jobs WHERE id = ${id}
+        `);
+
+        return rows.at(0)?.recent === true;
     }
 
     /** What of the job a sweep may change, read as facts. */
@@ -161,11 +173,14 @@ describe('public version job sweep (LOCAL e2e)', () => {
             ended: isFinal,
             changedAfterMs: resting ? 24 * HOUR_MS : 10 * MINUTE_MS,
         });
+        // An end time is the moment of the sweep, not the start of the new state.
+        expect(await endedJustNow(id)).toBe(isFinal);
         // Only the holder's count moves: a `both` job leaves its item alone.
         const holderCount = after ?? 0;
 
         expect(await countsOf(seeded)).toStrictEqual({
             item: path === 'public' ? holderCount : 0,
+            other: 0,
             recipe: path === 'public' ? 0 : holderCount,
         });
     });
@@ -245,12 +260,18 @@ describe('public version job sweep (LOCAL e2e)', () => {
     });
 
     it('⛔ lists the longest overdue job first, with how long it is past its bound', async () => {
-        const soon = await job({ state: 'pending', path: 'public', age: '15 minutes' });
-        const late = await job({ state: 'ready', path: 'public', age: '26 hours' });
+        const made: string[] = [];
 
-        const mine = (await readExpiredJobs(pool)).filter((entry) => entry.id === soon.id || entry.id === late.id);
+        // Minutes past the 10-minute bound, inserted out of order.
+        for (const minutes of [30, 90, 10, 120, 5, 60]) {
+            const { id } = await job({ state: 'pending', path: 'public', age: `${String(10 + minutes)} minutes` });
 
-        expect(mine.map((entry) => entry.id)).toStrictEqual([late.id, soon.id]);
+            made.push(id);
+        }
+
+        const mine = (await readExpiredJobs(pool)).filter((entry) => made.includes(entry.id));
+
+        expect(mine.map((entry) => entry.id)).toStrictEqual([3, 1, 5, 0, 2, 4].map((index) => made[index]));
         expect(Math.abs((mine.at(0)?.overdue_seconds ?? 0) - 7_200)).toBeLessThan(10);
     });
 
@@ -357,7 +378,7 @@ describe('public version job sweep (LOCAL e2e)', () => {
             await sweep();
 
             expect((await rowOf(id)).state).toBe('failed');
-            expect(await countsOf(held)).toStrictEqual({ item: 0, recipe: recipeCount });
+            expect(await countsOf(held)).toStrictEqual({ item: 0, other: 0, recipe: recipeCount });
         },
     );
 

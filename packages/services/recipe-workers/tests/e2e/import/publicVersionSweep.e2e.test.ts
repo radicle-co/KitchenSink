@@ -293,6 +293,7 @@ describe('public version job sweep (LOCAL e2e)', () => {
                 SELECT i.updated_at, to_jsonb(it) - 'public_attempts' AS item
                   FROM recipe_imports i JOIN recipe_import_items it ON it.import_id = i.id
                  WHERE i.id = ${held.item.importId}
+                 ORDER BY it.ordinal
             `);
 
             return rows;

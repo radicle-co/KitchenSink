@@ -125,7 +125,8 @@ describe('public version job retention (LOCAL e2e)', () => {
         const around = () =>
             db.execute(sql`
                 SELECT (SELECT to_jsonb(i) FROM recipe_imports i WHERE id = ${importId}) AS import,
-                       (SELECT to_jsonb(it) FROM recipe_import_items it WHERE import_id = ${importId}) AS item,
+                       (SELECT jsonb_agg(to_jsonb(it) ORDER BY it.ordinal) FROM recipe_import_items it
+                         WHERE import_id = ${importId}) AS items,
                        (SELECT to_jsonb(r) FROM recipes r WHERE id = ${recipeId}) AS recipe,
                        (SELECT to_jsonb(s) FROM recipe_source_records s WHERE id = ${job.sourceRecordId}) AS record
             `);

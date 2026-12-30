@@ -2423,10 +2423,8 @@ describe('RecipeWorkersStack — the parse-pipeline detectors', () => {
      * `notBreaching`, as the purge's: a tick that stopped running pages through the parse stall gauge.
      */
     it('⛔ alarms when an expired public version job waits two hours to be ended, per stage', () => {
-        const alarms = Object.values(template.findResources('AWS::CloudWatch::Alarm'));
-
-        expect(alarms.map((alarm) => alarm.Properties)).toContainEqual(
-            expect.objectContaining({
+        expect(() => {
+            template.hasResourceProperties('AWS::CloudWatch::Alarm', {
                 AlarmName: 'kitchensink-recipe-public-version-sweep-behind-sandbox',
                 MetricName: 'OldestExpiredPublicVersionJobSeconds',
                 Namespace: 'Commise/PublicVersion',
@@ -2438,8 +2436,8 @@ describe('RecipeWorkersStack — the parse-pipeline detectors', () => {
                 DatapointsToAlarm: 2,
                 TreatMissingData: 'notBreaching',
                 Dimensions: [{ Name: 'Stage', Value: 'sandbox' }],
-            }),
-        );
+            });
+        }).not.toThrow();
     });
 
     it('routes both to the stack SNS topic — an alarm with no action is a widget', () => {

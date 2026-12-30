@@ -12,6 +12,8 @@
  *  - another cook's recent import is untouched;
  *  - a backlog larger than one batch is drained within a tick (kills: a loop that stops after one batch);
  *  - an aged import another transaction holds is skipped, not waited for and not deleted (kills: removing SKIP LOCKED);
+ *  - a paste import goes at the same edge, and a writing job that was ended stays with an empty item link, as its source
+ *    record stays (kills: a purge that skips paste items);
  *  - the oldest-age gauge reads the real oldest row (kills: reading the newest import, or an age that is not in seconds);
  *  - a delete that must wait on a lock the cook holds on a saved INGREDIENT (SKIP LOCKED covers only the import rows) gives
  *    up after the purge's own lock timeout, keeps the import, and the tick still publishes the age (kills: no
@@ -19,6 +21,7 @@
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
+import { drizzle } from 'drizzle-orm/node-postgres';
 
 import type { EmfMetric } from '../../../src/common/metrics.js';
 import {
@@ -29,6 +32,7 @@ import {
     purgeFinishedImports,
     runImportPurge,
 } from '../../../src/import/importPurge.js';
+import { insertPublicVersionJob } from '../insertPublicVersionJob.js';
 import { recipeWorkersDb } from '../roleDb.js';
 
 const roleDb = recipeWorkersDb();
@@ -51,6 +55,7 @@ describe('bulk import purge (LOCAL e2e)', () => {
     afterEach(async () => {
         await pool.query(`DELETE FROM recipe_imports WHERE user_id = ANY($1)`, [[USER, OTHER]]);
         await pool.query(`DELETE FROM recipes WHERE id = $1`, [RECIPE]);
+        await pool.query(`DELETE FROM public_version_jobs WHERE user_id = $1`, [USER]);
         await pool.query(`DELETE FROM import_allowance_events WHERE user_id = ANY($1)`, [[USER, OTHER]]);
     });
 
@@ -248,6 +253,56 @@ describe('bulk import purge (LOCAL e2e)', () => {
         },
         IMPORT_PURGE_LOCK_TIMEOUT_MS * 2 + 10_000,
     );
+
+    it('⛔ purges a paste import at the same edge, and keeps its ended job and source record', async () => {
+        const db = drizzle(pool);
+        const paste = async (age: string) => {
+            const created = await pool.query<{ id: string }>(
+                `INSERT INTO recipe_imports (user_id, expected_total, match_mode, visibility, created_at, updated_at)
+                 VALUES ($1, 1, 'review', 'private', now() - $2::interval, now() - $2::interval) RETURNING id`,
+                [USER, age],
+            );
+            const importId = created.rows[0]?.id ?? '';
+
+            await pool.query(
+                `INSERT INTO recipe_import_items (import_id, ordinal, title, payload, channel)
+                 VALUES ($1, 0, 'Soup', '{}'::jsonb, 'paste')`,
+                [importId],
+            );
+            const job = await insertPublicVersionJob(db, {
+                userId: USER,
+                state: 'cancelled',
+                path: 'public',
+                finishedAgo: '1 day',
+                item: { importId, ordinal: 0 },
+            });
+
+            return { importId, job };
+        };
+        const old = await paste('30 days 1 minute');
+        const young = await paste('29 days');
+
+        await purgeFinishedImports(pool);
+
+        const jobsOf = async (id: string) =>
+            (
+                await pool.query(
+                    `SELECT import_item_import_id, import_item_ordinal,
+                            (SELECT count(*) FROM recipe_source_records r WHERE r.id = j.source_record_id)::int AS records
+                       FROM public_version_jobs j WHERE id = $1`,
+                    [id],
+                )
+            ).rows;
+
+        expect(await treeOf(old.importId)).toStrictEqual({ imports: 0, items: 0, lines: 0 });
+        expect(await jobsOf(old.job.id)).toStrictEqual([
+            { import_item_import_id: null, import_item_ordinal: null, records: 1 },
+        ]);
+        expect(await treeOf(young.importId)).toStrictEqual({ imports: 1, items: 1, lines: 0 });
+        expect(await jobsOf(young.job.id)).toStrictEqual([
+            { import_item_import_id: young.importId, import_item_ordinal: 0, records: 1 },
+        ]);
+    });
 
     it('reads the age of the oldest import left, from the database’s own clock, and 0 when there is none', async () => {
         expect(await oldestImportAgeSeconds(pool)).toBe(0);

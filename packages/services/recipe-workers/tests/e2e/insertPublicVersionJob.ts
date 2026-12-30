@@ -1,13 +1,14 @@
 import { sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import type { PublicVersionJobPath, PublicVersionJobState } from '@kitchensink/recipe-core/public-version/job-expiry';
 
 import { insertSourceRecord } from './erasure/insertSourceRecord.js';
 
 /** One writing job to insert. Ages are Postgres intervals counted back from the database's `now()`. */
 export interface PublicVersionJobSeed {
     readonly userId: string;
-    readonly state: 'failed' | 'published';
-    readonly path: 'public' | 'both';
+    readonly state: PublicVersionJobState;
+    readonly path: PublicVersionJobPath;
     /** How long ago it ended. Without it the job has no end time. */
     readonly finishedAgo?: string;
     /** How long ago it was made and last changed state. */

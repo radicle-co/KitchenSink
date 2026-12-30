@@ -44,6 +44,8 @@ interface Options {
     readonly holderLocked?: boolean;
     /** The connection dies once this many transactions have committed. */
     readonly diesAfter?: number;
+    /** When the job's state last changed, as read under its lock: long ago unless given. */
+    readonly changedAt?: Date;
 }
 
 /** A pool that lists `jobs` and answers the transaction of each as an expired `pending` job with no attempt yet. */
@@ -73,7 +75,15 @@ function sweepPool(jobs: readonly ExpiredJob[], options: Options = {}) {
             }
 
             if (/FROM public_version_jobs/u.test(statement)) {
-                return { rows: [{ state: 'pending', state_changed_at: new Date(0), now: new Date(700_000) }] };
+                return {
+                    rows: [
+                        {
+                            state: 'pending',
+                            state_changed_at: options.changedAt ?? new Date(0),
+                            now: new Date(700_000),
+                        },
+                    ],
+                };
             }
 
             return { rows: [] };
@@ -174,7 +184,29 @@ describe('runPublicVersionSweep', () => {
             'COMMIT',
         ]);
         expect(sent.slice(1, 3).every((statement) => statement.endsWith('FOR UPDATE SKIP LOCKED'))).toBe(true);
+        expect(sent.filter((statement) => statement.includes('payload'))).toStrictEqual([]);
         expect(release).toHaveBeenCalledWith(false);
+    });
+
+    it('⛔ locks only the job when it has no holder, and still ends it', async () => {
+        const { pool, sent } = sweepPool([{ ...makeJob('a'), import_item_import_id: null, import_item_ordinal: null }]);
+
+        await runPublicVersionSweep(deps(pool));
+
+        expect(sent.map((statement) => statement.split(' ').slice(0, 2).join(' '))).toStrictEqual([
+            'BEGIN',
+            'SELECT state,',
+            'UPDATE public_version_jobs',
+            'COMMIT',
+        ]);
+    });
+
+    it('⛔ writes nothing for a job that moved on since it was listed', async () => {
+        const { pool, sent } = sweepPool([makeJob('a')], { changedAt: new Date(700_000) });
+
+        await runPublicVersionSweep(deps(pool));
+
+        expect(sent.filter((statement) => statement.startsWith('UPDATE'))).toStrictEqual([]);
     });
 
     it('skips a job whose holder is held, ends its transaction and does not call it a failure', async () => {

@@ -1244,10 +1244,11 @@ describe('useFieldRevealHost: a held focus the cook scrolled away from (#793)', 
         const rendered = await held();
         seam.held = [];
         await resize(rendered, 265);
+        const [answer] = seam.held;
         drag(rendered);
 
         await act(async () => {
-            seam.held?.[0]?.(IN_VIEW);
+            answer(IN_VIEW);
             await Promise.resolve();
         });
 

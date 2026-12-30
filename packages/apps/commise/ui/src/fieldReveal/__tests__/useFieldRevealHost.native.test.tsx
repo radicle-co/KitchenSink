@@ -1192,6 +1192,12 @@ describe('useFieldRevealHost: a held focus the cook scrolled away from (#793)', 
     it.each([
         { end: 'inside the area the cook saw', fieldTop: 40, endTop: 232, scrolls: [{ y: 23, animated: true }] },
         { end: 'below the area the cook saw', fieldTop: 60, endTop: 252, scrolls: [] },
+        {
+            end: 'already below the area, the field covered',
+            fieldTop: 230,
+            endTop: 250,
+            scrolls: [{ y: 41, animated: true }],
+        },
     ])('reads an end that was $end', async ({ fieldTop, endTop, scrolls }) => {
         const rendered = host();
         const measures = (): FieldMeasure[] => [

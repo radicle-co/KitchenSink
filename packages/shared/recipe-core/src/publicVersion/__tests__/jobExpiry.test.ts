@@ -38,20 +38,42 @@ describe('expiredJobState', () => {
 
     it.each(PUBLIC_VERSION_JOB_STATES)('%s: unchanged at the bound, expired one millisecond after it', (state) => {
         const rule = EXPIRY[state];
+        const same = { state, stateChangedAt: changedAt };
 
         if (rule === undefined) {
-            expect(expiredJobState(state, changedAt, after(365 * 86_400_000))).toBe(state);
+            expect(expiredJobState(state, changedAt, after(365 * 86_400_000))).toStrictEqual(same);
 
             return;
         }
 
         const [expired, window] = rule;
 
-        expect(expiredJobState(state, changedAt, after(window))).toBe(state);
-        expect(expiredJobState(state, changedAt, after(window + 1))).toBe(expired);
+        expect(expiredJobState(state, changedAt, after(window))).toStrictEqual(same);
+        // The new state began when the window ended, not when somebody looked.
+        expect(expiredJobState(state, changedAt, after(window + 1))).toStrictEqual({
+            state: expired,
+            stateChangedAt: after(window),
+        });
+        expect(expiredJobState(state, changedAt, after(window + 3_600_000))).toStrictEqual({
+            state: expired,
+            stateChangedAt: after(window),
+        });
+    });
+
+    it('takes one step: a job past both windows needs a second call with the first answer', () => {
+        const first = expiredJobState('pending', changedAt, after(3 * 86_400_000));
+        const second = expiredJobState(first.state, first.stateChangedAt, after(3 * 86_400_000));
+
+        expect([first.state, second]).toStrictEqual([
+            'failed',
+            { state: 'cancelled', stateChangedAt: after(600_000 + 86_400_000) },
+        ]);
     });
 
     it.each(PUBLIC_VERSION_JOB_STATES)('%s: unchanged when the last change lies after now', (state) => {
-        expect(expiredJobState(state, changedAt, after(-2 * 86_400_000))).toBe(state);
+        expect(expiredJobState(state, changedAt, after(-2 * 86_400_000))).toStrictEqual({
+            state,
+            stateChangedAt: changedAt,
+        });
     });
 });

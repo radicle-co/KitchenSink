@@ -1394,7 +1394,7 @@ describe('RecipeWorkersStack — alarm notifications', () => {
         // new one has to be a deliberate edit; the loop below is what actually checks each alarm can page.
         // Each alarm added or removed changes it on purpose; which alarms make it up is not listed here, because a copied
         // list is what this repository keeps learning not to write.
-        expect(Object.keys(alarms)).toHaveLength(21);
+        expect(Object.keys(alarms)).toHaveLength(22);
 
         for (const [name, alarm] of Object.entries(alarms)) {
             const actions = alarm.Properties?.AlarmActions as { Ref: string }[] | undefined;
@@ -2416,11 +2416,36 @@ describe('RecipeWorkersStack — the parse-pipeline detectors', () => {
         });
     });
 
+    /**
+     * The job sweep publishes how long the most overdue writing job has been past its bound. Two hours is far past what a
+     * missed or late tick can show (the tick runs every 15 minutes). The namespace and the name are written out here and
+     * in the sweep's own unit test, so a typing error on one side cannot leave the alarm on a metric nobody sends.
+     * `notBreaching`, as the purge's: a tick that stopped running pages through the parse stall gauge.
+     */
+    it('⛔ alarms when an expired public version job waits two hours to be ended, per stage', () => {
+        expect(() => {
+            template.hasResourceProperties('AWS::CloudWatch::Alarm', {
+                AlarmName: 'kitchensink-recipe-public-version-sweep-behind-sandbox',
+                MetricName: 'OldestExpiredPublicVersionJobSeconds',
+                Namespace: 'Commise/PublicVersion',
+                Statistic: 'Maximum',
+                Period: 900,
+                Threshold: 7_200,
+                ComparisonOperator: 'GreaterThanThreshold',
+                EvaluationPeriods: 3,
+                DatapointsToAlarm: 2,
+                TreatMissingData: 'notBreaching',
+                Dimensions: [{ Name: 'Stage', Value: 'sandbox' }],
+            });
+        }).not.toThrow();
+    });
+
     it('routes both to the stack SNS topic — an alarm with no action is a widget', () => {
         for (const name of [
             'kitchensink-recipe-parse-landing-discarded-sandbox',
             'kitchensink-recipe-parse-job-stall-sandbox',
             'kitchensink-recipe-import-purge-behind-sandbox',
+            'kitchensink-recipe-public-version-sweep-behind-sandbox',
         ]) {
             const alarm = Object.values(template.findResources('AWS::CloudWatch::Alarm')).find(
                 (candidate) => candidate.Properties?.AlarmName === name,
@@ -2438,9 +2463,9 @@ describe('⛔ the alarm feature flag (default OFF)', () => {
         synth('pr-91', 'sandbox', false).resourceCountIs('AWS::CloudWatch::Alarm', 0);
     });
 
-    it('creates all twenty-one worker alarms when the flag is on', () => {
+    it('creates every worker alarm when the flag is on', () => {
         // Non-vacuity, and the count is load-bearing: this is a switch, and nothing was deleted to build it.
-        synth('pr-91', 'sandbox', true).resourceCountIs('AWS::CloudWatch::Alarm', 21);
+        expect(Object.keys(synth('pr-91', 'sandbox', true).findResources('AWS::CloudWatch::Alarm'))).toHaveLength(22);
     });
 
     it('keeps the alarm topic in both states', () => {

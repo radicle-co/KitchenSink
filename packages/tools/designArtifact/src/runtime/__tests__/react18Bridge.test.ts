@@ -57,7 +57,7 @@ function fakeReact(options: { readonly withUseEffectEvent?: (() => string) | und
 
     return {
         R,
-        render<T>(this: void, component: () => T): T {
+        render: <T>(component: () => T): T => {
             cursor = 0;
 
             return component();

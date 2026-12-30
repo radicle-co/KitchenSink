@@ -1,10 +1,10 @@
 # Test change: edited assertions for the unbound-method lint rule
 
-TEST-CHANGE: `packages/apps/commise/ui/src/sectionSwitch/__tests__/SectionSwitch.test.tsx` blob=8d041fdb7257af22ae1d905f5b9cb71fdbbff691
+TEST-CHANGE: `packages/apps/commise/ui/src/sectionSwitch/__tests__/SectionSwitch.test.tsx` blob=a62c7abc67e21473e79901a700634fdbbd2a976c
 
 - kind: assertionEdit
-- reason: two assertions read `scrollIntoView` from the heading with `!` in place of `?.`, which the rule accepts inside `expect`. A missing heading still fails.
-- coverage: this file. Red when the jump scrolls to the end of the section and ignores reduced motion.
+- reason: two assertions read the scroll mock itself, not the method on the heading. A new assertion in each test names the heading that scrolled.
+- coverage: this file. Red when the jump scrolls to the end of the section and ignores reduced motion, and when another element scrolls.
 - reviewer: qse
 
 TEST-CHANGE: `packages/apps/commise/ui/src/testing/__tests__/boundingRects.test.ts` blob=09e63e97283c23298f03038519bc66b5e40d262c

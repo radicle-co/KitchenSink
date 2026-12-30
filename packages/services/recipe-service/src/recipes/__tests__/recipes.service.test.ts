@@ -2457,7 +2457,7 @@ describe('RecipesService — a write reads its bindings in one batch (S-R6)', ()
             undefined,
         );
 
-        const createArg = vi.mocked(dal).create.mock.calls[0]![0];
+        const createArg = vi.mocked(dal).create.mock.calls[0][0];
         // Input order preserved (C, A, B, A) with sortOrder matching position — NOT the read's order.
         expect(createArg.ingredients.map((line) => [line.foodLookupId, line.sortOrder])).toEqual([
             [ID_C, 0],

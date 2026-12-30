@@ -181,7 +181,7 @@ export function reportTextHeight(node: HTMLTextAreaElement): void {
         get(this: HTMLTextAreaElement): number {
             const inline = this.style.height;
             this.style.height = '0px';
-            const collapsed = Reflect.get(Element.prototype, 'scrollHeight', this) as number;
+            const collapsed = Reflect.get(Element.prototype, 'scrollHeight', this);
             this.style.height = inline;
             const computed = getComputedStyle(this);
 

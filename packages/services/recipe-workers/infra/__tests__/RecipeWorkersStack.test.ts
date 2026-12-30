@@ -2423,19 +2423,23 @@ describe('RecipeWorkersStack — the parse-pipeline detectors', () => {
      * `notBreaching`, as the purge's: a tick that stopped running pages through the parse stall gauge.
      */
     it('⛔ alarms when an expired public version job waits two hours to be ended, per stage', () => {
-        template.hasResourceProperties('AWS::CloudWatch::Alarm', {
-            AlarmName: 'kitchensink-recipe-public-version-sweep-behind-sandbox',
-            MetricName: 'OldestExpiredPublicVersionJobSeconds',
-            Namespace: 'Commise/PublicVersion',
-            Statistic: 'Maximum',
-            Period: 900,
-            Threshold: 7_200,
-            ComparisonOperator: 'GreaterThanThreshold',
-            EvaluationPeriods: 3,
-            DatapointsToAlarm: 2,
-            TreatMissingData: 'notBreaching',
-            Dimensions: [{ Name: 'Stage', Value: 'sandbox' }],
-        });
+        const alarms = Object.values(template.findResources('AWS::CloudWatch::Alarm'));
+
+        expect(alarms.map((alarm) => alarm.Properties)).toContainEqual(
+            expect.objectContaining({
+                AlarmName: 'kitchensink-recipe-public-version-sweep-behind-sandbox',
+                MetricName: 'OldestExpiredPublicVersionJobSeconds',
+                Namespace: 'Commise/PublicVersion',
+                Statistic: 'Maximum',
+                Period: 900,
+                Threshold: 7_200,
+                ComparisonOperator: 'GreaterThanThreshold',
+                EvaluationPeriods: 3,
+                DatapointsToAlarm: 2,
+                TreatMissingData: 'notBreaching',
+                Dimensions: [{ Name: 'Stage', Value: 'sandbox' }],
+            }),
+        );
     });
 
     it('routes both to the stack SNS topic — an alarm with no action is a widget', () => {
@@ -2463,7 +2467,7 @@ describe('⛔ the alarm feature flag (default OFF)', () => {
 
     it('creates every worker alarm when the flag is on', () => {
         // Non-vacuity, and the count is load-bearing: this is a switch, and nothing was deleted to build it.
-        synth('pr-91', 'sandbox', true).resourceCountIs('AWS::CloudWatch::Alarm', 22);
+        expect(Object.keys(synth('pr-91', 'sandbox', true).findResources('AWS::CloudWatch::Alarm'))).toHaveLength(22);
     });
 
     it('keeps the alarm topic in both states', () => {

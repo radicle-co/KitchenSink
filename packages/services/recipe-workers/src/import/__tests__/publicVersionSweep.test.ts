@@ -99,7 +99,9 @@ function sweepPool(jobs: readonly ExpiredJob[], options: Options = {}) {
         release,
     };
     const pool = {
-        query: vi.fn((_text: string, _params: unknown[]) => Promise.resolve({ rows: [...jobs] as unknown[] })),
+        query: vi.fn<(text: string, params: unknown[]) => Promise<{ rows: unknown[] }>>(() =>
+            Promise.resolve({ rows: [...jobs] }),
+        ),
         connect: vi.fn(() => Promise.resolve(client)),
     };
 

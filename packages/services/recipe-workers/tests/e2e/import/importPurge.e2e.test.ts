@@ -288,7 +288,11 @@ describe('bulk import purge (LOCAL e2e)', () => {
 
         const jobsOf = async (id: string) =>
             (
-                await pool.query(
+                await pool.query<{
+                    import_item_import_id: string | null;
+                    import_item_ordinal: number | null;
+                    records: number;
+                }>(
                     `SELECT import_item_import_id, import_item_ordinal,
                             (SELECT count(*) FROM recipe_source_records r WHERE r.id = j.source_record_id)::int AS records
                        FROM public_version_jobs j WHERE id = $1`,

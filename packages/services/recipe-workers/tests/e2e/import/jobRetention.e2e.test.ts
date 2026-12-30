@@ -20,6 +20,7 @@ import {
     JOB_RETENTION_BATCH_SQL,
     deleteFinishedPublicVersionJobs,
 } from '../../../src/import/jobRetention.js';
+import { insertJobHolders } from '../insertJobHolders.js';
 import { insertPublicVersionJob } from '../insertPublicVersionJob.js';
 import { recipeWorkersDb } from '../roleDb.js';
 
@@ -111,29 +112,14 @@ describe('public version job retention (LOCAL e2e)', () => {
     });
 
     it('⛔ deletes the job alone: the import, its item with the draft, the recipe and the source record stay', async () => {
-        const { rows: imports } = await db.execute<{ id: string }>(sql`
-            INSERT INTO recipe_imports (user_id, expected_total, match_mode, visibility)
-            VALUES (${USER}, 1, 'review', 'private') RETURNING id
-        `);
-        const importId = imports.at(0)?.id ?? '';
-
-        await db.execute(sql`
-            INSERT INTO recipe_import_items (import_id, ordinal, title, payload)
-            VALUES (${importId}, 0, 'Soup', '{"steps":["Boil"]}')
-        `);
-
-        const { rows: recipes } = await db.execute<{ id: string }>(sql`
-            INSERT INTO recipes (owner_id, title, description, prep_time_minutes, cook_time_minutes, total_time_minutes,
-                                 servings, visibility, source_type, status)
-            VALUES (${USER}, 'Private copy', '', 1, 1, 2, 1, 'private', 'user_created', 'draft') RETURNING id
-        `);
-        const recipeId = recipes.at(0)?.id ?? '';
+        const { item, recipeId } = await insertJobHolders(db, { userId: USER });
+        const { importId } = item;
         const job = await insertPublicVersionJob(db, {
             userId: USER,
             state: 'published',
             path: 'both',
             finishedAgo: '8 days',
-            item: { importId, ordinal: 0 },
+            item,
             privateRecipeId: recipeId,
         });
         const around = () =>

@@ -32,7 +32,7 @@ function makeJob(id: string): ExpiredJob {
         import_item_import_id: 'import-1',
         import_item_ordinal: 0,
         private_recipe_id: null,
-        overdue_seconds: '120',
+        overdue_seconds: 120,
     };
 }
 
@@ -52,47 +52,55 @@ interface Options {
 function sweepPool(jobs: readonly ExpiredJob[], options: Options = {}) {
     const sent: string[] = [];
     const release = vi.fn<(destroy?: Error | boolean) => void>();
+
+    const answer = (text: string): { rows: unknown[] } => {
+        const statement = text.trim().replace(/\s+/gu, ' ');
+
+        sent.push(statement);
+
+        if (sent.filter((earlier) => earlier === 'COMMIT').length === options.diesAfter && statement !== 'COMMIT') {
+            throw new Error('connection terminated');
+        }
+
+        if (statement === 'ROLLBACK' && options.rollbackFails === true) {
+            throw new Error('connection terminated');
+        }
+
+        if (WRITE.test(statement)) {
+            options.onWrite?.();
+        }
+
+        if (/FROM recipe_import_items/u.test(statement)) {
+            return { rows: options.holderLocked === true ? [] : [{ public_attempts: 0 }] };
+        }
+
+        if (/FROM public_version_jobs/u.test(statement)) {
+            return {
+                rows: [
+                    {
+                        state: 'pending',
+                        state_changed_at: options.changedAt ?? new Date(0),
+                        now: new Date(700_000),
+                    },
+                ],
+            };
+        }
+
+        return { rows: [] };
+    };
+
     const client = {
-        query: vi.fn(async (text: string): Promise<{ rows: unknown[] }> => {
-            const statement = text.trim().replace(/\s+/gu, ' ');
+        query: vi.fn(async (text: string) => {
+            // Awaited so that a throw of `answer` reaches the caller as a rejection, as the driver's does.
+            await Promise.resolve();
 
-            sent.push(statement);
-
-            if (sent.filter((earlier) => earlier === 'COMMIT').length === options.diesAfter && statement !== 'COMMIT') {
-                throw new Error('connection terminated');
-            }
-
-            if (statement === 'ROLLBACK' && options.rollbackFails === true) {
-                throw new Error('connection terminated');
-            }
-
-            if (WRITE.test(statement)) {
-                options.onWrite?.();
-            }
-
-            if (/FROM recipe_import_items/u.test(statement)) {
-                return { rows: options.holderLocked === true ? [] : [{ public_attempts: 0 }] };
-            }
-
-            if (/FROM public_version_jobs/u.test(statement)) {
-                return {
-                    rows: [
-                        {
-                            state: 'pending',
-                            state_changed_at: options.changedAt ?? new Date(0),
-                            now: new Date(700_000),
-                        },
-                    ],
-                };
-            }
-
-            return { rows: [] };
+            return answer(text);
         }),
         release,
     };
     const pool = {
-        query: vi.fn(async (_text: string, _params: unknown[]): Promise<{ rows: unknown[] }> => ({ rows: [...jobs] })),
-        connect: vi.fn(async () => client),
+        query: vi.fn((_text: string, _params: unknown[]) => Promise.resolve({ rows: [...jobs] as unknown[] })),
+        connect: vi.fn(() => Promise.resolve(client)),
     };
 
     return { pool, client, sent, release };

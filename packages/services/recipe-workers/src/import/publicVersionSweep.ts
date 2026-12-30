@@ -71,8 +71,8 @@ export interface ExpiredJob {
     readonly import_item_import_id: string | null;
     readonly import_item_ordinal: number | null;
     readonly private_recipe_id: string | null;
-    /** How long past its bound the job is. `numeric` arrives as text. */
-    readonly overdue_seconds: number | string;
+    /** How long past its bound the job is. */
+    readonly overdue_seconds: number;
 }
 
 /**
@@ -375,7 +375,7 @@ export async function runPublicVersionSweep(deps: {
         name: OLDEST_EXPIRED_METRIC_NAME,
         unit: 'Seconds',
         stage: deps.stage,
-        value: Number(jobs.at(0)?.overdue_seconds ?? 0),
+        value: jobs.at(0)?.overdue_seconds ?? 0,
     });
 
     if (jobs.length > 0) {

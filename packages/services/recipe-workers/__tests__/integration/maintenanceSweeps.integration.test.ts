@@ -48,7 +48,7 @@ function stepOf(sql: string): Step {
 }
 
 /** An entry of the job sweep's list: a job whose holder is an import item. */
-function listedJob(id: string, overdueSeconds: string) {
+function listedJob(id: string, overdueSeconds: number) {
     return {
         id,
         path: 'public',
@@ -90,7 +90,7 @@ function recordingPool(options: PoolOptions = {}) {
     const steps: Step[] = [];
     const ended: unknown[] = [];
 
-    async function query(sql: string, params: unknown[] = []): Promise<{ rows: unknown[]; rowCount: number }> {
+    function answer(sql: string, params: unknown[]): { rows: unknown[]; rowCount: number } {
         const step = stepOf(sql);
 
         if (step !== 'other') {
@@ -112,7 +112,14 @@ function recordingPool(options: PoolOptions = {}) {
         return { rows: sweepRows(sql, options) ?? [{ n: 0, age: 0, count: 0 }], rowCount: 0 };
     }
 
-    const connect = async () => ({ query, release: () => undefined });
+    async function query(sql: string, params: unknown[] = []) {
+        // Awaited so that a throw of `answer` reaches the caller as a rejection, as the driver's does.
+        await Promise.resolve();
+
+        return answer(sql, params);
+    }
+
+    const connect = () => Promise.resolve({ query, release: () => undefined });
 
     return { steps, ended, pool: { query, connect } };
 }
@@ -187,7 +194,7 @@ describe('the maintenance sweeps after the band drain (integration)', () => {
     });
 
     it('⛔ publishes the first job’s age before any write, also when that write fails', async () => {
-        const { pool, steps } = recordingPool({ jobs: [listedJob('a', '7200'), listedJob('b', '300')], refused: 'a' });
+        const { pool, steps } = recordingPool({ jobs: [listedJob('a', 7_200), listedJob('b', 300)], refused: 'a' });
         const emitted: EmfMetric[] = [];
         const sentBefore: number[] = [];
 
@@ -206,7 +213,7 @@ describe('the maintenance sweeps after the band drain (integration)', () => {
     });
 
     it('⛔ ends the other jobs when the longest overdue one is refused, and fails the tick once', async () => {
-        const jobs = [listedJob('a', '900'), listedJob('b', '600'), listedJob('c', '300')];
+        const jobs = [listedJob('a', 900), listedJob('b', 600), listedJob('c', 300)];
 
         for (const tick of [1, 2]) {
             const { pool, steps, ended } = recordingPool({ jobs, refused: 'a' });
@@ -234,7 +241,7 @@ describe('the maintenance sweeps after the band drain (integration)', () => {
     });
 
     it('⛔ fails the tick when the job sweep gets no connection, and runs the steps after it', async () => {
-        const { pool, steps } = recordingPool({ jobs: [listedJob('a', '900')] });
+        const { pool, steps } = recordingPool({ jobs: [listedJob('a', 900)] });
         const connect = vi.fn(pool.connect).mockRejectedValueOnce(new Error('no connection'));
 
         await expect(

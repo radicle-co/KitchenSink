@@ -23,6 +23,7 @@ import {
 
 import { logger } from '../../../src/common/logger.js';
 import { endExpiredJob, readExpiredJobs, runPublicVersionSweep } from '../../../src/import/publicVersionSweep.js';
+import { insertJobHolders, type JobHolders } from '../insertJobHolders.js';
 import { insertPublicVersionJob, type PublicVersionJobSeed } from '../insertPublicVersionJob.js';
 import { recipeWorkersDb } from '../roleDb.js';
 
@@ -65,30 +66,11 @@ describe('public version job sweep (LOCAL e2e)', () => {
 
     const sweep = () => runPublicVersionSweep({ pool, stage: 'local', emit: () => undefined });
 
-    /** An import with one paste item, and a private recipe, each with a count of attempts used. */
-    async function holders(itemAttempts = 0, recipeAttempts = 0) {
-        const { rows: imports } = await db.execute<{ id: string }>(sql`
-            INSERT INTO recipe_imports (user_id, expected_total, match_mode, visibility)
-            VALUES (${USER}, 1, 'review', 'private') RETURNING id
-        `);
-        const importId = imports.at(0)?.id ?? '';
-
-        await db.execute(sql`
-            INSERT INTO recipe_import_items (import_id, ordinal, title, payload, channel, public_attempts)
-            VALUES (${importId}, 0, 'Soup', '{"steps":["Boil"]}', 'paste', ${itemAttempts})
-        `);
-        const { rows: recipes } = await db.execute<{ id: string }>(sql`
-            INSERT INTO recipes (owner_id, title, description, prep_time_minutes, cook_time_minutes, total_time_minutes,
-                                 servings, visibility, source_type, status, public_attempts)
-            VALUES (${USER}, 'Private copy', '', 1, 1, 2, 1, 'private', 'user_created', 'draft', ${recipeAttempts})
-            RETURNING id
-        `);
-
-        return { item: { importId, ordinal: 0 }, recipeId: recipes.at(0)?.id ?? '' };
-    }
+    const holders = (itemAttempts = 0, recipeAttempts = 0) =>
+        insertJobHolders(db, { userId: USER, itemAttempts, recipeAttempts });
 
     /** The holder links of a job on `path`: none when it has no holder. */
-    function links(path: PublicVersionJobPath, held: Awaited<ReturnType<typeof holders>>, holder: boolean) {
+    function links(path: PublicVersionJobPath, held: JobHolders, holder: boolean) {
         return {
             item: path === 'later' || (path === 'public' && !holder) ? undefined : held.item,
             privateRecipeId: path === 'public' || !holder ? undefined : held.recipeId,
@@ -109,7 +91,7 @@ describe('public version job sweep (LOCAL e2e)', () => {
         return row;
     }
 
-    async function countsOf(held: Awaited<ReturnType<typeof holders>>) {
+    async function countsOf(held: JobHolders) {
         const { rows } = await db.execute<{ item: number; recipe: number }>(sql`
             SELECT (SELECT public_attempts FROM recipe_import_items WHERE import_id = ${held.item.importId}) AS item,
                    (SELECT public_attempts FROM recipes WHERE id = ${held.recipeId}) AS recipe
@@ -269,7 +251,7 @@ describe('public version job sweep (LOCAL e2e)', () => {
         const mine = (await readExpiredJobs(pool)).filter((entry) => entry.id === soon.id || entry.id === late.id);
 
         expect(mine.map((entry) => entry.id)).toStrictEqual([late.id, soon.id]);
-        expect(Math.abs(Number(mine.at(0)?.overdue_seconds) - 7_200)).toBeLessThan(10);
+        expect(Math.abs((mine.at(0)?.overdue_seconds ?? 0) - 7_200)).toBeLessThan(10);
     });
 
     it('⛔ frees the page a day’s queue outage held, and leaves the cook’s import as it was', async () => {
@@ -527,7 +509,7 @@ describe('public version job sweep (LOCAL e2e)', () => {
         const held = await holders();
         const wholeRecipe = async () =>
             (
-                await db.execute<{ row: unknown }>(
+                await db.execute<{ row: Record<string, unknown> }>(
                     sql`SELECT to_jsonb(r) AS row FROM recipes r WHERE id = ${held.recipeId}`,
                 )
             ).rows.at(0)?.row;
@@ -536,6 +518,6 @@ describe('public version job sweep (LOCAL e2e)', () => {
         await job({ state: 'pending', path: 'later', privateRecipeId: held.recipeId, age: '11 minutes' });
         await sweep();
 
-        expect(await wholeRecipe()).toStrictEqual({ ...(before as Record<string, unknown>), public_attempts: 1 });
+        expect(await wholeRecipe()).toStrictEqual({ ...before, public_attempts: 1 });
     });
 });

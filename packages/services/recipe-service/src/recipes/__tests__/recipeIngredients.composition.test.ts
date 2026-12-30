@@ -157,8 +157,8 @@ describe('RecipesService.create — line composition (T043b)', () => {
 
         const response = await service.create(OWNER_PRINCIPAL, CREATE_DTO, undefined);
 
-        expect(vi.mocked(lookups.findByIds).mock.calls[0]?.[0]).toStrictEqual([ONION_ID]);
-        expect(vi.mocked(dal.create).mock.calls[0]?.[0].ingredients).toStrictEqual([
+        expect(vi.mocked(lookups).findByIds.mock.calls[0]?.[0]).toStrictEqual([ONION_ID]);
+        expect(vi.mocked(dal).create.mock.calls[0]?.[0].ingredients).toStrictEqual([
             {
                 foodLookupId: ONION_ID,
                 quantity: { kind: 'exact', value: 2 },
@@ -190,7 +190,7 @@ describe('RecipesService.create — line composition (T043b)', () => {
 
         const response = await service.create(OWNER_PRINCIPAL, CREATE_DTO, undefined);
 
-        expect(vi.mocked(versions.createSnapshot).mock.calls[0]?.[0].snapshot.ingredients[0]).toMatchObject({
+        expect(vi.mocked(versions).createSnapshot.mock.calls[0]?.[0].snapshot.ingredients[0]).toMatchObject({
             ingredientName: 'Onion',
             variantParts: parts,
         });
@@ -209,7 +209,7 @@ describe('RecipesService.create — line composition (T043b)', () => {
 
         await service.create(OWNER_PRINCIPAL, CREATE_DTO, undefined);
 
-        expect(vi.mocked(versions.createSnapshot).mock.calls[0]?.[0].snapshot.ingredients[0]).not.toHaveProperty(
+        expect(vi.mocked(versions).createSnapshot.mock.calls[0]?.[0].snapshot.ingredients[0]).not.toHaveProperty(
             'variantParts',
         );
     });
@@ -284,7 +284,7 @@ describe('RecipesService.update — line composition (T043b)', () => {
         };
         await service.update(OWNER_PRINCIPAL, 'r-1', patch, undefined);
 
-        expect(vi.mocked(lookups.findByIds).mock.calls[0]?.[0]).toStrictEqual([ONION_ID]);
+        expect(vi.mocked(lookups).findByIds.mock.calls[0]?.[0]).toStrictEqual([ONION_ID]);
         expect(dal.update).toHaveBeenCalledWith(
             'r-1',
             expect.objectContaining({
@@ -309,7 +309,7 @@ describe('RecipesService.update — line composition (T043b)', () => {
 
         await service.update(OWNER_PRINCIPAL, 'r-1', { expectedVersion: 1, title: 'Renamed' }, undefined);
 
-        const updateArg = vi.mocked(dal.update).mock.calls[0]?.[1];
+        const updateArg = vi.mocked(dal).update.mock.calls[0]?.[1];
         expect(updateArg).not.toHaveProperty('ingredients');
         expect(updateArg).not.toHaveProperty('ingredientNamesText');
     });

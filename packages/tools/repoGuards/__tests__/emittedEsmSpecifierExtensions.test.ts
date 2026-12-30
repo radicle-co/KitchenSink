@@ -164,7 +164,7 @@ function discoverEmittingEsmProjects(): readonly EmittingEsmProject[] {
             }
 
             const absolute = path.join(repoRoot, project);
-            const read = ts.readConfigFile(absolute, ts.sys.readFile);
+            const read = ts.readConfigFile(absolute, (file) => ts.sys.readFile(file));
 
             if (read.error !== undefined) {
                 throw new Error(

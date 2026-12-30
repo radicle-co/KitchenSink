@@ -20,6 +20,8 @@ import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-hos
 import { ThrottlerStorageService } from '@nestjs/throttler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { handlerOf } from '@kitchensink/service-test-harness';
+
 import { isRequesterLimitReachedError, isSearchRateLimitedError } from '../../../foods/foods.errors.js';
 import { SearchThrottlerGuard } from '../searchThrottler.guard.js';
 import { UserThrottlerGuard } from '../userThrottler.guard.js';
@@ -61,7 +63,7 @@ describe('SearchThrottlerGuard', () => {
 
         return {
             guard,
-            context: () => new ExecutionContextHost([request, { header }], Routes, Routes.prototype.searchCatalog),
+            context: () => new ExecutionContextHost([request, { header }], Routes, handlerOf(Routes, 'searchCatalog')),
             header,
         };
     }

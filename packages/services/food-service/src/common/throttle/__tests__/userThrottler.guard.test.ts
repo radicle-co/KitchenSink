@@ -20,6 +20,8 @@ import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-hos
 import { ThrottlerStorageService } from '@nestjs/throttler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { handlerOf } from '@kitchensink/service-test-harness';
+
 import { isRequesterLimitReachedError } from '../../../foods/foods.errors.js';
 import { UserThrottlerGuard, throttleTrackerFor } from '../userThrottler.guard.js';
 
@@ -89,7 +91,7 @@ describe('UserThrottlerGuard refusal', () => {
         const guard = new UserThrottlerGuard([{ name: 'default', ttl: 60_000, limit: 1 }], storage, new Reflector());
         const request = { user: { sub: 'user_a' }, ip: '10.0.0.1', headers: {} };
         const context = (): ExecutionContextHost =>
-            new ExecutionContextHost([request, { header: vi.fn() }], Routes, Routes.prototype.search);
+            new ExecutionContextHost([request, { header: vi.fn() }], Routes, handlerOf(Routes, 'search'));
 
         await guard.onModuleInit();
         await expect(guard.canActivate(context())).resolves.toBe(true);

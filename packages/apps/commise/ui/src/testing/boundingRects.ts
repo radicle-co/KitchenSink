@@ -25,6 +25,8 @@ export interface StubbedSize {
  * @returns A function that restores the original, for the test's `afterEach`.
  */
 export function stubBoundingRects(sizeOf: (element: Element) => StubbedSize | undefined): () => void {
+    // Called with `.call(this)` below and then put back on the prototype, so it never runs without its element.
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     const original = Element.prototype.getBoundingClientRect;
 
     Element.prototype.getBoundingClientRect = function boundingRect(this: Element): DOMRect {

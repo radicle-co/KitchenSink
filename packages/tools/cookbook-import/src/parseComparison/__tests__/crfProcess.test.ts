@@ -6,6 +6,8 @@
  * pipes, and a mock that resolves a promise would prove none of them. The happy path against the REAL CRF
  * model is `tests/crfParse.integration.test.ts`; this tier proves what happens when it goes wrong.
  */
+import { join } from 'node:path';
+
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { parseLinesWithCrf } from '../crfProcess.js';
@@ -36,7 +38,6 @@ afterAll(async () => {
 async function runFake(program: string, lines: readonly string[]) {
     const { mkdtempSync, writeFileSync } = await import('node:fs');
     const { tmpdir } = await import('node:os');
-    const { join } = await import('node:path');
     const dir = mkdtempSync(join(tmpdir(), 'crf-fake-'));
     const script = join(dir, 'fake.mjs');
 

@@ -173,7 +173,7 @@ export function discoverDocLinkUnits(root: string = repoRoot): readonly DocLinkU
 export function createUnitProgram(unit: DocLinkUnit): ts.Program {
     const configPath = path.join(repoRoot, unit.config);
     const parsed = ts.parseJsonConfigFileContent(
-        ts.readConfigFile(configPath, ts.sys.readFile).config ?? {},
+        ts.readConfigFile(configPath, (file) => ts.sys.readFile(file)).config ?? {},
         ts.sys,
         path.dirname(configPath),
         // `allowJs` (with `checkJs` off) is what admits the `.js`/`.mjs` subjects into the program at all —

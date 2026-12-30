@@ -71,8 +71,8 @@ describe('SectionSwitch (web)', () => {
 
         fireEvent.click(screen.getByRole('link', { name: 'Steps' }));
 
-        const heading = document.getElementById('steps');
-        expect(heading?.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+        const heading = document.getElementById('steps')!;
+        expect(heading.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
         expect(document.activeElement).toBe(heading);
         expect(replaceState).toHaveBeenCalledWith(null, '', '#steps');
         expect(onJump).toHaveBeenCalledWith('steps');
@@ -84,7 +84,7 @@ describe('SectionSwitch (web)', () => {
 
         fireEvent.click(screen.getByRole('link', { name: 'Steps' }));
 
-        expect(document.getElementById('steps')?.scrollIntoView).toHaveBeenCalledWith({
+        expect(document.getElementById('steps')!.scrollIntoView).toHaveBeenCalledWith({
             behavior: 'auto',
             block: 'start',
         });

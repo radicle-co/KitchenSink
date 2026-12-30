@@ -139,6 +139,7 @@ function aggregate(overrides: { sourceLine?: string | null; quantity?: string; u
 
 function fakeRecipesDal(overrides: Partial<RecipesDal> = {}): RecipesDal {
     const findById = overrides.findById ?? vi.fn<RecipesDal['findById']>();
+    const shared = sharedFakeRecipesDal({ findById });
 
     return {
         create: vi.fn().mockResolvedValue(aggregate()),
@@ -150,7 +151,7 @@ function fakeRecipesDal(overrides: Partial<RecipesDal> = {}): RecipesDal {
         // ADR-0073: a cook with no private recipes. ADR-0029 section 4: no private foods in the database by default.
         lockAndCountPrivateSlots: vi.fn(async () => 0),
         // An edit of a PUBLISHED recipe reads its facts under the row lock (the statement rule): the shared double reads the same row.
-        lockSlotFacts: sharedFakeRecipesDal({ findById }).lockSlotFacts,
+        lockSlotFacts: shared.lockSlotFacts.bind(shared),
         findOwnerHiddenFacts: () => Promise.resolve({ ownerHeldFromReaders: false, hasCookSourceEvidence: false }),
         privateFoodLines: vi.fn(async () => []),
         transaction: vi.fn(async (fn: (tx: RecipeTx) => Promise<unknown>) => fn(FAKE_TX)),
@@ -340,7 +341,7 @@ describe('RecipesService.create — the verification producer', () => {
 
         await makeService(dal, queue).create(OWNER_PRINCIPAL, createDto(line), undefined);
 
-        const input = vi.mocked(dal.create).mock.calls[0]?.[0];
+        const input = vi.mocked(dal).create.mock.calls[0]?.[0];
 
         expect(input?.ingredients[0]?.sourceLineTranscribedByOwner).toBe(flag);
     });

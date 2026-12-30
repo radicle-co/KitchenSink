@@ -810,7 +810,10 @@ describe('the verifier over the real committed seed, applied by the seed transac
                 verify:
                     check === undefined
                         ? verifier
-                        : { prepare: verifier.prepare, check: async (on) => check(on, verifier.check) },
+                        : {
+                              prepare: (on) => verifier.prepare(on),
+                              check: async (on) => check(on, (real) => verifier.check(real)),
+                          },
                 log: () => undefined,
             });
         } finally {

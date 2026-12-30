@@ -22,8 +22,10 @@ import type { ColorSchemeName } from '../theme/themeFor.js';
 /** The colour properties a test reads. */
 export type ColourProperty = 'backgroundColor' | 'color' | 'borderTopColor';
 
-/** A style property a test reads, by its camel-case name (`minHeight`, `borderTopLeftRadius`). */
-export type StyleProperty = Extract<keyof CSSStyleDeclaration, string>;
+/** A style property a test reads, by its camel-case name (`minHeight`, `borderTopLeftRadius`), never a method. */
+export type StyleProperty = {
+    [Key in keyof CSSStyleDeclaration & string]: CSSStyleDeclaration[Key] extends string ? Key : never;
+}[keyof CSSStyleDeclaration & string];
 
 const VARIABLE = /^var\(--([\w-]+)\)$/u;
 

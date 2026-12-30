@@ -13,6 +13,8 @@ import { HEADERS_METADATA, HTTP_CODE_METADATA, METHOD_METADATA, PATH_METADATA } 
 import { RequestMethod } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 
+import { handlerOf } from '@kitchensink/service-test-harness';
+
 import { SKIP_ERASURE_LOCK } from '../../account/skipErasureLock.decorator.js';
 import { IngredientsController } from '../ingredients.controller.js';
 
@@ -27,7 +29,7 @@ function pathOf(handler: string): string | undefined {
 }
 
 describe('POST /api/v1/ingredients/food-nutrition — routing metadata', () => {
-    const handler = IngredientsController.prototype.getFoodNutrition;
+    const handler = handlerOf(IngredientsController, 'getFoodNutrition');
 
     it('⛔ is declared BEFORE every parameterized `:id` route, so nothing can swallow it', () => {
         const names = handlerNames();
@@ -53,7 +55,7 @@ describe('POST /api/v1/ingredients/food-nutrition — routing metadata', () => {
             Reflect.getMetadataKeys(target as object).filter((key) => String(key).startsWith('THROTTLER:'));
 
         // Positive control: a route that DOES carry one.
-        expect(throttleKeys(IngredientsController.prototype.create).length).toBeGreaterThan(0);
+        expect(throttleKeys(handlerOf(IngredientsController, 'create')).length).toBeGreaterThan(0);
         expect(throttleKeys(handler)).toStrictEqual([]);
     });
 

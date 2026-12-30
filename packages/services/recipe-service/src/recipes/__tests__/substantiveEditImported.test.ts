@@ -69,6 +69,7 @@ function importedAggregate(): RecipeAggregate {
 
 function service(existing: RecipeAggregate): { svc: RecipesService; update: ReturnType<typeof vi.fn> } {
     const update = vi.fn().mockResolvedValue(existing);
+    const shared = sharedFakeRecipesDal({ findById: vi.fn().mockResolvedValue(existing) });
     const dal = {
         create: vi.fn(),
         findById: vi.fn().mockResolvedValue(existing),
@@ -79,7 +80,7 @@ function service(existing: RecipeAggregate): { svc: RecipesService; update: Retu
         // ADR-0029 section 4: no private foods in the database by default.
         privateFoodLines: vi.fn(async () => []),
         // An edit of a PUBLISHED recipe reads its facts under the row lock (the statement rule): the shared double reads the same row.
-        lockSlotFacts: sharedFakeRecipesDal({ findById: vi.fn().mockResolvedValue(existing) }).lockSlotFacts,
+        lockSlotFacts: shared.lockSlotFacts.bind(shared),
         findOwnerHiddenFacts: () => Promise.resolve({ ownerHeldFromReaders: false, hasCookSourceEvidence: false }),
         transaction: vi.fn(async (fn: (tx: RecipeTx) => Promise<unknown>) => fn(FAKE_TX)),
     } as unknown as RecipesDal;

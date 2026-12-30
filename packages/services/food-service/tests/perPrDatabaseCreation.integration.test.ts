@@ -82,7 +82,7 @@ vi.mock('@kitchensink/db-schema-guard', async (importOriginal) => {
 
 vi.mock('node:url', async (importOriginal) => {
     const actual = await importOriginal<typeof import('node:url')>();
-    const { join: joinPath } = await import('node:path');
+    const nodePath = await import('node:path');
     const handlerSource = actual.fileURLToPath(new URL('../src/lambdas/migrate/handler.ts', import.meta.url));
     const sourceDb = actual.fileURLToPath(new URL('../src/db/', import.meta.url));
 
@@ -91,7 +91,7 @@ vi.mock('node:url', async (importOriginal) => {
         fileURLToPath: (url: string | URL): string => {
             const path = actual.fileURLToPath(url);
 
-            return path === handlerSource ? joinPath(sourceDb, 'lambdas', 'migrate', 'handler.js') : path;
+            return path === handlerSource ? nodePath.join(sourceDb, 'lambdas', 'migrate', 'handler.js') : path;
         },
     };
 });

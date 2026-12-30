@@ -397,11 +397,8 @@ describe('the long list', () => {
     });
 
     it('edit: the current row starts active AND is scrolled into view', () => {
-        // jsdom has no `scrollIntoView` (`vitest.setup.ts` stands in a no-op); record calls for this case only.
-        const original = Element.prototype.scrollIntoView;
-        const scrolled = vi.fn();
-
-        Element.prototype.scrollIntoView = scrolled;
+        // jsdom has no `scrollIntoView` (the shared jsdom setup stands in a no-op); record calls for this case only.
+        const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined);
 
         try {
             const flat = BEEF_BRISKET[0]!;
@@ -413,15 +410,12 @@ describe('the long list', () => {
                 document.getElementById(combobox.getAttribute('aria-activedescendant')!),
             );
         } finally {
-            Element.prototype.scrollIntoView = original;
+            scrolled.mockRestore();
         }
     });
 
     it('edit: when a cleared search brings the list back, the ACTIVE row is the one scrolled into view (SC 2.4.11)', () => {
-        const original = Element.prototype.scrollIntoView;
-        const scrolled = vi.fn();
-
-        Element.prototype.scrollIntoView = scrolled;
+        const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined);
 
         try {
             const entry = editEntry(BEEF_BRISKET[0]!);
@@ -448,7 +442,7 @@ describe('the long list', () => {
             expect(screen.getByRole('combobox').getAttribute('aria-activedescendant')).toBe(chosenId);
             expect(scrolled.mock.contexts.at(-1)).toBe(document.getElementById(chosenId!));
         } finally {
-            Element.prototype.scrollIntoView = original;
+            scrolled.mockRestore();
         }
     });
 });

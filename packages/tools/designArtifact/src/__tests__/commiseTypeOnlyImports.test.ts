@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { COMMISE_ROOT, PACKAGE_ROOT } from '../config.js';
 import { aliasMatcherOf, valueImportsOfAlias } from '../tsconfig/valueImportsOfAlias.js';
 
-const read = ts.readConfigFile(join(PACKAGE_ROOT, 'tsconfig.json'), ts.sys.readFile);
+const read = ts.readConfigFile(join(PACKAGE_ROOT, 'tsconfig.json'), (file) => ts.sys.readFile(file));
 const parsed = ts.parseJsonConfigFileContent(read.config, ts.sys, PACKAGE_ROOT);
 const paths = parsed.options.paths ?? {};
 

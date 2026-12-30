@@ -53,13 +53,6 @@ const en = recipeFormMessages.en;
 
 afterEach(cleanup);
 
-if (typeof Element !== 'undefined') {
-    // jsdom implements neither pointer capture nor scrollIntoView, which Radix's menu calls on open.
-    Element.prototype.hasPointerCapture ??= (): boolean => false;
-    Element.prototype.releasePointerCapture ??= (): void => undefined;
-    Element.prototype.scrollIntoView ??= (): void => undefined;
-}
-
 const CHICKPEA_ID = '00000000-0000-4000-8000-0000000000c1';
 const BRISKET_ID = '00000000-0000-4000-8000-0000000000b1';
 const KALE_ID = '00000000-0000-4000-8000-0000000000a1';

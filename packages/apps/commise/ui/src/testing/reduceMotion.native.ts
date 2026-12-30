@@ -31,6 +31,8 @@ export function installReduceMotion(initial: boolean): ReduceMotionHandle {
     const subscribers = new Set<(reduce: boolean) => void>();
     const original = {
         isReduceMotionEnabled: AccessibilityInfo.isReduceMotionEnabled,
+        // Only put back on `AccessibilityInfo` by `restore`, never called from here.
+        // eslint-disable-next-line @typescript-eslint/unbound-method
         addEventListener: AccessibilityInfo.addEventListener,
     };
     const target = AccessibilityInfo as { isReduceMotionEnabled: unknown; addEventListener: unknown };

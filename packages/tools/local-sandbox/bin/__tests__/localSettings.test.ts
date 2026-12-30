@@ -130,10 +130,10 @@ describe('local_maestro_settings — the facts the lanes read', () => {
     });
 
     it('prints the system image once, with a slot for the ABI each host fills', () => {
-        const { avdImage } = settingsOf();
+        const settings = settingsOf();
 
-        expect(avdImage('x86_64')).toBe('system-images;android-34;google_apis;x86_64');
-        expect(avdImage('arm64-v8a')).toBe('system-images;android-34;google_apis;arm64-v8a');
+        expect(settings.avdImage('x86_64')).toBe('system-images;android-34;google_apis;x86_64');
+        expect(settings.avdImage('arm64-v8a')).toBe('system-images;android-34;google_apis;arm64-v8a');
     });
 
     it('prints where Android runs: the Mac by default, WSL only on request', () => {

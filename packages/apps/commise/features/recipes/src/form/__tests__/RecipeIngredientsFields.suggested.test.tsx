@@ -22,13 +22,6 @@ import { defaultRecipeFormValues, type RecipeFormValues } from '../values.js';
 
 afterEach(cleanup);
 
-if (typeof Element !== 'undefined') {
-    // jsdom implements neither pointer capture nor scrollIntoView, which the list calls as it opens.
-    Element.prototype.hasPointerCapture ??= (): boolean => false;
-    Element.prototype.releasePointerCapture ??= (): void => undefined;
-    Element.prototype.scrollIntoView ??= (): void => undefined;
-}
-
 const NO_FOOD = { ingredientId: null, name: 'Kale', quantity: 1, isUserEntered: false } as const;
 const SUGGESTED_ROOT = { kind: 'root', id: 'food_kale_baby', name: 'Kale, baby', source: 'ownCorrection' } as const;
 const VIEW = settledFoodView(

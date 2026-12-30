@@ -27,6 +27,8 @@ import { ConfigService } from '@nestjs/config';
 import type { Response } from 'express';
 import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
+import { handlerOf } from '@kitchensink/service-test-harness';
+
 import type { AuthenticatedRequest } from '../../auth/authenticatedPrincipal.js';
 import { FOOD_ERROR_STATUS } from '../../common/apiError.js';
 import type { ApiErrorBody } from '../../common/apiError.schema.js';
@@ -385,7 +387,7 @@ describe('FoodsController.resolveRefs', () => {
     });
 
     it('is declared as POST refs/resolve, 200, private + no-store', () => {
-        const handler = FoodsController.prototype.resolveRefs;
+        const handler = handlerOf(FoodsController, 'resolveRefs');
 
         expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe('refs/resolve');
         expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(RequestMethod.POST);
@@ -454,7 +456,7 @@ describe('FoodsController.listDataSources (plan R55)', () => {
     });
 
     it('is declared as GET sources, with no Cache-Control of its own, as the sibling catalog reads', () => {
-        const handler = FoodsController.prototype.listDataSources;
+        const handler = handlerOf(FoodsController, 'listDataSources');
 
         expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe('sources');
         expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(RequestMethod.GET);

@@ -82,7 +82,7 @@ export interface ExtractionInput {
  */
 export function loadCompilerOptions(packageDir: string): ts.CompilerOptions {
     const configPath = resolve(packageDir, 'tsconfig.json');
-    const read = ts.readConfigFile(configPath, ts.sys.readFile);
+    const read = ts.readConfigFile(configPath, (file) => ts.sys.readFile(file));
 
     if (read.error !== undefined) {
         throw new DocgenError(

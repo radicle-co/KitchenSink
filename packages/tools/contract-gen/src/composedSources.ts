@@ -139,16 +139,6 @@ const RESOLUTION_OPTIONS: ts.CompilerOptions = {
     module: ts.ModuleKind.NodeNext,
 };
 
-/** Filesystem host for {@link ts.resolveModuleName}. */
-const RESOLUTION_HOST: ts.ModuleResolutionHost = {
-    fileExists: ts.sys.fileExists,
-    readFile: ts.sys.readFile,
-    directoryExists: ts.sys.directoryExists,
-    getCurrentDirectory: ts.sys.getCurrentDirectory,
-    getDirectories: ts.sys.getDirectories,
-    realpath: ts.sys.realpath,
-};
-
 /** Extensions that are real TypeScript source. A declaration file describes a build; it is not authored source. */
 const SOURCE_EXTENSIONS: readonly string[] = [ts.Extension.Ts, ts.Extension.Tsx, ts.Extension.Mts];
 
@@ -354,7 +344,7 @@ export async function collectComposedSources(
     const work: { file: string; demand: Demand; via: string }[] = [];
 
     const resolveFollowable = async (specifier: string, from: string): Promise<string | undefined> => {
-        const resolved = ts.resolveModuleName(specifier, from, RESOLUTION_OPTIONS, RESOLUTION_HOST).resolvedModule;
+        const resolved = ts.resolveModuleName(specifier, from, RESOLUTION_OPTIONS, ts.sys).resolvedModule;
 
         if (resolved === undefined) {
             // NOT followable, and deliberately NOT an error. An unresolvable import is already caught earlier and

@@ -27,6 +27,8 @@ import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-hos
 import { defer, lastValueFrom } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { handlerOf } from '@kitchensink/service-test-harness';
+
 import type { AuthenticatedPrincipal } from '../../../auth/authenticatedPrincipal.js';
 import type {
     BudgetCharge,
@@ -118,7 +120,7 @@ function runInterceptor(options: {
     });
     const next: CallHandler = { handle: () => defer(handled) };
     const request = { user: 'user' in options ? options.user : COOK, body: undefined };
-    const context = new ExecutionContextHost([request, {}], Routes, Routes.prototype[options.handler ?? 'resolve']);
+    const context = new ExecutionContextHost([request, {}], Routes, handlerOf(Routes, options.handler ?? 'resolve'));
     const interceptor = new RequesterSourceBudgetInterceptor(new Reflector(), { charge, refund });
 
     return { outcome: lastValueFrom(interceptor.intercept(context, next)), charge, refund, handled };

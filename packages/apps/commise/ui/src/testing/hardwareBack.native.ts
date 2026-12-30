@@ -65,6 +65,8 @@ export interface HardwareBackHandle {
  */
 export function installHardwareBackHandler(): HardwareBackHandle {
     const subscribers: HardwareBackSubscriber[] = [];
+    // Only put back on `BackHandler` by `restore`, never called from here.
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     const original = BackHandler.addEventListener;
     let subscribeCount = 0;
 

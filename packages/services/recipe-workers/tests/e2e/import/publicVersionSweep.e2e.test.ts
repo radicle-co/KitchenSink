@@ -428,7 +428,8 @@ describe('public version job sweep (LOCAL e2e)', () => {
     });
 
     it('⛔ leaves a job that was tried again after the list was read', async () => {
-        const { id } = await job({ state: 'failed', path: 'public', text: 'words', age: '25 hours' });
+        const held = await holders();
+        const { id } = await job({ state: 'failed', path: 'public', item: held.item, text: 'words', age: '25 hours' });
         const entry = (await readExpiredJobs(pool)).find((listed) => listed.id === id);
 
         await db.execute(
@@ -444,6 +445,7 @@ describe('public version job sweep (LOCAL e2e)', () => {
         }
 
         expect(factsOf(await rowOf(id))).toMatchObject({ state: 'pending', texts: KEPT });
+        expect((await countsOf(held))?.item).toBe(0);
     });
 
     /** While `during` runs, the database refuses the `failed` state for jobs of one page. */

@@ -1,3 +1,5 @@
+import { EventEmitter } from 'node:events';
+
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
@@ -28,7 +30,7 @@ interface SignerConfig {
 const { PoolMock, poolConfigs, poolListeners, SignerMock, signerConfigs, getAuthToken, drizzleMock, loggerError } =
     vi.hoisted(() => {
         const poolConfigs: PoolConfig[] = [];
-        const poolListeners: Array<{ event: string; listener: (error: Error) => void }> = [];
+        const poolListeners: Array<{ event: string; listener: (value: unknown) => void }> = [];
         const loggerError = vi.fn();
         const signerConfigs: SignerConfig[] = [];
         const getAuthToken = vi.fn<() => Promise<string>>().mockResolvedValue('iam-token');
@@ -40,7 +42,7 @@ const { PoolMock, poolConfigs, poolListeners, SignerMock, signerConfigs, getAuth
             return {
                 config,
                 end: vi.fn(),
-                on: vi.fn((event: string, listener: (error: Error) => void) => {
+                on: vi.fn((event: string, listener: (value: unknown) => void) => {
                     poolListeners.push({ event, listener });
                 }),
             };
@@ -290,5 +292,21 @@ describe('getRecipeDb', () => {
             'recipe-pg-pool-idle-client-error',
             expect.objectContaining({ cause: 'Error: terminating connection' }),
         );
+    });
+
+    it('⛔ listens for errors on each connection, so one that dies while checked out does not end the process', async () => {
+        process.env['RECIPE_DB_HOST'] = 'db.internal';
+        process.env['AWS_REGION'] = 'us-east-1';
+        process.env['RECIPE_DB_NAME'] = 'kitchensink_recipes';
+        const { getRecipeDb } = await import('../db.js');
+
+        getRecipeDb();
+        const client = new EventEmitter();
+
+        for (const { listener } of poolListeners.filter(({ event }) => event === 'connect')) {
+            listener(client);
+        }
+
+        expect(() => client.emit('error', new Error('Connection terminated unexpectedly'))).not.toThrow();
     });
 });

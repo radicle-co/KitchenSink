@@ -354,18 +354,30 @@ describe('public version job sweep (LOCAL e2e)', () => {
     });
 
     it.each([
-        ['deleted in the app', (recipeId: string) => sql`UPDATE recipes SET deleted_at = now() WHERE id = ${recipeId}`],
-        ['deleted in the database', (recipeId: string) => sql`DELETE FROM recipes WHERE id = ${recipeId}`],
-    ])('⛔ counts nothing, on the item neither, for a both job whose recipe was %s', async (_how, remove) => {
-        const held = await holders();
-        const { id } = await job({ state: 'pending', path: 'both', ...links('both', held, true), age: '11 minutes' });
+        [
+            'deleted in the app',
+            (recipeId: string) => sql`UPDATE recipes SET deleted_at = now() WHERE id = ${recipeId}`,
+            0,
+        ],
+        ['deleted in the database', (recipeId: string) => sql`DELETE FROM recipes WHERE id = ${recipeId}`, null],
+    ])(
+        '⛔ counts nothing, on the item neither, for a both job whose recipe was %s',
+        async (_how, remove, recipeCount) => {
+            const held = await holders();
+            const { id } = await job({
+                state: 'pending',
+                path: 'both',
+                ...links('both', held, true),
+                age: '11 minutes',
+            });
 
-        await db.execute(remove(held.recipeId));
-        await sweep();
+            await db.execute(remove(held.recipeId));
+            await sweep();
 
-        expect((await rowOf(id)).state).toBe('failed');
-        expect((await countsOf(held))?.item).toBe(0);
-    });
+            expect((await rowOf(id)).state).toBe('failed');
+            expect(await countsOf(held)).toStrictEqual({ item: 0, recipe: recipeCount });
+        },
+    );
 
     it('⛔ ends a job whose import is gone, first failed and then cancelled and empty', async () => {
         const held = await holders();

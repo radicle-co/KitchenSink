@@ -286,6 +286,31 @@ function kindOf(error: unknown): string {
     return `unknown:${error instanceof Error ? error.constructor.name : typeof error}`;
 }
 
+/** Why a job could not be ended, and whether the connection that tried is still usable. */
+interface JobFailure {
+    readonly kind: string;
+    readonly broken: boolean;
+}
+
+/**
+ * End one job, and answer a failure as a value, so the other jobs still end.
+ *
+ * @sideEffect Ends the job (see {@link endExpiredJob}).
+ */
+async function tryEndJob(client: ExpiryQueryable, job: ExpiredJob): Promise<JobFailure | undefined> {
+    try {
+        await endExpiredJob(client, job);
+
+        return undefined;
+    } catch (error) {
+        // `endExpiredJob` throws an AggregateError only when its rollback failed, with the job's own error first.
+        return {
+            kind: kindOf(error instanceof AggregateError ? error.errors[0] : error),
+            broken: error instanceof AggregateError,
+        };
+    }
+}
+
 /**
  * End each listed job until the time budget is used.
  *
@@ -296,18 +321,16 @@ async function endExpiredJobs(pool: ImportPurgePool, jobs: readonly ExpiredJob[]
     const startedAt = clock();
     const client = await pool.connect();
     const failedIds: string[] = [];
-    const kinds: Record<string, number> = {};
+    const kinds = new Map<string, number>();
     let broken = false;
 
     try {
         for (const job of jobs) {
-            try {
-                await endExpiredJob(client, job);
-            } catch (error) {
-                broken = error instanceof AggregateError;
-                const kind = kindOf(error instanceof AggregateError ? error.errors[0] : error);
+            const failure = await tryEndJob(client, job);
 
-                kinds[kind] = (kinds[kind] ?? 0) + 1;
+            if (failure !== undefined) {
+                broken = failure.broken;
+                kinds.set(failure.kind, (kinds.get(failure.kind) ?? 0) + 1);
                 failedIds.push(job.id);
             }
 
@@ -321,13 +344,15 @@ async function endExpiredJobs(pool: ImportPurgePool, jobs: readonly ExpiredJob[]
     }
 
     if (failedIds.length > 0) {
+        const counts = Object.fromEntries(kinds);
+
         logger.warn('public version jobs could not be ended', {
             failed: failedIds.length,
-            kinds,
+            kinds: counts,
             jobIds: failedIds.slice(0, LOGGED_JOB_IDS),
         });
 
-        throw new PublicVersionSweepError(failedIds.length, kinds);
+        throw new PublicVersionSweepError(failedIds.length, counts);
     }
 }
 

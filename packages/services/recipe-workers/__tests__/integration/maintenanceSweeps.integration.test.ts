@@ -1,6 +1,7 @@
 /**
- * The band drain's MAINTENANCE TICK: after the drain, the parse-job TTL sweep, the stall gauge and the bulk import purge
- * run in that order on one pool (ADR-0072 §9), with their real SQL against a pool double that records it.
+ * The band drain's MAINTENANCE TICK: the sweeps that run after the drain, on one pool, with their real SQL against a
+ * pool double that records it. Their order is the one in the job retention paragraph of
+ * `specs/003B-public-rewrite/data-model.md`.
  *
  * What it pins: the purge runs LAST (so its failure costs the other sweeps nothing), and a purge failure FAILS the tick
  * (the data is user content past its retention bound), while the gauge's own read failure does not. Since review finding 6
@@ -15,10 +16,14 @@ import { logger } from '../../src/common/logger.js';
 import type { EmfMetric } from '../../src/common/metrics.js';
 import { runMaintenanceSweeps } from '../../src/handlers/bandDrain.js';
 
-type Step = 'expire' | 'gauge' | 'purge' | 'importAge' | 'other';
+type Step = 'expire' | 'gauge' | 'retention' | 'purge' | 'importAge' | 'other';
 
 /** Which sweep a statement belongs to, read from its SQL. */
 function stepOf(sql: string): Step {
+    if (/DELETE FROM public_version_jobs/u.test(sql)) {
+        return 'retention';
+    }
+
     if (/DELETE FROM recipe_imports/u.test(sql)) {
         return 'purge';
     }
@@ -66,7 +71,7 @@ function recordingPool(failing: readonly Step[] = []) {
 }
 
 describe('the maintenance sweeps after the band drain (integration)', () => {
-    it('runs the TTL sweep, then the stall gauge, then the import age read, then the bulk import purge, last', async () => {
+    it('runs the TTL sweep, then the stall gauge, then the job retention, then the import age read, then the bulk import purge, last', async () => {
         const { steps, pool } = recordingPool();
         const emitted: EmfMetric[] = [];
 
@@ -77,6 +82,8 @@ describe('the maintenance sweeps after the band drain (integration)', () => {
         expect(firsts.slice(-2)).toStrictEqual(['importAge', 'purge']);
         expect(firsts.indexOf('expire')).toBeLessThan(firsts.indexOf('gauge'));
         expect(firsts.indexOf('gauge')).toBeLessThan(firsts.indexOf('purge'));
+        expect(firsts.indexOf('gauge')).toBeLessThan(firsts.indexOf('retention'));
+        expect(firsts.indexOf('retention')).toBeLessThan(firsts.indexOf('importAge'));
         expect(emitted.map((metric) => [metric.name, metric.stage])).toStrictEqual([
             ['OldestRunningParseJobAgeSeconds', 'pr-1'],
             ['OldestBulkImportAgeSeconds', 'pr-1'],
@@ -105,6 +112,15 @@ describe('the maintenance sweeps after the band drain (integration)', () => {
         expect(steps).toContain('purge');
     });
 
+    it('⛔ still purges when the job retention fails, then fails the tick with its error', async () => {
+        const { steps, pool } = recordingPool(['retention']);
+
+        await expect(runMaintenanceSweeps({ pool, stage: 'pr-1', emit: () => undefined })).rejects.toThrow(
+            'retention failed',
+        );
+        expect(steps).toContain('purge');
+    });
+
     /** Review of #191: the sweeps ran one after another, so a TTL sweep that threw also stopped the purge. */
     it('⛔ still runs the gauge and the purge when the TTL sweep fails, then fails the tick with the sweep’s error', async () => {
         const { steps, pool } = recordingPool(['expire']);
@@ -113,6 +129,7 @@ describe('the maintenance sweeps after the band drain (integration)', () => {
             'expire failed',
         );
         expect(steps).toContain('gauge');
+        expect(steps).toContain('retention');
         expect(steps).toContain('purge');
     });
 

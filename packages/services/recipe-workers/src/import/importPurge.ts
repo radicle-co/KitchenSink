@@ -97,8 +97,8 @@ const QUIET_STOP_SQLSTATES: ReadonlySet<string> = new Set(['55P03', '57014', '40
 export const IMPORT_PURGE_MAX_BATCHES_PER_TICK = 100;
 
 /**
- * How long one tick spends deleting, checked between batches. The host Lambda has 60 seconds for the drain, the parse-job
- * sweep and this, so the purge keeps to a third; what remains waits for the next tick (15 minutes later), oldest first.
+ * How long one tick spends deleting, checked between batches. The host Lambda has 60 seconds for the drain and all the
+ * maintenance sweeps, so the purge keeps to a third; what remains waits for the next tick (15 minutes later), oldest first.
  */
 export const IMPORT_PURGE_TIME_BUDGET_MS = 20_000;
 

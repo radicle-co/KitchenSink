@@ -256,6 +256,7 @@ describe('bulk import purge (LOCAL e2e)', () => {
 
     it('⛔ purges a paste import at the same edge, and keeps its ended job and source record', async () => {
         const db = drizzle(pool);
+
         const paste = async (age: string) => {
             const created = await pool.query<{ id: string }>(
                 `INSERT INTO recipe_imports (user_id, expected_total, match_mode, visibility, created_at, updated_at)
@@ -279,6 +280,7 @@ describe('bulk import purge (LOCAL e2e)', () => {
 
             return { importId, job };
         };
+
         const old = await paste('30 days 1 minute');
         const young = await paste('29 days');
 

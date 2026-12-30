@@ -19,9 +19,11 @@ import {
 
 /** A pool whose successive batches delete the given counts, and which records what it was sent. */
 function poolDeleting(...counts: number[]) {
-    const query = vi.fn<ExpiryQueryable['query']>(async (): Promise<{ rows: unknown[] }> => ({
-        rows: Array.from({ length: counts[query.mock.calls.length - 1] ?? 0 }, () => ({})),
-    }));
+    const query = vi.fn<ExpiryQueryable['query']>().mockResolvedValue({ rows: [] });
+
+    for (const count of counts) {
+        query.mockResolvedValueOnce({ rows: Array.from({ length: count }, () => ({})) });
+    }
 
     return { query };
 }

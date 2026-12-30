@@ -38,6 +38,7 @@ import { emitMetric, type EmfMetric } from '../common/metrics.js';
 import { expireParseJobs, oldestRunningParseJobAgeSeconds, type ExpiryQueryable } from '../parsing/parseJobExpiry.js';
 import { runImportPurge, type ImportPurgePool } from '../import/importPurge.js';
 import { deleteFinishedPublicVersionJobs } from '../import/jobRetention.js';
+import { runPublicVersionSweep } from '../import/publicVersionSweep.js';
 import { PARSE_METRIC_NAMESPACE } from '../parsing/crfInvoke.js';
 import {
     createSsmSettingsLoader,
@@ -401,8 +402,8 @@ export async function publishParseStallGauge(deps: {
  * sweep that throws must not also keep user content past its retention bound.
  *
  * @param deps - The recipe pool, this deploy's stage, and the metric sink.
- * @sideEffect Updates and deletes parse-job rows, deletes ended public version jobs and idle bulk imports, and writes EMF
- *   and log lines.
+ * @sideEffect Updates and deletes parse-job rows, ends expired public version jobs, deletes ended ones and idle bulk
+ *   imports, and writes EMF and log lines.
  */
 export async function runMaintenanceSweeps(deps: {
     readonly pool: ImportPurgePool;
@@ -413,6 +414,7 @@ export async function runMaintenanceSweeps(deps: {
         [
             () => expireParseJobs(deps.pool),
             () => publishParseStallGauge(deps),
+            () => runPublicVersionSweep(deps),
             () => deleteFinishedPublicVersionJobs(deps.pool),
             () => runImportPurge(deps),
         ],

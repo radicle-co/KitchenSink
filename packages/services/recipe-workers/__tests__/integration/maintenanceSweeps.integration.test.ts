@@ -190,6 +190,7 @@ describe('the maintenance sweeps after the band drain (integration)', () => {
         const { pool, steps } = recordingPool({ jobs: [listedJob('a', '7200'), listedJob('b', '300')], refused: 'a' });
         const emitted: EmfMetric[] = [];
         const sentBefore: number[] = [];
+
         const emit = (metric: EmfMetric) => {
             if (metric.name === 'OldestExpiredPublicVersionJobSeconds') {
                 sentBefore.push(steps.filter((step) => step === 'sweep').length);

@@ -71,7 +71,7 @@ function recordingPool(failing: readonly Step[] = []) {
 }
 
 describe('the maintenance sweeps after the band drain (integration)', () => {
-    it('runs the TTL sweep, then the stall gauge, then the import age read, then the bulk import purge, last', async () => {
+    it('runs the TTL sweep, then the stall gauge, then the job retention, then the import age read, then the bulk import purge, last', async () => {
         const { steps, pool } = recordingPool();
         const emitted: EmfMetric[] = [];
 
@@ -81,6 +81,7 @@ describe('the maintenance sweeps after the band drain (integration)', () => {
 
         expect(firsts.slice(-2)).toStrictEqual(['importAge', 'purge']);
         expect(firsts.indexOf('expire')).toBeLessThan(firsts.indexOf('gauge'));
+        expect(firsts.indexOf('gauge')).toBeLessThan(firsts.indexOf('purge'));
         expect(firsts.indexOf('gauge')).toBeLessThan(firsts.indexOf('retention'));
         expect(firsts.indexOf('retention')).toBeLessThan(firsts.indexOf('importAge'));
         expect(emitted.map((metric) => [metric.name, metric.stage])).toStrictEqual([

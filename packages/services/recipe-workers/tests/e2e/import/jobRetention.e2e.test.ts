@@ -53,8 +53,8 @@ describe('public version job retention (LOCAL e2e)', () => {
         return rows.map((row) => row.id);
     }
 
-    function ended(finishedAgo: string): Promise<{ id: string }> {
-        return insertPublicVersionJob(db, { userId: USER, state: 'published', path: 'public', finishedAgo });
+    function ended(finishedAgo: string, on: NodePgDatabase = db): Promise<{ id: string }> {
+        return insertPublicVersionJob(on, { userId: USER, state: 'published', path: 'public', finishedAgo });
     }
 
     it('⛔ deletes a job that ended exactly 7 days ago and keeps one a second short of it', async () => {
@@ -64,18 +64,8 @@ describe('public version job retention (LOCAL e2e)', () => {
             // One transaction, so `now()` is the same for the insert and the statement: the edge is exact.
             await client.query('BEGIN');
             const inside = drizzle(client);
-            const exact = await insertPublicVersionJob(inside, {
-                userId: USER,
-                state: 'published',
-                path: 'public',
-                finishedAgo: '7 days',
-            });
-            const short = await insertPublicVersionJob(inside, {
-                userId: USER,
-                state: 'published',
-                path: 'public',
-                finishedAgo: '6 days 23 hours 59 minutes 59 seconds',
-            });
+            const exact = await ended('7 days', inside);
+            const short = await ended('6 days 23 hours 59 minutes 59 seconds', inside);
 
             await client.query(JOB_RETENTION_BATCH_SQL, [JOB_RETENTION_BATCH_SIZE]);
 

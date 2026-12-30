@@ -42,6 +42,8 @@ interface Options {
     readonly rollbackFails?: boolean;
     /** The item is held by somebody else. */
     readonly holderLocked?: boolean;
+    /** The connection dies once this many transactions have committed. */
+    readonly diesAfter?: number;
 }
 
 /** A pool that lists `jobs` and answers the transaction of each as an expired `pending` job with no attempt yet. */
@@ -53,6 +55,10 @@ function sweepPool(jobs: readonly ExpiredJob[], options: Options = {}) {
             const statement = text.trim().replace(/\s+/gu, ' ');
 
             sent.push(statement);
+
+            if (sent.filter((earlier) => earlier === 'COMMIT').length === options.diesAfter && statement !== 'COMMIT') {
+                throw new Error('connection terminated');
+            }
 
             if (statement === 'ROLLBACK' && options.rollbackFails === true) {
                 throw new Error('connection terminated');
@@ -194,6 +200,19 @@ describe('runPublicVersionSweep', () => {
         });
 
         expect(sent.filter((statement) => statement === 'BEGIN')).toHaveLength(2);
+    });
+
+    it('⛔ stops and destroys a connection that died between two jobs', async () => {
+        const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+        const { pool, sent, release } = sweepPool([makeJob('a'), makeJob('b'), makeJob('c')], { diesAfter: 1 });
+
+        try {
+            await expect(runPublicVersionSweep(deps(pool))).rejects.toMatchObject({ failed: 1 });
+            expect(sent.filter((statement) => statement === 'BEGIN')).toHaveLength(2);
+            expect(release).toHaveBeenCalledWith(true);
+        } finally {
+            warn.mockRestore();
+        }
     });
 
     describe('when a job cannot be ended', () => {

@@ -259,9 +259,9 @@ async function applyExpiry(client: ExpiryQueryable, job: ExpiredJob): Promise<vo
  * @sideEffect Writes the job, and its holder's attempts.
  */
 export async function endExpiredJob(client: ExpiryQueryable, job: ExpiredJob): Promise<void> {
-    await client.query('BEGIN', []);
-
     try {
+        // Inside, so that a connection that is already dead fails the rollback too and is reported as broken.
+        await client.query('BEGIN', []);
         await applyExpiry(client, job);
         await client.query('COMMIT', []);
     } catch (error) {

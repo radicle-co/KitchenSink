@@ -425,6 +425,16 @@ const OLDEST_IMPORT_AGE_METRIC_NAME = 'OldestBulkImportAgeSeconds';
 const IMPORT_PURGE_BEHIND_THRESHOLD_SECONDS = 31 * 86_400;
 
 /**
+ * The public version job sweep's age gauge.
+ *
+ * ⛔ MUST EQUAL the namespace and metric name in `src/import/publicVersionSweep.ts`, the same pairing rule as the gauges
+ * above. The threshold is two hours: the sweep runs every 15 minutes, so a healthy or once-missed tick never reaches it.
+ */
+const PUBLIC_VERSION_METRIC_NAMESPACE = 'Commise/PublicVersion';
+const OLDEST_EXPIRED_JOB_METRIC_NAME = 'OldestExpiredPublicVersionJobSeconds';
+const PUBLIC_VERSION_SWEEP_BEHIND_THRESHOLD_SECONDS = 2 * 3_600;
+
+/**
  * How many absent CRF invocations inside five minutes page someone.
  *
  * ⛔ A COUNT, over ONE period — and both halves are corrections of an earlier draft that could not have
@@ -2193,6 +2203,32 @@ export class RecipeWorkersStack extends Stack {
                 treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
             });
             importPurgeBehindAlarm.addAlarmAction(alarmAction);
+
+            // A job past its time keeps its web page closed to other cooks and its text stored. `NOT_BREACHING` for the
+            // same reason as the purge's: the tick that stopped running pages once, through the parse stall gauge.
+            //
+            // ACTION WHEN IT FIRES: read the band drain's errors in Sentry (a job the sweep cannot end fails the tick), and
+            // the sweep's warning, which names up to five job ids. One job that fails on every tick keeps this alarm on, so
+            // a later full stop of the sweep gives no new signal: find that job by its id and repair it first.
+            const sweepBehindAlarm = new cloudwatch.Alarm(this, 'PublicVersionJobSweepBehindAlarm', {
+                alarmName: `kitchensink-recipe-public-version-sweep-behind-${props.stage}`,
+                alarmDescription:
+                    'A public version writing job has been past its time for two hours: the sweep has stopped or cannot ' +
+                    'end a job, so a page stays closed and a cook’s text stays stored. Check the band drain errors first.',
+                metric: new cloudwatch.Metric({
+                    namespace: PUBLIC_VERSION_METRIC_NAMESPACE,
+                    metricName: OLDEST_EXPIRED_JOB_METRIC_NAME,
+                    dimensionsMap: { Stage: props.stage },
+                    statistic: 'Maximum',
+                    period: Duration.minutes(15),
+                }),
+                threshold: PUBLIC_VERSION_SWEEP_BEHIND_THRESHOLD_SECONDS,
+                comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+                evaluationPeriods: 3,
+                datapointsToAlarm: 2,
+                treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+            });
+            sweepBehindAlarm.addAlarmAction(alarmAction);
 
             // The parse leg carries the same `reservedConcurrentExecutions: 1` the gate does, so it inherits the
             // same trap: a throttled SQS delivery still burns a message's receive count, and a backlog drains to

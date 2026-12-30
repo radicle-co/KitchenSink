@@ -117,7 +117,7 @@ function recordingPool(options: PoolOptions = {}) {
     return { steps, ended, pool: { query, connect } };
 }
 
-/** The names and values of the job sweep's metric among what was emitted. */
+/** Each value of the job sweep's metric among what was emitted. */
 function sweepAges(emitted: readonly EmfMetric[]): number[] {
     return emitted
         .filter((metric) => metric.name === 'OldestExpiredPublicVersionJobSeconds')

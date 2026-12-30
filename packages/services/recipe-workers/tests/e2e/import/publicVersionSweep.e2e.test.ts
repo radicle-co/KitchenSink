@@ -232,14 +232,14 @@ describe('public version job sweep (LOCAL e2e)', () => {
                         userId: USER,
                         state,
                         path: 'public',
-                        age: `${seconds} seconds`,
+                        age: `${String(seconds)} seconds`,
                         finishedAgo: ended ? '1 day' : undefined,
                     });
                     const { rows } = await client.query<{ state_changed_at: Date; now: Date }>(
                         `SELECT state_changed_at, now() AS now FROM public_version_jobs WHERE id = $1`,
                         [id],
                     );
-                    const stored = rows[0];
+                    const stored = rows.at(0);
 
                     if (stored === undefined) {
                         throw new Error('the job is gone');
@@ -269,7 +269,7 @@ describe('public version job sweep (LOCAL e2e)', () => {
         const mine = (await readExpiredJobs(pool)).filter((entry) => entry.id === soon.id || entry.id === late.id);
 
         expect(mine.map((entry) => entry.id)).toStrictEqual([late.id, soon.id]);
-        expect(Math.abs(Number(mine[0]?.overdue_seconds) - 7_200)).toBeLessThan(10);
+        expect(Math.abs(Number(mine.at(0)?.overdue_seconds) - 7_200)).toBeLessThan(10);
     });
 
     it('⛔ frees the page a day’s queue outage held, and leaves the cook’s import as it was', async () => {
@@ -286,7 +286,7 @@ describe('public version job sweep (LOCAL e2e)', () => {
         const secondJob = () => job({ state: 'pending', path: 'public', userId: OTHER, pageKey });
 
         const around = async () => {
-            const { rows } = await db.execute(sql`
+            const { rows } = await db.execute<{ updated_at: Date; item: unknown }>(sql`
                 SELECT i.updated_at, to_jsonb(it) - 'public_attempts' AS item
                   FROM recipe_imports i JOIN recipe_import_items it ON it.import_id = i.id
                  WHERE i.id = ${held.item.importId}
@@ -438,8 +438,11 @@ describe('public version job sweep (LOCAL e2e)', () => {
         const client = await pool.connect();
 
         try {
-            expect(entry).toBeDefined();
-            await endExpiredJob(client, entry as NonNullable<typeof entry>);
+            if (entry === undefined) {
+                throw new Error('the job was not listed');
+            }
+
+            await endExpiredJob(client, entry);
         } finally {
             client.release();
         }
@@ -527,7 +530,7 @@ describe('public version job sweep (LOCAL e2e)', () => {
                 await db.execute<{ row: unknown }>(
                     sql`SELECT to_jsonb(r) AS row FROM recipes r WHERE id = ${held.recipeId}`,
                 )
-            ).rows[0]?.row;
+            ).rows.at(0)?.row;
         const before = await wholeRecipe();
 
         await job({ state: 'pending', path: 'later', privateRecipeId: held.recipeId, age: '11 minutes' });

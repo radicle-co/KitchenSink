@@ -375,7 +375,7 @@ export async function runPublicVersionSweep(deps: {
         name: OLDEST_EXPIRED_METRIC_NAME,
         unit: 'Seconds',
         stage: deps.stage,
-        value: Number(jobs[0]?.overdue_seconds ?? 0),
+        value: Number(jobs.at(0)?.overdue_seconds ?? 0),
     });
 
     if (jobs.length > 0) {

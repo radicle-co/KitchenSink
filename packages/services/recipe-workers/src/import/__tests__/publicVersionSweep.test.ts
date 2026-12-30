@@ -126,7 +126,7 @@ describe('readExpiredJobs', () => {
 
         await readExpiredJobs(pool);
 
-        const [text, params] = pool.query.mock.calls[0] ?? ['', []];
+        const [text, params] = pool.query.mock.calls.at(0) ?? ['', []];
 
         expect(params).toStrictEqual([
             ['pending', 'writing', 'ready', 'checkRefused', 'failed'],

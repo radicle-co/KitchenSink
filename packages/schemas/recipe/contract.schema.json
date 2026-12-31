@@ -4474,7 +4474,7 @@
                         "additionalProperties": false,
                         "properties": {
                             "place": {
-                                "maximum": 199,
+                                "maximum": 9007199254740991,
                                 "minimum": 0,
                                 "type": "integer"
                             },
@@ -7671,7 +7671,7 @@
                                     "additionalProperties": false,
                                     "properties": {
                                         "place": {
-                                            "maximum": 199,
+                                            "maximum": 9007199254740991,
                                             "minimum": 0,
                                             "type": "integer"
                                         },
@@ -10162,7 +10162,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                     "place": {
-                                        "maximum": 199,
+                                        "maximum": 9007199254740991,
                                         "minimum": 0,
                                         "type": "integer"
                                     },
@@ -10379,7 +10379,7 @@
                                                 "additionalProperties": false,
                                                 "properties": {
                                                     "place": {
-                                                        "maximum": 199,
+                                                        "maximum": 9007199254740991,
                                                         "minimum": 0,
                                                         "type": "integer"
                                                     },
@@ -10609,9 +10609,6 @@
                     ]
                 }
             },
-            "required": [
-                "offer"
-            ],
             "type": "object"
         },
         "publicVersionOfferSchema": {
@@ -11231,7 +11228,7 @@
                                         "additionalProperties": false,
                                         "properties": {
                                             "place": {
-                                                "maximum": 199,
+                                                "maximum": 9007199254740991,
                                                 "minimum": 0,
                                                 "type": "integer"
                                             },
@@ -11438,6 +11435,7 @@
                     "type": "object"
                 },
                 "shownVersion": {
+                    "maxLength": 255,
                     "minLength": 1,
                     "type": "string"
                 },
@@ -11455,6 +11453,7 @@
                         ],
                         "type": "object"
                     },
+                    "minItems": 1,
                     "type": "array"
                 },
                 "title": {
@@ -18204,7 +18203,7 @@
                 "additionalProperties": false,
                 "properties": {
                     "place": {
-                        "maximum": 199,
+                        "maximum": 9007199254740991,
                         "minimum": 0,
                         "type": "integer"
                     },

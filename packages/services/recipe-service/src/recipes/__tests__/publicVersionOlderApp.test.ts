@@ -3,7 +3,11 @@
  * job read must not fail the whole answer.
  */
 import { describe, expect, it } from 'vitest';
-import { importItemSummarySchema, publicVersionJobResponseSchema } from '@kitchensink/schema-recipe';
+import {
+    importItemSummarySchema,
+    publicVersionJobResponseSchema,
+    publicVersionOfferResponseSchema,
+} from '@kitchensink/schema-recipe';
 
 const ITEM = {
     ordinal: 0,
@@ -46,12 +50,46 @@ describe('the import item view of an older app', () => {
         expect(job).toStrictEqual({ jobId: JOB_ID, state: 'unrecognised' });
     });
 
+    it('takes an unread line past the pasted-line limit of today', () => {
+        const unreadLines = [{ place: 200, text: 'For the sauce' }];
+
+        expect(item({ unreadLines }).unreadLines).toStrictEqual(unreadLines);
+    });
+
     it('takes an item with no public-version field', () => {
         expect(item({})).toStrictEqual(ITEM);
     });
 });
 
+describe('the offer route of an older app', () => {
+    it('reads a later reason as no offer', () => {
+        const offer = { kind: 'privateOnly', reason: 'under16' };
+
+        expect(publicVersionOfferResponseSchema.parse({ offer }).offer).toBeUndefined();
+    });
+});
+
 describe('the job read of an older app', () => {
+    it('takes a left-out line past the pasted-line limit of today', () => {
+        const job = {
+            state: 'ready',
+            attempts: 1,
+            output: {
+                title: '',
+                steps: [],
+                ingredients: [],
+                servings: null,
+                prepTimeMinutes: null,
+                cookTimeMinutes: null,
+                totalTimeMinutes: null,
+            },
+            leftOut: [{ place: 200, text: 'For the sauce' }],
+            shownVersion: 'v1',
+        };
+
+        expect(publicVersionJobResponseSchema.parse(job)).toStrictEqual(job);
+    });
+
     it('reads an unknown state with the fields of ready as unrecognised', () => {
         const job = publicVersionJobResponseSchema.parse({
             state: 'reviewing',

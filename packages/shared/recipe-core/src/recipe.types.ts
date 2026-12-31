@@ -1202,15 +1202,16 @@ export const recipeCreditSchema = z.object({
 /** See {@link recipeCreditSchema}. */
 export type RecipeCredit = z.infer<typeof recipeCreditSchema>;
 
+/** Whether a value is a word that a closed list does not have. Pure. */
+export const isNewWord = (value: unknown, words: readonly string[]): boolean =>
+    typeof value === 'string' && !words.includes(value);
+
 /**
  * A writing job's state as a RESPONSE reads it. A state that a newer server adds reads as `unrecognised`, never as an
  * error: a job is there, and an older app must not start a second one. The server never sends `unrecognised`.
  */
 export const publicVersionJobStateViewSchema = z.preprocess(
-    (value) =>
-        typeof value === 'string' && !(PUBLIC_VERSION_JOB_STATES as readonly string[]).includes(value)
-            ? 'unrecognised'
-            : value,
+    (value) => (isNewWord(value, PUBLIC_VERSION_JOB_STATES) ? 'unrecognised' : value),
     z.enum([...PUBLIC_VERSION_JOB_STATES, 'unrecognised']),
 );
 

@@ -9,8 +9,8 @@
  * ## The rules this contract carries
  *
  *  1. **Requests are strict, responses are loose** (GR-017 §17-c).
- *  2. **A newer server must not break an older app** on what the item view and the job read carry: an offer or a
- *     classification with a new word reads as ABSENT, and a job state as `unrecognised`. A broken KNOWN value still
+ *  2. **A newer server must not break an older app** on what the item view, the job read and the offer route carry: an
+ *     offer or a classification with a new word reads as ABSENT, and a job state as `unrecognised`. A broken KNOWN value still
  *     fails, so a server fault is not swallowed.
  *  3. **The public text holds no source text.** A public line has no group label, and only the owner reads their own words
  *     (`yourCopy`, `leftOut`, `unreadLines`).
@@ -19,11 +19,13 @@
 import { z } from 'zod';
 import {
     publicVersionJobStateViewSchema,
+    isNewWord,
     publicVersionJobViewSchema,
     recipeIngredientViewSchema,
     recipeSchema,
     recipeStepInstructionSchema,
     recipeTitleSchema,
+    splitParseJobLines,
     MAX_PARSE_JOB_LINES,
     PUBLIC_VERSION_JOB_REFUSALS,
     PUBLIC_VERSION_JOB_STATES,
@@ -32,8 +34,11 @@ import {
 
 import { editParseJobLineRequestSchema, recipeLineIndexSchema } from './parseJobs.schema.js';
 
-/** A pasted line of the cook and its place among the pasted lines, so two equal lines stay two. */
-const placedLineSchema = z.object({ place: recipeLineIndexSchema, text: z.string() });
+/**
+ * A pasted line of the cook and its place among the pasted lines, so two equal lines stay two. An answer's place has no
+ * cap: a later limit must not fail an installed app.
+ */
+const placedLineSchema = z.object({ place: z.number().int().nonnegative(), text: z.string() });
 
 /** Whether an object holds, under a listed key, a word that its list does not have. Pure. */
 const holdsNewWord = (value: unknown, words: ReadonlyMap<string, readonly string[]>): boolean =>
@@ -41,13 +46,13 @@ const holdsNewWord = (value: unknown, words: ReadonlyMap<string, readonly string
     value !== null &&
     Object.entries(value).some(([key, word]) => typeof word === 'string' && words.get(key)?.includes(word) === false);
 
-/** Whether a value is a word that a closed list does not have. Pure. */
-const isNewWord = (value: unknown, words: readonly string[]): boolean =>
-    typeof value === 'string' && !words.includes(value);
+/** A part of an answer that reads as absent when `isNew` says that a newer server's word is in it. */
+const absentWhen = <Schema extends z.ZodType>(isNew: (value: unknown) => boolean, schema: Schema) =>
+    z.preprocess((value) => (isNew(value) ? undefined : value), schema.optional()).optional();
 
-/** A word of a closed list as a response reads it: absent when a newer server's, so the rest of the answer stands. */
+/** A word of a closed list as an answer reads it: absent when a newer server's, so the rest of the answer stands. */
 const wordOrAbsent = <const Words extends readonly [string, ...string[]]>(words: Words) =>
-    z.preprocess((value) => (isNewWord(value, words) ? undefined : value), z.enum(words).optional()).optional();
+    absentWhen((value) => isNewWord(value, words), z.enum(words));
 
 // ── The offer ────────────────────────────────────────────────────────────────────────────────────
 
@@ -119,9 +124,7 @@ const isNewOffer = (value: unknown): boolean => {
 };
 
 /** The offer as a view reads it: absent when a newer server's word is in it, so no choice is shown. */
-export const publicVersionOfferViewSchema = z
-    .preprocess((value) => (isNewOffer(value) ? undefined : value), publicVersionOfferSchema.optional())
-    .optional();
+export const publicVersionOfferViewSchema = absentWhen(isNewOffer, publicVersionOfferSchema);
 
 /** The offer of the later route. A private copy already holds its slot, so it has no `publicOnly` and no `deadEnd`. */
 export const laterPublicVersionOfferSchema = z.discriminatedUnion('kind', [
@@ -133,7 +136,9 @@ export const laterPublicVersionOfferSchema = z.discriminatedUnion('kind', [
 export type LaterPublicVersionOffer = z.infer<typeof laterPublicVersionOfferSchema>;
 
 /** `GET /api/v1/recipes/{recipeId}/public-version/offer`. */
-export const publicVersionOfferResponseSchema = z.object({ offer: laterPublicVersionOfferSchema });
+export const publicVersionOfferResponseSchema = z.object({
+    offer: absentWhen(isNewOffer, laterPublicVersionOfferSchema),
+});
 
 export type PublicVersionOfferResponse = z.infer<typeof publicVersionOfferResponseSchema>;
 
@@ -148,12 +153,10 @@ export type ShownPublicVersionOffer = z.infer<typeof shownPublicVersionOfferSche
 // ── The import item view ─────────────────────────────────────────────────────────────────────────
 
 /** Where an imported item came from, as its view reads it: absent when the classification is a newer server's. */
-export const publicVersionSourceViewSchema = z
-    .preprocess(
-        (value) => (holdsNewWord(value, new Map([['classification', SOURCE_CLASSIFICATIONS]])) ? undefined : value),
-        z.object({ classification: z.enum(SOURCE_CLASSIFICATIONS), domain: z.string().nullable() }).optional(),
-    )
-    .optional();
+export const publicVersionSourceViewSchema = absentWhen(
+    (value) => holdsNewWord(value, new Map([['classification', SOURCE_CLASSIFICATIONS]])),
+    z.object({ classification: z.enum(SOURCE_CLASSIFICATIONS), domain: z.string().nullable() }),
+);
 
 /** The lines of an item that could not be read, for its owner. */
 export const unreadLinesSchema = z.array(placedLineSchema);
@@ -184,22 +187,24 @@ export const startLaterPublicVersionRequestSchema = z.strictObject({
 
 export type StartLaterPublicVersionRequest = z.infer<typeof startLaterPublicVersionRequestSchema>;
 
+/** Whether a string has a visible character. Pure. */
+const isNotBlank = (value: string): boolean => value.trim() !== '';
+
 /** `POST /api/v1/public-version-jobs/{jobId}/publish`: the cook's edited version and the version it was read at. */
 export const publishPublicVersionRequestSchema = z.strictObject({
-    title: recipeTitleSchema,
-    steps: z.array(z.strictObject({ text: recipeStepInstructionSchema })),
+    title: recipeTitleSchema.refine(isNotBlank, { message: 'title is blank' }),
+    steps: z
+        .array(z.strictObject({ text: recipeStepInstructionSchema.refine(isNotBlank, { message: 'step is blank' }) }))
+        .min(1),
     shownOffer: shownPublicVersionOfferSchema,
-    shownVersion: z.string().min(1),
+    shownVersion: z.string().min(1).max(255),
 });
 
 export type PublishPublicVersionRequest = z.infer<typeof publishPublicVersionRequestSchema>;
 
-/** Every character that ends a line. A corrected line is one line. */
-const LINE_BREAK = /[\n\v\f\r\u0085\u2028\u2029]/u;
-
 /** `PUT /api/v1/import/{importId}/items/{ordinal}/lines/{place}`: the corrected text of one unread line. */
 export const correctImportLineRequestSchema = z.strictObject({
-    text: editParseJobLineRequestSchema.shape.sourceLine.refine((line) => !LINE_BREAK.test(line), {
+    text: editParseJobLineRequestSchema.shape.sourceLine.refine((line) => splitParseJobLines(line).length === 1, {
         message: 'text is one line',
     }),
 });
@@ -374,12 +379,7 @@ export const publicVersionRefusalSchema = z.discriminatedUnion('code', [
             reason: wordOrAbsent(UNSAFE_REASONS),
             /** Without its direction sign, so it can be empty. */
             word: z.string(),
-            field: z
-                .preprocess(
-                    (value) => (holdsNewWord(value, UNSAFE_FIELD_KINDS) ? undefined : value),
-                    unsafeFieldSchema.optional(),
-                )
-                .optional(),
+            field: absentWhen((value) => holdsNewWord(value, UNSAFE_FIELD_KINDS), unsafeFieldSchema),
         }),
     }),
 ]);

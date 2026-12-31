@@ -1,8 +1,8 @@
 # Contract: public versions (recipe-service)
 
-The zod is authored in-service (DD15, ADR-0014) beside the controller, and copied to `@kitchensink/schema-recipe` by
-`contract:generate`. The shapes are in recipe-service `recipes/publicVersion.schema.ts`; this file states the rules. All routes need a Bearer token. Another cook's job
-or recipe answers 404, never 403. The fields of the recipe read are in recipe-core's `recipeDetailSchema`.
+The zod is authored in recipe-service `recipes/publicVersion.schema.ts` (DD15, ADR-0014) and copied to
+`@kitchensink/schema-recipe` by `contract:generate`; this file states the rules. All routes need a Bearer token. Another
+cook's job or recipe answers 404, never 403. The fields of the recipe read are in recipe-core's `recipeDetailSchema`.
 
 ## The wire form of a refusal
 
@@ -39,7 +39,8 @@ not in this table.
 
 ## A newer server and an older app
 
-On the import item view and the job read, an offer or a classification with a new word reads as absent, a new refusal
+On the import item view, the job read and the offer route (`GET /api/v1/recipes/{recipeId}/public-version/offer`), an
+offer or a classification with a new word reads as absent, a new refusal
 word reads as absent, and a new job state reads as `unrecognised`, also when it carries the fields of `ready`. On the
 recipe read a new job state reads as `unrecognised` and an `author` of a new kind reads as absent. A broken known value
 still fails.

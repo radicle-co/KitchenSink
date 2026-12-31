@@ -10,6 +10,7 @@ import {
     correctImportLineRequestSchema,
     laterPublicVersionOfferSchema,
     publicVersionJobResponseSchema,
+    publicVersionOfferResponseSchema,
     publicVersionOfferSchema,
     publicVersionOfferViewSchema,
     publicVersionRefusalSchema,
@@ -212,7 +213,8 @@ describe('the requests', () => {
         { text: '', taken: false },
         { text: '   ', taken: false },
         { text: '20 g butter\nsalt', taken: false },
-        { text: '20 g butter\u2028salt', taken: false },
+        { text: '20 g butter\r\nsalt', taken: false },
+        { text: '20 g butter\u2028salt', taken: true },
         { text: 'x'.repeat(PARSE_JOB_LINE_MAX_CHARS + 1), taken: false },
         { text: 'x'.repeat(PARSE_JOB_LINE_MAX_CHARS), taken: true },
         { text: '20 g butter', taken: true },
@@ -266,5 +268,54 @@ describe('publicVersionRefusalSchema', () => {
             message: 'no',
             details: { word: 'a' },
         });
+    });
+});
+
+describe('an answer from a server with a later limit or word', () => {
+    it('takes a place past the pasted-line limit of today', () => {
+        const job = { ...READY, leftOut: [{ place: 200, text: 'For the sauce' }] };
+
+        expect(publicVersionJobResponseSchema.safeParse(job).success).toBe(true);
+    });
+
+    it.each([{ kind: 'privateOnly', reason: 'under16' }, { kind: 'later' }])(
+        'reads the offer route answer as no offer when a word is new: %o',
+        (offer) => {
+            expect(publicVersionOfferResponseSchema.parse({ offer }).offer).toBeUndefined();
+        },
+    );
+
+    it('still fails a broken known offer of the offer route', () => {
+        const offer = { kind: 'publicOnly', credit: 'free' };
+
+        expect(publicVersionOfferResponseSchema.safeParse({ offer }).success).toBe(false);
+    });
+});
+
+describe('what the requests refuse', () => {
+    const shownOffer = { kind: 'choice', credit: 'free' };
+    const START = { choice: 'public', shownOffer };
+
+    it.each([
+        { what: 'a blank title', request: { ...PUBLISH, title: '  ' } },
+        { what: 'no steps', request: { ...PUBLISH, steps: [] } },
+        { what: 'a blank step', request: { ...PUBLISH, steps: [{ text: ' ' }] } },
+        { what: 'an empty shown version', request: { ...PUBLISH, shownVersion: '' } },
+        { what: 'a shown version of 256', request: { ...PUBLISH, shownVersion: 'v'.repeat(256) } },
+        { what: 'an extra key', request: { ...PUBLISH, extra: 1 } },
+    ])('refuses a publish with $what', ({ request }) => {
+        expect(publishPublicVersionRequestSchema.safeParse(request).success).toBe(false);
+    });
+
+    it('refuses an extra key on both starts and on the correction', () => {
+        expect(startPublicVersionRequestSchema.safeParse({ ...START, extra: 1 }).success).toBe(false);
+        expect(startLaterPublicVersionRequestSchema.safeParse({ shownOffer, extra: 1 }).success).toBe(false);
+        expect(correctImportLineRequestSchema.safeParse({ text: 'salt', extra: 1 }).success).toBe(false);
+    });
+
+    it('refuses the choice private and a place of 200', () => {
+        expect(startPublicVersionRequestSchema.safeParse(START).success).toBe(true);
+        expect(startPublicVersionRequestSchema.safeParse({ ...START, choice: 'private' }).success).toBe(false);
+        expect(startPublicVersionRequestSchema.safeParse({ ...START, leaveOut: [200] }).success).toBe(false);
     });
 });

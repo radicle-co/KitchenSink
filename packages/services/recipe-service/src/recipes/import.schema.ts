@@ -197,11 +197,9 @@ const hasUnknownKind = (value: unknown): boolean =>
 /**
  * The same forms as a RESPONSE reads them: loose, so a newer server's field does not break an installed client.
  *
- * ⚠️ The statement kind is the ONE open vocabulary on the way out (lead ruling 2026-11-11), so a new kind is an
- * expand-first union change with the server deployed first. Only an UNKNOWN kind reads as `unrecognised`: a broken KNOWN
- * statement (a `public_web` with a `javascript:` citation) still fails, so a server bug is not swallowed. The stage and
- * review vocabularies stay closed. A preprocess, not a transform, because the contract fingerprint describes the OUTPUT
- * side and records a transform as unrepresentable.
+ * Only an UNKNOWN statement kind reads as `unrecognised`: a broken KNOWN statement (a `public_web` with a `javascript:`
+ * citation) still fails, so a server bug is not swallowed. A preprocess, not a transform, because the contract
+ * fingerprint describes the OUTPUT side and records a transform as unrepresentable.
  */
 export const importStatementViewSchema = z.preprocess(
     (value) => (hasUnknownKind(value) ? { kind: 'unrecognised' } : value),

@@ -1504,3 +1504,84 @@ describe('the hold-clear volume alarm (ADR-0106)', () => {
         expect(Object.keys(matching)).toHaveLength(0);
     });
 });
+
+describe('the fingerprint keyring secret (FR-050a)', () => {
+    const SECRET = 'AWS::SecretsManager::Secret';
+
+    it.each(['prod', 'sandbox'])('is made by the %s schema stack under its exact name', (stage) => {
+        const secrets = Object.values(synthSchemaTemplate(stage, stage).findResources(SECRET));
+
+        expect(secrets.map((secret) => secret.Properties.Name)).toEqual([
+            `kitchensink-recipe-${stage}-fingerprint-keyring`,
+        ]);
+    });
+
+    it('is not made by a preview, which reads the sandbox one', () => {
+        expect(Object.keys(synthSchemaTemplate('pr-73', 'sandbox').findResources(SECRET))).toEqual([]);
+    });
+
+    /**
+     * ⛔ The WHOLE property, by equality: CloudFormation answers any later change of it with a NEW value, and every
+     * stored fingerprint is then lost with the old key.
+     */
+    it('generates its first key exactly this way', () => {
+        const [secret] = Object.values(synthSchemaTemplate('prod', 'prod').findResources(SECRET));
+
+        expect(secret?.Properties.GenerateSecretString).toEqual({
+            SecretStringTemplate: '{}',
+            GenerateStringKey: '1',
+            PasswordLength: 64,
+            ExcludePunctuation: true,
+            IncludeSpace: false,
+        });
+    });
+
+    it('is kept in prod at a delete and a replacement, but not when its first deploy rolls back', () => {
+        const [secret] = Object.values(synthSchemaTemplate('prod', 'prod').findResources(SECRET));
+
+        expect(secret).toMatchObject({ DeletionPolicy: 'RetainExceptOnCreate', UpdateReplacePolicy: 'Retain' });
+    });
+
+    it('goes with its stack outside prod', () => {
+        const [secret] = Object.values(synthSchemaTemplate('sandbox', 'sandbox').findResources(SECRET));
+
+        expect(secret).toMatchObject({ DeletionPolicy: 'Delete', UpdateReplacePolicy: 'Delete' });
+    });
+
+    it.each([
+        ['prod', 'prod'],
+        ['pr-73', 'sandbox'],
+    ])('lets the %s API read the %s keyring and no other, by name', (stage, baseStage) => {
+        const name = `kitchensink-recipe-${baseStage}-fingerprint-keyring`;
+        const template = synthTemplate(stage, baseStage);
+        const statements = Object.values(template.findResources('AWS::IAM::Policy'))
+            .flatMap((policy) => policy.Properties.PolicyDocument.Statement)
+            .filter((statement) => JSON.stringify(statement).includes('fingerprint-keyring'));
+
+        expect(statements).toEqual([
+            {
+                Action: ['secretsmanager:GetSecretValue', 'secretsmanager:DescribeSecret'],
+                Effect: 'Allow',
+                Resource: {
+                    'Fn::Join': [
+                        '',
+                        [
+                            'arn:',
+                            { Ref: 'AWS::Partition' },
+                            `:secretsmanager:us-east-1:123456789012:secret:${name}-??????`,
+                        ],
+                    ],
+                },
+            },
+        ]);
+        expect(() =>
+            template.hasResourceProperties('AWS::ECS::TaskDefinition', {
+                ContainerDefinitions: [
+                    Match.objectLike({
+                        Environment: Match.arrayWith([{ Name: 'FINGERPRINT_KEYRING_SECRET', Value: name }]),
+                    }),
+                ],
+            }),
+        ).not.toThrow();
+    });
+});

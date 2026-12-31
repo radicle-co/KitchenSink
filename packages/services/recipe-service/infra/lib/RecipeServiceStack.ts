@@ -20,6 +20,7 @@ import {
     aws_route53 as route53,
     aws_route53_targets as route53_targets,
     aws_s3 as s3,
+    aws_secretsmanager as secretsmanager,
     aws_sns as sns,
     aws_ssm as ssm,
 } from 'aws-cdk-lib';
@@ -52,6 +53,7 @@ import {
     SOURCE_HOLD_CLEARED_METRIC,
 } from '@kitchensink/recipe-core/source-event-names';
 import { importAlarmRelayArn, relayAlarmTransitions } from './alarmRelaySubscription.js';
+import { fingerprintKeyringSecretName } from './RecipeSchemaStack.js';
 
 /**
  * Resolve the recipe service's DNS label for a stage. prod → `recipe`; every other stage → `recipe-{stage}`
@@ -358,6 +360,8 @@ export class RecipeServiceStack extends Stack {
             // not a shared one), and there is no service token to inject — recipe forwards the CALLER's own
             // Clerk bearer (see `src/ingredients/FoodServiceClients.factory.ts`).
             FOOD_SERVICE_URL: foodServiceUrl,
+            // The keyring the schema stack of the base stage owns; the service reads it at run time, by name.
+            FINGERPRINT_KEYRING_SECRET: fingerprintKeyringSecretName(baseStage),
         };
 
         // ── API service (ECS/Fargate behind the shared ALB) ─────────────────────────────────────
@@ -368,6 +372,12 @@ export class RecipeServiceStack extends Stack {
         database.grantConnect(apiTaskRole, DATABASE_ROLES.recipe.app);
         photosBucket.grantReadWrite(apiTaskRole);
         versionsBucket.grantReadWrite(apiTaskRole);
+        // Read only, and this one secret (FR-050a).
+        secretsmanager.Secret.fromSecretNameV2(
+            this,
+            'ImportedFingerprintKeyring',
+            fingerprintKeyringSecretName(baseStage),
+        ).grantRead(apiTaskRole);
 
         // sqs:SendMessage on each queue the API produces onto, and NOTHING more (ARCH-IT-7, ADR-0024 layer 4b,
         // plan U9/U11). One statement PER QUEUE, so each grant reads as "this role may send to exactly this

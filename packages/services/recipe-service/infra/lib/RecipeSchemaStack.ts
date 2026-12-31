@@ -11,6 +11,7 @@ import {
     aws_rds as rds,
     aws_logs as logs,
     aws_logs_destinations as logsDestinations,
+    aws_secretsmanager as secretsmanager,
     RemovalPolicy,
 } from 'aws-cdk-lib';
 import { existsSync } from 'node:fs';
@@ -39,7 +40,16 @@ export interface RecipeSchemaStackProps extends StackProps {
 }
 
 /**
- * The recipe database's SCHEMA — its migration runner, and nothing that reads the schema.
+ * The name of the keyring that keys the fingerprints of a public version's source (FR-050a). One per base stage: a
+ * preview reads its base stage's. It ends in seven letters, so it cannot be taken for the random suffix AWS adds.
+ */
+export function fingerprintKeyringSecretName(baseStage: string): string {
+    return `kitchensink-recipe-${baseStage}-fingerprint-keyring`;
+}
+
+/**
+ * The recipe database's SCHEMA — its migration runner, and nothing that reads the schema. A base stage's copy also
+ * owns the fingerprint keyring, which must exist before the service that reads it.
  *
  * ## Why this stack collapses TWO runners into one
  *
@@ -74,6 +84,25 @@ export class RecipeSchemaStack extends Stack {
         const baseStage = props.baseStage ?? stage;
 
         const vpc = ec2.Vpc.fromLookup(this, 'ImportedVpc', { vpcId });
+
+        if (stage === baseStage) {
+            // ⛔ NEVER CHANGE `generateSecretString`: CloudFormation answers a change with a NEW value, and every
+            // stored fingerprint is lost with key 1. A new version is added by an operator, who writes the whole
+            // JSON with both keys (`PutSecretValue`).
+            new secretsmanager.Secret(this, 'FingerprintKeyring', {
+                secretName: fingerprintKeyringSecretName(baseStage),
+                description: 'Keys of the fingerprints of public version sources, by version (FR-050a)',
+                generateSecretString: {
+                    secretStringTemplate: '{}',
+                    generateStringKey: '1',
+                    passwordLength: 64,
+                    excludePunctuation: true,
+                    includeSpace: false,
+                },
+                // Not plain RETAIN: a rolled-back first deploy would leave the name behind and refuse every later one.
+                removalPolicy: stage === 'prod' ? RemovalPolicy.RETAIN_ON_UPDATE_OR_DELETE : RemovalPolicy.DESTROY,
+            });
+        }
 
         const serviceSecurityGroup = ec2.SecurityGroup.fromSecurityGroupId(
             this,

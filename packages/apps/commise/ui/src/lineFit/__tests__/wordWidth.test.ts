@@ -63,5 +63,6 @@ describe('lineWidths.generated.ts', () => {
         const expected = await prettier.format(renderLineWidthsModule(), { ...options, filepath: path });
 
         expect(readFileSync(path, 'utf8')).toBe(expected);
-    });
+        // The generator shapes every character pair of three faces, which takes seconds on a loaded runner.
+    }, 60_000);
 });

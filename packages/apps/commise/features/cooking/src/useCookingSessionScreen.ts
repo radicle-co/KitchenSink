@@ -87,7 +87,9 @@ export function useCookingSessionScreen({
         locale,
         label: place,
         expanded: openTickedStep === where.position,
-        onToggleShow: () => setOpenTickedStep((open) => (open === where.position ? null : where.position)),
+        onToggleShow: () => {
+            setOpenTickedStep((open) => (open === where.position ? null : where.position));
+        },
     });
     const focusText = session.focusLine === null ? undefined : session.step.lines[session.focusLine];
     const placed =
@@ -101,7 +103,7 @@ export function useCookingSessionScreen({
     // fixed AT the move: a tick changes the focus line, and a tick is not a move. State replaced during render when the
     // step changes is the documented way to keep a value from the render it changed in.
     // Done is one place: the step stored under it may change while Cook it again is being written.
-    const at = finished ? 'done' : `${where.position}`;
+    const at = finished ? 'done' : String(where.position);
     const [spoken, setSpoken] = useState<{ readonly at?: string; readonly moves: number; readonly text: string }>({
         moves: 0,
         text: '',

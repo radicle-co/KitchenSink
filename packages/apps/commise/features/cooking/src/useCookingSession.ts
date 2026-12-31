@@ -155,7 +155,9 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
 
         void kept.dispatch({ type: 'prune' });
         void start();
-        void kept.dispatch({ type: 'rebind', recipeId, stepDigests: digests }).finally(() => setStarted(true));
+        void kept.dispatch({ type: 'rebind', recipeId, stepDigests: digests }).finally(() => {
+            setStarted(true);
+        });
     }, [kept, recipeId, digests, ready, start]);
 
     const setTick = (lineIndex: number, ticked: boolean): void => {
@@ -171,8 +173,14 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
     };
 
     const isTicked = (lineIndex: number): boolean => isLineTicked(ticks, { stepIndex, lineIndex });
-    const tick = (lineIndex: number): void => setTick(lineIndex, true);
-    const untick = (lineIndex: number): void => setTick(lineIndex, false);
+
+    const tick = (lineIndex: number): void => {
+        setTick(lineIndex, true);
+    };
+
+    const untick = (lineIndex: number): void => {
+        setTick(lineIndex, false);
+    };
 
     const next = (): void => {
         if (done) {
@@ -203,7 +211,9 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
     const cookAgain = (): void => {
         // Finish may still be on its way to storage, so Done stays until the new session is written: the old entry's
         // step is never drawn. A start that fails leaves Done, where the cook can press again.
-        void start().then(() => setDone(false));
+        void start().then(() => {
+            setDone(false);
+        });
     };
 
     return {

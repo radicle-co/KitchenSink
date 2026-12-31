@@ -52,7 +52,9 @@ const mount = async (recipe = SIX, onLeave = vi.fn()) => {
 
 const forwardTimes = async (result: { current: { goForward: () => void } }, times: number) => {
     for (let move = 0; move < times; move++) {
-        await settle(() => result.current.goForward());
+        await settle(() => {
+            result.current.goForward();
+        });
     }
 };
 
@@ -79,7 +81,9 @@ describe('useCookingSessionScreen: a step', () => {
     it('moves forward, counts the move, and announces the place with the focus line', async () => {
         const { result } = await mount();
 
-        await settle(() => result.current.goForward());
+        await settle(() => {
+            result.current.goForward();
+        });
 
         expect(result.current.place).toBe('Step 2 of 6');
         expect(result.current.moves).toBe(1);
@@ -92,7 +96,9 @@ describe('useCookingSessionScreen: a step', () => {
         const { result } = await mount();
         await forwardTimes(result, 2);
 
-        await settle(() => result.current.goBack());
+        await settle(() => {
+            result.current.goBack();
+        });
 
         expect(result.current.place).toBe('Step 2 of 6');
         expect(result.current.moves).toBe(3);
@@ -101,7 +107,9 @@ describe('useCookingSessionScreen: a step', () => {
     it('leaves through onLeave on step 1 and moves nothing', async () => {
         const { result, onLeave } = await mount();
 
-        await settle(() => result.current.goBack());
+        await settle(() => {
+            result.current.goBack();
+        });
 
         expect(onLeave).toHaveBeenCalledTimes(1);
         expect(result.current.place).toBe('Step 1 of 6');
@@ -226,7 +234,9 @@ describe('useCookingSessionScreen: the Done settle window', () => {
     it('never makes a step wait: Next works at once', async () => {
         const { result } = await mount();
 
-        await settle(() => result.current.goForward());
+        await settle(() => {
+            result.current.goForward();
+        });
 
         expect(result.current.place).toMatch(/^Step\s2\sof\s6$/u);
     });
@@ -246,7 +256,9 @@ describe('useCookingSessionScreen: the screen-on hold', () => {
 describe('useCookingSessionScreen: what the live region says', () => {
     it('keeps the words of the last move when a line is ticked: a tick is not a move', async () => {
         const { result } = await mount();
-        await settle(() => result.current.goForward());
+        await settle(() => {
+            result.current.goForward();
+        });
         const spoken = result.current.announcement;
         expect(spoken).toBe('Step 2 of 6. Add the butter.');
 
@@ -259,11 +271,17 @@ describe('useCookingSessionScreen: what the live region says', () => {
 
     it('says only the place when every line of the step is ticked', async () => {
         const { result } = await mount();
-        await settle(() => result.current.goForward());
+        await settle(() => {
+            result.current.goForward();
+        });
         await settle(() => result.current.step.focus?.onToggle());
-        await settle(() => result.current.goForward());
+        await settle(() => {
+            result.current.goForward();
+        });
 
-        await settle(() => result.current.goBack());
+        await settle(() => {
+            result.current.goBack();
+        });
 
         expect(result.current.place).toBe('Step 2 of 6');
         expect(result.current.announcement).toBe('Step 2 of 6.');
@@ -288,7 +306,9 @@ describe('useCookingSessionScreen: what the live region says', () => {
 describe('useCookingSessionScreen: Show closes on every move', () => {
     const openShowOnStepTwo = async () => {
         const mounted = await mount();
-        await settle(() => mounted.result.current.goForward());
+        await settle(() => {
+            mounted.result.current.goForward();
+        });
         await settle(() => mounted.result.current.step.focus?.onToggle());
         await settle(() => mounted.result.current.step.ticked?.show.onPress());
         expect(mounted.result.current.step.ticked?.expanded).toBe(true);
@@ -299,8 +319,12 @@ describe('useCookingSessionScreen: Show closes on every move', () => {
     it('closes Show when the cook goes on and comes back to the same step', async () => {
         const { result } = await openShowOnStepTwo();
 
-        await settle(() => result.current.goForward());
-        await settle(() => result.current.goBack());
+        await settle(() => {
+            result.current.goForward();
+        });
+        await settle(() => {
+            result.current.goBack();
+        });
 
         expect(result.current.place).toBe('Step 2 of 6');
         expect(result.current.step.ticked?.expanded).toBe(false);
@@ -309,8 +333,12 @@ describe('useCookingSessionScreen: Show closes on every move', () => {
     it('closes Show on the step the cook leaves backwards too', async () => {
         const { result } = await openShowOnStepTwo();
 
-        await settle(() => result.current.goBack());
-        await settle(() => result.current.goForward());
+        await settle(() => {
+            result.current.goBack();
+        });
+        await settle(() => {
+            result.current.goForward();
+        });
 
         expect(result.current.step.ticked?.expanded).toBe(false);
     });

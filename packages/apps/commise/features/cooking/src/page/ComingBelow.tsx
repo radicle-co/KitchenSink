@@ -9,6 +9,6 @@ import type { CookingBodyProps } from './pageProps.js';
 /**
  * The place under the step.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const ComingBelow: FC<CookingBodyProps> = ({ children }) => <div className={PAGE_CLASS.below}>{children}</div>;

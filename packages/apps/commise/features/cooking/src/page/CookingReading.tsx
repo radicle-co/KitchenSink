@@ -12,7 +12,7 @@ import type { CookingScrollProps } from './pageProps.js';
 /**
  * The reading area.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const CookingReading: FC<CookingScrollProps> = ({ label, children }) => (
     <div className={PAGE_CLASS.reading}>

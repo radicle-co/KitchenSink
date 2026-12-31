@@ -13,7 +13,7 @@ import type { CookingScrollProps } from './pageProps.js';
 /**
  * The column beside the step.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const ComingBeside: FC<CookingScrollProps> = ({ label, children }) => (
     <div className={PAGE_CLASS.beside}>

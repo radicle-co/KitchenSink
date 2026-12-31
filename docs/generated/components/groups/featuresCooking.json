@@ -4,16 +4,16 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 42,
-        "implementations": 76,
-        "props": 246,
-        "documentedComponents": 42,
-        "implementationsWithModuleDoc": 76,
-        "implementationsWithComponentDoc": 76,
-        "documentedProps": 224,
-        "implementationsWithKind": 76,
-        "componentsWithPatternTag": 24,
-        "crossPlatformComponents": 35
+        "components": 44,
+        "implementations": 81,
+        "props": 249,
+        "documentedComponents": 44,
+        "implementationsWithModuleDoc": 81,
+        "implementationsWithComponentDoc": 81,
+        "documentedProps": 227,
+        "implementationsWithKind": 81,
+        "componentsWithPatternTag": 26,
+        "crossPlatformComponents": 38
     },
     "components": [
         {
@@ -3420,6 +3420,183 @@
             ]
         },
         {
+            "id": "featuresCooking/page/ComingBelow",
+            "name": "ComingBelow",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Policy — `pageLayout` says where the coming steps stand"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ComingBelow",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/ComingBelow.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/ComingBelow — the coming steps under the step (web): CSS hides them where they stand beside it.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/ComingBelow — the coming steps under the step (web): CSS hides them where they stand beside it."
+                        }
+                    ],
+                    "description": "The place under the step.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "ComingBelow",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/ComingBelow.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/ComingBelow (native) — the coming steps under the step, unless they stand beside it.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/ComingBelow (native) — the coming steps under the step, unless they stand beside it."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — `pageLayout` says where the coming steps stand"
+                        }
+                    ],
+                    "description": "The place under the step.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/ComingBeside",
+            "name": "ComingBeside",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Policy — `pageLayout` says where the coming steps stand",
+                "Template — a scrolling column around the host's children"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ComingBeside",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/ComingBeside.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/ComingBeside — the coming steps in their own scroller beside the step (web). The server knows no window,\nso CSS hides this column wherever `ComingBelow` shows.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/ComingBeside — the coming steps in their own scroller beside the step (web). The server knows no window,"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Template — a scrolling column around the host's children"
+                        }
+                    ],
+                    "description": "The column beside the step.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The scroller's name.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "ComingBeside",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/ComingBeside.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/ComingBeside (native) — the coming steps in their own scroller beside a sideways step.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/ComingBeside (native) — the coming steps in their own scroller beside a sideways step."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — `pageLayout` says where the coming steps stand"
+                        }
+                    ],
+                    "description": "The column beside the step.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The scroller's name.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
             "id": "featuresCooking/page/ComingSteps",
             "name": "ComingSteps",
             "group": "featuresCooking",
@@ -3843,7 +4020,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/page",
             "patterns": [
-                "Policy — `dockShowsGlyphs` decides the glyphs"
+                "Specification — `dockFit` decides the glyphs and the words"
             ],
             "platforms": [
                 "web",
@@ -3866,7 +4043,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Policy — `dockShowsGlyphs` decides the glyphs"
+                            "text": "Specification — `dockFit` decides the glyphs and the words"
                         }
                     ],
                     "description": "The pair.",
@@ -3924,7 +4101,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Policy — `dockShowsGlyphs` decides the glyphs"
+                            "text": "Specification — `dockFit` decides the glyphs and the words"
                         }
                     ],
                     "description": "The pair.",
@@ -4111,7 +4288,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/page",
             "patterns": [
-                "Policy — `headingFit` picks the words"
+                "Specification — `headingFit` picks the words"
             ],
             "platforms": [
                 "web",
@@ -4134,7 +4311,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Policy — `headingFit` picks the words"
+                            "text": "Specification — `headingFit` picks the words"
                         }
                     ],
                     "description": "The header.",
@@ -4192,7 +4369,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Policy — `headingFit` picks the words"
+                            "text": "Specification — `headingFit` picks the words"
                         }
                     ],
                     "description": "The header.",
@@ -4337,12 +4514,13 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/page",
             "patterns": [
-                "Adapter — the house fading scroller as the page's reading area"
+                "Template — a scrolling column around the host's children"
             ],
             "platforms": [
-                "web"
+                "web",
+                "native"
             ],
-            "crossPlatform": false,
+            "crossPlatform": true,
             "propsDiverge": false,
             "documented": true,
             "implementations": [
@@ -4351,22 +4529,22 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingReading.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/page",
-                    "moduleDoc": "page/CookingReading — the part of the cooking page that scrolls (web). Its parent nests one\n`ScrollerArea` for each ground.",
+                    "moduleDoc": "page/CookingReading — the step's column and its scroller (web). CSS gives the column its width.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "page/CookingReading — the part of the cooking page that scrolls (web). Its parent nests one"
+                            "text": "page/CookingReading — the step's column and its scroller (web). CSS gives the column its width."
                         },
                         {
                             "name": "pattern",
-                            "text": "Adapter — the house fading scroller as the page's reading area"
+                            "text": "Template — a scrolling column around the host's children"
                         }
                     ],
-                    "description": "The reading area.\n\n`label` names the scroller. `NowStep` already says \"Step 4 of 6\", so give this one the region's name (\"Step\").",
+                    "description": "The reading area.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4384,7 +4562,47 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "CookingReading",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingReading.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingReading (native) — the step's column and its scroller.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingReading (native) — the step's column and its scroller."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Template — a scrolling column around the host's children"
+                        }
+                    ],
+                    "description": "The reading area.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The scroller's name.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
                 }
             ]
         },

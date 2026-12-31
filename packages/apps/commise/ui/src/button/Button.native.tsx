@@ -185,11 +185,14 @@ export const Button: FC<ButtonProps> = (props) => {
     const lifted = (pressed: boolean): ReactNode =>
         surface === 'raised' ? (
             // A disabled button dims as a whole: the fill under the pill has its colour.
-            <View collapsable={false} style={inactive ? styles.inactive : null}>
-                <Elevated level="sm" borderRadius="$full" backgroundColor="$backFill">
-                    {pill(pressed)}
-                </Elevated>
-            </View>
+            <Elevated
+                level="sm"
+                borderRadius="$full"
+                backgroundColor="$backFill"
+                opacity={inactive ? dimmedOpacity : 1}
+            >
+                {pill(pressed)}
+            </Elevated>
         ) : (
             pill(pressed)
         );

@@ -845,6 +845,6 @@ describe('a disabled raised button (native)', () => {
         );
         const under = pillOf(screen.getByRole('button', { name: 'Back' })).parentElement ?? document.body;
 
-        expect(getComputedStyle(under.parentElement ?? document.body).opacity).toBe(String(dimmedOpacity));
+        expect(resolvedStyle(under, 'opacity')).toBe(String(dimmedOpacity));
     });
 });

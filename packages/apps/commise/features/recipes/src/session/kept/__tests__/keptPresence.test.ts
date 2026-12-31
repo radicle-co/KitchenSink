@@ -111,4 +111,26 @@ describe('hydrate beside another tab (KTD9)', () => {
         expect(stored()).toEqual(['endedAway', 'endedAway']);
         expect(report).toHaveBeenCalledWith(refusal);
     });
+
+    it('does not ask who is open without Web Locks, and restores as today (mutant: every load reports an error)', async () => {
+        const { port, stored, report, data } = browser();
+        const join = vi.spyOn(port, 'joinPresence');
+        const store = createKeptSessionStore({
+            port,
+            exclusiveOf: () => undefined,
+            now: () => iso(NOW),
+            report,
+            warn: vi.fn(),
+        });
+        const before = data.get(KEY);
+
+        await store.scope('A');
+
+        expect(join).not.toHaveBeenCalled();
+        expect(report).not.toHaveBeenCalled();
+        expect(shown(store)).toEqual(['endedAway', 'endedAway']);
+        // Nothing is written where no tab can hold the record still.
+        expect(data.get(KEY)).toBe(before);
+        expect(stored()).toEqual(['running', 'ringing']);
+    });
 });

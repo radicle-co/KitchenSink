@@ -1896,7 +1896,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingSessionScreen.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingSessionScreen — the session-level orchestration of web cooking mode: the steps and Done. Mounted by\n`CookingScreen` only once the recipe has steps to cook, so the session never opens on an empty recipe. The model is\n`useCookingSessionScreen`'s; this screen draws it and adds the web's own behaviour: the ← / → keys, the swipe, the\npolite announcement of a step change, and moving focus to Done's title. The read-level states (loading, error, gone, no\nsteps) are `CookingScreen`'s, so the read always wins over the session.",
+                    "moduleDoc": "CookingSessionScreen — the session-level orchestration of web cooking mode: the steps and Done. Mounted by\n`CookingScreen` only once the recipe has steps to cook, so the session never opens on an empty recipe. The model is\n`useCookingSessionScreen`'s; this screen draws it and adds the web's own behaviour: the ← / → keys, the swipe, the\npolite announcement of a step change, and moving focus to Done's title. The read-level states (loading, error, gone, no\nsteps) are `CookingScreen`'s, so the read always wins over the session; until the kept session answers, this screen\ndraws the same loading frame.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -1949,7 +1949,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingSessionScreen.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingSessionScreen — the session-level orchestration of native cooking mode: the steps and Done. Mounted by\n`CookingScreen` only once the recipe has steps to cook. The model is `useCookingSessionScreen`'s, shared with web; this\nscreen draws it and adds only what is native's own: the three window facts it is handed (narrow, short, width), the\nstep swipe, the polite announcement of a step change and screen-reader focus on Done's title (inside `CookingDone`).\nThe read-level states are `CookingScreen`'s, so the read always wins over the session.",
+                    "moduleDoc": "CookingSessionScreen — the session-level orchestration of native cooking mode: the steps and Done. Mounted by\n`CookingScreen` only once the recipe has steps to cook. The model is `useCookingSessionScreen`'s, shared with web; this\nscreen draws it and adds only what is native's own: the three window facts it is handed (narrow, short, width), the\nstep swipe, the polite announcement of a step change and screen-reader focus on Done's title (inside `CookingDone`).\nThe read-level states are `CookingScreen`'s, so the read always wins over the session; until the kept\nsession answers, this screen draws the same loading frame.",
                     "moduleTags": [
                         {
                             "name": "module",

@@ -1,0 +1,214 @@
+/** `buildFactsSheet`: the facts of each step of a recipe. */
+import { describe, expect, it } from 'vitest';
+
+import { digitTimesOf } from '../digitTimes.js';
+import { buildFactsSheet, type FactsSheet } from '../factsSheet.js';
+import { parseOutputLanguage, type OutputLanguage } from '../outputLanguage.js';
+
+function languageOf(tag: string): OutputLanguage {
+    const language = parseOutputLanguage(tag);
+
+    if (language === undefined) {
+        throw new Error('not a language tag');
+    }
+
+    return language;
+}
+
+const sheetOf = (steps: readonly string[], ingredientNames: readonly string[] = [], tag = 'en'): FactsSheet =>
+    buildFactsSheet({ language: languageOf(tag), ingredientNames, steps }, digitTimesOf);
+
+/** The values of one step, without the text each came from. */
+const factsOf = (step: string, names: readonly string[] = []): unknown => {
+    const facts = sheetOf([step], names).steps[0];
+
+    return {
+        amounts: facts?.amounts.map((amount) => [amount.low, amount.high, amount.unit, amount.ingredient]),
+        temperatures: facts?.temperatures.map((heat) => [heat.low, heat.high, heat.scale]),
+        times: facts?.times.map((time) => [time.lowSeconds, time.highSeconds]),
+        ingredients: facts?.ingredients,
+    };
+};
+
+const facts = (given: Partial<Record<'amounts' | 'temperatures' | 'times' | 'ingredients', unknown[]>>): unknown => ({
+    amounts: [],
+    temperatures: [],
+    times: [],
+    ingredients: [],
+    ...given,
+});
+
+const bake = facts({ temperatures: [[180, 180, 'C']], times: [[1500, 1500]] });
+
+describe('buildFactsSheet', () => {
+    it.each(['Bake at 180 °C for 25 min', 'Hornear a 180 °C durante 25 min', '180 °C で 25 min 焼く'])(
+        'gives one temperature and one time for %s',
+        (step) => {
+            expect(factsOf(step)).toEqual(bake);
+        },
+    );
+
+    it.each(['25 minutes', '25 minutos', '25分', '２５分', '25 seconds'])(
+        'reads no unit word: %s is a number and no time',
+        (step) => {
+            expect(factsOf(step)).toEqual(facts({ amounts: [[25, 25, null, null]] }));
+        },
+    );
+
+    it('reads no number and no time in words', () => {
+        expect(factsOf('Cook for ten minutes')).toEqual(facts({}));
+    });
+
+    it('reads two times, and a range only over a dash', () => {
+        expect(factsOf('Simmer 10 min, rest 5–10 min')).toEqual(
+            facts({
+                times: [
+                    [600, 600],
+                    [300, 600],
+                ],
+            }),
+        );
+        expect(factsOf('rest 5 to 10 min')).toEqual(facts({ amounts: [[5, 5, null, null]], times: [[600, 600]] }));
+    });
+
+    it('keeps the scale of each temperature, and none for a bare degree sign', () => {
+        expect(factsOf('0 °C, 0–5 °F, 180°')).toEqual(
+            facts({
+                temperatures: [
+                    [{ asWritten: '0' }, { asWritten: '0' }, 'C'],
+                    [{ asWritten: '0' }, 5, 'F'],
+                    [180, 180, null],
+                ],
+            }),
+        );
+    });
+
+    it.each([
+        ['250 g flour', [[250, 250, 'g', 'flour']]],
+        ['250 g of flour', [[250, 250, 'g', 'flour']]],
+        ['250 g of the flour', [[250, 250, 'g', 'flour']]],
+        ['250g flour', [[250, 250, 'g', 'flour']]],
+        ['2 eggs', [[2, 2, null, 'eggs']]],
+        ['250 g peanut butter', [[250, 250, 'g', null]]],
+        ['2 cups flour', [[2, 2, null, null]]],
+        ['1 1/2 cups', [[1.5, 1.5, null, null]]],
+        ['½ cup', [[0.5, 0.5, null, null]]],
+    ])('ties an amount to the name straight after it: %s', (step, amounts) => {
+        const names = ['flour', 'eggs', 'butter'];
+
+        expect((factsOf(step, names) as { amounts: unknown }).amounts).toEqual(amounts);
+    });
+
+    it('ties nothing and refuses nothing for a step with several amounts', () => {
+        expect(factsOf('250 g de harina y 100 g de azúcar', ['harina', 'azúcar'])).toEqual(
+            facts({
+                amounts: [
+                    [250, 250, 'g', null],
+                    [100, 100, 'g', null],
+                ],
+                ingredients: ['harina', 'azúcar'],
+            }),
+        );
+    });
+
+    it('keeps a number with two readings as written, and reads the others', () => {
+        expect(factsOf('1.000 g, 1,5 kg, 0.125 l, 0,125 l')).toEqual(
+            facts({
+                amounts: [
+                    [{ asWritten: '1.000' }, { asWritten: '1.000' }, 'g', null],
+                    [1.5, 1.5, 'kg', null],
+                    [0.125, 0.125, 'l', null],
+                    [0.125, 0.125, 'l', null],
+                ],
+            }),
+        );
+    });
+
+    it('puts a time of an unreadable number on the sheet as an amount', () => {
+        expect(factsOf('1.500 min')).toEqual(
+            facts({ amounts: [[{ asWritten: '1.500' }, { asWritten: '1.500' }, 'min', null]] }),
+        );
+    });
+
+    it('keeps one entry for each step, an empty one too', () => {
+        const sheet = sheetOf(['Use 2 eggs and a 20 x 30 cm tin', 'Enjoy!', 'Bake 25 min.'], ['eggs']);
+
+        expect(sheet.steps.map((step) => step.amounts.map((amount) => amount.low))).toEqual([[2, 20, 30], [], []]);
+        expect(sheet.steps[1]).toEqual({ amounts: [], temperatures: [], times: [], ingredients: [] });
+    });
+
+    it('keeps the language and the names as they were given', () => {
+        const sheet = sheetOf(['Sal.'], ['Sal\u200b'], 'es');
+
+        expect([sheet.language, sheet.ingredientNames]).toEqual(['es', ['Sal\u200b']]);
+    });
+
+    it('keeps the piece of the step that each fact came from', () => {
+        const step = sheetOf(['Bake at 180 °C for 1 h 30 min with 2-3 eggs']).steps[0];
+
+        expect([step?.temperatures[0]?.written, step?.times[0]?.written, step?.amounts[0]?.written]).toEqual([
+            '180 °C',
+            '1 h 30 min',
+            '2-3',
+        ]);
+    });
+
+    it('takes a time reader', () => {
+        const none = buildFactsSheet({ language: languageOf('en'), ingredientNames: [], steps: ['25 min'] }, () => []);
+
+        expect(none.steps[0]?.times).toEqual([]);
+        expect(none.steps[0]?.amounts.map((amount) => amount.unit)).toEqual(['min']);
+    });
+
+    it.each([
+        ['a link', 'See https://example.com/2024/05/12-butter-cake for photos. Bake 25 min.'],
+        ['a link with k and s', 'See https://example.com/cookies/2024/05/12-butter. Bake 25 min.'],
+    ])('reads nothing inside %s', (_label, step) => {
+        expect(factsOf(step, ['butter'])).toEqual(facts({ times: [[1500, 1500]] }));
+    });
+
+    it('keeps what follows a link that a kana text touches', () => {
+        expect(factsOf('https://example.com/12を見て25 min')).toEqual(facts({ times: [[1500, 1500]] }));
+    });
+
+    it.each([
+        ['Bake 25.In a bowl mix 2 eggs', [25, 2]],
+        ['Flour//250 g', [250]],
+        ['2 cups//500 ml', [2, 500]],
+        ['Flour//2.5 kg', [2.5]],
+    ])('loses no number of %s', (step, numbers) => {
+        const amounts = sheetOf([step]).steps[0]?.amounts.map((amount) => amount.low);
+
+        expect(amounts).toEqual(numbers);
+    });
+
+    const same = (one: string, two: string): boolean => JSON.stringify(factsOf(one)) === JSON.stringify(factsOf(two));
+
+    it.each([
+        ['180˚C', '180 °C', '180˚F'],
+        ['180⁰C', '180 °C', '180⁰F'],
+        ['１００ｇ', '100g', '１００ｍｌ'],
+        ['70％', '70%', '70'],
+        ['180 °\u0421', '180 °C', '180 °F'],
+        ['0 °C', '0°C', '0 °F'],
+        ['2\u200b5 min', '25 min', '2 5 min'],
+    ])('reads %s as %s and not as %s', (one, equal, other) => {
+        expect([same(one, equal), same(one, other)]).toEqual([true, false]);
+    });
+
+    it.each([
+        ['20/30 min', '10/15 min'],
+        ['2/4 cup', '1/2 cup'],
+        ['1½ cups', '11⁄2 cups'],
+    ])('tells %s from %s', (one, other) => {
+        expect(same(one, other)).toBe(false);
+    });
+
+    // Known limits, pinned: a unit word is not read, and a C or F without a degree sign under 50 is no unit.
+    it.each([
+        ['25 minutes', '25 seconds'],
+        ['-18C', '-18F'],
+    ])('gives %s and %s the same facts', (one, other) => {
+        expect(same(one, other)).toBe(true);
+    });
+});

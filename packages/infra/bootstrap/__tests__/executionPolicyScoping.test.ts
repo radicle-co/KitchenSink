@@ -410,7 +410,7 @@ describe('executionPolicy — the public read firewall list', () => {
         [QUALIFIERS.nonprod, []],
         [QUALIFIERS.account, []],
     ])('gives %s exactly these list actions of the whole service', (qualifier, expected) => {
-        const granted = (iamCatalogue.services['wafv2']?.actions ?? []).filter((action) =>
+        const granted = iamCatalogue.services['wafv2'].actions.filter((action) =>
             anyAllow(documents(qualifier), `wafv2:${action}`, PUBLIC_READ_LIST),
         );
 

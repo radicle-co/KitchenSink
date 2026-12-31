@@ -15,7 +15,8 @@ const PRONUNCIATION_WORDS = 3;
 function pronunciationsOf(text: string): WordSpan[] {
     return [BRACKETED, SLASHED].flatMap((pattern) =>
         Array.from(text.matchAll(pattern)).flatMap((match): WordSpan[] => {
-            const inner = match.slice(1).find((group) => group !== undefined) ?? '';
+            // One group takes part in a match, and `join` writes the others as nothing.
+            const inner = match.slice(1).join('');
             const start = match.index + 1;
             const isShort = inner.trim().split(/\s+/u).length <= PRONUNCIATION_WORDS;
 

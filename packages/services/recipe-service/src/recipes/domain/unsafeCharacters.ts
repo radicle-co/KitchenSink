@@ -49,7 +49,7 @@ function cleanedOf(text: string): { cleaned: string; starts: number[]; ends: num
 /** The stretch between blanks that holds a direction control, without its controls. */
 function reversedWordOf(text: string): string | undefined {
     // U+FEFF counts as a space to `\s`, and no reader sees it.
-    const stretch = text.split(/[^\S\ufeff]+/u).find(holdsDirectionControl);
+    const stretch = text.split(/(?:(?!\ufeff)\s)+/u).find(holdsDirectionControl);
 
     return stretch === undefined
         ? undefined
@@ -86,6 +86,6 @@ export function unsafeWordOf(text: string): UnsafeWord | undefined {
 
     return {
         reason: isMixedFirst ? 'mixedScripts' : 'lookAlike',
-        word: text.slice(starts.at(start), ends.at(end - 1)),
+        word: text.slice(starts[start], ends[end - 1]),
     };
 }

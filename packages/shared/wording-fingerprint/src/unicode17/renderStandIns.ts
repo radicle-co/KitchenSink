@@ -18,7 +18,7 @@ import {
 } from './renderTables.js';
 
 /** A data line of `IdentifierType.txt`: `0041..005A    ; Recommended  # comment`. */
-const TYPE_LINE = /^([0-9A-F]+)(?:\.\.([0-9A-F]+))? *; ([A-Za-z_ ]+?) *#/;
+const TYPE_LINE = /^([0-9A-F.]+) *;([^#]+)#/;
 
 /** A letter of these types is one of a living alphabet, or one that the wording check reads as what it shows. */
 const LIVING: ReadonlySet<string> = new Set(['Recommended', 'Inclusion', 'Uncommon_Use', 'Limited_Use', 'Not_NFKC']);
@@ -32,15 +32,17 @@ function identifierTypesOf(text: string): Map<number, readonly string[]> {
     const types = new Map<number, readonly string[]>();
 
     for (const line of text.split('\n')) {
-        const [, first, last, list] = TYPE_LINE.exec(line) ?? [];
+        const match = TYPE_LINE.exec(line);
 
-        if (first === undefined || list === undefined) {
+        if (match === null) {
             continue;
         }
 
-        const names = list.split(' ');
+        const [, range, list] = match;
+        const [first, last = first] = range.split('..');
+        const names = list.trim().split(' ');
         const start = Number.parseInt(first, 16);
-        const end = Number.parseInt(last ?? first, 16);
+        const end = Number.parseInt(last, 16);
 
         for (let codePoint = start; codePoint <= end; codePoint += 1) {
             types.set(codePoint, names);

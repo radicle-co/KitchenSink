@@ -37,6 +37,7 @@ export function flatten(ranges: readonly Range[]): number[] {
     return ranges.flatMap(([first, last]) => [first, last]);
 }
 
+/** The source of one exported list of numbers, eight to a line. */
 export function renderNumbers(name: string, numbers: readonly number[]): string {
     const lines: string[] = [];
 

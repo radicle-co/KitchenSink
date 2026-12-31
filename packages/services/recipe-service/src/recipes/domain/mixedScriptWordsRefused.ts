@@ -45,9 +45,9 @@ function isUnit(unit: string): boolean {
 
 /** The word without a number and its unit at the start, which is honest before any script. */
 function withoutMeasure(word: string): string {
-    const [measure, unit] = NUMBER_AND_UNIT.exec(word) ?? [];
+    const match = NUMBER_AND_UNIT.exec(word);
 
-    return measure !== undefined && unit !== undefined && isUnit(unit) ? word.slice(measure.length) : word;
+    return match !== null && isUnit(match[1]) ? word.slice(match[0].length) : word;
 }
 
 /** The text with each sound sign of a pronunciation read as a Latin letter. */

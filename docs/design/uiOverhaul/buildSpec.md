@@ -251,6 +251,20 @@ What each role is for:
 | `onAction`      | the label on an `action` or `danger` fill                                            |
 | `actionPressed` | the `action` fill under a press or a fine-pointer hover                              |
 | `dangerPressed` | the `danger` fill under a press or a fine-pointer hover                              |
+| `readingGround` | the ground of cooking mode's step, and the fade at its edges                         |
+| `paperCalm`     | the ground of the coming steps in cooking mode                                       |
+| `inkSoft`       | the text of the next step and of later steps in cooking mode                         |
+| `actionSoft`    | the quiet fill of the Start timer button                                             |
+| `onActionSoft`  | the label on `actionSoft`, `backFill` and `chipFill`                                 |
+| `chipFill`      | the fill of cooking mode's header pills                                              |
+| `backFill`      | the fill of the Back button in cooking mode                                          |
+| `progressFill`  | the filled part of a timer's progress line                                           |
+| `progressTrack` | the track of a timer's progress line                                                 |
+| `lineRule`      | the divider under a step when no timer runs. **Never text.**                         |
+| `ringing`       | the ground of a timer that is done, ringing or silenced. Amber means nothing else    |
+| `onRinging`     | words, icons, the focus ring and the bell and Stop fill on the `ringing` ground      |
+| `onRingingFill` | the label on the Stop fill of a ringing timer                                        |
+| `ringingButton` | the fill of the other button on the `ringing` ground                                 |
 
 Cover and illustration tints come from `covers.ts`, never from a role. A tint never marks a control edge, a label or a
 state.
@@ -311,9 +325,14 @@ The default rule of each role:
 | `figureInline` | never wraps                                                       |
 | `figureStat`   | never wraps                                                       |
 | `figureLarge`  | never wraps                                                       |
+| `stepText`     | wrap. The step never shrinks, it scrolls                          |
+| `timerFigure`  | never wraps                                                       |
+| `timerName`    | per element                                                       |
+| `stepLabel`    | per element                                                       |
 
 - **Manrope sets names only:** the greeting, large titles, the recipe title, a collection name, the monogram cover,
-  the wordmark. **It never sets a number.** Every amount, time, count, kcal and serving uses a figure role.
+  the wordmark, and the cooking page's `stepText`, `timerName` and `stepLabel`. **It never sets a number**, except
+  `timerFigure`, the cooking countdown (D172). Every amount, time, count, kcal and serving uses a figure role.
 - Inputs never go below 16 px, so iOS Safari does not zoom.
 - A native role selects a **face per weight** from `displayFontFace` or `bodyFontFace` (`scale.ts`), never
   `fontFamily` plus `fontWeight` together. `nativeFontFace.test.ts` guards the faces.

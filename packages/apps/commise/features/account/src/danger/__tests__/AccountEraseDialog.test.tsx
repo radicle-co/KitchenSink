@@ -557,9 +557,9 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
     it('scrolls nothing when it opens, though the foot is measured then', () => {
         layout({ frame: 600, buttons: 132, whole: 132 });
         renderDialog({ phrase: PHRASE });
-        screen.getByLabelText('Confirmation phrase').focus();
         report();
 
+        expect(document.activeElement).toBe(screen.getByRole('heading'));
         expect(scrolled.mock.contexts).toEqual([]);
     });
 
@@ -634,6 +634,32 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
 
         layout({ frame: 264, buttons: 100, whole: 100 });
         rerender(<AccountEraseDialog {...base} announcement={READY} />);
+        report();
+
+        expect(foot().className).toContain('sticky');
+        expect(scrolled.mock.contexts).toContain(screen.getByLabelText('Confirmation phrase'));
+    });
+
+    it('brings the focused phrase field clear again when the line goes and the foot pins over it', () => {
+        const base: AccountEraseDialogProps = {
+            open: true,
+            children: null,
+            confirm: makeConfirm(),
+            cancel: makeCancel(),
+            alert: { line: '', occurrence: 0 },
+            announcement: '',
+            phrase: PHRASE,
+            onPhraseChange: noop,
+        };
+        layout({ frame: 264, buttons: 100, measured: 200, whole: 200 });
+        const { rerender } = render(<AccountEraseDialog {...base} waitLine={WAIT} />);
+        report();
+        screen.getByLabelText('Confirmation phrase').focus();
+        scrolled.mockClear();
+
+        // A shortened phrase takes the line away, and nothing is announced.
+        layout({ frame: 264, buttons: 100, whole: 100 });
+        rerender(<AccountEraseDialog {...base} phrase="ERASE MY DAT" />);
         report();
 
         expect(foot().className).toContain('sticky');

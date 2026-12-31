@@ -2,8 +2,8 @@
  * @module @commise/features-account/danger/AccountEraseDialog — the WEB account-erasure dialog (CR-002 / U4b).
  *
  * A controlled `Dialog` built on `@radix-ui/react-dialog` — Radix owns focus-trapping, Escape-to-dismiss,
- * backdrop-click dismiss, and the `role="dialog"` + `aria-labelledby`/`aria-describedby` wiring from its
- * `Title`/`Description` parts, so this leaf only supplies the Commise visual language and the phrase gate. The
+ * backdrop-click dismiss, and the `role="dialog"` + `aria-describedby` wiring from its `Description` part. The leaf
+ * names the dialog by its title's `titleId` and supplies the Commise visual language and the phrase gate. The
  * host nests the donate election in it. `onOpenChange(false)` (Escape + backdrop) maps onto the same `cancel` the
  * Cancel button uses — one exit path, not two.
  *
@@ -91,9 +91,10 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     const titleId = useId();
     const onCloseAutoFocus = useReturnFocusOnClose(open);
 
-    // Two things can take the focused field out of view. The line at the button makes the foot grow and can cover it,
-    // and a foot that pins again when that line goes can too. A list that fails grows the body above the field and
-    // pushes it down, also while the foot is not pinned. The trigger is the measured height, not the line: the scroll
+    // Two things can take the focused field out of view. The line at the button or the error line makes the foot grow
+    // and can cover it, and a foot that pins again when a line goes can too. A list that fails with the whole phrase
+    // typed grows the body above the field and pushes it down, also while the foot is not pinned; with only part of the
+    // phrase typed, the next key brings the field back. The trigger is the measured height, not the line: the scroll
     // padding that keeps the field clear is that height, measured after the draw. The first measurement at opening
     // must not scroll past the title, so only a focused field moves.
     useEffect(() => {
@@ -101,7 +102,6 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
         const focused = document.activeElement;
 
         if (
-            (waitLine === undefined && announcement === '') ||
             // Only the phrase field, the dialog's one input, is followed. A scroll to the title or to a locked
             // row would pull the cook back up.
             !(focused instanceof HTMLInputElement) ||

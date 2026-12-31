@@ -10,18 +10,19 @@ TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/useAcc
   with the recipes read is still asserted.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialog.test.tsx` blob=09a47d444e21152b9d1cc42ed0722cb01339b7f1
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialog.test.tsx` blob=08b655e81832de87c4dbc0ce9b3a52da83ebf2e5
 
 - kind: assertionEdit
 - reason: one row passed the list's failure text as the announcement, which the dialog is no longer given. It now
   passes the waiting line and then the warning, and the same region says the warning. One row said that nothing
   scrolls while the foot is not pinned. It now says that the focused phrase field is brought into view, because a list
-  that fails grows the body above the field. The browser rows at 568 and 800 px failed without that scroll. The other
+  that fails grows the body above the field. The browser rows at 568 and 800 px failed without that scroll. The row
+  for opening focused the phrase field by hand, which no opening does: the title has the focus there now. The other
   changed lines are new rows.
 - coverage: this file. The text in the list's place is still shown once and is in no spoken region.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialog.native.test.tsx` blob=8ee622af6deb0039fa429ceecf3697b281165cef
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialog.native.test.tsx` blob=dba061cbdb24a5dd11f896d63fbb9082720747ec
 
 - kind: assertionEdit
 - reason: the same as on the web. On the phone the warning is seen at the button and said by the hidden region.

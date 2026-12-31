@@ -594,7 +594,6 @@ describe('AccountEraseDialog (native) — waiting for the recipes', () => {
             onPhraseChange: noop,
         };
         const { rerender } = render(<AccountEraseDialog {...props} waitLine={WAIT} />);
-        // The hidden region is the last one: the failure's and the busy line's stand before it.
         const region = Array.from(document.body.querySelectorAll('[aria-live], [role="status"]')).find(
             (node) => node.textContent === WAIT,
         );

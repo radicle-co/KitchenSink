@@ -22,7 +22,9 @@ import { Text } from '@commise/ui/text';
 import { nativeTokens } from '@commise/ui/native';
 import type { FC } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { View as Stack } from 'tamagui';
 
+import { spokenRowHint } from './model.js';
 import type { ProfileRowProps } from './props.js';
 import { usePressFill } from '@commise/ui/surface-tone';
 import { LabelValuePair } from './LabelValuePair.native.js';
@@ -36,6 +38,7 @@ export const ProfileRow: FC<ProfileRowProps> = ({
     label,
     value,
     hint,
+    spokenHint,
     tone,
     chevron,
     busy = false,
@@ -46,18 +49,17 @@ export const ProfileRow: FC<ProfileRowProps> = ({
     const wash = usePressFill();
     const row = useScreenReaderFocusOnSignal<View>(focusSignal);
 
-    const labelLines = (
-        <>
-            <Text typeRole="body" color={tone === 'danger' ? '$dangerText' : '$ink'}>
-                {label}
-            </Text>
-            {hint === undefined ? null : (
-                <Text typeRole="caption" color="$inkMuted">
-                    {hint}
-                </Text>
-            )}
-        </>
+    const labelText = (
+        <Text typeRole="body" color={tone === 'danger' ? '$dangerText' : '$ink'}>
+            {label}
+        </Text>
     );
+    const hintText =
+        hint === undefined ? null : (
+            <Text typeRole="caption" color="$inkMuted">
+                {hint}
+            </Text>
+        );
 
     return (
         <Pressable
@@ -65,7 +67,7 @@ export const ProfileRow: FC<ProfileRowProps> = ({
             role="button"
             // Named by the label alone; the value and the hint are what a screen reader adds after the name.
             aria-label={label}
-            accessibilityHint={[value, hint].filter((part) => part !== undefined).join('. ') || undefined}
+            accessibilityHint={spokenRowHint([value, hint, spokenHint])}
             accessibilityState={{ busy }}
             aria-busy={busy}
             disabled={busy || inert}
@@ -73,9 +75,16 @@ export const ProfileRow: FC<ProfileRowProps> = ({
             style={({ pressed }) => [styles.row, pressed ? { backgroundColor: wash } : null]}
         >
             {value === undefined ? (
-                <View style={styles.text}>{labelLines}</View>
+                <View style={styles.text}>
+                    {labelText}
+                    {hintText}
+                </View>
             ) : (
-                <LabelValuePair label={labelLines} value={value} />
+                // The line stays out of the pair: a label beside a value never shrinks, so a long one would push it out.
+                <Stack flex={1} minWidth={0} gap="$1">
+                    <LabelValuePair label={labelText} value={value} />
+                    {hintText}
+                </Stack>
             )}
             {chevron ? <Icon name="chevronRight" size={20} tone="inkMuted" /> : null}
         </Pressable>

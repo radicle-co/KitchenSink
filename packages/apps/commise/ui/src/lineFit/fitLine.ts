@@ -1,8 +1,8 @@
 /**
  * @module @commise/ui/line-fit — how a cooking line is drawn so that no word is cut or broken unmarked (CL-651). A
  * `readingLarge` line whose longest word is wider than its row drops to `readingBody`, never lower; every other role
- * keeps its size. A word too wide for the size it is drawn at gets break points. Separately, a row drops its hanging indent when the column beside the box is narrow
- * or does not hold the line's widest word.
+ * keeps its size. A word too wide for the size it is drawn at gets break points. Separately, a row drops its hanging
+ * indent when the column beside the box is narrow or does not hold the line's widest word.
  *
  * Pure: a width in and a role out, so no screen measures after layout.
  *

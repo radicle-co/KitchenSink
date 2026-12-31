@@ -7,7 +7,6 @@
  */
 import { fillTemplate } from '@commise/i18n';
 import { labelWidth } from '@commise/ui/label-fit';
-import { grownScale } from '@commise/ui/scaled-type';
 import { typeRole } from '@commise/ui/tokens/typography';
 import { sourceLineOf, stepCueLine } from '@kitchensink/cooking-core';
 import type { ActiveTimer, CatalogLanguage } from '@kitchensink/cooking-core';
@@ -77,7 +76,7 @@ export function cueLineOf(
 
 /** The step's lines from the start until they fill {@link WORD_LINES} lines at this width. */
 function firstLines(lines: readonly string[], { width, scale }: DoneRowSpace): readonly string[] {
-    const fontPx = typeRole.body.size * grownScale('body', scale);
+    const fontPx = typeRole.body.size * scale;
     let filled = 0;
 
     // `ceil` of the width never counts more lines than word wrap draws, so the row never shows too few.

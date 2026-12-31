@@ -251,6 +251,16 @@ interface CookingExitMessages {
 }
 
 /** Every string the cooking surface says. */
+/** What the phone's timer alerts say (plan 0020). */
+interface CookingAlertMessages {
+    /** The title for a timer with a name (contains `{name}`). */
+    readonly done: string;
+    /** The title for a timer named by its step (contains `{n}`). */
+    readonly stepDone: string;
+    /** The text under the title (contains `{recipe}` and `{n}`). */
+    readonly place: string;
+}
+
 export interface CookingMessages {
     readonly top: CookingTopMessages;
     readonly nav: CookingNavMessages;
@@ -269,6 +279,7 @@ export interface CookingMessages {
     readonly duration: CookingDurationMessages;
     readonly alarm: CookingAlarmMessages;
     readonly addTimer: CookingAddTimerMessages;
+    readonly alerts: CookingAlertMessages;
 }
 
 export const cookingMessages: LocalizedMessages<CookingMessages> = {
@@ -399,6 +410,11 @@ export const cookingMessages: LocalizedMessages<CookingMessages> = {
             add10: '+ 10 min',
             notYet: 'Not yet? Add time. The oven sets the pace.',
             rangeNote: 'The recipe says {low} to {high}. Check it now.',
+        },
+        alerts: {
+            done: '{name} done',
+            stepDone: 'Step\u00a0{n} timer done',
+            place: '{recipe}, step\u00a0{n}',
         },
         addTimer: {
             hoursLabel: 'Hours',

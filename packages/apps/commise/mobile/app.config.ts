@@ -50,10 +50,10 @@ import type { SocialAuthExtra } from './src/auth/socialAuthConfig.js';
  * instances' Native applications list (`6822556035.com.radicle-co.commise`). Owner ruling 2026-10-16.
  * `.maestro` flows and `runMaestroFlows.sh` take it from here by `maestroAppId.test.ts`, which reads this declaration.
  */
-export const IOS_BUNDLE_IDENTIFIER = 'com.radicle-co.commise';
+export const IOS_BUNDLE_IDENTIFIER = 'com.radicle-co.commise.k1spike';
 
 /** The Android application ID: the package Clerk's Android Native application lists. Deliberately NOT the iOS bundle. */
-export const ANDROID_PACKAGE = 'io.commise.mobile';
+export const ANDROID_PACKAGE = 'io.commise.mobile.k1spike';
 
 /** A Clerk instance's Google OAuth clients (public identifiers, not secrets). */
 interface GoogleClients {
@@ -304,7 +304,7 @@ export function buildAppConfig(env: Readonly<Record<string, string | undefined>>
         android: {
             package: ANDROID_PACKAGE,
             // The cooking alarm's `Vibration` does nothing on Android without it (a normal permission, no prompt).
-            permissions: ['android.permission.VIBRATE'],
+            permissions: ['android.permission.VIBRATE', 'android.permission.SCHEDULE_EXACT_ALARM'],
             adaptiveIcon: {
                 foregroundImage: './src/assets/adaptiveIcon.png',
                 backgroundColor: '#ffffff',

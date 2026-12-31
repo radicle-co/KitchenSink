@@ -4,7 +4,11 @@
  *
  * @pattern Specification
  */
-import { holdsDirectionControl, withoutInvisible } from '@kitchensink/recipe-core/step-writing/invisible-characters';
+import {
+    holdsDirectionControl,
+    withoutInvisible,
+    withoutJoiners,
+} from '@kitchensink/recipe-core/step-writing/invisible-characters';
 
 import { lookAlikeSpan } from './lookAlikeSignsRefused.js';
 import { mixedScriptSpan } from './mixedScriptWordsRefused.js';
@@ -18,9 +22,6 @@ interface UnsafeWord {
     readonly word: string;
 }
 
-/** The two joiners: honest in a text, and removed for the check so that they cannot part a sign from its word. */
-const JOINERS: ReadonlySet<string> = new Set(['\u200c', '\u200d']);
-
 /** The text to check, and for each of its code units where its character stands in the text as written. */
 function cleanedOf(text: string): { cleaned: string; starts: number[]; ends: number[] } {
     const starts: number[] = [];
@@ -29,7 +30,8 @@ function cleanedOf(text: string): { cleaned: string; starts: number[]; ends: num
     let offset = 0;
 
     for (const written of text) {
-        const kept = JOINERS.has(written) ? '' : withoutInvisible(written);
+        // The joiners go too, so that they cannot part a sign from its word.
+        const kept = withoutJoiners(withoutInvisible(written));
         const next = offset + written.length;
 
         for (let unit = 0; unit < kept.length; unit += 1) {
@@ -46,7 +48,8 @@ function cleanedOf(text: string): { cleaned: string; starts: number[]; ends: num
 
 /** The stretch between blanks that holds a direction control, without its controls. */
 function reversedWordOf(text: string): string | undefined {
-    const stretch = text.split(/\s+/u).find(holdsDirectionControl);
+    // U+FEFF counts as a space to `\s`, and no reader sees it.
+    const stretch = text.split(/[^\S\ufeff]+/u).find(holdsDirectionControl);
 
     return stretch === undefined
         ? undefined

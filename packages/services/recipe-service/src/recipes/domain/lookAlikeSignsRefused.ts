@@ -6,22 +6,19 @@
  */
 import { isBoxedLatin, isStandInLetter, isStandInSign } from '@kitchensink/wording-fingerprint/stand-ins';
 
-/** Where a refused word starts and ends in the text that was read. */
-export type WordSpan = readonly [start: number, end: number];
+import { offsetsOf, pronouncedOffsetsOf, type WordSpan } from './pronunciations.js';
 
 const LETTER = /^\p{L}$/u;
 const LATIN_LETTER = /^(?=\p{L})\p{Script=Latin}$/u;
 const MARK = /^\p{M}$/u;
 const DIGIT = /^\p{Nd}$/u;
-/** The blanks narrower than a space. Between a number and its unit each is honest. */
-const NARROW_BLANK = /^[\u2005\u2006\u2008-\u200a\u202f\u205f]$/u;
+/**
+ * The blanks narrower than a space. Between a number and its unit each is honest. U+202F is not one of them: French and
+ * Mongolian write it between letters.
+ */
+const NARROW_BLANK = /^[\u2005\u2006\u2008-\u200a\u205f]$/u;
 /** Built by the constructor: the `v` flag needs a newer language target than a literal may name. */
 const FLAG = new RegExp('\\p{RGI_Emoji_Flag_Sequence}', 'gv');
-const BRACKETED = /\(([^()]*)\)|\[([^[\]]*)\]|（([^（）]*)）/gu;
-/** Between slashes, and no slash of a fraction or of a unit such as km/h opens one. */
-const SLASHED = /(?<![\p{L}\p{N}])\/(?=([^/]*)\/(?![\p{L}\p{N}]))/gu;
-const PRONUNCIATION_WORDS = 3;
-
 interface Character {
     readonly value: string;
     readonly codePoint: number;
@@ -38,29 +35,6 @@ function charactersOf(text: string): Character[] {
 
         return character;
     });
-}
-
-/** The stretches of the text that are a pronunciation: in brackets or between slashes, and short. */
-function pronunciationsOf(text: string): WordSpan[] {
-    return [BRACKETED, SLASHED].flatMap((pattern) =>
-        Array.from(text.matchAll(pattern)).flatMap((match): WordSpan[] => {
-            const inner = match.slice(1).find((group) => group !== undefined) ?? '';
-            const start = match.index + 1;
-            const isShort = inner.trim().split(/\s+/u).length <= PRONUNCIATION_WORDS;
-
-            return isShort ? [[start, start + inner.length]] : [];
-        }),
-    );
-}
-
-/** Each offset that the spans cover, so that one lookup costs the same in a long text. */
-function offsetsOf(spans: readonly WordSpan[]): ReadonlySet<number> {
-    return new Set(spans.flatMap(([start, end]) => Array.from({ length: end - start }, (_, index) => start + index)));
-}
-
-/** The offsets of a text that stand in a pronunciation. */
-export function pronouncedOffsetsOf(text: string): ReadonlySet<number> {
-    return offsetsOf(pronunciationsOf(text));
 }
 
 /**

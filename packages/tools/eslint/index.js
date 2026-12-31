@@ -240,6 +240,8 @@ const PACKAGE_INTERNALS_PATTERN = {
         '!@kitchensink/*/step-text',
         // `recipe-core`'s key of a web link, off the barrel like the module above.
         '!@kitchensink/*/source-link-key',
+        // `recipe-core`'s unit words. A subpath, so that a new reader of one does not widen the barrel.
+        '!@kitchensink/*/units',
         // `recipe-core`'s step engine: subpath entries, and no barrel.
         '!@kitchensink/*/step-writing',
         '!@kitchensink/*/step-writing/*',
@@ -249,8 +251,6 @@ const PACKAGE_INTERNALS_PATTERN = {
         '!@kitchensink/*/comparison-words',
         '!@kitchensink/*/script-mix',
         '!@kitchensink/*/stand-ins',
-        // `recipe-core`'s unit words. A subpath, so that a new reader of one does not widen the barrel.
-        '!@kitchensink/*/units',
         '!@kitchensink/*/golden-set',
         '!@kitchensink/*/word-shingles',
         '!@kitchensink/*/keyed-shingle-hash',

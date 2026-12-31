@@ -283,7 +283,10 @@ describe('CookingScreen (native): the cursor on Done', () => {
         vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
         const { store } = await setup();
         const disconnect = store.connect();
-        const click = async (name: RegExp) => await settle(() => fireEvent.click(button(name)));
+
+        const click = async (name: RegExp) => {
+            await settle(() => fireEvent.click(button(name)));
+        };
 
         await click(/^Next step, step 2/u);
         await click(/^Time 20 min/u);

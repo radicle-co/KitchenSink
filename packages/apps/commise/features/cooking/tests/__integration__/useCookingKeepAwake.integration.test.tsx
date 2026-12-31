@@ -53,29 +53,43 @@ describe('useCookingKeepAwake — the screen stays on while cooking and only the
     it('holds a wake lock while cooking and lets go on Done', async () => {
         const { result } = await mount();
 
-        await act(async () => undefined);
+        await act(() => Promise.resolve());
         expect(request).toHaveBeenCalledTimes(1);
         expect(release).not.toHaveBeenCalled();
 
-        await settle(() => result.current.next());
-        await settle(() => result.current.next());
-        await act(async () => undefined);
+        await settle(() => {
+            result.current.next();
+        });
+        await settle(() => {
+            result.current.next();
+        });
+        await act(() => Promise.resolve());
         expect(release).not.toHaveBeenCalled();
 
-        await settle(() => result.current.next());
-        await act(async () => undefined);
+        await settle(() => {
+            result.current.next();
+        });
+        await act(() => Promise.resolve());
         expect(release).toHaveBeenCalledTimes(1);
     });
 
     it('holds it again after Cook it again', async () => {
         const { result } = await mount();
 
-        await settle(() => result.current.next());
-        await settle(() => result.current.next());
-        await settle(() => result.current.next());
-        await act(async () => undefined);
-        await settle(() => result.current.cookAgain());
-        await act(async () => undefined);
+        await settle(() => {
+            result.current.next();
+        });
+        await settle(() => {
+            result.current.next();
+        });
+        await settle(() => {
+            result.current.next();
+        });
+        await act(() => Promise.resolve());
+        await settle(() => {
+            result.current.cookAgain();
+        });
+        await act(() => Promise.resolve());
 
         expect(request).toHaveBeenCalledTimes(2);
     });
@@ -83,9 +97,9 @@ describe('useCookingKeepAwake — the screen stays on while cooking and only the
     it('lets go when the cook leaves, which unmounts the screen', async () => {
         const { unmount } = await mount();
 
-        await act(async () => undefined);
+        await act(() => Promise.resolve());
         unmount();
-        await act(async () => undefined);
+        await act(() => Promise.resolve());
 
         expect(release).toHaveBeenCalledTimes(1);
     });

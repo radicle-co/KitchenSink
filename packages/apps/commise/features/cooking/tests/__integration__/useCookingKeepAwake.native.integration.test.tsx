@@ -34,33 +34,41 @@ const mount = async () => {
 };
 
 describe('useCookingKeepAwake on the native lane', () => {
-    beforeEach(() => heldKeepAwakeTags.clear());
+    beforeEach(() => {
+        heldKeepAwakeTags.clear();
+    });
 
     it('holds the screen awake while cooking, lets go on Done, and holds again on Cook it again', async () => {
         const { result } = await mount();
 
-        await act(async () => undefined);
+        await act(() => Promise.resolve());
         expect(heldKeepAwakeTags.size).toBe(1);
 
-        await settle(() => result.current.next());
-        await settle(() => result.current.next());
-        await act(async () => undefined);
+        await settle(() => {
+            result.current.next();
+        });
+        await settle(() => {
+            result.current.next();
+        });
+        await act(() => Promise.resolve());
         expect(heldKeepAwakeTags.size).toBe(0);
 
-        await settle(() => result.current.cookAgain());
-        await act(async () => undefined);
+        await settle(() => {
+            result.current.cookAgain();
+        });
+        await act(() => Promise.resolve());
         expect(heldKeepAwakeTags.size).toBe(1);
     });
 
     it('lets go when the cook leaves, and says the device can keep the screen on', async () => {
         const { result, unmount } = await mount();
 
-        await act(async () => undefined);
+        await act(() => Promise.resolve());
         expect(result.current.keepAwakeAvailable).toBe(true);
         expect(heldKeepAwakeTags.size).toBe(1);
 
         unmount();
-        await act(async () => undefined);
+        await act(() => Promise.resolve());
         expect(heldKeepAwakeTags.size).toBe(0);
     });
 });

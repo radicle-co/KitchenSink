@@ -263,7 +263,7 @@ describe('a timer the cook touches keeps the session alive (S4a R5)', () => {
     ])("%s stamps its recipe's entry and no other", (_kind, doc, command) => {
         const next = applied(run(doc, { type: 'timer', command, undo: undefined }));
 
-        expect(next.entries['r1']?.lastTouch).toBe(iso(NOW));
+        expect(next.entries['r1'].lastTouch).toBe(iso(NOW));
         expect(next.entries['other']).toEqual(other);
     });
 

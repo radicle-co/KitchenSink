@@ -93,9 +93,14 @@ const nav = () => within(screen.getByRole('navigation'));
 const forward = () => nav().getByRole('button', { name: /^(Next step, step|Start step|Finish)/u });
 const back = () => nav().getByRole('button', { name: /^Back to /u });
 const isFilled = (button: HTMLElement) => button.className.includes('bg-action');
-const press = async (name: string | RegExp) =>
+
+const press = async (name: string | RegExp) => {
     await settle(() => fireEvent.click(screen.getByRole('button', { name })));
-const tick = async (text: string) => await settle(() => fireEvent.click(screen.getByRole('checkbox', { name: text })));
+};
+
+const tick = async (text: string) => {
+    await settle(() => fireEvent.click(screen.getByRole('checkbox', { name: text })));
+};
 
 beforeEach(() => {
     keepAwake.available = false;
@@ -757,17 +762,9 @@ describe('CookingScreen: keys (web)', () => {
 });
 
 describe('CookingScreen: Done', () => {
-    const finish = async () => {
-        for (let step = 1; step < 6; step++) {
-            await settle(() => fireEvent.click(forward()));
-        }
-
-        await settle(() => fireEvent.click(forward()));
-    };
-
     it('says all the steps are done and moves focus to the title', async () => {
         await setup();
-        await finish();
+        await finishSixSteps();
 
         const title = screen.getByRole('heading', { level: 1, name: 'All 6 steps done' });
         expect(document.activeElement).toBe(title);
@@ -780,7 +777,7 @@ describe('CookingScreen: Done', () => {
         await setup();
 
         expect(keepAwake.calls.at(-1)).toBe(true);
-        await finish();
+        await finishSixSteps();
 
         expect(keepAwake.calls.at(-1)).toBe(false);
         expect(screen.getByText('The screen can turn off again.')).toBeTruthy();
@@ -789,7 +786,7 @@ describe('CookingScreen: Done', () => {
     it('promises nothing about the screen where it could not be held', async () => {
         keepAwake.available = false;
         await setup();
-        await finish();
+        await finishSixSteps();
 
         expect(screen.queryByText('The screen can turn off again.')).toBeNull();
     });
@@ -797,7 +794,7 @@ describe('CookingScreen: Done', () => {
     it('goes back to the recipe', async () => {
         vi.useFakeTimers();
         const { onLeave } = await setup();
-        await finish();
+        await finishSixSteps();
 
         act(() => {
             vi.advanceTimersByTime(DONE_SETTLE_MS);
@@ -809,7 +806,7 @@ describe('CookingScreen: Done', () => {
 
     it('keeps the labelled Exit in the top bar, with no place, and it leaves to the recipe', async () => {
         const { onLeave } = await setup();
-        await finish();
+        await finishSixSteps();
 
         expect(screen.queryByText(/^Step \d/u)).toBeNull();
         await press('Exit cooking mode');
@@ -819,7 +816,7 @@ describe('CookingScreen: Done', () => {
 
     it('pins its two actions in the foot, after the body, outside the scrolling body', async () => {
         await setup();
-        await finish();
+        await finishSixSteps();
 
         const title = screen.getByRole('heading', { level: 1, name: 'All 6 steps done' });
         const backToRecipe = screen.getByRole('button', { name: 'Back to the recipe' });
@@ -833,7 +830,7 @@ describe('CookingScreen: Done', () => {
     it('mounts the step announcement empty and fills it, so Cook it again is spoken on Android', async () => {
         vi.useFakeTimers();
         await setup();
-        await finish();
+        await finishSixSteps();
         liveRegions.announceOnMount = [];
 
         act(() => {
@@ -849,7 +846,7 @@ describe('CookingScreen: Done', () => {
         vi.useFakeTimers();
         await setup();
         await tick('Heat 1.5 tbsp. oil.');
-        await finish();
+        await finishSixSteps();
 
         act(() => {
             vi.advanceTimersByTime(DONE_SETTLE_MS);
@@ -863,14 +860,15 @@ describe('CookingScreen: Done', () => {
     });
 });
 
+/** Six presses of the forward control, from step 1 of the six-step recipe to Done. */
+const finishSixSteps = async () => {
+    for (let step = 1; step <= 6; step++) {
+        await settle(() => fireEvent.click(forward()));
+    }
+};
+
 /** S24 and D15: Done ignores a press for 400 ms, so the tap on Finish cannot also choose a Done action. */
 describe('CookingScreen: the Done settle window', () => {
-    const toDone = async () => {
-        for (let step = 1; step <= 6; step++) {
-            await settle(() => fireEvent.click(forward()));
-        }
-    };
-
     const after = (ms: number) => {
         act(() => {
             vi.advanceTimersByTime(ms);
@@ -882,7 +880,7 @@ describe('CookingScreen: the Done settle window', () => {
         async (name) => {
             vi.useFakeTimers();
             const { onLeave } = await setup();
-            await toDone();
+            await finishSixSteps();
             const acted = () =>
                 name === 'Back to the recipe'
                     ? vi.mocked(onLeave).mock.calls.length > 0
@@ -905,7 +903,7 @@ describe('CookingScreen: the Done settle window', () => {
     it.each(['Cook it again', 'Back to the recipe'])('takes %s at 500 ms', async (name) => {
         vi.useFakeTimers();
         const { onLeave } = await setup();
-        await toDone();
+        await finishSixSteps();
 
         after(500);
         await press(name);
@@ -920,10 +918,10 @@ describe('CookingScreen: the Done settle window', () => {
     it('waits again when Done comes back after Cook it again', async () => {
         vi.useFakeTimers();
         const { onLeave } = await setup();
-        await toDone();
+        await finishSixSteps();
         after(DONE_SETTLE_MS);
         await press('Cook it again');
-        await toDone();
+        await finishSixSteps();
 
         after(100);
         await press('Back to the recipe');
@@ -1014,15 +1012,9 @@ describe('CookingScreen: the read wins over the session at the join', () => {
         await settle();
     };
 
-    const finish = async () => {
-        for (let step = 1; step <= 6; step++) {
-            await settle(() => fireEvent.click(forward()));
-        }
-    };
-
     it('shows only the busy loading frame, never Done, when the read goes back to pending after Done', async () => {
         const view = await setup();
-        await finish();
+        await finishSixSteps();
         expect(screen.getByRole('heading', { level: 1, name: 'All 6 steps done' })).toBeTruthy();
 
         await rerenderWith(view, { kind: 'pending', retry: vi.fn() });
@@ -1033,7 +1025,7 @@ describe('CookingScreen: the read wins over the session at the join', () => {
 
     it('shows no steps, never Done, when the same recipe arrives with every step blank after Done', async () => {
         const view = await setup();
-        await finish();
+        await finishSixSteps();
 
         await rerenderWith(
             view,
@@ -1263,9 +1255,9 @@ describe('CookingScreen: leaving with a timer', () => {
     it('says the timer keeps running on Exit, then leaves', async () => {
         const ways = await mount(ready(), 'r1');
 
-        await settle(
-            async () => await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Exit cooking mode' }))),
-        );
+        await settle(async () => {
+            await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Exit cooking mode' })));
+        });
 
         expect(screen.getByText(RICE)).toBeTruthy();
         expect(ways.onLeave).toHaveBeenCalledTimes(1);
@@ -1274,9 +1266,9 @@ describe('CookingScreen: leaving with a timer', () => {
     it('says it on Back from step 1, which leaves to the recipe', async () => {
         const ways = await mount(ready(), 'r1');
 
-        await settle(
-            async () => await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Back to the recipe' }))),
-        );
+        await settle(async () => {
+            await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Back to the recipe' })));
+        });
 
         expect(screen.getByText(RICE)).toBeTruthy();
         expect(ways.onLeave).toHaveBeenCalledTimes(1);
@@ -1285,9 +1277,9 @@ describe('CookingScreen: leaving with a timer', () => {
     it('says it from the loading frame too, by the route\u2019s recipe id', async () => {
         const ways = await mount({ kind: 'pending', retry: vi.fn() }, 'r1');
 
-        await settle(
-            async () => await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Exit cooking mode' }))),
-        );
+        await settle(async () => {
+            await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Exit cooking mode' })));
+        });
 
         expect(screen.getByText(RICE)).toBeTruthy();
         expect(ways.onLeave).toHaveBeenCalledTimes(1);
@@ -1296,9 +1288,9 @@ describe('CookingScreen: leaving with a timer', () => {
     it('leaves with no message when no timer runs', async () => {
         const ways = await mount(ready());
 
-        await settle(
-            async () => await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Exit cooking mode' }))),
-        );
+        await settle(async () => {
+            await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Exit cooking mode' })));
+        });
 
         expect(screen.queryByText(/timer/u)).toBeNull();
         expect(ways.onLeave).toHaveBeenCalledTimes(1);
@@ -1307,9 +1299,9 @@ describe('CookingScreen: leaving with a timer', () => {
     it('leaves with no message when the only timer is another recipe\u2019s', async () => {
         const ways = await mount(ready(), 'other');
 
-        await settle(
-            async () => await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Exit cooking mode' }))),
-        );
+        await settle(async () => {
+            await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Exit cooking mode' })));
+        });
 
         expect(screen.queryByText(/timer/u)).toBeNull();
         expect(ways.onLeave).toHaveBeenCalledTimes(1);

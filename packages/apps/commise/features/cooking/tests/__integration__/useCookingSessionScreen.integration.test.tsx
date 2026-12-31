@@ -99,7 +99,9 @@ describe('useCookingSessionScreen over the real session, copy and wake lock', ()
         expect(result.current.announcement).toBe('');
         expect(result.current.nav.back.a11yName).toBe('Back to the recipe');
 
-        await settle(() => result.current.goBack());
+        await settle(() => {
+            result.current.goBack();
+        });
 
         expect(onLeave).toHaveBeenCalledTimes(1);
         expect(result.current.moves).toBe(0);
@@ -117,7 +119,9 @@ describe('useCookingSessionScreen over the real session, copy and wake lock', ()
             open = resolve;
         });
 
-        await settle(() => view.result.current.goForward());
+        await settle(() => {
+            view.result.current.goForward();
+        });
         expect(view.result.current.moves).toBe(0);
         expect(view.result.current.announcement).toBe('');
 
@@ -132,8 +136,12 @@ describe('useCookingSessionScreen over the real session, copy and wake lock', ()
             wrapper: makeWrapper(makeKeptStore(data).kept),
         });
         await settle();
-        await settle(() => first.result.current.goForward());
-        await settle(() => first.result.current.goForward());
+        await settle(() => {
+            first.result.current.goForward();
+        });
+        await settle(() => {
+            first.result.current.goForward();
+        });
         first.unmount();
 
         const { result } = renderHook(() => useCookingSessionScreen({ recipe: RECIPE, onLeave: vi.fn() }), {
@@ -149,7 +157,9 @@ describe('useCookingSessionScreen over the real session, copy and wake lock', ()
     it('announces a move once, and a tick afterwards changes nothing it says', async () => {
         const { result } = await mount();
 
-        await settle(() => result.current.goForward());
+        await settle(() => {
+            result.current.goForward();
+        });
         expect(result.current.announcement).toBe('Step 2 of 3. Stir until golden.');
 
         await settle(() => result.current.step.focus?.onToggle());
@@ -164,13 +174,19 @@ describe('useCookingSessionScreen over the real session, copy and wake lock', ()
     it('holds the wake lock while cooking, lets go on Done with the plural title, and holds again on Cook again', async () => {
         vi.useFakeTimers();
         const { result } = await mount();
-        await act(async () => undefined);
+        await act(() => Promise.resolve());
         expect(request).toHaveBeenCalledTimes(1);
 
-        await settle(() => result.current.goForward());
-        await settle(() => result.current.goForward());
-        await settle(() => result.current.goForward());
-        await act(async () => undefined);
+        await settle(() => {
+            result.current.goForward();
+        });
+        await settle(() => {
+            result.current.goForward();
+        });
+        await settle(() => {
+            result.current.goForward();
+        });
+        await act(() => Promise.resolve());
 
         expect(result.current.done?.title).toBe('All 3 steps done');
         expect(result.current.done?.enjoy).toBe('Weeknight roast. Enjoy it.');
@@ -182,7 +198,7 @@ describe('useCookingSessionScreen over the real session, copy and wake lock', ()
 
         await act(async () => vi.advanceTimersByTimeAsync(DONE_SETTLE_MS));
         await settle(() => result.current.done?.cookAgain.onPress());
-        await act(async () => undefined);
+        await act(() => Promise.resolve());
 
         expect(result.current.done).toBeNull();
         expect(result.current.announcement).toBe('Step 1 of 3. Heat the oil.');
@@ -192,7 +208,9 @@ describe('useCookingSessionScreen over the real session, copy and wake lock', ()
     it('titles a one-step recipe "All done"', async () => {
         const { result } = await mount({ ...RECIPE, steps: [{ stepNumber: 1, instruction: 'Simmer the soup.' }] });
 
-        await settle(() => result.current.goForward());
+        await settle(() => {
+            result.current.goForward();
+        });
 
         expect(result.current.done?.title).toBe('All done');
     });

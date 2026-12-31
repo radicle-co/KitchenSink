@@ -167,13 +167,15 @@ describe('lineTicks — properties', () => {
     it('the focus is the first line without a tick, and the count is the number ticked, for any set of ticks', () => {
         fc.assert(
             fc.property(
-                fc.uniqueArray(key, { selector: (line) => `${line.stepIndex}:${line.lineIndex}` }),
+                fc.uniqueArray(key, { selector: (line) => `${String(line.stepIndex)}:${String(line.lineIndex)}` }),
                 (ticked) => {
-                    const model = new Set(ticked.map((line) => `${line.stepIndex}:${line.lineIndex}`));
+                    const model = new Set(ticked.map((line) => `${String(line.stepIndex)}:${String(line.lineIndex)}`));
                     const ticks = frozen({ ticked });
 
                     for (let stepIndex = 0; stepIndex <= 2; stepIndex++) {
-                        const unticked = [0, 1, 2, 3].filter((line) => !model.has(`${stepIndex}:${line}`));
+                        const unticked = [0, 1, 2, 3].filter(
+                            (line) => !model.has(`${String(stepIndex)}:${String(line)}`),
+                        );
 
                         expect(focusLineIndex(ticks, stepIndex, steps)).toBe(unticked[0] ?? null);
                         expect(tickedLineCount(ticks, stepIndex)).toBe(lineCount - unticked.length);

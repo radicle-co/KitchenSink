@@ -8,8 +8,8 @@
  * fire.
  *
  * The list holds up to `limit` timers (see `TIMER_LIMIT`), each labelled by the caller on `start`. Each cancelled
- * timer is held, so Undo can bring it back by its id. The order cooks see (`timerOrder`) and the order alarms sound (`alarmQueue`)
- * are read here and nowhere else.
+ * timer is held, so Undo can bring it back by its id. The order cooks see (`timerOrder`) and the order alarms sound
+ * (`alarmQueue`) are read here and nowhere else.
  *
  * The reducer has no servings input, because cook time does not scale with yield (FR-034a).
  *

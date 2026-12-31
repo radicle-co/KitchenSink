@@ -184,7 +184,7 @@ function stampHeard(doc: KeptDocument, timers: readonly KeptTimer[], command: Ti
     const wasAway = doc.timers.some((t) => t.id === command.id && t.state === 'endedAway');
 
     return timers.map((t) =>
-        !wasAway && t.id === command.id && t.run === command.run && t.state === 'endedAway'
+        !wasAway && t.id === command.id && t.state === 'endedAway'
             ? { ...t, announcedAt: new Date(command.nowMs).toISOString() }
             : t,
     );

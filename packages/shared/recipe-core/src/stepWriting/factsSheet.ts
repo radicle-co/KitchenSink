@@ -8,7 +8,13 @@
  *
  * @pattern Value Object
  */
-import { digitMeasuresOf, type DigitMeasure, type FactNumber, type UnitSymbol } from './digitMeasures.js';
+import {
+    digitMeasuresOf,
+    TEMPERATURE_SCALES,
+    type DigitMeasure,
+    type FactNumber,
+    type UnitSymbol,
+} from './digitMeasures.js';
 import type { DigitTime } from './digitTimes.js';
 import { nameFinder } from './namesInText.js';
 import type { OutputLanguage } from './outputLanguage.js';
@@ -18,13 +24,16 @@ interface AmountFact {
     readonly low: FactNumber;
     readonly high: FactNumber;
     readonly unit: UnitSymbol | null;
+    /** Null when no name stands straight after the amount. */
     readonly ingredient: string | null;
+    /** From the reading copy, so not always as the step has it. */
     readonly written: string;
 }
 
 interface TemperatureFact {
     readonly low: FactNumber;
     readonly high: FactNumber;
+    /** Null for a bare degree sign. */
     readonly scale: 'C' | 'F' | null;
     readonly written: string;
 }
@@ -55,13 +64,6 @@ interface FactsSource {
     readonly ingredientNames: readonly string[];
     readonly steps: readonly string[];
 }
-
-/** The scale of each temperature symbol. A bare degree sign has none. */
-const SCALES: ReadonlyMap<UnitSymbol | null, 'C' | 'F' | null> = new Map<UnitSymbol | null, 'C' | 'F' | null>([
-    ['℃', 'C'],
-    ['℉', 'F'],
-    ['°', null],
-]);
 
 /** What may stand between an amount and the name it is tied to. */
 const TIE_GAP = /\s*(?:of\s+(?:the\s+)?)?/iuy;
@@ -99,20 +101,22 @@ export function buildFactsSheet(
         const temperatures: TemperatureFact[] = [];
         // Times and measures are both in reading order, so one pass over the times is enough.
         let next = 0;
-        const measures = digitMeasuresOf(copy).filter(({ at, length }) => {
+
+        for (const measure of digitMeasuresOf(copy)) {
+            const end = measure.at + measure.length;
             let time = times.at(next);
 
-            while (time !== undefined && time.at + time.length < at + length) {
+            while (time !== undefined && time.at + time.length < end) {
                 next += 1;
                 time = times.at(next);
             }
 
-            return time === undefined || at < time.at;
-        });
+            if (time !== undefined && measure.at >= time.at) {
+                continue;
+            }
 
-        for (const measure of measures) {
             const { low, high, unit } = measure;
-            const scale = SCALES.get(unit);
+            const scale = TEMPERATURE_SCALES.get(unit);
 
             if (scale === undefined) {
                 const ingredient = tiedName(copy, measure, nameAt);

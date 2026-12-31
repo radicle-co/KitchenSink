@@ -243,9 +243,9 @@ describe('digitMeasuresOf: minus signs', () => {
 
 describe('digitMeasuresOf: points, commas and lines', () => {
     it.each([
-        ['1 (.25 ounce) package', [...one(1), ...one(0.25, 'oz')]],
+        ['1 (.25 ounce) package', [...one(1), ...one(0.25)]],
         ['(.5 cup)', one(0.5)],
-        ['[,5]', one(0.5)],
+        ['[,5]', one(kept(',5'))],
         ['~.5', one(0.5)],
         ['—.5', one(0.5)],
         ['Fig.5', one(5)],

@@ -1,28 +1,28 @@
 /**
- * Where the names of a recipe's ingredient lines stand in a text, without the case. A name is a whole word: no letter
- * of a script that separates its words, and no mark, stands directly before or after it.
+ * Where the names of a recipe's ingredient lines stand in a text, without the case. A name is a whole word: where the
+ * name and its neighbour are both of scripts with spaces, no letter and no mark stands between them. A mark straight
+ * after a name always blocks it.
  *
  * ⚠️ A word with an ending or an article written onto it is not found (Russian, Korean, Arabic, Hebrew; "eggs" for
- * "egg"), and neither is a shorter name than the list has ("flour" for "all-purpose flour").
+ * "egg"), neither is a shorter name than the list has ("flour" for "all-purpose flour"), and a Persian name inside a
+ * joined word is not told apart.
  */
 import { escapeRegExp } from '../parsing/escapeRegExp.js';
 
 import type { OutputLanguage } from './outputLanguage.js';
-import { readingFormOf } from './readingCopy.js';
+import { NO_SPACE_SCRIPTS, readingFormOf } from './readingCopy.js';
 
 /** A name of the list that stands in a text, at its place. */
-export interface NameFound {
+interface NameFound {
     readonly at: number;
     readonly name: string;
 }
 
-/** A letter of a script that writes no space between its words, so that a name may touch it. */
-const NO_SPACE_LETTER = ['Han', 'Hiragana', 'Katakana', 'Thai', 'Lao', 'Khmer', 'Myanmar']
-    .map((script) => String.raw`\p{Script_Extensions=${script}}`)
-    .join('');
-const JOINED_LETTER = String.raw`(?![${NO_SPACE_LETTER}])\p{L}`;
-const WORD_START = String.raw`(?<!\p{M})(?<!${JOINED_LETTER})`;
-const WORD_END = String.raw`(?!\p{M})(?!${JOINED_LETTER})`;
+const NO_SPACE = `[${NO_SPACE_SCRIPTS}]`;
+/** A letter or mark that takes a space before the next word. */
+const SPACED = String.raw`(?!${NO_SPACE})[\p{L}\p{M}]`;
+const WORD_START = `(?:(?=${NO_SPACE})|(?<!${SPACED}))`;
+const WORD_END = String.raw`(?!\p{M})(?:(?<=${NO_SPACE})|(?!(?!${NO_SPACE})\p{L}))`;
 
 /** Lower case by the language. A character whose lower case has another length stays, so that each place holds. */
 function lowered(text: string, language: OutputLanguage): string {

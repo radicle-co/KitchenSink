@@ -2,6 +2,8 @@
  * The times of a step that are written in digits with h, min or s, in every language. A time in words is not read.
  * Numbers and symbols come from `digitMeasuresOf`; this module only joins them.
  *
+ * Known limits: "1h30-2h" and "1:30 h" are not read as one time.
+ *
  * @pattern Parser
  */
 import { digitMeasuresOf, type DigitMeasure, type UnitSymbol } from './digitMeasures.js';

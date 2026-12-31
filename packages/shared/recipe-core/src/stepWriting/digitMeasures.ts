@@ -2,6 +2,8 @@
  * Every number that a step writes in digits, with its unit symbol, in every language. This is the one number grammar
  * and the one list of unit symbols of the step-writing engine.
  *
+ * Known limits: "− 18 °C" with a space keeps no minus, "180oC" has no unit, `〜` is no range, and "1980s" is a time.
+ *
  * No unit WORD is read in any language ("minutes", "cups"): such a number has no unit. No number is dropped. One with
  * two readings or no value ("1.000", "1/0") is kept as it is written.
  *
@@ -14,6 +16,8 @@ import { numericQuantity } from 'numeric-quantity';
 
 import { amountAt } from '../parsing/measureReader.js';
 import { escapeRegExp } from '../parsing/escapeRegExp.js';
+
+import { NO_SPACE_SCRIPTS } from './readingCopy.js';
 
 /** A number's value, or its own writing when it has two readings or no value. */
 export type FactNumber = number | { readonly asWritten: string };
@@ -49,6 +53,16 @@ export interface DigitMeasure {
     readonly high: FactNumber;
     readonly unit: UnitSymbol | null;
 }
+
+/** The symbols of a temperature, each with its scale. A bare degree sign has none. */
+export const TEMPERATURE_SCALES: ReadonlyMap<UnitSymbol | null, 'C' | 'F' | null> = new Map<
+    UnitSymbol | null,
+    'C' | 'F' | null
+>([
+    ['℃', 'C'],
+    ['℉', 'F'],
+    ['°', null],
+]);
 
 /** The closed list of symbols, by their lower-case writing. A C or F without a degree sign has its own rule. */
 const SYMBOLS: ReadonlyMap<string, UnitSymbol> = new Map<string, UnitSymbol>([
@@ -87,11 +101,14 @@ const SYMBOL_SOURCE = [...SYMBOLS.keys()]
     )
     .join('|');
 
+/** A space that is no line break. */
+const SPACE = String.raw`[^\S\r\n\u2028\u2029]`;
+
 /** A symbol after a number. No Latin letter and no combining mark may follow it. */
-const UNIT = new RegExp(String.raw`(?:\s*|[-‐‑])(?<symbol>${SYMBOL_SOURCE})(?![\p{Script=Latin}\p{M}])`, 'iuy');
+const UNIT = new RegExp(String.raw`(?:${SPACE}*|[-‐‑])(?<symbol>${SYMBOL_SOURCE})(?![\p{Script=Latin}\p{M}])`, 'iuy');
 
 const DASHES = String.raw`\-‐-―−`;
-const RANGE_GAP = new RegExp(String.raw`^\s*[${DASHES}]\s*$`, 'u');
+const RANGE_GAP = new RegExp(String.raw`^${SPACE}*[${DASHES}]${SPACE}*$`, 'u');
 /** Only a hyphen makes a mixed number: "1–1/2" with a dash is a range. */
 const MIXED_HYPHEN = /^[-‐‑]$/u;
 const GROUP_SPACE = String.raw`[ \u00a0\u2009\u202f]`;
@@ -100,20 +117,23 @@ const GLYPH = String.raw`[¼-¾⅐-⅞↉]`;
 /**
  * One number as a cook writes it, the first shape that fits: groups of three with a space, a slash fraction or mixed
  * number, a fraction sign with or without a whole number, or a run of digits with points and commas. The lookbehinds
- * keep a match from starting inside a run of digits, which also keeps the search linear.
+ * keep a match from starting inside a run of digits, which also keeps the search linear. A point or comma starts a
+ * number at the start, after a space, an opening bracket, `~` or a dash.
  */
 const NUMBER = new RegExp(
     [
         String.raw`(?<grouped>(?<![\p{Nd}.,])\p{Nd}{1,3}(?:${GROUP_SPACE}\p{Nd}{3})+(?:[.,]\p{Nd}+)?(?!\p{Nd}))`,
         String.raw`(?<fraction>(?<!\p{Nd})(?:\p{Nd}+${GROUP_SPACE})?(?<top>\p{Nd}+)[/⁄](?<bottom>\p{Nd}+)(?![.,]?\p{Nd}))`,
         String.raw`(?<glyph>(?:(?<!\p{Nd})\p{Nd}+${GROUP_SPACE}?)?${GLYPH})`,
-        String.raw`(?<run>(?:(?<=^|\s)[.,])?\p{Nd}+(?:[.,٫٬]\p{Nd}+)*)`,
+        String.raw`(?<run>(?:(?<=^|[\s(\[~${DASHES}])[.,])?\p{Nd}+(?:[.,٫٬]\p{Nd}+)*)`,
     ].join('|'),
     'gu',
 );
 
 /** The largest bottom of a slash fraction that is read as a fraction. */
 const MAX_BOTTOM = 16;
+/** Without a degree sign, a C or F after a smaller number is no unit: "1 C" is a cup. */
+const SMALLEST_BARE_DEGREE = 50;
 
 interface NumberRead {
     readonly at: number;
@@ -134,10 +154,7 @@ function greatestDivisor(a: number, b: number): number {
     return b === 0 ? a : greatestDivisor(b, a % b);
 }
 
-/**
- * A slash fraction has a value only as a kitchen writes one: below 1, a bottom of at most 16, no shared divisor. Any
- * other ("180/160", "20/30") may mean two settings or a range. Pure.
- */
+/** Below 1, a small bottom, no shared divisor. Any other ("180/160") may mean two settings or a range. Pure. */
 function isKitchenFraction(top: number, bottom: number): boolean {
     return top < bottom && bottom <= MAX_BOTTOM && greatestDivisor(top, bottom) === 1;
 }
@@ -221,15 +238,21 @@ function unitAt(text: string, from: number, beside: FactNumber): { unit: UnitSym
 
     const key = symbol.toLowerCase().replace('º', '°').replace(' ', '');
     const unit = SYMBOLS.get(key);
-    // Without a degree sign, C and F are capitals, and below 50 "1 C" is a cup.
+    // Without a degree sign, C and F are capitals.
     const bare = key === 'c' || key === 'f';
 
-    if (unit === undefined || (bare && (symbol === key || (typeof beside === 'number' && beside < 50)))) {
+    if (
+        unit === undefined ||
+        (bare && (symbol === key || (typeof beside === 'number' && beside < SMALLEST_BARE_DEGREE)))
+    ) {
         return undefined;
     }
 
     return { unit, end: UNIT.lastIndex };
 }
+
+/** A letter or mark of a script with spaces, before which a dash is a hyphen. */
+const HYPHENATED = new RegExp(String.raw`(?![${NO_SPACE_SCRIPTS}])[\p{L}\p{M}]$`, 'u');
 
 /**
  * The place of a minus sign straight before the number at `at`, or `undefined`. A dash after a letter is a hyphen, and
@@ -238,7 +261,7 @@ function unitAt(text: string, from: number, beside: FactNumber): { unit: UnitSym
 function signAt(text: string, at: number, previousEnd: number | undefined): number | undefined {
     const sign = at - 1;
 
-    if (!/^[-−–]$/u.test(text.charAt(sign)) || /[\p{L}\p{M}]$/u.test(text.slice(Math.max(0, sign - 2), sign))) {
+    if (!/^[-‐‑−–]$/u.test(text.charAt(sign)) || HYPHENATED.test(text.slice(Math.max(0, sign - 2), sign))) {
         return undefined;
     }
 
@@ -275,20 +298,22 @@ export function digitMeasuresOf(text: string): readonly DigitMeasure[] {
         }
 
         const sign = signAt(text, first.at, previousEnd);
-        const low = sign === undefined ? first.value : negated(first.value);
+        const signed = sign === undefined ? first.value : negated(first.value);
         let last = first;
-        let high = low;
-        let unit = unitAt(text, first.end, low);
+        let unit = unitAt(text, first.end, signed);
         const next = numbers[index + 1];
 
         if (unit === undefined && next !== undefined && RANGE_GAP.test(text.slice(first.end, next.at))) {
             last = next;
-            high = next.value;
-            unit = unitAt(text, next.end, high);
+            unit = unitAt(text, next.end, next.value);
             index += 1;
         }
 
-        const at = sign ?? first.at;
+        // A dash before a weight or a time is a list mark or a pause, not a minus.
+        const minus = sign !== undefined && (unit === undefined || TEMPERATURE_SCALES.has(unit.unit));
+        const low = minus ? signed : first.value;
+        const high = last === first ? low : last.value;
+        const at = minus ? sign : first.at;
 
         previousEnd = unit?.end ?? last.end;
         measures.push({ at, length: previousEnd - at, ...ordered(low, high), unit: unit?.unit ?? null });

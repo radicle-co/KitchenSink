@@ -56,17 +56,26 @@ function numberOf(property: string, value: string, unset: number): number {
     return Number.parseFloat(value);
 }
 
+type Length = number | `${number}%`;
+
+const isPercent = (value: string): value is `${number}%` => value.endsWith('%');
+
 /** Reads a length: points, a percentage string, `'auto'`, or `undefined` when nothing is set. */
-function lengthOf(property: string, value: string): number | `${number}%` | 'auto' | undefined {
+function lengthOf(property: string, value: string): Length | 'auto' | undefined {
     if (value === '' || value === 'none' || value === 'normal') {
         return undefined;
     }
 
-    if (value === 'auto') {
-        return 'auto';
+    let length: Length | 'auto' = 'auto';
+
+    if (isPercent(value)) {
+        numberOf(property, value.slice(0, -1), 0);
+        length = value;
+    } else if (value !== 'auto') {
+        length = numberOf(property, value, 0);
     }
 
-    return value.endsWith('%') ? `${numberOf(property, value.slice(0, -1), 0)}%` : numberOf(property, value, 0);
+    return length;
 }
 
 const ALIGN = {
@@ -130,20 +139,22 @@ function overflowOf(element: HTMLElement): Parameters<YogaNode['setOverflow']>[0
     return values.includes('hidden') ? Yoga.OVERFLOW_HIDDEN : Yoga.OVERFLOW_VISIBLE;
 }
 
-/** Applies the flex style an element declares to a node. */
-export function applyStyle(node: YogaNode, element: HTMLElement): void {
-    const read = (property: StyleProperty): string => resolvedStyle(element, property);
-    const length = (property: StyleProperty): ReturnType<typeof lengthOf> => lengthOf(property, read(property));
+const readerOf =
+    (element: HTMLElement) =>
+    (property: StyleProperty): string =>
+        resolvedStyle(element, property);
 
-    /** A length that cannot be `auto`. */
-    const size = (property: StyleProperty): number | `${number}%` | undefined => {
-        const value = length(property);
+/** A length that cannot be `auto`. */
+function sizeOf(element: HTMLElement, property: StyleProperty): Length | undefined {
+    const value = lengthOf(property, resolvedStyle(element, property));
 
-        return value === 'auto' ? undefined : value;
-    };
+    return value === 'auto' ? undefined : value;
+}
 
-    refuseUnmodelled(element);
-    node.setOverflow(overflowOf(element));
+/** Which way a box runs, and where it places what it holds and itself. */
+function applyAlignment(node: YogaNode, element: HTMLElement): void {
+    const read = readerOf(element);
+
     node.setFlexDirection(
         supported('flexDirection', read('flexDirection'), {
             row: Yoga.FLEX_DIRECTION_ROW,
@@ -176,7 +187,11 @@ export function applyStyle(node: YogaNode, element: HTMLElement): void {
             '': Yoga.JUSTIFY_FLEX_START,
         }),
     );
+}
 
+/** How a box grows, shrinks and spaces its children. */
+function applyFlex(node: YogaNode, element: HTMLElement): void {
+    const read = readerOf(element);
     const flex = tamaguiFlexOf(element);
 
     if (flex === undefined) {
@@ -184,13 +199,13 @@ export function applyStyle(node: YogaNode, element: HTMLElement): void {
         node.setFlexShrink(numberOf('flexShrink', read('flexShrink'), 0));
     } else {
         if (flex < 0 || !['', '0'].includes(read('flexGrow'))) {
-            throw new Error(`yogaPageLayout cannot model the flex ${flex} with flexGrow=${read('flexGrow')}.`);
+            throw new Error(`yogaPageLayout cannot model the flex ${String(flex)} with flexGrow=${read('flexGrow')}.`);
         }
 
         node.setFlex(flex);
     }
 
-    const basis = length('flexBasis');
+    const basis = lengthOf('flexBasis', read('flexBasis'));
 
     if (basis !== undefined && basis !== 'auto') {
         node.setFlexBasis(basis);
@@ -198,6 +213,11 @@ export function applyStyle(node: YogaNode, element: HTMLElement): void {
 
     node.setGap(Yoga.GUTTER_COLUMN, numberOf('columnGap', read('columnGap'), 0));
     node.setGap(Yoga.GUTTER_ROW, numberOf('rowGap', read('rowGap'), 0));
+}
+
+/** The padding, border and margin of each edge. */
+function applyEdges(node: YogaNode, element: HTMLElement): void {
+    const read = readerOf(element);
 
     for (const [edge, side] of [
         [Yoga.EDGE_LEFT, 'Left'],
@@ -208,49 +228,128 @@ export function applyStyle(node: YogaNode, element: HTMLElement): void {
         node.setPadding(edge, numberOf(`padding${side}`, read(`padding${side}`), 0));
         node.setBorder(edge, numberOf(`border${side}Width`, read(`border${side}Width`), 0));
 
-        const margin = length(`margin${side}`);
+        const margin = lengthOf(`margin${side}`, read(`margin${side}`));
 
         if (margin !== undefined) {
             node.setMargin(edge, margin);
         }
     }
+}
 
-    if (read('position') === 'absolute') {
-        node.setPositionType(Yoga.POSITION_TYPE_ABSOLUTE);
-
-        for (const [edge, property] of [
-            [Yoga.EDGE_LEFT, 'left'],
-            [Yoga.EDGE_RIGHT, 'right'],
-            [Yoga.EDGE_TOP, 'top'],
-            [Yoga.EDGE_BOTTOM, 'bottom'],
-        ] as const) {
-            const inset = size(property);
-
-            if (inset !== undefined) {
-                node.setPosition(edge, inset);
-            }
-        }
+/** Where an absolute box stands. */
+function applyInset(node: YogaNode, element: HTMLElement): void {
+    if (resolvedStyle(element, 'position') !== 'absolute') {
+        return;
     }
 
-    const width = size('width');
-    const height = size('height');
-    const minWidth = size('minWidth');
-    const minHeight = size('minHeight');
-    const maxWidth = size('maxWidth');
-    const maxHeight = size('maxHeight');
+    node.setPositionType(Yoga.POSITION_TYPE_ABSOLUTE);
 
-    for (const [value, set] of [
-        [width, node.setWidth],
-        [height, node.setHeight],
-        [minWidth, node.setMinWidth],
-        [minHeight, node.setMinHeight],
-        [maxWidth, node.setMaxWidth],
-        [maxHeight, node.setMaxHeight],
+    for (const [edge, property] of [
+        [Yoga.EDGE_LEFT, 'left'],
+        [Yoga.EDGE_RIGHT, 'right'],
+        [Yoga.EDGE_TOP, 'top'],
+        [Yoga.EDGE_BOTTOM, 'bottom'],
     ] as const) {
-        if (value !== undefined) {
-            set.call(node, value);
+        const inset = sizeOf(element, property);
+
+        if (inset !== undefined) {
+            node.setPosition(edge, inset);
         }
     }
+}
+
+/** The width and height a box declares, and their limits. */
+function applySizes(node: YogaNode, element: HTMLElement): void {
+    const setters: readonly (readonly [StyleProperty, (value: Length) => void])[] = [
+        ['width', (value) => node.setWidth(value)],
+        ['height', (value) => node.setHeight(value)],
+        ['minWidth', (value) => node.setMinWidth(value)],
+        ['minHeight', (value) => node.setMinHeight(value)],
+        ['maxWidth', (value) => node.setMaxWidth(value)],
+        ['maxHeight', (value) => node.setMaxHeight(value)],
+    ];
+
+    for (const [property, set] of setters) {
+        const value = sizeOf(element, property);
+
+        if (value !== undefined) {
+            set(value);
+        }
+    }
+}
+
+/** Applies the flex style an element declares to a node. */
+export function applyStyle(node: YogaNode, element: HTMLElement): void {
+    refuseUnmodelled(element);
+    node.setOverflow(overflowOf(element));
+    applyAlignment(node, element);
+    applyFlex(node, element);
+    applyEdges(node, element);
+    applyInset(node, element);
+    applySizes(node, element);
+}
+
+/**
+ * The words of a paragraph, each with the space before it. The capture leaves what separates two words at the odd
+ * places; a zero-width space separates them too.
+ */
+const wordsOf = (paragraph: string): readonly { readonly word: string; readonly space: string }[] =>
+    paragraph.split(BREAKS).flatMap((part, at, parts) =>
+        at % 2 === 1
+            ? []
+            : part.split(ZERO_WIDTH_SPACE).map((word, within) => ({
+                  word,
+                  space: within === 0 ? (parts[at - 1] ?? '') : '',
+              })),
+    );
+
+/** One step of placing a word: what goes on the line, whether the line then ends, and what is left of the word. */
+interface Step {
+    readonly text?: string;
+    readonly wraps: boolean;
+    readonly rest: readonly string[];
+}
+
+/** Not even one piece fits an empty line, so React Native breaks it between two characters. */
+function cutPiece(pieces: readonly string[], limit: number, widthOf: (words: string) => number): Step {
+    const [first = '', ...others] = pieces;
+    let cut = first.length;
+
+    while (cut > 1 && widthOf(first.slice(0, cut)) > limit) {
+        cut -= 1;
+    }
+
+    const wraps = cut < first.length;
+
+    return { text: first.slice(0, cut), wraps, rest: wraps ? [first.slice(cut), ...others] : others };
+}
+
+/**
+ * The next step for the pieces of a word, after `start`. A piece ends where the word may break, and the hyphen is drawn
+ * only when the line does break there.
+ */
+function placePieces(
+    start: string,
+    pieces: readonly string[],
+    emptyLine: boolean,
+    limit: number,
+    widthOf: (words: string) => number,
+): Step {
+    const whole = `${start}${pieces.join('')}`;
+
+    if (widthOf(whole) <= limit) {
+        return { text: whole, wraps: false, rest: [] };
+    }
+
+    for (let fitting = pieces.length - 1; fitting > 0; fitting -= 1) {
+        const text = `${start}${pieces.slice(0, fitting).join('')}-`;
+
+        if (widthOf(text) <= limit) {
+            return { text, wraps: true, rest: pieces.slice(fitting) };
+        }
+    }
+
+    return emptyLine ? cutPiece(pieces, limit, widthOf) : { wraps: true, rest: pieces };
 }
 
 /** How one paragraph breaks in `limit` points: its line count and its widest line. */
@@ -263,70 +362,24 @@ function breakParagraph(
     let widest = 0;
     let line = '';
 
-    const take = (next: string): void => {
-        line = next;
-        widest = Math.max(widest, widthOf(line));
-    };
-
-    const wrap = (): void => {
-        lines += 1;
-        line = '';
-    };
-
-    // The capture leaves what separates two words at the odd places; a zero-width space separates them too.
-    const words = paragraph.split(BREAKS).flatMap((part, at, parts) =>
-        at % 2 === 1
-            ? []
-            : part.split(ZERO_WIDTH_SPACE).map((word, within) => ({
-                  word,
-                  space: within === 0 ? (parts[at - 1] ?? '') : '',
-              })),
-    );
-
-    for (const { word, space } of words) {
+    for (const { word, space } of wordsOf(paragraph)) {
         let gap = line === '' ? '' : space;
-
-        // A piece ends where the word may break. The hyphen is drawn only when the line does break there.
-        const pieces = word.split(SOFT_HYPHEN);
+        let pieces: readonly string[] = word.split(SOFT_HYPHEN);
 
         while (pieces.length > 0) {
-            const whole = pieces.join('');
+            const step = placePieces(`${line}${gap}`, pieces, line === '', limit, widthOf);
 
-            if (widthOf(line + gap + whole) <= limit) {
-                take(line + gap + whole);
-                break;
+            if (step.text !== undefined) {
+                line = step.text;
+                widest = Math.max(widest, widthOf(line));
             }
 
-            let fitting = pieces.length - 1;
-
-            while (fitting > 0 && widthOf(`${line}${gap}${pieces.slice(0, fitting).join('')}-`) > limit) {
-                fitting -= 1;
+            if (step.wraps) {
+                lines += 1;
+                line = '';
             }
 
-            if (fitting > 0) {
-                take(`${line}${gap}${pieces.splice(0, fitting).join('')}-`);
-                wrap();
-            } else if (line !== '') {
-                wrap();
-            } else {
-                // Not even one piece fits an empty line: React Native breaks it between two characters.
-                const first = pieces[0] ?? '';
-                let cut = first.length;
-
-                while (cut > 1 && widthOf(first.slice(0, cut)) > limit) {
-                    cut -= 1;
-                }
-
-                take(first.slice(0, cut));
-
-                if (cut < first.length) {
-                    pieces[0] = first.slice(cut);
-                    wrap();
-                } else {
-                    pieces.shift();
-                }
-            }
-
+            pieces = step.rest;
             gap = '';
         }
     }
@@ -394,7 +447,7 @@ function refuseInText(element: HTMLElement, font: { face: LoadedFace; fontSize: 
 function textMeasure(element: HTMLElement): Parameters<YogaNode['setMeasureFunc']>[0] {
     const { face, fontSize, leading } = fontOf(element);
     refuseInText(element, { face, fontSize });
-    const paragraphs = (element.textContent ?? '').split('\n');
+    const paragraphs = element.textContent.split('\n');
     const widthOf = (words: string): number => measureTextWidth(words, face, fontSize);
 
     return (available) => {

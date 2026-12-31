@@ -34,7 +34,11 @@ const VARIABLE = /^var\(--([\w-]+)\)$/u;
 const tamaguiFlexRules = new Map<string, number | undefined>();
 
 // @sideEffect Wraps `insertRule` once, when a test imports this module.
-const insertRule = CSSStyleSheet.prototype.insertRule;
+const insertRule: unknown = Reflect.get(CSSStyleSheet.prototype, 'insertRule');
+
+if (typeof insertRule !== 'function') {
+    throw new Error('CSSStyleSheet has no insertRule to record.');
+}
 
 CSSStyleSheet.prototype.insertRule = function record(this: CSSStyleSheet, rule: string, index?: number): number {
     const name = /^\.(_f-\d+)/u.exec(rule)?.[1];
@@ -45,7 +49,7 @@ CSSStyleSheet.prototype.insertRule = function record(this: CSSStyleSheet, rule: 
         tamaguiFlexRules.set(name, flex === undefined ? tamaguiFlexRules.get(name) : Number(flex));
     }
 
-    return insertRule.call(this, rule, index);
+    return Number(Reflect.apply(insertRule, this, [rule, index]));
 };
 
 /**

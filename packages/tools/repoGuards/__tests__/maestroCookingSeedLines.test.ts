@@ -42,8 +42,8 @@ const wordsOf = (flow: string, command: string): readonly string[] =>
     parseFlow(flow, readFileSync(join(REPO_ROOT, flow), 'utf8')).flatMap((document) => [...textsOf(document, command)]);
 
 describe('the cooking flows read the seeded first step', () => {
-    const step = deriveFixtureManifest('guard', 'android', 1).cookingRecipe.steps[0];
-    const lines = splitStepLines(step?.instruction ?? '');
+    const [step] = deriveFixtureManifest('guard', 'android', 1).cookingRecipe.steps;
+    const lines = splitStepLines(step.instruction);
 
     it('which splits into exactly two lines', () => {
         expect(lines).toHaveLength(2);

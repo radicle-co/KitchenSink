@@ -310,6 +310,18 @@ describe('web tokens — generated theme.css artifact', () => {
               --text-figure-large: 1.75rem;
               --text-figure-large--line-height: calc(32 / 28);
               --text-figure-large--font-weight: 600;
+              --text-step-text: 1.75rem;
+              --text-step-text--line-height: calc(36 / 28);
+              --text-step-text--font-weight: 600;
+              --text-timer-figure: 1.75rem;
+              --text-timer-figure--line-height: calc(36 / 28);
+              --text-timer-figure--font-weight: 600;
+              --text-timer-name: 1.125rem;
+              --text-timer-name--line-height: calc(24 / 18);
+              --text-timer-name--font-weight: 600;
+              --text-step-label: 0.875rem;
+              --text-step-label--line-height: calc(20 / 14);
+              --text-step-label--font-weight: 600;
               --breakpoint-medium: 37.5rem;
               --breakpoint-nav: 52.5rem;
               --container-regular: 37.5rem;

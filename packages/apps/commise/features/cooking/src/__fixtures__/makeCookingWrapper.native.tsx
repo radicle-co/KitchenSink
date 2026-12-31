@@ -1,4 +1,3 @@
-import { CookMarksProvider } from '@commise/features-recipes/cook';
 import { KeptSessionContext } from '@commise/features-recipes/session';
 import { BackInterceptProvider } from '@commise/ui/back-intercept';
 import { SnackbarHost } from '@commise/ui/snackbar';
@@ -21,7 +20,7 @@ export interface CookingWrapper {
 const unhandled = (): boolean => false;
 
 /**
- * The providers the native cooking screen needs above it, as the app mounts them: the cook marks, the session's timer
+ * The providers the native cooking screen needs above it, as the app mounts them: the kept session, the session's timer
  * store, the one snackbar host and the hardware-back seam. A test names the store only when it starts a timer.
  *
  * @param store - The timer store the screen reads. A new, empty one by default.
@@ -39,13 +38,11 @@ export function makeCookingWrapper(store: TimerStore = createTimerStore()): Cook
 
         return (
             <KeptSessionContext value={kept}>
-                <CookMarksProvider subject="user_test">
-                    <TimerStoreContext value={store}>
-                        <SnackbarHost>
-                            <BackInterceptProvider onUnhandled={unhandled}>{children}</BackInterceptProvider>
-                        </SnackbarHost>
-                    </TimerStoreContext>
-                </CookMarksProvider>
+                <TimerStoreContext value={store}>
+                    <SnackbarHost>
+                        <BackInterceptProvider onUnhandled={unhandled}>{children}</BackInterceptProvider>
+                    </SnackbarHost>
+                </TimerStoreContext>
             </KeptSessionContext>
         );
     };

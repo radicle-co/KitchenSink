@@ -93,9 +93,7 @@ function mount(
     const wrapper = ({ children }: { readonly children: ReactNode }) => (
         <QueryClientProvider client={queryClient}>
             <RecipeServiceProvider client={client}>
-                <CookMarksTestProvider>
-                    {children}
-                </CookMarksTestProvider>
+                <CookMarksTestProvider>{children}</CookMarksTestProvider>
             </RecipeServiceProvider>
         </QueryClientProvider>
     );

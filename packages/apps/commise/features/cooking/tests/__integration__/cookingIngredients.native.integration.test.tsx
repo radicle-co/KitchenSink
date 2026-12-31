@@ -1,27 +1,28 @@
 /**
  * Cooking mode's ingredients list on the NATIVE lane (react-native-web over jsdom) against the recipe page's own
- * pieces, with nothing mocked: the real `CookMarksProvider` (marks in memory, the native backend), the real serving
- * scale, recipe-core's scaling and the real `IngredientCheckRow` the page draws. A mock of any of them would hide the
- * drift this tier exists to catch: a row that names an amount differently from the page, or a tick the page never sees.
+ * pieces, with nothing mocked: the real kept session store, the real serving scale, recipe-core's scaling and the real
+ * `IngredientCheckRow` the page draws. A mock of any of them would hide the drift this tier exists to catch: a row that
+ * names an amount differently from the page, or a tick the page never sees.
  */
 import { resolveMessages } from '@commise/i18n';
-import { CookMarksProvider, IngredientCheckRow, useCookMarks, useServingScale } from '@commise/features-recipes/cook';
+import { IngredientCheckRow, useCookMarks, useServingScale } from '@commise/features-recipes/cook';
 import { render } from '@commise/ui/testing/tamagui';
 import { ABSENT_QUANTITY, statedQuantity, type RecipeIngredientView } from '@kitchensink/recipe-core';
 import { scaleRecipeForServings } from '@kitchensink/recipe-core/scaling';
 import { makeRecipeDetail } from '@kitchensink/recipe-core/testing';
 import { act, cleanup, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { FC, ReactNode } from 'react';
+import type { FC } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { makeKeptWrapper } from '../../src/__fixtures__/makeKeptWrapper.js';
 import { cookingMessages } from '../../src/messages.js';
 import { CookingIngredientsList } from '../../src/ingredients/CookingIngredientsList.native.js';
 import { useCookingIngredients } from '../../src/ingredients/useCookingIngredients.js';
 
 afterEach(() => {
     cleanup();
-    window.sessionStorage.clear();
+    Wrapper = makeKeptWrapper();
 });
 
 const copy = resolveMessages(cookingMessages, 'en');
@@ -45,9 +46,9 @@ const TASTE: RecipeIngredientView = {
 };
 const LINES = [FLOUR, SALT, OIL, TASTE];
 
-const Wrapper: FC<{ readonly children: ReactNode }> = ({ children }) => (
-    <CookMarksProvider subject="user_test">{children}</CookMarksProvider>
-);
+let Wrapper = makeKeptWrapper();
+
+const STEPS = [1, 2, 3].map((stepNumber) => ({ stepNumber, instruction: `Step ${String(stepNumber)}.` }));
 
 let counter = 0;
 const nextId = (): string => `rec_int_${String((counter += 1))}`;
@@ -77,14 +78,14 @@ function namesOfRows(lines: readonly RecipeIngredientView[]): readonly string[] 
 }
 
 describe('cooking mode ingredients against the recipe page', () => {
-    it.each([1, 2, 100])('names every row as the page does at %i servings', (servings) => {
+    it.each([1, 2, 100])('names every row as the page does at %i servings', async (servings) => {
         const id = nextId();
         const { result } = renderHook(
             () => useCookingIngredients({ recipe: { id, ingredients: LINES, servings: 2 }, copy, locale: 'en' }),
             { wrapper: Wrapper },
         );
 
-        act(() => {
+        await act(async () => {
             result.current.setServings(servings);
         });
 
@@ -98,14 +99,14 @@ describe('cooking mode ingredients against the recipe page', () => {
         expect(namesOfRows(cookingRows)).toHaveLength(LINES.length);
     });
 
-    it('shows one and a half cups of flour when two servings become three', () => {
+    it('shows one and a half cups of flour when two servings become three', async () => {
         const id = nextId();
         const { result } = renderHook(
             () => useCookingIngredients({ recipe: { id, ingredients: LINES, servings: 2 }, copy, locale: 'en' }),
             { wrapper: Wrapper },
         );
 
-        act(() => {
+        await act(async () => {
             result.current.setServings(3);
         });
 
@@ -125,7 +126,7 @@ describe('cooking mode ingredients against the recipe page', () => {
                 copy,
                 locale: 'en',
             });
-            const marks = useCookMarks(id, LINES);
+            const marks = useCookMarks(id, LINES, STEPS);
 
             return (
                 <>
@@ -150,31 +151,31 @@ describe('cooking mode ingredients against the recipe page', () => {
         expect(screen.getByLabelText('page ticks').textContent).toBe('0');
     });
 
-    it('clears the ticks, keeps the step, and Undo brings the cleared ticks back', () => {
+    it('clears the ticks, keeps the step, and Undo brings the cleared ticks back', async () => {
         const id = nextId();
         const { result } = renderHook(
             () => ({
                 cooking: useCookingIngredients({ recipe: { id, ingredients: LINES, servings: 2 }, copy, locale: 'en' }),
-                marks: useCookMarks(id, LINES),
+                marks: useCookMarks(id, LINES, STEPS),
                 scale: useServingScale(id, 2),
             }),
             { wrapper: Wrapper },
         );
         let undo: () => void = () => undefined;
 
-        act(() => {
+        await act(async () => {
             result.current.marks.toggleStep(3);
             result.current.cooking.toggle(0);
             result.current.cooking.toggle(1);
         });
-        act(() => {
+        await act(async () => {
             undo = result.current.cooking.clearTicks();
         });
 
         expect(result.current.marks.checkedLines.size).toBe(0);
         expect(result.current.marks.currentStep).toBe(3);
 
-        act(() => {
+        await act(async () => {
             undo();
         });
 

@@ -20,6 +20,7 @@
  * `RecipesScreen`'s seeded stack, which is what these assertions walk.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useState, type FC, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 
@@ -97,11 +98,35 @@ vi.mock('@kitchensink/recipe-service-client/hooks', () => {
 // the test that cost counted against its timeout (6.4 s alone, past 20 s on a contended machine). `vi.mock` is hoisted
 // above this line, so the mocks above are in force.
 const { AppRoot } = await import('../../src/screens/AppRoot.js');
-const { CookMarksProvider, recipeHomeWidgetDescriptor } = await import('@commise/features-recipes');
+const { recipeHomeWidgetDescriptor } = await import('@commise/features-recipes');
+const { createKeptSessionStore, KeptSessionContext } = await import('@commise/features-recipes/session');
 
 // The Home widget is a lazy chunk the descriptor loads on first render. Loading it once here puts its transform in the
 // module cache, so the lazy load inside the test resolves from cache instead of compiling the widget on the clock.
 await recipeHomeWidgetDescriptor.load();
+
+/** A fresh in-memory kept session per mount, as an app root mounts one; it writes nothing. */
+const KeptScope: FC<{ readonly children: ReactNode }> = ({ children }) => {
+    const [kept] = useState(() => {
+        const store = createKeptSessionStore({
+            port: {
+                read: async () => null,
+                write: async () => ({ ok: true }),
+                remove: async () => undefined,
+                keys: async () => [],
+            },
+            exclusiveOf: () => undefined,
+            now: () => new Date().toISOString(),
+            report: () => undefined,
+            warn: () => undefined,
+        });
+        void store.scope('user_test');
+
+        return store;
+    });
+
+    return <KeptSessionContext value={kept}>{children}</KeptSessionContext>;
+};
 
 afterEach(() => {
     cleanup();
@@ -113,12 +138,12 @@ describe('Home → recipe detail (mobile, end to end)', () => {
         listRecipesMock.mockResolvedValue(makeRecipePage([TAPPED, OTHER]));
         getRecipeByIdMock.mockImplementation(async (id: string) => makeRecipeDetail({ id, title: 'Weeknight Pasta' }));
 
-        // The app's providers mount the cook-marks store above the root (`RecipeServiceGate`); so does this render.
+        // The app's providers mount the kept session above the root (`RecipeServiceGate`); so does this render.
         renderWithProviders(
             <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-                <CookMarksProvider subject="user_1">
+                <KeptScope>
                     <AppRoot />
-                </CookMarksProvider>
+                </KeptScope>
             </QueryClientProvider>,
         );
 

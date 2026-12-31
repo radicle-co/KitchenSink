@@ -7,13 +7,14 @@
  * Covers EVERY UI path: loading, error, ready, the back affordance, owner-only actions, the tier-gated
  * visibility option, the delete flow, and the clone action for a public recipe the viewer does not own.
  */
-import { CookMarksProvider, recipeActionMessages } from '@commise/features-recipes';
+import { recipeActionMessages } from '@commise/features-recipes';
+import { createKeptSessionStore, KeptSessionContext } from '@commise/features-recipes/session';
 import { recipeLoadMessages } from '@commise/features-recipes/detail';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commonMessages } from '@commise/features-core/common';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, onlineManager } from '@tanstack/react-query';
-import { useState, type ReactElement } from 'react';
+import { useState, type FC, type ReactElement, type ReactNode } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { NavigationContext, NavigationRouteContext } from '@react-navigation/native';
 
@@ -110,6 +111,29 @@ const useSetRecipeRatingMock = vi.mocked(useSetRecipeRating);
 const useDeleteRecipeRatingMock = vi.mocked(useDeleteRecipeRating);
 const useUserProfileMock = vi.mocked(useUserProfile);
 
+/** A fresh in-memory kept session per mount, as an app root mounts one; it writes nothing. */
+const KeptScope: FC<{ readonly children: ReactNode }> = ({ children }) => {
+    const [kept] = useState(() => {
+        const store = createKeptSessionStore({
+            port: {
+                read: async () => null,
+                write: async () => ({ ok: true }),
+                remove: async () => undefined,
+                keys: async () => [],
+            },
+            exclusiveOf: () => undefined,
+            now: () => new Date().toISOString(),
+            report: () => undefined,
+            warn: () => undefined,
+        });
+        void store.scope('user_test');
+
+        return store;
+    });
+
+    return <KeptSessionContext value={kept}>{children}</KeptSessionContext>;
+};
+
 /** The fake client and request cache each test renders over. */
 let client: ReturnType<typeof createFakeRecipeServiceClient>;
 let queryClient: QueryClient;
@@ -124,7 +148,7 @@ function render(ui: ReactElement) {
     return renderWithRecipeClient(
         withFoodClient(
             <SnackbarHost>
-                <CookMarksProvider subject="user_test">{ui}</CookMarksProvider>
+                <KeptScope>{ui}</KeptScope>
             </SnackbarHost>,
         ),
         client,
@@ -892,17 +916,17 @@ describe('RecipeDetailScreen — owner actions', () => {
         expect(screen.getByRole('heading', { name: 'Weeknight Pasta' }).parentElement?.contains(notice)).toBe(true);
     });
 
-    it('offers Clear checks once a row is checked, and it clears them', () => {
+    it('offers Clear checks once a row is checked, and it clears them', async () => {
         render(<RecipeDetailScreen recipeId="rec_1" />);
 
         const row = screen.getAllByRole('checkbox')[0] as HTMLElement;
         fireEvent.click(row);
-        expect(row.getAttribute('aria-checked')).toBe('true');
+        await waitFor(() => expect(row.getAttribute('aria-checked')).toBe('true'));
 
         fireEvent.click(screen.getByRole('button', { name: /^More actions for /u }));
         fireEvent.click(screen.getByRole('menuitem', { name: 'Clear checks' }));
 
-        expect(screen.getAllByRole('checkbox')[0]?.getAttribute('aria-checked')).toBe('false');
+        await waitFor(() => expect(screen.getAllByRole('checkbox')[0]?.getAttribute('aria-checked')).toBe('false'));
     });
 });
 
@@ -1204,9 +1228,9 @@ describe('RecipeDetailScreen — rating error does not leak across a recipeId ch
         rerender(
             withFoodClient(
                 <SnackbarHost>
-                    <CookMarksProvider subject="user_test">
+                    <KeptScope>
                         <RecipeDetailScreen recipeId="rec_2" />
-                    </CookMarksProvider>
+                    </KeptScope>
                 </SnackbarHost>,
             ),
         );
@@ -1354,9 +1378,9 @@ describe('RecipeDetailScreen — the refused Private, said inline (§6.4)', () =
         rerender(
             withFoodClient(
                 <SnackbarHost>
-                    <CookMarksProvider subject="user_test">
+                    <KeptScope>
                         <RecipeDetailScreen recipeId="rec_1" refusalArrived onFinishRefusalSeen={onFinishRefusalSeen} />
-                    </CookMarksProvider>
+                    </KeptScope>
                 </SnackbarHost>,
             ),
         );

@@ -13,12 +13,7 @@
  *
  * @pattern Adapter — keys in the store, positions for the render
  */
-import {
-    cookingStepsOf,
-    matchStep,
-    stepDigestsOf,
-    type IngredientLineDigestInput,
-} from '@kitchensink/cooking-core';
+import { cookingStepsOf, matchStep, stepDigestsOf, type IngredientLineDigestInput } from '@kitchensink/cooking-core';
 import type { RecipeStep } from '@kitchensink/recipe-core';
 import { useCallback, useMemo } from 'react';
 

@@ -30,7 +30,6 @@ import {
 } from '../../__fixtures__/index.js';
 import { RecipeDetailBody } from '../RecipeDetailBody.js';
 import { RecipeDetailView } from '../RecipeDetailView.js';
-import { resetServingScale } from '../servingScale.js';
 import { recipeActionMessages } from '../../actions/messages.js';
 import { recipeMessages } from '../../messages.js';
 import type { ComponentProps, FC, ReactElement, ReactNode } from 'react';
@@ -1627,8 +1626,6 @@ describe('RecipeDetailView (web) — recipe source', () => {
 describe('RecipeDetailView (web) — serving scale', () => {
     // The scale is session state, keyed by recipe id, and the store is a module singleton: without this,
     // one test's doubling leaks into the next.
-    afterEach(resetServingScale);
-
     const scalable = () =>
         makeRecipeDetail({
             servings: 4,

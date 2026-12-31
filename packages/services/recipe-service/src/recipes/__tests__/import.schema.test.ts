@@ -128,6 +128,14 @@ describe('createImportRequestSchema', () => {
         expect(createImportRequestSchema.safeParse(body).success).toBe(false);
     });
 
+    it('names the total as the field a paste of two recipes breaks', () => {
+        const result = createImportRequestSchema.safeParse({ ...CREATE, channel: 'paste', expectedTotal: 2 });
+
+        expect(result.error?.issues).toEqual([
+            expect.objectContaining({ path: ['expectedTotal'], message: 'a paste holds exactly one recipe' }),
+        ]);
+    });
+
     it('lets a bulk create name more than one recipe', () => {
         expect(createImportRequestSchema.safeParse({ ...CREATE, channel: 'bulk', expectedTotal: 2 }).success).toBe(
             true,

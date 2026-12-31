@@ -231,6 +231,7 @@ describe('the switch is asked at the create, before anything is written', () => 
         expect(refused).toMatchObject({
             status: 403,
             code: 'FORBIDDEN',
+            message: 'Pasting a recipe is not open to this account.',
             details: { requiredScope: PASTE_IMPORT_SCOPE },
         });
         expect(statements).toEqual([]);

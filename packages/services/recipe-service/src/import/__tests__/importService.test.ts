@@ -94,6 +94,7 @@ describe('ImportService.create', () => {
         });
         expect(items.upsertItems).toHaveBeenCalledWith(IMPORT_ID, [{ ordinal: 0, recipe: RECIPE }], 'bulk');
         expect(builder.build).toHaveBeenCalledOnce();
+        expect(builder.build).toHaveBeenCalledWith(COOK, expect.anything(), { limit: 100 });
     });
 
     it('⛔ answers an id some other cook holds as not found, and stores nothing', async () => {
@@ -167,9 +168,10 @@ describe('ImportService.create, a paste', () => {
 
 describe('ImportService.putItems', () => {
     it('stores the chunk for the owner’s import and answers the view', async () => {
-        const { service, items } = build();
+        const { service, items, builder } = build();
 
         expect(await service.putItems(COOK, IMPORT_ID, { items: [{ ordinal: 1, recipe: RECIPE }] })).toBe(VIEW);
+        expect(builder.build).toHaveBeenCalledWith(COOK, expect.anything(), { limit: 100 });
         expect(items.upsertItems).toHaveBeenCalledWith(IMPORT_ID, [{ ordinal: 1, recipe: RECIPE }]);
     });
 

@@ -748,6 +748,8 @@ describe('the bulk-import DALs (LOCAL e2e, real Postgres)', () => {
             );
             await items.upsertItems(header.id, [{ ordinal: 0, recipe: noSteps('emptied') }]);
             expect(await items.findItem(header.id, 0)).toMatchObject({ refusal: 'noSteps', stage: 'received' });
+            // A replaced paid item stays paid: it must not be charged again.
+            expect((await items.findItem(header.id, 0))?.allowanceSpentAt).not.toBeNull();
         });
 
         it('a replay of the same refused recipe leaves its refusal as it was', async () => {

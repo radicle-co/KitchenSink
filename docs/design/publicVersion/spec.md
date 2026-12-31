@@ -725,9 +725,10 @@ The paid plan is on no board: a price that nobody can pay is never shown. T115 d
 
 ### 12.2 `recipeEditorWeb` and `recipeEditorMobile`
 
-| Board                  | States drawn                                                                                                                                                                                                                                         | Sizes                                  |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| RecipeEditorPublicCopy | The copy guard (FR-062a): the unavailable Public card of a copy of a public recipe with `recipeActionMessages.publicRefusal.publicVersionCopy`, and the refusal alert `editor.publishRefused.copyNotPublic` with `editor.publishRefused.savePrivate` | Web1280, Web390, Iphone390, Android384 |
+| Board                   | States drawn                                                                                                                                                                                                                                         | Sizes                                  |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| RecipeEditorPublicCopy  | The copy guard (FR-062a): the unavailable Public card of a copy of a public recipe with `recipeActionMessages.publicRefusal.publicVersionCopy`, and the refusal alert `editor.publishRefused.copyNotPublic` with `editor.publishRefused.savePrivate` | Web1280, Web390, Iphone390, Android384 |
+| RecipeEditorWordRefused | A public version whose new text has a word that can’t go public (§7.2 `refusedWord.*`): two alphabets, the word after `refusedWord.goTo`, a sign in place of a letter, a hidden sign without a word, and a private version made public               | Web1280, Web390, Iphone390, Android384 |
 
 ## 13. Out of scope
 

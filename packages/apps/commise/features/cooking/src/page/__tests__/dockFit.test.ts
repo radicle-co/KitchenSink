@@ -50,7 +50,8 @@ describe('dockShowsGlyphs', () => {
 
 describe('dockPrimaryLabel', () => {
     const END = { label: 'Back to the recipe', shortLabel: 'Back to recipe' };
-    const labelAt = (width: number, scale: number) => dockPrimaryLabel({ width, height: 700, scale }, END);
+    const labelAt = (width: number, scale: number) =>
+        dockPrimaryLabel({ width, height: 700, scale }, [{ label: 'Back' }, END]);
 
     it('keeps the full words while they fit a row of their own', () => {
         expect(labelAt(320, 1)).toBe('Back to the recipe');
@@ -62,7 +63,9 @@ describe('dockPrimaryLabel', () => {
     });
 
     it('keeps the full words of a button with no short form', () => {
-        expect(dockPrimaryLabel({ width: 200, height: 700, scale: 2 }, { label: 'Next step' })).toBe('Next step');
+        expect(
+            dockPrimaryLabel({ width: 200, height: 700, scale: 2 }, [{ label: 'Back' }, { label: 'Next step' }]),
+        ).toBe('Next step');
     });
 });
 
@@ -76,7 +79,7 @@ describe('the dock at every phone size', () => {
     it.each([
         [320, 1, true, 'Back to the recipe'],
         [320, 1.25, true, 'Back to the recipe'],
-        [320, 1.5, false, 'Back to the recipe'],
+        [320, 1.5, false, 'Back to recipe'],
         [320, 2, false, 'Back to recipe'],
         [360, 1, true, 'Back to the recipe'],
         [360, 1.25, true, 'Back to the recipe'],
@@ -92,6 +95,21 @@ describe('the dock at every phone size', () => {
         [390, 2, false, 'Back to the recipe'],
     ] as const)('at %i wide and %ix text, glyphs %s and "%s"', (width, scale, glyphs, words) => {
         expect(at(width, 844, scale)).toBe(glyphs);
-        expect(dockPrimaryLabel({ width, height: 844, scale }, END_PAIR[1])).toBe(words);
+        expect(dockPrimaryLabel({ width, height: 844, scale }, END_PAIR)).toBe(words);
+    });
+});
+
+describe('the order in which the dock gives way', () => {
+    const GERMAN = [
+        { label: 'Zurück', icon: 'chevronLeft' },
+        { label: 'Beenden', shortLabel: 'Fertig' },
+    ] as const;
+
+    it('shortens the words for one row before it takes a second row', () => {
+        expect(dockPrimaryLabel({ width: 320, height: 568, scale: 2 }, GERMAN)).toBe('Fertig');
+    });
+
+    it('takes the full words again where the pair needs two rows', () => {
+        expect(dockPrimaryLabel({ width: 320, height: 568, scale: 2.6 }, GERMAN)).toBe('Beenden');
     });
 });

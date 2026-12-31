@@ -5,7 +5,7 @@
  * words that fit the room. The server draws the smallest room, so CSS takes Ingredients out beside an ingredients
  * column before the browser's room is read.
  *
- * @pattern Policy — `headingFit` picks the words
+ * @pattern Specification — `headingFit` picks the words
  */
 import { Button } from '@commise/ui/button';
 import type { FC } from 'react';

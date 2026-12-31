@@ -4,7 +4,7 @@
  * Mutation lens: name a place button by words it does not show, keep the Ingredients word where it cannot fit, keep
  * Ingredients beside an ingredients column, or drop the expanded state, and a row fails.
  */
-import { render } from '@commise/ui/testing/tamagui';
+import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -91,5 +91,19 @@ describe('CookingHeading', () => {
         render(<CookingHeading exit={view().exit} />);
 
         expect(screen.getAllByRole('button')).toHaveLength(1);
+    });
+});
+
+describe('the header’s room (native)', () => {
+    it('pads its sides, and draws the large snug buttons', () => {
+        Object.assign(viewport, { fontScale: 2 });
+        const { container } = render(<CookingHeading {...view()} />);
+        const [exit] = screen.getAllByRole('button');
+
+        expect([...container.querySelectorAll('div')].map((div) => resolvedStyle(div, 'paddingLeft'))).toContain(
+            '16px',
+        );
+        expect([...exit!.querySelectorAll('div')].map((div) => getComputedStyle(div).minHeight)).toContain('64px');
+        Object.assign(viewport, { fontScale: 1 });
     });
 });

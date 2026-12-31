@@ -36,8 +36,9 @@ export function headingFit({ room, words }: { readonly room: CookingRoom; readon
     const taken = 2 * frameEdges(room).header.side + snugButtonWidth(scale) + GAP * (ingredients === undefined ? 1 : 2);
     const short = place.at(-1) ?? place[0];
     const arrangements = [
-        ...place.map((label) => ({ place: label, ingredientsWord: ingredients !== undefined })),
-        { place: short, ingredientsWord: false },
+        ...place.slice(0, 2).map((label) => ({ place: label, ingredientsWord: ingredients !== undefined })),
+        // The forms after the second come only beside the sign alone.
+        ...place.slice(1).map((label) => ({ place: label, ingredientsWord: false })),
     ];
 
     const widthOf = (arrangement: HeadingFit): number => {

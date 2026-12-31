@@ -94,7 +94,7 @@ describe('CookingDockActions', () => {
         expect(narrow.container.querySelectorAll('[data-commise-stub="icon"]')).toHaveLength(0);
     });
 
-    it('shows the short words where the full ones have no row, under the full name', () => {
+    it('shows the short words where the full ones have no row, as its name', () => {
         Object.assign(viewport, { width: 150, height: 568 });
         render(
             <CookingDockActions
@@ -103,7 +103,7 @@ describe('CookingDockActions', () => {
             />,
         );
 
-        expect(screen.getByRole('button', { name: 'Back to the recipe' }).textContent).toBe('Back to recipe');
+        expect(screen.getByRole('button', { name: 'Back to recipe' }).textContent).toBe('Back to recipe');
     });
 
     it('moves the screen reader to the button for the step forward when the store asks', () => {
@@ -202,5 +202,46 @@ describe('the dock’s edge (native)', () => {
 
         expect(resolvedStyle(dock, 'boxShadow' as never)).toContain('-8px 26px');
         expect(resolvedStyle(dock, 'borderTopWidth')).toBe('1px');
+    });
+});
+
+describe('the dock’s room (native)', () => {
+    const heightsIn = (node: Element) =>
+        [...node.querySelectorAll('div')].map((div) => getComputedStyle(div).minHeight);
+
+    it('grows both buttons with the text', () => {
+        Object.assign(viewport, { fontScale: 2 });
+        render(<CookingDockActions {...pair()} />);
+
+        for (const button of screen.getAllByRole('button')) {
+            expect(heightsIn(button)).toContain('64px');
+        }
+
+        Object.assign(viewport, { fontScale: 1 });
+    });
+
+    it.each([
+        ['a phone', 390, 844, 'column', '16px'],
+        ['a phone sideways', 844, 390, 'row', '24px'],
+    ])('pads and runs as the picture does on %s', (_name, width, height, direction, side) => {
+        Object.assign(viewport, { width, height });
+        render(<CookingDock ground="paperRaised">x</CookingDock>);
+        const dock = screen.getByTestId('cooking-foot');
+
+        expect(resolvedStyle(dock, 'flexDirection')).toBe(direction);
+        expect(resolvedStyle(dock, 'paddingLeft')).toBe(side);
+    });
+
+    it('keeps the pair in the second column of a desktop dock', () => {
+        Object.assign(viewport, { width: 1280, height: 800 });
+        render(<CookingDockActions {...pair()} />);
+        const [back, next] = screen.getAllByRole('button');
+        let row = back!.parentElement ?? document.body;
+
+        while (!row.contains(next!)) {
+            row = row.parentElement ?? document.body;
+        }
+
+        expect([resolvedStyle(row, 'width'), resolvedStyle(row, 'marginInlineStart')]).toEqual(['512px', 'auto']);
     });
 });

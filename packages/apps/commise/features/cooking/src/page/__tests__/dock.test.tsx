@@ -83,7 +83,7 @@ describe('CookingDockActions', () => {
         expect(container.querySelectorAll('svg')).toHaveLength(0);
     });
 
-    it('shows the short words where the full ones have no row, under the full name', () => {
+    it('shows the short words where the full ones have no row, as its name', () => {
         sizeWindow(150, 568);
         render(
             <CookingDockActions
@@ -92,7 +92,7 @@ describe('CookingDockActions', () => {
             />,
         );
 
-        expect(screen.getByRole('button', { name: 'Back to the recipe' }).textContent).toBe('Back to recipe');
+        expect(screen.getByRole('button', { name: 'Back to recipe' }).textContent).toBe('Back to recipe');
     });
 
     it('gives the button for the step forward the focus the store asks for', () => {
@@ -161,5 +161,29 @@ describe('the dock’s edge', () => {
 
         expect(classes).toEqual(expect.arrayContaining(['shadow-up', 'border-t', 'border-raised-edge']));
         expect(classes).not.toContain('shadow-lg');
+    });
+});
+
+describe('the dock and its pair', () => {
+    it('stands above a scroller, which is positioned', () => {
+        const { container } = render(<CookingDock ground="paperRaised">x</CookingDock>);
+
+        expect(container.firstElementChild?.className.split(' ')).toContain('relative');
+    });
+
+    it('never squeezes the forward label: its box keeps its own width, and takes its own row', () => {
+        render(<CookingDockActions {...pair()} />);
+        const box = screen.getByRole('button', { name: 'Next step' }).parentElement!.parentElement!;
+
+        expect(box.className).toBe('flex max-w-full shrink-0 grow basis-auto flex-col');
+        expect(box.parentElement?.className).toContain('min-[1024px]:min-[62rem]:col-start-2');
+    });
+
+    it('draws both at the large snug size', () => {
+        render(<CookingDockActions {...pair()} />);
+
+        for (const button of screen.getAllByRole('button')) {
+            expect(button.className).toContain('min-h-[max(52px,1.5rem+16px)]');
+        }
     });
 });

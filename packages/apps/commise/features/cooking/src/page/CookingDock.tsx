@@ -24,7 +24,7 @@ export const CookingDock: FC<CookingDockProps> = ({ ground, children }) => {
             ref={footRef}
             id={COOKING_FOOT_ID}
             data-cooking-foot
-            className={`rounded-t-xl border-t border-raised-edge shadow-up ${PAGE_CLASS.dock} ${surfaceToneClass(ground)}`}
+            className={`relative rounded-t-xl border-t border-raised-edge shadow-up ${PAGE_CLASS.dock} ${surfaceToneClass(ground)}`}
         >
             {children}
         </div>

@@ -16,7 +16,7 @@ export interface CookingHeadingProps {
     readonly place?: HeadingDisclosure & {
         /** The visible place, longest first. */
         readonly labels: Labels;
-        /** The spoken name of each label, in the same order. */
+        /** The spoken name of each label, in the same order. A slash form takes the full name. */
         readonly names: Labels;
     };
     /** The button that opens the ingredients. Absent while there is no list. */

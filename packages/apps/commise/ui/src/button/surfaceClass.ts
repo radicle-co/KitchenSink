@@ -58,11 +58,14 @@ const BASE =
 
 /**
  * The edge class of a ghost text button that STARTS a line in a column — the eyebrow back link, Version history: a
- * negative start margin equal to {@link BASE}'s inline padding, so the LABEL, not the box, sits on the column edge its
- * sibling headings share (F15). Kept beside `BASE` because the two change together; a test derives one from the other.
+ * negative start margin equal to {@link PADS}' inline padding, so the LABEL, not the box, sits on the column edge its
+ * sibling headings share (F15). Kept in this file because the two change together; a test derives one from the other.
  * Only for a button that starts a line: inside a row of controls, the box is what aligns.
  */
 export const GHOST_EDGE_CLASS = '-ms-3 md:-ms-5';
+
+/** The inline pads and gap of the three sizes that widen with the window. */
+const PADS = 'gap-2 px-3 md:px-5';
 
 /**
  * Per-size geometry (§1.6: 52, 44 and 36 visual px).
@@ -84,9 +87,6 @@ export const GHOST_EDGE_CLASS = '-ms-3 md:-ms-5';
  * A transparent `::before` overlay extends the hit area four px above and below the visual box (SC 2.5.8 is met at
  * 24 px; 44 is the coarse-pointer floor this file keeps everywhere).
  */
-/** The inline pads and gap of the three sizes that widen with the window. */
-const PADS = 'gap-2 px-3 md:px-5';
-
 const SIZE: Readonly<Record<ButtonSize, string>> = {
     lg: `${PADS} min-h-13 rounded-[calc(var(--spacing)*6.5)] py-3`,
     md: `${PADS} min-h-11 rounded-[calc(var(--spacing)*5.5)] py-2.5`,
@@ -107,6 +107,27 @@ const SQUARE: Readonly<Record<ButtonSize, string>> = {
 /** The classes a button with no words adds. */
 export const buttonSquareClass = (size: ButtonSize): string => SQUARE[size];
 
+/**
+ * Per-tier surface (§1.10). Hover is fine-pointer only by construction: Tailwind v4's `hover:` applies under
+ * `(hover: hover)`. Pressed adds the motion-safe 0.98 scale `PressScale` owns.
+ *
+ * Every colour is a ROLE (D15), so each tier re-themes through the dark block. A neutral tier's hover and
+ * press fill is READ from the surface it sits on (`--cm-press`, `componentFixes.md` §10, §10a), and a tier that paints a
+ * paper fill of its own reads `--cm-paper-press` instead (§10c); a chip rests on its own fill (`chipClass.ts`).
+ *
+ * - `primary`: ONE flat `action` fill (the owner removed the gradient, `modernizeB.md` §3) under an `onAction` label
+ *   (4.67:1), `actionPressed` on hover and press.
+ * - `secondary`: NEUTRAL — `paper`, a `lineControl` edge (SC 1.4.11), an `ink` label. ⚠️ This REPLACES the mockups'
+ *   coral-outlined glass: the owner overruled coral on every control.
+ * - `ghost`: an `actionText` label with no surface at rest.
+ * - `quiet`: an `ink` label with no surface at rest, its glyph in `actionText` ({@link buttonGlyphClass}). It takes the
+ *   same `surfaceMuted` press fill as every other tier, so a mouse still sees the control respond, and nothing
+ *   depends on that hover. It has no tonal fill, because that fill now marks a chip (`componentFixes.md` §4).
+ * - `soft`: the chip fill, for the cooking page's header. `raised`: the back fill with a small shadow, for its "Back".
+ * - `destructive` inline: a `dangerText` label on the neutral surface; `confirm`: the `danger` fill with an `onAction`
+ *   label (4.66:1), which only a confirm dialog's action takes (§1.11). Its press paints `dangerPressed`:
+ *   `dangerText` is a light red in the dark theme and cannot be a fill.
+ */
 const SURFACE: Readonly<Record<ButtonSurface, string>> = {
     primary: 'bg-action text-on-action shadow-sm hover:bg-action-pressed active:bg-action-pressed',
     secondary: 'border border-line-control bg-paper text-ink',

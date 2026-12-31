@@ -175,7 +175,7 @@ export const Button: FC<ButtonProps> = (props) => {
                 styles.base,
                 geometry,
                 buttonSurfacePaint(theme, surface, containerTone, pressed && !inactive),
-                inactive ? styles.inactive : null,
+                inactive && surface !== 'raised' ? styles.inactive : null,
             ]}
         >
             {content}
@@ -184,9 +184,12 @@ export const Button: FC<ButtonProps> = (props) => {
     // Only the raised tier casts a shadow, which is `Elevated`'s to draw: under the pill, with its shape and fill.
     const lifted = (pressed: boolean): ReactNode =>
         surface === 'raised' ? (
-            <Elevated level="sm" borderRadius="$full" backgroundColor="$backFill">
-                {pill(pressed)}
-            </Elevated>
+            // A disabled button dims as a whole: the fill under the pill has its colour.
+            <View collapsable={false} style={inactive ? styles.inactive : null}>
+                <Elevated level="sm" borderRadius="$full" backgroundColor="$backFill">
+                    {pill(pressed)}
+                </Elevated>
+            </View>
         ) : (
             pill(pressed)
         );

@@ -7,7 +7,7 @@
 import { snugButtonWidth } from '@commise/ui/button';
 
 import type { CookingRoom } from '../room/cookingRoom.js';
-import { frameEdges, pageLayout } from './pageLayout.js';
+import { COLUMN_PX, frameEdges, pageLayout, SIDEWAYS_DOCK_PX } from './pageLayout.js';
 
 /** A button of the dock, as far as its width goes. */
 export interface DockButtonWords {
@@ -23,25 +23,26 @@ export interface PrimaryDockWords extends DockButtonWords {
 /** A button's label size, its inline padding, its glyph and the glyph's gap, and the gap between the two buttons. */
 const GAP = 12;
 
-/** The buttons' room where they share a sideways row with the section, and the recipe column of a desktop. */
-const SIDEWAYS_ROW_PX = 340;
-const RECIPE_PX = 640;
-
 /** A button's width with its words and, where it has one, its glyph. */
 const widthOf = (room: CookingRoom, { label, icon }: DockButtonWords): number =>
     snugButtonWidth(room.scale, label, icon !== undefined);
 
-const roomOfPair = (room: CookingRoom): number => {
+/** The room the two buttons have, in px. */
+export const dockPairRoom = (room: CookingRoom): number => {
     const { dockIsOneRow, hasAside } = pageLayout(room);
     const { side, gap } = frameEdges(room).dock;
     const inside = room.width - 2 * side;
 
     if (hasAside) {
-        return inside - RECIPE_PX - gap;
+        return inside - COLUMN_PX - gap;
     }
 
-    return dockIsOneRow ? SIDEWAYS_ROW_PX : inside;
+    return dockIsOneRow ? SIDEWAYS_DOCK_PX : inside;
 };
+
+/** Whether the two buttons, as worded, stand in one row. */
+const inOneRow = (room: CookingRoom, buttons: readonly [DockButtonWords, DockButtonWords]): boolean =>
+    widthOf(room, buttons[0]) + GAP + widthOf(room, buttons[1]) <= dockPairRoom(room);
 
 /**
  * @param room - The window less its safe areas, and the cook's text size.
@@ -49,14 +50,30 @@ const roomOfPair = (room: CookingRoom): number => {
  * @returns Whether both keep their glyphs. Pure.
  */
 export function dockShowsGlyphs(room: CookingRoom, buttons: readonly [DockButtonWords, DockButtonWords]): boolean {
-    return widthOf(room, buttons[0]) + GAP + widthOf(room, buttons[1]) <= roomOfPair(room);
+    return inOneRow(room, buttons);
 }
 
 /**
+ * The dock gives way in one order: the glyphs, then the short words, then a second row (D199).
+ *
  * @param room - The window less its safe areas, and the cook's text size.
- * @param button - The forward button's words, with its short form where it has one.
- * @returns The words to draw: the short ones only where the full ones do not fit a row of their own. Pure.
+ * @param buttons - The two buttons' words, the forward one with its short form where it has one.
+ * @returns The forward button's words: the short ones where they keep the pair in one row, or where the full ones do
+ *   not fit a row of their own. Pure.
  */
-export function dockPrimaryLabel(room: CookingRoom, { label, shortLabel }: PrimaryDockWords): string {
-    return shortLabel === undefined || widthOf(room, { label }) <= roomOfPair(room) ? label : shortLabel;
+export function dockPrimaryLabel(
+    room: CookingRoom,
+    [quiet, { label, shortLabel }]: readonly [DockButtonWords, PrimaryDockWords],
+): string {
+    const bare = { label: quiet.label };
+
+    if (shortLabel === undefined || inOneRow(room, [bare, { label }])) {
+        return label;
+    }
+
+    if (inOneRow(room, [bare, { label: shortLabel }])) {
+        return shortLabel;
+    }
+
+    return widthOf(room, { label }) <= dockPairRoom(room) ? label : shortLabel;
 }

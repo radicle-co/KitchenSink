@@ -66,3 +66,17 @@ describe('headingFit at every phone size', () => {
         expect(fit(width, scale)).toEqual({ place, ingredientsWord });
     });
 });
+
+describe('headingFit from ten steps on', () => {
+    it.each([
+        ['English', ['Step 10 of 12', '10 of 12', '10/12'], 'Ingredients'],
+        ['German', ['Schritt 10 von 12', '10 von 12', '10/12'], 'Zutaten'],
+    ] as const)(
+        'takes the slash form in %s at 320 and 200%% text, after the sign alone',
+        (_name, place, ingredients) => {
+            expect(fit(320, 2, { place, ingredients })).toEqual({ place: '10/12', ingredientsWord: false });
+            expect(fit(390, 1, { place, ingredients }).ingredientsWord).toBe(true);
+            expect(fit(390, 1, { place, ingredients }).place).not.toBe('10/12');
+        },
+    );
+});

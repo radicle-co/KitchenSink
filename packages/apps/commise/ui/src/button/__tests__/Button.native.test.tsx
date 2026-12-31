@@ -834,3 +834,17 @@ describe('the raised tier’s shadow (native)', () => {
         expect(shadowOf('Exit')).not.toBe(elevationBoxShadow('sm'));
     });
 });
+
+describe('a disabled raised button (native)', () => {
+    it('dims its pill and the fill under it together', () => {
+        renderWithTamagui(
+            <Button variant="raised" size="lgSnug" disabled>
+                Back
+            </Button>,
+            'light',
+        );
+        const under = pillOf(screen.getByRole('button', { name: 'Back' })).parentElement ?? document.body;
+
+        expect(getComputedStyle(under.parentElement ?? document.body).opacity).toBe(String(dimmedOpacity));
+    });
+});

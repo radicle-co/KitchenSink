@@ -2,7 +2,7 @@
  * @module page/CookingHeading (native) — the header of the cooking page: Exit, the steps button and Ingredients, in the
  * words that fit the room.
  *
- * @pattern Policy — `headingFit` picks the words
+ * @pattern Specification — `headingFit` picks the words
  */
 import { Button } from '@commise/ui/button';
 import type { FC } from 'react';

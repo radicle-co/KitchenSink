@@ -4,7 +4,7 @@
  * @module page/CookingDockActions — the two buttons at the foot of the cooking page (web): the quiet one first, the one
  * for the step forward last. Where they would not stand in one row with their glyphs, the glyphs go and the words stay.
  *
- * @pattern Policy — `dockShowsGlyphs` decides the glyphs
+ * @pattern Specification — `dockFit` decides the glyphs and the words
  */
 import { Button } from '@commise/ui/button';
 import type { FC } from 'react';
@@ -23,7 +23,7 @@ import type { CookingDockActionsProps } from './dockProps.js';
 export const CookingDockActions: FC<CookingDockActionsProps> = ({ quiet, primary, disabled }) => {
     const room = useCookingRoom();
     const glyphs = dockShowsGlyphs(room, [quiet, primary]);
-    const words = dockPrimaryLabel(room, primary);
+    const words = dockPrimaryLabel(room, [quiet, primary]);
 
     return (
         <nav className="flex min-w-0 flex-auto flex-wrap gap-[12px] [@media(min-width:640px)_and_(max-height:416px)]:min-w-[340px] min-[1024px]:min-[62rem]:col-start-2">
@@ -37,7 +37,7 @@ export const CookingDockActions: FC<CookingDockActionsProps> = ({ quiet, primary
             >
                 {quiet.label}
             </Button>
-            <div className="flex flex-1 flex-col">
+            <div className="flex max-w-full shrink-0 grow basis-auto flex-col">
                 <Button
                     size="lgSnug"
                     width="fill"
@@ -46,9 +46,7 @@ export const CookingDockActions: FC<CookingDockActionsProps> = ({ quiet, primary
                     disabled={disabled}
                     onPress={primary.onPress}
                     focusId={COOKING_FORWARD_FOCUS_ID}
-                    accessibilityLabel={
-                        primary.accessibilityLabel ?? (words === primary.label ? undefined : primary.label)
-                    }
+                    accessibilityLabel={primary.accessibilityLabel}
                 >
                     {words}
                 </Button>

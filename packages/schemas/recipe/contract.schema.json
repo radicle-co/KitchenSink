@@ -10206,6 +10206,9 @@
                                                             "isUserEntered": {
                                                                 "type": "boolean"
                                                             },
+                                                            "isWholeLine": {
+                                                                "type": "boolean"
+                                                            },
                                                             "note": {
                                                                 "minLength": 1,
                                                                 "type": "string"
@@ -10476,6 +10479,9 @@
                                                                 "type": "string"
                                                             },
                                                             "isUserEntered": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "isWholeLine": {
                                                                 "type": "boolean"
                                                             },
                                                             "note": {
@@ -14026,6 +14032,9 @@
                                     "isUserEntered": {
                                         "type": "boolean"
                                     },
+                                    "isWholeLine": {
+                                        "type": "boolean"
+                                    },
                                     "note": {
                                         "minLength": 1,
                                         "type": "string"
@@ -16484,6 +16493,9 @@
                                             "isUserEntered": {
                                                 "type": "boolean"
                                             },
+                                            "isWholeLine": {
+                                                "type": "boolean"
+                                            },
                                             "note": {
                                                 "minLength": 1,
                                                 "type": "string"
@@ -16754,6 +16766,9 @@
                                                 "type": "string"
                                             },
                                             "isUserEntered": {
+                                                "type": "boolean"
+                                            },
+                                            "isWholeLine": {
                                                 "type": "boolean"
                                             },
                                             "note": {

@@ -100,6 +100,7 @@ import type { ListRecipesQueryDto } from './dto/listRecipes.query.dto.js';
 import type { PaginatedRecipesResponse, RecipeResponse } from './dto/recipeResponse.dto.js';
 import {
     isUserEnteredOf,
+    isWholeLineOf,
     shareableLineNameOf,
     shareableVariantPartsOf,
     type IngredientLineIdentity,
@@ -314,6 +315,7 @@ function aggregateToSnapshot(aggregate: RecipeAggregate, identities: LineIdentit
                 // Curated U9: history, like the name — a restore follows the binding, never these parts.
                 ...(variantParts !== undefined ? { variantParts: [...variantParts] } : {}),
                 isUserEntered: identity !== undefined && isUserEnteredOf(identity),
+                ...(identity !== undefined && isWholeLineOf(identity) ? { isWholeLine: true } : {}),
                 ...userNutritionFromColumns(line),
             };
         }),

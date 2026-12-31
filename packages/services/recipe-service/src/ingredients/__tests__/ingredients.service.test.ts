@@ -63,6 +63,7 @@ function failure(overrides: Partial<UnresolvedArm['failure']> = {}, lookupId = '
             tiersUnavailable: [],
             attempts: 1,
             settledLookupId: null,
+            isWholeLine: false,
             ...overrides,
         },
     };
@@ -437,6 +438,16 @@ describe('createFreeform — a cook’s declared name', () => {
         );
         expect(ingredient).toMatchObject({ isUserEntered: true, name: 'grandma’s spice mix' });
         expect(ingredient.foodResolutionStatus).toBeUndefined();
+    });
+});
+
+describe('a declaration’s whole-line mark', () => {
+    it.each([true, false])('writes %s for a declared name', async (isWholeLine) => {
+        const h = build();
+
+        await h.service.createFreeform(makeCanonicalName('for the sauce'), isWholeLine);
+
+        expect(h.lookups.recordFailure).toHaveBeenCalledWith(expect.objectContaining({ isWholeLine }));
     });
 });
 

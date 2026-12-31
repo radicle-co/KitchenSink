@@ -13,3 +13,17 @@ TEST-CHANGE: `packages/services/recipe-service/src/ingredients/domain/__tests__/
 - reason: the strict expected declaration gains `isWholeLine`.
 - coverage: the same expectation, now stricter by the one new field.
 - reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/src/versions/__tests__/versionLine.restorer.test.ts` blob=119eb868a39146e654347278088ac31f969a0699
+
+- kind: assertionEdit
+- reason: the expected declaration calls name the whole-line mark.
+- coverage: the same expectation, now stricter by the one new field.
+- reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/src/versions/__tests__/restoreLinePolicy.test.ts` blob=396b190d8649f31b8024ca4d15802b3f4a4ac8ed
+
+- kind: assertionEdit
+- reason: each expected `declare` decision gains `isWholeLine`.
+- coverage: the same expectation, now stricter by the one new field.
+- reviewer: qse

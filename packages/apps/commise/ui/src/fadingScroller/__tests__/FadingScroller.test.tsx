@@ -25,13 +25,16 @@ let box: Box;
 let restoreRects: () => void;
 
 /** The two areas: the first ends at 150 of the content. */
-const AREA_BOXES: Readonly<Record<string, readonly [number, number]>> = { paper: [0, 150], paperRaised: [150, 300] };
+const AREA_BOXES: Readonly<Partial<Record<string, readonly [number, number]>>> = {
+    paper: [0, 150],
+    paperRaised: [150, 300],
+};
 let areaBoxes = AREA_BOXES;
 const originals = {
     clientHeight: Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight'),
     scrollHeight: Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight'),
     scrollTop: Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop'),
-    rects: Range.prototype.getClientRects,
+    rects: Object.getOwnPropertyDescriptor(Range.prototype, 'getClientRects'),
 };
 
 beforeEach(() => {
@@ -63,7 +66,12 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     restoreRects();
-    Range.prototype.getClientRects = originals.rects;
+
+    if (originals.rects === undefined) {
+        Reflect.deleteProperty(Range.prototype, 'getClientRects');
+    } else {
+        Object.defineProperty(Range.prototype, 'getClientRects', originals.rects);
+    }
 
     for (const name of ['clientHeight', 'scrollHeight', 'scrollTop'] as const) {
         const original = originals[name];
@@ -186,7 +194,9 @@ describe('FadingScroller (web)', () => {
         expect(fadeClasses()?.contains('h-[max(28px,1.25rem)]')).toBe(true);
 
         box.rects = { 'Simmer ': [[90, 120]] };
-        act(() => reportResize());
+        act(() => {
+            reportResize();
+        });
 
         expect(fadeClasses()?.contains('h-[12px]')).toBe(true);
         expect(fadeClasses()?.contains('h-[max(28px,1.25rem)]')).toBe(false);
@@ -215,7 +225,9 @@ describe('FadingScroller (web)', () => {
         expect(coverOf(container, 'bottom')).toBe('0px');
 
         box.rects = { 'Simmer ': [[90, 150]] };
-        act(() => reportResize());
+        act(() => {
+            reportResize();
+        });
 
         expect(coverOf(container, 'bottom')).toBe('10px');
     });
@@ -225,7 +237,9 @@ describe('FadingScroller (web)', () => {
         const { container } = mount();
 
         scrollTo(container, 110);
-        act(() => reportResize());
+        act(() => {
+            reportResize();
+        });
 
         expect(coverOf(container, 'top')).toBe('10px');
     });
@@ -243,7 +257,9 @@ describe('FadingScroller (web)', () => {
 
         rerender(view('Drain'));
 
-        await waitFor(() => expect(coverOf(container, 'bottom')).toBe('10px'));
+        await waitFor(() => {
+            expect(coverOf(container, 'bottom')).toBe('10px');
+        });
     });
 
     it('paints the ground of an area with the role', () => {
@@ -283,7 +299,9 @@ describe('FadingScroller (web)', () => {
 
         rerender(view('paperRaised'));
 
-        await waitFor(() => expect(groundOf(container, 'bottom')).toContain('--color-paper-raised'));
+        await waitFor(() => {
+            expect(groundOf(container, 'bottom')).toContain('--color-paper-raised');
+        });
     });
 
     const inOneArea = (content: ReactNode) => (
@@ -299,7 +317,9 @@ describe('FadingScroller (web)', () => {
         box.rects = { Flour: [[90, 120]] };
         rerender(inOneArea(<p className="done">Flour</p>));
 
-        await waitFor(() => expect(coverOf(container, 'bottom')).toBe('10px'));
+        await waitFor(() => {
+            expect(coverOf(container, 'bottom')).toBe('10px');
+        });
     });
 
     it('measures again when only a style changes', async () => {
@@ -309,7 +329,9 @@ describe('FadingScroller (web)', () => {
         box.rects = { Flour: [[90, 120]] };
         rerender(inOneArea(<p style={{ marginTop: 50 }}>Flour</p>));
 
-        await waitFor(() => expect(coverOf(container, 'bottom')).toBe('10px'));
+        await waitFor(() => {
+            expect(coverOf(container, 'bottom')).toBe('10px');
+        });
     });
 
     it('measures again when an element is added', async () => {
@@ -320,7 +342,9 @@ describe('FadingScroller (web)', () => {
 
         rerender(inOneArea(<p>Flour</p>));
 
-        await waitFor(() => expect(coverOf(container, 'bottom')).toBe('10px'));
+        await waitFor(() => {
+            expect(coverOf(container, 'bottom')).toBe('10px');
+        });
     });
 
     it.each([
@@ -331,7 +355,9 @@ describe('FadingScroller (web)', () => {
         const { container } = mount();
 
         box.rects = { 'Simmer ': [[90, 120]] };
-        act(() => reportResizeOf([target(container)]));
+        act(() => {
+            reportResizeOf([target(container)]);
+        });
 
         expect(coverOf(container, 'bottom')).toBe('10px');
     });

@@ -39,8 +39,12 @@ export function useContentPlace(): ContentPlace {
     const layouts = host?.layouts;
     const remeasure = host?.remeasure;
 
-    const attach = useCallback((element: unknown) => setNode(isMeasurable(element) ? element : null), []);
-    const onLayout = useCallback(() => remeasure?.(), [remeasure]);
+    const attach = useCallback((element: unknown): void => {
+        setNode(isMeasurable(element) ? element : null);
+    }, []);
+    const onLayout = useCallback((): void => {
+        remeasure?.();
+    }, [remeasure]);
 
     useEffect(() => {
         if (node === null || scroller === null) {
@@ -51,14 +55,14 @@ export function useContentPlace(): ContentPlace {
         let stale = false;
 
         void measureField(node, scroller).then((measured) => {
-            if (stale || measured === null) {
-                return;
+            if (!stale && measured !== null) {
+                const top = measured.top + measured.offset;
+                const bottom = top + measured.height;
+
+                setPlace((current) => (current?.top === top && current.bottom === bottom ? current : { top, bottom }));
             }
 
-            const top = measured.top + measured.offset;
-            const bottom = top + measured.height;
-
-            setPlace((current) => (current?.top === top && current.bottom === bottom ? current : { top, bottom }));
+            return measured;
         });
 
         return () => {

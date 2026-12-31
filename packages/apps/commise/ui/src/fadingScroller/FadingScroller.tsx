@@ -12,7 +12,7 @@ import { ScrollerEdge } from './ScrollerEdge.js';
 import { useLineRects } from './useLineRects.js';
 
 /**
- * Orchestration: follows the scroller and places its two edges.
+ * Follows the scroller and places its two edges.
  *
  * @pattern Template — a fading frame around the host's children
  *

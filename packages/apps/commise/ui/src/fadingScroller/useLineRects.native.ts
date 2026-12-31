@@ -51,17 +51,20 @@ export function useLineRects(): NativeLineRects {
     const [areas, setAreas] = useState<ReadonlyMap<string, AreaSpan>>(new Map());
 
     const [layouts, setLayouts] = useState(0);
-    const remeasure = useCallback(() => setLayouts((count) => count + 1), []);
-    const attach = useCallback((node: object | null) => setScroller(revealScrollerOf(node)), []);
-    const setLines = useCallback(
-        (id: string, value: readonly LineSpan[] | null) => setAllLines((map) => withEntry(map, id, value)),
-        [],
-    );
-    const setArea = useCallback(
-        (id: string, value: AreaSpan | null) => setAreas((map) => withEntry(map, id, value)),
-        [],
-    );
-    const update = (change: Partial<Resting>): void =>
+    const remeasure = useCallback((): void => {
+        setLayouts((count) => count + 1);
+    }, []);
+    const attach = useCallback((node: object | null): void => {
+        setScroller(revealScrollerOf(node));
+    }, []);
+    const setLines = useCallback((id: string, value: readonly LineSpan[] | null): void => {
+        setAllLines((map) => withEntry(map, id, value));
+    }, []);
+    const setArea = useCallback((id: string, value: AreaSpan | null): void => {
+        setAreas((map) => withEntry(map, id, value));
+    }, []);
+
+    const update = (change: Partial<Resting>): void => {
         setResting((current) => {
             const next = { ...current, ...change };
             const same =
@@ -71,6 +74,8 @@ export function useLineRects(): NativeLineRects {
 
             return same ? current : next;
         });
+    };
+
     const host = useMemo(
         () => ({ scroller, contentHeight: resting.content, layouts, remeasure, setLines, setArea }),
         [scroller, resting.content, layouts, remeasure, setLines, setArea],
@@ -80,8 +85,14 @@ export function useLineRects(): NativeLineRects {
         host,
         edges: edgesOf(resting, [...lines.values()].flat(), [...areas.values()]),
         attach,
-        onLayout: (event) => update({ viewport: event.nativeEvent.layout.height }),
-        onContentSizeChange: (_width, height) => update({ content: height }),
-        onScroll: (event) => update({ offset: event.nativeEvent.contentOffset.y }),
+        onLayout: (event) => {
+            update({ viewport: event.nativeEvent.layout.height });
+        },
+        onContentSizeChange: (_width, height) => {
+            update({ content: height });
+        },
+        onScroll: (event) => {
+            update({ offset: event.nativeEvent.contentOffset.y });
+        },
     };
 }

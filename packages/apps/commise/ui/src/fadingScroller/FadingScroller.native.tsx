@@ -13,7 +13,7 @@ import { useLineRects } from './useLineRects.native.js';
 
 // The label names the web tab stop; a phone has none, and a label on the scroll view would hide its content.
 /**
- * Orchestration: follows the scroller and places its two edges.
+ * Follows the scroller and places its two edges.
  *
  * @pattern Template — a fading frame around the host's children
  *

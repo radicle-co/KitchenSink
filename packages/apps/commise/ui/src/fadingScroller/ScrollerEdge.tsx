@@ -13,7 +13,7 @@ export interface ScrollerEdgeProps {
 }
 
 /**
- * Presentational: props → JSX.
+ * Props → JSX.
  *
  * @pattern Template — two decorative layers from one edge's facts
  *
@@ -30,13 +30,13 @@ export const ScrollerEdge: FC<ScrollerEdgeProps> = ({ side, edge }) => {
                 className={`absolute inset-x-0 ${edge.cover > 0 ? 'h-[12px]' : 'h-[max(28px,1.25rem)]'}`}
                 // The fade starts where the cover ends, or a hard line shows at the cover's end.
                 style={{
-                    [side]: `${edge.cover}px`,
+                    [side]: `${String(edge.cover)}px`,
                     backgroundImage: `linear-gradient(to ${side === 'top' ? 'bottom' : 'top'}, ${colour}, transparent)`,
                 }}
             />
             <div
                 className={`absolute inset-x-0 ${at}`}
-                style={{ backgroundColor: colour, height: `${edge.cover}px` }}
+                style={{ backgroundColor: colour, height: `${String(edge.cover)}px` }}
             />
         </div>
     );

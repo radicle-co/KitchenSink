@@ -328,7 +328,8 @@ describe('cancel and restore (Undo)', () => {
 
         const second = reduceTimer(both, { kind: 'restore', id: 't2', limit: 10, nowMs: 5 * SECOND }).state;
 
-        expect(second.timers).toMatchObject([{ id: 't2', kind: 'paused' }]);
+        // The same time left and the same instant of the pause as before the cancel.
+        expect(second.timers).toEqual([timerOf(paused, 't2')]);
         expect(second.undo.map((t) => t.id)).toEqual(['t1']);
 
         const first = reduceTimer(second, { kind: 'restore', id: 't1', limit: 10, nowMs: 6 * SECOND }).state;
@@ -442,6 +443,11 @@ describe('a start takes the place of the Undo the same offer made (R47)', () => 
         ]).state;
 
         expect(state.undo.map((t) => t.id)).toEqual(['step', 'recipe', 'added']);
+
+        const restored = reduceTimer(state, { kind: 'restore', id: 'step', limit: 10, nowMs: 2 * MINUTE }).state;
+
+        expect(timerOf(restored, 'step')).toMatchObject({ kind: 'running' });
+        expect(restored.undo.map((t) => t.id)).toEqual(['recipe', 'added']);
     });
 
     it('drops nothing when the cook added the new timer, or when the start is refused', () => {

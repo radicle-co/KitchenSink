@@ -18,7 +18,7 @@ import {
     type ComponentProps,
     type FC,
 } from 'react';
-import { Keyboard, Text, type ScrollView as ScrollViewType } from 'react-native';
+import { Keyboard, Text, type LayoutChangeEvent, type ScrollView as ScrollViewType } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const seam = vi.hoisted(() => ({
@@ -26,7 +26,7 @@ const seam = vi.hoisted(() => ({
     scrolls: [] as { readonly y: number }[],
     measured: 0,
     top: 300,
-    spacer: undefined as ((event: never) => void) | undefined,
+    spacer: undefined as ((event: LayoutChangeEvent) => void) | undefined,
 }));
 
 vi.mock('react-native', async (importOriginal) => {
@@ -50,7 +50,7 @@ vi.mock('react-native-safe-area-context', () => ({
 vi.mock('../../layout/useKeyboardShown.native.js', () => ({ useKeyboardShown: () => false }));
 vi.mock('../../motion/useReduceMotion.native.js', () => ({ useReduceMotion: () => false }));
 vi.mock('../../fieldReveal/RevealSpacer.native.js', () => ({
-    RevealSpacer: ({ onLayout }: { readonly onLayout: (event: never) => void }) => {
+    RevealSpacer: ({ onLayout }: { readonly onLayout: (event: LayoutChangeEvent) => void }) => {
         useEffect(() => {
             seam.spacer = onLayout;
         });
@@ -190,7 +190,9 @@ describe('BottomSheetPanel — a field the screen named', () => {
             await send(request);
             // A list scrolls only once the space the host asked for is laid out.
             act(() => {
-                seam.spacer?.({ nativeEvent: { layout: { x: 0, y: 600, width: 360, height: 1000 } } } as never);
+                seam.spacer?.({
+                    nativeEvent: { layout: { x: 0, y: 600, width: 360, height: 1000 } },
+                } as LayoutChangeEvent);
             });
 
             expect(seam.scrolls).toEqual([{ y }]);

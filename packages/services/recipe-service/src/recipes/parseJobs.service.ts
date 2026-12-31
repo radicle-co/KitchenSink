@@ -48,6 +48,7 @@ import { RecipeDomainError, importQuotaExceeded } from './recipe.error.js';
 import { PARSE_JOB_QUEUE, type ParseJobQueuePort } from './parseJob.queue.js';
 import { isPremiumPrincipal, type Principal } from '../auth/principal.js';
 import type { AdmitRequest } from '../common/dal/importAllowance.dal.js';
+import { reportableStack } from '../database/postgresError.js';
 import type { ParseJobLineStatus, ParseJobStatus } from '../database/schema/parseJobs.js';
 import type { ParseJobLineProgress, ParseJobResponse, ParseProposal } from './parseJobs.schema.js';
 
@@ -513,9 +514,8 @@ export class ParseJobsService {
         } catch (error) {
             // ⚠️ LOUD, then degraded. A silently-disabled dedup is a bill nobody reads as a defect.
             this.logger.warn(
-                `parse-job copy-forward lookup failed for ${String(lines.length)} line(s); enqueueing all — ${
-                    error instanceof Error ? error.message : String(error)
-                }`,
+                `parse-job copy-forward lookup failed for ${String(lines.length)} line(s); enqueueing all`,
+                reportableStack(error),
             );
 
             return enqueueAll;

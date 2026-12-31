@@ -245,6 +245,15 @@ describe('buildFactsSheet', () => {
         expect(step?.times[0]?.written).toBe('25 min');
     });
 
+    it('reads the gap after a name once, however many amounts follow it', () => {
+        const step = `塩${'分'.repeat(50_000)}${'1 '.repeat(20_000)}`;
+        const start = performance.now();
+        const sheet = sheetOf([step], ['塩']);
+
+        expect(performance.now() - start).toBeLessThan(1_000);
+        expect(sheet.steps[0]?.amounts).toHaveLength(20_000);
+    });
+
     // Known limits, pinned: a unit word is not read, and a C or F without a degree sign under 50 is no unit.
     it.each([
         ['25 minutes', '25 seconds'],

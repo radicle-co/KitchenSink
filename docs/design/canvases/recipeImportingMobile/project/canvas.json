@@ -945,28 +945,28 @@
       "x": 940,
       "y": 84947,
       "w": 390,
-      "h": 21746,
+      "h": 27930,
       "title": "Recipe importing, public version review, other states (mobile, iPhone 390)"
     },
     "ImportPublicDiscardAndroid384.dc.html": {
       "x": 0,
-      "y": 107153,
+      "y": 113337,
       "w": 384,
       "h": 7699,
       "title": "Recipe importing, public version, left, discarded and refused at the save (mobile, Android 384)"
     },
     "ImportPublicRefusedFinalAndroid384.dc.html": {
       "x": 464,
-      "y": 107153,
+      "y": 113337,
       "w": 384,
       "h": 8669,
       "title": "Recipe importing, public version refused, no way on (mobile, Android 384)"
     },
     "ImportPublicReviewStatesAndroid384.dc.html": {
       "x": 928,
-      "y": 107153,
+      "y": 113337,
       "w": 384,
-      "h": 22226,
+      "h": 28554,
       "title": "Recipe importing, public version review, other states (mobile, Android 384)"
     },
     "ImportPublicUnreadAndroid384.dc.html": {
@@ -1206,7 +1206,7 @@
     },
     "rowFollow1": {
       "x": 0,
-      "y": 106893,
+      "y": 113077,
       "text": "Recipe importing, public version follow-ups: mobile, Android 384",
       "kind": "title1",
       "maxW": 2400

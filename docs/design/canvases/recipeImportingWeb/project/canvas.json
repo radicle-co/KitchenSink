@@ -812,28 +812,28 @@
       "x": 2720,
       "y": 65213,
       "w": 1280,
-      "h": 15438,
+      "h": 19768,
       "title": "Recipe importing, public version review, other states (web, 1280)"
     },
     "ImportPublicDiscardWeb390.dc.html": {
       "x": 0,
-      "y": 81111,
+      "y": 85441,
       "w": 390,
       "h": 7455,
       "title": "Recipe importing, public version, left, discarded and refused at the save (web, 390)"
     },
     "ImportPublicRefusedFinalWeb390.dc.html": {
       "x": 470,
-      "y": 81111,
+      "y": 85441,
       "w": 390,
       "h": 8381,
       "title": "Recipe importing, public version refused, no way on (web, 390)"
     },
     "ImportPublicReviewStatesWeb390.dc.html": {
       "x": 940,
-      "y": 81111,
+      "y": 85441,
       "w": 390,
-      "h": 21586,
+      "h": 27722,
       "title": "Recipe importing, public version review, other states (web, 390)"
     },
     "ImportPublicUnreadWeb1280.dc.html": {
@@ -1032,7 +1032,7 @@
     },
     "rowFollow1": {
       "x": 0,
-      "y": 80851,
+      "y": 85181,
       "text": "Recipe importing, public version follow-ups: web, 390",
       "kind": "title1",
       "maxW": 2400

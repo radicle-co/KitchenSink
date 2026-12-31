@@ -4,15 +4,15 @@
     "packageName": "@commise/ui",
     "layer": "design-system",
     "coverage": {
-        "components": 116,
-        "implementations": 180,
+        "components": 118,
+        "implementations": 182,
         "props": 1657,
-        "documentedComponents": 116,
-        "implementationsWithModuleDoc": 180,
-        "implementationsWithComponentDoc": 166,
+        "documentedComponents": 118,
+        "implementationsWithModuleDoc": 182,
+        "implementationsWithComponentDoc": 168,
         "documentedProps": 1313,
-        "implementationsWithKind": 149,
-        "componentsWithPatternTag": 115,
+        "implementationsWithKind": 151,
+        "componentsWithPatternTag": 117,
         "crossPlatformComponents": 64
     },
     "components": [
@@ -6244,6 +6244,104 @@
                             "declaredIn": "packages/apps/commise/ui/src/dialogFrame/props.ts"
                         }
                     ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "designSystem/dialogFrame/FooterInBody",
+            "name": "FooterInBody",
+            "group": "designSystem",
+            "packageName": "@commise/ui",
+            "layer": "design-system",
+            "dir": "packages/apps/commise/ui/src/dialogFrame",
+            "patterns": [
+                "Compound Components — the frame's footer places, reading the frame's footer decision"
+            ],
+            "platforms": [
+                "native"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "FooterInBody",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogFooterPlace.native.tsx",
+                    "dir": "packages/apps/commise/ui/src/dialogFrame",
+                    "moduleDoc": "@commise/ui/dialog-frame — the two places of a dialog's one footer element. A host nests the same element in\nboth: `FooterInBody` as the last child of `DialogBody`, `FooterPinned` after it. Each draws its children only when\nthe frame's footer rule puts the footer there, so no host writes the rule itself.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/dialog-frame — the two places of a dialog's one footer element. A host nests the same element in"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Components — the frame's footer places, reading the frame's footer decision"
+                        }
+                    ],
+                    "description": "The footer's place inside the scroller.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "designSystem/dialogFrame/FooterPinned",
+            "name": "FooterPinned",
+            "group": "designSystem",
+            "packageName": "@commise/ui",
+            "layer": "design-system",
+            "dir": "packages/apps/commise/ui/src/dialogFrame",
+            "patterns": [
+                "Compound Components — the frame's footer places, reading the frame's footer decision"
+            ],
+            "platforms": [
+                "native"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "FooterPinned",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogFooterPlace.native.tsx",
+                    "dir": "packages/apps/commise/ui/src/dialogFrame",
+                    "moduleDoc": "@commise/ui/dialog-frame — the two places of a dialog's one footer element. A host nests the same element in\nboth: `FooterInBody` as the last child of `DialogBody`, `FooterPinned` after it. Each draws its children only when\nthe frame's footer rule puts the footer there, so no host writes the rule itself.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/dialog-frame — the two places of a dialog's one footer element. A host nests the same element in"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Components — the frame's footer places, reading the frame's footer decision"
+                        }
+                    ],
+                    "description": "The footer's place under the scroller.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "orchestration"

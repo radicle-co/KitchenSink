@@ -6,7 +6,7 @@
  */
 import { fillTemplate } from '@commise/i18n';
 import type { Labels } from '@commise/ui/label-fit';
-import { isWaitingForCook, sourceLineOf, TIMER_LIMIT } from '@kitchensink/cooking-core';
+import { isWaitingForCook, isValidTimerMs, sourceLineOf, TIMER_LIMIT } from '@kitchensink/cooking-core';
 import type { ActiveTimer } from '@kitchensink/cooking-core';
 
 import type { CookingDurationMessages } from '../messages.js';
@@ -49,7 +49,7 @@ export interface StartOfferInput {
 export function startOffer(input: StartOfferInput): StartOffer {
     const { recipeId, stepIndex, lines, timerSeconds, timers, refused, copy } = input;
 
-    if (timerSeconds === undefined || timerSeconds <= 0) {
+    if (timerSeconds === undefined || !isValidTimerMs(timerSeconds * 1000)) {
         return { kind: 'none' };
     }
 

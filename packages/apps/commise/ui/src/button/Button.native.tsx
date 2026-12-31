@@ -186,6 +186,8 @@ export const Button: FC<ButtonProps> = (props) => {
         surface === 'raised' ? (
             // A disabled button dims as a whole: the fill under the pill has its colour.
             <Elevated
+                // Kept, so the dim never moves the pill into it (`nativeFlattenFlips.test.ts`).
+                collapsable={false}
                 level="sm"
                 borderRadius="$full"
                 backgroundColor="$backFill"

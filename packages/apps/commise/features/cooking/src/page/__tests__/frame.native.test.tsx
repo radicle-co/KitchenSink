@@ -108,5 +108,7 @@ describe('the row of the page (native)', () => {
         page();
 
         expect(resolvedStyle(screen.getByText('step').parentElement ?? document.body, 'paddingTop')).toBe('20px');
+        // The box fills the scroller, so a calm ground after the step reaches the dock.
+        expect(resolvedStyle(screen.getByText('step').parentElement ?? document.body, 'flexGrow')).toBe('1');
     });
 });

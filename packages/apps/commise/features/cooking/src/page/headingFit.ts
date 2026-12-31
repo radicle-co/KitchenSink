@@ -24,6 +24,7 @@ export interface HeadingFit {
 
 /** The gap between the header's buttons, and a button's own inline padding, in px at every text size. */
 const GAP = 8;
+
 /**
  * @param input - The room and the header's words.
  * @returns The place to show, and whether Ingredients shows its word. Pure.

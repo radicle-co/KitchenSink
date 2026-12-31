@@ -197,7 +197,7 @@ describe('the step the screen reader moves to after a move', () => {
         expect(movesFor(<NowStepText stepCount={6} line={LINE} />)).toBe(1);
     });
 
-    it('is the current line of a longer step, and no other', () => {
+    it('is the line marked for focus in a longer step, and no other, drawn large or not', () => {
         expect(
             movesFor(
                 <>
@@ -206,7 +206,7 @@ describe('the step the screen reader moves to after a move', () => {
                         line={{ ...LINE, current: false, focus: false, text: 'Before.' }}
                         onToggle={vi.fn()}
                     />
-                    <NowStepLine stepCount={6} line={LINE} onToggle={vi.fn()} />
+                    <NowStepLine stepCount={6} line={{ ...LINE, current: false }} onToggle={vi.fn()} />
                 </>,
             ),
         ).toBe(1);

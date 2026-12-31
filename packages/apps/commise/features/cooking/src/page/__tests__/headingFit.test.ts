@@ -69,14 +69,16 @@ describe('headingFit at every phone size', () => {
 
 describe('headingFit from ten steps on', () => {
     it.each([
-        ['English', ['Step 10 of 12', '10 of 12', '10/12'], 'Ingredients'],
-        ['German', ['Schritt 10 von 12', '10 von 12', '10/12'], 'Zutaten'],
+        ['English', ['Step 10 of 12', '10 of 12', '10/12'], 'Ingredients', '10 of 12'],
+        ['German', ['Schritt 10 von 12', '10 von 12', '10/12'], 'Zutaten', '10/12'],
     ] as const)(
         'takes the slash form in %s at 320 and 200%% text, after the sign alone',
-        (_name, place, ingredients) => {
+        (_name, place, ingredients, at360) => {
             expect(fit(320, 2, { place, ingredients })).toEqual({ place: '10/12', ingredientsWord: false });
             expect(fit(390, 1, { place, ingredients }).ingredientsWord).toBe(true);
             expect(fit(390, 1, { place, ingredients }).place).not.toBe('10/12');
+            // Where the short words fit beside the sign, they stay.
+            expect(fit(360, 2, { place, ingredients })).toEqual({ place: at360, ingredientsWord: false });
         },
     );
 });

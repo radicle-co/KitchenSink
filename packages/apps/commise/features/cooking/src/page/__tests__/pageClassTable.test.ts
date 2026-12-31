@@ -157,6 +157,8 @@ const TICK_GAP = [
     ['a narrow tablet at 150%, twelve steps', 640, 900, 1.5, 12, 26],
     ['a desktop', 1280, 800, 1, 6, 24],
     ['a desktop, twelve steps', 1280, 800, 1, 12, 24],
+    ['a small phone sideways at 150%, twelve steps and no margin', 667, 375, 1.5, 12, 8],
+    ['a phone sideways at 200%, twelve steps and no margin', 844, 390, 2, 12, 8],
 ] as const;
 
 describe('the web classes of a tick row and the step before', () => {
@@ -223,9 +225,26 @@ describe('the web classes of the body', () => {
         expect(valueOf(PAGE_CLASS.reading, 'w', window)).toBe(column);
         // Exactly one of the two places draws the coming steps.
         expect([shown(PAGE_CLASS.beside), shown(PAGE_CLASS.below)]).toEqual([beside, !beside]);
+        // A column that keeps its width, and a block under the step that lets a calm ground reach the dock.
+        expect(has(PAGE_CLASS.reading, 'flex-none', window)).toBe(column !== undefined);
+        expect([displayOf(PAGE_CLASS.below, window), has(PAGE_CLASS.below, 'grow', window)]).toEqual([
+            beside ? 'hidden' : 'flex',
+            true,
+        ]);
     });
 
     it('leaves the space above the step that grows with the text', () => {
         expect(PAGE_CLASS.aboveStep).toContain(`pt-[${gapCss('between', 'stepText').replace(/ /g, '')}]`);
+    });
+});
+
+describe('the web classes of a short desktop window', () => {
+    it('keep the desktop’s column gap, and let the pair shrink into its column', () => {
+        const window = { width: 1280, height: 400, scale: 1 };
+        const rankOf = (utility: string) => winnerOf(PAGE_CLASS.dock, utility, window)?.rank ?? -1;
+
+        expect(numberOf(PAGE_CLASS.dock, 'gap-x', window)).toBe(64);
+        expect(rankOf('gap-x')).toBeGreaterThan(rankOf('gap'));
+        expect(valueOf(PAGE_CLASS.pair, 'min-w', window)).toBe('0');
     });
 });

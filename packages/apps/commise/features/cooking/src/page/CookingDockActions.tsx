@@ -14,6 +14,7 @@ import { COOKING_FORWARD_FOCUS_ID } from '../cookingFocusIds.js';
 import { useCookingRoom } from '../room/useCookingRoom.js';
 import { dockPrimaryLabel, dockShowsGlyphs } from './dockFit.js';
 import type { CookingDockActionsProps } from './dockProps.js';
+import { PAGE_CLASS } from './pageLayout.js';
 
 /**
  * The pair.
@@ -26,7 +27,7 @@ export const CookingDockActions: FC<CookingDockActionsProps> = ({ quiet, primary
     const words = dockPrimaryLabel(room, [quiet, primary]);
 
     return (
-        <nav className="flex min-w-0 flex-auto flex-wrap gap-[12px] [@media(min-width:640px)_and_(max-height:416px)]:min-w-[340px] min-[1024px]:min-[62rem]:col-start-2">
+        <nav className={PAGE_CLASS.pair}>
             <Button
                 variant="raised"
                 size="lgSnug"

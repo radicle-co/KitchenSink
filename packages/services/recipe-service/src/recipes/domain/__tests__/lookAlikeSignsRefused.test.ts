@@ -43,6 +43,10 @@ describe('unsafeWordOf, signs in place of a letter', () => {
         'Salt /sɔːlt/ and /ɪ/.',
         'Say (ɪ ɪ ɪ)',
         'Say /ɪ ɪ ɪ/',
+        // Inside a pronunciation the sound signs θ, β and χ count as Latin or as Greek.
+        'Broth /brɒθ/ and [brɒθ]',
+        '(χταπόδι)',
+        '(βake)',
     ])('accepts %j', (text) => {
         expect(unsafeWordOf(text)).toBeUndefined();
     });
@@ -79,6 +83,13 @@ describe('unsafeWordOf, signs in place of a letter', () => {
     ])('still asks the pronunciation of %j', (text, reason, word) => {
         expect(unsafeWordOf(text)).toEqual({ reason, word });
     });
+
+    it.each([['brɒθ'], ['/β\u0430ke/'], ['/th\u0435/'], ['(one two three brɒθ)'], ['/brɒ\u0398/']])(
+        'refuses the mixed word of %j',
+        (text) => {
+            expect(unsafeWordOf(text)).toBeDefined();
+        },
+    );
 
     it.each([
         ['sa|t and Th\u0435', 'lookAlike', 'sa|t'],

@@ -58,6 +58,11 @@ function offsetsOf(spans: readonly WordSpan[]): ReadonlySet<number> {
     return new Set(spans.flatMap(([start, end]) => Array.from({ length: end - start }, (_, index) => start + index)));
 }
 
+/** The offsets of a text that stand in a pronunciation. */
+export function pronouncedOffsetsOf(text: string): ReadonlySet<number> {
+    return offsetsOf(pronunciationsOf(text));
+}
+
 /**
  * For each character, the value of the nearest one before it and after it that is not skipped. One pass for each side,
  * so that a long run of signs costs no more than a text.
@@ -94,7 +99,7 @@ export function lookAlikeSpan(text: string): WordSpan | undefined {
     const flags = offsetsOf(
         Array.from(text.matchAll(FLAG), (match): WordSpan => [match.index, match.index + match[0].length]),
     );
-    const pronounced = offsetsOf(pronunciationsOf(text));
+    const pronounced = pronouncedOffsetsOf(text);
     const isBoxed = ({ codePoint, offset }: Character): boolean => isBoxedLatin(codePoint) && !flags.has(offset);
     const isSign = (character: Character): boolean => isStandInSign(character.codePoint) || isBoxed(character);
     const isNarrow = ({ value }: Character): boolean => NARROW_BLANK.test(value);

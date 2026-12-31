@@ -103,10 +103,7 @@ const SYMBOL_SOURCE = [...SYMBOLS.keys()]
     .join('|');
 
 /** A symbol after a number. No Latin letter and no combining mark may follow it. */
-const UNIT = new RegExp(
-    String.raw`(?:${LINE_SPACE}*|[-‐‑])(?<symbol>${SYMBOL_SOURCE})(?![\p{Script=Latin}\p{M}])`,
-    'iuy',
-);
+const UNIT_SOURCE = String.raw`(?:${LINE_SPACE}*|[-‐‑])(?<symbol>${SYMBOL_SOURCE})(?![\p{Script=Latin}\p{M}])`;
 
 const DASHES = String.raw`\-‐-―−`;
 const RANGE_GAP = new RegExp(String.raw`^${LINE_SPACE}*[${DASHES}]${LINE_SPACE}*$`, 'u');
@@ -228,8 +225,10 @@ function joinMixed(text: string, numbers: readonly NumberRead[]): NumberRead[] {
 
 /** The unit symbol at `from`, or `undefined`. `beside` is the number it stands after. */
 function unitAt(text: string, from: number, beside: FactNumber): { unit: UnitSymbol; end: number } | undefined {
-    UNIT.lastIndex = from;
-    const symbol = UNIT.exec(text)?.groups?.['symbol'];
+    // Made here: a sticky pattern keeps its place in itself.
+    const pattern = new RegExp(UNIT_SOURCE, 'iuy');
+    pattern.lastIndex = from;
+    const symbol = pattern.exec(text)?.groups?.['symbol'];
 
     if (symbol === undefined) {
         return undefined;
@@ -247,7 +246,7 @@ function unitAt(text: string, from: number, beside: FactNumber): { unit: UnitSym
         return undefined;
     }
 
-    return { unit, end: UNIT.lastIndex };
+    return { unit, end: pattern.lastIndex };
 }
 
 /** A letter or mark of a script with spaces, after which a dash is a hyphen. */

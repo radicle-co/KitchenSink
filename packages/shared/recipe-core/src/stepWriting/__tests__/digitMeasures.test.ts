@@ -291,9 +291,9 @@ describe('digitMeasuresOf: places', () => {
         ['use 1 000 g', '1 000 g'],
         ['Bake –25 min', '25 min'],
     ])('%s holds %s', (text, piece) => {
-        const first = digitMeasuresOf(text).at(0);
+        const pieces = digitMeasuresOf(text).map(({ at, length }) => text.slice(at, at + length));
 
-        expect(text.slice(first?.at, (first?.at ?? 0) + (first?.length ?? 0))).toBe(piece);
+        expect(pieces[0]).toBe(piece);
     });
 });
 

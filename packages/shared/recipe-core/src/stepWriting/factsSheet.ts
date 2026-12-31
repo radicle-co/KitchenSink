@@ -67,7 +67,7 @@ interface FactsSource {
 }
 
 /** What may stand between an amount and the name it is tied to. */
-const TIE_GAP = new RegExp(`${LINE_SPACE}*(?:of${LINE_SPACE}+(?:the${LINE_SPACE}+)?)?`, 'iuy');
+const TIE_GAP_SOURCE = `${LINE_SPACE}*(?:of${LINE_SPACE}+(?:the${LINE_SPACE}+)?)?`;
 
 /**
  * What may stand between a name and an amount that is the name's own, as Japanese and Chinese write it ("塩大さじ1"):
@@ -82,9 +82,11 @@ function nameAfter(
     startingAt: ReadonlyMap<number, NameFound>,
 ): NameFound | undefined {
     const end = measure.at + measure.length;
-    TIE_GAP.lastIndex = end;
+    // Made here: a sticky pattern keeps its place in itself.
+    const gap = new RegExp(TIE_GAP_SOURCE, 'iuy');
+    gap.lastIndex = end;
 
-    return startingAt.get(end + (TIE_GAP.exec(copy)?.[0].length ?? 0));
+    return startingAt.get(end + (gap.exec(copy)?.[0].length ?? 0));
 }
 
 /**

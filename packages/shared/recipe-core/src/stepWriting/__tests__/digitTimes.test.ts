@@ -59,6 +59,13 @@ describe('digitTimesOf', () => {
                 [1200, 1200],
             ],
         ],
+        [
+            '1 h\n30 min',
+            [
+                [3600, 3600],
+                [1800, 1800],
+            ],
+        ],
     ])('%s', (text, times) => {
         expect(read(text)).toEqual(times);
     });

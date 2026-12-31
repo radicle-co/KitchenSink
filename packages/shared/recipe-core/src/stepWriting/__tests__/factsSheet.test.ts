@@ -91,6 +91,18 @@ describe('buildFactsSheet', () => {
         expect(factsOf(step, names).amounts).toEqual(amounts);
     });
 
+    it.each([
+        ['水500ml塩5g', [null, null]],
+        ['水 500ml 塩 5g', [null, null]],
+        ['加入100g面粉', ['面粉']],
+        ['Serves 4\neggs', [null]],
+        ['250 g of\nflour', [null]],
+    ])('ties no amount across a line, nor after a name that stands before it: %j', (step, ties) => {
+        const amounts = sheetOf([step], ['塩', '面粉', 'eggs', 'flour']).steps[0]?.amounts;
+
+        expect(amounts?.map((amount) => amount.ingredient)).toEqual(ties);
+    });
+
     it('ties nothing and refuses nothing for a step with several amounts', () => {
         expect(factsOf('250 g de harina y 100 g de azúcar', ['harina', 'azúcar'])).toEqual(
             facts({

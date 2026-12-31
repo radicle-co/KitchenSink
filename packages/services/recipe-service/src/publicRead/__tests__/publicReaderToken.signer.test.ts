@@ -4,6 +4,7 @@
  */
 import { generateKeyPairSync } from 'node:crypto';
 
+import { Logger } from '@nestjs/common';
 import { calculateJwkThumbprint, importJWK, jwtVerify } from 'jose';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -28,6 +29,7 @@ beforeEach(() => {
 
 afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
 });
 
 describe('PublicReaderTokenSigner', () => {
@@ -59,8 +61,16 @@ describe('PublicReaderTokenSigner', () => {
         await expect(signer.sign()).resolves.not.toBe(first);
     });
 
+    it('makes no token and logs nothing when no value is stored', async () => {
+        const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+        const signer = new PublicReaderTokenSigner(undefined);
+
+        expect(signer.isUsable).toBe(false);
+        await expect(signer.sign()).resolves.toBeUndefined();
+        expect(logged).not.toHaveBeenCalled();
+    });
+
     it.each([
-        ['no value', undefined],
         ['an empty value', ''],
         ['text that is not JSON', 'secretpart'],
         ['a key without its private part', '{"kty":"OKP","crv":"Ed25519","x":"abc","alg":"EdDSA","kid":"k"}'],
@@ -68,10 +78,12 @@ describe('PublicReaderTokenSigner', () => {
             'a key that does not import',
             '{"kty":"OKP","crv":"Ed25519","x":"a","d":"secretpart","alg":"EdDSA","kid":"k"}',
         ],
-    ])('makes no token from %s, and reports nothing of it', async (_label, stored) => {
+    ])('makes no token from %s, and logs one line with nothing of the value', async (_label, stored) => {
+        const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
         const signer = new PublicReaderTokenSigner(stored);
 
         expect(signer.isUsable).toBe(false);
         await expect(signer.sign()).resolves.toBeUndefined();
+        expect(logged.mock.calls).toStrictEqual([['the public-reader signing key is not usable']]);
     });
 });

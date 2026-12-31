@@ -10,6 +10,7 @@
  */
 import { createPrivateKey, type KeyObject } from 'node:crypto';
 
+import { Logger } from '@nestjs/common';
 import { SignJWT } from 'jose';
 
 import {
@@ -25,17 +26,24 @@ interface SigningKey {
 }
 
 /**
- * The key a stored value holds. Pure.
+ * The key a stored value holds. A value that holds none is logged, without any part of it.
  *
  * @param stored - The secret's value.
- * @returns The key, or `undefined` when the value is none.
+ * @returns The key, or `undefined` when there is none.
+ * @sideEffect Writes an error line for a stored value that is no key.
  */
 function signingKeyOf(stored: string | undefined): SigningKey | undefined {
+    if (stored === undefined) {
+        return undefined;
+    }
+
     try {
-        const { kty, crv, x, d, kid } = publicReaderPrivateJwkSchema.parse(JSON.parse(stored ?? ''));
+        const { kty, crv, x, d, kid } = publicReaderPrivateJwkSchema.parse(JSON.parse(stored));
 
         return { key: createPrivateKey({ key: { kty, crv, x, d }, format: 'jwk' }), kid };
     } catch {
+        new Logger('PublicReaderTokenSigner').error('the public-reader signing key is not usable');
+
         return undefined;
     }
 }

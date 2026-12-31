@@ -83,7 +83,10 @@ export interface RingingTimer extends TimerBase {
     readonly endedAt: number;
 }
 
-/** Ended at `endedAt` while the app was away, and already announced. It waits for the cook like a ringing one. */
+/**
+ * Ended at `endedAt` and not sounding: it ended while the app was away, or the cook silenced it. It waits for the cook
+ * like a ringing one.
+ */
 export interface EndedAwayTimer extends TimerBase {
     readonly kind: 'endedAway';
     readonly endedAt: number;
@@ -96,7 +99,7 @@ export type HeldTimer = RunningTimer | PausedTimer;
 export type ActiveTimer = HeldTimer | RingingTimer | EndedAwayTimer;
 
 /**
- * Whether a timer has ended and waits for the cook: ringing, or ended while the app was away. The one rule for it.
+ * Whether a timer has ended and waits for the cook: ringing, or ended and not sounding. The one rule for it.
  *
  * @param timer - Any timer in the list.
  * @returns `true` for a ringing or an ended-away timer. Pure.
@@ -143,7 +146,7 @@ export type TimerCommand =
           readonly nowMs: number;
       }
     | {
-          readonly kind: 'pause' | 'resume' | 'cancel' | 'stop';
+          readonly kind: 'pause' | 'resume' | 'cancel' | 'stop' | 'silence';
           readonly id: string;
           readonly run: number;
           readonly nowMs: number;
@@ -592,6 +595,21 @@ function applyCommand(state: TimerState, command: Exclude<TimerCommand, { kind: 
 
             return timer !== undefined && isWaitingForCook(timer)
                 ? quiet({ timers: withTimer(state, timer.id, undefined), undo: state.undo })
+                : quiet(state);
+        }
+
+        case 'silence': {
+            const timer = timerFor(state, command);
+
+            return timer?.kind === 'ringing'
+                ? quiet({
+                      timers: withTimer(state, timer.id, {
+                          ...baseOf(timer),
+                          kind: 'endedAway',
+                          endedAt: timer.endedAt,
+                      }),
+                      undo: state.undo,
+                  })
                 : quiet(state);
         }
 

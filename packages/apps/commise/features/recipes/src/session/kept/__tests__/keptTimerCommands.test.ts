@@ -181,6 +181,65 @@ describe('the kept timer command', () => {
     });
 });
 
+describe('silence, in the record', () => {
+    const silence = (over: { id?: string; run?: number } = {}) =>
+        ({
+            type: 'timer',
+            command: { kind: 'silence', id: timerId(1), run: 1, nowMs: NOW, ...over },
+            undo: [],
+        }) as const;
+    const ringing = makeDoc({ timers: [makeEnded('ringing')] });
+
+    it('stamps announcedAt with the clock of the command, since the cook heard this timer', () => {
+        expect(applied(run(ringing, silence())).timers).toEqual([makeEnded('endedAway', { announcedAt: iso(NOW) })]);
+    });
+
+    it('stamps a timer the record still held as running, which the same command rang first', () => {
+        const due = makeDoc({ timers: [makeTimer({ endsAt: iso(NOW - 1000) })] });
+
+        expect(applied(run(due, silence())).timers[0]).toMatchObject({ state: 'endedAway', announcedAt: iso(NOW) });
+    });
+
+    it.each([
+        ['the timer was already ended away, unheard', makeEnded('endedAway'), {}],
+        ['the command names another run', makeEnded('ringing'), { run: 2 }],
+    ])('stamps nothing when %s, while another timer falls due in the same command', (_name, target, over) => {
+        const doc = makeDoc({
+            timers: [target, makeTimer({ id: timerId(2), endsAt: iso(NOW - 1000), ordinal: 2 })],
+        });
+        const after = applied(run(doc, silence(over)));
+
+        expect(after.timers[1]).toMatchObject({ state: 'ringing' });
+        expect(after.timers.filter((t) => 'announcedAt' in t)).toEqual([]);
+    });
+
+    it('does not carry the stamp into the run that added time starts', () => {
+        const silenced = applied(run(ringing, silence()));
+        const added = applied(
+            run(silenced, {
+                type: 'timer',
+                command: { kind: 'addTime', id: timerId(1), run: 1, addMs: 60_000, nowMs: NOW },
+                undo: [],
+            }),
+        );
+
+        expect(added.timers[0]).not.toHaveProperty('announcedAt');
+    });
+
+    it('leaves no stamp on a ringing timer that only the restore rule turned', () => {
+        const settled = applied(
+            run(ringing, {
+                type: 'timer',
+                command: { kind: 'settleAway', heldElsewhere: false, nowMs: NOW },
+                undo: [],
+            }),
+        );
+
+        expect(settled.timers[0]).toMatchObject({ state: 'endedAway' });
+        expect(settled.timers[0]).not.toHaveProperty('announcedAt');
+    });
+});
+
 describe('two Undos against the record, limit 10', () => {
     const heldOf = (n: number) => {
         const held = activeTimerOf(makePaused({ id: timerId(n), ordinal: n }));

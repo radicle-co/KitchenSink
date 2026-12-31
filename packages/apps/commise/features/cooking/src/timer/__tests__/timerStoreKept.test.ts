@@ -488,6 +488,28 @@ describe('a cancel that lost against the ring in another tab', () => {
     });
 });
 
+describe('a silence', () => {
+    it('stops the ring in every tab on the same record', async () => {
+        const device = makeDevice();
+        const one = await device.tab();
+        const two = await device.tab();
+        const id = one.timers.start({ ...STEP, label: undefined, durationMs: MINUTE }) ?? '';
+
+        await vi.advanceTimersByTimeAsync(MINUTE);
+        await two.kept.reread();
+        await settle();
+        expect(two.timers.getSnapshot().timers).toMatchObject([{ id, kind: 'ringing' }]);
+
+        one.timers.command({ kind: 'silence', id, run: 1 });
+        await settle();
+        await two.kept.reread();
+        await settle();
+
+        expect(two.timers.getSnapshot().timers).toMatchObject([{ id, kind: 'endedAway' }]);
+        expect(stored(device).timers).toMatchObject([{ id, state: 'endedAway' }]);
+    });
+});
+
 describe('added time past 24 h in another tab', () => {
     it('is refused by the record, and this tab shows the record instead of its own copy', async () => {
         const device = makeDevice();

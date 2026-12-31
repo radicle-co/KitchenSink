@@ -362,6 +362,50 @@ describe('cancel and restore (Undo)', () => {
     });
 });
 
+describe('silence: ended, and no longer sounding', () => {
+    const silence = { kind: 'silence', id: 't1', run: 1, nowMs: 92 * MINUTE } as const;
+
+    it('turns a ringing timer into endedAway at the instant it ended, and raises nothing', () => {
+        const result = reduceTimer(ringingState(), silence);
+
+        expect(timerOf(result.state)).toMatchObject({ kind: 'endedAway', endedAt: 90 * MINUTE, run: 1 });
+        expect(result.events).toEqual([]);
+        expect(alarmQueue(result.state)).toEqual([]);
+    });
+
+    it('changes nothing on a running, paused or already silenced timer, or for another run', () => {
+        const running = started();
+        const paused = pausedState();
+        const silenced = reduceTimer(ringingState(), silence).state;
+        const ringing = ringingState();
+
+        expect(reduceTimer(running, { ...silence, nowMs: MINUTE }).state).toBe(running);
+        expect(reduceTimer(paused, silence).state).toBe(paused);
+        expect(reduceTimer(silenced, silence).state).toBe(silenced);
+        expect(reduceTimer(ringing, { ...silence, run: 2 }).state).toBe(ringing);
+    });
+
+    it('leaves a silenced timer to be stopped, or given more time', () => {
+        const silenced = reduceTimer(ringingState(), silence).state;
+
+        expect(reduceTimer(silenced, { ...silence, kind: 'stop' }).state.timers).toEqual([]);
+        expect(
+            timerOf(
+                reduceTimer(silenced, { kind: 'addTime', id: 't1', run: 1, addMs: MINUTE, nowMs: 93 * MINUTE }).state,
+            ),
+        ).toMatchObject({ kind: 'running', run: 2, endsAt: 94 * MINUTE });
+    });
+
+    it('does not keep a later timer from ringing', () => {
+        const first = reduceTimer(many(2), { kind: 'ring', nowMs: 90 * MINUTE + SECOND }).state;
+        const silenced = reduceTimer(first, { ...silence, nowMs: 90 * MINUTE + SECOND }).state;
+        const later = reduceTimer(silenced, { kind: 'ring', nowMs: 90 * MINUTE + 2 * SECOND });
+
+        expect(later.events).toEqual([{ kind: 'ended', id: 't2', run: 1 }]);
+        expect(alarmQueue(later.state).map((t) => t.id)).toEqual(['t2']);
+    });
+});
+
 describe('a start takes the place of the Undo the same offer made (R47)', () => {
     const offered = { ...START, origin: { kind: 'offer', lineIndex: 0 }, limit: 10 } as const;
     const cancel = (id: string) => ({ kind: 'cancel', id, run: 1, nowMs: MINUTE }) as const;

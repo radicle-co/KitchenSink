@@ -22,7 +22,7 @@ import {
 
 type Template =
     | { readonly kind: 'start'; readonly durationMs: number; readonly step: number; readonly origin: TimerOrigin }
-    | { readonly kind: 'pause' | 'resume' | 'cancel' | 'stop' | 'discardUndo'; readonly pick: number }
+    | { readonly kind: 'pause' | 'resume' | 'cancel' | 'stop' | 'silence' | 'discardUndo'; readonly pick: number }
     | { readonly kind: 'addTime'; readonly pick: number; readonly addMs: number }
     | { readonly kind: 'rematch'; readonly picks: readonly number[]; readonly steps: readonly number[] }
     | { readonly kind: 'restore'; readonly pick: number }
@@ -53,6 +53,7 @@ const templateArb: fc.Arbitrary<Template> = fc.oneof(
             'resume' as const,
             'cancel' as const,
             'stop' as const,
+            'silence' as const,
             'discardUndo' as const,
         ),
         pick: fc.nat(),

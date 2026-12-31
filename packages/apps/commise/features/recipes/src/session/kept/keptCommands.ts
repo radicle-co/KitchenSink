@@ -173,6 +173,24 @@ function storedTimers(
 }
 
 /**
+ * A silence is the cook hearing that timer, so the record says so. Stamped here, from the command: the restore rule
+ * makes the same change to a ringing timer that nobody heard.
+ */
+function stampHeard(doc: KeptDocument, timers: readonly KeptTimer[], command: TimerCommand): readonly KeptTimer[] {
+    if (command.kind !== 'silence') {
+        return timers;
+    }
+
+    const wasAway = doc.timers.some((t) => t.id === command.id && t.state === 'endedAway');
+
+    return timers.map((t) =>
+        !wasAway && t.id === command.id && t.run === command.run && t.state === 'endedAway'
+            ? { ...t, announcedAt: new Date(command.nowMs).toISOString() }
+            : t,
+    );
+}
+
+/**
  * The reducer's answer for the timers in the record, or the refusal outcome. The reducer throws for a length no timer
  * can have (a second tab added time to a timer already near 24 h), and a refusal here is an outcome, never a throw, so
  * a stale command can neither lose the caller's write nor block the commands parked behind it on replay.
@@ -204,7 +222,9 @@ function timerCommand(doc: KeptDocument, c: Extract<KeptCommand, { type: 'timer'
 
     const { result } = reduced;
 
-    return result.state.timers === state.timers ? UNCHANGED : applied(doc, { timers: storedTimers(doc, result) });
+    return result.state.timers === state.timers
+        ? UNCHANGED
+        : applied(doc, { timers: stampHeard(doc, storedTimers(doc, result), c.command) });
 }
 
 function restoreSession(

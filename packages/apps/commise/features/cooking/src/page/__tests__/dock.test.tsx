@@ -62,6 +62,14 @@ describe('CookingDock', () => {
         expect(foot?.className).toContain('bg-ringing');
     });
 
+    it('is one row on every sideways page, whatever the text size, as on native', () => {
+        const { container } = render(<CookingDock ground="paperRaised">x</CookingDock>);
+
+        expect(container.querySelector(`#${COOKING_FOOT_ID}`)?.className).toContain(
+            '[@media(min-width:640px)_and_(max-height:416px)]:flex-row',
+        );
+    });
+
     it('is raised paper while nothing rings', () => {
         const { container } = render(<CookingDock ground="paperRaised">x</CookingDock>);
 

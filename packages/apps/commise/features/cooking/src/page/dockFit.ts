@@ -26,13 +26,18 @@ const GAP = 12;
 const EDGE = 16;
 const ONE_ROW_PX = 320;
 
+/** What stands beside the buttons on a desktop: the recipe column, the gap and both sides. */
+const DESKTOP_REST = 640 + 64 + 2 * 32;
+
 /**
  * @param room - The window less its safe areas, and the cook's text size.
  * @param buttons - The two buttons' words.
  * @returns Whether both keep their glyphs. Pure.
  */
 export function dockShowsGlyphs(room: CookingRoom, buttons: readonly [DockButtonWords, DockButtonWords]): boolean {
-    const available = pageLayout(room).dockIsOneRow ? ONE_ROW_PX : room.width - 2 * EDGE;
+    const { dockIsOneRow, hasAside } = pageLayout(room);
+    const oneRow = hasAside ? Math.min(ONE_ROW_PX, room.width - DESKTOP_REST) : ONE_ROW_PX;
+    const available = dockIsOneRow ? oneRow : room.width - 2 * EDGE;
     const widthOf = ({ label, icon }: DockButtonWords): number =>
         2 * PADDING +
         labelWidth(label, 'interSemibold', LABEL * room.scale) +

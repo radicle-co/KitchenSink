@@ -27,6 +27,17 @@ describe('dockShowsGlyphs', () => {
         expect(at(2000, 900, 1.9)).toBe(false);
     });
 
+    it('gives a narrow desktop only what its second column has', () => {
+        // At 1024 the recipe column, the gap and the sides leave 256.
+        const longer = [
+            { label: 'Zurück', icon: 'chevronLeft' },
+            { label: 'Nächster Schritt', icon: 'chevronRight' },
+        ] as const;
+
+        expect(dockShowsGlyphs({ width: 1024, height: 800, scale: 1 }, longer)).toBe(false);
+        expect(dockShowsGlyphs({ width: 1280, height: 800, scale: 1 }, longer)).toBe(true);
+    });
+
     it('counts no glyph for buttons that have none', () => {
         expect(dockShowsGlyphs({ width: 320, height: 568, scale: 1 }, [{ label: 'a' }, { label: 'b' }])).toBe(true);
     });

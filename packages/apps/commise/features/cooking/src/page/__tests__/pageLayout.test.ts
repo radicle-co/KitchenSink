@@ -58,6 +58,15 @@ describe('pageLayout', () => {
         }
     });
 
+    it('gives a sideways page without the number the small pad, and its tick rows no margin', () => {
+        const unnumbered = '[@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]';
+
+        expect(pageEdges({ width: 667, height: 375, scale: 2 }).now.start).toBe(16);
+        expect(PAGE_CLASS.now).toContain(`${unnumbered}:ps-4`);
+        expect(PAGE_CLASS.coming).toContain(`${unnumbered}:ps-4`);
+        expect(PAGE_CLASS.tickRow).toContain(`${unnumbered}:ms-0`);
+    });
+
     it('takes the side rules from 640 wide and up to 416 high', () => {
         expect(at(640, 416)).toMatchObject({ dockIsOneRow: true, comingBeside: true });
         expect(at(639, 416).dockIsOneRow).toBe(false);

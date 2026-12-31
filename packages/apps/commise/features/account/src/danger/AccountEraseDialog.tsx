@@ -7,8 +7,11 @@
  * host nests the donate election in it. `onOpenChange(false)` (Escape + backdrop) maps onto the same `cancel` the
  * Cancel button uses — one exit path, not two.
  *
+ * At opening the focus is on the title, so the cook sees and hears what the dialog does before any field, and closing
+ * gives the focus back to what opened it. The title takes the focus by code only: it is no Tab stop.
+ *
  * The leaf decides nothing about the two buttons: its caller says whether each is `disabled`, whether the confirm is
- * `busy` and why it waits (`waitLine`), so the two platforms cannot gate differently. A failure is seen as `errorLine`
+ * `busy` and what stands at the button (`waitLine`), so the two platforms cannot gate differently. A failure is seen as `errorLine`
  * and heard from one hidden region, mounted empty with the dialog: a region that mounts with its text speaks at the
  * opening on iOS.
  *
@@ -30,6 +33,7 @@
  * @pattern Compound Components — the host nests the parts of the election.
  */
 import { Button } from '@commise/ui/button';
+import { useReturnFocusOnClose } from '@commise/ui/dialog-focus';
 import { DialogActions } from '@commise/ui/dialog-actions';
 import { Icon } from '@commise/ui/icon';
 import { FieldLabel, Input } from '@commise/ui/input';
@@ -39,7 +43,7 @@ import { usePinnedFooter } from '@commise/ui/pinned-footer';
 import { useRenderedHeight } from '@commise/ui/rendered-height';
 import { WindowScope } from '@commise/ui/window-scope';
 import * as Dialog from '@radix-ui/react-dialog';
-import { useEffect, useState, type FC } from 'react';
+import { useEffect, useId, useState, type FC } from 'react';
 
 import { ACCOUNT_ERASURE_CONFIRMATION_PHRASE } from '../erasure.js';
 import { EraseConfirmWait } from './EraseConfirmWait.js';
@@ -84,6 +88,8 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     const { unpinned, frameRef, footerRef } = usePinnedFooter({ top: 'none' });
     const [foot, setFoot] = useState<HTMLElement | null>(null);
     const footHeight = useRenderedHeight(foot, 0);
+    const titleId = useId();
+    const onCloseAutoFocus = useReturnFocusOnClose(open);
 
     // The waiting line makes the foot grow and can cover the focused field, and a foot that pins again when the wait
     // ends can too. The trigger is the measured height, not the line: the scroll padding that keeps the field clear is
@@ -120,7 +126,16 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
         >
             <Dialog.Portal>
                 <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim" />
-                <Dialog.Content ref={frameRef} className={CONTENT_CLASS}>
+                <Dialog.Content
+                    ref={frameRef}
+                    className={CONTENT_CLASS}
+                    aria-labelledby={titleId}
+                    onOpenAutoFocus={(event) => {
+                        event.preventDefault();
+                        document.getElementById(titleId)?.focus();
+                    }}
+                    onCloseAutoFocus={onCloseAutoFocus}
+                >
                     {/* The dialog does not scroll itself, so the snackbar's outlet, which is absolute in it, stays
                         put while this box scrolls. */}
                     <WindowScope footHeight={unpinned ? undefined : footHeight}>
@@ -129,7 +144,13 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                             style={unpinned ? undefined : { scrollPaddingBottom: `${String(footHeight)}px` }}
                         >
                             <div className="flex shrink-0 flex-col gap-4 px-6 pb-3 pt-6">
-                                <Dialog.Title className="text-section-title text-ink">{erase.title}</Dialog.Title>
+                                <Dialog.Title
+                                    id={titleId}
+                                    tabIndex={-1}
+                                    className="text-section-title text-ink outline-none"
+                                >
+                                    {erase.title}
+                                </Dialog.Title>
                                 <div className="flex items-start gap-2">
                                     <span aria-hidden="true" className="mt-0.5 shrink-0 text-danger-text">
                                         <Icon name="triangleAlert" size={20} />

@@ -13,10 +13,26 @@ import type { CookingLineRowProps } from './cookingViewProps.js';
  * compiling.
  */
 export const LINE_TYPE = {
-    focus: { nativeTypeRole: 'readingLarge', webClassName: 'text-reading-large' },
-    other: { nativeTypeRole: 'readingBody', webClassName: 'text-reading-body' },
+    focus: {
+        nativeTypeRole: 'readingLarge',
+        webClassName: 'text-reading-large',
+        // 8 em of column, plus the row's padding (1rem), the box (1.375rem) and the gap (.75rem). The same sum is what a hanging
+        // row's words lose to it, so the step down counts it (`--cooking-inset`).
+        webHangingClassName:
+            '@min-[calc(8em_+_3.125rem)]:[--cooking-inset:3.125rem] @min-[calc(8em_+_3.125rem)]:flex @min-[calc(8em_+_3.125rem)]:gap-3 @min-[calc(8em_+_3.125rem)]:[&>:first-child]:me-0',
+    },
+    other: {
+        nativeTypeRole: 'readingBody',
+        webClassName: 'text-reading-body',
+        // The same, with this role's 1.125rem box.
+        webHangingClassName:
+            '@min-[calc(8em_+_2.875rem)]:flex @min-[calc(8em_+_2.875rem)]:gap-3 @min-[calc(8em_+_2.875rem)]:[&>:first-child]:me-0',
+    },
 } as const satisfies Readonly<
-    Record<CookingLineRowProps['emphasis'], { readonly nativeTypeRole: TypeRole; readonly webClassName: string }>
+    Record<
+        CookingLineRowProps['emphasis'],
+        { readonly nativeTypeRole: TypeRole; readonly webClassName: string; readonly webHangingClassName: string }
+    >
 >;
 
 /** The focus line's type, for the screens that set only that line. */

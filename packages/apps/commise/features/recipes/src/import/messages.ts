@@ -15,8 +15,6 @@ import { type ChoiceMessages, choiceMessages } from './choiceMessages.js';
  * chosen for what each string does, and do NOT repeat the spec's (it names `import.mode.saveAsWritten.*`, this module
  * `mode.saveAsWrittenTitle`). The words are the boards'.
  *
- * `choice` holds the words of the public version (003B), declared in `./choiceMessages.ts`.
- *
  * A matched LINE's words — Search for a food, the prompts, Change, "your choice", the late review note — are not here:
  * they are the neutral matched-line copy (`ingredientMatching/messages.ts`), which the editor's paste flow reads too.
  *
@@ -110,7 +108,6 @@ export interface ImportMessages {
         /** Said when the cook leaves a writing that goes on without them. */
         readonly saved: string;
     };
-    /** The public version's words. */
     readonly choice: ChoiceMessages;
     readonly summary: {
         readonly title: string;

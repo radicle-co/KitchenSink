@@ -1,9 +1,10 @@
 /**
  * @module @commise/features-recipes/import/choiceMessages — the words of the public version: the choice between a
- * private copy and a public one, the writing, the reading before Publish, and every way it can stop. Web and phone
- * read them as `importMessages.choice`.
+ * private copy and a public one, the writing, the reading before Publish, and every way it can stop.
  */
 import { type LocalizedMessages, type PluralText } from '@commise/i18n';
+
+import { recipeStateMessages } from '../recipeState/messages.js';
 
 /** The words of the public version. `{token}` places are filled by `fillTemplate`, counts by `pluralOf`. */
 export interface ChoiceMessages {
@@ -217,6 +218,8 @@ export interface ChoiceMessages {
         };
     };
 }
+
+const { labels } = recipeStateMessages.en;
 
 /** The words of the public version, `en` only (the one shipped locale). */
 export const choiceMessages: LocalizedMessages<ChoiceMessages> = {
@@ -457,12 +460,12 @@ export const choiceMessages: LocalizedMessages<ChoiceMessages> = {
             publicReady: 'Public version ready to read',
         },
         publicPage: {
-            hiddenOwner: 'Hidden after a report. Only you can see it now.',
-            hiddenReader: 'This recipe isn’t available right now.',
-            report: 'Report a problem',
+            hiddenOwner: labels['VIEW_HIDDEN_AFTER_REPORT.owner'],
+            hiddenReader: labels['VIEW_HIDDEN_AFTER_REPORT.reader'],
+            report: labels.REPORT_ACTION,
             reportSignIn: {
-                title: 'Sign in to report a problem',
-                body: 'A report hides this recipe until we check it, so we need to know who sent it.',
+                title: labels['REPORT_SIGN_IN.title'],
+                body: labels['REPORT_SIGN_IN.body'],
             },
         },
     },

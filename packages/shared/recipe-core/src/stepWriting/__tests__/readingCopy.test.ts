@@ -29,6 +29,7 @@ describe('readingCopyOf', () => {
         ['a full-width fraction with a wide space', '２\u3000１／２ l', '2 1/2 l'],
         ['line breaks, which stay', 'a\n  b\r\nc', 'a\n b\r\nc'],
         ['unit signs as their letters', '\u2113 \u3396 \u3397 \u338e \u338f \u339c \u339d', 'l ml dl mg kg mm cm'],
+        ['a line separator, which stays', '25\u2028min', '25\u2028min'],
         ['a curled apostrophe', 'l\u2019huile', "l'huile"],
         ['a Cyrillic Es that starts a word', '180° \u0421мешать', '180° \u0421мешать'],
     ])('reads %s', (_label, text, copy) => {

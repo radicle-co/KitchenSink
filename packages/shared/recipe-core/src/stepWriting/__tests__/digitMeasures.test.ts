@@ -289,6 +289,7 @@ describe('digitMeasuresOf: places', () => {
         ['for 1 1/2–2 h', '1 1/2–2 h'],
         ['1 C flour', '1'],
         ['use 1 000 g', '1 000 g'],
+        ['Bake –25 min', '25 min'],
     ])('%s holds %s', (text, piece) => {
         const [first] = digitMeasuresOf(text);
 

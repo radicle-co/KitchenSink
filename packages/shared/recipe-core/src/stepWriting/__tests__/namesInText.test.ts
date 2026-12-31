@@ -42,6 +42,7 @@ describe('nameFinder', () => {
         ['a name beside Khmer', ['oil'], 'កoil', ['oil']],
         ['a name beside Myanmar', ['oil'], 'ကoil', ['oil']],
         ['a name the list has with a hidden character', ['fl\u200bour'], 'Add flour.', ['fl\u200bour']],
+        ['a Han name before a Latin letter', ['塩'], '塩oil', ['塩']],
         ['a name in Spanish', ['az\u00facar'], 'Añade az\u00facar.', ['az\u00facar']],
         ['no name inside a word', ['oil'], 'Bring to a boil', []],
         ['no name before the rest of a word', ['salt'], 'salted', []],

@@ -15,6 +15,7 @@ export interface CookingDockActionsProps {
     readonly quiet: DockAction;
     /** The button for the step forward, last, on the reach side. */
     readonly primary: DockAction;
+    /** Whether both buttons wait. */
     readonly disabled?: boolean;
 }
 

@@ -10,6 +10,7 @@ export interface HeadingDisclosure {
 }
 
 export interface CookingHeadingProps {
+    /** Leaves cooking mode. */
     readonly exit: { readonly label: string; readonly name: string; readonly onPress: () => void };
     /** The steps button. Absent while there is no place to name. */
     readonly place?: HeadingDisclosure & {
@@ -18,5 +19,6 @@ export interface CookingHeadingProps {
         /** The spoken name of each label, in the same order. */
         readonly names: Labels;
     };
+    /** The button that opens the ingredients. Absent while there is no list. */
     readonly ingredients?: HeadingDisclosure & { readonly label: string };
 }

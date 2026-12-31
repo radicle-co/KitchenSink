@@ -5,8 +5,11 @@ import type { ReactNode } from 'react';
 import type { ComingStepView, ComingView, NowLine } from './pageView.js';
 
 export interface StepWordsProps {
+    /** The line, as the cook wrote it. */
     readonly text: string;
+    /** Where the line names a time, in the text. */
     readonly time?: ReadingSpan | undefined;
+    /** The type style the words are drawn in. */
     readonly typeRole: 'stepText' | 'body' | 'meta';
 }
 
@@ -19,23 +22,29 @@ export interface NowStepProps {
 }
 
 export interface NowStepTextProps {
+    /** The line of the current step. */
     readonly line: NowLine;
 }
 
 export interface NowStepLineProps extends NowStepTextProps {
+    /** Ticks or unticks the line. */
     readonly onToggle: () => void;
 }
 
 export interface PreviousStepProps {
+    /** The step before the current one. */
     readonly step: ComingStepView;
 }
 
 export interface ServingsNoteProps {
+    /** What the step says about the servings. */
     readonly note: string;
 }
 
 export interface ComingStepsProps {
+    /** The steps after the current one. */
     readonly coming: ComingView;
+    /** What closes the list at the end of the recipe. */
     readonly lastWords?: string | undefined;
 }
 

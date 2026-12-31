@@ -11,6 +11,7 @@ import type { StepWordsProps } from './pageProps.js';
 
 /** The cook's line, and the same line with the break points the fit inserted. */
 export type NativeStepWordsProps = Omit<StepWordsProps, 'typeRole'> & {
+    /** The line with the break points the fit inserted. */
     readonly drawn: string;
     /** The role the fit drew the line in. */
     readonly typeRole: LineRole;

@@ -12,6 +12,7 @@ import type { CookingDockProps } from './dockProps.js';
 import { pageLayout } from './pageLayout.js';
 
 export type NativeCookingDockProps = CookingDockProps & {
+    /** The measured foot: a native view has no ref for the snackbar host to read. */
     readonly onLayout?: ComponentProps<typeof YStack>['onLayout'];
 };
 

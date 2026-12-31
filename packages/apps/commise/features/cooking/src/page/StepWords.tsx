@@ -12,7 +12,10 @@ import type { StepWordsProps } from './pageProps.js';
 const NARROWEST_ROW_PX = 320 - 2 * 16 - 20;
 
 /** The web words, and the narrowest row they stand in where it is narrower than a page's. */
-export type WebStepWordsProps = StepWordsProps & { readonly rowPx?: number };
+export type WebStepWordsProps = StepWordsProps & {
+    /** The narrowest row the words stand in, in px. */
+    readonly rowPx?: number;
+};
 
 const Piece: FC<{
     readonly text: string;

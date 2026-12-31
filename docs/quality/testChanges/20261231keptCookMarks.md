@@ -28,14 +28,14 @@ TEST-CHANGE: `packages/apps/commise/features/recipes/tests/__integration__/cookM
 - coverage: cookMarksKeptStore integration test over the real kept store (Clear, Undo, reload); useCookMarks test (one line shared by page and cooking).
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/recipes/src/detail/__tests__/useServingScale.test.tsx` blob=49107a989a230cd413a23f32d55e002f6a96d746
+TEST-CHANGE: `packages/apps/commise/features/recipes/src/detail/__tests__/useServingScale.test.tsx` blob=2054f8438a74b2c9c1bbb4c9ea4055fcce3d9095
 
 - kind: delete
 - reason: the serving-count module store is removed with its rows.
 - coverage: the useServingScale rows in this file, with a new row for the clamp on write.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/recipes/src/detail/__tests__/useCookMarks.test.tsx` blob=fb267f2dade09d733fc9a8928bb3f88dcc8ad2c7
+TEST-CHANGE: `packages/apps/commise/features/recipes/src/detail/__tests__/useCookMarks.test.tsx` blob=6949138d9725e82e8c034e4305ac09f6a714fea6
 
 - kind: assertionEdit
 - reason: the hook reads the kept session; the sign-out row left the hook.
@@ -84,14 +84,14 @@ TEST-CHANGE: `packages/apps/commise/features/recipes/src/cook/__tests__/cookSurf
 - coverage: every other name in the list is unchanged.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/mobile/tests/screens/RecipeDetailScreen.native.test.tsx` blob=f261f38a9e883ec86259827a73a2be372bd79031
+TEST-CHANGE: `packages/apps/commise/mobile/tests/screens/RecipeDetailScreen.native.test.tsx` blob=e34622df70462c4fa1c3ad116e70f31c027fa9c2
 
 - kind: specialCase
 - reason: the kept store applies a tick after a turn, so two unchanged values are awaited.
 - coverage: this row; the same expected values.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/recipes/src/session/kept/__tests__/keptCommands.test.ts` blob=eaf024e61358c8dc7f0a27d5675ff198b18194b4
+TEST-CHANGE: `packages/apps/commise/features/recipes/src/session/kept/__tests__/keptCommands.test.ts` blob=139fc3075e6f8f562b2d27a9a9acb5189d530b49
 
 - kind: assertionEdit
 - reason: the page's step command now moves a session's step, so the row "never touches a session" changed.

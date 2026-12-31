@@ -200,11 +200,17 @@ describe('useCookingSession — the chosen servings outlive Finish', () => {
         });
 
         for (let press = 0; press < 3; press++) {
-            await act(async () => result.current.next());
+            await act(() => {
+                result.current.next();
+
+                return Promise.resolve();
+            });
         }
 
         const write = vi.spyOn(data, 'set');
-        await settle(() => result.current.cookAgain());
+        await settle(() => {
+            result.current.cookAgain();
+        });
 
         // One write, so no close between two can leave the session without its count.
         expect(write).toHaveBeenCalledTimes(1);
@@ -222,13 +228,19 @@ describe('useCookingSession — the chosen servings outlive Finish', () => {
         });
 
         for (let press = 0; press < 3; press++) {
-            await act(async () => result.current.next());
+            await act(() => {
+                result.current.next();
+
+                return Promise.resolve();
+            });
         }
 
         await act(async () => {
             await kept.dispatch({ type: 'setServings', recipeId: 'rec_1', servings: 8 });
         });
-        await settle(() => result.current.cookAgain());
+        await settle(() => {
+            result.current.cookAgain();
+        });
 
         expect(JSON.parse(data.get(KEY) ?? '{}')).toMatchObject({ entries: { rec_1: { servings: 8 } } });
     });

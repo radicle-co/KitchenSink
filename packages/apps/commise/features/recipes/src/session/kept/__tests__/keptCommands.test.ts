@@ -461,7 +461,7 @@ describe('the recipe page’s commands', () => {
             }),
         );
 
-        expect(doc.entries['r1']?.ticks).toEqual([TICK.butter, TICK.salt]);
+        expect(doc.entries).toMatchObject({ r1: { ticks: [TICK.butter, TICK.salt] } });
     });
 
     it('restoreTicks makes a page entry where the clear left none, and writes nothing when all are there', () => {

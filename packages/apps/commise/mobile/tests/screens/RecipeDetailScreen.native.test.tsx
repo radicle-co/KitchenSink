@@ -898,12 +898,16 @@ describe('RecipeDetailScreen — owner actions', () => {
 
         const row = screen.getAllByRole('checkbox')[0] as HTMLElement;
         fireEvent.click(row);
-        await waitFor(() => expect(row.getAttribute('aria-checked')).toBe('true'));
+        await waitFor(() => {
+            expect(row.getAttribute('aria-checked')).toBe('true');
+        });
 
         fireEvent.click(screen.getByRole('button', { name: /^More actions for /u }));
         fireEvent.click(screen.getByRole('menuitem', { name: 'Clear checks' }));
 
-        await waitFor(() => expect(screen.getAllByRole('checkbox')[0]?.getAttribute('aria-checked')).toBe('false'));
+        await waitFor(() => {
+            expect(screen.getAllByRole('checkbox')[0]?.getAttribute('aria-checked')).toBe('false');
+        });
     });
 });
 

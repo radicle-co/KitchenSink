@@ -53,10 +53,10 @@ const KeptScope: FC<{ readonly children: ReactNode }> = ({ children }) => {
     const [kept] = useState(() => {
         const store = createKeptSessionStore({
             port: {
-                read: async () => null,
-                write: async () => ({ ok: true }),
-                remove: async () => undefined,
-                keys: async () => [],
+                read: () => Promise.resolve(null),
+                write: () => Promise.resolve({ ok: true }),
+                remove: () => Promise.resolve(undefined),
+                keys: () => Promise.resolve([]),
             },
             exclusiveOf: () => undefined,
             now: () => new Date().toISOString(),

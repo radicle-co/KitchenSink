@@ -34,14 +34,18 @@ async function openStore(): Promise<KeptSessionStore> {
     let queue: Promise<unknown> = Promise.resolve();
     const store = createKeptSessionStore({
         port: {
-            read: async (key) => localStorage.getItem(key),
-            write: async (key, value) => {
+            read: (key) => Promise.resolve(localStorage.getItem(key)),
+            write: (key, value) => {
                 localStorage.setItem(key, value);
 
-                return { ok: true };
+                return Promise.resolve({ ok: true });
             },
-            remove: async (key) => localStorage.removeItem(key),
-            keys: async (prefix) => Object.keys(localStorage).filter((key) => key.startsWith(prefix)),
+            remove: (key) => {
+                localStorage.removeItem(key);
+
+                return Promise.resolve();
+            },
+            keys: (prefix) => Promise.resolve(Object.keys(localStorage).filter((key) => key.startsWith(prefix))),
         },
         exclusiveOf:
             () =>
@@ -73,10 +77,18 @@ describe('cook marks and servings over the real kept store', () => {
     it('a tick, a step and a serving count are there after a reload', async () => {
         const first = renderMarks(await openStore());
 
-        act(() => first.result.current.marks.toggleLine(1));
-        act(() => first.result.current.marks.toggleStep(2));
-        act(() => first.result.current.scale.setServings(6));
-        await waitFor(() => expect(first.result.current.scale.servings).toBe(6));
+        act(() => {
+            first.result.current.marks.toggleLine(1);
+        });
+        act(() => {
+            first.result.current.marks.toggleStep(2);
+        });
+        act(() => {
+            first.result.current.scale.setServings(6);
+        });
+        await waitFor(() => {
+            expect(first.result.current.scale.servings).toBe(6);
+        });
         first.unmount();
 
         const reloaded = renderMarks(await openStore());
@@ -89,19 +101,37 @@ describe('cook marks and servings over the real kept store', () => {
     it('Clear ticks then Undo, with a new tick between, leaves all of them and the step', async () => {
         const view = renderMarks(await openStore());
 
-        act(() => view.result.current.marks.toggleStep(2));
-        act(() => view.result.current.marks.toggleLine(0));
-        act(() => view.result.current.marks.toggleLine(1));
-        await waitFor(() => expect(view.result.current.marks.checkedLines.size).toBe(2));
+        act(() => {
+            view.result.current.marks.toggleStep(2);
+        });
+        act(() => {
+            view.result.current.marks.toggleLine(0);
+        });
+        act(() => {
+            view.result.current.marks.toggleLine(1);
+        });
+        await waitFor(() => {
+            expect(view.result.current.marks.checkedLines.size).toBe(2);
+        });
         const cleared = [...view.result.current.marks.checkedLines];
 
-        act(() => view.result.current.marks.clearIngredientTicks());
-        await waitFor(() => expect(view.result.current.marks.checkedLines.size).toBe(0));
+        act(() => {
+            view.result.current.marks.clearIngredientTicks();
+        });
+        await waitFor(() => {
+            expect(view.result.current.marks.checkedLines.size).toBe(0);
+        });
         expect(view.result.current.marks.currentStep).toBe(2);
 
-        act(() => view.result.current.marks.toggleLine(2));
-        act(() => view.result.current.marks.restoreIngredientTicks(cleared));
-        await waitFor(() => expect([...view.result.current.marks.checkedLines].sort()).toEqual([0, 1, 2]));
+        act(() => {
+            view.result.current.marks.toggleLine(2);
+        });
+        act(() => {
+            view.result.current.marks.restoreIngredientTicks(cleared);
+        });
+        await waitFor(() => {
+            expect([...view.result.current.marks.checkedLines].sort()).toEqual([0, 1, 2]);
+        });
         view.unmount();
 
         const reloaded = renderMarks(await openStore());
@@ -113,13 +143,25 @@ describe('cook marks and servings over the real kept store', () => {
     it('Clear checks removes the ticks and the step, and keeps the serving count, after a reload', async () => {
         const view = renderMarks(await openStore());
 
-        act(() => view.result.current.marks.toggleLine(1));
-        act(() => view.result.current.marks.toggleStep(2));
-        act(() => view.result.current.scale.setServings(6));
-        await waitFor(() => expect(view.result.current.scale.servings).toBe(6));
+        act(() => {
+            view.result.current.marks.toggleLine(1);
+        });
+        act(() => {
+            view.result.current.marks.toggleStep(2);
+        });
+        act(() => {
+            view.result.current.scale.setServings(6);
+        });
+        await waitFor(() => {
+            expect(view.result.current.scale.servings).toBe(6);
+        });
 
-        act(() => view.result.current.marks.clear());
-        await waitFor(() => expect(view.result.current.marks.hasMarks).toBe(false));
+        act(() => {
+            view.result.current.marks.clear();
+        });
+        await waitFor(() => {
+            expect(view.result.current.marks.hasMarks).toBe(false);
+        });
         view.unmount();
 
         const reloaded = renderMarks(await openStore());

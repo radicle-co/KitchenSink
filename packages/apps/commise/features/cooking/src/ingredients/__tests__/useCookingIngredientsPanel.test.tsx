@@ -57,10 +57,10 @@ describe('useCookingIngredientsPanel', () => {
     it('opens the sheet from the top bar and closes it from onClose', async () => {
         const { result } = mount();
 
-        await act(async () => result.current.panel.topAction?.onPress());
+        await act(() => Promise.resolve(result.current.panel.topAction?.onPress()));
         expect(result.current.panel.sheet?.open).toBe(true);
 
-        await act(async () => result.current.panel.sheet?.onClose());
+        await act(() => Promise.resolve(result.current.panel.sheet?.onClose()));
         expect(result.current.panel.sheet?.open).toBe(false);
     });
 
@@ -71,8 +71,10 @@ describe('useCookingIngredientsPanel', () => {
     it('gives the scale note an open button that opens the sheet, once the servings differ', async () => {
         const { result } = mount();
 
-        await act(async () => {
+        await act(() => {
             result.current.scale.setServings(4);
+
+            return Promise.resolve();
         });
 
         const note = result.current.panel.scaleNote;
@@ -80,7 +82,7 @@ describe('useCookingIngredientsPanel', () => {
         expect(note?.note).toBe('The steps give amounts for 2. You’re making 4, so use the amounts in Ingredients.');
         expect(note?.openLabel).toBe('Open ingredients');
 
-        await act(async () => note?.onOpen?.());
+        await act(() => Promise.resolve(note?.onOpen?.()));
         expect(result.current.panel.sheet?.open).toBe(true);
     });
 
@@ -88,7 +90,7 @@ describe('useCookingIngredientsPanel', () => {
         it('closes an open sheet when the window goes wide, and keeps it closed when it narrows again', async () => {
             const { result, rerender } = mount();
 
-            await act(async () => result.current.panel.topAction?.onPress());
+            await act(() => Promise.resolve(result.current.panel.topAction?.onPress()));
             expect(result.current.panel.sheet?.open).toBe(true);
 
             rerender({ wide: true });
@@ -102,8 +104,10 @@ describe('useCookingIngredientsPanel', () => {
         it('keeps the top bar action, the sheet and the open button when narrow, and drops the column', async () => {
             const { result } = mount();
 
-            await act(async () => {
+            await act(() => {
                 result.current.scale.setServings(4);
+
+                return Promise.resolve();
             });
 
             const narrow = panelForBand(result.current.panel, false);
@@ -117,8 +121,10 @@ describe('useCookingIngredientsPanel', () => {
         it('keeps the column and the bare note when wide, and drops the action, the sheet and the open button', async () => {
             const { result } = mount();
 
-            await act(async () => {
+            await act(() => {
                 result.current.scale.setServings(4);
+
+                return Promise.resolve();
             });
 
             const wide = panelForBand(result.current.panel, true);
@@ -164,7 +170,7 @@ describe('useCookingIngredientsPanel', () => {
     it.each(['sheet', 'column'] as const)('sets the servings through the %s the panel hands out', async (frame) => {
         const { result } = mount();
 
-        await act(async () => result.current.panel[frame]?.onSetServings(4));
+        await act(() => Promise.resolve(result.current.panel[frame]?.onSetServings(4)));
 
         expect(result.current.scale.servings).toBe(4);
         expect(result.current.panel.scaleNote?.note).toContain('You’re making 4');
@@ -173,7 +179,7 @@ describe('useCookingIngredientsPanel', () => {
     it('ticks a line through the panel, and the column reads it back', async () => {
         const { result } = mount({ wide: true });
 
-        await act(async () => result.current.panel.column?.onToggle(0));
+        await act(() => Promise.resolve(result.current.panel.column?.onToggle(0)));
 
         expect(result.current.panel.column?.view.checked.has(0)).toBe(true);
     });

@@ -106,7 +106,7 @@ export function useCookMarks(
         toggleStep: useCallback(
             (stepNumber: number) => {
                 const index = cookingSteps.findIndex((step) => step.stepNumber === stepNumber);
-                const digest = digests[index];
+                const digest = index < 0 ? undefined : digests[index];
 
                 if (digest === undefined) {
                     return;
@@ -120,8 +120,12 @@ export function useCookMarks(
             },
             [cookingSteps, digests, entryNow, send, recipeId],
         ),
-        clear: useCallback(() => send({ type: 'clearPageMarks', recipeId }), [send, recipeId]),
-        clearIngredientTicks: useCallback(() => send({ type: 'clearPageTicks', recipeId }), [send, recipeId]),
+        clear: useCallback(() => {
+            send({ type: 'clearPageMarks', recipeId });
+        }, [send, recipeId]),
+        clearIngredientTicks: useCallback(() => {
+            send({ type: 'clearPageTicks', recipeId });
+        }, [send, recipeId]),
         restoreIngredientTicks: useCallback(
             (positions: readonly number[]) => {
                 const restored: readonly IngredientTickKey[] = positions.flatMap((position) => {

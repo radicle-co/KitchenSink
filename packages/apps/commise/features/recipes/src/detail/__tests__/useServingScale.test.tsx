@@ -96,16 +96,22 @@ describe('useServingScale', () => {
         const written = () => {
             const snapshot = kept.getSnapshot();
 
-            return snapshot.status === 'ready' ? snapshot.doc.entries['rec_1']?.servings : undefined;
+            return snapshot.status === 'ready' ? Object.values(snapshot.doc.entries).at(0)?.servings : undefined;
         };
 
-        act(() => result.current.setServings(10_000));
+        act(() => {
+            result.current.setServings(10_000);
+        });
         expect(written()).toBe(MAX_SCALED_SERVINGS);
 
-        act(() => result.current.setServings(0));
+        act(() => {
+            result.current.setServings(0);
+        });
         expect(written()).toBe(MIN_SCALED_SERVINGS);
 
-        act(() => result.current.setServings(Number.NaN));
+        act(() => {
+            result.current.setServings(Number.NaN);
+        });
         expect(written()).toBe(MIN_SCALED_SERVINGS);
     });
 
@@ -121,7 +127,9 @@ describe('useServingScale', () => {
         const huge = MAX_SCALED_SERVINGS + 150;
         const { result } = renderHook(() => useServingScale('rec_big', huge));
 
-        act(() => result.current.setServings(huge));
+        act(() => {
+            result.current.setServings(huge);
+        });
 
         expect(result.current.servings).toBe(huge);
     });
@@ -164,8 +172,12 @@ describe('useServingScale', () => {
         kept = store;
         const { result } = renderHook(() => useServingScale('rec_1', 4));
 
-        act(() => result.current.setServings(result.current.servings + 1));
-        act(() => result.current.setServings(result.current.servings + 1));
+        act(() => {
+            result.current.setServings(result.current.servings + 1);
+        });
+        act(() => {
+            result.current.setServings(result.current.servings + 1);
+        });
         expect(result.current.servings).toBe(6);
 
         // The first answer must not put the screen back to 5.

@@ -74,18 +74,24 @@ describe('useCookingIngredients', () => {
     it('shares its ticks with the recipe page in both directions', async () => {
         const { result } = mount(nextId());
 
-        await act(async () => {
+        await act(() => {
             result.current.cooking.toggle(0);
+
+            return Promise.resolve();
         });
         expect([...result.current.marks.checkedLines]).toEqual([0]);
 
-        await act(async () => {
+        await act(() => {
             result.current.marks.toggleLine(1);
+
+            return Promise.resolve();
         });
         expect(checkedOf(result)).toEqual([0, 1]);
 
-        await act(async () => {
+        await act(() => {
             result.current.cooking.toggle(0);
+
+            return Promise.resolve();
         });
         expect([...result.current.marks.checkedLines]).toEqual([1]);
     });
@@ -94,16 +100,20 @@ describe('useCookingIngredients', () => {
         const id = nextId();
         const page = renderHook(() => useServingScale(id, 2), { wrapper: Wrapper });
 
-        await act(async () => {
+        await act(() => {
             page.result.current.setServings(6);
+
+            return Promise.resolve();
         });
 
         const { result } = mount(id);
 
         expect(result.current.cooking.view.kind === 'list' ? result.current.cooking.view.servings : undefined).toBe(6);
 
-        await act(async () => {
+        await act(() => {
             result.current.cooking.setServings(8);
+
+            return Promise.resolve();
         });
 
         expect(result.current.scale.servings).toBe(8);
@@ -113,12 +123,16 @@ describe('useCookingIngredients', () => {
     it('clears the ticks and keeps the step the cook is on', async () => {
         const { result } = mount(nextId());
 
-        await act(async () => {
+        await act(() => {
             result.current.marks.toggleStep(3);
             result.current.cooking.toggle(0);
+
+            return Promise.resolve();
         });
-        await act(async () => {
+        await act(() => {
             result.current.cooking.clearTicks();
+
+            return Promise.resolve();
         });
 
         expect(result.current.marks.currentStep).toBe(3);
@@ -129,18 +143,26 @@ describe('useCookingIngredients', () => {
         const { result } = mount(nextId());
         let undo: () => void = () => undefined;
 
-        await act(async () => {
+        await act(() => {
             result.current.cooking.toggle(0);
             result.current.cooking.toggle(1);
+
+            return Promise.resolve();
         });
-        await act(async () => {
+        await act(() => {
             undo = result.current.cooking.clearTicks();
+
+            return Promise.resolve();
         });
-        await act(async () => {
+        await act(() => {
             result.current.cooking.toggle(2);
+
+            return Promise.resolve();
         });
-        await act(async () => {
+        await act(() => {
             undo();
+
+            return Promise.resolve();
         });
 
         expect(new Set(checkedOf(result))).toEqual(new Set([0, 1, 2]));
@@ -156,8 +178,10 @@ describe('useCookingIngredients', () => {
 
         rerender({ ingredients: [SALT, line('ing_new', 'new line'), BUTTER] });
         // A servings change recomputes the view, so a hook that read the live lines would show them now.
-        await act(async () => {
+        await act(() => {
             result.current.cooking.setServings(3);
+
+            return Promise.resolve();
         });
 
         expect(idsOf()).toEqual(before);
@@ -169,13 +193,17 @@ describe('useCookingIngredients', () => {
         // A refetch that reports other authored servings must not rebase the scaling: 4 of a base of 2 stays doubled.
         rerender({ ingredients: LINES, servings: 8 });
         // A tick recomputes the view, so a hook that read the live base for its default servings would show it now.
-        await act(async () => {
+        await act(() => {
             result.current.cooking.toggle(0);
+
+            return Promise.resolve();
         });
         expect(result.current.cooking.view.kind === 'list' ? result.current.cooking.view.servings : undefined).toBe(2);
 
-        await act(async () => {
+        await act(() => {
             result.current.cooking.setServings(4);
+
+            return Promise.resolve();
         });
 
         const view = result.current.cooking.view;
@@ -189,16 +217,22 @@ describe('useCookingIngredients', () => {
         const { result } = mount(nextId(), [BUTTER, twin, SALT]);
         let undo: () => void = () => undefined;
 
-        await act(async () => {
+        await act(() => {
             result.current.cooking.toggle(0);
+
+            return Promise.resolve();
         });
-        await act(async () => {
+        await act(() => {
             undo = result.current.cooking.clearTicks();
+
+            return Promise.resolve();
         });
         expect(checkedOf(result)).toEqual([]);
 
-        await act(async () => {
+        await act(() => {
             undo();
+
+            return Promise.resolve();
         });
 
         expect(checkedOf(result)).toEqual([0]);
@@ -207,8 +241,10 @@ describe('useCookingIngredients', () => {
     it('agrees with the page on one line when the page reads fresh lines with one inserted above', async () => {
         const { result, rerender } = mount(nextId());
 
-        await act(async () => {
+        await act(() => {
             result.current.cooking.toggle(0);
+
+            return Promise.resolve();
         });
         rerender({ ingredients: [line('ing_new', 'new line'), BUTTER, LEMON, SALT] });
 

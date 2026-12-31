@@ -31,7 +31,10 @@ const line = (over: Partial<IngredientLineDigestInput> = {}): IngredientLineDige
 });
 const FLOUR_ID = '01JINGREDIENT0000000000000B';
 const LINES = [line(), line(), line({ ingredientId: FLOUR_ID, displayText: 'flour' })];
-const STEPS = [1, 2, 3, 4].map((stepNumber) => ({ stepNumber, instruction: `Stir for ${stepNumber} minutes.` }));
+const STEPS = [1, 2, 3, 4].map((stepNumber) => ({
+    stepNumber,
+    instruction: `Stir for ${String(stepNumber)} minutes.`,
+}));
 
 function Probe({ recipeId, label }: { readonly recipeId: string; readonly label: string }) {
     const marks = useCookMarks(recipeId, LINES, STEPS);
@@ -203,7 +206,9 @@ describe('useCookMarks', () => {
         act(() => result.current.toggleLine(9));
         act(() => result.current.toggleLine(-1));
         act(() => result.current.restoreIngredientTicks([9]));
-        act(() => result.current.toggleStep(9));
+        act(() => {
+            result.current.toggleStep(9);
+        });
 
         expect(dispatch).not.toHaveBeenCalled();
         expect(result.current.checkedLines.size).toBe(0);
@@ -229,12 +234,20 @@ describe('useCookMarks', () => {
         expect(result.current.currentStep).toBe(2);
         expect(result.current.hasMarks).toBe(false);
 
-        act(() => result.current.toggleStep(2));
+        act(() => {
+            result.current.toggleStep(2);
+        });
         expect(result.current.currentStep).toBe(2);
 
-        act(() => result.current.toggleStep(4));
-        act(() => result.current.toggleLine(0));
-        act(() => result.current.clear());
+        act(() => {
+            result.current.toggleStep(4);
+        });
+        act(() => {
+            result.current.toggleLine(0);
+        });
+        act(() => {
+            result.current.clear();
+        });
         expect(result.current.currentStep).toBe(4);
         expect(result.current.checkedLines.size).toBe(0);
     });
@@ -246,7 +259,9 @@ describe('useCookMarks', () => {
             wrapper: wrapperFor(kept),
         });
 
-        act(() => view.result.current.toggleStep(2));
+        act(() => {
+            view.result.current.toggleStep(2);
+        });
         view.rerender({
             steps: [{ stepNumber: 1, instruction: 'Preheat.' }, ...STEPS].map((step, index) => ({
                 ...step,
@@ -266,7 +281,9 @@ describe('useCookMarks', () => {
         const kept = makeMemoryKeptStore();
         const { result } = renderHook(() => useCookMarks('rec_1', LINES, steps), { wrapper: wrapperFor(kept) });
 
-        act(() => result.current.toggleStep(3));
+        act(() => {
+            result.current.toggleStep(3);
+        });
 
         expect(result.current.currentStep).toBe(3);
         const snapshot = kept.getSnapshot();
@@ -276,11 +293,17 @@ describe('useCookMarks', () => {
     it('Clear checks is one write (mutant: one command for the ticks and one for the step)', () => {
         const kept = makeMemoryKeptStore();
         const { result } = renderHook(() => useCookMarks('rec_1', LINES, STEPS), { wrapper: wrapperFor(kept) });
-        act(() => result.current.toggleLine(0));
-        act(() => result.current.toggleStep(2));
+        act(() => {
+            result.current.toggleLine(0);
+        });
+        act(() => {
+            result.current.toggleStep(2);
+        });
         const dispatch = vi.spyOn(kept, 'dispatch');
 
-        act(() => result.current.clear());
+        act(() => {
+            result.current.clear();
+        });
 
         expect(dispatch).toHaveBeenCalledTimes(1);
         expect(result.current.hasMarks).toBe(false);
@@ -301,10 +324,14 @@ describe('useCookMarks', () => {
         });
         const { result } = renderHook(() => useCookMarks('rec_1', LINES, STEPS), { wrapper: wrapperFor(kept) });
 
-        act(() => result.current.toggleStep(2));
+        act(() => {
+            result.current.toggleStep(2);
+        });
         await act(async () => kept.scope('A'));
 
-        await waitFor(() => expect(result.current.currentStep).toBe(2));
+        await waitFor(() => {
+            expect(result.current.currentStep).toBe(2);
+        });
         expect(fake.data.get(keptKeyFor('A'))).toContain(stepDigestsOf(STEPS)[1]);
     });
 });

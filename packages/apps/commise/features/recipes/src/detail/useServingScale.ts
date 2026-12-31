@@ -47,7 +47,9 @@ export function useServingScale(recipeId: string, baseServings: number): Serving
                     .dispatch({ type: 'setServings', ...mine })
                     // The store reports its own failures.
                     .catch(() => undefined)
-                    .finally(() => setAsked((current) => (current === mine ? undefined : current)));
+                    .finally(() => {
+                        setAsked((current) => (current === mine ? undefined : current));
+                    });
             },
             [kept, recipeId, baseServings],
         ),

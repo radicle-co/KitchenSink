@@ -203,7 +203,7 @@ function startSession(
     { recipeId, step, servings }: Extract<KeptCommand, { readonly type: 'startSession' }>,
     now: string,
 ): KeptOutcome {
-    const entry = doc.entries[recipeId];
+    const entry = Object.hasOwn(doc.entries, recipeId) ? doc.entries[recipeId] : undefined;
 
     if (entry?.kind === 'cooking') {
         return { kind: 'joined', step: entry.step };

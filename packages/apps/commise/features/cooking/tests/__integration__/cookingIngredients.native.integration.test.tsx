@@ -85,8 +85,10 @@ describe('cooking mode ingredients against the recipe page', () => {
             { wrapper: Wrapper },
         );
 
-        await act(async () => {
+        await act(() => {
             result.current.setServings(servings);
+
+            return Promise.resolve();
         });
 
         const cookingRows = result.current.view.kind === 'list' ? result.current.view.ingredients : [];
@@ -106,8 +108,10 @@ describe('cooking mode ingredients against the recipe page', () => {
             { wrapper: Wrapper },
         );
 
-        await act(async () => {
+        await act(() => {
             result.current.setServings(3);
+
+            return Promise.resolve();
         });
 
         const rows = result.current.view.kind === 'list' ? result.current.view.ingredients : [];
@@ -163,20 +167,26 @@ describe('cooking mode ingredients against the recipe page', () => {
         );
         let undo: () => void = () => undefined;
 
-        await act(async () => {
+        await act(() => {
             result.current.marks.toggleStep(3);
             result.current.cooking.toggle(0);
             result.current.cooking.toggle(1);
+
+            return Promise.resolve();
         });
-        await act(async () => {
+        await act(() => {
             undo = result.current.cooking.clearTicks();
+
+            return Promise.resolve();
         });
 
         expect(result.current.marks.checkedLines.size).toBe(0);
         expect(result.current.marks.currentStep).toBe(3);
 
-        await act(async () => {
+        await act(() => {
             undo();
+
+            return Promise.resolve();
         });
 
         expect(new Set(result.current.marks.checkedLines)).toEqual(new Set([0, 1]));

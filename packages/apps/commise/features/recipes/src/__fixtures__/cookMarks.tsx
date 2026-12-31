@@ -34,7 +34,9 @@ export function makeMemoryKeptStore(doc: KeptDocument = EMPTY_KEPT_DOCUMENT): Ke
             if (outcome.kind === 'applied') {
                 held = outcome.doc;
                 snapshot = { status: 'ready', doc: held };
-                listeners.forEach((listener) => listener());
+                listeners.forEach((listener) => {
+                    listener();
+                });
             }
 
             return Promise.resolve(outcome);

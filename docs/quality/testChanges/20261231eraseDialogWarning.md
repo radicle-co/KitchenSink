@@ -31,5 +31,5 @@ TEST-CHANGE: `packages/apps/commise/web/tests/e2e/accountDangerZone.spec.ts` blo
 - kind: fixtureEdit
 - reason: the helper that finds the foot's top also knows the warning line, and the helper that opens the dialog with
   a held list can now fail that list. No earlier assertion changes. The other changed lines are two new rows.
-- coverage: this file. With the warning not found, the foot's top would be read from the buttons alone.
+- coverage: this file. If the warning is not found, the foot's top is read from the buttons alone.
 - reviewer: qse

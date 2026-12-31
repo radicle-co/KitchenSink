@@ -39,6 +39,8 @@ interface Statement {
     readonly op: 'begin' | 'commit' | 'rollback' | 'insert' | 'select' | 'update' | 'delete' | 'execute';
     readonly table?: unknown;
     readonly values?: Record<string, unknown>;
+    /** Whether it was sent through a transaction's own handle, not the client. */
+    readonly inTransaction?: boolean;
 }
 
 const statements: Statement[] = [];
@@ -68,71 +70,78 @@ function answer(rows: unknown[]) {
     return Object.assign(Promise.resolve(rows), { for: () => Promise.resolve(rows) });
 }
 
-const database = {
-    select: (fields?: Record<string, unknown>) => ({
-        from: (table: unknown) => ({
-            where: () => {
-                statements.push({ op: 'select', table });
+/** A stand-in for the client, or for a transaction's handle: each statement says which of the two sent it. */
+function handle(inTransaction: boolean) {
+    const record = (statement: Statement) => statements.push({ ...statement, inTransaction });
 
-                return answer(rowsOf(table, fields !== undefined && 'row' in fields));
+    return {
+        select: (fields?: Record<string, unknown>) => ({
+            from: (table: unknown) => ({
+                where: () => {
+                    record({ op: 'select', table });
+
+                    return answer(rowsOf(table, fields !== undefined && 'row' in fields));
+                },
+            }),
+        }),
+        insert: (table: unknown) => ({
+            values: (values: Record<string, unknown>) => {
+                record({ op: 'insert', table, values });
+                let created: unknown[] = [];
+
+                if (table === recipeImportItems) {
+                    held.push(heldRow(values));
+                } else if (header === undefined) {
+                    const now = new Date();
+                    header = { ...values, cursorOrdinal: 0, reviewClosedAt: null, createdAt: now, updatedAt: now };
+                    created = [{ id: values['id'] }];
+                }
+
+                return Object.assign(Promise.resolve(), {
+                    onConflictDoNothing: () => ({ returning: () => Promise.resolve(created) }),
+                });
             },
         }),
-    }),
-    insert: (table: unknown) => ({
-        values: (values: Record<string, unknown>) => {
-            statements.push({ op: 'insert', table, values });
-            let created: unknown[] = [];
+        update: (table: unknown) => ({
+            set: (values: Record<string, unknown>) => ({
+                where: () => {
+                    record({ op: 'update', table, values });
 
-            if (table === recipeImportItems) {
-                held.push(heldRow(values));
-            } else if (header === undefined) {
-                const now = new Date();
-                header = { ...values, cursorOrdinal: 0, reviewClosedAt: null, createdAt: now, updatedAt: now };
-                created = [{ id: values['id'] }];
+                    return Promise.resolve();
+                },
+            }),
+        }),
+        delete: (table: unknown) => ({
+            where: () => {
+                record({ op: 'delete', table });
+
+                return Object.assign(Promise.resolve(), { returning: () => Promise.resolve([{ id: IMPORT_ID }]) });
+            },
+        }),
+        execute: () => {
+            record({ op: 'execute' });
+
+            return Promise.resolve({ rows: [{ bytes: '0' }] });
+        },
+        transaction: async (work: (tx: unknown) => Promise<unknown>): Promise<unknown> => {
+            record({ op: 'begin' });
+            const before = { header, held: [...held] };
+
+            try {
+                const result = await work(handle(true));
+                record({ op: 'commit' });
+
+                return result;
+            } catch (error) {
+                ({ header, held } = before);
+                record({ op: 'rollback' });
+                throw error;
             }
-
-            return Object.assign(Promise.resolve(), {
-                onConflictDoNothing: () => ({ returning: () => Promise.resolve(created) }),
-            });
         },
-    }),
-    update: (table: unknown) => ({
-        set: (values: Record<string, unknown>) => ({
-            where: () => {
-                statements.push({ op: 'update', table, values });
+    };
+}
 
-                return Promise.resolve();
-            },
-        }),
-    }),
-    delete: (table: unknown) => ({
-        where: () => {
-            statements.push({ op: 'delete', table });
-
-            return Object.assign(Promise.resolve(), { returning: () => Promise.resolve([{ id: IMPORT_ID }]) });
-        },
-    }),
-    execute: () => {
-        statements.push({ op: 'execute' });
-
-        return Promise.resolve({ rows: [{ bytes: '0' }] });
-    },
-    transaction: async (work: (tx: unknown) => Promise<unknown>): Promise<unknown> => {
-        statements.push({ op: 'begin' });
-        const before = { header, held: [...held] };
-
-        try {
-            const result = await work(database);
-            statements.push({ op: 'commit' });
-
-            return result;
-        } catch (error) {
-            ({ header, held } = before);
-            statements.push({ op: 'rollback' });
-            throw error;
-        }
-    },
-};
+const database = handle(false);
 
 const doubles = [
     { provide: DrizzleProvider, useValue: database },
@@ -270,8 +279,12 @@ describe('a paste is one item, written with its header', () => {
     it('⛔ writes the header inside the transaction that writes the item', async () => {
         await call(granted, 'POST', '', paste, GRANT);
 
-        expect(statements[0]).toEqual({ op: 'begin' });
-        expect(statements.at(-1)).toEqual({ op: 'commit' });
+        expect(statements[0]).toMatchObject({ op: 'begin' });
+        expect(statements.at(-1)).toMatchObject({ op: 'commit' });
+        expect(statements.filter(({ op }) => op === 'insert')).toMatchObject([
+            { table: recipeImports, inTransaction: true },
+            { table: recipeImportItems, inTransaction: true },
+        ]);
     });
 
     it('a bulk create writes its header before its item transaction, as before', async () => {

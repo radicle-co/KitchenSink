@@ -281,12 +281,12 @@ describe('a forced error leaves no recipe word in an event, a transaction or a l
     it.each([
         ['answered', false, 500],
         ['refused', true, 502],
-    ])('after a food search over HTTP that is %s', async (_case, down, status) => {
+    ])('after a food search over HTTP that is %s', async (outcome, down, status) => {
         foodDown = down;
         lookups.findBoundRootsByFoodIds.mockRejectedValueOnce(failedStatement());
 
         // Words of its own for each case, because the catalog answers a repeated search without a call.
-        expect(await call('GET', `/ingredients/search?q=${LINE}-${_case}`)).toBe(status);
+        expect(await call('GET', `/ingredients/search?q=${LINE}-${outcome}`)).toBe(status);
         await reported(1);
 
         const [event = ''] = written().events;

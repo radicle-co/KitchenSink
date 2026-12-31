@@ -22,6 +22,8 @@ export const DENYLIST_KEYS: readonly string[] = [
     'cookie',
     'cookies',
     'set-cookie',
+    'proxy-authorization',
+    'x-middleware-set-cookie',
     'name',
     'picture',
     'avatarurl',
@@ -31,13 +33,16 @@ export const DENYLIST_KEYS: readonly string[] = [
 const DENYLIST = new Set(DENYLIST_KEYS);
 
 /**
- * Span attribute keys that carry one header, or one cookie of a header, as `http.<side>.header.<name>[.<cookie>]`.
- * Matched by their start, because the end of the key is data.
+ * Header names, and span attribute keys that carry one header or one cookie of a header as
+ * `http.<side>.header.<name>[.<cookie>]`. Matched by their start, because the end of the key is data.
  */
 const DENIED_KEY_PREFIXES: readonly string[] = [
     'http.request.header.authorization',
     'http.request.header.cookie',
     'http.response.header.set_cookie',
+    'x-commise-',
+    'http.request.header.x_commise_',
+    'http.request.header.proxy_authorization',
 ];
 
 /**

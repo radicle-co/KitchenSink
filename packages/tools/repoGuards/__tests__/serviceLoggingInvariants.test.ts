@@ -4,7 +4,11 @@
  *
  * ## The class of defect this exists for
  *
- * Every gate here catches one shape: **a log line silently goes nowhere, and an absence of logs is what a
+ * L1 to L6 are about a service's logging; L7, on the hooks that clean reports, says on its own docblock what it
+ * reads. L7 finds its subjects by the import and the call, not by the manifest, and is proven against its own planted
+ * starts rather than the fake service below.
+ *
+ * Each logging gate catches one shape: **a log line silently goes nowhere, and an absence of logs is what a
  * healthy quiet system looks like.** That is the worst failure mode an observability component has, and this
  * repository has now shipped it twice:
  *
@@ -22,7 +26,7 @@
  *
  * ## Why adoption is DISCOVERED from the manifest
  *
- * A service is a subject of these gates iff its own `package.json` declares the dependency. A sixth service
+ * A service is a subject of the logging gates iff its own `package.json` declares the dependency. A sixth service
  * is therefore covered the day its manifest lands, and no service can opt out by not being named here — the
  * failure mode `serviceInfraWiringInvariants.test.ts` records for its own predecessors, where "a list is not
  * a check when the list is the thing that is wrong".
@@ -33,7 +37,7 @@
  * the docstrings of every module it guards — `NestRoutedLogger.ts` explains the rule by quoting it. A text
  * gate would report its own rationale, or pass on a comment; that trap has been sprung twice in this
  * repository (`serviceSources.ts` records it). Every predicate below reads the TypeScript AST, where
- * comments are trivia, and every predicate is fired at {@link VIOLATING_SERVICE}.
+ * comments are trivia, and every logging predicate is fired at {@link VIOLATING_SERVICE}.
  */
 import { describe, expect, it } from 'vitest';
 import ts from 'typescript';
@@ -56,6 +60,7 @@ import {
 } from './serviceSources.js';
 import { nestFactoryCreateCalls } from './nestFactoryCreateCalls.js';
 import { parseModule } from './appSources.js';
+import { localsOf, valueBindingsOf } from './moduleBindings.js';
 
 /** The package whose adoption makes a service a subject of these gates. */
 const PACKAGE = '@kitchensink/service-logging';
@@ -453,8 +458,11 @@ function unadoptedNestServices(services: readonly DiscoveredService[]): readonly
         );
 }
 
+/** The options of a start that clean a report. */
+const REPORT_HOOKS: ReadonlySet<string> = new Set(['beforeSend', 'beforeSendTransaction']);
+
 /**
- * L7 — every start of the tracker cleans both kinds of report: `beforeSend` for errors and
+ * L7 — every TypeScript start of the tracker cleans both kinds of report: `beforeSend` for errors and
  * `beforeSendTransaction` for transactions. The second is asked of every start, with or without a sample rate in
  * the call, because the SDK also reads the rate from the environment.
  *
@@ -484,35 +492,23 @@ function uncleanedStarts(source: SourceFile): readonly string[] {
             findings.push(`${source.file}: beforeSendTransaction is not scrubEvent`);
         }
 
+        if (spreadsOverHooks(options)) {
+            findings.push(`${source.file}: a spread after a report hook can replace it`);
+        }
+
         return findings;
     });
 }
 
 /** The calls of `init` from a `@sentry/*` package in a file, through a namespace or a named import. */
 function sentryStarts(source: SourceFile): readonly ts.CallExpression[] {
-    const callees = new Set([...sentryNamespaces(source)].map((namespace) => `${namespace}.init`));
     const tree = parseModule(source.file, source.contents);
+    const bindings = valueBindingsOf(tree, (specifier) => specifier.startsWith('@sentry/'));
+    const callees = new Set([
+        ...[...bindings.namespaces].map((namespace) => `${namespace}.init`),
+        ...localsOf(bindings, 'init'),
+    ]);
     const calls: ts.CallExpression[] = [];
-
-    for (const statement of tree.statements) {
-        if (
-            !ts.isImportDeclaration(statement) ||
-            !ts.isStringLiteral(statement.moduleSpecifier) ||
-            !statement.moduleSpecifier.text.startsWith('@sentry/')
-        ) {
-            continue;
-        }
-
-        const bindings = statement.importClause?.namedBindings;
-
-        if (bindings !== undefined && ts.isNamedImports(bindings)) {
-            for (const element of bindings.elements) {
-                if ((element.propertyName ?? element.name).text === 'init') {
-                    callees.add(element.name.text);
-                }
-            }
-        }
-    }
 
     visit(tree, (node) => {
         if (ts.isCallExpression(node) && callees.has(referenceText(node.expression) ?? '')) {
@@ -521,6 +517,18 @@ function sentryStarts(source: SourceFile): readonly ts.CallExpression[] {
     });
 
     return calls;
+}
+
+/** Whether a spread stands after a report hook, where it can replace the hook. Pure. */
+function spreadsOverHooks(options: ts.ObjectLiteralExpression): boolean {
+    const firstHook = options.properties.findIndex(
+        (property) =>
+            (ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property)) &&
+            (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) &&
+            REPORT_HOOKS.has(property.name.text),
+    );
+
+    return firstHook >= 0 && options.properties.slice(firstHook).some((property) => ts.isSpreadAssignment(property));
 }
 
 /**
@@ -895,7 +903,7 @@ describe('every service that adopted the shared logger actually routes through i
     });
 });
 
-describe('every start of the tracker cleans its error reports and its transactions', () => {
+describe('every TypeScript start of the tracker cleans its error reports and its transactions', () => {
     const starts = trackerStartFiles();
 
     it('L7 wires both hooks at every start', () => {
@@ -943,6 +951,7 @@ describe('every start of the tracker cleans its error reports and its transactio
             `${NAMESPACE}// beforeSend: scrubEvent\nSentry.init({ beforeSendTransaction: scrubEvent });`,
         ],
         ['an argument that is not a literal', `${NAMESPACE}Sentry.init(options);`],
+        ['a spread after the hooks', `${NAMESPACE}Sentry.init({ ${CLEAN}, ...overrides });`],
     ])('L7 reports %s', (_label, contents) => {
         expect(uncleanedStarts({ file: LAMBDA, contents })).toHaveLength(1);
     });

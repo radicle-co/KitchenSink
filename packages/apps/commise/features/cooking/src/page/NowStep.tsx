@@ -4,7 +4,7 @@
  */
 import type { FC } from 'react';
 
-import { PAGE_CLASS } from './pageLayout.js';
+import { pageClass } from './pageLayout.js';
 import type { NowStepProps } from './pageProps.js';
 
 /**
@@ -12,12 +12,12 @@ import type { NowStepProps } from './pageProps.js';
  *
  * @componentKind render
  */
-export const NowStep: FC<NowStepProps> = ({ label, number, children }) => (
-    <section aria-label={label} className={`relative flex flex-col gap-2 ${PAGE_CLASS.now}`}>
+export const NowStep: FC<NowStepProps> = ({ label, number, stepCount, children }) => (
+    <section aria-label={label} className={`relative flex flex-col gap-[8px] ${pageClass(stepCount).now}`}>
         {number === undefined ? null : (
             <span
                 aria-hidden="true"
-                className={`absolute top-0 font-display text-step-text text-action-text ${PAGE_CLASS.number} ${PAGE_CLASS.noNumber}`}
+                className={`absolute top-0 font-display text-step-text text-action-text ${pageClass(stepCount).number} ${pageClass(stepCount).noNumber}`}
             >
                 {number}
             </span>

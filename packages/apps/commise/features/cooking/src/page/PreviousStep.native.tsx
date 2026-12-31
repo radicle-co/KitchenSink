@@ -1,6 +1,8 @@
 /**
  * @module page/PreviousStep (native) — the step before, small and ticked, above the current step (desktop widths).
  */
+import { fillTemplate } from '@commise/i18n';
+import { useMessages } from '@commise/i18n/react';
 import { Icon } from '@commise/ui/icon';
 import { androidHyphenation, fitLine } from '@commise/ui/line-fit';
 import { ScrollerText } from '@commise/ui/scroller-text';
@@ -8,37 +10,37 @@ import type { FC } from 'react';
 import { XStack, YStack } from 'tamagui';
 
 import { useCookingRoom } from '../room/useCookingRoom.native.js';
-import { textWidths } from './pageLayout.js';
+import { pageEdges, textWidths } from './pageLayout.js';
+import { pageMessages } from './pageMessages.js';
 import type { PreviousStepProps } from './pageProps.js';
 
 /**
- * The step before.
+ * The step before: its first line, so the current step leads (R1).
  *
  * @componentKind orchestration
  */
-export const PreviousStep: FC<PreviousStepProps> = ({ step }) => {
+export const PreviousStep: FC<PreviousStepProps> = ({ step, stepCount }) => {
+    const copy = useMessages(pageMessages);
     const room = useCookingRoom();
-    const width = textWidths(room).now;
+    const {
+        now: { start, end },
+        number,
+    } = pageEdges(room, stepCount);
+    const fitted = fitLine(step.lines[0] ?? '', textWidths(room, stepCount).now, 'meta', room.scale);
 
     return (
-        <XStack gap="$6" paddingHorizontal="$6">
-            <Icon name="check" size={16} tone="inkMuted" />
-            <YStack flex={1}>
-                {step.lines.map((line, index) => {
-                    const fitted = fitLine(line, width, 'meta', room.scale);
-
-                    return (
-                        <ScrollerText
-                            key={index}
-                            typeRole={fitted.typeRole}
-                            color="$inkMuted"
-                            android_hyphenationFrequency={androidHyphenation(fitted.text)}
-                        >
-                            {fitted.text}
-                        </ScrollerText>
-                    );
-                })}
-            </YStack>
-        </XStack>
+        <YStack paddingStart={start} paddingEnd={end}>
+            <XStack position="absolute" top={0} start={number}>
+                <Icon name="check" size={16} tone="inkMuted" />
+            </XStack>
+            <ScrollerText
+                typeRole={fitted.typeRole}
+                color="$inkMuted"
+                aria-label={`${fillTemplate(copy.laterStep, { n: step.number })} ${step.lines[0] ?? ''}`}
+                android_hyphenationFrequency={androidHyphenation(fitted.text)}
+            >
+                {fitted.text}
+            </ScrollerText>
+        </YStack>
     );
 };

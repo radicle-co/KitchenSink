@@ -17,9 +17,9 @@ import { StepWords } from './StepWords.native.js';
  *
  * @componentKind orchestration
  */
-export const NowStepText: FC<NowStepTextProps> = ({ line: { text, time } }) => {
+export const NowStepText: FC<NowStepTextProps> = ({ line: { text, time }, stepCount }) => {
     const room = useCookingRoom();
-    const fitted = fitLine(text, textWidths(room).now, 'stepText', room.scale);
+    const fitted = fitLine(text, textWidths(room, stepCount).now, 'stepText', room.scale);
 
     return (
         <ScrollerText

@@ -19,14 +19,15 @@ import type { ComingStepsProps } from './pageProps.js';
 import type { ComingStepView } from './pageView.js';
 
 interface BlockProps {
+    readonly stepCount: number;
     readonly step: ComingStepView;
     readonly heading: string;
     readonly typeRole: 'body' | 'meta';
 }
 
-const Block: FC<BlockProps> = ({ step, heading, typeRole }) => {
+const Block: FC<BlockProps> = ({ step, heading, typeRole, stepCount }) => {
     const room = useCookingRoom();
-    const width = textWidths(room).coming;
+    const width = textWidths(room, stepCount).coming;
 
     return (
         <YStack gap="$2">
@@ -59,14 +60,14 @@ const Block: FC<BlockProps> = ({ step, heading, typeRole }) => {
  *
  * @componentKind orchestration
  */
-export const ComingSteps: FC<ComingStepsProps> = ({ coming: { next, later, afterOnPhone }, lastWords }) => {
+export const ComingSteps: FC<ComingStepsProps> = ({ coming: { next, later, afterOnPhone }, stepCount, lastWords }) => {
     const copy = useMessages(pageMessages);
     const room = useCookingRoom();
-    const { comingFlowsOn } = pageLayout(room);
+    const { comingFlowsOn } = pageLayout(room, stepCount);
     const {
         coming: { start, end },
         column,
-    } = pageEdges(room);
+    } = pageEdges(room, stepCount);
 
     return (
         <YStack
@@ -77,10 +78,13 @@ export const ComingSteps: FC<ComingStepsProps> = ({ coming: { next, later, after
             width={column}
             alignSelf={column === undefined ? undefined : 'center'}
         >
-            {next === undefined ? null : <Block step={next} heading={copy.thenStep} typeRole="body" />}
+            {next === undefined ? null : (
+                <Block stepCount={stepCount} step={next} heading={copy.thenStep} typeRole="body" />
+            )}
             {comingFlowsOn
                 ? later.map((step, index) => (
                       <Block
+                          stepCount={stepCount}
                           key={step.number}
                           step={step}
                           heading={index === 0 ? copy.afterThat : copy.laterStep}
@@ -89,7 +93,7 @@ export const ComingSteps: FC<ComingStepsProps> = ({ coming: { next, later, after
                   ))
                 : null}
             {comingFlowsOn || afterOnPhone === undefined ? null : (
-                <Block step={afterOnPhone} heading={copy.afterThat} typeRole="meta" />
+                <Block stepCount={stepCount} step={afterOnPhone} heading={copy.afterThat} typeRole="meta" />
             )}
             {lastWords === undefined ? null : (
                 <ScrollerText typeRole="body" color="$inkSoft">

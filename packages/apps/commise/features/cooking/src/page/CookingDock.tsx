@@ -16,11 +16,11 @@ const GROUND: Readonly<Record<CookingDockProps['ground'], string>> = {
 };
 
 const ROW =
-    'flex flex-col gap-4 rounded-t-[28px] p-4 shadow-lg ' +
+    'flex flex-col gap-[16px] rounded-t-[28px] p-[16px] shadow-lg ' +
     '[@media(min-width:640px)_and_(max-height:416px)]:flex-row ' +
     '[@media(min-width:640px)_and_(max-height:416px)]:items-center ' +
     'min-[1024px]:min-[62rem]:grid min-[1024px]:min-[62rem]:grid-cols-[640px_1fr] min-[1024px]:min-[62rem]:items-center ' +
-    'min-[1024px]:min-[62rem]:gap-x-16 min-[1024px]:min-[62rem]:px-8';
+    'min-[1024px]:min-[62rem]:gap-x-[64px] min-[1024px]:min-[62rem]:px-[32px]';
 
 /**
  * The dock.

@@ -25,12 +25,13 @@ const view = (over: Partial<ComingView> = {}): ComingView => ({
 });
 
 describe('PreviousStep', () => {
-    it('shows the step before in full', () => {
+    it('shows the first line of the step before, and says which step it is', () => {
         const { container } = render(
-            <PreviousStep step={{ number: 3, lines: ['Boil.', 'Salt it.'], time: '3 min' }} />,
+            <PreviousStep stepCount={6} step={{ number: 3, lines: ['Boil.', 'Salt it.'], time: '3 min' }} />,
         );
 
-        expect(container.textContent).toBe('Boil.Salt it.');
+        expect(container.textContent).toBe('Step\u00a03 Boil.');
+        expect(screen.getByText(/Step\s3/).className).toContain('sr-only');
     });
 });
 
@@ -44,13 +45,15 @@ describe('ServingsNote', () => {
 
 describe('ComingSteps', () => {
     it('names the first coming step with its stored time and shows all its lines', () => {
-        const { container } = render(<ComingSteps coming={view({ later: [], afterOnPhone: undefined })} />);
+        const { container } = render(
+            <ComingSteps stepCount={6} coming={view({ later: [], afterOnPhone: undefined })} />,
+        );
 
         expect(container.textContent).toBe('Then step\u00a05 · 8 minAdd the orzo.Stir it.');
     });
 
     it('draws the later steps in one block and the phone block in another, each hidden on the other width', () => {
-        render(<ComingSteps coming={view()} />);
+        render(<ComingSteps stepCount={6} coming={view()} />);
         const [flows, phone] = screen
             .getAllByText(/After that, step\s6/)
             .map((label) => label.closest('[class*="min-[1024px]"]'));
@@ -64,6 +67,7 @@ describe('ComingSteps', () => {
     it('says the last words on the last step and names no step', () => {
         const { container } = render(
             <ComingSteps
+                stepCount={6}
                 coming={{ next: undefined, later: [], afterOnPhone: undefined }}
                 lastWords="This is the last step."
             />,

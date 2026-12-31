@@ -1,26 +1,33 @@
 /**
  * @module page/PreviousStep — the step before, small and ticked, above the current step (desktop).
  */
+import { fillTemplate } from '@commise/i18n';
+import { useMessages } from '@commise/i18n/react';
 import { Icon } from '@commise/ui/icon';
 import type { FC } from 'react';
 
+import { pageClass } from './pageLayout.js';
+import { pageMessages } from './pageMessages.js';
 import type { PreviousStepProps } from './pageProps.js';
 import { StepWords } from './StepWords.js';
 
 /**
- * The step before.
+ * The step before: its first line, so the current step leads (R1).
  *
- * @componentKind render
+ * @componentKind orchestration
  */
-export const PreviousStep: FC<PreviousStepProps> = ({ step }) => (
-    <div className="flex gap-4 px-8">
-        <Icon name="check" size={16} tone="inkMuted" />
-        <div className="min-w-0 flex-1">
-            {step.lines.map((line, index) => (
-                <p key={index} className="break-words text-meta text-ink-muted">
-                    <StepWords text={line} typeRole="meta" />
-                </p>
-            ))}
+export const PreviousStep: FC<PreviousStepProps> = ({ step, stepCount }) => {
+    const copy = useMessages(pageMessages);
+
+    return (
+        <div className={`relative ${pageClass(stepCount).previous}`}>
+            <span className={`absolute ${pageClass(stepCount).number}`}>
+                <Icon name="check" size={16} tone="inkMuted" />
+            </span>
+            <p className="break-words text-meta text-ink-muted">
+                <span className="sr-only">{fillTemplate(copy.laterStep, { n: step.number })}</span>{' '}
+                <StepWords text={step.lines[0] ?? ''} typeRole="meta" />
+            </p>
         </div>
-    </div>
-);
+    );
+};

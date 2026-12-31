@@ -6,7 +6,7 @@ import { fillTemplate } from '@commise/i18n';
 import { useMessages } from '@commise/i18n/react';
 import type { FC } from 'react';
 
-import { PAGE_CLASS } from './pageLayout.js';
+import { PAGE_CLASS, pageClass } from './pageLayout.js';
 import { pageMessages } from './pageMessages.js';
 import type { ComingStepsProps } from './pageProps.js';
 import type { ComingStepView } from './pageView.js';
@@ -19,7 +19,7 @@ interface BlockProps {
 }
 
 const Block: FC<BlockProps> = ({ step, heading, typeRole }) => (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-[8px]">
         <p className="font-display text-step-label text-ink-muted">
             <span className="text-on-action-soft">{fillTemplate(heading, { n: step.number })}</span>
             {step.time === undefined ? null : ` · ${step.time}`}
@@ -37,15 +37,15 @@ const Block: FC<BlockProps> = ({ step, heading, typeRole }) => (
  *
  * @componentKind orchestration
  */
-export const ComingSteps: FC<ComingStepsProps> = ({ coming: { next, later, afterOnPhone }, lastWords }) => {
+export const ComingSteps: FC<ComingStepsProps> = ({ coming: { next, later, afterOnPhone }, stepCount, lastWords }) => {
     const copy = useMessages(pageMessages);
 
     return (
-        <div className={`flex flex-col gap-4 pt-6 ${PAGE_CLASS.coming}`}>
+        <div className={`flex flex-col gap-[16px] pt-[24px] ${pageClass(stepCount).coming}`}>
             {next === undefined ? null : <Block step={next} heading={copy.thenStep} typeRole="body" />}
             {later.length === 0 ? null : (
                 <div className={PAGE_CLASS.flows}>
-                    <div className="flex flex-col gap-4">
+                    <div className="flex flex-col gap-[16px]">
                         {later.map((step, index) => (
                             <Block
                                 key={step.number}

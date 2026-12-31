@@ -42,14 +42,14 @@ const FIRST = 'Then step\u00a05 · 8 minAdd the orzo.Stir it.';
 
 describe('ComingSteps (native)', () => {
     it('shows one more step on a phone, by its first line', () => {
-        const { container } = render(<ComingSteps coming={VIEW} />);
+        const { container } = render(<ComingSteps stepCount={6} coming={VIEW} />);
 
         expect(container.textContent).toBe(`${FIRST}After that, step\u00a06Drain.`);
     });
 
     it('shows every later step in full where the steps flow on', () => {
         viewport.width = 800;
-        const { container } = render(<ComingSteps coming={VIEW} />);
+        const { container } = render(<ComingSteps stepCount={6} coming={VIEW} />);
 
         expect(container.textContent).toBe(`${FIRST}After that, step\u00a06Drain.Season.Step\u00a07Serve.`);
     });
@@ -57,6 +57,7 @@ describe('ComingSteps (native)', () => {
     it('says the last words on the last step', () => {
         const { container } = render(
             <ComingSteps
+                stepCount={6}
                 coming={{ next: undefined, later: [], afterOnPhone: undefined }}
                 lastWords="This is the last step."
             />,
@@ -67,12 +68,13 @@ describe('ComingSteps (native)', () => {
 });
 
 describe('PreviousStep (native)', () => {
-    it('shows the step before in full', () => {
+    it('shows the first line of the step before, and says which step it is', () => {
         const { container } = render(
-            <PreviousStep step={{ number: 3, lines: ['Boil.', 'Salt it.'], time: '3 min' }} />,
+            <PreviousStep stepCount={6} step={{ number: 3, lines: ['Boil.', 'Salt it.'], time: '3 min' }} />,
         );
 
-        expect(container.textContent).toBe('Boil.Salt it.');
+        expect(container.textContent).toBe('Boil.');
+        expect(screen.getByText('Boil.').getAttribute('aria-label')).toBe('Step\u00a03 Boil.');
     });
 });
 

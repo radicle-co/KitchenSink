@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NowStep } from '../NowStep.js';
 import { NowStepLine } from '../NowStepLine.js';
 import { NowStepText } from '../NowStepText.js';
-import { PAGE_CLASS } from '../pageLayout.js';
+import { PAGE_CLASS, pageClass } from '../pageLayout.js';
 import type { NowLine } from '../pageView.js';
 
 afterEach(cleanup);
@@ -18,7 +18,7 @@ const LINE: NowLine = { text: 'Cook for 5 min.', ticked: false, current: true, t
 
 describe('NowStepText', () => {
     it('draws the words whole, the time in the accent colour, with no tick box', () => {
-        const { container } = render(<NowStepText line={LINE} />);
+        const { container } = render(<NowStepText stepCount={6} line={LINE} />);
 
         expect(container.textContent).toBe('Cook for 5 min.');
         expect(screen.getByText('5 min').className).toContain('text-action-text');
@@ -28,7 +28,7 @@ describe('NowStepText', () => {
 
     it('breaks a word wider than the row at a marked point, at its full size', () => {
         const { container } = render(
-            <NowStepText line={{ ...LINE, text: 'Incomprehensibilities.', time: undefined }} />,
+            <NowStepText stepCount={6} line={{ ...LINE, text: 'Incomprehensibilities.', time: undefined }} />,
         );
 
         expect(container.textContent).toContain('\u00ad');
@@ -38,7 +38,7 @@ describe('NowStepText', () => {
 describe('NowStepLine', () => {
     it('is a checkbox named by its words, large while current', () => {
         const onToggle = vi.fn();
-        const { container } = render(<NowStepLine line={LINE} onToggle={onToggle} />);
+        const { container } = render(<NowStepLine stepCount={6} line={LINE} onToggle={onToggle} />);
         const box = screen.getByRole('checkbox', { name: LINE.text });
 
         expect(box.getAttribute('aria-checked')).toBe('false');
@@ -48,7 +48,9 @@ describe('NowStepLine', () => {
     });
 
     it('starts in the number’s margin, and is muted while it is not current', () => {
-        const { container } = render(<NowStepLine line={{ ...LINE, current: false }} onToggle={vi.fn()} />);
+        const { container } = render(
+            <NowStepLine stepCount={6} line={{ ...LINE, current: false }} onToggle={vi.fn()} />,
+        );
 
         expect(screen.getByRole('checkbox').className).toContain(PAGE_CLASS.tickRow);
         expect(container.querySelector('.text-body')?.className).toContain('text-ink-muted');
@@ -58,6 +60,7 @@ describe('NowStepLine', () => {
     it('breaks a word that the row beside the box cannot hold', () => {
         const { container } = render(
             <NowStepLine
+                stepCount={6}
                 line={{ text: 'Worcestershire.', ticked: false, current: false, time: undefined }}
                 onToggle={vi.fn()}
             />,
@@ -66,9 +69,18 @@ describe('NowStepLine', () => {
         expect(container.textContent).toContain('\u00ad');
     });
 
+    it('keeps 8 px above and below its words, and a row no lower than a finger', () => {
+        render(<NowStepLine stepCount={12} line={LINE} onToggle={vi.fn()} />);
+        const { className } = screen.getByRole('checkbox');
+
+        expect(className).toContain('py-[8px]');
+        expect(className).toContain('min-h-[48px]');
+        expect(className).toContain(pageClass(12).tickRow);
+    });
+
     it('is small when it is not current, and muted once ticked', () => {
         const { container } = render(
-            <NowStepLine line={{ ...LINE, current: false, ticked: true }} onToggle={vi.fn()} />,
+            <NowStepLine stepCount={6} line={{ ...LINE, current: false, ticked: true }} onToggle={vi.fn()} />,
         );
 
         expect(screen.getByRole('checkbox').getAttribute('aria-checked')).toBe('true');
@@ -80,7 +92,7 @@ describe('NowStepLine', () => {
 describe('NowStep', () => {
     it('names its region and draws the number for the eye only, above its children', () => {
         render(
-            <NowStep label="Step 4 of 6" number={4}>
+            <NowStep stepCount={6} label="Step 4 of 6" number={4}>
                 <p>words</p>
             </NowStep>,
         );
@@ -91,8 +103,23 @@ describe('NowStep', () => {
         expect(region.className).toContain(PAGE_CLASS.now);
     });
 
+    it('takes the wider margin of a recipe with ten steps or more', () => {
+        render(
+            <NowStep stepCount={12} label="Step 3 of 12" number={3}>
+                words
+            </NowStep>,
+        );
+
+        expect(screen.getByRole('region').className).toContain(pageClass(12).now);
+        expect(screen.getByText('3').className).toContain(pageClass(12).noNumber);
+    });
+
     it('draws no number where it is handed none, as for a step of several lines', () => {
-        render(<NowStep label="Step 4 of 6">words</NowStep>);
+        render(
+            <NowStep stepCount={6} label="Step 4 of 6">
+                words
+            </NowStep>,
+        );
 
         expect(screen.getByRole('region').textContent).toBe('words');
     });

@@ -36,7 +36,7 @@ const sizeOf = (text: string): string => resolvedStyle(screen.getByText(text), '
 
 describe('NowStepText', () => {
     it('draws the words whole in the step face, only the time in the accent', () => {
-        const { container } = render(<NowStepText line={LINE} />);
+        const { container } = render(<NowStepText stepCount={6} line={LINE} />);
 
         expect(container.textContent).toBe('Cook for 5 min.');
         expect(resolvedStyle(screen.getByText('5 min'), 'color')).not.toBe(
@@ -50,7 +50,7 @@ describe('NowStepText', () => {
 describe('NowStepLine', () => {
     it('is a checkbox named by its words that reports its state and its press', () => {
         const onToggle = vi.fn();
-        render(<NowStepLine line={LINE} onToggle={onToggle} />);
+        render(<NowStepLine stepCount={6} line={LINE} onToggle={onToggle} />);
         const box = screen.getByRole('checkbox', { name: LINE.text });
 
         expect(box.getAttribute('aria-checked')).toBe('false');
@@ -59,9 +59,13 @@ describe('NowStepLine', () => {
     });
 
     it('is muted while it is not current', () => {
-        render(<NowStepLine line={{ ...LINE, current: false }} onToggle={vi.fn()} />);
+        render(<NowStepLine stepCount={6} line={{ ...LINE, current: false }} onToggle={vi.fn()} />);
         render(
-            <NowStepLine line={{ text: 'Now.', ticked: false, current: true, time: undefined }} onToggle={vi.fn()} />,
+            <NowStepLine
+                stepCount={6}
+                line={{ text: 'Now.', ticked: false, current: true, time: undefined }}
+                onToggle={vi.fn()}
+            />,
         );
 
         expect(resolvedStyle(screen.getByText('5 min').parentElement!, 'color')).not.toBe(
@@ -73,6 +77,7 @@ describe('NowStepLine', () => {
         viewport.width = 160;
         render(
             <NowStepLine
+                stepCount={6}
                 line={{ text: 'Salt it.', ticked: true, current: false, time: undefined }}
                 onToggle={vi.fn()}
             />,
@@ -86,7 +91,7 @@ describe('NowStepLine', () => {
 describe('NowStep', () => {
     it('names its region and draws the number above its children', () => {
         render(
-            <NowStep label="Step 4 of 6" number={4}>
+            <NowStep stepCount={6} label="Step 4 of 6" number={4}>
                 words
             </NowStep>,
         );
@@ -95,14 +100,18 @@ describe('NowStep', () => {
     });
 
     it('draws no number where it is handed none, as for a step of several lines', () => {
-        render(<NowStep label="Step 4 of 6">words</NowStep>);
+        render(
+            <NowStep stepCount={6} label="Step 4 of 6">
+                words
+            </NowStep>,
+        );
 
         expect(screen.getByRole('region').textContent).toBe('words');
     });
 
     it('pads as the picture does from the edge of the page', () => {
         render(
-            <NowStep label="Step 4 of 6" number={4}>
+            <NowStep stepCount={6} label="Step 4 of 6" number={4}>
                 words
             </NowStep>,
         );
@@ -110,10 +119,27 @@ describe('NowStep', () => {
         expect(resolvedStyle(screen.getByRole('region'), 'paddingInlineStart')).toBe('48px');
     });
 
+    it.each([
+        ['a phone', 390, 6, '16px', '48px'],
+        ['a phone and twelve steps', 390, 12, '16px', '60px'],
+        ['a tablet', 820, 6, '0px', '40px'],
+        ['a desktop', 1280, 6, '32px', '80px'],
+    ] as const)('stands its number where the picture does on %s', (_name, width, stepCount, number, pad) => {
+        viewport.width = width;
+        render(
+            <NowStep stepCount={stepCount} label="Step 4" number={4}>
+                words
+            </NowStep>,
+        );
+
+        expect(resolvedStyle(screen.getByText('4').parentElement!, 'insetInlineStart')).toBe(number);
+        expect(resolvedStyle(screen.getByRole('region'), 'paddingInlineStart')).toBe(pad);
+    });
+
     it('draws no number where the room has none', () => {
         viewport.width = 220;
         render(
-            <NowStep label="Step 4 of 6" number={4}>
+            <NowStep stepCount={6} label="Step 4 of 6" number={4}>
                 words
             </NowStep>,
         );

@@ -13,7 +13,13 @@ export interface StepWordsProps {
     readonly typeRole: 'stepText' | 'body' | 'meta';
 }
 
-export interface NowStepProps {
+/** A part whose margin follows the recipe: ten steps or more need room for two digits (D192). */
+export interface StepMarginProps {
+    /** The recipe's steps. */
+    readonly stepCount: number;
+}
+
+export interface NowStepProps extends StepMarginProps {
     /** The region's name: the place. */
     readonly label: string;
     /** Absent for a step of several lines: its tick boxes stand in the number's margin. */
@@ -21,7 +27,7 @@ export interface NowStepProps {
     readonly children: ReactNode;
 }
 
-export interface NowStepTextProps {
+export interface NowStepTextProps extends StepMarginProps {
     /** The line of the current step. */
     readonly line: NowLine;
 }
@@ -31,7 +37,7 @@ export interface NowStepLineProps extends NowStepTextProps {
     readonly onToggle: () => void;
 }
 
-export interface PreviousStepProps {
+export interface PreviousStepProps extends StepMarginProps {
     /** The step before the current one. */
     readonly step: ComingStepView;
 }
@@ -41,7 +47,7 @@ export interface ServingsNoteProps {
     readonly note: string;
 }
 
-export interface ComingStepsProps {
+export interface ComingStepsProps extends StepMarginProps {
     /** The steps after the current one. */
     readonly coming: ComingView;
     /** What closes the list at the end of the recipe. */

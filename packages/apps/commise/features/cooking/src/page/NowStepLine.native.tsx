@@ -30,12 +30,12 @@ const LEAST_GAP = 8;
  *
  * @componentKind orchestration
  */
-export const NowStepLine: FC<NowStepLineProps> = ({ line: { text, time, current, ticked }, onToggle }) => {
+export const NowStepLine: FC<NowStepLineProps> = ({ line: { text, time, current, ticked }, stepCount, onToggle }) => {
     const room = useCookingRoom();
     const role = current ? 'stepText' : 'body';
-    const { pull } = pageEdges(room);
+    const { pull } = pageEdges(room, stepCount);
     const gap = Math.max(LEAST_GAP, pull - BOX_COLUMN);
-    const fitted = fitRow(text, textWidths(room).now + pull, role, room.scale, gap);
+    const fitted = fitRow(text, textWidths(room, stepCount).now + pull, role, room.scale, gap);
 
     return (
         <PressScale

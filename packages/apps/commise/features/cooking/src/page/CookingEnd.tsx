@@ -29,7 +29,7 @@ export const CookingEnd: FC<CookingEndProps> = ({ title, enjoy, screenNote }) =>
     });
 
     return (
-        <section aria-labelledby={TITLE_ID} className="flex flex-col gap-3 px-4 py-6">
+        <section aria-labelledby={TITLE_ID} className="flex flex-col gap-[12px] px-[16px] py-[24px]">
             <h1
                 id={TITLE_ID}
                 tabIndex={-1}

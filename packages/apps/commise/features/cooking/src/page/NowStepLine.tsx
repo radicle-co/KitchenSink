@@ -7,7 +7,7 @@ import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
 import { PRESS_FILL_CLASS } from '@commise/ui/surface-tone';
 import type { FC } from 'react';
 
-import { PAGE_CLASS } from './pageLayout.js';
+import { pageClass } from './pageLayout.js';
 import type { NowStepLineProps } from './pageProps.js';
 import { StepWords } from './StepWords.js';
 
@@ -19,14 +19,14 @@ const ROW_BESIDE_BOX_PX = 320 - 2 * 16 - 20 - 40;
  *
  * @componentKind render
  */
-export const NowStepLine: FC<NowStepLineProps> = ({ line, onToggle }) => (
+export const NowStepLine: FC<NowStepLineProps> = ({ line, stepCount, onToggle }) => (
     <button
         type="button"
         role="checkbox"
         aria-checked={line.ticked}
         aria-label={line.text}
         onClick={onToggle}
-        className={`flex min-h-12 items-start rounded-md text-start ${PAGE_CLASS.tickRow} ${PRESS_FILL_CLASS.pointer} ${FOCUS_RING_CLASS.inset}`}
+        className={`flex min-h-[48px] items-start rounded-md py-[8px] text-start ${pageClass(stepCount).tickRow} ${PRESS_FILL_CLASS.pointer} ${FOCUS_RING_CLASS.inset}`}
     >
         <CheckBoxGlyph checked={line.ticked} textRole={line.current ? 'stepText' : 'body'} />
         <span

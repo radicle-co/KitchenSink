@@ -15,13 +15,14 @@ import type { NowStepProps } from './pageProps.js';
  *
  * @componentKind orchestration
  */
-export const NowStep: FC<NowStepProps> = ({ label, number, children }) => {
+export const NowStep: FC<NowStepProps> = ({ label, number, stepCount, children }) => {
     const room = useCookingRoom();
     const {
         now: { start, end },
+        number: numberStart,
         column,
-    } = pageEdges(room);
-    const numbered = number !== undefined && pageLayout(room).showsStepNumber;
+    } = pageEdges(room, stepCount);
+    const numbered = number !== undefined && pageLayout(room, stepCount).showsStepNumber;
 
     return (
         <YStack
@@ -35,7 +36,7 @@ export const NowStep: FC<NowStepProps> = ({ label, number, children }) => {
             alignSelf={column === undefined ? undefined : 'center'}
         >
             {numbered ? (
-                <XStack aria-hidden position="absolute" top={0} start="$4">
+                <XStack aria-hidden position="absolute" top={0} start={numberStart}>
                     <Text typeRole="stepText" color="$actionText">
                         {number}
                     </Text>

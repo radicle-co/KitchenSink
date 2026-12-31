@@ -107,9 +107,10 @@ jobs:
                   set -uo pipefail
                   chmod +x .github/scripts/teardownSandboxPr.sh
 
-                  # Distinct pr-{N} tokens from CFN stack names, log groups, Route 53 record names, and
-                  # legacy GitHub Environments. There is no ECR source: no preview owns a repository, and
-                  # the CI role is refused an unscoped listing, which `2>/dev/null` turned into "none".
+                  # Distinct pr-{N} tokens from CFN stack names, log groups, the scheduler's saved task counts
+                  # (SSM parameters no stack owns), Route 53 record names, and legacy GitHub Environments. There is
+                  # no ECR source: no preview owns a repository, and the CI role is refused an unscoped listing,
+                  # which `2>/dev/null` turned into "none".
                   # Route 53 is load-bearing, not belt-and-braces: a PR that only ever had a WEB preview
                   # owns no stack or log group, so without this source its dangling
                   # `pr-{N}.sandbox.<domain>` CNAME would be invisible to the reaper forever.
@@ -133,6 +134,8 @@ jobs:
                           printf '%s\n' "$stacks"
                           aws logs describe-log-groups --region "$REGION" \
                               --query 'logGroups[].logGroupName' --output text 2>/dev/null | tr '\t' '\n'
+                          aws ssm get-parameters-by-path --region "$REGION" --path /kitchensink/sandbox-scheduler/ecs --recursive \
+                              --query 'Parameters[].Name' --output text 2>/dev/null | tr '\t' '\n'
                           aws route53 list-resource-record-sets --hosted-zone-id "$PREVIEW_HOSTED_ZONE_ID" \
                               --query 'ResourceRecordSets[].Name' --output text 2>/dev/null | tr '\t' '\n'
                           # Gated on the admin token because that token is ALSO what §0b needs to delete

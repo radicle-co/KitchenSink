@@ -68,6 +68,8 @@ environment_tag_belongs() { pr_scope_environment_tag_belongs "$PR" "$1"; }
 ENVIRONMENT_TAG_VALUES="$(pr_scope_environment_tag_values "$PR")"
 # The stack names the CI role may delete, as a shell glob: `PER_PR_NAME_PATTERN` in teardownGrants.ts.
 PER_PR_STACK_GLOB='kitchensink-*-pr-*'
+# Where the sandbox scheduler saves each ECS service's task count: `PRIOR_COUNT_PATH` in scheduler.ts.
+PRIOR_COUNT_PATH='/kitchensink/sandbox-scheduler/ecs'
 
 # Every CloudFormation stack belonging to this PR, as `name<TAB>Environment-tag` lines.
 #
@@ -442,6 +444,27 @@ done
 # No ECR name sweep: it matched `pr-{N}…` repositories, which nothing creates (previews push to the shared
 # `kitchensink-*` repositories) and which the CI role could neither list nor delete. A tagged per-PR repository is
 # still deleted by section 3.
+
+## 5. The sandbox scheduler's saved task counts — SSM parameters `$PRIOR_COUNT_PATH/<cluster>/<service>`, which the
+##    midnight stop writes and no stack owns. After the stacks, so no service is left for a stop to record again.
+##    A rebuilt stack gets a new cluster name, so one PR can leave counts under several; the token matches them all.
+# ⚠️ `--recursive`: the names sit two levels down, and without it the call returns nothing and reports success.
+if ! prior_counts=$(aws ssm get-parameters-by-path --region "$REGION" --path "$PRIOR_COUNT_PATH" --recursive \
+    --query 'Parameters[].Name' --output text); then
+    echo "::error::aws ssm get-parameters-by-path failed — $PR's saved task counts were not swept"
+    prior_counts=''
+    teardown_failed=1
+fi
+for name in $prior_counts; do
+    # Judged WITHOUT the path: its own `/kitchensink/` would satisfy the predicate's app-name check for any cluster.
+    if path_belongs "${name#"$PRIOR_COUNT_PATH"/}"; then
+        echo "[ssm/name] delete $name"
+        if ! aws ssm delete-parameter --region "$REGION" --name "$name"; then
+            echo "::error::could not delete the saved task count $name"
+            teardown_failed=1
+        fi
+    fi
+done
 
 if [ "$teardown_failed" -ne 0 ]; then
     echo "::error::Cleanup for $PR did NOT fully succeed — see the errors above."

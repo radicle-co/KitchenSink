@@ -244,7 +244,9 @@ constructs has this assertion.
   tier. The reclaim finds no `pr-<N>` stack and deletes the shared tier. The previews then fail on missing imports.
   The headroom check is the only guard, and a longer headroom is a separate change.
 - **A foreign NAT instance named for the sandbox** holds the tier up for ever. Only the database match is tightened.
-- **Prior-count SSM parameters go stale** for deleted services. This is harmless, as after Sandbox Down.
+- **Prior-count SSM parameters go stale** for deleted services. This is harmless. The reclaim does not delete them,
+  because it does not own the cleanup of a pull request. `teardownSandboxPr.sh` deletes every one that belongs to a pull
+  request when that pull request closes, or on Sandbox Down (ADR-0005). The shared tier's parameters stay.
 - **No dead-man switch.** A night on which the schedule never fires is not reported.
 - **The Sentry issue is the only channel.** A wrong DSN falls back to a log line on the drain.
 - **The IAM wall is wider than the planner.** The pattern `kitchensink-*-pr-*` also matches names the planner refuses,

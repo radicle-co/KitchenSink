@@ -111,6 +111,16 @@ const RECLAIMED_CLASSES: readonly ReclaimedClass[] = [
             'vector — is invisible without this source',
     },
     {
+        name: "the sandbox scheduler's saved task counts",
+        deletedBy: '§5 (path-anchored name sweep)',
+        // `--recursive` is part of the probe: the names sit two levels below the path, and without it the call
+        // returns nothing and reports success.
+        probe: /aws ssm get-parameters-by-path[^|]*--path \/kitchensink\/sandbox-scheduler\/ecs --recursive/,
+        whyDiscovery:
+            'no stack owns these SSM parameters, so once a close whose §5 failed has reclaimed the stacks and ' +
+            'log groups, the parameter NAME is the only trace of the PR that remains',
+    },
+    {
         name: 'legacy GitHub Environments',
         deletedBy: '§0b (sandbox-preview/pr-{N}, exact equality)',
         // `[\s\\]+` because the call is wrapped over a shell line continuation — a plain `\s+` matches the

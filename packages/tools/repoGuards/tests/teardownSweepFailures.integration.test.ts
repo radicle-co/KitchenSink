@@ -1,6 +1,6 @@
 /**
- * Integration suite for `.github/scripts/teardownSandboxPr.sh` §2-§4 — a stack delete or a listing call that
- * FAILS must fail the run.
+ * Integration suite for `.github/scripts/teardownSandboxPr.sh` §2-§5 — a stack delete or a listing call that
+ * FAILS must fail the run, and the scheduler's saved task counts are deleted for this PR and no other.
  *
  * Before this suite, §2 printed `::warning::` when `wait stack-delete-complete` failed and ignored a failed
  * `delete-stack`, and §3/§4 read their listings through `2>/dev/null` inside `$(...)`, so a listing that errored
@@ -32,6 +32,33 @@ const FOREIGN_STACK = 'armoury-api-prod';
 const SHARED_STACK = 'kitchensink-data-sandbox';
 /** Outside the CI role's namespace but NAMED for this PR: IAM refuses to delete it, so it is not this PR's to delete. */
 const OUT_OF_SCOPE_PR_STACK = 'pr-73-legacy';
+
+/** Where the sandbox scheduler saves each ECS service's task count (`PRIOR_COUNT_PATH`, scheduler.ts). */
+const PRIOR_COUNT_PATH = '/kitchensink/sandbox-scheduler/ecs';
+const priorCount = (cluster: string, service: string): string => `${PRIOR_COUNT_PATH}/${cluster}/${service}`;
+/** This PR's saved counts. A rebuilt stack gets a new cluster name, so one PR leaves counts under several. */
+const OWN_PRIOR_COUNTS = [
+    priorCount(
+        'kitchensink-food-service-pr-73-FoodServiceCluster442EDB29-HT2Ouy2EeNIU',
+        'kitchensink-food-service-pr-73-FoodApiService1A2B3C4D-aB3dE5fG7hI9',
+    ),
+    priorCount(
+        'kitchensink-food-service-pr-73-FoodServiceCluster442EDB29-QR9FHWWoNVeo',
+        'kitchensink-food-service-pr-73-FoodApiService1A2B3C4D-jK1lM3nO5pQ7',
+    ),
+    priorCount(
+        'kitchensink-recipe-service-pr-73-RecipeServiceClusterB7546CB8-YXduIPkelBS5',
+        'kitchensink-recipe-service-pr-73-RecipeApiService5E6F7A8B-rS9tU1vW3xY5',
+    ),
+];
+/** Saved counts this PR must never touch: a longer number, another PR, the shared tier, another application. */
+const OTHER_PRIOR_COUNTS = [
+    priorCount('kitchensink-food-service-pr-730-FoodServiceCluster442EDB29-Zz1Yy2Xx3Ww4', 'api'),
+    priorCount('kitchensink-food-service-pr-7-FoodServiceCluster442EDB29-Vv5Uu6Tt7Ss8', 'api'),
+    priorCount('kitchensink-recipe-service-pr-74-RecipeServiceClusterB7546CB8-Rr9Qq1Pp2Oo3', 'api'),
+    priorCount('kitchensink-identity-service-sandbox-IdentityServiceCluster3A4949E2-jZ4kL6mN8oP', 'api'),
+    priorCount('armoury-api-pr-73-Cluster-Nn4Mm5Ll6Kk7', 'api'),
+];
 
 let workdir: string;
 let binDir: string;
@@ -100,6 +127,19 @@ case "$1 $2" in
     'logs describe-log-groups')
         fails logs && { echo 'AccessDenied' >&2; exit 254; }
         ;;
+    'ssm get-parameters-by-path')
+        fails ssmlist && { echo 'AccessDeniedException: ssm:GetParametersByPath' >&2; exit 254; }
+        # The names sit two levels below the path, and the API returns only DIRECT children without --recursive.
+        case " $* " in *' --path ${PRIOR_COUNT_PATH} '*) ;; *) exit 0 ;; esac
+        case " $* " in *' --recursive '*) ;; *) exit 0 ;; esac
+        printf '%s\\t' ${[...OWN_PRIOR_COUNTS, ...OTHER_PRIOR_COUNTS].map((name) => `'${name}'`).join(' ')}
+        ;;
+    'ssm delete-parameter')
+        # Only the first delete is refused, so a test can see whether the rest still ran.
+        case "$*" in
+            *'${OWN_PRIOR_COUNTS[0]}'*) fails ssmdelete && { echo 'AccessDeniedException: ssm:DeleteParameter' >&2; exit 254; } ;;
+        esac
+        ;;
     'ecr describe-repositories')
         # The CI role may describe only \`repository/kitchensink-*\`, so an unscoped listing (\`repository/*\`) is refused.
         echo 'AccessDeniedException: ecr:DescribeRepositories' >&2
@@ -124,6 +164,10 @@ interface RunResult {
     readonly stdout: string;
     readonly calls: readonly string[];
 }
+
+/** The parameter names the run asked SSM to delete, in call order. */
+const deletedParameters = (calls: readonly string[]): readonly (string | undefined)[] =>
+    calls.filter((call) => call.startsWith('ssm delete-parameter')).map((call) => /--name (\S+)/u.exec(call)?.[1]);
 
 /** Run the real teardown script for pr-73 with the stub CLIs first on PATH. */
 function run(fail?: string, extraEnv: Record<string, string> = {}): RunResult {
@@ -250,6 +294,7 @@ describe('teardown fails the run when a stack delete or a sweep listing fails', 
     it.each([
         ['tagsweep', 'resourcegroupstaggingapi get-resources'],
         ['logs', 'logs describe-log-groups'],
+        ['ssmlist', 'ssm get-parameters-by-path'],
     ])('a failed %s listing fails the run and names the call', (fail, call) => {
         const { status, stdout } = run(fail);
 
@@ -268,5 +313,38 @@ describe('teardown fails the run when a stack delete or a sweep listing fails', 
         const { calls } = run('delete');
 
         expect(calls.some((call) => call.startsWith('logs describe-log-groups'))).toBe(true);
+    });
+});
+
+describe("teardown deletes the sandbox scheduler's saved task counts", () => {
+    it('deletes every count this PR left, under every cluster name it had, and no other', () => {
+        const { status, calls } = run();
+
+        expect(deletedParameters(calls)).toEqual(OWN_PRIOR_COUNTS);
+        expect(status).toBe(0);
+    });
+
+    it('deletes them for a PR whose stacks the midnight reclaim already removed', () => {
+        const { status, calls } = run(undefined, { AWS_STUB_NO_SANDBOX: '1' });
+
+        expect(deletedParameters(calls)).toEqual(OWN_PRIOR_COUNTS);
+        expect(status).toBe(0);
+    });
+
+    it('deletes them after the stacks, so no service is left for the scheduler to record again', () => {
+        const { calls } = run();
+        const stackGone = calls.findIndex((call) => call.startsWith('cloudformation wait stack-delete-complete'));
+        const firstDelete = calls.findIndex((call) => call.startsWith('ssm delete-parameter'));
+
+        expect(stackGone).toBeGreaterThanOrEqual(0);
+        expect(firstDelete).toBeGreaterThan(stackGone);
+    });
+
+    it('a refused delete fails the run, names the parameter, and still deletes the rest', () => {
+        const { status, stdout, calls } = run('ssmdelete');
+
+        expect(stdout).toContain(`::error::could not delete the saved task count ${OWN_PRIOR_COUNTS[0]}`);
+        expect(deletedParameters(calls)).toEqual(OWN_PRIOR_COUNTS);
+        expect(status).not.toBe(0);
     });
 });

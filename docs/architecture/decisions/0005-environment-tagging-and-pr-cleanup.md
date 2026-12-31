@@ -47,13 +47,20 @@
       cause never happens here. The app's own comment carries the reasoning.
 
 2. **Name ephemeral resources with a `pr-{N}` prefix** where the resource type allows it (stacks, ECR repos), so the cleanup can find resources that could not be tagged (auto-created log groups, etc.) by name as well as by tag.
-3. **The `cleanup` job in `sandbox-deploy.yml` (on PR close) deletes anything matching `pr-{N}` — by tag OR by name — with no denylist.** All of it lives in `.github/scripts/teardownSandboxPr.sh`, which both `cleanup` and the daily `reap-abandoned` job call so the two cannot drift. It deletes the PR's CloudFormation stacks (feature stacks use the suffix `kitchensink-{service}-pr-{N}` convention and are caught by the `Environment` tag — **not** by `belongs`, which is a prefix rule), sweeps the resources carrying one of this PR's `Environment` values (deleting log groups + ECR, reporting any other type for a future handler), and sweeps `pr-{N}`-named log groups + ECR repos.
+3. **The `cleanup` job in `sandbox-deploy.yml` (on PR close) deletes anything matching `pr-{N}` — by tag OR by name — with no denylist.** All of it lives in `.github/scripts/teardownSandboxPr.sh`, which both `cleanup` and the daily `reap-abandoned` job call so the two cannot drift. It deletes the PR's CloudFormation stacks (feature stacks use the suffix `kitchensink-{service}-pr-{N}` convention and are caught by the `Environment` tag — **not** by `belongs`, which is a prefix rule), sweeps the resources carrying one of this PR's `Environment` values (deleting log groups + ECR, reporting any other type for a future handler), and sweeps `pr-{N}`-named log groups and the sandbox scheduler's saved task counts.
     - ⛔ **A tag is matched by EQUALITY against a closed set, never by the name prefix rule.** The values come
       from what the CDK apps emit, and the tagging API's `--tag-filters Key=…,Values=…` can only express exact
       values anyway, so the two halves of the same question — the per-stack read and the account-wide sweep —
       are one definition in `prScope.sh` (`pr_scope_environment_tag_belongs` / `…_tag_values`). Applying
       `pr_scope_belongs` to a tag would newly admit `pr-{N}-anything`, widening the one match this ADR says
       must never widen.
+    - **The saved task counts are SSM parameters that no stack owns.** The midnight stop writes
+      `/kitchensink/sandbox-scheduler/ecs/<cluster>/<service>` (`priorCountParamName`, `scheduler.ts`). The teardown
+      lists that path with `--recursive` and gives `<cluster>/<service>` to `pr_scope_path_belongs`. It removes the path
+      first, because the `/kitchensink/` in the path satisfies the app-name check for every cluster. The CI role can
+      delete only the parameters under a `kitchensink-*-pr-*` cluster, so the shared tier's stay. A failed list or a
+      failed delete fails the run. `sandboxReapClosed.yml` finds a closed PR by these names too. The midnight reclaim
+      (ADR-0061) does not delete them, because it removes the stacks of pull requests that are still open.
     - ⚠️ **A tag sweep that matches nothing reports success.** That is why the filter is not allowed to be a
       literal: `ecsQuiesce.sh`'s exact `Values=$pr` would have drained nothing under a changed value, and the
       only symptom would have been per-PR stacks failing to delete on their capacity-provider association for a

@@ -440,6 +440,12 @@ export function selectSandboxNatInstances(instances: Ec2InstanceSummary[], actio
 }
 
 /**
+ * The SSM path every saved task count sits under, as `<cluster>/<service>`. `teardownSandboxPr.sh` sweeps it and the CI
+ * role's grant names it; `GithubActionsAccessStack.test.ts` holds all three equal.
+ */
+export const PRIOR_COUNT_PATH = '/kitchensink/sandbox-scheduler/ecs';
+
+/**
  * The SSM parameter name that persists a service's prior desired count between the nightly stop and
  * the morning start.
  *
@@ -451,7 +457,7 @@ export function priorCountParamName(serviceArn: string): string {
     const cluster = segments[1] ?? 'unknown';
     const service = segments[2] ?? 'unknown';
 
-    return `/kitchensink/sandbox-scheduler/ecs/${cluster}/${service}`;
+    return `${PRIOR_COUNT_PATH}/${cluster}/${service}`;
 }
 
 /**

@@ -233,29 +233,24 @@ export function timerProviderCases(holds: () => number): void {
         expect(holds()).toBe(0);
     });
 
-    it('keeps holding while the timer rings, and lets go when it is stopped', async () => {
+    // Ringing holds only in cooking mode, by the screen's own hold: no other page can stop the alarm yet.
+    it('lets go when the timer rings outside cooking mode', async () => {
         vi.useFakeTimers({ now: Date.parse('2026-11-20T10:00:00.000Z') });
         focusManager.setFocused(false);
 
         try {
             const view = mount('A');
-            let id = '';
-
             await act(async () => {
-                id = view.timers().start({ ...STEP, durationMs: 5_000 }) ?? '';
+                view.timers().start({ ...STEP, durationMs: 5_000 });
             });
+            expect(holds()).toBe(1);
+
             vi.setSystemTime(Date.now() + MINUTE);
             await act(async () => {
                 focusManager.setFocused(true);
             });
 
             expect(view.timers().alarmQueue).toHaveLength(1);
-            expect(holds()).toBe(1);
-
-            await act(async () => {
-                view.timers().command({ kind: 'stop', id, run: 1 });
-            });
-
             expect(holds()).toBe(0);
         } finally {
             vi.useRealTimers();

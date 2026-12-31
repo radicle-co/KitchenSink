@@ -2,7 +2,8 @@
 
 /**
  * @module TimerProvider — makes the session's one timer store and ends it with the cook (S3a.U3, ADR-0094), and holds
- * the screen on, on every page, while a timer counts down or rings.
+ * the screen on, on every page, while a timer counts down. A ringing timer holds it only in cooking mode (the screen's
+ * own hold): no other page can stop the alarm yet.
  *
  * Mounted once, high in the app (web `RecipeProviders`, mobile `RecipeServiceGate`), fed Clerk's raw `userId`, so a
  * timer outlives every screen and every route and ends only with the cook who started it: a change from a cook to
@@ -25,7 +26,6 @@ import type { ReactElement, ReactNode } from 'react';
 import { AlarmSoundContext, type AlarmSound } from './alarmSound.js';
 import { TimerStoreContext } from './timerContext.js';
 import { createTimerStore } from './timerStore.js';
-import { holdingTimerOf } from './useHoldingTimer.js';
 
 /** What the provider is given. */
 export interface TimerProviderProps {
@@ -62,7 +62,10 @@ export function TimerProvider({ subject, kept, sound, children }: TimerProviderP
     useKeepAwake(
         useSyncExternalStore(
             store.subscribe,
-            () => holdingTimerOf(timerOrder(store.getSnapshot())) !== undefined,
+            () =>
+                timerOrder(store.getSnapshot()).some(
+                    (entry) => entry.kind === 'live' && entry.timer.kind === 'running',
+                ),
             () => false,
         ),
     );

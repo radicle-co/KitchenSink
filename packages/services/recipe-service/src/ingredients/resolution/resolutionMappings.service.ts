@@ -32,6 +32,7 @@ import { evaluateMappingWrite, type MappingScope } from '../domain/mappingScopeP
 import type { MappingWriteNoOutcome } from './resolutionMappings.dal.js';
 import { MappingPromotionAudit } from './mappingPromotionAudit.js';
 import { ResolutionMappingsDal } from './resolutionMappings.dal.js';
+import { reportableStack } from '../../database/postgresError.js';
 
 /** One correction, as the caller states it. */
 export interface RecordCorrectionInput {
@@ -240,7 +241,7 @@ export class ResolutionMappingsService {
             .catch((error: unknown) => {
                 this.logger.warn(
                     'Corroborated-completion trigger failed; the promotion stands and the food stays queued.',
-                    error instanceof Error ? error.stack : String(error),
+                    reportableStack(error),
                 );
             });
     }

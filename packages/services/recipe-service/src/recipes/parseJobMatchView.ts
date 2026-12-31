@@ -44,6 +44,7 @@ import { reviewStandingOf } from './domain/reviewStanding.js';
 import { PARSE_JOB_MATCHES_DAL } from './matchProposal.service.js';
 import type { ParseJobResponse, ParseProposalCandidate, ParseProposalMatch } from './parseJobs.schema.js';
 import { RECIPE_LINE_VERIFICATIONS_DAL } from './recipes.tokens.js';
+import { reportableStack } from '../database/postgresError.js';
 
 /** DI token for where a curated-but-contradicted proposal is reported (provided by `RecipesModule`). */
 export const CURATION_DISAGREEMENT_SINK = 'CURATION_DISAGREEMENT_SINK';
@@ -244,7 +245,7 @@ export async function readOrEmpty<T>(
     try {
         return await within(deadline, read);
     } catch (error) {
-        logger.warn(`${subject}: ${failure}`, error instanceof Error ? error.stack : String(error));
+        logger.warn(`${subject}: ${failure}`, reportableStack(error));
 
         return empty;
     }
@@ -301,10 +302,7 @@ export async function reportCurationOnce<R extends { readonly foodId: string }>(
             }
 
             // Observability must not become an availability dependency.
-            sinks.logger.warn(
-                `${ask.subject}: a curated contradiction could not be counted`,
-                error instanceof Error ? error.stack : String(error),
-            );
+            sinks.logger.warn(`${ask.subject}: a curated contradiction could not be counted`, reportableStack(error));
         }
     }
 }

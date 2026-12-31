@@ -50,6 +50,7 @@ import { correctionPhraseOf, toLineRequest } from './domain/ingredientRebind.js'
 import type { RecipeResponse } from './dto/recipeResponse.dto.js';
 import { RecipeDetailAssembler } from './recipeDetail.assembler.js';
 import { RecipesService } from './recipes.service.js';
+import { reportableStack } from '../database/postgresError.js';
 
 /**
  * The food a bound target names: its variant when it has one (curated U9), else its live root — the food the line
@@ -252,7 +253,7 @@ export class IngredientRebindService {
         } catch (error) {
             this.logger.warn(
                 `Deleting the binding a rebind left (${lookupId}) failed; it stays until the reaper removes it.`,
-                error instanceof Error ? error.stack : String(error),
+                reportableStack(error),
             );
         }
     }

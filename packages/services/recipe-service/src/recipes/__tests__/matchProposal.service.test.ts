@@ -12,6 +12,8 @@
  *    verdict already on record, or a row already sent, sends nothing; a send is claimed, and a failed one released.
  *  - **The work is bounded.** A long paste is matched over several calls, never in one unbounded request.
  */
+import { Logger } from '@nestjs/common';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 
 import { lineDigest, parseStoredLineDigest } from '@kitchensink/recipe-core/parsing/parse-key';
@@ -620,6 +622,26 @@ describe('MatchProposalService.propose — the stored key is the key of the mess
 });
 
 describe('MatchProposalService.propose — an outage is never a stored no-match', () => {
+    it('logs a tier’s failed statement without its values', async () => {
+        const warned = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+        const { service, chain } = setup();
+
+        chain.curated.mockRejectedValueOnce(
+            new DrizzleQueryError('select 1 from "resolution_mappings" where "key" = $1', ['zanzibar-quince']),
+        );
+
+        try {
+            await service.propose(COOK, CALLER, JOB);
+
+            const said = warned.mock.calls.flat().join('\n');
+
+            expect(said).toContain('from "resolution_mappings"');
+            expect(said).not.toContain('zanzibar-quince');
+        } finally {
+            warned.mockRestore();
+        }
+    });
+
     it('⛔ writes NO row when a tier could not look — the next call retries', async () => {
         const { service, matches } = setup({ world: { lexical: 'unavailable' } });
 

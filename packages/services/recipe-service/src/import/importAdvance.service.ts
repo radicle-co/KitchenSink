@@ -98,6 +98,7 @@ import { ImportLineView } from './importLineView.js';
 import { ImportViewBuilder } from './importView.builder.js';
 import { PRIVATE_SLOTS, isPrivateSlotsFull, type PrivateSlotsPort } from './privateSlots.port.js';
 import { ownedImport } from './importOwnership.js';
+import { reportableStack } from '../database/postgresError.js';
 
 /** One call's time budget: the clock time it ends at, for the step ceilings, and the same end as a signal, for reads. */
 interface CallDeadline {
@@ -336,7 +337,7 @@ export class ImportAdvanceService {
             } catch (error) {
                 this.logger.error(
                     `import ${header.id} item ${String(item.ordinal)}: starting its parse failed; it is retried`,
-                    errorStack(error),
+                    reportableStack(error),
                 );
                 // To the back of the line: a start that keeps failing must not hold the front of every call.
                 await this.items.deferItem(header.id, item.ordinal);
@@ -410,7 +411,7 @@ export class ImportAdvanceService {
             } catch (error) {
                 this.logger.error(
                     `import ${header.id} item ${String(item.ordinal)}: matching its job failed; it is retried`,
-                    errorStack(error),
+                    reportableStack(error),
                 );
             }
 
@@ -508,7 +509,7 @@ export class ImportAdvanceService {
                 } else {
                     this.logger.error(
                         `import ${header.id} item ${String(item.ordinal)}: saving it failed`,
-                        errorStack(error),
+                        reportableStack(error),
                     );
                     outcome = await this.failed(principal, header, item);
                 }
@@ -668,7 +669,7 @@ export class ImportAdvanceService {
                 // same, because retrying a refusal nothing will change is the loop the hold exists to stop.
                 this.logger.error(
                     `import ${header.id} item ${String(item.ordinal)}: the create path refused a recipe the import judged publishable; it is held`,
-                    errorStack(error),
+                    reportableStack(error),
                 );
 
                 return this.hold(header, item, holdOf('createRefused', cook));
@@ -696,7 +697,7 @@ export class ImportAdvanceService {
         } catch (error) {
             this.logger.error(
                 `import ${header.id} item ${String(item.ordinal)}: counting the failure failed; it waits`,
-                errorStack(error),
+                reportableStack(error),
             );
 
             return 'waiting';
@@ -713,7 +714,7 @@ export class ImportAdvanceService {
         } catch (error) {
             this.logger.error(
                 `import ${header.id} item ${String(item.ordinal)}: holding it failed; it waits`,
-                errorStack(error),
+                reportableStack(error),
             );
 
             return 'waiting';
@@ -953,9 +954,4 @@ export class ImportAdvanceService {
             throw error;
         }
     }
-}
-
-/** A thrown value as log text. Pure. */
-function errorStack(error: unknown): string {
-    return error instanceof Error ? (error.stack ?? error.message) : String(error);
 }

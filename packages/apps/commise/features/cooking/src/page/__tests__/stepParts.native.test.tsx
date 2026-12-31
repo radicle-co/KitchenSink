@@ -61,6 +61,8 @@ describe('NowStepText, a word wider than the room', () => {
         );
 
         expect(container.textContent).toContain('\u00ad');
+        // The screen reader hears the cook's words, not the drawn ones.
+        expect(container.querySelector('[aria-label]')?.getAttribute('aria-label')).toBe('Incomprehensibilities.');
     });
 });
 

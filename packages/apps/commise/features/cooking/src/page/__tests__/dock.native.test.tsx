@@ -6,6 +6,7 @@
 import { useSurfaceTone } from '@commise/ui/surface-tone-scope';
 import { reportResizeOf, resizeObserver } from '@commise/ui/testing/resize-observer';
 import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
+import { role } from '@commise/ui/tokens/colors';
 import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
 import { Text } from '@commise/ui/text';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
@@ -120,6 +121,19 @@ describe('CookingDockActions', () => {
         expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledTimes(1);
     });
 
+    it('keeps the pair at least 340 wide sideways', () => {
+        Object.assign(viewport, { width: 844, height: 390 });
+        render(<CookingDockActions {...pair()} />);
+        const [back, next] = screen.getAllByRole('button');
+        let row = back!.parentElement ?? document.body;
+
+        while (!row.contains(next!)) {
+            row = row.parentElement ?? document.body;
+        }
+
+        expect(resolvedStyle(row, 'minWidth')).toBe('340px');
+    });
+
     it('presses nothing while disabled', () => {
         const props = pair({ disabled: true });
         render(<CookingDockActions {...props} />);
@@ -176,7 +190,7 @@ describe('CookingDock', () => {
             </CookingDock>,
         );
 
-        expect(resolvedStyle(screen.getByTestId('cooking-foot'), 'backgroundColor')).not.toBe('');
+        expect(resolvedStyle(screen.getByTestId('cooking-foot'), 'backgroundColor')).toBe(role.paperRaised);
         expect(screen.getByText('x')).toBeTruthy();
     });
 });

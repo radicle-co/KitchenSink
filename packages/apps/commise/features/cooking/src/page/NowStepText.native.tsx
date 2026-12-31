@@ -25,7 +25,7 @@ export const NowStepText: FC<NowStepTextProps> = ({ line: { text, time }, stepCo
     const fitted = fitLine(text, textWidths(room, stepCount).now, 'stepText', room.scale);
 
     return (
-        <View ref={node} accessible>
+        <View ref={node} accessible accessibilityLabel={text}>
             <ScrollerText
                 typeRole={fitted.typeRole}
                 color="$ink"

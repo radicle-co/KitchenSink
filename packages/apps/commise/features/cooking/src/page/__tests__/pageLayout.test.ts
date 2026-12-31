@@ -137,6 +137,15 @@ describe('pageEdges', () => {
         },
     );
 
+    it.each([
+        [6, 80, 48],
+        [12, 85, 53],
+    ])('starts the words of %i steps on a desktop at 125%% text at %i', (stepCount, start, pull) => {
+        const pads = pageEdges({ width: 1280, height: 800, scale: 1.25 }, stepCount);
+
+        expect([pads.now.start, pads.pull]).toEqual([start, pull]);
+    });
+
     it('pads the two sideways columns apart', () => {
         expect(edges(844, 390)).toEqual({
             now: { start: 56, end: 24 },

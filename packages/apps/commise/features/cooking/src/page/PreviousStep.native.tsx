@@ -28,7 +28,7 @@ export const PreviousStep: FC<PreviousStepProps> = ({ step, stepCount }) => {
         now: { start, end },
         number,
     } = pageEdges(room, stepCount);
-    const fitted = fitLine(step.lines.join(' '), textWidths(room, stepCount).now, 'meta', room.scale);
+    const fitted = fitLine(step.lines.slice(0, 1).join(' '), textWidths(room, stepCount).now, 'meta', room.scale);
 
     return (
         <YStack paddingStart={start} paddingEnd={end}>
@@ -38,7 +38,7 @@ export const PreviousStep: FC<PreviousStepProps> = ({ step, stepCount }) => {
             <ScrollerText
                 typeRole={fitted.typeRole}
                 color="$inkMuted"
-                aria-label={`${fillTemplate(copy.laterStep, { n: step.number })} ${step.lines.join(' ')}`}
+                aria-label={`${fillTemplate(copy.laterStep, { n: step.number })} ${step.lines.slice(0, 1).join(' ')}`}
                 android_hyphenationFrequency={androidHyphenation(fitted.text)}
             >
                 {fitted.text}

@@ -177,7 +177,7 @@ export function pageEdges(room: CookingRoom, stepCount = 1): PageEdges {
     const afterDigits = margin.number + DIGITS_EM * EM * room.scale + DIGITS_GAP;
     const wordsStart = stepCount < TWO_DIGITS_FROM ? margin.start : afterDigits;
     // A desktop's margin holds two digits already, until the text grows.
-    const numberedStart = hasAside ? Math.max(margin.start, afterDigits) : wordsStart;
+    const numberedStart = hasAside && stepCount >= TWO_DIGITS_FROM ? Math.max(margin.start, afterDigits) : wordsStart;
     const now = { start: showsStepNumber ? numberedStart : PADS.plain, end: margin.end };
     const column = comingFlowsOn && !hasAside ? Math.min(COLUMN.max, room.width - EDGES.tablet) : undefined;
 

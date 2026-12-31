@@ -13,17 +13,22 @@ import { CookingAside } from '../CookingAside.native.js';
 import { CookingPage } from '../CookingPage.native.js';
 import { CookingReading } from '../CookingReading.js';
 
-// jsdom measures no window: this one is a desktop.
+// jsdom measures no window: this one is a desktop until a row says other.
+const viewport = vi.hoisted(() => ({ width: 1280, height: 800 }));
+
 vi.mock('react-native', async (importOriginal) => {
     const actual = await importOriginal<typeof import('react-native')>();
 
     return {
         ...actual,
-        useWindowDimensions: () => ({ ...actual.useWindowDimensions(), width: 1280, height: 800 }),
+        useWindowDimensions: () => ({ ...actual.useWindowDimensions(), ...viewport }),
     };
 });
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    Object.assign(viewport, { width: 1280, height: 800 });
+});
 
 describe('CookingPage (native)', () => {
     it('is the main region around its children, busy while the recipe loads', () => {
@@ -80,5 +85,21 @@ describe('CookingBody (native)', () => {
         expect(resolvedStyle(column, 'width')).toBe('704px');
         expect(resolvedStyle(column, 'paddingTop')).toBe('20px');
         expect(screen.getByText('ingredients').closest('[data-testid="cooking-step-column"]')).toBeNull();
+    });
+
+    it.each([
+        ['a phone is a column with no fixed width', 390, 844, 'column', ''],
+        ['a phone sideways is a row at 62%', 844, 390, 'row', '62%'],
+    ])('%s', (_name, width, height, direction, columnWidth) => {
+        Object.assign(viewport, { width, height });
+        render(
+            <CookingBody>
+                <Text>step</Text>
+            </CookingBody>,
+        );
+        const column = screen.getByTestId('cooking-step-column');
+
+        expect(resolvedStyle(column.parentElement ?? document.body, 'flexDirection')).toBe(direction);
+        expect(column.style.width || resolvedStyle(column, 'width').replace('auto', '')).toBe(columnWidth);
     });
 });

@@ -44,7 +44,7 @@ const holds = (query: string, window: Window): boolean =>
     });
 
 /** The value a utility has in this window: an important class wins, then a class with a condition. */
-const valueOf = (classes: string, utility: string, window: Window): string | undefined => {
+const winnerOf = (classes: string, utility: string, window: Window) => {
     let best: { rank: number; value: string } | undefined;
 
     for (const name of classes.split(' ')) {
@@ -66,8 +66,11 @@ const valueOf = (classes: string, utility: string, window: Window): string | und
         }
     }
 
-    return best?.value;
+    return best;
 };
+
+const valueOf = (classes: string, utility: string, window: Window): string | undefined =>
+    winnerOf(classes, utility, window)?.value;
 
 const numberOf = (classes: string, utility: string, window: Window): number => {
     const value = valueOf(classes, utility, window) ?? '0';
@@ -75,12 +78,13 @@ const numberOf = (classes: string, utility: string, window: Window): number => {
     return value.startsWith('-') && value.length > 1 ? -px(value.slice(1), window) : px(value, window);
 };
 
-/** The longest matching side class: `ps` over `px` over `p`. */
+/** The side class a browser takes: a conditional one first, then the longest name, `ps` over `px` over `p`. */
 const pad = (classes: string, side: 's' | 'e' | 't' | 'b', window: Window): number => {
     const names = [`p${side}`, side === 's' || side === 'e' ? 'px' : 'py', 'p'];
-    const name = names.find((utility) => valueOf(classes, utility, window) !== undefined);
+    const rankOf = (utility: string): number => winnerOf(classes, utility, window)?.rank ?? -1;
+    const [first = 'p'] = [...names].sort((a, b) => rankOf(b) - rankOf(a));
 
-    return name === undefined ? 0 : numberOf(classes, name, window);
+    return rankOf(first) < 0 ? 0 : numberOf(classes, first, window);
 };
 
 const has = (classes: string, utility: string, window: Window): boolean =>
@@ -104,6 +108,10 @@ describe('the web classes of the step', () => {
         const window = { width, height, scale };
 
         expect([pad(PAGE_CLASS.now, 's', window), pad(PAGE_CLASS.now, 'e', window)]).toEqual([start, end]);
+        // The coming steps stand under the step, except beside it on a small phone sideways.
+        expect([pad(PAGE_CLASS.coming, 's', window), pad(PAGE_CLASS.coming, 'e', window)]).toEqual(
+            width === 667 && scale === 1 ? [24, 24] : [start, end],
+        );
         expect(numberOf(PAGE_CLASS.tickRow, 'ms', window)).toBe(tick);
         expect(has(PAGE_CLASS.noNumber, 'hidden', window)).toBe(number === undefined);
         expect(number === undefined ? undefined : numberOf(PAGE_CLASS.number, 'start', window)).toBe(number);

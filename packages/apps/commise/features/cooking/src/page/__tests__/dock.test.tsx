@@ -133,6 +133,14 @@ describe('CookingDock', () => {
         );
     });
 
+    it('keeps the pair of buttons at least 340 wide sideways', () => {
+        render(<CookingDockActions {...pair()} />);
+
+        expect(screen.getByRole('navigation').className).toContain(
+            '[@media(min-width:640px)_and_(max-height:416px)]:min-w-[340px]',
+        );
+    });
+
     it('hands the foot it draws to the snackbar’s measure', () => {
         const { container } = render(<CookingDock ground="paperRaised">x</CookingDock>);
 

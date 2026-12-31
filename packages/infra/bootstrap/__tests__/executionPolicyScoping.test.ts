@@ -73,6 +73,7 @@ const CREATE_OR_REQUEST_SCOPED: Readonly<Record<string, string>> = {
     CloudFrontCreate:
         'creates distributions, functions and stores; has no name to scope, the request must carry the tier tag',
     TagNew: 'adds a tag only when the request carries the tier tag, to NAMED resources (the other path is the resource tag)',
+    WebAclCreate: 'creates the public read firewall list under its one name, the request must carry the tier tag',
     AcmRequest: 'requests a certificate for this tier domain only (acm:DomainNames)',
     ApiGatewayCreate: 'creates a REST API or domain name; has no name to scope',
     StatesCreate: 'creates a state machine; the generated name carries no prefix',
@@ -143,15 +144,6 @@ describe.each(stageQualifiers)('executionPolicy(%s) — create versus modify', (
         expect(unclassified).toEqual([]);
     });
 
-    it('lists no classification for a statement that is not in the policy (a stale entry hides the next gap)', () => {
-        const sids = new Set(statements(qualifier).map((statement) => statement.Sid));
-        const stale = [...Object.keys(CREATE_OR_REQUEST_SCOPED), ...Object.keys(NAMED_RESIDUALS)].filter(
-            (sid) => !sids.has(sid) && qualifier === QUALIFIERS.nonprod,
-        );
-
-        expect(stale).toEqual([]);
-    });
-
     it('never lets a stack-tag statement and a create statement be the same statement', () => {
         const both = mutating.filter(
             (statement) =>
@@ -172,6 +164,15 @@ describe.each(stageQualifiers)('executionPolicy(%s) — create versus modify', (
 
         expect(offenders).toEqual([]);
     });
+});
+
+it('lists no classification for a statement that no stage tier holds (a stale entry hides the next gap)', () => {
+    const sids = new Set(stageQualifiers.flatMap((qualifier) => statements(qualifier).map(({ Sid }) => Sid)));
+    const stale = [...Object.keys(CREATE_OR_REQUEST_SCOPED), ...Object.keys(NAMED_RESIDUALS)].filter(
+        (sid) => !sids.has(sid),
+    );
+
+    expect(stale).toEqual([]);
 });
 
 /** Mutating actions on resources whose names CloudFormation truncated so the stage token is gone. */

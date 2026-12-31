@@ -15,6 +15,12 @@ const line = {
 };
 
 describe('publicLineSchema', () => {
+    it('has exactly the six fields, so no other can be stored or sent', () => {
+        expect(new Set(Object.keys(publicLineSchema.shape))).toStrictEqual(
+            new Set(['name', 'quantity', 'unit', 'displayText', 'note', 'preparation']),
+        );
+    });
+
     it('keeps the six fields', () => {
         expect(publicLineSchema.parse(line)).toStrictEqual(line);
     });

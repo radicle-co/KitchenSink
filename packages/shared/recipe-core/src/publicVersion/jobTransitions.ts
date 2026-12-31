@@ -8,7 +8,8 @@ import { MAX_PUBLIC_ATTEMPTS, expiryRuleOf, expiryWrite, isFinalJob, type Public
 
 /**
  * What can happen to a job. `claim` takes a waiting job and `reclaim` takes it again after its lease; `callLost` is a
- * writer call that may be billed and brought no answer; `replaced` is a new job, or a save, taking its place.
+ * claimed attempt that ended without a text, whether or not a writer call was billed; `replaced` is a new job, or a
+ * save, taking its place.
  */
 export type PublicVersionJobEvent =
     | 'claim'
@@ -24,7 +25,10 @@ export type PublicVersionJobEvent =
     | 'keptPrivate'
     | 'replaced';
 
-/** What a move writes. */
+/**
+ * What a move writes. The caller also writes `state_changed_at`: unchanged on `reclaim`, the end of the window on
+ * `expired` (`expiredJobState`), else now. `refusal` only with the state `checkRefused`, else empty.
+ */
 export interface PublicVersionJobTransition {
     readonly state: PublicVersionJobState;
     /** The holder has used one attempt more. */
@@ -107,8 +111,6 @@ export function transitionOf(
     }
 
     const next = rule.to(holderAttempts);
-    // Only a claim uses an attempt here; its holder is there, or the rule refused.
-    const attempts = event === 'claim' ? Number(holderAttempts) + 1 : holderAttempts;
 
-    return { state: next, spendsAttempt: event === 'claim', isFinal: isFinalJob(next, attempts) };
+    return { state: next, spendsAttempt: event === 'claim', isFinal: isFinalJob(next, holderAttempts) };
 }

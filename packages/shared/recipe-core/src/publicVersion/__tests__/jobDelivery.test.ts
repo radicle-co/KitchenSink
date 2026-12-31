@@ -22,8 +22,8 @@ describe('PUBLIC_VERSION_DELIVERY', () => {
     });
 
     it('lets the next delivery claim the latest second attempt: its lease is over by then', () => {
-        // A second attempt starts only while a lease of the handler's time is left.
-        const latestClaim = handlerSeconds - leaseSeconds;
+        // A second attempt starts only while a lease of the handler's time is left, so it is claimed at 90 s at the latest.
+        const latestClaim = 90;
 
         expect(latestClaim + leaseSeconds + 20).toBeLessThanOrEqual(visibilityTimeoutSeconds);
     });

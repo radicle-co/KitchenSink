@@ -34,7 +34,7 @@ const each = (cell: string): Cells => [cell, cell, cell, cell, cell];
 const ENDED = each('cancelled!');
 const RETRIED: Cells = ['pending', 'pending', 'pending', '-', '-'];
 
-const ALLOWED: Readonly<Record<string, Cells>> = {
+const ALLOWED: Readonly<Partial<Record<string, Cells>>> = {
     'pending claim': ['writing+', 'writing+', 'writing+', '-', '-'],
     'writing reclaim': ['writing', 'writing', 'writing', 'writing', '-'],
     'writing written': ['ready', 'ready', 'ready', 'ready', '-'],

@@ -53,6 +53,20 @@ describe('useCookingRoom', () => {
         expect(result.current).toBe(first);
     });
 
+    it.each([
+        ['width', 391, 844, ''],
+        ['height', 390, 845, ''],
+        ['text size', 390, 844, '20px'],
+    ])('reads a resize that changes the %s alone', (_changed, width, height, rootPx) => {
+        resizeTo(390, 844);
+        const { result } = renderHook(() => useCookingRoom());
+        const first = result.current;
+
+        resizeTo(width, height, rootPx);
+
+        expect(result.current).not.toEqual(first);
+    });
+
     it('draws the smallest room on the server, whatever the window', () => {
         resizeTo(1280, 800);
         const Probe = () => <p>{JSON.stringify(useCookingRoom())}</p>;
@@ -62,11 +76,15 @@ describe('useCookingRoom', () => {
 
     it('stops listening when it unmounts', () => {
         resizeTo(390, 844);
+        const added = vi.spyOn(window, 'addEventListener');
         const removed = vi.spyOn(window, 'removeEventListener');
 
         renderHook(() => useCookingRoom()).unmount();
 
-        expect(removed).toHaveBeenCalledWith('resize', expect.any(Function));
+        const listener = added.mock.calls.find(([type]) => type === 'resize')?.[1];
+
+        expect(removed).toHaveBeenCalledWith('resize', listener);
+        added.mockRestore();
         removed.mockRestore();
     });
 });

@@ -3,6 +3,7 @@
  *
  * @pattern Adapter — the window, the safe areas and the text scale in, a room out
  */
+import { FONT_SCALE_CAP } from '@commise/ui/font-scale-cap';
 import { useTextScale } from '@commise/ui/text';
 import { useMemo } from 'react';
 import { useWindowDimensions } from 'react-native';
@@ -14,7 +15,8 @@ import type { CookingRoom } from './cookingRoom.js';
 export function useCookingRoom(): CookingRoom {
     const window = useWindowDimensions();
     const { top, right, bottom, left } = useSafeAreaInsets();
-    const scale = useTextScale();
+    // The size the text is drawn at: a phone stops growing it here.
+    const scale = Math.min(useTextScale(), FONT_SCALE_CAP);
     const width = window.width - left - right;
     const height = window.height - top - bottom;
 

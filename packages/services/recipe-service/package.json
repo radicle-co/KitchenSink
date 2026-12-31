@@ -40,6 +40,7 @@
         "@kitchensink/observability-scrubbers": "*",
         "@kitchensink/rds-iam-auth": "*",
         "@kitchensink/recipe-core": "*",
+        "@kitchensink/wording-fingerprint": "*",
         "@kitchensink/schema-food": "*",
         "@kitchensink/schema-recipe": "*",
         "@kitchensink/service-logging": "*",

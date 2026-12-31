@@ -166,18 +166,16 @@ function runValue(run: string): FactNumber {
     const startsWithZero = numericQuantity(/\p{Nd}/u.exec(run)?.[0] ?? '') === 0;
     const twoReadings = !startsWithZero && (separators.length > 1 || /^\p{Nd}*[.,]\p{Nd}{3}$/u.test(run));
 
-    if (separators.includes('٬') || twoReadings) {
-        return { asWritten: run };
-    }
-
     const decimal = run.replace('٫', '.');
+    const read = valueOf(startsWithZero ? decimal.replace(',', '.') : decimal, run);
 
-    return valueOf(startsWithZero ? decimal.replace(',', '.') : decimal, run);
+    return separators.includes('٬') || twoReadings ? { asWritten: run } : read;
 }
 
 function readNumber(match: RegExpExecArray): NumberRead {
     const written = match[0];
-    const { grouped, fraction, glyph, top = '', bottom = '' } = match.groups ?? {};
+    const groups: Partial<Record<'grouped' | 'fraction' | 'glyph' | 'top' | 'bottom', string>> = match.groups ?? {};
+    const { grouped, fraction, glyph, top = '', bottom = '' } = groups;
     const place = { at: match.index, end: match.index + written.length };
     const token = written.replace(/\s/gu, ' ').replace('⁄', '/');
 
@@ -283,6 +281,42 @@ function ordered(first: FactNumber, second: FactNumber): { low: FactNumber; high
     return swapped ? { low: second, high: first } : { low: first, high: second };
 }
 
+/** The measure that starts with `numbers[index]`, and how many numbers it takes. Pure. */
+function measureAt(
+    text: string,
+    numbers: readonly NumberRead[],
+    index: number,
+    first: NumberRead,
+    previousEnd: number | undefined,
+): { measure: DigitMeasure; taken: number } {
+    const sign = signAt(text, first.at, previousEnd);
+    const signed = sign === undefined ? first.value : negated(first.value);
+    const next = numbers.at(index + 1);
+    let last = first;
+    let unit = unitAt(text, first.end, signed);
+
+    if (unit === undefined && next !== undefined && RANGE_GAP.test(text.slice(first.end, next.at))) {
+        last = next;
+        unit = unitAt(text, next.end, next.value);
+    }
+
+    // A dash before a weight or a time is a list mark or a pause, and one after a unit word is a range.
+    const minus =
+        sign !== undefined &&
+        (unit === undefined
+            ? previousEnd === undefined || !UNIT_WORD.test(text.slice(previousEnd, sign))
+            : TEMPERATURE_SCALES.has(unit.unit));
+    const low = minus ? signed : first.value;
+    const high = last === first ? low : last.value;
+    const at = minus ? sign : first.at;
+    const length = (unit?.end ?? last.end) - at;
+
+    return {
+        measure: { at, length, ...ordered(low, high), unit: unit?.unit ?? null },
+        taken: last === first ? 1 : 2,
+    };
+}
+
 /**
  * Every number of `text` that is written in digits or as a fraction, in reading order, as often as the text has it.
  *
@@ -293,38 +327,13 @@ export function digitMeasuresOf(text: string): readonly DigitMeasure[] {
     const numbers = joinMixed(text, Array.from(text.matchAll(NUMBER), readNumber));
     const measures: DigitMeasure[] = [];
     let previousEnd: number | undefined;
+    let index = 0;
 
-    for (let index = 0; index < numbers.length; index += 1) {
-        const first = numbers[index];
-
-        if (first === undefined) {
-            break;
-        }
-
-        const sign = signAt(text, first.at, previousEnd);
-        const signed = sign === undefined ? first.value : negated(first.value);
-        let last = first;
-        let unit = unitAt(text, first.end, signed);
-        const next = numbers[index + 1];
-
-        if (unit === undefined && next !== undefined && RANGE_GAP.test(text.slice(first.end, next.at))) {
-            last = next;
-            unit = unitAt(text, next.end, next.value);
-            index += 1;
-        }
-
-        // A dash before a weight or a time is a list mark or a pause, and one after a unit word is a range.
-        const minus =
-            sign !== undefined &&
-            (unit === undefined
-                ? previousEnd === undefined || !UNIT_WORD.test(text.slice(previousEnd, sign))
-                : TEMPERATURE_SCALES.has(unit.unit));
-        const low = minus ? signed : first.value;
-        const high = last === first ? low : last.value;
-        const at = minus ? sign : first.at;
-
-        previousEnd = unit?.end ?? last.end;
-        measures.push({ at, length: previousEnd - at, ...ordered(low, high), unit: unit?.unit ?? null });
+    for (let first = numbers.at(index); first !== undefined; first = numbers.at(index)) {
+        const { measure, taken } = measureAt(text, numbers, index, first, previousEnd);
+        previousEnd = measure.at + measure.length;
+        index += taken;
+        measures.push(measure);
     }
 
     return measures;

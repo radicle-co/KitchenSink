@@ -81,11 +81,10 @@ function nameAfter(
     measure: DigitMeasure,
     startingAt: ReadonlyMap<number, NameFound>,
 ): NameFound | undefined {
-    TIE_GAP.lastIndex = measure.at + measure.length;
-    // The gap can be empty, so it always matches and leaves `lastIndex` at its end.
-    TIE_GAP.test(copy);
+    const end = measure.at + measure.length;
+    TIE_GAP.lastIndex = end;
 
-    return startingAt.get(TIE_GAP.lastIndex);
+    return startingAt.get(end + (TIE_GAP.exec(copy)?.[0].length ?? 0));
 }
 
 /**

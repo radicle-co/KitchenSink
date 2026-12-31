@@ -86,7 +86,7 @@ describe('digitTimesOf', () => {
     });
 
     it('gives the place of a joined time', () => {
-        const [time] = digitTimesOf('Bake 1 h 30 min.');
+        const time = digitTimesOf('Bake 1 h 30 min.').at(0);
 
         expect([time?.at, time?.length]).toEqual([5, 10]);
     });

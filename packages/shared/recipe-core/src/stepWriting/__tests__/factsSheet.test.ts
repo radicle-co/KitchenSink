@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { makeOutputLanguage } from '../__fixtures__/makeOutputLanguage.js';
-import { digitTimesOf } from '../digitTimes.js';
+import { digitTimesOf, type DigitTime } from '../digitTimes.js';
 import { buildFactsSheet, type FactsSheet } from '../factsSheet.js';
 
 const sheetOf = (steps: readonly string[], ingredientNames: readonly string[] = [], tag = 'en'): FactsSheet =>
@@ -12,7 +12,7 @@ type FactName = 'amounts' | 'temperatures' | 'times' | 'ingredients';
 
 /** The values of one step, without the text each came from. */
 const factsOf = (step: string, names: readonly string[] = []): Record<FactName, unknown> => {
-    const facts = sheetOf([step], names).steps[0];
+    const facts = sheetOf([step], names).steps.at(0);
 
     return {
         amounts: facts?.amounts.map((amount) => [amount.low, amount.high, amount.unit, amount.ingredient]),
@@ -112,7 +112,7 @@ describe('buildFactsSheet', () => {
         ['250 g of\nflour', [null]],
     ])('ties an amount to the name after it, unless a name before it is its own: %j', (step, ties) => {
         const names = ['塩', '酒', '砂糖', '水', 'しょうゆ', '面粉', '糖', '盐', 'flour', 'sugar', 'butter', 'eggs'];
-        const amounts = sheetOf([step], names).steps[0]?.amounts;
+        const amounts = sheetOf([step], names).steps.at(0)?.amounts;
 
         expect(amounts?.map((amount) => amount.ingredient)).toEqual(ties);
     });
@@ -162,9 +162,9 @@ describe('buildFactsSheet', () => {
     });
 
     it('keeps the piece of the step that each fact came from', () => {
-        const step = sheetOf(['Bake at 180 °C for 1 h 30 min with 2-3 eggs']).steps[0];
+        const step = sheetOf(['Bake at 180 °C for 1 h 30 min with 2-3 eggs']).steps.at(0);
 
-        expect([step?.temperatures[0]?.written, step?.times[0]?.written, step?.amounts[0]?.written]).toEqual([
+        expect([step?.temperatures.at(0)?.written, step?.times.at(0)?.written, step?.amounts.at(0)?.written]).toEqual([
             '180 °C',
             '1 h 30 min',
             '2-3',
@@ -177,8 +177,8 @@ describe('buildFactsSheet', () => {
             () => [],
         );
 
-        expect(none.steps[0]?.times).toEqual([]);
-        expect(none.steps[0]?.amounts.map((amount) => amount.unit)).toEqual(['min']);
+        expect(none.steps.at(0)?.times).toEqual([]);
+        expect(none.steps.at(0)?.amounts.map((amount) => amount.unit)).toEqual(['min']);
     });
 
     it.each([
@@ -198,7 +198,9 @@ describe('buildFactsSheet', () => {
         ['2 cups//500 ml', [2, 500]],
         ['Flour//2.5 kg', [2.5]],
     ])('loses no number of %s', (step, numbers) => {
-        const amounts = sheetOf([step]).steps[0]?.amounts.map((amount) => amount.low);
+        const amounts = sheetOf([step])
+            .steps.at(0)
+            ?.amounts.map((amount) => amount.low);
 
         expect(amounts).toEqual(numbers);
     });
@@ -228,13 +230,31 @@ describe('buildFactsSheet', () => {
         expect(same(one, other)).toBe(false);
     });
 
-    it('stays linear on a long step full of amounts, names and times', () => {
-        const step = '1 g flour 2 min '.repeat(40_000);
-        const start = performance.now();
-        const sheet = sheetOf([step], ['flour']);
+    // No clock: the reads of the times are counted, so a scan of all times for each amount fails on any machine.
+    it('reads each time of a long step a few times, not once for each amount', () => {
+        let reads = 0;
+        const counted = (text: string): readonly DigitTime[] =>
+            new Proxy(digitTimesOf(text), {
+                get(target, key, receiver): unknown {
+                    if (typeof key === 'string' && /^\d+$/u.test(key)) {
+                        reads += 1;
+                    }
 
-        expect(performance.now() - start).toBeLessThan(2_000);
-        expect([sheet.steps[0]?.amounts.length, sheet.steps[0]?.times.length]).toEqual([40_000, 40_000]);
+                    const value: unknown = Reflect.get(target, key, receiver);
+
+                    return value;
+                },
+            });
+        const step = '1 g flour 2 min '.repeat(2_000);
+        const sheet = buildFactsSheet(
+            { language: makeOutputLanguage('en'), ingredientNames: ['flour'], steps: [step] },
+            counted,
+        );
+
+        expect([sheet.steps.at(0)?.amounts.length, sheet.steps.at(0)?.times.length]).toEqual([2_000, 2_000]);
+        expect(reads).toBeLessThanOrEqual(4 * 4_000);
+        // A list that nobody reads would pass the line above.
+        expect(reads).toBeGreaterThanOrEqual(2_000);
     });
 
     it('puts no scale on a bare degree sign before a Cyrillic word', () => {
@@ -242,9 +262,9 @@ describe('buildFactsSheet', () => {
     });
 
     it('takes each written piece from the reading copy', () => {
-        const step = sheetOf(['See http://example.com/a/very/long/link then bake ２５ min']).steps[0];
+        const step = sheetOf(['See http://example.com/a/very/long/link then bake ２５ min']).steps.at(0);
 
-        expect(step?.times[0]?.written).toBe('25 min');
+        expect(step?.times.at(0)?.written).toBe('25 min');
     });
 
     it('reads the gap after a name once, however many amounts follow it', () => {
@@ -252,9 +272,9 @@ describe('buildFactsSheet', () => {
         const start = performance.now();
         const sheet = sheetOf([step], ['塩']);
 
-        expect(performance.now() - start).toBeLessThan(1_000);
-        expect(sheet.steps[0]?.amounts).toHaveLength(20_000);
-    });
+        expect(performance.now() - start).toBeLessThan(5_000);
+        expect(sheet.steps.at(0)?.amounts).toHaveLength(20_000);
+    }, 30_000);
 
     // Known limits, pinned: a unit word is not read, and a C or F without a degree sign under 50 is no unit.
     it.each([

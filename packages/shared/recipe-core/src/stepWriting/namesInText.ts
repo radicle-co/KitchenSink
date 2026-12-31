@@ -65,8 +65,9 @@ export function nameFinder(names: readonly string[], language: OutputLanguage): 
 
     return (text) =>
         Array.from(lowered(text, language).matchAll(pattern), (match) => {
-            const group = match.slice(1).findIndex((part) => part !== undefined);
+            const parts: readonly (string | undefined)[] = match.slice(1);
+            const group = parts.findIndex((part) => part !== undefined);
 
-            return { at: match.index, length: match[0].length, name: longestFirst[group]?.[1] ?? '' };
+            return { at: match.index, length: match[0].length, name: longestFirst.at(group)?.[1] ?? '' };
         });
 }

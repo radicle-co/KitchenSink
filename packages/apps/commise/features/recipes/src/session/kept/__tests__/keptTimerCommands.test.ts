@@ -4,6 +4,7 @@
  * lock (ADR-0094 section 6). `restoreSession` re-admits an End's timers through the reducer's `readmit`, refused whole
  * at the limit.
  */
+import type { TimerCommand } from '@kitchensink/cooking-core';
 import { describe, expect, it } from 'vitest';
 
 import { applyKeptCommand, snapshotForEnd, type KeptCommand, type KeptOutcome } from '../keptCommands.js';
@@ -169,14 +170,14 @@ describe('the kept timer command', () => {
         expect(doc.timers[0]).toMatchObject({ stepIndex: 1, stepDigest: 's1:00000001', ordinal: 1 });
     });
 
-    it("does not touch the entries or other recipes' timers", () => {
+    it("touches only the session's last touch, and no other recipe's timers", () => {
         const stored = makeDoc({
             entries: { r1: makeCooking() },
             timers: [makeTimer({ recipeId: 'other', endsAt: iso(NOW + HOUR) })],
         });
         const doc = applied(run(stored, { type: 'timer', command: { ...START, limit: 5 }, undo: undefined }));
 
-        expect(doc.entries).toEqual(stored.entries);
+        expect(doc.entries).toEqual({ r1: makeCooking({ lastTouch: iso(NOW) }) });
         expect(doc.timers[0]).toEqual(stored.timers[0]);
     });
 });
@@ -240,5 +241,49 @@ describe('restoreSession, re-admitted through the reducer', () => {
         const back = applied(run(makeDoc(), { type: 'restoreSession', snapshot: snapshotOf([away]), limit: 10 }));
 
         expect(back.timers[0]).toEqual(away);
+    });
+});
+
+describe('a timer the cook touches keeps the session alive (S4a R5)', () => {
+    const touched = iso(T0);
+    const other = makeCooking({ lastTouch: touched });
+    const withTimer = (timer: KeptDocument['timers'][number]): KeptDocument =>
+        makeDoc({ entries: { r1: makeCooking({ lastTouch: touched }), other }, timers: [timer] });
+    const by = (kind: 'pause' | 'resume' | 'cancel' | 'stop') =>
+        ({ kind, id: timerId(1), run: 1, nowMs: NOW }) as const;
+    const due = makeTimer({ endsAt: iso(T0 + 1000) });
+
+    it.each<[string, KeptDocument, TimerCommand]>([
+        ['start', makeDoc({ entries: { r1: other, other } }), { ...START, limit: 10 }],
+        ['pause', withTimer(makeTimer()), by('pause')],
+        ['resume', withTimer(makePaused()), by('resume')],
+        ['cancel', withTimer(makeTimer()), by('cancel')],
+        ['stop', withTimer(makeEnded('ringing')), by('stop')],
+        ['addTime', withTimer(makeTimer()), { kind: 'addTime', id: timerId(1), run: 1, addMs: 60_000, nowMs: NOW }],
+    ])("%s stamps its recipe's entry and no other", (_kind, doc, command) => {
+        const next = applied(run(doc, { type: 'timer', command, undo: undefined }));
+
+        expect(next.entries['r1'].lastTouch).toBe(iso(NOW));
+        expect(next.entries['other']).toEqual(other);
+    });
+
+    it.each<[string, KeptDocument, TimerCommand]>([
+        ['ring', withTimer(due), { kind: 'ring', nowMs: NOW }],
+        ['settleAway', withTimer(due), { kind: 'settleAway', heldElsewhere: false, nowMs: NOW }],
+        [
+            'rematch',
+            withTimer(makeTimer()),
+            { kind: 'rematch', moves: [{ id: timerId(1), stepIndex: 1, stepDigest: 's1:00000001' }], nowMs: NOW },
+        ],
+    ])('%s is not the cook: it writes the timer and stamps nothing', (_kind, doc, command) => {
+        const next = applied(run(doc, { type: 'timer', command, undo: undefined }));
+
+        expect(next.entries).toEqual(doc.entries);
+    });
+
+    it('makes no entry for a recipe with no session', () => {
+        const next = applied(run(makeDoc(), { type: 'timer', command: { ...START, limit: 10 }, undo: undefined }));
+
+        expect(next.entries).toEqual({});
     });
 });

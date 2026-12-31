@@ -84,7 +84,7 @@ TEST-CHANGE: `packages/apps/commise/features/recipes/src/cook/__tests__/cookSurf
 - coverage: every other name in the list is unchanged.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/mobile/tests/screens/RecipeDetailScreen.native.test.tsx` blob=d62778fbf6c1d2ce0beed573eca987ac09820b58
+TEST-CHANGE: `packages/apps/commise/mobile/tests/screens/RecipeDetailScreen.native.test.tsx` blob=f261f38a9e883ec86259827a73a2be372bd79031
 
 - kind: specialCase
 - reason: the kept store applies a tick after a turn, so two unchanged values are awaited.

@@ -20,7 +20,6 @@
  * `RecipesScreen`'s seeded stack, which is what these assertions walk.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState, type FC, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 
@@ -99,34 +98,11 @@ vi.mock('@kitchensink/recipe-service-client/hooks', () => {
 // above this line, so the mocks above are in force.
 const { AppRoot } = await import('../../src/screens/AppRoot.js');
 const { recipeHomeWidgetDescriptor } = await import('@commise/features-recipes');
-const { createKeptSessionStore, KeptSessionContext } = await import('@commise/features-recipes/session');
+const { KeptScope } = await import('../__fixtures__/keptScope.js');
 
 // The Home widget is a lazy chunk the descriptor loads on first render. Loading it once here puts its transform in the
 // module cache, so the lazy load inside the test resolves from cache instead of compiling the widget on the clock.
 await recipeHomeWidgetDescriptor.load();
-
-/** A fresh in-memory kept session per mount, as an app root mounts one; it writes nothing. */
-const KeptScope: FC<{ readonly children: ReactNode }> = ({ children }) => {
-    const [kept] = useState(() => {
-        const store = createKeptSessionStore({
-            port: {
-                read: async () => null,
-                write: async () => ({ ok: true }),
-                remove: async () => undefined,
-                keys: async () => [],
-            },
-            exclusiveOf: () => undefined,
-            now: () => new Date().toISOString(),
-            report: () => undefined,
-            warn: () => undefined,
-        });
-        void store.scope('user_test');
-
-        return store;
-    });
-
-    return <KeptSessionContext value={kept}>{children}</KeptSessionContext>;
-};
 
 afterEach(() => {
     cleanup();

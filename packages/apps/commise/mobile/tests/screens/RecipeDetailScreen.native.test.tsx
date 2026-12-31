@@ -8,13 +8,12 @@
  * visibility option, the delete flow, and the clone action for a public recipe the viewer does not own.
  */
 import { recipeActionMessages } from '@commise/features-recipes';
-import { createKeptSessionStore, KeptSessionContext } from '@commise/features-recipes/session';
 import { recipeLoadMessages } from '@commise/features-recipes/detail';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commonMessages } from '@commise/features-core/common';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, onlineManager } from '@tanstack/react-query';
-import { useState, type FC, type ReactElement, type ReactNode } from 'react';
+import { useState, type ReactElement } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { NavigationContext, NavigationRouteContext } from '@react-navigation/native';
 
@@ -35,6 +34,7 @@ import {
 import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
 import { RecipeVisibility, type RecipeDetail } from '@kitchensink/recipe-core';
 
+import { KeptScope } from '../__fixtures__/keptScope.js';
 import { RecipeDetailScreen } from '../../src/screens/RecipeDetailScreen.js';
 import { useSessionClaims } from '../../src/hooks/useSessionClaims.js';
 import { useUserProfile } from '../../src/hooks/useUserProfile.js';
@@ -110,29 +110,6 @@ const useCloneRecipeMock = vi.mocked(useCloneRecipe);
 const useSetRecipeRatingMock = vi.mocked(useSetRecipeRating);
 const useDeleteRecipeRatingMock = vi.mocked(useDeleteRecipeRating);
 const useUserProfileMock = vi.mocked(useUserProfile);
-
-/** A fresh in-memory kept session per mount, as an app root mounts one; it writes nothing. */
-const KeptScope: FC<{ readonly children: ReactNode }> = ({ children }) => {
-    const [kept] = useState(() => {
-        const store = createKeptSessionStore({
-            port: {
-                read: async () => null,
-                write: async () => ({ ok: true }),
-                remove: async () => undefined,
-                keys: async () => [],
-            },
-            exclusiveOf: () => undefined,
-            now: () => new Date().toISOString(),
-            report: () => undefined,
-            warn: () => undefined,
-        });
-        void store.scope('user_test');
-
-        return store;
-    });
-
-    return <KeptSessionContext value={kept}>{children}</KeptSessionContext>;
-};
 
 /** The fake client and request cache each test renders over. */
 let client: ReturnType<typeof createFakeRecipeServiceClient>;

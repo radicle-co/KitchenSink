@@ -15,8 +15,9 @@ export const GroundView = styled(View, {
     name: 'ScrollerGroundView',
     variants: {
         ground: {
-            paper: { backgroundColor: '$paper' },
             paperRaised: { backgroundColor: '$paperRaised' },
+            readingGround: { backgroundColor: '$readingGround' },
+            paperCalm: { backgroundColor: '$paperCalm' },
         } as const satisfies Record<ScrollerGround, object>,
     } as const,
 });

@@ -70,8 +70,12 @@ function linesOf(scroller: HTMLElement, content: HTMLElement): LineSpan[] {
     for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
         const parent = node.parentElement;
 
-        // Text for screen readers only is drawn in a box of 1 px (`sr-only`).
-        if (parent === null || parent.getBoundingClientRect().height <= 1) {
+        // Text for screen readers only is drawn in a box of 1 px (`sr-only`), and a control's text is not a line.
+        if (
+            parent === null ||
+            parent.closest('[data-control]') !== null ||
+            parent.getBoundingClientRect().height <= 1
+        ) {
             continue;
         }
 
@@ -90,14 +94,15 @@ function linesOf(scroller: HTMLElement, content: HTMLElement): LineSpan[] {
     return [...blocks.values()].flatMap(mergedLines);
 }
 
-/** Every `ScrollerArea` under `content`, in the same coordinates. */
+/** Every `ScrollerArea` and `ScrollerControl` under `content`, in the same coordinates. */
 function areasOf(scroller: HTMLElement, content: HTMLElement): AreaSpan[] {
     const origin = originOf(scroller);
 
-    return [...content.querySelectorAll<HTMLElement>('[data-ground]')].map((area) => {
+    return [...content.querySelectorAll<HTMLElement>('[data-ground], [data-control]')].map((area) => {
         const rect = area.getBoundingClientRect();
 
-        const ground = area.dataset['ground'] as ScrollerGround; // `ScrollerArea` alone writes it, from that type.
+        // `ScrollerArea` alone writes `data-ground`, from that type.
+        const ground = (area.dataset['ground'] as ScrollerGround | undefined) ?? null;
 
         return { top: rect.top - origin, bottom: rect.bottom - origin, ground };
     });

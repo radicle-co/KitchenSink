@@ -20,6 +20,7 @@ import {
 import { role, roleDark } from '../../tokens/colors.js';
 import { TextScaleContext } from '../../text/textScaleContext.native.js';
 import { FadingScroller } from '../FadingScroller.native.js';
+import { ScrollerControl } from '../ScrollerControl.native.js';
 import { ScrollerArea } from '../ScrollerArea.native.js';
 import { ScrollerHostContext, type ScrollerHost } from '../scrollerHostContext.native.js';
 import { ScrollerText } from '../ScrollerText.native.js';
@@ -119,7 +120,7 @@ const Page: FC = () => {
 
     return (
         <FadingScroller label="Step">
-            <ScrollerArea ground="paper">
+            <ScrollerArea ground="readingGround">
                 <ScrollerText>Simmer the sauce</ScrollerText>
             </ScrollerArea>
             {gone === 'area' ? null : (
@@ -192,16 +193,16 @@ describe('FadingScroller (native)', () => {
     it('fades only the bottom at rest, in the colour of the area under it', async () => {
         const { container } = await mount();
         expect(edges(container)).toHaveLength(1);
-        expect(fadeOf(container, 0)).toContain('to top, var(--paper)');
+        expect(fadeOf(container, 0)).toContain('to top, var(--readingGround)');
     });
 
     // This lane builds Tamagui for the web, where a token is its theme variable: the cover shows the value the variable
     // holds, and the fade names the same variable. The native build's resolution inside `backgroundImage` is Tamagui's.
     it.each(['light', 'dark'] as const)('draws the fade and the cover in the area’s role, in %s', async (scheme) => {
         const { container } = await mount(scheme);
-        const value = (scheme === 'light' ? role : roleDark).paper;
+        const value = (scheme === 'light' ? role : roleDark).readingGround;
 
-        expect(fadeOf(container, 0)).toBe('linear-gradient(to top, var(--paper), transparent)');
+        expect(fadeOf(container, 0)).toBe('linear-gradient(to top, var(--readingGround), transparent)');
         expect(resolvedColour(layersOf(container, 0).cover, 'backgroundColor')).toBe(formatRgb(value));
     });
 
@@ -215,7 +216,7 @@ describe('FadingScroller (native)', () => {
         const { container } = await mount();
 
         await scrollTo(container, 100);
-        expect(fadeOf(container, 0)).toContain('var(--paper)');
+        expect(fadeOf(container, 0)).toContain('var(--readingGround)');
         expect(fadeOf(container, 1)).toContain('paperRaised');
     });
 
@@ -265,7 +266,7 @@ describe('FadingScroller (native)', () => {
 
             return (
                 <ScrollerHostContext value={{ ...host, contentHeight: height }}>
-                    <ScrollerArea ground="paper">
+                    <ScrollerArea ground="readingGround">
                         <ScrollerText>Simmer the sauce</ScrollerText>
                     </ScrollerArea>
                 </ScrollerHostContext>
@@ -278,7 +279,28 @@ describe('FadingScroller (native)', () => {
         places = { 'Simmer the sauce': [40, 150] };
         await act(async () => grow(340));
 
-        expect(setArea).toHaveBeenLastCalledWith(expect.any(String), { top: 40, bottom: 190, ground: 'paper' });
+        expect(setArea).toHaveBeenLastCalledWith(expect.any(String), { top: 40, bottom: 190, ground: 'readingGround' });
+    });
+
+    it('reports a control as a box with no ground, and none of its text as a line', async () => {
+        const setArea = vi.fn();
+        const setLines = vi.fn();
+        const host = { scroller: {} as never, contentHeight: 300, layouts: 0, remeasure: vi.fn(), setLines, setArea };
+        places = { Start: [200, 50] };
+
+        renderWithTamagui(
+            <ScrollerHostContext value={host}>
+                <ScrollerControl>
+                    <ScrollerText>Start</ScrollerText>
+                </ScrollerControl>
+            </ScrollerHostContext>,
+            'light',
+        );
+        await act(async () => undefined);
+        await layText('Start', [{ y: 0, height: 30 }]);
+
+        expect(setArea).toHaveBeenLastCalledWith(expect.any(String), { top: 200, bottom: 250, ground: null });
+        expect(setLines).not.toHaveBeenCalled();
     });
 
     it('forgets the lines of a text that goes', async () => {
@@ -391,7 +413,7 @@ describe('FadingScroller (native)', () => {
         await scrollTo(container, 80);
 
         expect(resolvedStyle(layersOf(container, 0).fade, 'top')).toBe('10px');
-        expect(fadeOf(container, 0)).toBe('linear-gradient(to bottom, var(--paper), transparent)');
+        expect(fadeOf(container, 0)).toBe('linear-gradient(to bottom, var(--readingGround), transparent)');
     });
 
     it('lengthens the fade with the cook’s text size', async () => {

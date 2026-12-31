@@ -8,9 +8,9 @@ import { scrollExtentOf } from '../horizontalScroller/scrollHint.js';
 import { hiddenSliver, type LineSpan } from './hiddenSliver.js';
 import type { ScrollerGround } from './props.js';
 
-/** An area's box in the content, and the colour role of its ground. */
+/** An area's box in the content and the colour role of its ground, or a control's box, which has none. */
 export interface AreaSpan extends LineSpan {
-    readonly ground: ScrollerGround;
+    readonly ground: ScrollerGround | null;
 }
 
 /** One edge: the ground it takes its colour from, and the px of it to cover whole. */
@@ -38,9 +38,10 @@ export interface Resting {
 const HAIR = 0.5;
 
 function edgeOf(areas: readonly AreaSpan[], at: number, cover: number): Edge | null {
-    const area = areas.find(({ top, bottom }) => top <= at && at < bottom);
+    const here = areas.filter(({ top, bottom }) => top <= at && at < bottom);
+    const ground = here.some((area) => area.ground === null) ? null : (here[0]?.ground ?? null);
 
-    return area === undefined ? null : { ground: area.ground, cover };
+    return ground === null ? null : { ground, cover };
 }
 
 /**

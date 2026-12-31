@@ -26,14 +26,16 @@ export const FadingScroller: FC<FadingScrollerProps> = ({ children, label }) => 
             <div
                 ref={setScroller}
                 {...(edges.scrolls ? { role: 'region', 'aria-label': label, tabIndex: 0 } : {})}
-                // The ring is drawn outside the box, so no edge layer covers it. The padding keeps a control the
-                // browser scrolls to clear of the fade. `relative`: text for screen readers only scrolls with the content.
-                className={`relative min-h-0 flex-1 overflow-y-auto scroll-py-[max(28px,1.25rem)] ${FOCUS_RING_CLASS.offset}`}
+                // The padding keeps a control the browser scrolls to clear of the fade. `relative`: text for screen
+                // readers only scrolls with the content.
+                className="peer relative min-h-0 flex-1 overflow-y-auto scroll-py-[max(28px,1.25rem)] focus-visible:outline-none"
             >
                 <div ref={setContent}>{children}</div>
             </div>
             {edges.top === null ? null : <ScrollerEdge side="top" edge={edges.top} />}
             {edges.bottom === null ? null : <ScrollerEdge side="bottom" edge={edges.bottom} />}
+            {/* The ring is the last layer: an edge's cover would hide one drawn on the scroller's own box. */}
+            <div aria-hidden="true" className={`pointer-events-none absolute inset-0 ${FOCUS_RING_CLASS.peer}`} />
         </div>
     );
 };

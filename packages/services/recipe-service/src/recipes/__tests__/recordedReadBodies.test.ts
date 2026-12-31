@@ -3,6 +3,8 @@
  * (003B-CT). The fields are optional and nothing fills them, so today's code still answers these bytes, and the published
  * schemas keep every key of them.
  */
+import { readFile } from 'node:fs/promises';
+
 import { describe, expect, it } from 'vitest';
 import { recipeDetailSchema } from '@kitchensink/recipe-core';
 
@@ -59,6 +61,10 @@ async function readBody(viewerId: string): Promise<unknown> {
     );
 }
 
+/** A recorded body, by file name. */
+const recorded = async (name: string): Promise<unknown> =>
+    JSON.parse(await readFile(new URL(`./recordedBodies/${name}.json`, import.meta.url), 'utf8')) as unknown;
+
 describe('the bodies recorded before the public-version fields', () => {
     it('the import view', async () => {
         const builder = new ImportViewBuilder(
@@ -94,7 +100,7 @@ describe('the bodies recorded before the public-version fields', () => {
             await builder.build(makePrincipal(), makeHeader({ visibility: 'private' }), { limit: 100 }),
         );
 
-        await expect(JSON.stringify(body, null, 4)).toMatchFileSnapshot('./recordedBodies/importView.json');
+        expect(body).toStrictEqual(await recorded('importView'));
         expect(importViewSchema.parse(body)).toStrictEqual(body);
     });
 
@@ -104,7 +110,7 @@ describe('the bodies recorded before the public-version fields', () => {
     ])('the recipe read for the %s', async (who, viewerId) => {
         const body = await readBody(viewerId);
 
-        await expect(JSON.stringify(body, null, 4)).toMatchFileSnapshot(`./recordedBodies/recipeRead.${who}.json`);
+        expect(body).toStrictEqual(await recorded(`recipeRead.${who}`));
         expect(recipeDetailSchema.parse(body)).toStrictEqual(body);
     });
 });

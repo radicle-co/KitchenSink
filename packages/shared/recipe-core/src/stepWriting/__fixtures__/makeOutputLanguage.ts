@@ -1,6 +1,6 @@
-/** A parsed output language for a test. */
 import { parseOutputLanguage, type OutputLanguage } from '../outputLanguage.js';
 
+/** The parsed language of a tag that a test knows to be well formed. */
 export function makeOutputLanguage(tag: string): OutputLanguage {
     const language = parseOutputLanguage(tag);
 

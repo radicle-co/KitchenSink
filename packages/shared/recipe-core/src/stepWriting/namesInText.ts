@@ -10,7 +10,7 @@
 import { escapeRegExp } from '../parsing/escapeRegExp.js';
 
 import type { OutputLanguage } from './outputLanguage.js';
-import { NO_SPACE_SCRIPTS, readingFormOf } from './readingCopy.js';
+import { NO_SPACE_SCRIPTS, readingFormOf, SPACED_LETTER_OR_MARK } from './readingCopy.js';
 
 /** A name of the list that stands in a text, at its place. */
 interface NameFound {
@@ -19,9 +19,7 @@ interface NameFound {
 }
 
 const NO_SPACE = `[${NO_SPACE_SCRIPTS}]`;
-/** A letter or mark that takes a space before the next word. */
-const SPACED = String.raw`(?!${NO_SPACE})[\p{L}\p{M}]`;
-const WORD_START = `(?:(?=${NO_SPACE})|(?<!${SPACED}))`;
+const WORD_START = `(?:(?=${NO_SPACE})|(?<!${SPACED_LETTER_OR_MARK}))`;
 const WORD_END = String.raw`(?!\p{M})(?:(?<=${NO_SPACE})|(?!(?!${NO_SPACE})\p{L}))`;
 
 /** Lower case by the language. A character whose lower case has another length stays, so that each place holds. */

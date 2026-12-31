@@ -271,7 +271,7 @@ describe('digitMeasuresOf: a dash between two numbers with a unit word', () => {
         expect(read(text)).toEqual([...one(first), ...one(second)]);
     });
 
-    // The last two are known limits: a dash used as a colon, and a second number without a unit after a word.
+    // "预热-200℃" (a dash used as a colon) and "5分钟后-18度" are known limits.
     it.each([
         ['冷凍-18度', one(-18)],
         ['预热-200℃', one(-200, '℃')],

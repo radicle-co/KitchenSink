@@ -18,7 +18,7 @@ import { numericQuantity } from 'numeric-quantity';
 import { amountAt } from '../parsing/measureReader.js';
 import { escapeRegExp } from '../parsing/escapeRegExp.js';
 
-import { NO_SPACE_SCRIPTS } from './readingCopy.js';
+import { NO_SPACE_SCRIPTS, SPACED_LETTER_OR_MARK } from './readingCopy.js';
 
 /** A number's value, or its own writing when it has two readings or no value. */
 export type FactNumber = number | { readonly asWritten: string };
@@ -252,14 +252,14 @@ function unitAt(text: string, from: number, beside: FactNumber): { unit: UnitSym
     return { unit, end: UNIT.lastIndex };
 }
 
-/** A letter or mark of a script with spaces, before which a dash is a hyphen. */
-const HYPHENATED = new RegExp(String.raw`(?![${NO_SPACE_SCRIPTS}])[\p{L}\p{M}]$`, 'u');
+/** A letter or mark of a script with spaces, after which a dash is a hyphen. */
+const HYPHENATED = new RegExp(`${SPACED_LETTER_OR_MARK}$`, 'u');
 
 /** At most one space and then a word of a script without spaces, which is a unit that is not read ("5分钟"). */
 const UNIT_WORD = new RegExp(String.raw`^ ?(?:(?=[${NO_SPACE_SCRIPTS}])[\p{L}\p{M}])+$`, 'u');
 
 /**
- * The place of a minus sign straight before the number at `at`, or `undefined`. A dash after a letter is a hyphen, and
+ * The place of a possible minus sign straight before the number at `at`, or `undefined`. A dash after a letter is a hyphen, and
  * a dash that follows a measure is never a sign.
  */
 function signAt(text: string, at: number, previousEnd: number | undefined): number | undefined {
@@ -314,8 +314,11 @@ export function digitMeasuresOf(text: string): readonly DigitMeasure[] {
         }
 
         // A dash before a weight or a time is a list mark or a pause, and one after a unit word is a range.
-        const afterUnitWord = previousEnd !== undefined && UNIT_WORD.test(text.slice(previousEnd, sign));
-        const minus = sign !== undefined && (unit === undefined ? !afterUnitWord : TEMPERATURE_SCALES.has(unit.unit));
+        const minus =
+            sign !== undefined &&
+            (unit === undefined
+                ? previousEnd === undefined || !UNIT_WORD.test(text.slice(previousEnd, sign))
+                : TEMPERATURE_SCALES.has(unit.unit));
         const low = minus ? signed : first.value;
         const high = last === first ? low : last.value;
         const at = minus ? sign : first.at;

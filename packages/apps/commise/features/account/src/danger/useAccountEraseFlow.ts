@@ -14,7 +14,8 @@
  * after it that it could not be finished. A failed sign-out is neither: the surface closes the dialog and says so.
  *
  * **The confirm waits for the recipes.** While they load it is not allowed, and `confirm.onPress` itself refuses, so a
- * leaf that forgets to disable sends nothing. Only a ticked recipe that is offered now is sent: none after a failed
+ * leaf that forgets to disable sends nothing. When they failed it is allowed, and the line at the button says that all
+ * private recipes are deleted, until a recipe step was accepted. Only a ticked recipe that is offered now is sent: none after a failed
  * read. The ticks themselves are never dropped, so a list that is read again holds them.
  *
  * @pattern State — the dialog as one headless hook over the attempts, with `confirm.onPress` as its one Command over
@@ -118,7 +119,8 @@ function announcementOf(input: {
         return '';
     }
 
-    return state === 'failed' ? erase.recipesError : erase.recipesReady;
+    // A list that failed is not announced: the warning at the button is its own spoken line.
+    return state === 'complete' ? erase.recipesReady : '';
 }
 
 /** What the flow is given. */
@@ -164,6 +166,8 @@ export function useAccountEraseFlow({ cook, recipes, steps, onCancel }: AccountE
     const phraseConfirmed = confirmsErasurePhrase(phrase);
     const canConfirm = phraseConfirmed && !running && election.state !== 'loading';
     const waitsForRecipes = phraseConfirmed && election.state === 'loading';
+    // An accepted choice can have left no list on the screen, and it does not warn: its recipe step is done.
+    const warnsOfRecipes = phraseConfirmed && election.state === 'failed' && progress.phase !== 'accepted';
 
     const [waitShownWhileLoading, setWaitShownWhileLoading] = useState(false);
 
@@ -218,6 +222,7 @@ export function useAccountEraseFlow({ cook, recipes, steps, onCancel }: AccountE
             },
         },
         ...(waitsForRecipes ? { waitLine: erase.confirmWaits } : {}),
+        ...(warnsOfRecipes ? { waitLine: erase.confirmWithoutRecipes } : {}),
         announcement,
         phrase,
         onPhraseChange: setPhrase,

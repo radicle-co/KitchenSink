@@ -15,11 +15,10 @@
  * from and return to cooking mode.
  *
  * @pattern Composition root (Facade) over the timer store, which a hook reads through context
- * @pattern Observer — the store is read with `useSyncExternalStore` in `useCookingTimers`
+ * @pattern Observer — the store is read with `useSyncExternalStore`, here for the screen-on hold and in `useCookingTimers`
  */
 import type { KeptSessionStore } from '@commise/features-recipes/session';
 import { useKeepAwake } from '@commise/ui/keep-awake';
-import { timerOrder } from '@kitchensink/cooking-core';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
@@ -62,10 +61,7 @@ export function TimerProvider({ subject, kept, sound, children }: TimerProviderP
     useKeepAwake(
         useSyncExternalStore(
             store.subscribe,
-            () =>
-                timerOrder(store.getSnapshot()).some(
-                    (entry) => entry.kind === 'live' && entry.timer.kind === 'running',
-                ),
+            () => store.getSnapshot().timers.some((timer) => timer.kind === 'running'),
             () => false,
         ),
     );

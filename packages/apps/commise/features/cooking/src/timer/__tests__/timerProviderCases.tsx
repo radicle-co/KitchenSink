@@ -258,6 +258,68 @@ export function timerProviderCases(holds: () => number): void {
         }
     });
 
+    // No cook can start a second timer today (`TIMER_LIMIT`), but a kept record loads every timer it holds.
+    it('keeps one hold for a kept record with one timer ringing and a second still running', async () => {
+        vi.useFakeTimers({ now: Date.parse('2026-11-20T10:00:00.000Z') });
+        focusManager.setFocused(false);
+
+        const { kept, data } = makeKeptStore();
+        const timer = {
+            recipeId: 'roast',
+            stepIndex: 2,
+            stepDigest: 's1:0000000d',
+            run: 1,
+            durationMs: 10 * MINUTE,
+            state: 'running',
+            origin: { kind: 'added' },
+        };
+
+        data.set(
+            `${KEPT_KEY_PREFIX}A`,
+            JSON.stringify({
+                v: 2,
+                rev: 1,
+                entries: {},
+                timers: [
+                    {
+                        ...timer,
+                        id: '01900000-0000-7000-8000-000000000001',
+                        ordinal: 1,
+                        endsAt: new Date(Date.now() + 5_000).toISOString(),
+                    },
+                    {
+                        ...timer,
+                        id: '01900000-0000-7000-8000-000000000002',
+                        ordinal: 2,
+                        endsAt: new Date(Date.now() + 10 * MINUTE).toISOString(),
+                    },
+                ],
+            }),
+        );
+
+        try {
+            const view = mount('A', false, kept);
+
+            await act(async () => {
+                await kept.scope('A');
+                await vi.advanceTimersByTimeAsync(0);
+            });
+
+            expect(view.timers().order).toHaveLength(2);
+
+            vi.setSystemTime(Date.now() + MINUTE);
+            await act(async () => {
+                focusManager.setFocused(true);
+            });
+
+            expect(view.timers().alarmQueue).toHaveLength(1);
+            expect(holds()).toBe(1);
+        } finally {
+            vi.useRealTimers();
+            focusManager.setFocused();
+        }
+    });
+
     it('lets go when the cook signs out', async () => {
         const view = mount('A');
 

@@ -1,6 +1,6 @@
-/** Which call to the phone failed. */
+/** Which call to the phone failed, or `run` for an error of our own inside a run. */
 export type AlertFailure =
-    'permission' | 'ask' | 'openSettings' | 'list' | 'set' | 'cancel' | 'dismissAll' | 'removeAll';
+    'permission' | 'ask' | 'openSettings' | 'list' | 'set' | 'cancel' | 'dismissAll' | 'removeAll' | 'run';
 
 /**
  * A call to the phone failed. It carries a code and never the library's own error, which can hold the words of an alert

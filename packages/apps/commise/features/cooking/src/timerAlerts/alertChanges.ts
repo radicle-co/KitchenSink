@@ -21,7 +21,7 @@ export interface AlertChanges {
 }
 
 /** Whether an alert is for this run and end of the timer. */
-export const isAlertOf = (alert: PhoneAlert, timer: RunningTimer): boolean =>
+const isAlertOf = (alert: PhoneAlert, timer: RunningTimer): boolean =>
     alert.id === timer.id && alert.run === timer.run && alert.endsAt === timer.endsAt;
 
 /**

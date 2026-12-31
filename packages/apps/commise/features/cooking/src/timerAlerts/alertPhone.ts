@@ -28,7 +28,7 @@ export interface PhoneAlert extends AlertRef {
 export interface AlertPhone {
     permission(): Promise<AlertPermission>;
     /** Opens the phone's own question. */
-    ask(): Promise<AlertPermission>;
+    ask(): Promise<void>;
     openSettings(): Promise<void>;
     /** The alerts still to come. */
     list(): Promise<readonly PhoneAlert[]>;

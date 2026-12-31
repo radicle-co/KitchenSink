@@ -10,7 +10,7 @@
  * @pattern Observer — it hears the kept record, the app state, the timers' ends and the phone
  */
 import { activeTimerOf, type KeptSessionStore } from '@commise/features-recipes/session';
-import type { ActiveTimer, TimerEvent, TimerLabel } from '@kitchensink/cooking-core';
+import type { ActiveTimer, RunningTimer, TimerEvent, TimerLabel } from '@kitchensink/cooking-core';
 import type { ErrorReporter } from '@commise/features-core';
 
 import type { CookingMessages } from '../messages.js';
@@ -64,10 +64,13 @@ export interface TimerAlerts {
 
 type Answer<T> = { readonly ok: true; readonly value: T } | { readonly ok: false };
 
-/** An end that was left to the phone. `open` until it is known whether the alert arrived. */
+/**
+ * An end that was left to the phone. `open` until it is known whether the alert arrived; `unheard` when it did not and
+ * no tree was connected to say so.
+ */
 interface Mark {
     readonly run: number;
-    state: 'open' | 'arrived' | 'final';
+    state: 'open' | 'arrived' | 'unheard' | 'final';
 }
 
 const runKey = ({ id, run }: AlertRef): string => `${id}:${String(run)}`;
@@ -93,14 +96,19 @@ export function createTimerAlerts({ phone, kept, appState, now, report }: TimerA
     const reported = new Set<string>();
     const listeners = new Set<() => void>();
 
+    /** One report for each code and timer run: a phone that keeps failing is one fault, not many. */
+    function reportOnce(code: AlertFailure, about: string): void {
+        if (!reported.has(`${code}:${about}`)) {
+            reported.add(`${code}:${about}`);
+            report(new TimerAlertError(code));
+        }
+    }
+
     async function attempt<T>(code: AlertFailure, about: string, work: () => Promise<T>): Promise<Answer<T>> {
         try {
             return { ok: true, value: await work() };
         } catch {
-            if (!reported.has(`${code}:${about}`)) {
-                reported.add(`${code}:${about}`);
-                report(new TimerAlertError(code));
-            }
+            reportOnce(code, about);
 
             return { ok: false };
         }
@@ -119,13 +127,23 @@ export function createTimerAlerts({ phone, kept, appState, now, report }: TimerA
     }
 
     function missed(id: string, mark: Mark): void {
+        if (session === undefined) {
+            mark.state = 'unheard';
+
+            return;
+        }
+
         mark.state = 'final';
-        session?.alertMissed(id, mark.run);
+        session.alertMissed(id, mark.run);
     }
 
     /** Looks once at each open mark: did its alert reach the cook? */
     async function checkMarks(listed: Answer<readonly PhoneAlert[]>): Promise<void> {
         for (const [id, mark] of marks) {
+            if (mark.state === 'unheard') {
+                missed(id, mark);
+            }
+
             if (mark.state !== 'open') {
                 continue;
             }
@@ -160,7 +178,38 @@ export function createTimerAlerts({ phone, kept, appState, now, report }: TimerA
         }
     }
 
-    async function apply(current: readonly ActiveTimer[], listed: readonly PhoneAlert[], inFront: boolean) {
+    /** Sets one alert. `false` when it is not set, for whatever reason. */
+    async function setAlert(timer: RunningTimer, same: PhoneAlert | undefined): Promise<boolean> {
+        if (session === undefined || permission !== 'on' || timer.endsAt - now() < MIN_AHEAD_MS) {
+            return false;
+        }
+
+        const alert: PhoneAlert = same ?? {
+            id: timer.id,
+            run: timer.run,
+            endsAt: timer.endsAt,
+            ...alertWords(
+                { ...timer, label: session.labelOf(timer.id) },
+                session.recipeOf(timer.recipeId),
+                session.copy(),
+            ),
+        };
+        const { ok } = await attempt('set', runKey(timer), () => phone.set(alert));
+
+        if (ok) {
+            setHere.set(timer.id, alert);
+        } else {
+            setHere.delete(timer.id);
+        }
+
+        return ok;
+    }
+
+    async function apply(
+        current: readonly ActiveTimer[],
+        listed: readonly PhoneAlert[],
+        inFront: boolean,
+    ): Promise<void> {
         const changes = alertChanges(current, listed, setHere, inFront);
 
         for (const id of changes.cancel) {
@@ -168,40 +217,10 @@ export function createTimerAlerts({ phone, kept, appState, now, report }: TimerA
         }
 
         for (const { timer, listed: same } of changes.set) {
-            if (session === undefined || permission !== 'on') {
-                return;
-            }
+            // A listed alert with another run or end would sound at the old time.
+            const stale = same === undefined && listed.some(({ id }) => id === timer.id);
 
-            const replaces = listed.some(({ id }) => id === timer.id);
-
-            if (timer.endsAt - now() < MIN_AHEAD_MS) {
-                if (replaces && same === undefined) {
-                    await cancel(timer.id);
-                }
-
-                continue;
-            }
-
-            const alert: PhoneAlert = same ?? {
-                id: timer.id,
-                run: timer.run,
-                endsAt: timer.endsAt,
-                ...alertWords(
-                    { ...timer, label: session.labelOf(timer.id) },
-                    session.recipeOf(timer.recipeId),
-                    session.copy(),
-                ),
-            };
-
-            if ((await attempt('set', runKey(timer), () => phone.set(alert))).ok) {
-                setHere.set(timer.id, alert);
-                continue;
-            }
-
-            setHere.delete(timer.id);
-
-            // The old alert would sound at the old time.
-            if (replaces) {
+            if (!(await setAlert(timer, same)) && stale) {
                 await cancel(timer.id);
             }
         }
@@ -259,10 +278,17 @@ export function createTimerAlerts({ phone, kept, appState, now, report }: TimerA
         }
 
         running = true;
+
         void (async () => {
             while (again) {
                 again = false;
-                await run();
+
+                try {
+                    await run();
+                } catch {
+                    // Our own error, which can hold the cook's words. A loop that ended here would never start again.
+                    reportOnce('run', '');
+                }
             }
 
             running = false;
@@ -342,7 +368,10 @@ export function createTimerAlerts({ phone, kept, appState, now, report }: TimerA
             return () => listeners.delete(listener);
         },
         async press() {
-            if (permission === 'neverAsked') {
+            // A press before the first answer must not open the settings of a phone that was never asked.
+            const read = await attempt('permission', '', () => phone.permission());
+
+            if (read.ok && read.value === 'neverAsked') {
                 await attempt('ask', '', () => phone.ask());
             } else {
                 await attempt('openSettings', '', () => phone.openSettings());
@@ -351,7 +380,11 @@ export function createTimerAlerts({ phone, kept, appState, now, report }: TimerA
             request();
         },
         tapped(id, tappedRun) {
-            marks.set(id, { run: tappedRun, state: 'final' });
+            // A tap on an older alert says nothing about a newer run.
+            if ((marks.get(id)?.run ?? 0) <= tappedRun) {
+                marks.set(id, { run: tappedRun, state: 'final' });
+            }
+
             session?.alerted(id, tappedRun);
         },
     };

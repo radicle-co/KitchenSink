@@ -28,7 +28,10 @@ export function makeFakeAlertPhone(start: AlertPermission = 'on') {
 
     const phone: AlertPhone = {
         permission: () => answer('permission', () => permission),
-        ask: () => answer('ask', () => (permission = 'on')),
+        ask: () =>
+            answer('ask', () => {
+                permission = 'on';
+            }),
         openSettings: () => answer('openSettings', () => undefined),
         list: () => answer('list', () => [...pending.values()]),
         set: (alert) => answer('set', () => void pending.set(alert.id, alert)),

@@ -57,6 +57,20 @@ export const ROLE_USAGE: Readonly<Record<Role, string>> = {
     inverseAction: 'Action colour on inverse.',
     photoChip: 'Chip floating over a photo.',
     scrim: 'Backdrop behind a modal.',
+    readingGround: "Ground of cooking mode's step and its fade.",
+    paperCalm: 'Ground of the coming steps in cooking mode.',
+    inkSoft: 'Text of the next step, and the words under a finished timer.',
+    lineRule: 'Divider under a step when no timer runs. Never text.',
+    actionSoft: 'Quiet fill of the Start timer button.',
+    onActionSoft: 'Label on the quiet action fills.',
+    chipFill: "Fill of cooking mode's header pills.",
+    backFill: 'Fill of the Back button in cooking mode.',
+    progressFill: "Filled part of a timer's progress line.",
+    progressTrack: "Track of a timer's progress line.",
+    ringing: 'Ground of a ringing timer. Amber means ringing and nothing else.',
+    onRinging: 'Words, icons and the bell and Stop fill on the ringing ground.',
+    onRingingFill: 'Label on the Stop fill of a ringing timer.',
+    ringingButton: 'Ground of the other button on the ringing ground.',
 };
 
 /** What the colour tokens that are not roles are for. */

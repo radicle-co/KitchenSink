@@ -9,6 +9,8 @@
  *   and inserts the row. A try that fails leaves no file, and the whole step ends at its deadline.
  * - `list` / `delete` / `reorder` delegate to the DAL and shape rows into the `RecipePhoto` contract.
  */
+import { inspect } from 'node:util';
+
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 
 // The issue path is a different product from the log line, so it needs its own observation point.
@@ -51,6 +53,7 @@ import type { RecipeMediaKeysDal } from '../../media/recipeMediaKeys.dal.js';
 import type { RecipesService } from '../../recipes/recipes.service.js';
 import { isRecipeDomainError, notOwner, recipeNotFound } from '../../recipes/recipe.error.js';
 import { makeRecipePhotoRow } from '../../__fixtures__/index.js';
+import { reportableError } from '../../database/postgresError.js';
 import type { RecipePhotoRow } from '../../database/schema/index.js';
 import { makeDeepPng, ONE_PIXEL_PNG as PNG } from '../__fixtures__/pictureBytes.js';
 import { makePhotoCopies, type PhotoCopies } from '../photoCopies.js';
@@ -449,6 +452,20 @@ describe('PhotosService.confirm', () => {
         expect(removeUnlessSaved).not.toHaveBeenCalled();
     });
 
+    it('reports a failed removal without the values of its statement', async () => {
+        const failure = new DrizzleQueryError('delete from recipe_photos', [keyFor()], new Error('away'));
+        const dal = fakeDal({
+            create: vi.fn().mockRejectedValue(new Error('the database is away')),
+            removeUnlessSaved: vi.fn<PhotosDal['removeUnlessSaved']>().mockRejectedValue(failure),
+        });
+        mockCaptureException.mockClear();
+
+        await catchError(serviceWith(dal, fakeStorage()).confirm(OWNER, RECIPE_ID, keyFor()));
+
+        expect(mockCaptureException).toHaveBeenCalledTimes(1);
+        expect(inspect(mockCaptureException.mock.calls, { depth: 10 })).not.toContain(keyFor());
+    });
+
     it('answers a photo that is saved already, without touching its files', async () => {
         const row = makeRecipePhotoRow({ recipeId: RECIPE_ID, s3Key: keyFor(), thumbnailKey: `${keyFor()}.thumb.jpg` });
         const removeUnlessSaved = vi.fn<PhotosDal['removeUnlessSaved']>();
@@ -579,7 +596,9 @@ describe('PhotosService.confirm', () => {
         const error = await catchError(serviceWith(dal, storage).confirm(OWNER, RECIPE_ID, keyFor()));
 
         expect(error).toBeInstanceOf(UnprocessableEntityException);
-        expect(mockCaptureException.mock.calls).toEqual([[fault]]);
+        // The report form of the fault: its state, not the error itself, which holds the statement's values.
+        expect(mockCaptureException.mock.calls).toEqual([[reportableError(fault)]]);
+        expect(reportableError(fault)).not.toBe(fault);
     });
 
     it.each([

@@ -51,7 +51,7 @@ import { PhotosDal } from './dal/photos.dal.js';
 import { RecipeMediaKeysDal } from '../media/recipeMediaKeys.dal.js';
 import { resolvePhotoViews } from './photoView.js';
 import { isPhotoCopyError, makePhotoCopies, PHOTO_COPY_CONTENT_TYPE, type PhotoCopies } from './photoCopies.js';
-import { postgresErrorOf } from '../database/postgresError.js';
+import { postgresErrorOf, reportableError } from '../database/postgresError.js';
 import { boundedBy } from '../common/boundedBy.js';
 import { RecipesService } from '../recipes/recipes.service.js';
 import type { RecipePhotoRow } from '../database/schema/index.js';
@@ -495,7 +495,7 @@ export class PhotosService {
                 throw error;
             }
 
-            Sentry.captureException(error);
+            Sentry.captureException(reportableError(error));
 
             return undefined;
         }

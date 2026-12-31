@@ -18,4 +18,4 @@ export type { KeptSessionStore, KeptSessionStoreDeps, KeptSnapshot } from './kep
 export { ingredientTickKeysSchema } from '../common/ingredientTickKey.js';
 export type { IngredientTickKey } from '../common/ingredientTickKey.js';
 export { KEPT_KEY_PREFIX } from './kept/keptRecord.js';
-export type { ExclusiveRunner, KeptPort, WriteOutcome } from './kept/keptPort.js';
+export type { ExclusiveRunner, KeptPort, KeptPresence, KeptSessionPort, WriteOutcome } from './kept/keptPort.js';

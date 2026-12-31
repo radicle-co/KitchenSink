@@ -1,4 +1,4 @@
-import { createKeptSessionStore, type KeptPort, type KeptSessionStore } from '@commise/features-recipes/session';
+import { createKeptSessionStore, type KeptSessionPort, type KeptSessionStore } from '@commise/features-recipes/session';
 
 /**
  * The real kept store over an in-memory port, for a test that mounts the timer provider.
@@ -7,7 +7,8 @@ import { createKeptSessionStore, type KeptPort, type KeptSessionStore } from '@c
  */
 export function makeKeptStore(): { readonly kept: KeptSessionStore; readonly data: Map<string, string> } {
     const data = new Map<string, string>();
-    const port: KeptPort = {
+    const port: KeptSessionPort = {
+        joinPresence: () => Promise.resolve({ heldElsewhere: false, leave: () => undefined }),
         read: (key) => Promise.resolve(data.get(key) ?? null),
         write: (key, value) => {
             data.set(key, value);

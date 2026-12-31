@@ -41,10 +41,11 @@ const isExpected = (error: unknown): boolean =>
  *
  * @param src - Where the browser fetches the alarm file.
  * @param onFailure - Told about a play the browser refused for a real reason. Required, so no root forgets it.
+ * @param onRefused - Told about every ring the browser did not play, after the report.
  * @returns The sound: `prime` unlocks playback inside a tap, `play` loops it, `stop` ends it.
  * @sideEffect `prime`, `play` and `stop` drive an audio element and may set `navigator.audioSession.type`.
  */
-export function createAlarmSound(src: string, onFailure: ErrorReporter): AlarmSound {
+export function createAlarmSound(src: string, onFailure: ErrorReporter, onRefused?: () => void): AlarmSound {
     let element: HTMLAudioElement | undefined;
     let reportedThisRing = false;
 
@@ -100,10 +101,16 @@ export function createAlarmSound(src: string, onFailure: ErrorReporter): AlarmSo
             audio.currentTime = 0;
             // A ring the browser refuses (no gesture) is reported once, however often a focus event retries it.
             audio.play().catch((error: unknown) => {
-                if (!reportedThisRing && !isInterrupted(error)) {
+                if (isInterrupted(error)) {
+                    return;
+                }
+
+                if (!reportedThisRing) {
                     reportedThisRing = true;
                     onFailure(error, { alarmSound: 'play' });
                 }
+
+                onRefused?.();
             });
         },
         stop: () => {

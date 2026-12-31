@@ -84,6 +84,8 @@ nothing and warns once. A re-read, on a `storage` event, a restored page or a ta
 
 Every tab shows the alarm, and one tab that can sound it plays it, under a lock. This is decided here and built with the
 timer unit.
+Built 2026-12-31: a tab that was seen or touched may wait for the lock, only a touched tab in view may take it from
+another, and a tab whose `play` is refused gives it back.
 
 ### 8. The four conditions of the device record
 

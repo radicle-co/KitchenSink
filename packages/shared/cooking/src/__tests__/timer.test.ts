@@ -520,10 +520,6 @@ describe('Undo, one timer', () => {
             { kind: 'cancel', id: 't1', run: 1, nowMs: SECOND },
         ]).state.undo;
 
-        if (held === undefined) {
-            throw new Error('no held timer');
-        }
-
         const state = { timers: [], undo: [held, { ...held, id: 't2' }] };
         const restored = reduceTimer(state, { kind: 'restore', id: 't1', limit: 10, nowMs: 2 * SECOND }).state;
 

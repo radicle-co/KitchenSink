@@ -11,9 +11,9 @@
  */
 import { useEffect, useState } from 'react';
 
-import type { Role } from '../tokens/colors.js';
 import { edgesOf, NO_EDGES, sameEdges, type AreaSpan, type Edges } from './edges.js';
 import type { LineSpan } from './hiddenSliver.js';
+import type { ScrollerGround } from './props.js';
 
 /** What the leaf needs to draw its edges. */
 export interface LineRects {
@@ -77,8 +77,9 @@ function areasOf(scroller: HTMLElement, content: HTMLElement): AreaSpan[] {
     return [...content.querySelectorAll<HTMLElement>('[data-ground]')].map((area) => {
         const rect = area.getBoundingClientRect();
 
-        // The attribute is written by `ScrollerArea` alone, from a `Role`.
-        return { top: rect.top - origin, bottom: rect.bottom - origin, ground: area.dataset['ground'] as Role };
+        const ground = area.dataset['ground'] as ScrollerGround; // `ScrollerArea` alone writes it, from that type.
+
+        return { top: rect.top - origin, bottom: rect.bottom - origin, ground };
     });
 }
 

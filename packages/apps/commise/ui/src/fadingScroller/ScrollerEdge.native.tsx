@@ -6,6 +6,7 @@ import type { FC } from 'react';
 import { View } from 'tamagui';
 
 import { useTextScale } from '../text/useTextScale.native.js';
+import { GroundView } from './GroundView.native.js';
 import type { ScrollerEdgeProps } from './ScrollerEdge.js';
 
 /** The fade's length (spec section 4): 28, or 1.25rem at the cook's text size if that is more. */
@@ -31,16 +32,10 @@ export const ScrollerEdge: FC<ScrollerEdgeProps> = ({ side, edge }) => {
                 right={0}
                 height={fade}
                 backgroundImage={`linear-gradient(to ${side === 'top' ? 'bottom' : 'top'}, $${edge.ground}, transparent)`}
-                {...at}
+                // The fade starts where the cover ends, or a hard line shows at the cover's end.
+                {...(side === 'top' ? { top: edge.cover } : { bottom: edge.cover })}
             />
-            <View
-                position="absolute"
-                left={0}
-                right={0}
-                height={edge.cover}
-                backgroundColor={`$${edge.ground}`}
-                {...at}
-            />
+            <GroundView position="absolute" left={0} right={0} height={edge.cover} ground={edge.ground} {...at} />
         </View>
     );
 };

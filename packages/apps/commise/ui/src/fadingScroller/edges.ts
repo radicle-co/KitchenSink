@@ -5,17 +5,17 @@
  * @pattern Specification — one pure rule over the viewport, the line boxes and the area boxes
  */
 import { scrollExtentOf } from '../horizontalScroller/scrollHint.js';
-import type { Role } from '../tokens/colors.js';
 import { hiddenSliver, type LineSpan } from './hiddenSliver.js';
+import type { ScrollerGround } from './props.js';
 
 /** An area's box in the content, and the colour role of its ground. */
 export interface AreaSpan extends LineSpan {
-    readonly ground: Role;
+    readonly ground: ScrollerGround;
 }
 
 /** One edge: the ground it takes its colour from, and the px of it to cover whole. */
 export interface Edge {
-    readonly ground: Role;
+    readonly ground: ScrollerGround;
     readonly cover: number;
 }
 

@@ -12,6 +12,8 @@
 export const UNCARDED: Readonly<Record<string, string>> = {
     FadingScroller:
         'A scroller that fades its edges while more content lies past them. It draws nothing until its content is taller than its box, so a still preview would show the content alone.',
+    GroundView:
+        "Native-only view painted in one of the FadingScroller's grounds. A part of ScrollerArea and ScrollerEdge, never placed on its own.",
     ScrollerArea:
         'An area of a FadingScroller with its own ground. It paints one token behind its content and is never placed for its own sake.',
     ScrollerEdge:

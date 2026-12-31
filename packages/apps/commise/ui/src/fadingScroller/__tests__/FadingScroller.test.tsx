@@ -23,7 +23,7 @@ let box: Box;
 let restoreRects: () => void;
 
 /** The two areas: the first ends at 150 of the content. */
-const AREA_BOXES: Readonly<Record<string, readonly [number, number]>> = { paper: [0, 150], canvas: [150, 300] };
+const AREA_BOXES: Readonly<Record<string, readonly [number, number]>> = { paper: [0, 150], paperRaised: [150, 300] };
 const originals = {
     clientHeight: Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight'),
     scrollHeight: Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight'),
@@ -76,7 +76,7 @@ function mount(onPress: () => void = () => undefined) {
                     Start
                 </button>
             </ScrollerArea>
-            <ScrollerArea ground="canvas">
+            <ScrollerArea ground="paperRaised">
                 <p>Then drain</p>
             </ScrollerArea>
         </FadingScroller>,
@@ -124,7 +124,7 @@ describe('FadingScroller (web)', () => {
 
         scrollTo(container, 200);
         expect(edgeOf(container, 'bottom')).toBeNull();
-        expect(groundOf(container, 'top')).toBe('linear-gradient(to bottom, var(--color-canvas), transparent)');
+        expect(groundOf(container, 'top')).toBe('linear-gradient(to bottom, var(--color-paper-raised), transparent)');
     });
 
     it('takes each edge’s colour from the area under it, and follows a scroll', () => {
@@ -135,7 +135,7 @@ describe('FadingScroller (web)', () => {
 
         scrollTo(container, 100);
         expect(groundOf(container, 'top')).toContain('--color-paper');
-        expect(groundOf(container, 'bottom')).toContain('--color-canvas');
+        expect(groundOf(container, 'bottom')).toContain('--color-paper-raised');
     });
 
     it('lies over the content without taking its taps', () => {
@@ -159,6 +159,14 @@ describe('FadingScroller (web)', () => {
         // Scrolled to 110 it shows 10 px at the top.
         scrollTo(container, 110);
         expect(coverOf(container, 'top')).toBe('10px');
+    });
+
+    it('starts the fade where the cover ends, so that no hard line shows', () => {
+        box.rects = { 'Simmer ': [[90, 120]] };
+        const { container } = mount();
+        const fade = edgeOf(container, 'bottom')?.querySelector<HTMLElement>(':scope > :first-child');
+
+        expect(fade?.style.bottom).toBe('10px');
     });
 
     it('reads the two inline boxes of one line as one line', () => {

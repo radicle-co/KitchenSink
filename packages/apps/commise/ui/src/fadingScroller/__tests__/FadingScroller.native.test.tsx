@@ -102,7 +102,7 @@ async function mount(scheme: 'light' | 'dark' = 'light') {
             <ScrollerArea ground="paper">
                 <ScrollerText>Simmer the sauce</ScrollerText>
             </ScrollerArea>
-            <ScrollerArea ground="canvas">
+            <ScrollerArea ground="paperRaised">
                 <ScrollerText>Then drain</ScrollerText>
             </ScrollerArea>
         </FadingScroller>,
@@ -190,8 +190,8 @@ describe('FadingScroller (native)', () => {
         const { container } = await mount();
 
         await scrollTo(container, 100);
-        expect(fadeOf(container, 0)).toContain('paper');
-        expect(fadeOf(container, 1)).toContain('canvas');
+        expect(fadeOf(container, 0)).toContain('var(--paper)');
+        expect(fadeOf(container, 1)).toContain('paperRaised');
     });
 
     it('covers a line at each edge by its own text’s place in the content, at a scroll offset', async () => {
@@ -204,6 +204,16 @@ describe('FadingScroller (native)', () => {
         await scrollTo(container, 80);
 
         expect([coverHeight(container, 0), coverHeight(container, 1)]).toEqual(['10px', '10px']);
+    });
+
+    it('starts the fade where the cover ends, so that no hard line shows', async () => {
+        const { container } = await mount();
+
+        // At rest the view is 0..100: a line at y 85 of the first text shows 15 of 40 px.
+        await layText('Simmer the sauce', [{ y: 85, height: 40 }]);
+
+        expect(coverHeight(container, 0)).toBe('15px');
+        expect(resolvedStyle(layersOf(container, 0).fade, 'bottom')).toBe('15px');
     });
 
     it('has no edge while the content fits', async () => {

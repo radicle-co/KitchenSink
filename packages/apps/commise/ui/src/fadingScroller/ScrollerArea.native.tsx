@@ -3,8 +3,8 @@
  * tells the scroller where it stands, so that an edge over it takes its colour. Outside a scroller it only paints.
  */
 import { useEffect, useId, type FC } from 'react';
-import { View } from 'tamagui';
 
+import { GroundView } from './GroundView.native.js';
 import type { ScrollerAreaProps } from './props.js';
 import { useContentPlace } from './useContentPlace.native.js';
 
@@ -31,8 +31,8 @@ export const ScrollerArea: FC<ScrollerAreaProps> = ({ children, ground }) => {
     }, [setArea, id, place, ground]);
 
     return (
-        <View ref={attach} collapsable={false} onLayout={onLayout} backgroundColor={`$${ground}`}>
+        <GroundView ref={attach} collapsable={false} onLayout={onLayout} ground={ground}>
             {children}
-        </View>
+        </GroundView>
     );
 };

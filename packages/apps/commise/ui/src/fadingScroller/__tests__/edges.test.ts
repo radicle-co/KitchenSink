@@ -4,7 +4,7 @@ import { edgesOf, type AreaSpan } from '../edges.js';
 
 const AREAS: readonly AreaSpan[] = [
     { top: 0, bottom: 150, ground: 'paper' },
-    { top: 150, bottom: 300, ground: 'canvas' },
+    { top: 150, bottom: 300, ground: 'paperRaised' },
 ];
 
 const view = (offset: number, content = 300) => ({ offset, viewport: 100, content });
@@ -26,7 +26,7 @@ describe('edgesOf: what each edge of a scroller draws', () => {
         });
         expect(edgesOf(view(200), [], AREAS)).toEqual({
             scrolls: true,
-            top: { ground: 'canvas', cover: 0 },
+            top: { ground: 'paperRaised', cover: 0 },
             bottom: null,
         });
     });
@@ -35,7 +35,7 @@ describe('edgesOf: what each edge of a scroller draws', () => {
         const edges = edgesOf(view(100), [], AREAS);
 
         expect(edges.top?.ground).toBe('paper');
-        expect(edges.bottom?.ground).toBe('canvas');
+        expect(edges.bottom?.ground).toBe('paperRaised');
     });
 
     it('changes an edge’s ground when a scroll moves the border past it, and keeps the other', () => {
@@ -43,13 +43,13 @@ describe('edgesOf: what each edge of a scroller draws', () => {
 
         const moved = edgesOf(view(60), [], AREAS);
 
-        expect(moved.bottom?.ground).toBe('canvas');
+        expect(moved.bottom?.ground).toBe('paperRaised');
         expect(moved.top?.ground).toBe('paper');
     });
 
     it('takes the area on the viewport’s side of a border that lies on an edge', () => {
         expect(edgesOf(view(50), [], AREAS).bottom?.ground).toBe('paper');
-        expect(edgesOf(view(150), [], AREAS).top?.ground).toBe('canvas');
+        expect(edgesOf(view(150), [], AREAS).top?.ground).toBe('paperRaised');
     });
 
     it('carries the cover of the line that shows less than half', () => {

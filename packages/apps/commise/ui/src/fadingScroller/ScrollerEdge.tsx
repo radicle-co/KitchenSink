@@ -26,8 +26,10 @@ export const ScrollerEdge: FC<ScrollerEdgeProps> = ({ side, edge }) => {
     return (
         <div aria-hidden="true" data-edge={side} className={`pointer-events-none absolute inset-x-0 ${at}`}>
             <div
-                className={`absolute inset-x-0 h-[max(28px,1.25rem)] ${at}`}
+                className="absolute inset-x-0 h-[max(28px,1.25rem)]"
+                // The fade starts where the cover ends, or a hard line shows at the cover's end.
                 style={{
+                    [side]: `${edge.cover}px`,
                     backgroundImage: `linear-gradient(to ${side === 'top' ? 'bottom' : 'top'}, ${colour}, transparent)`,
                 }}
             />

@@ -4,9 +4,12 @@
  * Mutation lens: draw the whole line in the accent, give a one-line step a tick, lose the checked state, shrink a line
  * that is not current to nothing, or draw the number where the room has none, and a row fails.
  */
+import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
 import { nativeTokens } from '@commise/ui/native';
 import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { AccessibilityInfo } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const viewport = vi.hoisted(() => ({ width: 390 }));
@@ -17,9 +20,11 @@ vi.mock('react-native', async (importOriginal) => {
     return {
         ...actual,
         useWindowDimensions: () => ({ ...actual.useWindowDimensions(), width: viewport.width, height: 844 }),
+        AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: vi.fn() },
     };
 });
 
+import { COOKING_STEP_FOCUS_ID } from '../../cookingFocusIds.js';
 import { NowStep } from '../NowStep.native.js';
 import { NowStepLine } from '../NowStepLine.native.js';
 import { NowStepText } from '../NowStepText.native.js';
@@ -28,6 +33,7 @@ import type { NowLine } from '../pageView.js';
 afterEach(() => {
     cleanup();
     viewport.width = 390;
+    vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
 });
 
 const LINE: NowLine = { text: 'Cook for 5 min.', ticked: false, current: true, time: { start: 9, end: 14 } };
@@ -156,5 +162,33 @@ describe('NowStep', () => {
         );
 
         expect(screen.getByRole('region').textContent).toBe('words');
+    });
+});
+
+describe('the step the screen reader moves to after a move', () => {
+    const movesFor = (part: ReactElement): number => {
+        const store = createFocusRequestStore();
+        render(<FocusRequestProvider store={store}>{part}</FocusRequestProvider>);
+
+        act(() => {
+            store.request(COOKING_STEP_FOCUS_ID);
+        });
+
+        return vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mock.calls.length;
+    };
+
+    it('is the words of a one-line step', () => {
+        expect(movesFor(<NowStepText stepCount={6} line={LINE} />)).toBe(1);
+    });
+
+    it('is the current line of a longer step, and no other', () => {
+        expect(
+            movesFor(
+                <>
+                    <NowStepLine stepCount={6} line={{ ...LINE, current: false, text: 'Before.' }} onToggle={vi.fn()} />
+                    <NowStepLine stepCount={6} line={LINE} onToggle={vi.fn()} />
+                </>,
+            ),
+        ).toBe(1);
     });
 });

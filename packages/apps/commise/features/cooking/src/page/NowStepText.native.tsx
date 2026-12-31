@@ -6,11 +6,13 @@
 import { androidHyphenation, fitLine } from '@commise/ui/line-fit';
 import { ScrollerText } from '@commise/ui/scroller-text';
 import type { FC } from 'react';
+import { View } from 'react-native';
 
 import { useCookingRoom } from '../room/useCookingRoom.native.js';
 import { textWidths } from './pageLayout.js';
 import type { NowStepTextProps } from './pageProps.js';
 import { StepWords } from './StepWords.native.js';
+import { useStepFocus } from './useStepFocus.native.js';
 
 /**
  * A one-line step.
@@ -19,15 +21,18 @@ import { StepWords } from './StepWords.native.js';
  */
 export const NowStepText: FC<NowStepTextProps> = ({ line: { text, time }, stepCount }) => {
     const room = useCookingRoom();
+    const node = useStepFocus(true);
     const fitted = fitLine(text, textWidths(room, stepCount).now, 'stepText', room.scale);
 
     return (
-        <ScrollerText
-            typeRole={fitted.typeRole}
-            color="$ink"
-            android_hyphenationFrequency={androidHyphenation(fitted.text)}
-        >
-            <StepWords text={text} drawn={fitted.text} time={time} typeRole={fitted.typeRole} />
-        </ScrollerText>
+        <View ref={node} accessible>
+            <ScrollerText
+                typeRole={fitted.typeRole}
+                color="$ink"
+                android_hyphenationFrequency={androidHyphenation(fitted.text)}
+            >
+                <StepWords text={text} drawn={fitted.text} time={time} typeRole={fitted.typeRole} />
+            </ScrollerText>
+        </View>
     );
 };

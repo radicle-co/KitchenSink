@@ -3,9 +3,12 @@
  *
  * Mutation lens: hyphenate before splitting at the time, drop the accent, or tick a one-line step, and a row fails.
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { COOKING_STEP_FOCUS_ID } from '../../cookingFocusIds.js';
 import { NowStep } from '../NowStep.js';
 import { NowStepLine } from '../NowStepLine.js';
 import { NowStepText } from '../NowStepText.js';
@@ -122,5 +125,46 @@ describe('NowStep', () => {
         );
 
         expect(screen.getByRole('region').textContent).toBe('words');
+    });
+});
+
+describe('the step the focus moves to after a move', () => {
+    const request = (part: ReactElement) => {
+        const store = createFocusRequestStore();
+        const { container } = render(<FocusRequestProvider store={store}>{part}</FocusRequestProvider>);
+
+        act(() => {
+            store.request(COOKING_STEP_FOCUS_ID);
+        });
+
+        return container;
+    };
+
+    it('is the words of a one-line step', () => {
+        const container = request(<NowStepText stepCount={6} line={LINE} />);
+
+        expect(document.activeElement).toBe(container.querySelector('p'));
+    });
+
+    it('is the current line of a longer step, and no other', () => {
+        request(
+            <>
+                <NowStepLine stepCount={6} line={{ ...LINE, current: false, text: 'Before.' }} onToggle={vi.fn()} />
+                <NowStepLine stepCount={6} line={LINE} onToggle={vi.fn()} />
+            </>,
+        );
+
+        expect(document.activeElement).toBe(screen.getByRole('checkbox', { name: LINE.text }));
+    });
+});
+
+describe('the tick box', () => {
+    it('stands in a column that grows with the text, and its words know the room it takes', () => {
+        const { container } = render(
+            <NowStepLine stepCount={6} line={{ ...LINE, text: 'shallots', time: undefined }} onToggle={vi.fn()} />,
+        );
+
+        expect(screen.getByRole('checkbox').firstElementChild?.className).toContain('w-[1.5rem]');
+        expect(container.textContent).toContain('\u00ad');
     });
 });

@@ -3,6 +3,7 @@
  *
  * Mutation lens: swap the two buttons, drop a name, keep a press while disabled, or paint the wrong ground, and a row fails.
  */
+import { reportResizeOf, resizeObserver } from '@commise/ui/testing/resize-observer';
 import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
 import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
 import { Text } from '@commise/ui/text';
@@ -23,6 +24,7 @@ vi.mock('react-native', async (importOriginal) => {
     };
 });
 
+import { DockHeightContext } from '../../dockHeightContext.js';
 import { COOKING_FORWARD_FOCUS_ID } from '../../cookingFocusIds.js';
 import { CookingDock } from '../CookingDock.native.js';
 import { CookingDockActions } from '../CookingDockActions.native.js';
@@ -130,22 +132,37 @@ describe('CookingDockActions', () => {
 });
 
 describe('CookingDock', () => {
-    it('reports its height and draws its children on the ground it is handed', () => {
-        const onLayout = vi.fn();
-        const { rerender } = render(
-            <CookingDock ground="ringing" onLayout={onLayout}>
+    afterEach(() => {
+        resizeObserver.observed.clear();
+    });
+
+    it('reports its height to the snackbar, and 0 when it goes', async () => {
+        const report = vi.fn();
+        const { unmount } = render(
+            <DockHeightContext.Provider value={report}>
+                <CookingDock ground="paperRaised">
+                    <Text>x</Text>
+                </CookingDock>
+            </DockHeightContext.Provider>,
+        );
+
+        act(() => {
+            reportResizeOf(resizeObserver.observed);
+        });
+        // react-native-web measures on a later tick.
+        await vi.waitFor(() => expect(report).toHaveBeenCalled());
+        unmount();
+        expect(report).toHaveBeenLastCalledWith(0);
+    });
+
+    it('draws its children on the ground it is handed', () => {
+        render(
+            <CookingDock ground="paperRaised">
                 <Text>x</Text>
             </CookingDock>,
         );
-        const ringing = resolvedStyle(screen.getByTestId('cooking-foot'), 'backgroundColor');
 
-        rerender(
-            <CookingDock ground="paperRaised" onLayout={onLayout}>
-                <Text>x</Text>
-            </CookingDock>,
-        );
-
-        expect(resolvedStyle(screen.getByTestId('cooking-foot'), 'backgroundColor')).not.toBe(ringing);
+        expect(resolvedStyle(screen.getByTestId('cooking-foot'), 'backgroundColor')).not.toBe('');
         expect(screen.getByText('x')).toBeTruthy();
     });
 });

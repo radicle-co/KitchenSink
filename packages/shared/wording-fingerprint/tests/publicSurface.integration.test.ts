@@ -7,6 +7,7 @@ import { comparisonForm, comparisonWords } from '@kitchensink/wording-fingerprin
 import { goldenMismatches } from '@kitchensink/wording-fingerprint/golden-set';
 import { keyedShingleHash } from '@kitchensink/wording-fingerprint/keyed-shingle-hash';
 import { mixedScriptWords } from '@kitchensink/wording-fingerprint/script-mix';
+import { UNICODE_VERSION } from '@kitchensink/wording-fingerprint/unicode-version';
 import { containment, fingerprint, stepsText, titleHash } from '@kitchensink/wording-fingerprint/word-shingles';
 import { describe, expect, it } from 'vitest';
 
@@ -31,6 +32,10 @@ describe('the public surface of @kitchensink/wording-fingerprint', () => {
         expect(source.hashes).toEqual(new Set([-242874792579891283n, -2102396391838921496n]));
         expect(containment(fingerprint('HEAT the pan add the', 5, hasher), source)).toBe(1);
         expect(titleHash('Tomato Soup!', hasher)).toBe(-3736219625811738564n);
+    });
+
+    it('names the Unicode version of its tables', () => {
+        expect(UNICODE_VERSION).toBe('17.0.0');
     });
 
     it('finds no golden mismatch', () => {

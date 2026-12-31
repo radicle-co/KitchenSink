@@ -9,7 +9,8 @@
         "./script-mix": "./src/scriptMix.ts",
         "./golden-set": "./src/format1/goldenSet.ts",
         "./word-shingles": "./src/wordShingles.ts",
-        "./keyed-shingle-hash": "./src/keyedShingleHash.ts"
+        "./keyed-shingle-hash": "./src/keyedShingleHash.ts",
+        "./unicode-version": "./src/unicode17/classes.generated.ts"
     },
     "scripts": {
         "build": "tsc -p tsconfig.build.json",

@@ -83,13 +83,6 @@ const NEUTRAL: readonly (readonly [StyleProperty, readonly string[]])[] = [
     ['letterSpacing', ['', 'normal', '0px']],
     ['textTransform', ['', 'none']],
     ['boxSizing', ['', 'border-box']],
-    ['paddingInlineStart', ['', '0', '0px']],
-    ['paddingInlineEnd', ['', '0', '0px']],
-    ['marginInlineStart', ['', '0', '0px']],
-    ['marginInlineEnd', ['', '0', '0px']],
-    ['insetInlineStart', ['', 'auto']],
-    ['insetInlineEnd', ['', 'auto']],
-    ['inset', ['', 'auto']],
 ];
 
 /** Refuses the styles that change a layout in a way this helper does not model. */

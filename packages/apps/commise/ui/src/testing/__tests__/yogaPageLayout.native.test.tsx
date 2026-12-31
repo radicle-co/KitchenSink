@@ -272,14 +272,38 @@ describe('layOutPage', () => {
         expect(box('spaced')).toEqual({ left: 16, top: 58, width: 68, height: 10 });
     });
 
-    it.each(['paddingStart', 'paddingEnd', 'marginStart', 'marginEnd', 'start', 'end'])(
-        'refuses the logical edge %s, which it does not model',
-        (property) => {
-            render(<TamaguiView {...{ [property]: 4 }} />);
+    // Tamagui writes these as CSS logical properties. The app reads left to right, so they are left and right.
+    it.each([
+        ['paddingStart', 4, 0, 96],
+        ['paddingEnd', 0, 0, 96],
+        ['marginStart', 4, 0, 96],
+        ['marginEnd', 0, 0, 96],
+    ] as const)('reads %s as a physical edge', (property, left, top, width) => {
+        render(
+            property.startsWith('padding') ? (
+                <TamaguiView {...{ [property]: 4 }}>
+                    <View testID="edged" style={{ height: 10 }} />
+                </TamaguiView>
+            ) : (
+                <TamaguiView testID="edged" {...{ [property]: 4 }} height={10} />
+            ),
+        );
 
-            expect(() => layOut(200)).toThrow(/cannot model/u);
-        },
-    );
+        expect(layOut(100)('edged')).toEqual({ left, top, width, height: 10 });
+    });
+
+    it.each([
+        ['start', 4],
+        ['end', 76],
+    ] as const)('places an absolute box by %s', (property, left) => {
+        render(
+            <View>
+                <TamaguiView testID="edged" position="absolute" {...{ [property]: 4 }} width={20} height={10} />
+            </View>,
+        );
+
+        expect(layOut(100)('edged').left).toBe(left);
+    });
 
     it.each([
         ['a zero-width space', 'mm mm\u200bmm', 'mm mm'],

@@ -1,0 +1,85 @@
+/**
+ * The parts around the now step on native: the step before, the servings note and the coming steps.
+ *
+ * Mutation lens: show the later steps on a phone, show the phone's second step on a tablet, or drop a stored time, and a
+ * row fails.
+ */
+import { render } from '@commise/ui/testing/tamagui';
+import { cleanup, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const viewport = vi.hoisted(() => ({ width: 390 }));
+
+vi.mock('react-native', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('react-native')>();
+
+    return {
+        ...actual,
+        useWindowDimensions: () => ({ ...actual.useWindowDimensions(), width: viewport.width, height: 1000 }),
+    };
+});
+
+import { ComingSteps } from '../ComingSteps.native.js';
+import type { ComingView } from '../pageView.js';
+import { PreviousStep } from '../PreviousStep.native.js';
+import { ServingsNote } from '../ServingsNote.native.js';
+
+afterEach(() => {
+    cleanup();
+    viewport.width = 390;
+});
+
+const VIEW: ComingView = {
+    next: { number: 5, lines: ['Add the orzo.', 'Stir it.'], time: '8 min' },
+    later: [
+        { number: 6, lines: ['Drain.', 'Season.'], time: undefined },
+        { number: 7, lines: ['Serve.'], time: undefined },
+    ],
+    afterOnPhone: { number: 6, lines: ['Drain.'], time: undefined },
+};
+
+const FIRST = 'Then step\u00a05 · 8 minAdd the orzo.Stir it.';
+
+describe('ComingSteps (native)', () => {
+    it('shows one more step on a phone, by its first line', () => {
+        const { container } = render(<ComingSteps coming={VIEW} />);
+
+        expect(container.textContent).toBe(`${FIRST}After that, step\u00a06Drain.`);
+    });
+
+    it('shows every later step in full where the steps flow on', () => {
+        viewport.width = 800;
+        const { container } = render(<ComingSteps coming={VIEW} />);
+
+        expect(container.textContent).toBe(`${FIRST}After that, step\u00a06Drain.Season.Step\u00a07Serve.`);
+    });
+
+    it('says the last words on the last step', () => {
+        const { container } = render(
+            <ComingSteps
+                coming={{ next: undefined, later: [], afterOnPhone: undefined }}
+                lastWords="This is the last step."
+            />,
+        );
+
+        expect(container.textContent).toBe('This is the last step.');
+    });
+});
+
+describe('PreviousStep (native)', () => {
+    it('shows the step before in full', () => {
+        const { container } = render(
+            <PreviousStep step={{ number: 3, lines: ['Boil.', 'Salt it.'], time: '3 min' }} />,
+        );
+
+        expect(container.textContent).toBe('Boil.Salt it.');
+    });
+});
+
+describe('ServingsNote (native)', () => {
+    it('says its words', () => {
+        render(<ServingsNote note="The steps give amounts for 2." />);
+
+        expect(screen.getByText('The steps give amounts for 2.')).toBeTruthy();
+    });
+});

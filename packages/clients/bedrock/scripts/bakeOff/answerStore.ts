@@ -1,0 +1,71 @@
+/**
+ * The raw answers: one line for each attempt, so that every judgement can be made again without a call. A call that
+ * was no attempt (throttled, refused, an outage) has no line.
+ *
+ * @pattern Content-addressed cache
+ */
+import { join } from 'node:path';
+
+import { z } from 'zod';
+
+import { appendJsonLine, readJsonLines } from './privateFolder.js';
+
+const count = z.int().nonnegative();
+
+const attemptSchema = z.strictObject({
+    model: z.string(),
+    /** The digest of the prompt's template: what the opening of the judging part is marked with. */
+    templateDigest: z.string(),
+    /** The digest of the whole prompt as sent: part of the key, so a repaired name asks again. */
+    promptDigest: z.string(),
+    settingsDigest: z.string(),
+    recipeId: z.string(),
+    attempt: z.int().positive(),
+    answer: z.discriminatedUnion('kind', [
+        z.strictObject({ kind: z.literal('text'), text: z.string() }),
+        z.strictObject({ kind: z.literal('none'), why: z.string() }),
+    ]),
+    /** `null` when the answer carried no readable count. */
+    inputTokens: count.nullable(),
+    outputTokens: count.nullable(),
+    micros: count,
+    milliseconds: count,
+    /** A wait that the account's own limit caused, counted apart. */
+    waitedMilliseconds: count,
+    loggingChecked: z.string(),
+    digests: z.strictObject({ set: z.string(), written: z.string(), cut: z.string(), names: z.string() }),
+});
+
+/** One attempt as it stands in the store. */
+export type Attempt = z.infer<typeof attemptSchema>;
+
+/** What an attempt is known by. */
+export type AttemptKey = Pick<Attempt, 'model' | 'promptDigest' | 'settingsDigest' | 'recipeId' | 'attempt'>;
+
+function keyOf({ model, promptDigest, settingsDigest, recipeId, attempt }: AttemptKey): string {
+    return JSON.stringify([model, promptDigest, settingsDigest, recipeId, attempt]);
+}
+
+/** The store of one run. */
+export interface AnswerStore {
+    /** The numbers of the lines that did not read: a half line after a crash. */
+    readonly unread: readonly number[];
+    find(key: AttemptKey): Attempt | undefined;
+    add(attempt: Attempt): void;
+}
+
+/** @sideEffect Reads the store file now, and writes to it on `add`. */
+export function openStore(folder: string): AnswerStore {
+    const path = join(folder, 'answers.jsonl');
+    const { rows, unread } = readJsonLines(path, attemptSchema);
+    const byKey = new Map(rows.map((row) => [keyOf(row), row]));
+
+    return {
+        unread,
+        find: (key) => byKey.get(keyOf(key)),
+        add(attempt) {
+            appendJsonLine(path, attempt);
+            byKey.set(keyOf(attempt), attempt);
+        },
+    };
+}

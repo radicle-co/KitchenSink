@@ -300,7 +300,35 @@ No nutrition numbers are missing: no line about missing numbers. All are missing
 - Contrast: button labels 6.7:1 or better, grey text 4.57:1 or better, icons 3.9:1 or better, in both themes. The middle
   part of the bar in "Before you start" is lighter, and the words under it carry the meaning.
 
-## 9. Design system changes
+## 9. The link preview
+
+The picture and the words that a chat shows for a shared link (021 FR-033 and FR-034, US7). The chat draws the card. We give it one
+picture of 1200 by 630 px, a title and a description. The owner chose this look on 2026-12-31. Boards:
+`RecipeSignedOutLinkPreview*` on the web canvas. It always has the light look, because a chat does not tell its theme.
+
+| Case          | Picture                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------- |
+| With a photo  | Title and logo on the mist ground at the left. The photo at the right, 660 px wide, one round corner of 72 px |
+| No photo      | The title on the sky of the sea drawing. The logo on a white pill at the bottom left                          |
+| Not available | The same sea with the logo and the name only. One picture for every such address, and nothing of the recipe   |
+
+- **Title in the picture.** Manrope 600, `#171B20`. Up to 34 characters 64/72 px, up to 64 characters 52/60 px, longer 44/52 px. At most
+  5 lines, at the smallest size 7, then an ellipsis. The full title is in the page's title tag.
+- **Logo.** 92 px high, its shape unchanged, `#325C7F`, with the name at 48 px. On the "not available" card 136 px and 80 px.
+- **A script that the font lacks.** The card is drawn without the title, never with empty boxes.
+
+| Words                         | Recipe                                                                                                                                                                                            | Not available  |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| Title                         | The recipe's title                                                                                                                                                                                | "Commise"      |
+| Description                   | The recipe's own description, shortened at a word. Without one, total time and servings as the page writes them: "1 h 50 min · 4 servings", or the part that exists. With neither, `home.tagline` | `home.tagline` |
+| Alternative text of the image | The recipe's title                                                                                                                                                                                | "Commise"      |
+
+A version written by Commise uses its own description and the cook's own photo, never the source's. No new key.
+
+A chat that cuts the picture to a square loses the start of the title. The dish and the title under the picture stay. Not
+checked: real chat apps.
+
+## 10. Design system changes
 
 - `Popover` on web opens from an existing button, given as a child, and uses `Sheet` below 640 px.
 - A soft tinted button.
@@ -308,11 +336,9 @@ No nutrition numbers are missing: no line about missing numbers. All are missing
 - Web: a public header as one floating piece of glass, with a solid look. It is the same over a photo and over the page.
 - App: a public header with three looks: on a photo, on the ground, and scrolled.
 
-## 10. Not in this design
+## 11. Not in this design
 
-- Comments, creator pages, store prompts, the preview image, the licence panel and the report form.
+- Comments, creator pages, store prompts, the licence panel and the report form.
 - For a signed-in person who can read a recipe that is not public: the link to it in the app (021 FR-013).
 - For the owner of a version written by Commise: the link to their private copy (021 FR-014).
-- A larger photo. Today a public photo has at most 400 px on its long side (FR-026), and it is soft in this layout. The
-  design needs about 1,400 px. Each public photo gets a larger copy, at most 2,048 px, before the feature opens.
 - Not checked: hover, pressed and focus looks, right-to-left text, long names in other languages, and a real device.

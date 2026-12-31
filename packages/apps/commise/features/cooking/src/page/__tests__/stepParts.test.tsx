@@ -17,7 +17,13 @@ import type { NowLine } from '../pageView.js';
 
 afterEach(cleanup);
 
-const LINE: NowLine = { text: 'Cook for 5 min.', ticked: false, current: true, time: { start: 9, end: 14 } };
+const LINE: NowLine = {
+    text: 'Cook for 5 min.',
+    ticked: false,
+    current: true,
+    focus: true,
+    time: { start: 9, end: 14 },
+};
 
 describe('NowStepText', () => {
     it('draws the words whole, the time in the accent colour, with no tick box', () => {
@@ -52,7 +58,7 @@ describe('NowStepLine', () => {
 
     it('starts in the number’s margin, and is muted while it is not current', () => {
         const { container } = render(
-            <NowStepLine stepCount={6} line={{ ...LINE, current: false }} onToggle={vi.fn()} />,
+            <NowStepLine stepCount={6} line={{ ...LINE, current: false, focus: false }} onToggle={vi.fn()} />,
         );
 
         expect(screen.getByRole('checkbox').className).toContain(PAGE_CLASS.tickRow);
@@ -64,7 +70,7 @@ describe('NowStepLine', () => {
         const { container } = render(
             <NowStepLine
                 stepCount={6}
-                line={{ text: 'Worcestershire.', ticked: false, current: false, time: undefined }}
+                line={{ text: 'Worcestershire.', ticked: false, current: false, focus: false, time: undefined }}
                 onToggle={vi.fn()}
             />,
         );
@@ -83,7 +89,11 @@ describe('NowStepLine', () => {
 
     it('is small when it is not current, and muted once ticked', () => {
         const { container } = render(
-            <NowStepLine stepCount={6} line={{ ...LINE, current: false, ticked: true }} onToggle={vi.fn()} />,
+            <NowStepLine
+                stepCount={6}
+                line={{ ...LINE, current: false, focus: false, ticked: true }}
+                onToggle={vi.fn()}
+            />,
         );
 
         expect(screen.getByRole('checkbox').getAttribute('aria-checked')).toBe('true');
@@ -149,7 +159,11 @@ describe('the step the focus moves to after a move', () => {
     it('is the current line of a longer step, and no other', () => {
         request(
             <>
-                <NowStepLine stepCount={6} line={{ ...LINE, current: false, text: 'Before.' }} onToggle={vi.fn()} />
+                <NowStepLine
+                    stepCount={6}
+                    line={{ ...LINE, current: false, focus: false, text: 'Before.' }}
+                    onToggle={vi.fn()}
+                />
                 <NowStepLine stepCount={6} line={LINE} onToggle={vi.fn()} />
             </>,
         );

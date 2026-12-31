@@ -22,7 +22,7 @@ const ROW_BESIDE_BOX_PX = 320 - 2 * 16 - 20 - (2 * 24 + 8);
  * @componentKind orchestration
  */
 export const NowStepLine: FC<NowStepLineProps> = ({ line, stepCount, onToggle }) => {
-    const focus = useStepFocus(line.current);
+    const focus = useStepFocus(line.focus);
 
     return (
         <button

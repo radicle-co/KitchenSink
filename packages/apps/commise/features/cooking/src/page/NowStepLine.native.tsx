@@ -9,7 +9,7 @@ import { androidHyphenation, boxRoomAt, fitRow, ZERO_WIDTH_SPACE } from '@commis
 import { PressScale } from '@commise/ui/press-scale';
 import { ScrollerText } from '@commise/ui/scroller-text';
 import type { FC } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform } from 'react-native';
 import { XStack } from 'tamagui';
 
 import { useCookingRoom } from '../room/useCookingRoom.native.js';
@@ -31,7 +31,11 @@ const LEAST_GAP = 8;
  *
  * @componentKind orchestration
  */
-export const NowStepLine: FC<NowStepLineProps> = ({ line: { text, time, current, ticked }, stepCount, onToggle }) => {
+export const NowStepLine: FC<NowStepLineProps> = ({
+    line: { text, time, current, focus, ticked },
+    stepCount,
+    onToggle,
+}) => {
     const room = useCookingRoom();
     const role = current ? 'stepText' : 'body';
     const { pull } = pageEdges(room, stepCount);
@@ -40,7 +44,7 @@ export const NowStepLine: FC<NowStepLineProps> = ({ line: { text, time, current,
     // `boxRoomAt` counts the box and a gap, so the column's spare width goes in with the gap.
     const boxGap = column + gap - boxRoomAt(role, room.scale, 0);
     const fitted = fitRow(text, textWidths(room, stepCount).now + pull, role, room.scale, boxGap);
-    const node = useStepFocus(current);
+    const node = useStepFocus(focus);
     const box = (
         <XStack width={column} justifyContent="center">
             <CheckBoxGlyph checked={ticked} textRole={fitted.typeRole} />
@@ -48,40 +52,33 @@ export const NowStepLine: FC<NowStepLineProps> = ({ line: { text, time, current,
     );
 
     return (
-        <View ref={node} collapsable={false}>
-            <PressScale
-                accessibilityRole="checkbox"
-                accessibilityLabel={text}
-                checked={ticked}
-                width="fill"
-                onPress={onToggle}
-            >
-                <XStack
-                    minHeight={touchFloor()}
-                    gap={gap}
-                    marginStart={-pull}
-                    alignItems="flex-start"
-                    paddingVertical="$2"
+        <PressScale
+            ref={node}
+            accessibilityRole="checkbox"
+            accessibilityLabel={text}
+            checked={ticked}
+            width="fill"
+            onPress={onToggle}
+        >
+            <XStack minHeight={touchFloor()} gap={gap} marginStart={-pull} alignItems="flex-start" paddingVertical="$2">
+                {fitted.hanging ? box : null}
+                <ScrollerText
+                    typeRole={fitted.typeRole}
+                    color={ticked || !current ? '$inkMuted' : '$ink'}
+                    flex={1}
+                    android_hyphenationFrequency={androidHyphenation(fitted.text)}
                 >
-                    {fitted.hanging ? box : null}
-                    <ScrollerText
-                        typeRole={fitted.typeRole}
-                        color={ticked || !current ? '$inkMuted' : '$ink'}
-                        flex={1}
-                        android_hyphenationFrequency={androidHyphenation(fitted.text)}
-                    >
-                        {/* iOS takes the line height from the first character; Android loses its hyphens with one. */}
-                        {!fitted.hanging && Platform.OS === 'ios' ? ZERO_WIDTH_SPACE : null}
-                        {fitted.hanging ? null : <XStack width={column + gap} height={1} />}
-                        <StepWords text={text} drawn={fitted.text} time={time} typeRole={fitted.typeRole} />
-                    </ScrollerText>
-                    {fitted.hanging ? null : (
-                        <XStack position="absolute" top="$2" left={0}>
-                            {box}
-                        </XStack>
-                    )}
-                </XStack>
-            </PressScale>
-        </View>
+                    {/* iOS takes the line height from the first character; Android loses its hyphens with one. */}
+                    {!fitted.hanging && Platform.OS === 'ios' ? ZERO_WIDTH_SPACE : null}
+                    {fitted.hanging ? null : <XStack width={column + gap} height={1} />}
+                    <StepWords text={text} drawn={fitted.text} time={time} typeRole={fitted.typeRole} />
+                </ScrollerText>
+                {fitted.hanging ? null : (
+                    <XStack position="absolute" top="$2" left={0}>
+                        {box}
+                    </XStack>
+                )}
+            </XStack>
+        </PressScale>
     );
 };

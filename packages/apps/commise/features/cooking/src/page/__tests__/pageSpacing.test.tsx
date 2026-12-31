@@ -44,7 +44,7 @@ describe('the web parts', () => {
             <NowStepLine
                 key="line"
                 stepCount={12}
-                line={{ text: 'Salt.', ticked: false, current: true, time: undefined }}
+                line={{ text: 'Salt.', ticked: false, current: true, focus: true, time: undefined }}
                 onToggle={noop}
             />,
         ],

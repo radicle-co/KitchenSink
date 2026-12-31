@@ -4,7 +4,7 @@
  * Mutation lens: show the later steps on a phone, show the phone's second step on a tablet, or drop a stored time, and a
  * row fails.
  */
-import { render } from '@commise/ui/testing/tamagui';
+import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -52,6 +52,15 @@ describe('ComingSteps (native)', () => {
         const { container } = render(<ComingSteps stepCount={6} coming={VIEW} />);
 
         expect(container.textContent).toBe(`${FIRST}After that, step\u00a06Drain.Season.Step\u00a07Serve.`);
+    });
+
+    it('pads from the edge of the page, and names each line by the cook’s words', () => {
+        const { container } = render(<ComingSteps stepCount={6} coming={VIEW} />);
+
+        expect([...container.querySelectorAll('div')].map((div) => resolvedStyle(div, 'paddingInlineStart'))).toContain(
+            '48px',
+        );
+        expect(screen.getByText('Add the orzo.').getAttribute('aria-label')).toBe('Add the orzo.');
     });
 
     it('says the last words on the last step', () => {

@@ -36,7 +36,13 @@ afterEach(() => {
     vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
 });
 
-const LINE: NowLine = { text: 'Cook for 5 min.', ticked: false, current: true, time: { start: 9, end: 14 } };
+const LINE: NowLine = {
+    text: 'Cook for 5 min.',
+    ticked: false,
+    current: true,
+    focus: true,
+    time: { start: 9, end: 14 },
+};
 
 const sizeOf = (text: string): string => resolvedStyle(screen.getByText(text), 'fontSize');
 
@@ -77,12 +83,20 @@ describe('NowStepLine', () => {
         expect(onToggle).toHaveBeenCalledTimes(1);
     });
 
+    it('pulls its box into the number’s margin, in a column that holds the box', () => {
+        render(<NowStepLine stepCount={6} line={LINE} onToggle={vi.fn()} />);
+        const all = [...screen.getByRole('checkbox').querySelectorAll('div')];
+
+        expect(all.map((node) => resolvedStyle(node, 'marginInlineStart'))).toContain('-32px');
+        expect(all.map((node) => resolvedStyle(node, 'width'))).toContain('24px');
+    });
+
     it('is muted while it is not current', () => {
-        render(<NowStepLine stepCount={6} line={{ ...LINE, current: false }} onToggle={vi.fn()} />);
+        render(<NowStepLine stepCount={6} line={{ ...LINE, current: false, focus: false }} onToggle={vi.fn()} />);
         render(
             <NowStepLine
                 stepCount={6}
-                line={{ text: 'Now.', ticked: false, current: true, time: undefined }}
+                line={{ text: 'Now.', ticked: false, current: true, focus: true, time: undefined }}
                 onToggle={vi.fn()}
             />,
         );
@@ -97,7 +111,7 @@ describe('NowStepLine', () => {
         render(
             <NowStepLine
                 stepCount={6}
-                line={{ text: 'Salt it.', ticked: true, current: false, time: undefined }}
+                line={{ text: 'Salt it.', ticked: true, current: false, focus: false, time: undefined }}
                 onToggle={vi.fn()}
             />,
         );
@@ -187,10 +201,43 @@ describe('the step the screen reader moves to after a move', () => {
         expect(
             movesFor(
                 <>
-                    <NowStepLine stepCount={6} line={{ ...LINE, current: false, text: 'Before.' }} onToggle={vi.fn()} />
+                    <NowStepLine
+                        stepCount={6}
+                        line={{ ...LINE, current: false, focus: false, text: 'Before.' }}
+                        onToggle={vi.fn()}
+                    />
                     <NowStepLine stepCount={6} line={LINE} onToggle={vi.fn()} />
                 </>,
             ),
         ).toBe(1);
+    });
+});
+
+describe('the screen reader and the step', () => {
+    it('lands on the node that is the checkbox', () => {
+        const store = createFocusRequestStore();
+        render(
+            <FocusRequestProvider store={store}>
+                <NowStepLine stepCount={6} line={LINE} onToggle={vi.fn()} />
+            </FocusRequestProvider>,
+        );
+
+        act(() => {
+            store.request(COOKING_STEP_FOCUS_ID);
+        });
+
+        expect(vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mock.calls[0]?.[0]).toBe(
+            screen.getByRole('checkbox'),
+        );
+    });
+
+    it('does not say the number again', () => {
+        render(
+            <NowStep stepCount={6} label="Step 4" number={4}>
+                <NowStepText stepCount={6} line={LINE} />
+            </NowStep>,
+        );
+
+        expect(screen.getByText('4').closest('[aria-hidden="true"]')).not.toBeNull();
     });
 });

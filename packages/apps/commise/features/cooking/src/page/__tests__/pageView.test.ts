@@ -72,9 +72,10 @@ describe('pageViewOf', () => {
                     text: 'Soften the garlic for 5 min.',
                     ticked: false,
                     current: true,
+                    focus: true,
                     time: { start: 22, end: 27 },
                 },
-                { text: 'Do not let it brown.', ticked: false, current: false, time: undefined },
+                { text: 'Do not let it brown.', ticked: false, current: false, focus: false, time: undefined },
             ],
         });
     });
@@ -152,5 +153,16 @@ describe('pageViewOf', () => {
 
     it('is the end once the cooking is complete', () => {
         expect(viewAt({ index: 4, status: 'complete' })).toEqual({ kind: 'end' });
+    });
+});
+
+describe('the line the screen reader moves to', () => {
+    it('is the first line, not drawn large, where every line is ticked', () => {
+        const { now } = stepAt({ index: 1, ticked: [0, 1], focusLine: null });
+
+        expect(now.lines.map(({ current, focus }) => [current, focus])).toEqual([
+            [false, true],
+            [false, false],
+        ]);
     });
 });

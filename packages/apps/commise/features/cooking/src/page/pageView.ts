@@ -20,6 +20,8 @@ export interface NowLine {
     readonly current: boolean;
     /** Where the line's one time stands in `text`. */
     readonly time: ReadingSpan | undefined;
+    /** The line a move to the step lands on. */
+    readonly focus: boolean;
 }
 
 export interface NowStepView {
@@ -104,6 +106,8 @@ export function pageViewOf({ session, recipe, started, copy }: PageViewInput): P
                 text,
                 ticked: isTicked(index),
                 current: step.lines.length === 1 || index === focusLine,
+                // With every line ticked none is current, and a move to the step still needs a place.
+                focus: index === (focusLine ?? 0),
                 time: timeOf(text),
             })),
         },

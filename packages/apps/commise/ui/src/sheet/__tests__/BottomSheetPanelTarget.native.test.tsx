@@ -200,7 +200,7 @@ describe('BottomSheetPanel — a field the screen named', () => {
         },
     );
 
-    it('hands a typed request to the reveal host, which moves and measures nothing, and keeps the keyboard', async () => {
+    it('a typed request moves and measures nothing and keeps the keyboard', async () => {
         render(<BottomSheetPanel {...panelProps()} />);
         await layOut();
 

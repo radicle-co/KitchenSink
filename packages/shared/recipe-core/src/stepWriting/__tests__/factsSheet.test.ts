@@ -96,6 +96,7 @@ describe('buildFactsSheet', () => {
         ['水 500ml 塩 5g', [null, null]],
         ['しょうゆ大さじ2 塩小さじ1', [null, null]],
         ['水を500ml 塩を5g', [null, null]],
+        ['酒大さじ1砂糖小さじ2を加える', [null, null]],
         ['面粉约100g 盐5g', [null, null]],
         ['塩 100g面粉200g糖', [null, null]],
         ['加盐后加入100g面粉', [null]],
@@ -108,7 +109,7 @@ describe('buildFactsSheet', () => {
         ['100 g\nflour', [null]],
         ['250 g of\nflour', [null]],
     ])('ties an amount to the name after it, unless a name before it is its own: %j', (step, ties) => {
-        const names = ['塩', '水', 'しょうゆ', '面粉', '糖', '盐', 'flour', 'sugar', 'butter', 'eggs'];
+        const names = ['塩', '酒', '砂糖', '水', 'しょうゆ', '面粉', '糖', '盐', 'flour', 'sugar', 'butter', 'eggs'];
         const amounts = sheetOf([step], names).steps[0]?.amounts;
 
         expect(amounts?.map((amount) => amount.ingredient)).toEqual(ties);

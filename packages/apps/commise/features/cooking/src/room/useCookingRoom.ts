@@ -4,7 +4,7 @@
  * @module room/useCookingRoom — the web room: the window and the root font size, which is the cook's text size. A change
  * of the browser's font setting with no resize is read at the next resize or reload (plan 0019, KTD4).
  *
- * @pattern Observer, through `useSyncExternalStore` subscribed to the window's resize
+ * @pattern Adapter — the window and the root font size in, a room out
  */
 import { ROOT_FONT_PX } from '@commise/ui/scaled-type';
 import { useSyncExternalStore } from 'react';

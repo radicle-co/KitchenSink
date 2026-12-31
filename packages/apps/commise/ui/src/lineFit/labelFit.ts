@@ -4,10 +4,9 @@
  *
  * @pattern Specification — one pure rule: the first candidate that fits
  */
-import { wordWidthEm } from './wordWidth.js';
+import { wordWidthEm, type LabelFace } from './wordWidth.js';
 
-/** The faces a label is set in: a name in Manrope, a button or a control in Inter. */
-export type LabelFace = 'manropeSemibold' | 'interSemibold';
+export type { LabelFace };
 
 /** A label's forms from the longest to the shortest, already in the reader's language. */
 export type Labels = readonly [string, ...string[]];
@@ -32,5 +31,5 @@ export function labelWidth(text: string, face: LabelFace, fontPx: number): numbe
  * @param room - The width it has, in px.
  */
 export function firstThatFits(labels: Labels, face: LabelFace, fontPx: number, room: number): string {
-    return labels.find((label) => labelWidth(label, face, fontPx) <= room) ?? labels[labels.length - 1] ?? labels[0];
+    return labels.find((label) => labelWidth(label, face, fontPx) <= room) ?? labels.at(-1) ?? labels[0];
 }

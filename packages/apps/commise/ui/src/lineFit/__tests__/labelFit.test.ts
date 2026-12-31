@@ -13,15 +13,37 @@ import { bodyFontFace, displayFontFace } from '../../tokens/scale.js';
 import { firstThatFits, labelWidth, type LabelFace, type Labels } from '../labelFit.js';
 import { wordWidthEm } from '../wordWidth.js';
 
-const FONT_FILES = { manropeSemibold: displayFontFace.semibold, interSemibold: bodyFontFace.semibold } as const;
+const FONT_FILES = {
+    manropeSemibold: displayFontFace.semibold,
+    interSemibold: bodyFontFace.semibold,
+    interRegular: bodyFontFace.normal,
+} as const;
 const FACES = Object.keys(FONT_FILES) as LabelFace[];
 
 describe('labelWidth', () => {
     // The font file is the oracle. No digit here: digits take one width of their own, below.
-    it.each(FACES)('measures words in %s as the face does, kerning included', (face) => {
+    it.each([
+        ['manropeSemibold', 0.03],
+        ['interSemibold', 0.03],
+        ['interRegular', 0],
+    ] as const)('measures words in %s as the face does, kerning included, plus %f em', (face, reserve) => {
         for (const text of ['Nächster Schritt', 'AVATAR To.', 'Timer started']) {
-            expect(labelWidth(text, face, 16)).toBeCloseTo(measureTextWidth(text, FONT_FILES[face], 16), 5);
+            expect(labelWidth(text, face, 16)).toBeCloseTo(
+                measureTextWidth(text, FONT_FILES[face], 16) + reserve * 16,
+                5,
+            );
         }
+    });
+
+    // Chromium's own widths at 1000 px (600 weight), a second oracle: opentype.js skips pairs that widen as well as pairs
+    // that tighten, so the face alone reads short here.
+    it.each([
+        ['interSemibold', 'Timer started', 6516],
+        ['interSemibold', 'cauliflower', 5360],
+        ['manropeSemibold', 'Timer started', 6449],
+        ['manropeSemibold', 'cauliflower', 5291],
+    ] as const)('never measures %s "%s" narrower than a browser draws it', (face, text, px) => {
+        expect(labelWidth(text, face, 1000)).toBeGreaterThanOrEqual(px);
     });
 
     // Accented pairs that tighten are left out to keep the shipped table small; the width then errs wide, never narrow.
@@ -39,14 +61,15 @@ describe('labelWidth', () => {
         ['interSemibold', 1364 / 2048],
     ])('gives every digit of %s one width, with no kerning beside it', (face, em) => {
         for (const digit of '0123456789') {
-            expect(labelWidth(digit, face, 1)).toBeCloseTo(em, 8);
+            expect(labelWidth(digit, face, 1)).toBeCloseTo(em + 0.03, 8);
         }
 
+        // One reserve for the pair, not one each.
         expect(labelWidth('7.', face, 1)).toBeCloseTo(em + labelWidth('.', face, 1), 8);
     });
 
     it('leaves the Regular table of the cooking lines as it was, digits proportional', () => {
-        expect(wordWidthEm('1')).toBeLessThan(wordWidthEm('0'));
+        expect(wordWidthEm('1', 'interRegular')).toBeLessThan(wordWidthEm('0', 'interRegular'));
     });
 });
 

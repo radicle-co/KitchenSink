@@ -1,8 +1,8 @@
 /**
  * @module @commise/ui/line-fit — how a cooking line is drawn so that no word is cut or broken unmarked (CL-651). A
  * `readingLarge` line whose longest word is wider than its row drops to `readingBody`, never lower; every other role
- * keeps its size. A word too wide for the size it is drawn at gets break points. Separately, a row drops its hanging indent when the column beside the box is narrow
- * or does not hold the line's widest word.
+ * keeps its size. A word too wide for the size it is drawn at gets break points. Separately, a row drops its hanging
+ * indent when the column beside the box is narrow or does not hold the line's widest word.
  *
  * Pure: a width in and a role out, so no screen measures after layout.
  *
@@ -13,7 +13,7 @@ import { grownScale } from '../text/scaledType.js';
 import { typeRole } from '../tokens/typography.js';
 import { AFTER_DASH, BREAKS, SOFT_HYPHEN, ZERO_WIDTH_SPACE } from './breaks.js';
 import { softHyphenate } from './softHyphenate.js';
-import { widestWordEm, wordWidthEm, type TableFace } from './wordWidth.js';
+import { widestWordEm, wordWidthEm, type LabelFace } from './wordWidth.js';
 
 export { ZERO_WIDTH_SPACE };
 
@@ -21,7 +21,7 @@ export { ZERO_WIDTH_SPACE };
 export type LineRole = 'readingLarge' | 'readingBody' | 'stepText' | 'body' | 'meta';
 
 /** The face a role's words are measured in: the display roles are Manrope, the reading roles Inter Regular. */
-export const lineFaceOf = (role: LineRole): TableFace =>
+export const lineFaceOf = (role: LineRole): LabelFace =>
     typeRole[role].face === 'display' ? 'manropeSemibold' : 'interRegular';
 
 /** The fewest em of its own size the column beside the box holds before the row gives up its hanging indent. */

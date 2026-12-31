@@ -5,13 +5,13 @@
  * @pattern Value Object — the three facts every cooking fit reads
  */
 
-/** The room, in px, and the cook's text size. */
+/** The room, in px, and the size its text is drawn at. A rule multiplies by `scale` and never caps it. */
 export interface CookingRoom {
     /** The window less its side safe areas. */
     readonly width: number;
     /** The window less its top and bottom safe areas. */
     readonly height: number;
-    /** The cook's text size, 1 at the default, with no cap. */
+    /** The size the text is drawn at, 1 at the default: a phone stops at 200%, the web does not. */
     readonly scale: number;
 }
 

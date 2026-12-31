@@ -10,7 +10,7 @@ import { typeRole } from '../tokens/typography.js';
 import { BREAKS } from './breaks.js';
 import { HANGING_INDENT_MIN_EM, lineFaceOf, type LineRole } from './fitLine.js';
 import { softHyphenate } from './softHyphenate.js';
-import { widestWordEm, wordWidthEm, type TableFace } from './wordWidth.js';
+import { widestWordEm, wordWidthEm } from './wordWidth.js';
 
 /** A piece of a line: plain text, or one word that may have to break. */
 export interface LineSegment {
@@ -20,19 +20,20 @@ export interface LineSegment {
     readonly start: number;
 }
 
-/** A CSS width in em of `readingBody` under a web text scale, which grows all text alike. Pure. */
-export const readingBodyEms = (widthPx: number, textScale: number): number =>
-    widthPx / (typeRole.readingBody.size * textScale);
+/** A CSS width in em of a role under a web text scale, which grows all text alike. Pure. */
+export const lineEms = (widthPx: number, textScale: number, role: LineRole): number =>
+    widthPx / (typeRole[role].size * textScale);
 
 /**
  * The line cut at the words that could be wider than a row, which carry break points. Pure.
  *
  * @param text - The line.
  * @param wideEm - The widest word, in em, that the narrowest row the caller draws always holds.
- * @param face - The face the line is drawn in.
+ * @param role - The role the line is drawn in.
  * @returns The segments in order; joined and without break points they are the line.
  */
-export function lineSegments(text: string, wideEm: number, face: TableFace = 'interRegular'): readonly LineSegment[] {
+export function lineSegments(text: string, wideEm: number, role: LineRole): readonly LineSegment[] {
+    const face = lineFaceOf(role);
     let start = 0;
 
     return text.split(BREAKS).reduce<LineSegment[]>((segments, word) => {
@@ -83,7 +84,7 @@ export function stepDownStyle(
     text: string,
     inset = '0rem',
 ): { readonly fontSize: string; readonly lineHeight: string } {
-    const widestEm = widestWordEm(text);
+    const widestEm = widestWordEm(text, lineFaceOf('readingLarge'));
     const { readingBody: body, readingLarge: large } = typeRole;
     // Rounded up, so a rounded width never calls a word that is too wide a fit.
     const widestRem = (Math.ceil((widestEm * large.size * 100) / 16) / 100).toFixed(2);

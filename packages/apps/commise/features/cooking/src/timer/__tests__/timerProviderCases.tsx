@@ -222,12 +222,14 @@ export function timerProviderCases(holds: () => number): void {
 
         await act(async () => {
             id = view.timers().start({ ...STEP, durationMs: 5 * MINUTE }) ?? '';
+            await Promise.resolve();
         });
 
         expect(holds()).toBe(1);
 
         await act(async () => {
             view.timers().command({ kind: 'pause', id, run: 1 });
+            await Promise.resolve();
         });
 
         expect(holds()).toBe(0);
@@ -242,12 +244,14 @@ export function timerProviderCases(holds: () => number): void {
             const view = mount('A');
             await act(async () => {
                 view.timers().start({ ...STEP, durationMs: 5_000 });
+                await Promise.resolve();
             });
             expect(holds()).toBe(1);
 
             vi.setSystemTime(Date.now() + MINUTE);
             await act(async () => {
                 focusManager.setFocused(true);
+                await Promise.resolve();
             });
 
             expect(view.timers().alarmQueue).toHaveLength(1);
@@ -310,6 +314,7 @@ export function timerProviderCases(holds: () => number): void {
             vi.setSystemTime(Date.now() + MINUTE);
             await act(async () => {
                 focusManager.setFocused(true);
+                await Promise.resolve();
             });
 
             expect(view.timers().alarmQueue).toHaveLength(1);
@@ -325,11 +330,13 @@ export function timerProviderCases(holds: () => number): void {
 
         await act(async () => {
             view.timers().start({ ...STEP, durationMs: 5 * MINUTE });
+            await Promise.resolve();
         });
         expect(holds()).toBe(1);
 
         await act(async () => {
             view.rerender(null);
+            await Promise.resolve();
         });
 
         expect(holds()).toBe(0);
@@ -346,15 +353,19 @@ export function timerProviderCases(holds: () => number): void {
 
         await act(async () => {
             view.timers().start({ ...STEP, durationMs: 5 * MINUTE });
+            await Promise.resolve();
         });
 
         const other = render(<Other />);
 
-        await act(async () => undefined);
+        await act(async () => {
+            await Promise.resolve();
+        });
         expect(holds()).toBe(2);
 
         await act(async () => {
             other.unmount();
+            await Promise.resolve();
         });
 
         expect(holds()).toBe(1);

@@ -70,6 +70,7 @@ describe('TimerProvider (web)', () => {
                 origin: { kind: 'added' },
                 durationMs: 60_000,
             });
+            await Promise.resolve();
         });
 
         // The browser drops the lock when the page is hidden.
@@ -78,6 +79,7 @@ describe('TimerProvider (web)', () => {
 
         await act(async () => {
             document.dispatchEvent(new Event('visibilitychange'));
+            await Promise.resolve();
         });
 
         expect(locks.size).toBe(1);
@@ -97,12 +99,14 @@ describe('TimerProvider (web)', () => {
 
         await act(async () => {
             root = hydrateRoot(container, tree);
+            await Promise.resolve();
         });
 
         expect(request).not.toHaveBeenCalled();
 
         await act(async () => {
             root?.unmount();
+            await Promise.resolve();
         });
     });
 });

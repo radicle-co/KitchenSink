@@ -740,14 +740,14 @@ export class RecipesDal {
             rows: pageRows.map((selected) => {
                 const { ownerHeldFromReaders, hasCookSourceEvidence, ...recipe } = selected;
                 const coverPhotoKey = coverKeys.get(recipe.id);
-                const notKeepableReason = publicFacts.get(recipe.id)?.reason ?? null;
+                const facts = publicFacts.get(recipe.id);
 
                 return {
                     recipe,
                     ownerHeldFromReaders,
                     hasCookSourceEvidence,
-                    holdsPrivateFood: publicFacts.get(recipe.id)?.holds === true,
-                    ...(notKeepableReason !== null ? { notKeepableReason } : {}),
+                    holdsPrivateFood: facts?.holds === true,
+                    ...(facts?.reason ? { notKeepableReason: facts.reason } : {}),
                     ...(coverPhotoKey !== undefined ? { coverPhotoKey } : {}),
                 };
             }),

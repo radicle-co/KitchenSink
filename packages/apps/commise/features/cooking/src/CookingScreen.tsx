@@ -44,7 +44,6 @@ export const CookingScreen: FC<CookingScreenProps> = ({ read, recipeId, ...route
         routeWays,
         recipeId,
         read.kind === 'ready' ? read.recipe : undefined,
-        copy.exit.timerRunningWeb,
     );
     const entry = useCookingEntry(read, onEdit);
 

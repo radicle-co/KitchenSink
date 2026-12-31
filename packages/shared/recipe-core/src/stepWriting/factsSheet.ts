@@ -1,13 +1,14 @@
 /**
  * The facts sheet: what each step of a recipe says in digits, and which ingredient names it holds. Code reads it, so a
- * written step can be held against its source. Each fact keeps the piece of the step's reading copy it came from.
+ * written step can be held against its source. Each amount, temperature and time keeps the
+ * piece of the step's reading copy it came from.
  *
  * An amount is tied to a name only when the name stands straight after it, "of" and "the" apart. An untied amount is
  * no fault: the sheet refuses nothing.
  */
 import { digitMeasuresOf, type DigitMeasure, type FactNumber, type UnitSymbol } from './digitMeasures.js';
 import type { DigitTime } from './digitTimes.js';
-import { nameFinder, type NameFound } from './namesInText.js';
+import { nameFinder } from './namesInText.js';
 import type { OutputLanguage } from './outputLanguage.js';
 import { readingCopyOf } from './readingCopy.js';
 
@@ -64,19 +65,20 @@ const SCALES: ReadonlyMap<UnitSymbol | null, 'C' | 'F' | null> = new Map<UnitSym
 const TIE_GAP = /\s*(?:of\s+(?:the\s+)?)?/iuy;
 
 /** The name straight after `measure`, or null. Pure. */
-function tiedName(copy: string, measure: DigitMeasure, found: readonly NameFound[]): string | null {
+function tiedName(copy: string, measure: DigitMeasure, nameAt: ReadonlyMap<number, string>): string | null {
     TIE_GAP.lastIndex = measure.at + measure.length;
     // The gap can be empty, so it always matches and leaves `lastIndex` at its end.
     TIE_GAP.test(copy);
 
-    return found.find((hit) => hit.at === TIE_GAP.lastIndex)?.name ?? null;
+    return nameAt.get(TIE_GAP.lastIndex) ?? null;
 }
 
 /**
  * Build the sheet of a recipe.
  *
  * @param source - The steps, the names of the ingredient lines and the language of both.
- * @param readTimes - The time reader. A number inside a time it answers is no amount and no temperature.
+ * @param readTimes - The time reader, which answers in reading order. A number inside a time it answers is no
+ *     amount and no temperature.
  * @returns One entry for each step, in order. The names are kept as they were given. Pure when `readTimes` is.
  */
 export function buildFactsSheet(
@@ -90,19 +92,28 @@ export function buildFactsSheet(
         const written = ({ at, length }: { at: number; length: number }): string => copy.slice(at, at + length);
         const times = readTimes(copy);
         const found = findNames(copy);
+        const nameAt = new Map(found.map((hit) => [hit.at, hit.name]));
         const amounts: AmountFact[] = [];
         const temperatures: TemperatureFact[] = [];
-        const measures = digitMeasuresOf(copy).filter(
-            (measure) =>
-                !times.some((time) => measure.at >= time.at && measure.at + measure.length <= time.at + time.length),
-        );
+        // Times and measures are both in reading order, so one pass over the times is enough.
+        let next = 0;
+        const measures = digitMeasuresOf(copy).filter(({ at, length }) => {
+            let time = times.at(next);
+
+            while (time !== undefined && time.at + time.length < at + length) {
+                next += 1;
+                time = times.at(next);
+            }
+
+            return time === undefined || at < time.at;
+        });
 
         for (const measure of measures) {
             const { low, high, unit } = measure;
             const scale = SCALES.get(unit);
 
             if (scale === undefined) {
-                const ingredient = tiedName(copy, measure, found);
+                const ingredient = tiedName(copy, measure, nameAt);
                 amounts.push({ low, high, unit, ingredient, written: written(measure) });
             } else {
                 temperatures.push({ low, high, scale, written: written(measure) });

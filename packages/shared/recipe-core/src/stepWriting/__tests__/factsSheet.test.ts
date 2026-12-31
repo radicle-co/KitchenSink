@@ -205,12 +205,12 @@ describe('buildFactsSheet', () => {
     });
 
     it('stays linear on a long step full of amounts, names and times', () => {
-        const step = '1 g flour 2 min '.repeat(20_000);
+        const step = '1 g flour 2 min '.repeat(40_000);
         const start = performance.now();
         const sheet = sheetOf([step], ['flour']);
 
         expect(performance.now() - start).toBeLessThan(2_000);
-        expect([sheet.steps[0]?.amounts.length, sheet.steps[0]?.times.length]).toEqual([20_000, 20_000]);
+        expect([sheet.steps[0]?.amounts.length, sheet.steps[0]?.times.length]).toEqual([40_000, 40_000]);
     });
 
     // Known limits, pinned: a unit word is not read, and a C or F without a degree sign under 50 is no unit.

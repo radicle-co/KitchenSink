@@ -16,7 +16,6 @@ const LINK = /(?:https?:|www\.|\/\/(?=(?:[a-z0-9_-]+\.)+[a-z]))[!#-&*+\-./0-9:=?
 
 /** U+FF01 to U+FF5E, the full-width writing of the ASCII signs. */
 const FULL_WIDTH = /[\uff01-\uff5e]/gu;
-const FULL_WIDTH_OFFSET = 0xfee0;
 
 /** A ring above and a superscript zero, which cooks write for the degree sign. */
 const DEGREE_LOOKALIKE = /[\u02da\u2070]/gu;
@@ -32,7 +31,7 @@ function composed(text: string): string {
 /** Other writings of a listed sign as that sign. */
 function listedSigns(text: string): string {
     return text
-        .replace(FULL_WIDTH, (sign) => String.fromCharCode(sign.charCodeAt(0) - FULL_WIDTH_OFFSET))
+        .replace(FULL_WIDTH, (sign) => sign.normalize('NFKC'))
         .replace(DEGREE_LOOKALIKE, '°')
         .replace(CYRILLIC_ES, 'C');
 }

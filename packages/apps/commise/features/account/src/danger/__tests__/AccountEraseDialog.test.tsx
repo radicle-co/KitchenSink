@@ -609,8 +609,10 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
         expect(growFootWhileFocused(() => screen.getByRole('button', { name: 'Cancel' }), 600)).toEqual([]);
     });
 
-    it('scrolls nothing when the foot is not pinned', () => {
-        expect(growFootWhileFocused(() => screen.getByLabelText('Confirmation phrase'), 250)).toEqual([]);
+    it('brings the focused phrase field into view when the foot is not pinned, as the body above it can grow', () => {
+        const contexts = growFootWhileFocused(() => screen.getByLabelText('Confirmation phrase'), 250);
+
+        expect(contexts).toEqual([screen.getByLabelText('Confirmation phrase')]);
     });
 
     it('brings the focused phrase field clear again when the wait ends and the foot pins over it', () => {

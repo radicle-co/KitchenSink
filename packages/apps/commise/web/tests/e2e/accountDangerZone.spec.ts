@@ -574,24 +574,31 @@ test('the waiting line unpins a foot that would cover the typed phrase field at 
  * The list fails while the person stands in the field, and the warning takes the waiting line's place. It is longer,
  * so it is the line that could cover the field.
  */
-test('the warning of a failed list leaves the typed phrase field whole at 320 x 568 and 200% text', async ({
-    page,
-}) => {
-    const { dialog, phrase, failList } = await openWaitingErase(page, 568);
-    await phrase.pressSequentially('ERASE MY DATA');
-    await expect(dialog.getByText(WAIT_LINE).first()).toBeVisible();
+for (const height of [568, 800]) {
+    test(`the warning of a failed list leaves the typed phrase field whole at 320 x ${height} and 200% text`, async ({
+        page,
+    }) => {
+        const { dialog, phrase, failList } = await openWaitingErase(page, height);
+        await phrase.pressSequentially('ERASE MY DATA');
+        await expect(dialog.getByText(WAIT_LINE).first()).toBeVisible();
 
-    failList();
+        failList();
 
-    await expect(dialog.getByText(WARNING_LINE).first()).toBeVisible();
-    await expect(phrase).toBeFocused();
-    await expect(async () => {
-        await expectFieldClearOfFoot(dialog, phrase);
-        const [field, card] = await Promise.all([phrase.boundingBox(), dialog.boundingBox()]);
+        await expect(dialog.getByText(WARNING_LINE).first()).toBeVisible();
+        await expect(phrase).toBeFocused();
+        // With the warning the line and the buttons are over half of the dialog at both heights.
+        await expect.poll(() => isFootPinned(dialog)).toBe(false);
+        await expect(async () => {
+            await expectFieldClearOfFoot(dialog, phrase);
+            const [field, card] = await Promise.all([phrase.boundingBox(), dialog.boundingBox()]);
+            const edges = `field ${JSON.stringify(field)}, card ${JSON.stringify(card)}`;
 
-        expect((field?.y ?? 0) + (field?.height ?? 0)).toBeLessThanOrEqual((card?.y ?? 0) + (card?.height ?? 0) + 0.5);
-    }).toPass({ timeout: 5000 });
-});
+            expect((field?.y ?? 0) + (field?.height ?? 0), edges).toBeLessThanOrEqual(
+                (card?.y ?? 0) + (card?.height ?? 0) + 0.5,
+            );
+        }).toPass({ timeout: 5000 });
+    });
+}
 
 /** A low window: the dialog opens at its title, and the first Tab brings the first control whole above the foot. */
 test('the erase dialog starts at its title, and Tab brings the first control into view, at 640 x 360', async ({

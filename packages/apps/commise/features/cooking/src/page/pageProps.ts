@@ -1,0 +1,39 @@
+/** The props the web and native page parts share. */
+import type { ReadingSpan } from '@kitchensink/cooking-core';
+import type { ReactNode } from 'react';
+
+import type { ComingStepView, ComingView, NowLine } from './pageView.js';
+
+export interface StepWordsProps {
+    readonly text: string;
+    readonly time?: ReadingSpan | undefined;
+    readonly typeRole: 'stepText' | 'body' | 'meta';
+}
+
+export interface NowStepProps {
+    /** The region's name: the place. */
+    readonly label: string;
+    readonly number: number;
+    readonly children: ReactNode;
+}
+
+export interface NowStepTextProps {
+    readonly line: NowLine;
+}
+
+export interface NowStepLineProps extends NowStepTextProps {
+    readonly onToggle: () => void;
+}
+
+export interface PreviousStepProps {
+    readonly step: ComingStepView;
+}
+
+export interface ServingsNoteProps {
+    readonly note: string;
+}
+
+export interface ComingStepsProps {
+    readonly coming: ComingView;
+    readonly lastWords?: string | undefined;
+}

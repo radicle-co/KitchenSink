@@ -22,14 +22,12 @@ import type { RecipeDrizzle } from '../../database/client.js';
 import { recipes } from '../../database/schema/index.js';
 import type { RecipeTx } from '../../database/unitOfWork.js';
 import {
-    recipeSourceKindSchema,
-    recipeSourceTypeSchema,
-    recipeStatementKindSchema,
     type HoldClearCause,
     type RecipeSourceKind,
     type RecipeSourceType,
     type RecipeStatementKind,
 } from '@kitchensink/recipe-core';
+import { decodeOrigin } from '@kitchensink/recipe-core/recipe-state';
 import { ancestorChainCte, descendantsCte } from './cloneWalks.js';
 import { activeRecipe } from './recipePredicates.js';
 
@@ -54,9 +52,7 @@ export interface HoldClearRecord {
 type ChainRowRaw = {
     readonly id: string;
     readonly recipe_id: string;
-    readonly new_source_type: string;
-    readonly new_source_kind: string | null;
-    readonly new_statement_kind: string | null;
+    readonly new_origin: string;
 };
 
 export class SourceHoldClearsDal {
@@ -96,20 +92,24 @@ export class SourceHoldClearsDal {
     ): Promise<readonly CorrectionChainRow[]> {
         const result = await db.execute<ChainRowRaw>(sql`
             ${ancestorChainCte(id)}
-            SELECT k.id, k.recipe_id, k.new_source_type, k.new_source_kind, k.new_statement_kind
+            SELECT k.id, k.recipe_id, k.new_origin
               FROM chain c JOIN recipe_source_corrections k ON k.recipe_id = c.id
              WHERE NOT c.is_cycle
              ORDER BY c.depth ASC, k.recorded_at DESC, k.id DESC
         `);
 
-        // Parsed, not cast: a stored value outside the vocabulary throws here and never reads as a third-party answer.
-        return result.rows.map((row) => ({
-            id: row.id,
-            recipeId: row.recipe_id,
-            newSourceType: recipeSourceTypeSchema.parse(row.new_source_type),
-            newSourceKind: recipeSourceKindSchema.nullable().parse(row.new_source_kind),
-            newStatementKind: recipeStatementKindSchema.nullable().parse(row.new_statement_kind),
-        }));
+        // Decoded, not cast: an origin with no mapping throws here and never reads as a third-party answer.
+        return result.rows.map((row) => {
+            const { sourceType, sourceKind, statementKind } = decodeOrigin(row.new_origin);
+
+            return {
+                id: row.id,
+                recipeId: row.recipe_id,
+                newSourceType: sourceType,
+                newSourceKind: sourceKind,
+                newStatementKind: statementKind,
+            };
+        });
     }
 
     /**

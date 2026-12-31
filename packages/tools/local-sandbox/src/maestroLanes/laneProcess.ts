@@ -11,6 +11,8 @@ import path from 'node:path';
 import type { Env } from '@kitchensink/e2e-plan/stampRun';
 
 import type { LaneSpec } from './laneTypes.js';
+import { localeTag, type DeviceLocale } from './localeValues.js';
+import { PHASE_RECORD_FILE } from './phaseRecord.js';
 import { processGroup, type StopSignal } from './stopGroups.js';
 
 /** The file in a lane's state folder the runner records the screens its flows showed to. */
@@ -83,27 +85,36 @@ export function laneRunnerEnv(input: {
     readonly adapterEnv: Readonly<Record<string, string>>;
     /** The staged one-off flow ids the runner runs instead of selecting from its registry; none for a normal run. */
     readonly oneOffFlows?: readonly string[];
+    /** The locale the run set on its devices; absent when the run names none, so the flows see no `DEVICE_LOCALE`. */
+    readonly locale?: DeviceLocale;
 }): Env {
     const { lane } = input;
 
+    // A locale the caller's own shell exported is never the run's: only `--locale` names one.
+    const base = Object.fromEntries(Object.entries(input.base).filter(([key]) => key !== 'MAESTRO_DEVICE_LOCALE'));
+
     return {
-        ...input.base,
+        ...base,
         MAESTRO_PLATFORM: lane.platform,
         MAESTRO_FLOW_SELECTOR: input.selector,
         ...(input.oneOffFlows === undefined || input.oneOffFlows.length === 0
             ? {}
             : { MAESTRO_ONE_OFF_FLOWS: input.oneOffFlows.join(' ') }),
+        ...(input.locale === undefined ? {} : { MAESTRO_DEVICE_LOCALE: localeTag(input.locale) }),
         MAESTRO_SHARD_INDEX: String(lane.index),
         MAESTRO_SHARD_COUNT: String(lane.count),
         MAESTRO_DRIVER_PORT: String(lane.driverPort),
         MAESTRO_FIXTURE_ENV_FILE: lane.fixtureEnvFile,
         MAESTRO_LOCAL: '1',
+        // The runner starts a device run only through the door (or CI): a lane this door starts is its own proof.
+        MAESTRO_DOOR_RUN: '1',
         MAESTRO_LOCK_DIR: input.lockDir,
         COMMISE_E2E_SHARD: String(lane.index),
         E2E_SEED_STATE_DIR: lane.stateDir,
         // The runner appends the screens each flow showed (the test build logs them) and each flow's result here;
         // `checkScreens` reads it after the lanes exit.
         MAESTRO_SCREEN_RECORD: path.join(lane.stateDir, SCREEN_RECORD_FILE),
+        MAESTRO_PHASE_RECORD: path.join(lane.stateDir, PHASE_RECORD_FILE),
         MAESTRO_EVIDENCE_DIR: input.evidenceDir,
         E2E_POOL_NAMESPACE: 'local',
         // The five read-only role users are CI's shared ones; serving them by default is what keeps the role flows run

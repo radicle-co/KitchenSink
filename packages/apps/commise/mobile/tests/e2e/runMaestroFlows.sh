@@ -243,6 +243,7 @@ recipes:recipes/detailCooking
 cooking:cooking/cookingModeFlow
 cooking:cooking/cookingSystemBack
 cooking:cooking/cookingIngredients
+cooking:cooking/cookingAlarm
 recipes:recipes/detailLineTicks
 recipes:recipes/detailBack
 recipes:recipes/deferredCalories
@@ -282,6 +283,7 @@ recipes:recipes/pasteList
 recipes:recipes/pasteListSettle
 recipes:recipes/pasteMatchChoose
 recipes:recipes/pastePublishOpenChoices
+recipes:recipes/scrollStepHeaderClear
 recipes:recipes/sourceFromPaste
 recipes:recipes/sourceStatement
 recipes:recipes/sourceStatementPaidSite
@@ -302,6 +304,7 @@ recipes:recipes/ingredientAddDetails
 recipes:recipes/ingredientVariantSearch
 recipes:recipes/ingredientRowVariant
 recipes:recipes/ingredientRowEditor
+recipes:recipes/decimalInput
 recipes:recipes/ingredientCandidates
 recipes:recipes/ingredientRemoteFoods
 recipes:recipes/pinnedActionBar
@@ -659,7 +662,7 @@ LONG_LIBRARY_FLOWS=" recipes/headerScrollsAway recipes/pinnedIngredients "
 # The flows whose reset adds the signer's multi-sentence cooking recipe (`reset.ts --mode cooking`, plan 0002 S1,
 # decisions/0019), and the recipe with two identical lines that `recipes/detailLineTicks` ticks (ADR-0096). Only
 # these hold them, so every other flow's `^4 recipes$` count stays true.
-COOKING_FLOWS=" cooking/cookingModeFlow cooking/cookingSystemBack cooking/cookingIngredients recipes/detailLineTicks "
+COOKING_FLOWS=" cooking/cookingModeFlow cooking/cookingSystemBack cooking/cookingIngredients cooking/cookingAlarm recipes/detailLineTicks "
 
 # Where `e2e-seed provision` writes this run's fixture MANIFEST, and how it reaches the flows.
 #
@@ -688,6 +691,11 @@ MAESTRO_FIXTURE_ENV_FILE="${MAESTRO_FIXTURE_ENV_FILE:-${RUNNER_TEMP:-${TMPDIR:-/
 # @sideEffect Reads the manifest file; assigns the global MAESTRO_FIXTURE_ENV_ARGS.
 maestro_load_fixture_env_args() {
     MAESTRO_FIXTURE_ENV_ARGS=()
+    # The locale the lane door set on the devices (`maestro:lanes --locale`), for the flows that branch on it. A run
+    # with no door leaves it unset.
+    if [ -n "${MAESTRO_DEVICE_LOCALE:-}" ]; then
+        MAESTRO_FIXTURE_ENV_ARGS+=(-e "DEVICE_LOCALE=${MAESTRO_DEVICE_LOCALE}")
+    fi
     [ -f "$MAESTRO_FIXTURE_ENV_FILE" ] || return 0
 
     local pair
@@ -939,7 +947,8 @@ maestro_platform_flows() {
 # for this shard's flows, `skipped=` for flows the selector did not choose, `excluded=` for flows the platform
 # cannot run, `deferred=` for flows another shard runs, `local-only=<flow>|<reason>` for flows that need the local stack (every
 # run but `MAESTRO_LOCAL=1`), and — under `MAESTRO_LOCAL=1` only — `needs-sandbox=<flow>|<reason>` for flows the local stack
-# cannot serve, and `prerequisite-not-run=<flow>|<reason>` for the spine a narrowed run carries without naming it. Run
+# cannot serve, `prerequisite-not-run=<flow>|<reason>` for the spine a narrowed run carries without naming it, and
+# `spine=<flow>` for every spine flow of the plan. Run
 # mode consumes exactly this, and the guards
 # execute it, so the composition CI runs is the composition that is tested.
 #
@@ -998,6 +1007,8 @@ maestro_shard_selection() {
     printf '%s\n' "$filtered" | grep '^excluded=' || true
     printf '%s\n' "$local_verdict" | grep -E '^(needs-sandbox|prerequisite-not-run)=' || true
     printf '%s\n' "$deployed_verdict" | grep '^local-only=' || true
+    # The spine the plan carries, so a caller never keeps its own copy of which flow it is.
+    printf '%s\n' "$FLOW_PLAN" | sed -n 's/^spine:/spine=/p'
 }
 
 # maestro_one_off_selection
@@ -1691,6 +1702,63 @@ maestro_screen_record_begin() {
     : >"$MAESTRO_SCREEN_RECORD"
 }
 
+# The flow whose alarm must play on the media stream.
+MAESTRO_ALARM_CHECK_FLOW='cooking/cookingAlarm'
+MAESTRO_ALARM_CHECK_SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/androidAlarmAudioCheck.sh"
+
+# maestro_alarm_stream_check_start <flow>
+#
+# Android AE8: for the alarm flow, ARMS the check and records the lane's emulator (the one ANDROID_SERIAL names, else
+# the one adb finds) and its clock, which is the cutoff before which `androidAlarmAudioCheck.sh` counts no audio event. Any
+# other flow, and iOS, arm nothing. An armed check that could not read the clock fails the flow in finish: a check that
+# skipped itself would be a pass with no proof.
+#
+# @sideEffect Sets MAESTRO_ALARM_CHECK_ARMED, _SERIAL and _SINCE; reads the emulator's clock.
+maestro_alarm_stream_check_start() {
+    MAESTRO_ALARM_CHECK_ARMED=''
+    MAESTRO_ALARM_CHECK_SERIAL=''
+    MAESTRO_ALARM_CHECK_SINCE=''
+    [ "${1-}" = "$MAESTRO_ALARM_CHECK_FLOW" ] || return 0
+    [ "$(maestro_platform 2>/dev/null)" = 'android' ] || return 0
+    MAESTRO_ALARM_CHECK_ARMED=1
+    MAESTRO_ALARM_CHECK_SERIAL="${ANDROID_SERIAL:-}"
+    if [ -z "$MAESTRO_ALARM_CHECK_SERIAL" ]; then
+        MAESTRO_ALARM_CHECK_SERIAL="$(adb get-serialno 2>/dev/null | tr -d '\r' || true)"
+    fi
+    [ -n "$MAESTRO_ALARM_CHECK_SERIAL" ] || return 0
+    MAESTRO_ALARM_CHECK_SINCE="$(
+        adb -s "$MAESTRO_ALARM_CHECK_SERIAL" shell date '+%m-%d %H:%M:%S' 2>/dev/null | tr -d '\r' || true
+    )"
+}
+
+# maestro_alarm_stream_check_finish <flow exit status>
+#
+# Ends the check `maestro_alarm_stream_check_start` began, once the flow is over: the audio history is read once. A flow
+# that passed gets the check's verdict, printed, and its failure fails the flow (returns 1), as does an armed check with
+# no cutoff. A flow that failed already has its own result, so the history is not read. A failed check keeps the whole
+# dump in the flow's evidence folder.
+#
+# @sideEffect Runs the check on the emulator and writes the dump into the evidence folder when it fails.
+maestro_alarm_stream_check_finish() {
+    local flow_rc="${1:-1}" check_rc=0 kept=''
+    [ -n "${MAESTRO_ALARM_CHECK_ARMED:-}" ] || return 0
+    MAESTRO_ALARM_CHECK_ARMED=''
+    [ "$flow_rc" -eq 0 ] || return 0
+    if [ -z "${MAESTRO_ALARM_CHECK_SINCE:-}" ]; then
+        echo "FAIL: could not read the emulator clock, so the alarm check could not run"
+        check_rc=1
+    else
+        kept="$(maestro_evidence_path "$MAESTRO_ALARM_CHECK_FLOW")"
+        bash "$MAESTRO_ALARM_CHECK_SCRIPT" "$MAESTRO_ALARM_CHECK_SERIAL" "$MAESTRO_ANDROID_APP_ID" \
+            "$MAESTRO_ALARM_CHECK_SINCE" ${kept:+"${kept}/audioDump.txt"} || check_rc=$?
+    fi
+    if [ "$check_rc" -ne 0 ]; then
+        echo "ALARM STREAM CHECK FAILED: ${MAESTRO_ALARM_CHECK_FLOW} (exit ${check_rc})"
+    fi
+
+    [ "$check_rc" -eq 0 ] || return 1
+}
+
 # maestro_screen_record_start
 #
 # @sideEffect Starts `adb logcat` in the background on Android and makes a temp file for it.
@@ -1705,6 +1773,42 @@ maestro_screen_record_start() {
             MAESTRO_SCREEN_PID=$!
             ;;
     esac
+}
+
+# The phase file (the local lane orchestrator sets MAESTRO_PHASE_RECORD to a file; CI and a bare run leave it unset and
+# nothing is written). One row per timed phase: `timing<TAB><flow><TAB><phase><TAB><milliseconds>`, and for a failed
+# flow `step<TAB><flow><TAB><command>` and `error<TAB><flow><TAB><text>`. Time is whole seconds
+# times 1000, because the system `date` on macOS has no milliseconds.
+#
+# maestro_phase_record <flow> <phase> <milliseconds>
+#
+# @sideEffect Appends a row to MAESTRO_PHASE_RECORD.
+maestro_phase_record() {
+    [ -n "${MAESTRO_PHASE_RECORD:-}" ] || return 0
+    printf 'timing\t%s\t%s\t%s\n' "$1" "$2" "$3" >>"$MAESTRO_PHASE_RECORD"
+}
+
+# maestro_phase_failure <flow> <flow log>
+#
+# The first command the flow's output marks FAILED, and the error paragraph that follows the next blank line. A nested
+# flow prints its own FAILED line after the inner one, so those lines are passed over. With no failed command nothing
+# is written, and a failure with no step or no text never pairs with one on main.
+#
+# @sideEffect Appends `step` and `error` rows to MAESTRO_PHASE_RECORD.
+maestro_phase_failure() {
+    [ -n "${MAESTRO_PHASE_RECORD:-}" ] || return 0
+    awk -v flow="$1" '
+        { gsub(/\t/, " "); sub(/\r$/, "") }
+        step == "" && /\.\.\. FAILED$/ { sub(/^ */, ""); sub(/\.\.\. FAILED$/, ""); step = $0; next }
+        step != "" && !blank && /^ *$/ { blank = 1; next }
+        blank && /^ *$/ { if (text != "") exit; next }
+        blank && /^(====|Possible causes:)/ { exit }
+        blank { sub(/^ */, ""); text = (text == "" ? $0 : text " " $0) }
+        END {
+            if (step != "") printf "step\t%s\t%s\n", flow, step
+            if (text != "") printf "error\t%s\t%s\n", flow, text
+        }
+    ' "$2" >>"$MAESTRO_PHASE_RECORD"
 }
 
 # maestro_screen_record_result <flow> passed|failed|skipped
@@ -1803,10 +1907,18 @@ maestro_dump_device_log() {
 #
 # @sideEffect Makes the folder.
 maestro_evidence_dir() {
-    local dest="${MAESTRO_EVIDENCE_DIR:-}/${1//\//__}"
+    local dest
+    dest="$(maestro_evidence_path "$1")"
 
-    [ -n "${MAESTRO_EVIDENCE_DIR:-}" ] || return 0
+    [ -n "$dest" ] || return 0
     mkdir -p "$dest" && printf '%s\n' "$dest"
+}
+
+# The folder `maestro_evidence_dir` would make for a flow, printed and NOT made; nothing when the run did not ask for
+# evidence.
+maestro_evidence_path() {
+    [ -n "${MAESTRO_EVIDENCE_DIR:-}" ] || return 0
+    printf '%s\n' "${MAESTRO_EVIDENCE_DIR}/${1//\//__}"
 }
 
 # Print the newest time folder under a Maestro `tests` folder that holds a folder named `$2`. The folders are named by
@@ -1929,6 +2041,8 @@ maestro_dump_port_owner() {
 # @sideEffect Drives the device, mutates the recipe database, calls Clerk, and runs Maestro.
 maestro_run_flows() {
     local platform
+
+    maestro_require_door || return 1
     maestro_screen_record_begin
     if ! platform=$(maestro_platform); then
         echo "::error::unknown MAESTRO_PLATFORM '${MAESTRO_PLATFORM:-}' — refusing to guess which device to drive"
@@ -2099,6 +2213,30 @@ maestro_driver_never_started() {
     [ -r "${1-}" ] && grep -Eq 'IOSDriverTimeoutException|iOS driver not ready in time' "$1"
 }
 
+# ⛔ A device run starts only through the door (`npm run test:e2e:android` and `:ios`, i.e. `maestro:lanes`), which has
+# checked the pull request first (draft, closed, head, CI): the door sets MAESTRO_DOOR_RUN after its gate passes, and CI
+# sets GITHUB_ACTIONS. The check is made where a run STARTS, never at the top of the script: the query modes the door and
+# CI call (`shard-selection`, `pack`, `exclusions`, `platforms`, ...) run no device and must work without the marker.
+#
+# @returns 0 when the run came through the door or CI, otherwise 1 with the reason on stdout.
+maestro_require_door() {
+    if [ -n "${GITHUB_ACTIONS:-}" ] || [ -n "${MAESTRO_DOOR_RUN:-}" ]; then
+        return 0
+    fi
+    echo "::error::runMaestroFlows.sh: a device run starts only through the door (npm run test:e2e:android, test:e2e:ios), which checks the pull request first. Run that instead of this script."
+
+    return 1
+}
+
+# The ONE place that starts `maestro test`: every device path goes through it, so none can skip the check above. A guard
+# (`maestroDoorMarker.integration.test.ts`) fails when a second call site appears. `device_args` is the caller's.
+#
+# @sideEffect Drives the device.
+maestro_test_flow() {
+    maestro_require_door || return 1
+    maestro ${device_args[@]+"${device_args[@]}"} test "$@"
+}
+
 # Run each named flow through the full per-flow lifecycle.
 #
 # Split out of `maestro_run_flows` so the `run-one` subcommand — and therefore
@@ -2108,6 +2246,8 @@ maestro_driver_never_started() {
 # @sideEffect Resets the driver, reseeds the database, runs Maestro, and dumps diagnostics on failure.
 maestro_run_flow_list() {
     local rc=0 f reseed_mode flows="$*" platform app_id driver_args=() flow_log flow_rc
+
+    maestro_require_door || return 1
 
     if ! platform=$(maestro_platform); then
         echo "::error::unknown MAESTRO_PLATFORM '${MAESTRO_PLATFORM:-}' — refusing to guess which device to drive"
@@ -2241,7 +2381,9 @@ maestro_run_flow_list() {
                 ;;
         esac
         maestro_screen_record_start
-        maestro ${device_args[@]+"${device_args[@]}"} test ${driver_args[@]+"${driver_args[@]}"} ${MAESTRO_FIXTURE_ENV_ARGS[@]+"${MAESTRO_FIXTURE_ENV_ARGS[@]}"} -e "APP_ID=${app_id}" --driver-host-port "$MAESTRO_DRIVER_PORT" "packages/apps/commise/mobile/.maestro/${f}.yaml" 2>&1 | tee "$flow_log"
+        maestro_alarm_stream_check_start "$f"
+        flow_started=$(date +%s)
+        maestro_test_flow ${driver_args[@]+"${driver_args[@]}"} ${MAESTRO_FIXTURE_ENV_ARGS[@]+"${MAESTRO_FIXTURE_ENV_ARGS[@]}"} -e "APP_ID=${app_id}" --driver-host-port "$MAESTRO_DRIVER_PORT" "packages/apps/commise/mobile/.maestro/${f}.yaml" 2>&1 | tee "$flow_log"
         flow_rc=${PIPESTATUS[0]}
         # ⛔ iOS ONLY, ONCE: a driver that never started ran no step, so the flow is retried on a freshly reset driver. The
         # world is NOT reseeded (nothing ran to dirty it). Any other failure, and every Android failure, is the flow's result.
@@ -2250,9 +2392,13 @@ maestro_run_flow_list() {
             maestro_reset_driver
             maestro_scope_device_log
             : >"$flow_log"
-            maestro ${device_args[@]+"${device_args[@]}"} test ${MAESTRO_FIXTURE_ENV_ARGS[@]+"${MAESTRO_FIXTURE_ENV_ARGS[@]}"} -e "APP_ID=${app_id}" --driver-host-port "$MAESTRO_DRIVER_PORT" "packages/apps/commise/mobile/.maestro/${f}.yaml"
-            flow_rc=$?
+            maestro_test_flow ${MAESTRO_FIXTURE_ENV_ARGS[@]+"${MAESTRO_FIXTURE_ENV_ARGS[@]}"} -e "APP_ID=${app_id}" --driver-host-port "$MAESTRO_DRIVER_PORT" "packages/apps/commise/mobile/.maestro/${f}.yaml" 2>&1 | tee "$flow_log"
+            flow_rc=${PIPESTATUS[0]}
         fi
+        # The alarm check's verdict counts BEFORE the record is written, so the record never vouches for a failed flow.
+        maestro_alarm_stream_check_finish "$flow_rc" || flow_rc=1
+        maestro_phase_record "$f" flow $((($(date +%s) - flow_started) * 1000))
+        [ "$flow_rc" -eq 0 ] || maestro_phase_failure "$f" "$flow_log"
         maestro_screen_record_stop "$f" "$flow_rc"
         if [ -n "$role_lock_fd" ]; then
             flock -u "$role_lock_fd"

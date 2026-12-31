@@ -415,6 +415,7 @@ Construct `RecipeWorkersStack` — `packages/services/recipe-workers/infra/lib/R
 | alarm | `OldestErasureJobAgeAlarm` | `kitchensink-recipe-erasure-age-{stage}` | `props.alarmsEnabled` |
 | alarm | `OldestPendingArchiveAgeAlarm` | `kitchensink-recipe-archive-age-{stage}` | `props.alarmsEnabled` |
 | alarm | `PendingArchiveBacklogAlarm` | `kitchensink-recipe-archive-backlog-{stage}` | `props.alarmsEnabled` |
+| alarm | `PublicVersionJobSweepBehindAlarm` | `kitchensink-recipe-public-version-sweep-behind-{stage}` | `props.alarmsEnabled` |
 | alarm | `RecipeParseDlqAlarm` | `kitchensink-recipe-parse-dlq-{stage}` | `props.alarmsEnabled` |
 | alarm | `RecipeParseJobStallAlarm` | `kitchensink-recipe-parse-job-stall-{stage}` | `props.alarmsEnabled` |
 | alarm | `RecipeParseLandingDiscardAlarm` | `kitchensink-recipe-parse-landing-discarded-{stage}` | `props.alarmsEnabled` |

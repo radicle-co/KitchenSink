@@ -30,6 +30,7 @@ import { createRecipeDrizzle, type RecipeDrizzle } from '../../../src/database/c
 import { recipes, recipeSteps } from '../../../src/database/schema/index.js';
 import { startFoodFake, type FoodFake } from '../../support/foodFake.js';
 import { insertIngredientLine } from '../../support/lineChain.js';
+import { insertRecipesWithStatedSources } from '../../support/statedSource.js';
 import { recipeDb } from '../../support/roleDb.js';
 import { PUBLIC_CONFIRMATION_AS_SHOWN } from '../../../src/__fixtures__/index.js';
 import { FREE_PRIVATE_SLOT_LIMIT as LIMIT } from '../../../src/recipes/domain/privateSlotPolicy.js';
@@ -102,9 +103,8 @@ describe('Free-tier private slots (ADR-0073)', () => {
             visibility: 'private' as const,
             ...values,
         }));
-        const inserted = await db.insert(recipes).values(rows).returning({ id: recipes.id });
 
-        return inserted.map((row) => row.id);
+        return insertRecipesWithStatedSources(db, rows);
     }
 
     /** Seed one complete recipe (a step and a line), as a clone source needs. */

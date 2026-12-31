@@ -59,20 +59,20 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_PATH = path.join(__dirname, '../../dist');
 
 /**
- * The single key root under which ALL recipe media lives, mirroring `ownerMediaPrefix` in
- * `@kitchensink/recipe-core` (`recipes/{ownerId}/...`). Every object-level IAM statement below is scoped to
+ * The single key root under which ALL recipe media lives, mirroring the two key forms of
+ * `@kitchensink/recipe-core` (`ownerIdPrefix` and `ownerMediaPrefix`). Every object-level IAM statement below is scoped to
  * it, so no worker role can reach objects outside the recipe media subtree of the SHARED media bucket.
  *
- * It is the first segment only, not the whole prefix: `ownerId` is per-request and cannot be enumerated at
+ * It is the first segment only, not the whole prefix: the owner's segment is per-request and cannot be enumerated at
  * synth time, which is why an object-level wildcard is irreducible here (accepted, with evidence, via
  * `AcceptedNagFindings.ERASURE_WORKER_OBJECT_PREFIX_WILDCARD`).
  */
 const RECIPE_OBJECT_ROOT = 'recipes';
 
 /**
- * Grant a role EXACTLY the S3 authority `eraseRecipeObjects` uses, and nothing more.
+ * Grant a role EXACTLY the S3 authority an erasure sweep uses, and nothing more.
  *
- * The account-erasure worker and the erasure-orphan sweeper both call that one function
+ * The account-erasure worker and the erasure-orphan sweeper both sweep through `sweepRecipeObjects`
  * (`accountErasureWorker.ts`), so "what S3 authority does an erasure path need" is ONE piece of knowledge
  * and lives here rather than being spelled out per role. Its whole API surface is `ListObjectsV2`
  * (`s3:ListBucket`, bucket-level) and `DeleteObjects` (`s3:DeleteObject`, object-level).
@@ -92,7 +92,7 @@ const RECIPE_OBJECT_ROOT = 'recipes';
  * buckets are SHARED: an unconditioned allow authorizes `ListObjectsV2` over every prefix, including other
  * tenants' media — enumeration the object-level `recipes/*` scope on the delete statement never intended,
  * and enumeration is still disclosure. `s3:prefix` is the request's own `Prefix` parameter, and
- * `eraseRecipeObjects` always sends `recipes/{ownerId}/{recipeId}/`, so `recipes/*` admits exactly what the
+ * an erasure sweep always sends a prefix under `recipes/`, in either key form, so `recipes/*` admits exactly what the
  * handler issues and denies a bare or foreign-prefix listing outright. ⚠️ The `*` here is a CONDITION value,
  * not a resource — cdk-nag's IAM5 reads resources and actions and raises nothing for it.
  *
@@ -425,6 +425,16 @@ const OLDEST_IMPORT_AGE_METRIC_NAME = 'OldestBulkImportAgeSeconds';
 const IMPORT_PURGE_BEHIND_THRESHOLD_SECONDS = 31 * 86_400;
 
 /**
+ * The public version job sweep's age gauge.
+ *
+ * ⛔ MUST EQUAL the namespace and metric name in `src/import/publicVersionSweep.ts`, the same pairing rule as the gauges
+ * above. The threshold is two hours: the sweep runs every 15 minutes, so a healthy or once-missed tick never reaches it.
+ */
+const PUBLIC_VERSION_METRIC_NAMESPACE = 'Commise/PublicVersion';
+const OLDEST_EXPIRED_JOB_METRIC_NAME = 'OldestExpiredPublicVersionJobSeconds';
+const PUBLIC_VERSION_SWEEP_BEHIND_THRESHOLD_SECONDS = 2 * 3_600;
+
+/**
  * How many absent CRF invocations inside five minutes page someone.
  *
  * ⛔ A COUNT, over ONE period — and both halves are corrections of an earlier draft that could not have
@@ -755,7 +765,7 @@ export class RecipeWorkersStack extends Stack {
         // system cannot fan out erasure work; the sweeper and the recipe API are the only producers.
         const erasureRole = makeRole('AccountErasureWorkerRole', 'Least-privilege role for the account-erasure Lambda');
         grantRdsIam(erasureRole);
-        // The exact S3 API surface of `eraseRecipeObjects` (accountErasureWorker.ts, also reused by the
+        // The exact S3 API surface of `sweepRecipeObjects` (accountErasureWorker.ts, also reused by the
         // orphan sweeper) is TWO calls: `ListObjectsV2` (IAM `s3:ListBucket`, a bucket-level action) and
         // `DeleteObjects` (IAM `s3:DeleteObject`). Nothing else.
         //
@@ -821,7 +831,7 @@ export class RecipeWorkersStack extends Stack {
             'Least-privilege role for the erasure-orphan (resurrection backstop) sweeper Lambda',
         );
         grantRdsIam(orphanSweeperRole);
-        // Same S3 surface as the erasure worker, because it literally runs the same `eraseRecipeObjects`
+        // Same S3 surface as the erasure worker, because it literally runs the same `sweepRecipeObjects`
         // function -- so it gets the same grant from the same place rather than a second, drifting spelling.
         // (This role already granted `s3:ListBucket` explicitly for the right reason; what it still had was
         // `grantDelete`, whose `s3:DeleteObject*` wildcard and bucket-wide object ARN it does not need.)
@@ -2193,6 +2203,32 @@ export class RecipeWorkersStack extends Stack {
                 treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
             });
             importPurgeBehindAlarm.addAlarmAction(alarmAction);
+
+            // A job past its time keeps its web page closed to other cooks and its text stored. `NOT_BREACHING` for the
+            // same reason as the purge's: the tick that stopped running pages once, through the parse stall gauge.
+            //
+            // ACTION WHEN IT FIRES: read the band drain's errors in Sentry (a job the sweep cannot end fails the tick), and
+            // the sweep's warning, which names up to five job ids. One job that fails on every tick keeps this alarm on, so
+            // a later full stop of the sweep gives no new signal: find that job by its id and repair it first.
+            const sweepBehindAlarm = new cloudwatch.Alarm(this, 'PublicVersionJobSweepBehindAlarm', {
+                alarmName: `kitchensink-recipe-public-version-sweep-behind-${props.stage}`,
+                alarmDescription:
+                    'A public version writing job has been past its time for two hours: the sweep has stopped or cannot ' +
+                    'end a job, so a page stays closed and a cook’s text stays stored. Check the band drain errors first.',
+                metric: new cloudwatch.Metric({
+                    namespace: PUBLIC_VERSION_METRIC_NAMESPACE,
+                    metricName: OLDEST_EXPIRED_JOB_METRIC_NAME,
+                    dimensionsMap: { Stage: props.stage },
+                    statistic: 'Maximum',
+                    period: Duration.minutes(15),
+                }),
+                threshold: PUBLIC_VERSION_SWEEP_BEHIND_THRESHOLD_SECONDS,
+                comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+                evaluationPeriods: 3,
+                datapointsToAlarm: 2,
+                treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+            });
+            sweepBehindAlarm.addAlarmAction(alarmAction);
 
             // The parse leg carries the same `reservedConcurrentExecutions: 1` the gate does, so it inherits the
             // same trap: a throttled SQS delivery still burns a message's receive count, and a backlog drains to

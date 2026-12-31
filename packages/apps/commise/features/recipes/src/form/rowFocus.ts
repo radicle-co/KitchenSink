@@ -11,9 +11,10 @@ import type { IngredientLineKey } from './lineKey.js';
 /**
  * A row control that can take a requested focus: the food search while the row is in entry, the row's open control
  * ("Edit {amount} {food}", build spec §7.5.1), which every row has, its `⋯`, and the open editor's notice (an arrival
- * at a line under review: the notice heads the editor, so a screen reader reads what is wrong first).
+ * at a line under review: the notice heads the editor, so a screen reader reads what is wrong first), and the open editor's
+ * Amount field (a Done refused because an amount cannot be read).
  */
-export type RowFocusControl = 'name' | 'open' | 'actions' | 'editor';
+export type RowFocusControl = 'name' | 'open' | 'actions' | 'editor' | 'amount';
 
 /**
  * A host's request that one row control take focus: a level, cleared when the control acknowledges it.

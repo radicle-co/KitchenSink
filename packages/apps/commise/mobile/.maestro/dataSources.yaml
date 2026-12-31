@@ -36,10 +36,12 @@ appId: ${APP_ID}
 - scrollUntilVisible:
       element: 'CC0 1.0 Universal, license for USDA'
       direction: DOWN
+- runFlow: recipes/common/settleAfterScroll.yaml
 - assertVisible: 'CC0 1.0 Universal, license for USDA'
 - scrollUntilVisible:
       element: 'Licence Ouverte / Open Licence 2.0, license for Ciqual'
       direction: DOWN
+- runFlow: recipes/common/settleAfterScroll.yaml
 - assertVisible: 'Licence Ouverte / Open Licence 2.0, license for Ciqual'
 
 # Back to Profile returns the cook to Profile. The control is named "Back to Profile", never the bare `Back` that the

@@ -13,27 +13,22 @@
  *    running the expensive verification, so a single flooding source cannot consume CPU. The window
  *    self-heals: as failures age out the source is admitted again — no cooldown bookkeeping.
  *
- * The source key is the address the TRUSTED proxy chain observed. Every proxy in front of the task APPENDS the
- * address it saw to `X-Forwarded-For`, so the rightmost `trustedProxyHops` entries are written by our own
- * infrastructure and everything to their left is whatever the client sent. The key is the entry `trustedProxyHops`
- * from the right: the address the outermost trusted proxy saw. It is used ONLY as a shedding bucket, never for
- * identity or authorization. Identity still comes only from the verified token.
+ * The source key is the address the trusted proxy chain observed (`common/clientAddress.ts`). It is used ONLY as a
+ * shedding bucket, never for identity or authorization. Identity still comes only from the verified token.
  *
  * ⛔ The hop count is a fact about the deployment, not a constant: 1 behind the ALB alone, 2 behind CloudFront and
  * the ALB (ADR-0020). Too few and every client shares the address of a proxy, so one flood sheds everybody. Too many
  * and the key is an entry the client wrote. So `FoodServiceStack` sets it from the same fact that puts the edge in
- * front, and a deployed task refuses to start without it (`authShedderConfigFromEnv`).
+ * front, and a deployed task refuses to start without it (`trustedProxyHopsFromEnv`).
  *
  * ⚠️ This used to key on the LEFTMOST entry, which the client writes, so a flood could pick a fresh bucket per
  * request (security review F8). Before that it also leaked a Map entry per request, which is why the bucket count is
  * bounded and evicted least-recently-failed-first (`recordFailure`, finding `02.F-F1`). The bound stays: a client
  * with many real addresses still mints many keys.
  *
- * ⛔ Express's `trust proxy` would compute the same address, and is forbidden here: `serviceSecurityInvariants`' G1
- * refuses it, because it would also move `req.ip` under every other reader.
- *
  * @implements FR-052
  */
+import { clientAddressKey, type SourceKeyInput } from '../common/clientAddress.js';
 
 /** Default max concurrent in-flight token verifications. */
 const DEFAULT_MAX_CONCURRENT = 24;
@@ -57,14 +52,6 @@ const DEFAULT_SHED_WINDOW_MS = 10_000;
  * genuine client IPs in one 10-second window, so a real flood still trips the per-source cap.
  */
 const DEFAULT_MAX_TRACKED_SOURCES = 50_000;
-
-/** The request fields the shedder reads to derive a stable source key. */
-export interface SourceKeyInput {
-    /** The `X-Forwarded-For` header value (comma-separated hops), when present. */
-    readonly xForwardedFor: string | undefined;
-    /** The connection's remote address (`req.ip` / socket), when known. */
-    readonly ip: string | undefined;
-}
 
 /** Construction options (all optional; sensible production defaults, override per env/test). */
 export interface AuthLoadShedderOptions {
@@ -109,30 +96,13 @@ export class AuthLoadShedder {
     }
 
     /**
-     * Derive a shedding bucket for a request: the `X-Forwarded-For` entry {@link AuthLoadShedderOptions.trustedProxyHops}
-     * from the right, else the socket address, else `'unknown'`. Pure (no state).
-     *
-     * With no trusted proxy the header is entirely client-written and is not read. With a chain shorter than the hop
-     * count, every entry present was appended by a trusted proxy, so the leftmost one is the furthest address the
-     * chain saw (Express's rule for a hop count).
+     * The shedding bucket for a request: {@link clientAddressKey} at this shedder's hop count. Pure (no state).
      *
      * @param input - The forwarded-for header + socket address.
      * @returns The source key.
      */
     public sourceKey(input: SourceKeyInput): string {
-        const socket = input.ip !== undefined && input.ip.length > 0 ? input.ip : 'unknown';
-
-        if (this.trustedProxyHops === 0) {
-            return socket;
-        }
-
-        const entries = (input.xForwardedFor ?? '')
-            .split(',')
-            .map((entry) => entry.trim())
-            .filter((entry) => entry.length > 0);
-
-        // `noUncheckedIndexedAccess` is off, so an empty list reads as `string` here. The `??` is the real guard.
-        return entries[Math.max(0, entries.length - this.trustedProxyHops)] ?? socket;
+        return clientAddressKey(input, this.trustedProxyHops);
     }
 
     /**

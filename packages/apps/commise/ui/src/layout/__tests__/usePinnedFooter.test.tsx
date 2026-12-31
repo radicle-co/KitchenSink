@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePinnedFooter, type FooterFocusCarry } from '../usePinnedFooter.js';
 
 const reports = new Set<() => void>();
+const observed: unknown[] = [];
 
 class ResizeObserverStub {
     private readonly report: () => void;
@@ -23,7 +24,8 @@ class ResizeObserverStub {
         this.report = () => callback([], this);
     }
 
-    public observe(): void {
+    public observe(target: Element): void {
+        observed.push(target);
         reports.add(this.report);
     }
 
@@ -103,6 +105,7 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     reports.clear();
+    observed.length = 0;
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
 });
@@ -235,5 +238,71 @@ describe('usePinnedFooter — focus carried across a flip (SC 2.4.3)', () => {
         reportSizes();
 
         expect(screen.getByText('refocus: none')).toBeTruthy();
+    });
+});
+
+/** A frame with a footer and NO pinned top row: the web erase dialog, whose title scrolls with its body. */
+const TopLess: FC<{ readonly frame: number; readonly footer: number; readonly option: boolean }> = ({
+    frame,
+    footer,
+    option,
+}) => {
+    const { unpinned, frameRef, footerRef } = usePinnedFooter(option ? { top: 'none' } : {});
+
+    return (
+        <div ref={frameRef} data-height={frame}>
+            <p>{unpinned ? 'unpinned' : 'pinned'}</p>
+            <div ref={footerRef} data-height={footer} />
+        </div>
+    );
+};
+
+describe('usePinnedFooter — nothing pinned above the scroll region (top: none)', () => {
+    it('unpins a 132 footer in a 250 frame, because it is taller than half of it', () => {
+        render(<TopLess frame={250} footer={132} option />);
+        reportSizes();
+
+        expect(screen.getByText('unpinned')).toBeTruthy();
+    });
+
+    it('keeps a 132 footer pinned in a 264 frame, where it is exactly half', () => {
+        render(<TopLess frame={264} footer={132} option />);
+        reportSizes();
+
+        expect(screen.getByText('pinned')).toBeTruthy();
+    });
+
+    it('pins the footer again when the frame grows', () => {
+        const { rerender } = render(<TopLess frame={250} footer={132} option />);
+        reportSizes();
+        expect(screen.getByText('unpinned')).toBeTruthy();
+
+        rerender(<TopLess frame={400} footer={132} option />);
+        reportSizes();
+
+        expect(screen.getByText('pinned')).toBeTruthy();
+    });
+
+    it('measures nothing without the option when there is no top node, so the footer stays pinned', () => {
+        render(<TopLess frame={250} footer={132} option={false} />);
+        reportSizes();
+
+        expect(screen.getByText('pinned')).toBeTruthy();
+    });
+});
+
+/** A dialog's footer with nothing pinned above it: no top node. */
+const ToplessPage: FC = () => {
+    const { footerRef } = usePinnedFooter({ frame: 'viewport', top: 'none' });
+
+    return <div ref={footerRef} data-height={72} />;
+};
+
+describe('usePinnedFooter — no pinned top row', () => {
+    it('observes the footer and nothing else', () => {
+        viewport(844);
+        const { container } = render(<ToplessPage />);
+
+        expect(observed).toEqual([container.firstElementChild]);
     });
 });

@@ -4,18 +4,405 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 19,
-        "implementations": 35,
-        "props": 133,
-        "documentedComponents": 19,
-        "implementationsWithModuleDoc": 35,
-        "implementationsWithComponentDoc": 35,
-        "documentedProps": 122,
-        "implementationsWithKind": 35,
-        "componentsWithPatternTag": 9,
-        "crossPlatformComponents": 17
+        "components": 23,
+        "implementations": 42,
+        "props": 176,
+        "documentedComponents": 23,
+        "implementationsWithModuleDoc": 42,
+        "implementationsWithComponentDoc": 42,
+        "documentedProps": 155,
+        "implementationsWithKind": 42,
+        "componentsWithPatternTag": 11,
+        "crossPlatformComponents": 20
     },
     "components": [
+        {
+            "id": "featuresCooking/alarm/CookingAlarm",
+            "name": "CookingAlarm",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/alarm",
+            "patterns": [
+                "Adapter over `@radix-ui/react-alert-dialog`, with the design-system `Button`",
+                "Decorator over `FullScreenSheet`, which owns the modal window and its safe-area padding"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingAlarm",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/alarm/CookingAlarm.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/alarm",
+                    "moduleDoc": "CookingAlarm — the web alarm dialog: a Radix `AlertDialog` on the inverse surface, open for as long as it is\nrendered. Its host renders it only while a timer rings, so the dialog is the whole of \"the alarm is showing\".\n\n- Escape is Stop: `onOpenChange(false)` maps to `onStop`, with no mode prop (designer D104). A press outside does\n  nothing, and the browser's Back is untouched (D103).\n- Short and wide, it is two columns: the words scroll on the start side; Stop is first in the actions column on the\n  end side, and the add-time region scrolls below it (D114).\n- It is named by its headline, then its overline, and described by its body (D109).\n- It takes no focus itself: the host moves it to Stop through the screen's focus store when it opens. When it closes,\n  focus goes back to the control the cook was on; if that control is gone, the host is told (D109).\n- The alert dialog role says the first ring once, when it opens. When the dialog stays up for the NEXT ringing timer,\n  focus stays on Stop and the house `LiveRegion` says that timer's words. It sits inside the dialog, because\n  `aria-modal` hides regions outside it from some screen readers, and it is empty for the first ring (D113).",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "CookingAlarm — the web alarm dialog: a Radix `AlertDialog` on the inverse surface, open for as long as it is"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Adapter over `@radix-ui/react-alert-dialog`, with the design-system `Button`"
+                        }
+                    ],
+                    "description": "The web alarm dialog.",
+                    "tags": [
+                        {
+                            "name": "param",
+                            "text": "props - The alarm's words and its events."
+                        },
+                        {
+                            "name": "returns",
+                            "text": "The dialog, always open."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "add10Label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "add5Label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "announcement",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "What a screen reader says when the dialog stays up for the NEXT ringing timer: \"{headline}. {overline}. {body}\",\nwithout \". {body}\" when there is none. Empty for the first ring, which the dialog's own name and description say.\nWeb only: the dialog's live region speaks it. The phone leaf does not read it; it moves the cursor to its group.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "body",
+                            "type": "string | undefined",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The cook's own doneness sentence, quoted, else \"Step {n}: {first line}\"; `undefined` when the step is not the\nopen recipe's (the S18 case is out).",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "groupLabel",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Phone only: the one reading group's label, \"{headline}. {overline}. {body}. {rangeNote}\", each part only when there\nis one. The web leaf names its dialog from its own headline and overline and does not read it.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "headline",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"{duration} timer done\": the headline stays the length (D3); the check text goes in the body.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "notYet",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "occurrence",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "How many rings the dialog has moved on to since it opened: 0 for the first. Web: each change speaks the\nannouncement. Phone: each change moves the reading cursor back onto the group.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "onAddFive",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "+ 5 min.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "onAddTen",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "+ 10 min.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "onFocusLost",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The dialog closed and the place the cook came from is gone, so focus sits on nothing.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "onShown",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "A ring is on screen: the host moves the reading cursor to the alarm's first stop. The web leaf calls it once, when\nthe dialog opens (focus then stays on Stop for a next ring). The phone leaf calls it when the window is shown.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "onStop",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Stop alarm (also Escape on the web).",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "overline",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"{label} timer · rang {elapsed} ago\".",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "rangeNote",
+                            "type": "string | undefined",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"The recipe says {low} to {high}. Check it now.\", only when the timer's own step line states a range.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "stopLabel",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "CookingAlarm",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/alarm/CookingAlarm.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/alarm",
+                    "moduleDoc": "CookingAlarm.native — the phone alarm dialog: a full-screen inverse sheet that only the Stop and + time\nbuttons close. Android Back, the VoiceOver escape and every swipe do nothing (designer D104): a ring is not\nsomething the cook may dismiss without choosing what happens to the timer.\n\nIts words are ONE reading group the cursor lands on (D113), and Stop alarm is the next element, except in a short\nwindow, where the \"Not yet?\" line ends the words and comes between them (D123). In portrait the words scroll above\nStop and the add buttons; wider than tall, short and at least 560 wide, they take the start side and the actions\nthe end side (D114, D123).\nThe layout is a state of the window, read here. It tells its host when a ring is on screen so the cursor can move to\nthe group. When it has gone, it tells the host (`onFocusLost`), which decides where the cursor goes: there is\nno snapshot to return to, and `FullScreenSheet` reports no dismissal on Android.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "CookingAlarm.native — the phone alarm dialog: a full-screen inverse sheet that only the Stop and + time"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Decorator over `FullScreenSheet`, which owns the modal window and its safe-area padding"
+                        }
+                    ],
+                    "description": "The phone alarm dialog.",
+                    "tags": [
+                        {
+                            "name": "param",
+                            "text": "props - The alarm's words and its events."
+                        },
+                        {
+                            "name": "returns",
+                            "text": "The sheet, always open."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "add10Label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "add5Label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "announcement",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "What a screen reader says when the dialog stays up for the NEXT ringing timer: \"{headline}. {overline}. {body}\",\nwithout \". {body}\" when there is none. Empty for the first ring, which the dialog's own name and description say.\nWeb only: the dialog's live region speaks it. The phone leaf does not read it; it moves the cursor to its group.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "body",
+                            "type": "string | undefined",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The cook's own doneness sentence, quoted, else \"Step {n}: {first line}\"; `undefined` when the step is not the\nopen recipe's (the S18 case is out).",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "groupLabel",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Phone only: the one reading group's label, \"{headline}. {overline}. {body}. {rangeNote}\", each part only when there\nis one. The web leaf names its dialog from its own headline and overline and does not read it.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "headline",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"{duration} timer done\": the headline stays the length (D3); the check text goes in the body.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "notYet",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "occurrence",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "How many rings the dialog has moved on to since it opened: 0 for the first. Web: each change speaks the\nannouncement. Phone: each change moves the reading cursor back onto the group.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "onAddFive",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "+ 5 min.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "onAddTen",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "+ 10 min.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "onFocusLost",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The dialog closed and the place the cook came from is gone, so focus sits on nothing.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "onShown",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "A ring is on screen: the host moves the reading cursor to the alarm's first stop. The web leaf calls it once, when\nthe dialog opens (focus then stays on Stop for a next ring). The phone leaf calls it when the window is shown.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "onStop",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Stop alarm (also Escape on the web).",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "overline",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"{label} timer · rang {elapsed} ago\".",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "rangeNote",
+                            "type": "string | undefined",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"The recipe says {low} to {high}. Check it now.\", only when the timer's own step line states a range.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "stopLabel",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
         {
             "id": "featuresCooking/CookingDone",
             "name": "CookingDone",
@@ -39,7 +426,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingDone.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingDone — the web Done body.\n\nThe title is the page's h1 in the largeTitle role, focusable by the host (`tabIndex={-1}`, `COOKING_DONE_TITLE_ID`) so\nfocus can move to it when Done opens; the host moves it, because a focus move is behaviour. The screen-off line shows\nonly where the screen was kept on. Done's two actions are not here: they are pinned in the foot by\n`CookingDoneActions`, where Back and Next sit on a step.",
+                    "moduleDoc": "CookingDone — the web Done body.\n\nThe title is the page's h1 in the largeTitle role, focusable (`tabIndex={-1}`, `COOKING_DONE_TITLE_ID`). The host\nmoves focus to it when Done opens; after that, the focus-request store asks for it (`COOKING_DONE_TITLE_FOCUS_ID`)\nwhen a Cancel or Stop takes the last row off Done. The screen-off line shows only where the screen was kept on.\nDone's two actions are not here: they are pinned in the foot by `CookingDoneActions`, where Back and Next sit on a\nstep.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -66,12 +453,12 @@
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         },
                         {
-                            "name": "screenOff",
+                            "name": "screenNote",
                             "type": "string",
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "\"The screen can turn off again.\", only where the screen was kept on.",
+                            "description": "The line about the screen, only where it was kept on: \"The screen can turn off again.\", or \"The screen stays on\nuntil your {label} timer ends.\" while a timer holds it on.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         },
                         {
@@ -93,7 +480,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingDone.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingDone — the native Done body: the title as the screen's heading in the large-title role, the\nrecipe line, and \"The screen can turn off again\" only where the screen was kept on. Its two actions are not here: they\nare pinned in the foot by `CookingDoneActions`, where Back and Next sit on a step. When it opens, screen-reader focus\nmoves to the title, once per mount, never on a re-render.\n\nProps → JSX, apart from that one focus move.",
+                    "moduleDoc": "CookingDone — the native Done body: the title as the screen's heading in the large-title role, the\nrecipe line, and \"The screen can turn off again\" only where the screen was kept on. Its two actions are not here:\nthey are pinned in the foot by `CookingDoneActions`, where Back and Next sit on a step. When it opens,\nscreen-reader focus moves to the title, once per mount, never on a re-render. When a Cancel or Stop takes a row off\nDone, the focus-request store asks for the title (`COOKING_DONE_TITLE_FOCUS_ID`), so it lands there again after the\nbutton it was on is gone.\n\nProps → JSX, apart from that one focus move.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -124,12 +511,12 @@
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         },
                         {
-                            "name": "screenOff",
+                            "name": "screenNote",
                             "type": "string",
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "\"The screen can turn off again.\", only where the screen was kept on.",
+                            "description": "The line about the screen, only where it was kept on: \"The screen can turn off again.\", or \"The screen stays on\nuntil your {label} timer ends.\" while a timer holds it on.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         },
                         {
@@ -257,6 +644,60 @@
             ]
         },
         {
+            "id": "featuresCooking/CookingFootInsets",
+            "name": "CookingFootInsets",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src",
+            "patterns": [
+                "Adapter — the foot's rectangle, as `PopupInsetsProvider` reads page chrome",
+                "Observer — one `ResizeObserver` over the foot, the slot and the root element, restarted when a node is new"
+            ],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingFootInsets",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/CookingFootInsets.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src",
+                    "moduleDoc": "CookingFootInsets — tells the app's one snackbar host where the cooking foot starts, so a snackbar (the\ntimer's Undo) draws above the dock and Back / Next instead of over them.\n\nThe cooking route has no AppShell, and it draws its own column, so it states that column: where two panes draw, the\nband the bar fills over the step column (`stepColumnBandOf`); where one pane draws (Done, a step with no ingredients,\nor the band under which the ingredients slot is hidden) it states the whole viewport, so the bar sits as it does on a\nroute that states none. Two panes are read from the layout actually drawn: the ingredients slot has width.\nThe foot's and the slot's nodes reach the provider through callback refs held as state, so a node the frame remounts\nis followed.\n\nA change of the root font size while a bar shows is not watched: the bar is re-placed at the next `place()`.\n\nIt holds the foot's and the slot's nodes and wraps the provider.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "CookingFootInsets — tells the app's one snackbar host where the cooking foot starts, so a snackbar (the"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Observer — one `ResizeObserver` over the foot, the slot and the root element, restarted when a node is new"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Adapter — the foot's rectangle, as `PopupInsetsProvider` reads page chrome"
+                        }
+                    ],
+                    "description": "The cooking screen's foot, as the snackbar host reads it.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
             "id": "featuresCooking/CookingFrame",
             "name": "CookingFrame",
             "group": "featuresCooking",
@@ -277,7 +718,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingFrame.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingFrame — the web cooking surface: full screen, outside AppShell, because cooking is a\nfocused task.\n\nOne centred column at every band: the top bar pinned at the top, the foot pinned at the bottom (the\nNext preview above the actions), and only the body between them scrolls, so a focus line taller than the screen at\nthe largest text never pushes the place or Back / Next away. The foot keeps a gap above it, so a line cut off at the\nbottom of the body reads as more to scroll. The surface is a size container, for the under-360 width rules and the\nshort-screen height rule, and is busy while the recipe loads.\n\nGiven a `column`, the frame sets it beside the whole stack (notice, top bar, body and foot) in\n`CookingTwoColumnLayout`,\nand the stack keeps its own 680 cap there. Without one it is the one centred column above.\n\nThe route's offline notice (`CookingNoticeSlot`) is the first thing in the centred column, above the top bar and\nstarting where it starts.\n\nProps → JSX, plus the notice slot it reads from context.",
+                    "moduleDoc": "CookingFrame — the web cooking surface: full screen, outside AppShell, because cooking is a\nfocused task.\n\nOne centred column at every band: the top bar pinned at the top, the foot pinned at the bottom (the\nNext preview above the actions), and only the body between them scrolls, so a focus line taller than the screen at\nthe largest text never pushes the place or Back / Next away. The foot keeps a gap above it, so a line cut off at the\nbottom of the body reads as more to scroll. The surface is a size container, for the under-360 width rules and the\nshort-screen height rule, and is busy while the recipe loads.\n\nGiven a `column`, the frame wraps it in a probe the snackbar host reads the layout from, and sets it beside the whole\nstack (notice, top bar, body and foot) in `CookingTwoColumnLayout`, and the stack keeps its own 680 cap there.\nWithout one it is the one centred column above.\n\nThe route's offline notice (`CookingNoticeSlot`) is the first thing in the centred column, above the top bar and\nstarting where it starts.\n\nProps → JSX, plus the notice slot it reads from context.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -313,6 +754,15 @@
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         },
                         {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Nested at the top of the foot, above the preview: the timer dock, when a timer runs. Shows only with a foot.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        },
+                        {
                             "name": "column",
                             "type": "ReactNode",
                             "typeDetail": null,
@@ -327,7 +777,7 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "Pinned at the foot of the column: the actions (Back and Next, or Done's two), with the Next preview above them while\nthere is one. The frame owns the spacing between the two. Absent for a full-screen notice.",
+                            "description": "Pinned at the foot of the column: the actions (Back and Next, or Done's two), with the Next preview above them while\nthere is one, and the frame's children (the timer dock) above both. The frame owns the spacing between them.\nAbsent for a full-screen notice.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         },
                         {
@@ -394,6 +844,15 @@
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         },
                         {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Nested at the top of the foot, above the preview: the timer dock, when a timer runs. Shows only with a foot.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        },
+                        {
                             "name": "column",
                             "type": "ReactNode",
                             "typeDetail": null,
@@ -408,8 +867,17 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "Pinned at the foot of the column: the actions (Back and Next, or Done's two), with the Next preview above them while\nthere is one. The frame owns the spacing between the two. Absent for a full-screen notice.",
+                            "description": "Pinned at the foot of the column: the actions (Back and Next, or Done's two), with the Next preview above them while\nthere is one, and the frame's children (the timer dock) above both. The frame owns the spacing between them.\nAbsent for a full-screen notice.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        },
+                        {
+                            "name": "onFootLayout",
+                            "type": "((event: LayoutChangeEvent) => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The foot's layout, which the screen reports to the navigator so the one snackbar host draws above it.",
+                            "declaredIn": null
                         },
                         {
                             "name": "topBar",
@@ -1198,6 +1666,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src",
             "patterns": [
+                "Inversion of Control — the screen provides the focus-request store the dock hook made to its controls, so\n    the dock and the controls never reach for each other",
                 "Mediator — the session model, the swipe rule and the render components meet here, so no render component knows another",
                 "Mediator — the session model, the web's key and swipe adapters and the render components meet here, so no render component knows another"
             ],
@@ -1223,6 +1692,10 @@
                         {
                             "name": "pattern",
                             "text": "Mediator — the session model, the web's key and swipe adapters and the render components meet here, so no render component knows another"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Inversion of Control — the screen provides the focus-request store the dock hook made to its controls, so\n    the dock and the controls never reach for each other"
                         }
                     ],
                     "description": "The web cooking session.",
@@ -1272,6 +1745,10 @@
                         {
                             "name": "pattern",
                             "text": "Mediator — the session model, the swipe rule and the render components meet here, so no render component knows another"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Inversion of Control — the screen provides the focus-request store the dock hook made to its controls, so\n    the dock and the controls never reach for each other"
                         }
                     ],
                     "description": "The native cooking session.",
@@ -1528,6 +2005,15 @@
                     "exportKind": "named",
                     "props": [
                         {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Nested after the lines: the offer to time this step, when it has one.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        },
+                        {
                             "name": "focus",
                             "type": "CookingLineView",
                             "typeDetail": null,
@@ -1618,6 +2104,15 @@
                     "exportKind": "named",
                     "props": [
                         {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Nested after the lines: the offer to time this step, when it has one.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        },
+                        {
                             "name": "focus",
                             "type": "CookingLineView",
                             "typeDetail": null,
@@ -1697,6 +2192,186 @@
                             "defaultValue": null,
                             "description": "Once every line is ticked, the next step; absent otherwise and on the last step.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/CookingTimerDock",
+            "name": "CookingTimerDock",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingTimerDock",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerDock.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src",
+                    "moduleDoc": "CookingTimerDock — the web timer dock: the frame that holds one row for each timer of this recipe, pinned in\n    the foot above the Next preview and the actions. The rows share the foot's 16 px gutter with the preview and Back\n    / Next.\n\nProps → JSX.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "CookingTimerDock — the web timer dock: the frame that holds one row for each timer of this recipe, pinned in"
+                        }
+                    ],
+                    "description": "The web timer dock.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The rows, chosen by the screen.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/CookingTimerDock.tsx"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "CookingTimerDock",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerDock.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src",
+                    "moduleDoc": "CookingTimerDock — the native timer dock: the frame that holds one row for each timer of this recipe, pinned\n    in the foot.\n\nProps → JSX.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "CookingTimerDock — the native timer dock: the frame that holds one row for each timer of this recipe, pinned"
+                        }
+                    ],
+                    "description": "The native timer dock.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The rows, chosen by the screen.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/CookingTimerDock.tsx"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/CookingTimerOffer",
+            "name": "CookingTimerOffer",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingTimerOffer",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerOffer.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src",
+                    "moduleDoc": "CookingTimerOffer — the \"Time 20 min\" offer under a step: one house button.\n\nProps → JSX.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "CookingTimerOffer — the \"Time 20 min\" offer under a step: one house button."
+                        }
+                    ],
+                    "description": "The web offer.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "offer",
+                            "type": "TimerRowAction",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/CookingTimerOffer.tsx"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "CookingTimerOffer",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerOffer.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src",
+                    "moduleDoc": "CookingTimerOffer — the \"Time 20 min\" offer under a step: one house button.\n\nProps → JSX.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "CookingTimerOffer — the \"Time 20 min\" offer under a step: one house button."
+                        }
+                    ],
+                    "description": "The native offer.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "offer",
+                            "type": "TimerRowAction",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/CookingTimerOffer.tsx"
                         }
                     ],
                     "usesRefApi": [],
@@ -2330,6 +3005,15 @@
                             "declaredIn": "packages/apps/commise/features/cooking/src/ingredients/cookingIngredientsFrameProps.ts"
                         },
                         {
+                            "name": "hidden",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The host has hidden the sheet while another window (the alarm) is up; `open` stays true. Native only: React Native\nshows one window at a time on iOS, so a second Modal never appears over the sheet's.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/ingredients/cookingIngredientsFrameProps.ts"
+                        },
+                        {
                             "name": "onClear",
                             "type": "(() => void)",
                             "typeDetail": null,
@@ -2539,7 +3223,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/timer/TimerProvider.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timer",
-                    "moduleDoc": "TimerProvider — makes the session's one timer store and ends it with the cook (S3a.U3, ADR-0094).\n\nMounted once, high in the app (web `RecipeProviders`, mobile `RecipeServiceGate`), fed Clerk's raw `userId`, so a\ntimer outlives every screen and every route and ends only with the cook who started it: a change from a cook to\nnobody or to another cook clears it, and Clerk's loading `undefined` changes nothing.\n\nIt renders only its children. What it constructs is the point: the store, its connection to the clock and the app\nfocus, and the rule that ends it.",
+                    "moduleDoc": "TimerProvider — makes the session's one timer store and ends it with the cook (S3a.U3, ADR-0094).\n\nMounted once, high in the app (web `RecipeProviders`, mobile `RecipeServiceGate`), fed Clerk's raw `userId`, so a\ntimer outlives every screen and every route and ends only with the cook who started it: a change from a cook to\nnobody or to another cook clears it, and Clerk's loading `undefined` changes nothing.\n\nIt renders only its children. What it constructs is the point: the store, its connection to the clock and the app\nfocus, and the rule that ends it. The alarm sound is built by the app root and handed down, so the one instance the\ncook's tap primes is the one that rings, across every exit from and return to cooking mode.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -2558,7 +3242,7 @@
                     "tags": [
                         {
                             "name": "param",
-                            "text": "props - The cook, the kept store and the subtree."
+                            "text": "props - The cook, the kept store, the alarm sound and the subtree."
                         },
                         {
                             "name": "returns",
@@ -2583,6 +3267,15 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The device's kept session store: the record every timer change is written through to.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timer/TimerProvider.tsx"
+                        },
+                        {
+                            "name": "sound",
+                            "type": "AlarmSound",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The session's one alarm sound, built by the app root. Required, with no silent default, so a root that forgets\nit fails to compile instead of shipping an alarm that makes no sound.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/timer/TimerProvider.tsx"
                         },
                         {

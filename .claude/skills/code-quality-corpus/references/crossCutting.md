@@ -64,6 +64,13 @@
 | XC-56 | Test Logic in Production / Hard-to-Test Code                               | Test smells, mocking and test-effective… | partial     | major            | no           |
 | XC-57 | Commented-out code and stale TODOs                                         | Comment & naming smells                  | tool        | minor            | no           |
 | XC-58 | Linguistic anti-patterns (name/type/comment/behaviour disagree)            | Comment & naming smells                  | partial     | minor            | no           |
+| XC-59 | New or changed flow checks what a cheaper test could check                 | Maestro and device-test rules            | judgement   | major            | no           |
+| XC-60 | Escape without its cheaper test                                            | Maestro and device-test rules            | judgement   | major            | no           |
+| XC-61 | Environment states not covered                                             | Maestro and device-test rules            | judgement   | major            | no           |
+| XC-62 | Node layout test counted without its own red                               | Maestro and device-test rules            | judgement   | major            | no           |
+| XC-63 | Flow removed without the owner's word                                      | Maestro and device-test rules            | judgement   | major            | no           |
+| XC-64 | Test-change record that does not match the diff                            | Maestro and device-test rules            | judgement   | major            | no           |
+| XC-65 | Placement decision made inline, not as a plain function                    | Maestro and device-test rules            | judgement   | major            | no           |
 
 <!-- END GENERATED INDEX -->
 
@@ -871,6 +878,87 @@ should be treated as indicative.
 - **Not a finding when:** well-known library conventions (e.g., `Map.get` that computes lazily and is documented).
 - **Architecture:** no.
 - **Sources:** https://www.veneraarnaoudova.ca/linguistic-anti-pattern-detector-lapd/las/ ; https://www.informit.com/articles/article.aspx?p=2952392
+
+## Maestro and device-test rules
+
+Repository review rules for device (Maestro) flows. They bind every PR. Each one is judgement: no scanner sees it.
+
+### XC-59 New or changed flow checks what a cheaper test could check
+
+- **Signal:** a PR adds or changes a Maestro flow, and either a step asserts something that a unit, component, integration or Node layout test can see (a text, a count, a date format, a data state, a branch of logic) with no cheaper test that fails when that behaviour breaks, on the base branch or in this PR; or a new or changed device-only step has no comment naming which device-only thing it checks.
+- **Tool coverage:** none — judgement.
+- **Why it hurts:** a device run costs minutes and flakes; the same check in a cheaper tier runs on every commit and fails faster.
+- **Severity:** major.
+- **Remediation:** add the cheaper test. Keep in the flow only what no cheaper test can see: native layout, the keyboard, phone-system gestures, real moves between screens and the real service behind the app.
+- **Not a finding when:** the check is one of those device-only things, and a comment beside the flow step names which one.
+- **Architecture:** no.
+- **Sources:** docs/CODING_STANDARDS.md section 7.1b.
+
+### XC-60 Escape without its cheaper test
+
+- **Signal:** a change fixes a defect, and its diff adds or changes a device-flow step or a layout check for that defect, but it adds no test in a cheaper tier that catches it. No comment beside the fix says why no cheaper test can see it.
+- **Tool coverage:** none — judgement.
+- **Why it hurts:** the next regression of the same defect is found late again, by the slowest tier.
+- **Severity:** major.
+- **Remediation:** add the cheapest test that fails without the fix, in the same PR. Where none can see it, state the reason in a comment beside the fix or the flow step.
+- **Not a finding when:** a comment beside the fix states why no cheaper test can see the defect.
+- **Architecture:** no.
+- **Sources:** docs/CODING_STANDARDS.md section 7.1b.
+
+### XC-61 Environment states not covered
+
+- **Signal:** a change to mobile UI has tests for the data states (empty, loading, error and the rest) but none for the environment states it can reach: the largest text size, landscape, the keyboard up, the safe area.
+- **Tool coverage:** none — judgement.
+- **Why it hurts:** these states break layouts that the data-state tests never draw.
+- **Severity:** major for a change to a control, sheet, bar or form; minor otherwise.
+- **Remediation:** cover each state at the cheapest level that can see it (see XC-62 for the layout test level).
+- **Not a finding when:** the screen cannot reach the state, and a comment beside the component or its test says so.
+- **Architecture:** no.
+- **Sources:** docs/CODING_STANDARDS.md section 7.1b.
+
+### XC-62 Node layout test counted without its own red
+
+- **Signal:** a change relies on a layout test that runs in Node for a component, as the reason a device check is not needed, and the test was never shown to fail on a planted defect of that component (a failed check, not a crash), or a browser screenshot is offered as proof of phone layout.
+- **Tool coverage:** none — judgement.
+- **Why it hurts:** the layout engine in Node can differ from the one in the phone app. A layout test that never failed on a real defect proves nothing about layout.
+- **Severity:** major.
+- **Remediation:** plant the defect, show the check fail, and keep that evidence in a comment beside the test. A browser screenshot never proves phone layout. A device run stays the final word.
+- **Not a finding when:** no Node layout test is used to skip a device check, and no browser screenshot is offered as phone-layout proof.
+- **Architecture:** no.
+- **Sources:** docs/CODING_STANDARDS.md section 7.1b.
+
+### XC-63 Flow removed without the owner's word
+
+- **Signal:** a PR deletes a Maestro flow, and its test-change record (`kind: removal`) does not name the owner's ruling.
+- **Tool coverage:** none — judgement.
+- **Why it hurts:** removing a flow removes coverage that a cheaper test may not replace.
+- **Severity:** major.
+- **Remediation:** get the owner's word first, and name it in the record's `reason:`.
+- **Not a finding when:** the flow is renamed or moved and its checks stay.
+- **Architecture:** no.
+- **Sources:** docs/CODING_STANDARDS.md section 7.1b.
+
+### XC-64 Test-change record that does not match the diff
+
+- **Signal:** a diff that deletes, skips, loosens or special-cases a test, edits an assertion, narrows which flows a change selects, or removes a flow, and adds no record file among its files; a test file, flow file or narrowing row changed in one of those ways with no `TEST-CHANGE:` line in the record; more than one record file in the diff; or a record whose `reason:` does not describe the diff, or whose `coverage:` names no test that fails when the behaviour is weakened (a record already on main covers nothing in a later PR); or, for reviewers only, because GATE cannot see approvals, a record whose `reviewer:` did not approve the head.
+- **Tool coverage:** none — judgement.
+- **Why it hurts:** a record that only exists, but is wrong, hides a weakened test.
+- **Severity:** major.
+- **Remediation:** add the record file, or rewrite it to describe the real change and name a test that fails on the weakened behaviour.
+- **Not a finding when:** the diff only adds tests or assertions.
+- **Architecture:** no.
+- **Sources:** docs/CODING_STANDARDS.md section 7.1b.
+
+### XC-65 Placement decision made inline, not as a plain function
+
+- **Signal:** a change decides where an element sits relative to the keyboard, the safe area, the tab bar, a sheet or a snackbar, and makes that decision inline in a component or an effect, or by a function that reads the view tree, instead of a pure function over rectangles with a unit test on each rectangle edge.
+- **Tool coverage:** none — judgement.
+- **Why it hurts:** a placement rule that only runs inside a component can be proven only on a device, the slowest tier, and an edge case (touching, overlapping by one unit, zero size) is never tried.
+- **Severity:** major.
+- **Remediation:** extract the decision into a pure function over rectangles and test each edge in a unit test. The component only reads the rectangles and applies the answer.
+- **Not a finding when:** the change makes no such placement decision.
+- **Architecture:** no.
+- **Sources:** docs/CODING_STANDARDS.md section 7.1b.
 
 ## Open questions / unverified
 

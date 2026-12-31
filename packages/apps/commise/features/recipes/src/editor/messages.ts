@@ -292,7 +292,7 @@ export interface EditorMessages {
 
     /**
      * The Source row in Photos & publish (ADR-0089): the web page a recipe was copied from. `{site}` is the registrable
-     * domain of the link. Words to avoid: copyright-free, legally yours, safe to publish, we checked this, verified, approved.
+     * domain of the link. These strings hold none of the words in `@kitchensink/recipe-core/copy/banned-words` (FR-064).
      */
     readonly source: {
         readonly label: string;

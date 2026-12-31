@@ -63,7 +63,7 @@ import { rowMenuOf, type RowMenuAction } from './rowMenu.js';
 import { rowSecondLineOf } from './rowSecondLine.js';
 import { shortlistSettledAt, type ShortlistPanelProps } from './shortlistPanel.model.js';
 import { unitSuggestionsOf } from './unitSuggestions.js';
-import type { ControlFocus } from '../common/controlFocus.js';
+import { NO_FOCUS, type ControlFocus } from '../common/controlFocus.js';
 import type { RowFocus } from './useRowFocus.js';
 import type { RecipeFormErrors } from './validate.js';
 import type { RecipeFormIngredient, RecipeFormValues } from './values.js';
@@ -116,6 +116,12 @@ export interface IngredientRowContext {
     readonly openFood?: (foodId: string) => void;
     /** The cook's original line by key, from the server read; display only, never part of the draft. */
     readonly originalLines?: ReadonlyMap<IngredientLineKey, string>;
+    /**
+     * Name a field to the screen's scroll host, which shows it and moves the screen-reader cursor to it, as a refused
+     * Publish does. Answers whether the host found the field. Absent when the screen has no host: a refused Done then
+     * asks the field for focus, and so it does when the host did not find the field.
+     */
+    readonly nameField?: (id: string) => boolean;
 }
 
 /**
@@ -148,6 +154,8 @@ export interface LineEditorState {
      */
     readonly amountText: (key: IngredientLineKey, bound: AmountBound) => string | undefined;
     readonly setAmountText: (key: IngredientLineKey, bound: AmountBound, text: string) => void;
+    /** Forget one bound's typed text, so the field shows the draft's amount in the region's form (the cook left the field). */
+    readonly clearAmountText: (key: IngredientLineKey, bound: AmountBound) => void;
 }
 
 /** One bound of the Amount field. */
@@ -207,6 +215,10 @@ export interface RowLineEditorView {
     readonly reviewNotice?: { readonly originalLine?: string };
     /** The notice's focus request: a level the notice group takes while the editor is open (an arrival at the line). */
     readonly noticeFocus?: ControlFocus;
+    /** The lower bound's focus request: a Done refused for an unreadable amount lands on the first field the cook must fix. */
+    readonly amountFocus: ControlFocus;
+    /** The upper bound's, for the same refusal when only it is unreadable. */
+    readonly amountHighFocus: ControlFocus;
     /** The food as one line: its name, and its calories per 100 g when food publishes them. */
     readonly food: string;
     readonly ids: Readonly<Record<IngredientEditorField, string>>;
@@ -235,6 +247,10 @@ export interface RowLineEditorView {
     readonly detailsOpen: boolean;
     readonly onAmountLow: (text: string) => void;
     readonly onAmountHigh: (text: string) => void;
+    /** The cook left the lower bound: a text the field read gives way to the amount, shown in the region's form. */
+    readonly onAmountLowBlur: () => void;
+    /** The cook left the upper bound, as {@link onAmountLowBlur}. */
+    readonly onAmountHighBlur: () => void;
     readonly onAddRange: () => void;
     readonly onRemoveRange: () => void;
     readonly onUnit: (text: string) => void;
@@ -410,7 +426,7 @@ const rowEditsOf = (line: RecipeFormIngredient, index: number, ctx: IngredientRo
 
     const amount = (bound: AmountBound, text: string): void => {
         ctx.lineEditor.setAmountText(line.key, bound, text);
-        const reading = readAmountField(text);
+        const reading = readAmountField(text, ctx.locale);
 
         if (reading.kind === 'unreadable') {
             return;
@@ -574,6 +590,7 @@ interface LineEditorInput {
     /** The cook's original line for this line, when the server sent one (whether or not it needs review). */
     readonly originalLine: string | undefined;
     readonly noticeFocus: ControlFocus;
+    readonly amountFocus: ControlFocus;
 }
 
 /** What one bound of the Amount field shows, and whether its text states no amount. */
@@ -586,14 +603,14 @@ interface AmountFieldView {
  * One bound of the Amount field: the cook's own text while it states the draft's bound, or states no amount at all
  * (marked, so the cook can fix it); the draft's bound once the draft has moved past the text. Pure.
  */
-const amountFieldOf = (bound: number | undefined, typed: string | undefined): AmountFieldView => {
-    const drafted = quantityInputValue(bound);
+const amountFieldOf = (bound: number | undefined, typed: string | undefined, formatTag: string): AmountFieldView => {
+    const drafted = quantityInputValue(bound, formatTag);
 
     if (typed === undefined) {
         return { text: drafted, unreadable: false };
     }
 
-    const reading = readAmountField(typed);
+    const reading = readAmountField(typed, formatTag);
 
     switch (reading.kind) {
         case 'unreadable':
@@ -629,9 +646,27 @@ const lineEditorOf = (input: LineEditorInput, ctx: IngredientRowContext): RowLin
     const edit = rowEditsOf(line, index, ctx);
     const unit = line.unit ?? '';
     const rangeShown = line.quantityHigh !== undefined || lineEditor.rangeShown(line.key);
-    const low = amountFieldOf(line.quantity, lineEditor.amountText(line.key, 'low'));
-    const high = amountFieldOf(line.quantityHigh, lineEditor.amountText(line.key, 'high'));
+    const low = amountFieldOf(line.quantity, lineEditor.amountText(line.key, 'low'), ctx.locale);
+    const high = amountFieldOf(line.quantityHigh, lineEditor.amountText(line.key, 'high'), ctx.locale);
+
+    // Leaving a field shows a plain number back in the region's form ("1,5" typed in en-US shows 1.5), so the cook sees
+    // what was saved. A fraction stays as typed, and so does text the field could not read, marked, so the cook sees
+    // what is wrong.
+    const showBack = (bound: AmountBound): void => {
+        const typed = lineEditor.amountText(line.key, bound);
+
+        if (typed !== undefined) {
+            const reading = readAmountField(typed, ctx.locale);
+
+            if (reading.kind === 'amount' && reading.via === 'locale') {
+                lineEditor.clearAmountText(line.key, bound);
+            }
+        }
+    };
+
     const unreadable = low.unreadable || (rangeShown && high.unreadable);
+    // A refused Done points at the first marked field: the lower bound, unless only the upper one cannot be read.
+    const lowTakesFocus = low.unreadable || !(rangeShown && high.unreadable);
     const amountNote = unreadable ? { id: ingredientAmountNoteId(line.key), text: m.rowAmountInvalid } : undefined;
 
     const needsReview = isLineNeedsReview(line);
@@ -639,6 +674,8 @@ const lineEditorOf = (input: LineEditorInput, ctx: IngredientRowContext): RowLin
     return {
         title: displayName,
         noticeFocus: input.noticeFocus,
+        amountFocus: lowTakesFocus ? input.amountFocus : NO_FOCUS,
+        amountHighFocus: lowTakesFocus ? NO_FOCUS : input.amountFocus,
         closeLabel: fillTemplate(m.rowEditorClose, { food: displayName }),
         ...(needsReview
             ? { reviewNotice: input.originalLine === undefined ? {} : { originalLine: input.originalLine } }
@@ -672,6 +709,12 @@ const lineEditorOf = (input: LineEditorInput, ctx: IngredientRowContext): RowLin
         detailsOffered: input.detailsOffered,
         detailsOpen: input.detailsOffered && lineEditor.detailsOpen,
         onAmountLow: edit.quantityLow,
+        onAmountLowBlur: () => {
+            showBack('low');
+        },
+        onAmountHighBlur: () => {
+            showBack('high');
+        },
         // Typing in the upper bound keeps it shown: emptying it mid-edit must not take the field away.
         onAmountHigh: (text) => {
             lineEditor.showRange(line.key);
@@ -688,7 +731,21 @@ const lineEditorOf = (input: LineEditorInput, ctx: IngredientRowContext): RowLin
         onNote: edit.note,
         onChangeFood: input.onChangeFood,
         onToggleDetails: lineEditor.toggleDetails,
+        // An amount that cannot be read keeps the editor open: Done would store the last readable prefix of what the cook
+        // typed (a 1000x-shrunk "1,234" on the way to "1,234.5"). The marked field is named to the screen's scroll
+        // host, which shows it with its message (in the phone sheet it also puts the keyboard away); a screen with no
+        // host, or one that does not find the field, asks the field for focus.
         onDone: () => {
+            if (unreadable) {
+                const fieldId = ingredientEditorFieldId(line.key, lowTakesFocus ? 'amount' : 'amountHigh');
+
+                if (ctx.nameField === undefined || !ctx.nameField(fieldId)) {
+                    focus.request(line.key, 'amount');
+                }
+
+                return;
+            }
+
             lineEditor.close();
             focus.request(line.key, 'open');
         },
@@ -931,6 +988,7 @@ export const ingredientRowViewOf = (
                 line,
                 index,
                 noticeFocus: focus.editor(line.key),
+                amountFocus: focus.amount(line.key),
                 displayName,
                 foodName,
                 marks,

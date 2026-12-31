@@ -7,6 +7,13 @@
 /** The centred column every cooking screen uses at 600 and wider, with its complete web class. */
 export const COOKING_COLUMN = { maxPx: 680, webClassName: 'max-w-[680px]' } as const;
 
+/**
+ * The widest the Undo snackbar's bar draws over the step column when two panes show: 27.5rem, 440 px at the default
+ * text size, in rem so it grows with the cook's text. Its source is the `.colStep .snack` rule (`max-width: 440px`) on
+ * the owned board CookingModeDockRowWeb.
+ */
+export const SNACKBAR_COLUMN = { maxRem: 27.5 } as const;
+
 /** The ingredients column at L2 and L3, pinned on the left of the step column, with its complete web class. */
 export const INGREDIENTS_COLUMN = { px: 300, webClassName: 'w-[300px]' } as const;
 

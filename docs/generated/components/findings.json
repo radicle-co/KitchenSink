@@ -1,14 +1,14 @@
 {
     "schemaVersion": 2,
     "counts": {
-        "boolean-prop-selects-subtree": 10,
-        "cross-platform-props-diverge": 33,
-        "missing-component-doc": 165,
+        "boolean-prop-selects-subtree": 8,
+        "cross-platform-props-diverge": 34,
+        "missing-component-doc": 161,
         "missing-module-doc": 24,
-        "platform-singleton": 116,
-        "ref-api": 24,
-        "undeclared-kind": 177,
-        "undocumented-prop": 236
+        "platform-singleton": 124,
+        "ref-api": 26,
+        "undeclared-kind": 176,
+        "undocumented-prop": 257
     },
     "findings": [
         {
@@ -129,16 +129,6 @@
             "message": "props carry no JSDoc description",
             "evidence": [
                 "ref"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "designSystem/checkBoxGlyph/CheckBoxGlyph",
-            "sourcePath": "packages/apps/commise/ui/src/checkBoxGlyph/CheckBoxGlyph.native.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `CheckBoxGlyph` in packages/apps/commise/ui/src/checkBoxGlyph/CheckBoxGlyph.native.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/ui/src/checkBoxGlyph/CheckBoxGlyph.native.tsx#CheckBoxGlyph"
             ]
         },
         {
@@ -290,6 +280,80 @@
             ]
         },
         {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "designSystem/cookingTimerRow/DoneTimerRow",
+            "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/DoneTimerRow.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "stop"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "designSystem/cookingTimerRow/DoneTimerRow",
+            "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/DoneTimerRow.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "stop"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "designSystem/cookingTimerRow/PausedTimerRow",
+            "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/PausedTimerRow.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "cancel",
+                "resume"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "designSystem/cookingTimerRow/PausedTimerRow",
+            "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/PausedTimerRow.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "cancel",
+                "resume"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "designSystem/cookingTimerRow/RunningTimerRow",
+            "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/RunningTimerRow.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "cancel",
+                "pause"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "designSystem/cookingTimerRow/RunningTimerRow",
+            "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/RunningTimerRow.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "cancel",
+                "pause"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "designSystem/cookingTimerRow/TimerRowFrame",
+            "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/TimerRowFrame.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
             "rule": "ref-api",
             "severity": "violation",
             "component": "designSystem/createFab/CreateFab",
@@ -434,6 +498,36 @@
             ]
         },
         {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "designSystem/dialogFrame/DialogBody",
+            "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogBody.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "designSystem/dialogFrame/DialogCard",
+            "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogCard.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "designSystem/dialogFrame/DialogContent",
+            "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogContent.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
             "rule": "missing-component-doc",
             "severity": "gap",
             "component": "designSystem/dialogFrame/DialogEngine",
@@ -446,6 +540,16 @@
             "severity": "review",
             "component": "designSystem/dialogFrame/DialogEngine",
             "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogEngine.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "designSystem/dialogFrame/DialogFooter",
+            "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogFooter.native.tsx",
             "message": "a package that ships to both platforms has only one leaf of this component",
             "evidence": [
                 "native"
@@ -584,6 +688,26 @@
             ]
         },
         {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "designSystem/focusRequest/FocusRequestProvider",
+            "sourcePath": "packages/apps/commise/ui/src/focusRequest/FocusRequestProvider.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "web"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "designSystem/focusRequest/FocusRequestProvider",
+            "sourcePath": "packages/apps/commise/ui/src/focusRequest/FocusRequestProvider.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "store"
+            ]
+        },
+        {
             "rule": "cross-platform-props-diverge",
             "severity": "review",
             "component": "designSystem/heroButton/HeroButton",
@@ -631,8 +755,8 @@
             "sourcePath": "packages/apps/commise/ui/src/iconButton/IconButton.tsx",
             "message": "the web and native leaves declare different prop names",
             "evidence": [
-                "web: accessibilityLabel disabled focusRequested icon onFocusRequestHandled onPress tone",
-                "native: accessibilityLabel description disabled expanded focusRequested icon onFocusRequestHandled onPress ref tone"
+                "web: accessibilityLabel disabled focusId focusRequested icon onFocusRequestHandled onPress tone",
+                "native: accessibilityLabel description disabled expanded focusId focusRequested icon onFocusRequestHandled onPress ref tone"
             ]
         },
         {
@@ -2972,6 +3096,16 @@
             "evidence": [
                 "web: failures onRetry retrying",
                 "native: onRetry retrying"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresRecipes/dataSources/DataSourcesOffline",
+            "sourcePath": "packages/apps/commise/features/recipes/src/dataSources/DataSourcesOffline.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "web"
             ]
         },
         {
@@ -6335,40 +6469,61 @@
             ]
         },
         {
-            "rule": "boolean-prop-selects-subtree",
-            "severity": "review",
-            "component": "featuresAccount/danger/AccountEraseDialog",
-            "sourcePath": "packages/apps/commise/features/account/src/danger/AccountEraseDialog.native.tsx",
-            "message": "a boolean prop selects between two rendered subtrees — behaviour switch, or display derivation?",
-            "evidence": [
-                "recipesError",
-                "recipesLoading"
-            ]
-        },
-        {
-            "rule": "boolean-prop-selects-subtree",
-            "severity": "review",
-            "component": "featuresAccount/danger/AccountEraseDialog",
-            "sourcePath": "packages/apps/commise/features/account/src/danger/AccountEraseDialog.tsx",
-            "message": "a boolean prop selects between two rendered subtrees — behaviour switch, or display derivation?",
-            "evidence": [
-                "recipesError",
-                "recipesLoading"
-            ]
-        },
-        {
-            "rule": "missing-component-doc",
+            "rule": "undocumented-prop",
             "severity": "gap",
-            "component": "featuresAccount/danger/AccountEraseDialog",
-            "sourcePath": "packages/apps/commise/features/account/src/danger/AccountEraseDialog.native.tsx",
-            "message": "the component declaration has no JSDoc summary",
-            "evidence": []
+            "component": "featuresAccount/danger/EraseChoiceBox",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseChoiceBox.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "surface"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseChoiceBox",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseChoiceBox.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "surface"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseChoicePanel",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseChoicePanel.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "surface"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseChoicePanel",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseChoicePanel.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "surface"
+            ]
+        },
+        {
+            "rule": "cross-platform-props-diverge",
+            "severity": "review",
+            "component": "featuresAccount/danger/EraseConfirmWait",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseConfirmWait.tsx",
+            "message": "the web and native leaves declare different prop names",
+            "evidence": [
+                "web: line spoken",
+                "native: spoken"
+            ]
         },
         {
             "rule": "platform-singleton",
             "severity": "review",
-            "component": "featuresAccount/danger/ErasePrivateFoodsNotice",
-            "sourcePath": "packages/apps/commise/features/account/src/danger/ErasePrivateFoodsNotice.native.tsx",
+            "component": "featuresAccount/danger/EraseConfirmWaitLine",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseConfirmWaitLine.native.tsx",
             "message": "a package that ships to both platforms has only one leaf of this component",
             "evidence": [
                 "native"
@@ -6377,11 +6532,73 @@
         {
             "rule": "undocumented-prop",
             "severity": "gap",
-            "component": "featuresAccount/danger/ErasePrivateFoodsNotice",
-            "sourcePath": "packages/apps/commise/features/account/src/danger/ErasePrivateFoodsNotice.native.tsx",
+            "component": "featuresAccount/danger/EraseConfirmWaitLine",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseConfirmWaitLine.native.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
-                "recipes"
+                "line"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseDeletedRecipes",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseDeletedRecipes.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "groups"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseDeletedRecipes",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseDeletedRecipes.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "groups"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseLockedLine",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseLockedLine.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "line"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseLockedLine",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseLockedLine.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "line"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseRecipesWait",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseRecipesWait.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "loaded",
+                "total"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseRecipesWait",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseRecipesWait.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "loaded",
+                "total"
             ]
         },
         {
@@ -6557,14 +6774,50 @@
             ]
         },
         {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/alarm/CookingAlarm",
+            "sourcePath": "packages/apps/commise/features/cooking/src/alarm/CookingAlarm.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "add10Label",
+                "add5Label",
+                "notYet",
+                "stopLabel"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/alarm/CookingAlarm",
+            "sourcePath": "packages/apps/commise/features/cooking/src/alarm/CookingAlarm.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "add10Label",
+                "add5Label",
+                "notYet",
+                "stopLabel"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresCooking/CookingFootInsets",
+            "sourcePath": "packages/apps/commise/features/cooking/src/CookingFootInsets.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "web"
+            ]
+        },
+        {
             "rule": "cross-platform-props-diverge",
             "severity": "review",
             "component": "featuresCooking/CookingFrame",
             "sourcePath": "packages/apps/commise/features/cooking/src/CookingFrame.tsx",
             "message": "the web and native leaves declare different prop names",
             "evidence": [
-                "web: body busy column foot topBar",
-                "native: body bodySwipe busy column foot topBar"
+                "web: body busy children column foot topBar",
+                "native: body bodySwipe busy children column foot onFootLayout topBar"
             ]
         },
         {
@@ -6699,8 +6952,8 @@
             "sourcePath": "packages/apps/commise/features/cooking/src/CookingStep.tsx",
             "message": "the web and native leaves declare different prop names",
             "evidence": [
-                "web: focus label lineOf then ticked track upNext",
-                "native: focus focusRequested label lineOf onFocusHandled then ticked track upNext"
+                "web: children focus label lineOf then ticked track upNext",
+                "native: children focus focusRequested label lineOf onFocusHandled then ticked track upNext"
             ]
         },
         {
@@ -6723,6 +6976,26 @@
             "message": "props carry no JSDoc description",
             "evidence": [
                 "track"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/CookingTimerOffer",
+            "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerOffer.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "offer"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/CookingTimerOffer",
+            "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerOffer.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "offer"
             ]
         },
         {
@@ -6990,14 +7263,6 @@
             ]
         },
         {
-            "rule": "missing-component-doc",
-            "severity": "gap",
-            "component": "web/app/[locale]/legal/sources/DataSourcesRoute",
-            "sourcePath": "packages/apps/commise/web/src/app/[locale]/legal/sources/page.tsx",
-            "message": "the component declaration has no JSDoc summary",
-            "evidence": []
-        },
-        {
             "rule": "missing-module-doc",
             "severity": "gap",
             "component": "web/app/[locale]/legal/sources/DataSourcesRoute",
@@ -7013,6 +7278,16 @@
             "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `DataSourcesRoute` in packages/apps/commise/web/src/app/[locale]/legal/sources/page.tsx (docs/CODING_STANDARDS.md §11.2)",
             "evidence": [
                 "packages/apps/commise/web/src/app/[locale]/legal/sources/page.tsx#DataSourcesRoute"
+            ]
+        },
+        {
+            "rule": "ref-api",
+            "severity": "violation",
+            "component": "web/app/[locale]/legal/sources/FocusSurvivesFrame",
+            "sourcePath": "packages/apps/commise/web/src/app/[locale]/legal/sources/focusOnFrameChange.tsx",
+            "message": "refs are near-forbidden; permitted only to wrap an external non-declarative system",
+            "evidence": [
+                "useRef"
             ]
         },
         {
@@ -7597,22 +7872,6 @@
             "evidence": []
         },
         {
-            "rule": "missing-component-doc",
-            "severity": "gap",
-            "component": "web/components/auth/AccountCloseForm",
-            "sourcePath": "packages/apps/commise/web/src/components/auth/AccountCloseForm.tsx",
-            "message": "the component declaration has no JSDoc summary",
-            "evidence": []
-        },
-        {
-            "rule": "missing-component-doc",
-            "severity": "gap",
-            "component": "web/components/auth/AccountEraseForm",
-            "sourcePath": "packages/apps/commise/web/src/components/auth/AccountEraseForm.tsx",
-            "message": "the component declaration has no JSDoc summary",
-            "evidence": []
-        },
-        {
             "rule": "missing-module-doc",
             "severity": "gap",
             "component": "web/components/auth/AccountStateGate",
@@ -7857,6 +8116,16 @@
             "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `SubscriptionNudge` in packages/apps/commise/web/src/components/home/SubscriptionNudge.tsx (docs/CODING_STANDARDS.md §11.2)",
             "evidence": [
                 "packages/apps/commise/web/src/components/home/SubscriptionNudge.tsx#SubscriptionNudge"
+            ]
+        },
+        {
+            "rule": "ref-api",
+            "severity": "violation",
+            "component": "web/components/publicPage/PublicPageHeader",
+            "sourcePath": "packages/apps/commise/web/src/components/publicPage/PublicPageHeader.tsx",
+            "message": "refs are near-forbidden; permitted only to wrap an external non-declarative system",
+            "evidence": [
+                "useRef"
             ]
         },
         {

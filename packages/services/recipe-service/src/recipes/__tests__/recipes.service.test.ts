@@ -368,6 +368,45 @@ describe('RecipesService.create', () => {
             ],
         });
     });
+
+    it('takes the same snapshot of a recipe whose cook erased their account (0104)', async () => {
+        const snapshotOf = async (authorErased: boolean): Promise<unknown> => {
+            const versions = makeFakeVersionsService();
+            const createSnapshot = vi.spyOn(versions, 'createSnapshot');
+            const dal = fakeRecipesDal({ create: vi.fn().mockResolvedValue(aggregate({ authorErased })) });
+
+            await makeRecipesService({ dal, versions, foodNutrition: nutritionGatewayDouble }).create(
+                principal(),
+                CREATE_DTO,
+                undefined,
+            );
+
+            return createSnapshot.mock.calls[0][0].snapshot;
+        };
+
+        expect(await snapshotOf(true)).toStrictEqual(await snapshotOf(false));
+    });
+
+    it('takes the same snapshot whatever the media key of the recipe is', async () => {
+        const snapshotOf = async (mediaKey: string): Promise<unknown> => {
+            const versions = makeFakeVersionsService();
+            const createSnapshot = vi.spyOn(versions, 'createSnapshot');
+            const dal = fakeRecipesDal({ create: vi.fn().mockResolvedValue(aggregate({ mediaKey })) });
+
+            await makeRecipesService({ dal, versions, foodNutrition: nutritionGatewayDouble }).create(
+                principal(),
+                CREATE_DTO,
+                undefined,
+            );
+
+            return createSnapshot.mock.calls[0][0].snapshot;
+        };
+
+        expect(await snapshotOf('3c2b1a0f-9e8d-4c7b-a6f5-4e3d2c1b0a9f')).toStrictEqual(
+            await snapshotOf('7b0f6f0e-2a5a-4c1d-9b6e-1f2a3b4c5d6e'),
+        );
+    });
+
     it('⛔ FAILS the create when the version row cannot be written', async () => {
         // ⚠️ REWRITTEN (owner ruling 2026-09-06). This asserted the opposite — that a snapshot failure was
         // swallowed so the create still returned 201 — on the reasoning that "the recipe has already
@@ -755,7 +794,7 @@ describe('RecipesService.findReadableRecipe / findOwnedRecipe', () => {
 });
 
 describe('RecipesService.getById — cover thumbnail (FOLLOW-UP-CR-001-A)', () => {
-    /** A service whose embedded PhotosDal returns the given photo rows (cover comes from the first). */
+    /** A service whose embedded PhotosDal returns the given photo rows (cover comes from the first that has a copy). */
     function serviceWithPhotos(dal: RecipesDal, photoRows: Parameters<typeof makeRecipePhotoRow>[0][]): RecipesService {
         const photosDal = {
             findByRecipe: vi.fn().mockResolvedValue(photoRows.map((r) => makeRecipePhotoRow(r))),
@@ -768,28 +807,31 @@ describe('RecipesService.getById — cover thumbnail (FOLLOW-UP-CR-001-A)', () =
         });
     }
 
-    it("serves the cover from the first photo's THUMBNAIL, while the gallery keeps the full-size original", async () => {
+    it("serves the cover from the first photo's small copy, and the gallery its large copy", async () => {
         const dal = fakeRecipesDal({ findById: vi.fn().mockResolvedValue(publishable({ visibility: 'public' })) });
         const s3Key = 'recipes/01JOWNER/r-1/photos/p1';
         const thumbnailKey = `${s3Key}.thumb.jpg`;
-        const service = serviceWithPhotos(dal, [{ s3Key, thumbnailKey, sortOrder: 0 }]);
+        const largeKey = `${s3Key}.large.jpg`;
+        const service = serviceWithPhotos(dal, [{ s3Key, thumbnailKey, largeKey, sortOrder: 0 }]);
 
         const response = await service.getById({ viewerId: OTHER, id: 'r-1', caller: undefined, budget: 'read' });
 
-        // The cover is the thumbnail — a mutation that served `s3Key` (the original) fails here.
         expect(response.coverPhotoUrl).toBe(`${RECIPE_PHOTOS_CDN}/${thumbnailKey}`);
-        // ...but the embedded gallery photo is still the full-size original.
-        expect(response.photos?.[0]?.url).toBe(`${RECIPE_PHOTOS_CDN}/${s3Key}`);
+        expect(response.photos?.map((photo) => photo.url)).toEqual([`${RECIPE_PHOTOS_CDN}/${largeKey}`]);
     });
 
-    it('falls back to the original for a cover photo that has no thumbnail (pre-feature / degraded)', async () => {
+    it('leaves out a photo with no copy, from the gallery and from the cover', async () => {
         const dal = fakeRecipesDal({ findById: vi.fn().mockResolvedValue(publishable({ visibility: 'public' })) });
-        const s3Key = 'recipes/01JOWNER/r-1/photos/p1';
-        const service = serviceWithPhotos(dal, [{ s3Key, thumbnailKey: null, sortOrder: 0 }]);
+        const shownKey = 'recipes/01JOWNER/r-1/photos/p2';
+        const service = serviceWithPhotos(dal, [
+            { s3Key: 'recipes/01JOWNER/r-1/photos/p1', thumbnailKey: null, largeKey: null, sortOrder: 0 },
+            { s3Key: shownKey, thumbnailKey: `${shownKey}.thumb.jpg`, sortOrder: 1 },
+        ]);
 
         const response = await service.getById({ viewerId: OTHER, id: 'r-1', caller: undefined, budget: 'read' });
 
-        expect(response.coverPhotoUrl).toBe(`${RECIPE_PHOTOS_CDN}/${s3Key}`);
+        expect(response.coverPhotoUrl).toBe(`${RECIPE_PHOTOS_CDN}/${shownKey}.thumb.jpg`);
+        expect(response.photos?.map((photo) => photo.url)).toEqual([`${RECIPE_PHOTOS_CDN}/${shownKey}.large.jpg`]);
     });
 });
 
@@ -1154,7 +1196,7 @@ describe('RecipesService — the publish policy (owner rulings 2026-10-13: a cui
 
     it('EXEMPTS a curator’s public-domain import from the cuisine (ADR-0023’s curator path)', async () => {
         const dal = fakeRecipesDal({
-            create: vi.fn().mockResolvedValue(aggregate({ sourceType: 'imported_public', cuisine: null })),
+            create: vi.fn().mockResolvedValue(aggregate({ origin: 'publicDomain', cuisine: null })),
         });
 
         await newService(dal).create(
@@ -1242,15 +1284,30 @@ describe('RecipesService — the publish policy (owner rulings 2026-10-13: a cui
 
     it('lets a stored public-domain import be saved published without a cuisine', async () => {
         const dal = fakeRecipesDal({
-            findById: vi.fn().mockResolvedValue(publishable({ sourceType: 'imported_public', cuisine: null })),
+            findById: vi.fn().mockResolvedValue(publishable({ origin: 'publicDomain', cuisine: null })),
             update: vi
                 .fn()
-                .mockResolvedValue(publishable({ sourceType: 'imported_public', cuisine: null, currentVersion: 2 })),
+                .mockResolvedValue(publishable({ origin: 'publicDomain', cuisine: null, currentVersion: 2 })),
         });
 
         await newService(dal).update(principal(), 'r-1', { expectedVersion: 1, title: 'Kugel' }, undefined);
 
         expect(dal.update).toHaveBeenCalled();
+    });
+
+    it('judges the source from the stored origin, not the deprecated triple: a stale user_created triple does not ask a public-domain import for a cuisine', async () => {
+        const stale = { sourceType: 'user_created', sourceKind: null, statementKind: null } as const;
+        const update = vi
+            .fn()
+            .mockResolvedValue(publishable({ origin: 'publicDomain', cuisine: null, currentVersion: 2, ...stale }));
+        const dal = fakeRecipesDal({
+            findById: vi.fn().mockResolvedValue(publishable({ origin: 'publicDomain', cuisine: null, ...stale })),
+            update,
+        });
+
+        await newService(dal).update(principal(), 'r-1', { expectedVersion: 1, title: 'Kugel' }, undefined);
+
+        expect(update).toHaveBeenCalled();
     });
 });
 
@@ -2188,7 +2245,7 @@ describe('RecipesService.clone — content fidelity + provenance (Tier-2)', () =
                 id: 'src',
                 ownerId: OTHER,
                 visibility: 'public',
-                sourceType: 'imported_public',
+                origin: 'publicDomain',
                 sourceUrl: 'https://example.com/r',
                 sourceAttribution: 'Chef Ada',
                 title: 'Original',
@@ -2259,7 +2316,7 @@ describe('RecipesService.clone — content fidelity + provenance (Tier-2)', () =
                 id: 'src',
                 ownerId: OWNER,
                 visibility: 'private',
-                sourceType: 'imported_paid',
+                origin: 'paidSite',
                 sourceAttribution: 'Book',
             }),
             steps: [],

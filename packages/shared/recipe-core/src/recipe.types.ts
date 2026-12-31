@@ -398,14 +398,11 @@ export interface Recipe {
      */
     usesPremiumCapability: boolean;
     /**
-     * Absolute CDN URL of the recipe's cover photo (FR-001c) — the photo with the lowest sort order,
-     * resolved deterministically. Present on the LIST projection so a card renders without an N+1
-     * detail fetch; also present on detail, where it is the same photo as the first of `photos`.
+     * Absolute CDN URL of the recipe's cover photo (FR-001c): the small copy of the first photo, by sort order,
+     * that has one. Present on the LIST projection so a card renders without an N+1 detail fetch; also present
+     * on detail.
      *
-     * ABSENT when the recipe has no photos — never a placeholder or stock image URL.
-     *
-     * NOTE: photos are stored and served unprocessed with no derived variants, so this URL is the
-     * FULL-SIZE original (up to 5 MB) even when painted into a thumbnail. See FOLLOW-UP-CR-001-A.
+     * ABSENT when the recipe has no photo to show — never a placeholder or stock image URL.
      */
     coverPhotoUrl?: string;
     /**
@@ -1122,8 +1119,8 @@ export const MAX_RECIPE_PHOTO_UPLOAD_BYTES = 5 * 1024 * 1024;
  * `file-type` DOES recognize HEIC/HEIF magic bytes, but the recipe-service's installed `sharp` build's
  * `heif` codec decodes AVIF only — it has no HEVC/H.265 decoder (that codec is patent-encumbered and not
  * bundled in prebuilt `sharp`/libvips binaries) — so a real iPhone HEIC upload would pass magic-byte
- * detection and then fail cover-thumbnail generation. Rather than let the client accept a format the
- * server would only ever accept-but-never-thumbnail (a real client/server divergence), HEIC/HEIF support
+ * detection and then could not be copied. Rather than let the client accept a format the
+ * server would only ever accept and then refuse (a real client/server divergence), HEIC/HEIF support
  * is deferred; see `specs/001-commise-recipe-app/v-model/waivers.md` WAV-001. Widen this list (and the
  * matching `image-content-type` detector) only once the pipeline is verified to genuinely decode + rewrite
  * HEIC/HEIF end to end.
@@ -1134,19 +1131,19 @@ export const ALLOWED_RECIPE_PHOTO_MIME_TYPES = ['image/jpeg', 'image/png', 'imag
 export type AllowedRecipePhotoMimeType = (typeof ALLOWED_RECIPE_PHOTO_MIME_TYPES)[number];
 
 /**
- * Image asset metadata for a recipe photo. A photo is a SINGLE stored object served as-is via the CDN —
- * there are no derived variants and no processing lifecycle (data-model.md / T035). The server resolves
+ * Image asset metadata for a recipe photo. A saved photo is the uploaded object and two copies the server made
+ * from it, with no processing lifecycle (data-model.md / T035). The server resolves
  * the full CDN `url` for the object (clients never concatenate a base + key), and `order` is the 1-based
  * display position within the recipe's photos (1…{@link MAX_RECIPE_PHOTOS}).
  */
 export interface RecipePhoto {
     id: string;
     recipeId: string;
-    /** The object key in S3. */
+    /** The object key of the file that {@link RecipePhoto.url} opens: a copy the server made, never the upload. */
     key: string;
-    /** The fully-resolved CDN URL the client renders. */
+    /** The fully-resolved CDN URL the client renders: the large copy, else the small one. */
     url: string;
-    /** The stored (magic-byte-detected) content type, e.g. `image/jpeg`. */
+    /** The content type of the file that {@link RecipePhoto.url} opens. */
     contentType: string;
     /** 1-based display order within the recipe's photos. */
     order: number;

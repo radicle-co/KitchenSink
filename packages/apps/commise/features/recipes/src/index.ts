@@ -183,7 +183,6 @@ export {
     difficultyOptions,
     mealTypeOptions,
     parseCommaList,
-    parseNumericInput,
     removeChipAt,
     resolutionStatusLabel,
 } from './form/props.js';
@@ -466,6 +465,10 @@ export type {
 // The Data sources page (plan R55, design §S16): the web screen, which reads food-service itself. Profile opens it. The
 // native entry is `./data-sources/mobile`, because its props differ.
 export { DataSourcesScreen } from './dataSources/DataSourcesScreen.js';
+// The read, its states and the words, for the web page that anybody may read, which draws its own frame.
+export { dataSourcesStateOf } from './dataSources/dataSourcesStateOf.js';
+export { useDataSourcesView } from './dataSources/useDataSourcesView.js';
+export { dataSourcesMessages } from './dataSources/messages.js';
 // The one-page editor (UI overhaul slice 7): the web view (the native leaf resolves at bundle time), its section
 // Registry, the device draft store, and the observer that records the outbox's answers in it while the editor is closed.
 export { RecipeEditorView } from './editor/RecipeEditorView.js';

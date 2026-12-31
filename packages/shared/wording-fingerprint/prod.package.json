@@ -1,0 +1,31 @@
+{
+    "name": "@kitchensink/wording-fingerprint",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "exports": {
+        "./comparison-words": {
+            "types": "./dist/format1/comparisonWords.d.ts",
+            "default": "./dist/format1/comparisonWords.js"
+        },
+        "./script-mix": {
+            "types": "./dist/scriptMix.d.ts",
+            "default": "./dist/scriptMix.js"
+        },
+        "./golden-set": {
+            "types": "./dist/format1/goldenSet.d.ts",
+            "default": "./dist/format1/goldenSet.js"
+        },
+        "./word-shingles": {
+            "types": "./dist/wordShingles.d.ts",
+            "default": "./dist/wordShingles.js"
+        },
+        "./keyed-shingle-hash": {
+            "types": "./dist/keyedShingleHash.d.ts",
+            "default": "./dist/keyedShingleHash.js"
+        }
+    },
+    "engines": {
+        "node": "24.x"
+    }
+}

@@ -11,6 +11,7 @@ import { cleanup, screen } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { makeRowLineEditorView } from '../../__fixtures__/rowLineEditorView.js';
 import { IngredientLineEditor } from '../IngredientLineEditor.native.js';
 import { recipeFormMessages } from '../messages.js';
 import type { RowLineEditorView } from '../ingredientRowView.js';
@@ -29,46 +30,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const base: RowLineEditorView = {
-    title: 'Flour',
-    closeLabel: 'Close',
-    food: 'Flour',
-    ids: {
-        amount: 'amount-1',
-        amountHigh: 'amountHigh-1',
-        unit: 'unit-1',
-        displayText: 'displayText-1',
-        note: 'note-1',
-        prep: 'prep-1',
-    },
-    amountLow: '2',
-    amountHigh: '3',
-    rangeShown: true,
-    amountInvalid: false,
-    amountNote: undefined,
-    unit: 'cup',
-    unitSuggestions: ['cup'],
-    unitNote: undefined,
-    displayText: '',
-    displayTextPlaceholder: 'Flour',
-    note: '',
-    prep: '',
-    describedBy: { quantity: undefined, quantityHigh: undefined, unit: undefined },
-    detailsOffered: false,
-    detailsOpen: false,
-    onAmountLow: vi.fn(),
-    onAmountHigh: vi.fn(),
-    onAddRange: vi.fn(),
-    onRemoveRange: vi.fn(),
-    onUnit: vi.fn(),
-    onPrep: vi.fn(),
-    onDisplayText: vi.fn(),
-    onNote: vi.fn(),
-    onChangeFood: undefined,
-    onToggleDetails: vi.fn(),
-    onDone: vi.fn(),
-    onCancel: vi.fn(),
-};
+const base = makeRowLineEditorView();
 
 /** The view of a line under review, with the jump's request to focus the notice. */
 const reviewed = (noticeFocus: { requested: boolean; onHandled: () => void }): RowLineEditorView => ({

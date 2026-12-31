@@ -1,0 +1,204 @@
+{
+    "attributes": {
+        "bounds": "[0,0][0,0]"
+    },
+    "children": [
+        {
+            "attributes": {
+                "bounds": "[0,0][402,874]"
+            },
+            "children": [
+                {
+                    "attributes": {
+                        "bounds": "[0,0][402,874]"
+                    },
+                    "children": [
+                        {
+                            "attributes": {
+                                "bounds": "[0,0][402,874]"
+                            },
+                            "children": [
+                                {
+                                    "attributes": {
+                                        "bounds": "[0,0][402,874]"
+                                    },
+                                    "children": [
+                                        {
+                                            "attributes": {
+                                                "bounds": "[0,0][402,873]"
+                                            },
+                                            "children": [
+                                                {
+                                                    "attributes": {
+                                                        "bounds": "[0,0][402,873]"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "attributes": {
+                                                                "bounds": "[0,0][402,873]"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "attributes": {
+                                                                        "bounds": "[0,0][402,873]"
+                                                                    },
+                                                                    "children": [
+                                                                        {
+                                                                            "attributes": {
+                                                                                "bounds": "[0,62][402,565]"
+                                                                            },
+                                                                            "children": [
+                                                                                {
+                                                                                    "attributes": {
+                                                                                        "bounds": "[0,62][402,123]"
+                                                                                    },
+                                                                                    "children": [
+                                                                                        {
+                                                                                            "attributes": {
+                                                                                                "resource-id": "sheetTitleRow",
+                                                                                                "bounds": "[0,79][402,123]"
+                                                                                            }
+                                                                                        }
+                                                                                    ]
+                                                                                },
+                                                                                {
+                                                                                    "attributes": {
+                                                                                        "bounds": "[0,123][402,433]"
+                                                                                    },
+                                                                                    "children": [
+                                                                                        {
+                                                                                            "attributes": {
+                                                                                                "bounds": "[0,123][402,433]"
+                                                                                            },
+                                                                                            "children": [
+                                                                                                {
+                                                                                                    "attributes": {
+                                                                                                        "bounds": "[0,101][402,683]"
+                                                                                                    },
+                                                                                                    "children": [
+                                                                                                        {
+                                                                                                            "attributes": {
+                                                                                                                "bounds": "[0,101][402,683]"
+                                                                                                            },
+                                                                                                            "children": [
+                                                                                                                {
+                                                                                                                    "attributes": {
+                                                                                                                        "resource-id": "ingredientAmountColumn",
+                                                                                                                        "bounds": "[16,362][80,434]"
+                                                                                                                    }
+                                                                                                                },
+                                                                                                                {
+                                                                                                                    "attributes": {
+                                                                                                                        "resource-id": "ingredientAmountNote",
+                                                                                                                        "bounds": "[16,446][386,466]"
+                                                                                                                    }
+                                                                                                                }
+                                                                                                            ]
+                                                                                                        }
+                                                                                                    ]
+                                                                                                }
+                                                                                            ]
+                                                                                        }
+                                                                                    ]
+                                                                                },
+                                                                                {
+                                                                                    "attributes": {
+                                                                                        "resource-id": "ingredientSheetFooter",
+                                                                                        "bounds": "[16,450][386,550]"
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "attributes": {
+                        "bounds": "[0,0][402,874]"
+                    },
+                    "children": [
+                        {
+                            "attributes": {
+                                "bounds": "[0,0][402,874]"
+                            },
+                            "children": [
+                                {
+                                    "attributes": {
+                                        "bounds": "[0,566][402,874]"
+                                    },
+                                    "children": [
+                                        {
+                                            "attributes": {
+                                                "resource-id": "inputView",
+                                                "bounds": "[0,566][402,874]"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "attributes": {
+                        "bounds": "[0,0][402,874]"
+                    },
+                    "children": [
+                        {
+                            "attributes": {
+                                "bounds": "[0,0][402,874]"
+                            },
+                            "children": [
+                                {
+                                    "attributes": {
+                                        "bounds": "[0,566][402,874]"
+                                    },
+                                    "children": [
+                                        {
+                                            "attributes": {
+                                                "bounds": "[0,583][402,816]"
+                                            },
+                                            "children": [
+                                                {
+                                                    "attributes": {
+                                                        "bounds": "[0,583][402,816]"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "attributes": {
+                                                                "bounds": "[0,583][402,816]"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "attributes": {
+                                                                        "resource-id": "UIKeyboardLayoutStar Preview",
+                                                                        "bounds": "[0,583][402,816]"
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

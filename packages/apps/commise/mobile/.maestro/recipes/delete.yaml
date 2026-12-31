@@ -9,6 +9,13 @@ appId: ${APP_ID}
 
 # audit 2026-10-19, A1.15: 'Recipes' is the tab label, also on Home; 'My recipes' is drawn only on the Recipes root.
 - assertVisible: 'My recipes'
+# The fixtures give the signed-in FREE owner FOUR recipes (`packages/tools/e2e-seed/src/fixtureManifest.ts`: the three
+# seeded ones and the draft `PRIVATE_FOOD_RECIPE`, which the per-flow reset spares), the same count `listDetail` asserts,
+# so the count after the delete is read against this one.
+- extendedWaitUntil:
+      visible:
+          text: '^4 recipes$'
+      timeout: 40000
 
 # The seed is guaranteed present (the CI loop reseeds before every flow); scroll to the recipe rather than a
 # `when: visible` guard that would silently SKIP if it were below the fold.
@@ -33,6 +40,7 @@ appId: ${APP_ID}
       element: 'Delete recipe'
       direction: DOWN
       timeout: 20000
+- runFlow: common/settleAfterScroll.yaml
 # Owner ruling 2026-10-17, "Don't allow users to delete while saving": the item is disabled ("Saving…") while a write of this
 # recipe is on the wire. Wait until it is enabled, so a tap is never lost on a control that does nothing.
 - extendedWaitUntil:
@@ -56,10 +64,10 @@ appId: ${APP_ID}
 
 # ⛔ THE ASSERTION THAT MAKES THIS FLOW A DELETE TEST. Returning to the list proves navigation, nothing more:
 # `assertVisible: 'Recipes'` is satisfied by a delete that answered 500 and by one that silently no-op'd,
-# because the chrome renders in every state. The seed gives the signed-in FREE owner exactly THREE recipes
-# (`packages/services/recipe-service/src/database/seed.ts`), the delete mutation invalidates the list query
+# because the chrome renders in every state. The fixtures give the signed-in FREE owner exactly FOUR recipes
+# (`packages/tools/e2e-seed/src/fixtureManifest.ts`), the delete mutation invalidates the list query
 # (`useDeleteRecipe` → `invalidateEditedRecipeRows`), and the populated branch renders the count — so the
-# library settling at TWO is the one observable only a delete that actually reached the service can produce.
+# library settling at THREE is the one observable only a delete that actually reached the service can produce.
 # `extendedWaitUntil` (not `assertVisible`) because the refetch is asynchronous.
 # audit 2026-10-19, A1.15: 'Recipes' is the tab label, also on Home; 'My recipes' is drawn only on the Recipes root.
 - assertVisible: 'My recipes'
@@ -70,7 +78,7 @@ appId: ${APP_ID}
       timeout: 40000
 - extendedWaitUntil:
       visible:
-          text: '^2 recipes$'
+          text: '^3 recipes$'
       timeout: 40000
 
 # ...and the row itself is gone. Maestro matches the whole rendered hierarchy rather than only the visible

@@ -24,7 +24,12 @@ interface Rig {
 }
 
 /** An adapter over a recording host and a recording command port: what the adapter keeps and what it hands the host. */
-function rig(abi: 'x86_64' | 'arm64-v8a', manifest = 'contentKey=k1\n', lost: Promise<Error> = NEVER_LOST): Rig {
+function rig(
+    abi: 'x86_64' | 'arm64-v8a',
+    manifest = 'contentKey=k1\n',
+    lost: Promise<Error> = NEVER_LOST,
+    screen = { size: 'Physical size: 640x1136\n', density: 'Physical density: 320\n' },
+): Rig {
     const hostCalls: string[] = [];
     const envs: Record<string, string | undefined>[] = [];
     const commands: string[] = [];
@@ -43,8 +48,17 @@ function rig(abi: 'x86_64' | 'arm64-v8a', manifest = 'contentKey=k1\n', lost: Pr
             hostCalls.push(`adb ${serial} ${args.join(' ')}`);
             polls += args.includes('sys.boot_completed') ? 1 : 0;
 
-            return Promise.resolve({ code: 0, stdout: args.includes('sys.boot_completed') && polls >= 2 ? '1\n' : '' });
+            const line = args.join(' ');
+            const wm = Object.entries({ 'wm size': screen.size, 'wm density': screen.density }).find(([command]) =>
+                line.endsWith(command),
+            )?.[1];
+
+            return Promise.resolve({
+                code: 0,
+                stdout: wm ?? (args.includes('sys.boot_completed') && polls >= 2 ? '1\n' : ''),
+            });
         },
+        installLocaleHelper: () => Promise.resolve(),
         boot: (l) => {
             hostCalls.push(`boot ${l.device}`);
 
@@ -87,7 +101,14 @@ function rig(abi: 'x86_64' | 'arm64-v8a', manifest = 'contentKey=k1\n', lost: Pr
     };
     const adapter = createAndroidAdapter({
         repoRoot: '/repo',
-        avd: 'ks_lane_lean',
+        device: 'phone-320x568',
+        avd: {
+            name: 'ks_size_320x568',
+            config: ['hw.lcd.width=640', 'hw.lcd.height=1136', 'hw.lcd.density=320'],
+        },
+        log: (line) => {
+            hostCalls.push(`log ${line}`);
+        },
         localMaestro: '/repo/packages/tools/local-sandbox/bin/localMaestro.sh',
         recipeOrigin: 'http://localhost:3000',
         identityOrigin: 'http://localhost:3001',
@@ -165,5 +186,33 @@ describe('the Android adapter over an injected host', () => {
         const { adapter } = rig('arm64-v8a', 'contentKey=k1\n', Promise.resolve(loss));
 
         await expect(Promise.race([adapter.lost(), setImmediate()])).resolves.toBe(loss);
+    });
+});
+
+describe('the readback of a booted emulator', () => {
+    const size = 'Physical size: 640x1136\n';
+    const density = 'Physical density: 320\n';
+
+    it('logs the class asked for and what the device reports, then installs', async () => {
+        const { adapter, hostCalls } = rig('arm64-v8a');
+        await adapter.startDevice(lane);
+
+        expect(hostCalls).toContain(
+            'log emulator-5556: android class phone-320x568, the device reports 640x1136 at density 320',
+        );
+        expect(hostCalls[hostCalls.length - 1]).toBe('install emulator-5556');
+    });
+
+    it.each([
+        ['another size', { size: 'Physical size: 720x1600\n', density }],
+        ['another density', { size, density: 'Physical density: 280\n' }],
+        ['an override size', { size: `${size}Override size: 720x1600\n`, density }],
+        ['an override density', { size, density: `${density}Override density: 280\n` }],
+        ['no answer', { size: '', density: '' }],
+    ])('fails the lane on %s, before the app is installed', async (_label, screen) => {
+        const { adapter, hostCalls } = rig('arm64-v8a', undefined, undefined, screen);
+
+        await expect(adapter.startDevice(lane)).rejects.toThrow(/phone-320x568/u);
+        expect(hostCalls).not.toContain('install emulator-5556');
     });
 });

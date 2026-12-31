@@ -62,7 +62,13 @@ function principalFor(token: string): {
                 testPrincipal: false,
             };
         case 'm2m':
-            return { sub: 'svc_import', scopes: [], permissions: [], roles: [], testPrincipal: false };
+            return {
+                sub: 'svc_import',
+                scopes: [],
+                permissions: [],
+                roles: [],
+                testPrincipal: false,
+            };
         default:
             throw new ClerkVerificationError();
     }

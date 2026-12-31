@@ -206,6 +206,28 @@
             ],
             "type": "object"
         },
+        "ageAssuranceSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "additionalProperties": false,
+            "properties": {
+                "floorMet": {
+                    "anyOf": [
+                        {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                }
+            },
+            "required": [
+                "floorMet"
+            ],
+            "type": "object"
+        },
         "apiErrorSchema": {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "additionalProperties": {},
@@ -379,6 +401,32 @@
                     "type": "boolean"
                 }
             },
+            "type": "object"
+        },
+        "recordAgeAssuranceRequestSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "additionalProperties": false,
+            "properties": {
+                "floor": {
+                    "const": 16,
+                    "type": "number"
+                },
+                "locale": {
+                    "maxLength": 35,
+                    "minLength": 2,
+                    "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$",
+                    "type": "string"
+                },
+                "wordingVersion": {
+                    "const": "ageConfirm.v1",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "floor",
+                "wordingVersion",
+                "locale"
+            ],
             "type": "object"
         },
         "userProfileAccountSchema": {

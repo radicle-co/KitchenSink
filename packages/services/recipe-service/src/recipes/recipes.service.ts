@@ -26,13 +26,8 @@ import {
     type VerifyIngredientLineMessage,
 } from '@kitchensink/recipe-core/resolution/verification-message';
 import { PROVISIONAL_VERIFICATION_THRESHOLDS } from '@kitchensink/recipe-core/resolution/verification-gate-policy';
-import {
-    RecipeSourceType,
-    RecipeStatus,
-    RecipeVisibility,
-    recipeSourceTypeSchema,
-    recipeStatusSchema,
-} from '@kitchensink/recipe-core';
+import { decodeOrigin } from '@kitchensink/recipe-core/recipe-state';
+import { RecipeSourceType, RecipeStatus, RecipeVisibility, recipeStatusSchema } from '@kitchensink/recipe-core';
 
 import { toPageEnvelope } from '../common/pagination.js';
 import { VersionsService } from '../versions/versions.service.js';
@@ -1310,7 +1305,7 @@ export class RecipesService {
 
         // W8-a.4 (IDOR): a recipe the caller can't see (private/draft, not owned) is 404 — indistinguishable
         // from a missing id — not 403, which would confirm the id exists. getById is the hottest such path.
-        if (!isRecipeViewableBy(aggregate.recipe, ownerId)) {
+        if (!isRecipeViewableBy(aggregate.recipe, { kind: 'user', id: ownerId })) {
             throw recipeNotFound(id);
         }
 
@@ -1347,7 +1342,7 @@ export class RecipesService {
     public async findReadableRecipe(viewerId: string, id: string): Promise<RecipeRow> {
         const recipe = await this.dal.findRowById(id);
 
-        if (!recipe || !isRecipeViewableBy(recipe, viewerId)) {
+        if (!recipe || !isRecipeViewableBy(recipe, { kind: 'user', id: viewerId })) {
             throw recipeNotFound(id);
         }
 
@@ -1433,9 +1428,7 @@ export class RecipesService {
         // cuisine, and is private). The stored source is read from the aggregate this write's compare-and-swap on
         // `expectedVersion` then pins: a write that lands in between makes this one a 409 rather than a stale pass.
         const storedSource: StoredSource = {
-            sourceType: recipeSourceTypeSchema.parse(existing.recipe.sourceType),
-            sourceKind: existing.recipe.sourceKind,
-            statementKind: existing.recipe.statementKind,
+            ...decodeOrigin(existing.recipe.origin),
             clonedFromId: existing.recipe.clonedFromId,
             sourceAttribution: existing.recipe.sourceAttribution,
             sourceUrl: existing.recipe.sourceUrl,
@@ -1980,7 +1973,7 @@ export class RecipesService {
         // owner may clone their own (even private/draft). Routes through the single in-memory viewability
         // predicate (the twin of the `readableBy` DAL predicate). An unreadable source (private/draft, not
         // owned) returns 404 — indistinguishable from a missing id (IDOR), not 403.
-        if (!isRecipeViewableBy(source.recipe, ownerId)) {
+        if (!isRecipeViewableBy(source.recipe, { kind: 'user', id: ownerId })) {
             throw recipeNotFound(id);
         }
 
@@ -1991,7 +1984,7 @@ export class RecipesService {
             assertNotContained(principal, 'cloneForeign');
         }
 
-        const sourceType = source.recipe.sourceType;
+        const { sourceType, sourceKind, statementKind } = decodeOrigin(source.recipe.origin);
         // An imported source's attribution is kept verbatim. A user_created original has none, and none is
         // invented: provenance is `clonedFromId`, and a stored "Cloned from <owner id>" put a raw user id on
         // Discover cards and outlived the original author's erasure (W-03).
@@ -2018,15 +2011,15 @@ export class RecipesService {
             // on that evidence, read in this transaction: cloning must not launder a source the cook cleared.
             const cloneVisibility = defaultCloneVisibility(
                 sourceType,
-                source.recipe.sourceKind,
+                sourceKind,
                 principal,
                 source.recipe.visibility,
                 {
                     sourceConflict: await this.gate.holdsOutOfPublic(tx, source.recipe.id, {
                         sourceType,
-                        sourceKind: source.recipe.sourceKind,
+                        sourceKind,
                     }),
-                    fromPerson: await this.gate.fromPersonHeld(tx, source.recipe.id, source.recipe.statementKind),
+                    fromPerson: await this.gate.fromPersonHeld(tx, source.recipe.id, statementKind),
                     sourceCorrected: source.recipe.sourceCorrectionHold,
                 },
             );
@@ -2049,14 +2042,11 @@ export class RecipesService {
                     dietaryFlags: source.recipe.dietaryFlags,
                     sourceType,
                     // The kind travels with the label and the address (ADR-0089): a clone of a web copy is a web copy.
-                    sourceKind: source.recipe.sourceKind,
+                    sourceKind,
                     // The paste fact and a stated SOURCE travel with the recipe (0087), exactly as the evidence does (the database
                     // copies it): a clone is asked the same question its source is, and the pairing CHECK ties the statement to
                     // the kind. "I wrote this" does not: it is the original cook's word, so another cook's clone starts with none.
-                    statementKind: clonedStatementKindOf(
-                        source.recipe.statementKind,
-                        source.recipe.ownerId === ownerId,
-                    ),
+                    statementKind: clonedStatementKindOf(statementKind, source.recipe.ownerId === ownerId),
                     contentPastedAt: source.recipe.contentPastedAt,
                     sourceUrl: source.recipe.sourceUrl,
                     sourceAttribution: attribution,
@@ -2341,7 +2331,7 @@ export class RecipesService {
         // on `update`/`delete`/`setVisibility` (all reachable via a leaked clonedFromId/collection/version
         // reference). A recipe the caller CAN see but does not OWN (public, other-owner) still returns 403:
         // you can see it, you just can't modify it — not an oracle.
-        if (!isRecipeViewableBy(recipe, ownerId)) {
+        if (!isRecipeViewableBy(recipe, { kind: 'user', id: ownerId })) {
             throw recipeNotFound(recipe.id);
         }
 

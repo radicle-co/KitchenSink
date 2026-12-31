@@ -6,6 +6,8 @@
  */
 import { describe, it, expect } from 'vitest';
 
+import { UnmappedOriginError } from '@kitchensink/recipe-core/recipe-state';
+
 import { recipeRowToDomain, type RecipeRowInput } from '../recipeRowToDomain.js';
 import { makeRecipeRow } from '../../../__fixtures__/index.js';
 
@@ -64,8 +66,8 @@ describe('recipeRowToDomain', () => {
      * wire, and none is OMITTED (never `null`), like every other optional field.
      */
     it('maps the source kind when stated and OMITS it (not null) when the cook stated none', () => {
-        expect(recipeRowToDomain(row({ sourceKind: 'public_web' })).sourceKind).toBe('public_web');
-        expect(recipeRowToDomain(row({ sourceKind: null }))).not.toHaveProperty('sourceKind');
+        expect(recipeRowToDomain(row({ origin: 'webPage' })).sourceKind).toBe('public_web');
+        expect(recipeRowToDomain(row({ origin: 'own' }))).not.toHaveProperty('sourceKind');
     });
 
     /**
@@ -166,20 +168,14 @@ describe('recipeRowToDomain', () => {
     it('derives usesPremiumCapability from visibility + sourceType via the ONE recipe-core rule', () => {
         // REWRITTEN for ADR-0077 section 6: no private recipe is PRO any more. A private imported_public recipe, like a
         // user_created one, is a cook's private slot, not a premium capability.
-        expect(
-            recipeRowToDomain(row({ visibility: 'private', sourceType: 'imported_public' })).usesPremiumCapability,
-        ).toBe(false);
-        expect(
-            recipeRowToDomain(row({ visibility: 'private', sourceType: 'user_created' })).usesPremiumCapability,
-        ).toBe(false);
-        // Forced-private import → NOT PRO (the `visibility === 'private'` trap must not be re-derived here).
-        expect(
-            recipeRowToDomain(row({ visibility: 'private', sourceType: 'imported_physical' })).usesPremiumCapability,
-        ).toBe(false);
-        // Public → never PRO.
-        expect(recipeRowToDomain(row({ visibility: 'public', sourceType: 'user_created' })).usesPremiumCapability).toBe(
+        expect(recipeRowToDomain(row({ visibility: 'private', origin: 'publicDomain' })).usesPremiumCapability).toBe(
             false,
         );
+        expect(recipeRowToDomain(row({ visibility: 'private', origin: 'unstated' })).usesPremiumCapability).toBe(false);
+        // Forced-private import → NOT PRO (the `visibility === 'private'` trap must not be re-derived here).
+        expect(recipeRowToDomain(row({ visibility: 'private', origin: 'book' })).usesPremiumCapability).toBe(false);
+        // Public → never PRO.
+        expect(recipeRowToDomain(row({ visibility: 'public', origin: 'unstated' })).usesPremiumCapability).toBe(false);
     });
 
     it('normalizes a Date createdAt/updatedAt to an ISO-8601 string', () => {
@@ -222,7 +218,7 @@ describe('recipeRowToDomain', () => {
             row({
                 hasSubstantiveEdit: true,
                 status: 'draft',
-                sourceType: 'imported_paid',
+                origin: 'paidSite',
                 visibility: 'private',
             }),
         );
@@ -235,5 +231,29 @@ describe('recipeRowToDomain', () => {
 
     it('never emits a coverPhotoUrl (resolved by the caller, not this mapper)', () => {
         expect(recipeRowToDomain(row())).not.toHaveProperty('coverPhotoUrl');
+    });
+});
+
+describe('recipeRowToDomain reads the origin column (0103, ADR-0104)', () => {
+    // The row's triple columns hold the OPPOSITE of the origin, so only a mapper that reads `origin` passes.
+    const STALE_TRIPLE = { sourceType: 'user_created', sourceKind: null, statementKind: null } as const;
+
+    it.each([
+        ['unstated', 'user_created', undefined],
+        ['own', 'user_created', undefined],
+        ['person', 'user_created', undefined],
+        ['publicDomain', 'imported_public', undefined],
+        ['webPage', 'imported_public', 'public_web'],
+        ['book', 'imported_physical', 'book'],
+        ['paidSite', 'imported_paid', 'paid_site'],
+    ] as const)('decodes %s to the label %s and the kind %s', (origin, sourceType, sourceKind) => {
+        const recipe = recipeRowToDomain({ ...row(), ...STALE_TRIPLE, origin });
+
+        expect(recipe.sourceType).toBe(sourceType);
+        expect(recipe.sourceKind).toBe(sourceKind);
+    });
+
+    it('refuses a commiseWritten row: it has no wire mapping in this release', () => {
+        expect(() => recipeRowToDomain({ ...row(), origin: 'commiseWritten' })).toThrow(UnmappedOriginError);
     });
 });

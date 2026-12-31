@@ -6,7 +6,8 @@
  * @sideEffect Runs `adb shell settings` on the emulator.
  */
 import type { AndroidHost } from './androidHost.js';
-import type { GuardedTarget, TextSizeDriver } from './textSizeGuard.js';
+import type { GuardedTarget } from './deviceSettingGuard.js';
+import type { TextSizeDriver } from './textSizeGuard.js';
 import { textSizeValue, type TextSize } from './textSizeValues.js';
 
 export function createAndroidTextSizeDriver(adb: AndroidHost['adb']): TextSizeDriver {

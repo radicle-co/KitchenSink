@@ -38,6 +38,8 @@ import type { Environment } from '../../src/config/env.schema.js';
 import { CatalogOwnerReader } from '../../src/foods/catalogOwnerReader.service.js';
 import { CitedSourcesService } from '../../src/foods/citedSources.service.js';
 import type { CitedSourcesDao } from '../../src/foods/dao/citedSources.dao.js';
+import { KeptCitedDatasets } from '../../src/foods/keptCitedDatasets.js';
+import { PUBLIC_FOOD_ROUTES } from '../../src/foods/publicFoodRoutes.js';
 import { RequesterSourceBudgetDao } from '../../src/foods/dao/requesterSourceBudget.dao.js';
 import type { AuthoredFoodsDao } from '../../src/foods/dao/authoredFoods.dao.js';
 import type { FoodDao } from '../../src/foods/dao/food.dao.js';
@@ -103,9 +105,21 @@ export function principalFor(token: string): MockPrincipal {
                 testPrincipal: false,
             };
         case 'service':
-            return { sub: 'svc_recipe', scopes: [], permissions: [], roles: [], testPrincipal: false };
+            return {
+                sub: 'svc_recipe',
+                scopes: [],
+                permissions: [],
+                roles: [],
+                testPrincipal: false,
+            };
         case 'unsynced':
-            return { sub: 'user_unsynced', scopes: [], permissions: [], roles: [], testPrincipal: false };
+            return {
+                sub: 'user_unsynced',
+                scopes: [],
+                permissions: [],
+                roles: [],
+                testPrincipal: false,
+            };
         case 'pool':
             return {
                 sub: 'user_pool',
@@ -145,7 +159,10 @@ export interface MockedFoodsApiDoubles {
     readonly owners?: Partial<Record<keyof CatalogOwnerReader, unknown>>;
     /** The forward chains the real owner reader follows for a retired ref. */
     readonly forwards?: Partial<Record<keyof FoodForwardDao, unknown>>;
-    /** The cited-dataset read behind `GET /api/v1/foods/sources`; the real service and policy run over it. */
+    /**
+     * The cited-dataset read behind `GET /api/v1/foods/sources`; the real kept answer, service and policy run over
+     * it.
+     */
     readonly citedSources?: Pick<CitedSourcesDao, 'listCitedDatasets'>;
     /**
      * The per-requester source budget the capped routes charge and refund. Unless a suite doubles it, every charge is
@@ -257,7 +274,9 @@ export async function bootMockedFoodsApi(doubles: MockedFoodsApiDoubles): Promis
             { provide: RequesterSourceBudgetDao, useValue: doubles.sourceBudget ?? admittingSourceBudget() },
             {
                 provide: CitedSourcesService,
-                useValue: new CitedSourcesService(doubles.citedSources ?? unstaged('CitedSourcesDao')),
+                useValue: new CitedSourcesService(
+                    new KeptCitedDatasets(doubles.citedSources ?? unstaged('CitedSourcesDao')),
+                ),
             },
             {
                 provide: ConfigService,
@@ -271,7 +290,10 @@ export async function bootMockedFoodsApi(doubles: MockedFoodsApiDoubles): Promis
     })
     class MockedFoodsApiModule implements NestModule {
         public configure(consumer: MiddlewareConsumer): void {
-            consumer.apply(FoodAuthGuard).forRoutes(FoodsController);
+            consumer
+                .apply(FoodAuthGuard)
+                .exclude(...PUBLIC_FOOD_ROUTES)
+                .forRoutes(FoodsController);
         }
     }
 

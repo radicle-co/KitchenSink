@@ -32,6 +32,9 @@ export type DurationReading =
       }
     | { readonly kind: 'many' };
 
+/** A reading of kind `one`: the line holds exactly one time. */
+export type OneReading = Extract<DurationReading, { readonly kind: 'one' }>;
+
 /**
  * Build a `one` reading. The high end of a range is kept only when it is above the low end, so a reversed or equal
  * range ("fifteen to ten minutes", "20 to 20 minutes") reads as its low end alone. It is never swapped: a swap guesses

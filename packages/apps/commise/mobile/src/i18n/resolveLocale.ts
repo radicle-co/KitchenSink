@@ -1,13 +1,14 @@
-import { matchLocale, type Locale } from '@commise/i18n';
+import { negotiateRouteLocale, type RouteLocale } from '@kitchensink/recipe-core/locales/route-locales';
 
 /**
- * Resolve the app locale from the device's ORDERED preferred language tags (from expo-localization's
- * `getLocales()` / `useLocales()`), matching against the shipped locales; the answer is always a shipped locale
- * (`en-US`), whatever the device asks for. Strings still come from the `en` catalog through the dictionary's fallback.
- * Pure — the impure device read + re-render live in `LocaleProvider`.
+ * Resolve the app's route locale from the phone's region (`getLocales()[0].regionCode` of expo-localization, which
+ * follows iOS's Region setting): `en-<region>` for an assigned region, `en-001` for the five regions a phone offers
+ * that ISO has not assigned, and `en-US` for no region or one that is no region. The rule is recipe-core's
+ * `negotiateRouteLocale`, the one the web uses, so a phone and a browser in one region agree. Strings still come from
+ * the `en` catalog through the dictionary's fallback. Pure; the device read and the re-render live in `LocaleProvider`.
  *
- * @param languageTags - BCP-47 tags, most-preferred first (`Localization.getLocales().map(l => l.languageTag)`).
+ * @param regionCode - The first device locale's region, or nothing when there is none.
  */
-export function resolveDeviceLocale(languageTags: readonly string[]): Locale {
-    return matchLocale(languageTags);
+export function resolveDeviceLocale(regionCode: string | null | undefined): RouteLocale {
+    return negotiateRouteLocale([`en-${regionCode ?? ''}`]);
 }

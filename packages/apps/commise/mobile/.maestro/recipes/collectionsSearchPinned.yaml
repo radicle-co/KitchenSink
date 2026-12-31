@@ -69,6 +69,7 @@ appId: ${APP_ID}
       element: 'My recipes'
       direction: UP
       timeout: 20000
+- runFlow: common/settleAfterScroll.yaml
 - assertVisible: 'My recipes'
 
 # Close the keyboard before the cleanup. "New collection" is the floating button, and by design (`createFabPolicy.ts`:

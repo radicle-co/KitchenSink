@@ -18,12 +18,7 @@ const publicRow = (overrides: Parameters<typeof makeRecipeRow>[0] = {}) =>
 describe('hiddenReasonOfRow', () => {
     it.each([
         ['the correction hold column', publicRow({ sourceCorrectionHold: true }), held, 'sourceCorrected'],
-        [
-            'a private-only origin on the row',
-            publicRow({ sourceType: 'imported_physical', sourceKind: 'book' }),
-            held,
-            'heldSource',
-        ],
+        ['a private-only origin on the row', publicRow({ origin: 'book' }), held, 'heldSource'],
         ['the selected cook-evidence term', publicRow(), { ...held, hasCookSourceEvidence: true }, 'heldSource'],
         [
             'a hold no term here maps (a from-person recipe after a staff clear, AE4 owner view)',
@@ -36,7 +31,7 @@ describe('hiddenReasonOfRow', () => {
     });
 
     it('tells nobody else, with the read rule holding the row and every term set (AE3)', () => {
-        const row = publicRow({ sourceCorrectionHold: true, sourceType: 'imported_physical', sourceKind: 'book' });
+        const row = publicRow({ sourceCorrectionHold: true, origin: 'book' });
         const facts = { ownerHeldFromReaders: true, hasCookSourceEvidence: true };
 
         expect(hiddenReasonOfRow(row, { viewerId: OTHER, ...facts })).toBeUndefined();

@@ -8,7 +8,12 @@ vi.mock('@clerk/nextjs/server', () => ({
 
 vi.mock('next/server', () => ({
     NextResponse: {
-        redirect: (url: URL, status?: number) => ({ type: 'redirect', location: url.toString(), status }),
+        redirect: (url: URL, status?: number) => ({
+            type: 'redirect',
+            location: url.toString(),
+            status,
+            headers: new Headers(),
+        }),
         rewrite: (url: URL) => ({ type: 'rewrite', location: url.toString() }),
         next: () => ({ type: 'next' }),
     },
@@ -24,7 +29,10 @@ function makeReq(pathname: string, acceptLanguage = 'en-US,en;q=0.9') {
     };
 }
 
-type Handler = (auth: unknown, req: unknown) => Promise<{ type: string; location?: string; status?: number }>;
+type Handler = (
+    auth: unknown,
+    req: unknown,
+) => Promise<{ type: string; location?: string; status?: number; headers?: Headers }>;
 
 describe('middleware (locale gate)', () => {
     it('exports a middleware function and matcher config', async () => {
@@ -52,7 +60,33 @@ describe('middleware (locale gate)', () => {
         );
         expect((await handler(undefined, makeReq('/en'))).location).toBe('https://app.test/en-US');
         expect((await handler(undefined, makeReq('/en/recipes'))).status).toBe(307);
-        expect((await handler(undefined, makeReq('/EN-GB/recipes'))).location).toBe('https://app.test/en-US/recipes');
+        expect((await handler(undefined, makeReq('/EN-GB/recipes'))).location).toBe('https://app.test/en-GB/recipes');
+    });
+
+    it('sends every locale 307 with both no-store headers (R2-KTD6)', async () => {
+        const mod = await import('@/middleware');
+        const handler = mod.default as unknown as Handler;
+
+        for (const path of ['/EN/recipes', '/profile', '/en-gb/recipes', '/en-UK/x', '/']) {
+            const res = await handler(undefined, makeReq(path));
+
+            expect(res.status, path).toBe(307);
+            expect(res.headers?.get('cache-control'), path).toBe('private, no-store');
+            expect(res.headers?.get('vercel-cdn-cache-control'), path).toBe('no-store');
+        }
+    });
+
+    it('negotiates the region of a locale-less path, and keeps a routable region as it is', async () => {
+        const mod = await import('@/middleware');
+        const handler = mod.default as unknown as Handler;
+
+        expect((await handler(undefined, makeReq('/profile', 'en-GB'))).location).toBe(
+            'https://app.test/en-GB/profile',
+        );
+        expect((await handler(undefined, makeReq('/en-GB/profile', 'fr-FR'))).type).toBe('next');
+        expect((await handler(undefined, makeReq('/en-gb/profile', 'fr-FR'))).location).toBe(
+            'https://app.test/en-GB/profile',
+        );
     });
 
     it('does not read /recipes as a locale, and never redirects a redirect target again', async () => {

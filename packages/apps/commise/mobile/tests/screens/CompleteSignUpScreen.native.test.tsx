@@ -14,6 +14,7 @@ import { render } from '@commise/ui/testing/tamagui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useClerk } from '@clerk/expo';
+import { authSurfaceMessages } from '@commise/features-account';
 import { ClerkAPIResponseError } from '@clerk/shared/error';
 import * as Sentry from '@sentry/react-native';
 
@@ -24,6 +25,7 @@ import { CompleteSignUpScreen } from '../../src/screens/CompleteSignUpScreen.js'
 import { mobileMessages } from '../../src/i18n/messages.js';
 
 const { auth } = mobileMessages.en;
+const shared = authSurfaceMessages.en;
 
 vi.mock('@clerk/expo', async () => {
     const { isClerkAPIResponseError } = await import('@clerk/shared/error');
@@ -96,7 +98,7 @@ function renderStep(
     return onStartOver;
 }
 
-const submit = () => fireEvent.click(screen.getByRole('button', { name: auth.createAccountAction }));
+const submit = () => fireEvent.click(screen.getByRole('button', { name: shared.createAccountAction }));
 
 describe('CompleteSignUpScreen', () => {
     it('asks only for the missing fields, under its own heading, naming the address the account is for', () => {

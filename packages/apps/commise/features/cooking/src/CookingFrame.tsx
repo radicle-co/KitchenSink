@@ -10,9 +10,9 @@
  * bottom of the body reads as more to scroll. The surface is a size container, for the under-360 width rules and the
  * short-screen height rule, and is busy while the recipe loads.
  *
- * Given a `column`, the frame sets it beside the whole stack (notice, top bar, body and foot) in
- * `CookingTwoColumnLayout`,
- * and the stack keeps its own 680 cap there. Without one it is the one centred column above.
+ * Given a `column`, the frame wraps it in a probe the snackbar host reads the layout from, and sets it beside the whole
+ * stack (notice, top bar, body and foot) in `CookingTwoColumnLayout`, and the stack keeps its own 680 cap there.
+ * Without one it is the one centred column above.
  *
  * The route's offline notice (`CookingNoticeSlot`) is the first thing in the centred column, above the top bar and
  * starting where it starts.
@@ -22,7 +22,9 @@
 import type { FC } from 'react';
 
 import type { CookingFrameProps } from './cookingViewProps.js';
+import { COOKING_FOOT_ID, useFootRef } from './CookingFootInsets.js';
 import { COOKING_COLUMN } from './cookingLayout.js';
+import { useSlotRef } from './useSlotRef.js';
 import { useCookingNotice } from './CookingNoticeSlot.js';
 import { CookingTwoColumnLayout } from './CookingTwoColumnLayout.js';
 
@@ -34,8 +36,10 @@ const COOKING_SURFACE_ID = 'cooking-surface';
  *
  * @componentKind render
  */
-export const CookingFrame: FC<CookingFrameProps> = ({ topBar, body, foot, busy, column }) => {
+export const CookingFrame: FC<CookingFrameProps> = ({ topBar, body, foot, busy, column, children }) => {
     const notice = useCookingNotice();
+    const footRef = useFootRef();
+    const slotRef = useSlotRef();
     const stack = (
         <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col ${COOKING_COLUMN.webClassName}`}>
             {notice}
@@ -44,7 +48,8 @@ export const CookingFrame: FC<CookingFrameProps> = ({ topBar, body, foot, busy, 
                 {body}
             </div>
             {foot === undefined ? null : (
-                <div data-cooking-foot className="flex flex-col gap-2 pt-3">
+                <div ref={footRef} id={COOKING_FOOT_ID} data-cooking-foot className="flex flex-col gap-2 pt-3">
+                    {children}
                     {foot.preview}
                     {foot.actions}
                 </div>
@@ -58,7 +63,11 @@ export const CookingFrame: FC<CookingFrameProps> = ({ topBar, body, foot, busy, 
             aria-busy={busy ? true : undefined}
             className="flex h-dvh flex-col bg-canvas text-ink [container-type:size]"
         >
-            {column === undefined ? stack : <CookingTwoColumnLayout column={column}>{stack}</CookingTwoColumnLayout>}
+            {column === undefined ? (
+                stack
+            ) : (
+                <CookingTwoColumnLayout column={<div ref={slotRef}>{column}</div>}>{stack}</CookingTwoColumnLayout>
+            )}
         </main>
     );
 };

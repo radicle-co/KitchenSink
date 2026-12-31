@@ -4,6 +4,9 @@ name: CI — PR (sandbox)
 on:
     pull_request:
         branches: [main]
+        # `ready_for_review` is not a default type. Without it, a draft's CI verdict stands after the PR is marked ready,
+        # and a draft skips the Maestro tier (the `mobile-e2e` label does not start it on a draft).
+        types: [opened, synchronize, reopened, ready_for_review]
 
 # Declared rather than inherited: with no `permissions:` block a workflow gets the repository's DEFAULT
 # token scope, which for a public repo can be read-all and is set OUTSIDE this file — so the pipeline's

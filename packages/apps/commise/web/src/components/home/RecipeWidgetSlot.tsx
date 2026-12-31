@@ -27,7 +27,7 @@ import {
     type RenderRecipeNutrition,
 } from '@commise/features-recipes';
 import { recentRecipesQuery, useRecentRecipesNutrition } from '@commise/features-recipes/widget';
-import { useLocale } from '@commise/i18n/react';
+import { useRouteLocale } from '@commise/i18n/react';
 import type { Recipe } from '@kitchensink/recipe-core';
 import { useRecipeServiceClient } from '@kitchensink/recipe-service-client/hooks';
 import { useQueryClient } from '@tanstack/react-query';
@@ -67,7 +67,7 @@ export interface RecipeWidgetSlotProps {
  * @returns The variant and the "See all" link.
  */
 const useLoadingCardProps = (): { readonly variant: CardVariant; readonly seeAll: RecipeWidgetSeeAll } => {
-    const locale = useLocale();
+    const locale = useRouteLocale();
     const router = useRouter();
     const variant = cardVariantOf(useMainContainerClass(), 'grid', 'home');
 
@@ -131,7 +131,7 @@ const RecipeWidgetNutritionContainer: FC<RecipeHomeWidgetProps & RecipeWidgetSlo
  */
 export function RecipeWidgetSlot({ onWidgetError }: RecipeWidgetSlotProps = {}): JSX.Element {
     const client = useRecipeServiceClient();
-    const locale = useLocale();
+    const locale = useRouteLocale();
     const router = useRouter();
     const queryClient = useQueryClient();
     const { variant, seeAll } = useLoadingCardProps();

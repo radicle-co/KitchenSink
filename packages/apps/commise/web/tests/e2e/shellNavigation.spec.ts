@@ -121,7 +121,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
                 const nav = visibleNav(page);
                 await expect(nav).toHaveCount(1);
-                await expect(page.locator('[data-tab-bar]')).toBeHidden();
+                // While the page streams in, the shell's fallback and its hidden real copy both hold a tab bar for a
+                // moment. A role query leaves out hidden elements, so this counts only a VISIBLE bar: it retries and
+                // never meets two matches in strict mode.
+                await expect(page.getByRole('navigation', { name: 'Tabs', exact: true })).toHaveCount(0);
 
                 const newRecipe = page.getByRole('button', { name: 'New recipe' }).filter({ visible: true });
                 await expect(newRecipe).toHaveCount(1);
@@ -146,6 +149,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
                 );
                 expect(profileFirst, 'the profile row comes before New recipe').toBe(true);
                 await expect(page.getByText('Commise', { exact: true })).toHaveCount(0);
+                // Last, once the stream has swapped: one tab bar remains. A duplicate that stays never reaches 1.
+                await expect(
+                    page.getByRole('navigation', { name: 'Tabs', exact: true, includeHidden: true }),
+                ).toHaveCount(1);
             });
         }
 

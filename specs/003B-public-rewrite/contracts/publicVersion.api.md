@@ -95,12 +95,12 @@ The signed-out public read (`GET /api/v1/public/{locale}/recipes/{id}`, 003A) ca
 
 ## The copy guard (FR-062a)
 
-One pure Specification, `copyGuard` (T403), keyed on `source_record_id` and never on `cloned_from_id`, which erasure can clear. Its refusal is `400 INVALID_VISIBILITY` with `details.reason: 'PUBLIC_VERSION_COPY'`, a member of `invalidVisibilityReasonSchema`, and its own `PolicyDenial` arm. It is not a new published code: it follows `sourceConflictRefused` and `statementRequiredRefused` in `recipe.error.ts`, so a client can tell it from the other `INVALID_VISIBILITY` refusals. The answer at every door:
+One pure Specification, `copyGuard` (T403), keyed on `source_record_id` and never on `cloned_from_id`, which erasure can clear. Its refusal is `400 INVALID_VISIBILITY` with `details.reason: 'REFUSAL_PUBLIC_VERSION_COPY'`, a member of `invalidVisibilityReasonSchema`, and its own `PolicyDenial` arm. It is not a new published code: it follows `sourceConflictRefused` and `statementRequiredRefused` in `recipe.error.ts`, so a client can tell it from the other `INVALID_VISIBILITY` refusals. The answer at every door:
 
 | Door                              | Answer                                                                                                                                                                                                                                     |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Make public (`setVisibility`)     | `400 INVALID_VISIBILITY`, `details.reason: 'PUBLIC_VERSION_COPY'`. Nothing is written.                                                                                                                                                     |
-| Publish                           | The same `400`. Nothing is written.                                                                                                                                                                                                        |
+| Make public (`setVisibility`)     | `400 INVALID_VISIBILITY`, `details.reason: 'REFUSAL_PUBLIC_VERSION_COPY'`. Nothing is written.                                                                                                                                             |
+| Publish                           | The same refusal, and the draft is saved (ADR-0105 D6).                                                                                                                                                                                    |
 | Both                              | The same `400`, before the Both path's private save writes anything.                                                                                                                                                                       |
 | The later route (offer and Start) | The offer never lists the route for a copy (`hasSourceRecord` is false when `source_record_id` is set). Start answers the same `400`, with no job and nothing written.                                                                     |
 | An import's public choice         | The save's create answers `INVALID_VISIBILITY`, and `importAdvance.service.ts` maps any `INVALID_VISIBILITY` to `createRefused`: the item is held with the cook's facts and nothing is published. The import path answers `createRefused`. |
@@ -119,7 +119,7 @@ same paid-site rules. Start on the later route locks the recipe `FOR NO KEY UPDA
 - `202 { jobId, state }`. On the public-only path a second call with the same choice while a live job exists returns the live job. A Both Start saves the item, so a repeat Start on it (either choice) answers `itemSaved`, and the client reaches the live Both job through the recipe's `publicVersionJob`. A call with a changed choice cancels the item's live or resting job in the same transaction and starts a new one.
 - `409 { code: 'itemSaved', recipeId }` on the import path when the item's `saved_at` is set, for either choice. The client opens the recipe (P6). It is checked first of all.
 - `409 { code: 'attemptsUsed' }` on the import path when the item's `public_attempts` is already 3 (the cook reopened it and chose "For everyone" or "Both" again). It is checked after `itemSaved` and the same-choice live job, and before any save, so nothing is saved or charged (a Both Start at 3 saves nothing). The client shows `failed.titleFinal` and `failed.bodyFinal`, and the private exit (the wording of `review.notNow`) runs the paste's ordinary Save recipe, which cancels the item's live or resting job in the same transaction (so keepPrivate is not needed). With no free slot the client shows `failed.bodyFinalFull` and `review.discard`, which calls `DELETE /api/v1/import/{importId}` ; Start's `409` writes nothing.
-- `409 { code: 'publicExists', recipeId: string | null }`: another version of this source page is already public (FR-034). The key is released by FR-034a.
+- `409 { code: 'publicExists', recipeId: string | null }`: another version of this source page is already public (FR-034). The key is released only on delete (FR-034a).
 - `409 { code: 'offerChanged', offer }`: the offer the server computes now differs from the `shownOffer` the client sent
   (see "The shown offer"). `offer` is the current offer. Client copy: `offerChanged.line`. Publish answers the same way.
 - `409 { code: 'itemNotReady' }` on the import path when the item is not matched yet: retryable, nothing written. Publish and keepPrivate answer it too (below).
@@ -154,22 +154,31 @@ The output is present only in `ready`. It holds no source text, and the job's `s
 - `422 { code: 'tooSimilar' }` from the wording check.
 - `503 { code: 'checkUnavailable' }` when the stored fingerprint's key version cannot be read. It is retryable and
   raises the alarm. The job stays `ready` and no attempt is spent, so the client can send Publish again (FR-050a).
+  It has a second cause: recipe-service could not ask identity for the age confirmation (FR-016). The job stays
+  `ready`, nothing is charged, and one failure raises no alarm.
 - `409 { code: 'privateCopyChanged' }` on the Both path (FR-045).
 - `409 { code: 'offerChanged', offer }` as for starting a job.
 - `409 { code: 'publicExists', recipeId }` when another cook's version now holds the page. It takes precedence over
   `offerChanged`.
-- `403 { code: 'ageConfirmNeeded' }`: the principal has no `publishAgeMet`, the `Principal` field parsed from the signed `public_metadata.ageFloorMet` claim (`publishAgeAllowed`, FR-016). Only
+- `403 { code: 'ageConfirmNeeded' }`: identity has no confirmation of 16 on record (`publishAgeAllowed`, FR-016). Only
   Publish is gated, and so is the Publish step of the later route. The client shows `ageConfirm.*` (wording
-  `ageConfirm.v1`). On "I'm 16 or over" it calls the identity route below, then `getToken({ skipCache: true })` (on
-  mobile with the `commise-native` template), then retries Publish once. A second `403` shows an error and never loops.
+  `ageConfirm.v1`). On "I'm 16 or over" it calls the identity route below and then presses Publish once more by
+  itself. A second `ageConfirmNeeded` shows `checkUnavailable.*` and never asks again (FR-016).
 
 ## Identity: age assurance
 
-`POST /api/v1/me/age-assurance` with `{ floor: 16, wordingVersion: 'ageConfirm.v1', locale }`. It writes the
-`age_assurances` row first, then sets the Clerk `public_metadata.ageFloorMet` claim to the integer `16`. It is idempotent.
+`POST /api/v1/users/me/age-assurance` with `{ floor: 16, wordingVersion: 'ageConfirm.v1', locale }`, with the
+cook's own token. It writes one `age_assurances` row for the account; the first record stays.
 
-- `204` on success. A repeat call writes no second row.
-- `503` when the claim write fails. The row stays, and a retry writes only the claim.
+- `204` on success, also for a repeat call, which changes nothing.
+- `400` for another value or a field the route does not take.
+- `401` with no valid token.
+- `403` with the suspension code, or "Account is closed".
+
+`GET /api/v1/users/me/age-assurance` answers the floor on record.
+
+- `200 { floorMet: 16 | null }` (another whole number is possible and does not allow Publish).
+- `401` and `403` as for the `POST`.
 
 ## Retry
 
@@ -204,7 +213,7 @@ screens on the public-only path (the job's `path` is `public`). It never infers 
 
 1. A job whose `path` is not `public` (a `both` job whose copy was deleted included), or that has no item (a discard deleted the import), answers `409 { code: 'notKeepable' }`. The path is read from the job's `path` column, never from `private_recipe_id`.
 2. A `published` job answers `409 { code: 'notKeepable' }`.
-3. An item with `saved_at` set answers `200 { recipeId }` with the item's recipe id, or `409 { code: 'notKeepable' }` when that recipe id is NULL.
+3. An item with `saved_at` set answers `200 { recipeId }` with the item's recipe id, or `409 { code: 'notKeepable' }` when that recipe id is NULL or its recipe has `deleted_at`.
 4. A `cancelled` job answers `409 { code: 'notKeepable' }`.
 5. An item that is not matched yet (`stage` not `matched`, checked under the item lock before the recipe insert) answers `409 { code: 'itemNotReady' }`, retryable, with nothing written and nothing charged. It comes after the `cancelled` check, so a replay still wins. An `ImportItemChangedError` from `claimSave` rolls back and answers the same.
 
@@ -216,8 +225,9 @@ screens on the public-only path (the job's `path` is `public`). It never infers 
 
 ## Recipe writes
 
-`PATCH /api/v1/recipes/{id}`, version restore, `setVisibility` and the publish of a draft, on a recipe with `source_record_id` set (a public version), answer `422 { code: 'tooSimilar' }` on a
-refusal by the wording guard (FR-050). When the stored fingerprint's key version cannot be read, they answer a retryable
+`PATCH /api/v1/recipes/{id}`, version restore, `setVisibility` and the publish of a draft, on a recipe with `source_record_id` set (a public version), answer
+`400 INVALID_VISIBILITY` with `details.reason: 'REFUSAL_SAVE_CANNOT_STAY_PUBLIC'` and `details.cause: 'tooClose'` on a refusal by the wording guard (FR-050), with the ADR-0105 D5 sheet.
+With `heldSave: 'hide'` and no free slot the edit is saved and the wording hold is set (FR-034b). `422 { code: 'tooSimilar' }` is the job's Publish answer only. When the stored fingerprint's key version cannot be read, they answer a retryable
 `503 { code: 'checkUnavailable' }` and raise an alarm (FR-050a). The editor keeps the cook's edit in its device draft. A
 save that leaves the recipe private runs no wording check, and the move into published and public does (FR-050). No new route.
 

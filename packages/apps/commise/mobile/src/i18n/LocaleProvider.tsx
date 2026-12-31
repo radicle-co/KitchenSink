@@ -1,6 +1,6 @@
 import { LocaleProvider as SharedLocaleProvider } from '@commise/i18n/react';
 import { useLocales } from 'expo-localization';
-import { useMemo, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { I18nManager } from 'react-native';
 
 import { resolveDeviceLocale } from './resolveLocale.js';
@@ -15,18 +15,19 @@ I18nManager.allowRTL(true);
  * components resolve copy with `useMessages`. `useLocales` re-renders when the OS locale changes (Android;
  * iOS's list is fixed for the process). Wrap the app root in this.
  *
- * ⚠️ Twenty-three lines, one `useMemo`, renders only `children` — it reads like a render leaf and is not. It
+ * ⚠️ A few lines, renders only `children` — it reads like a render leaf and is not. It
  * is ORCHESTRATION because it is the ONE place the device's locale list becomes the app's locale: every
  * string in the app is resolved against the value decided here, and a second reader of `useLocales` would be
  * a second answer to the same question.
  *
- * @pattern Adapter over the device's locale list — projects `expo-localization`'s tags onto the shared
+ * @pattern Adapter over the device's locale list — projects `expo-localization`'s first region onto the shared
  *     provider's single-locale contract through the pure `resolveDeviceLocale`.
  * @componentKind orchestration
  */
 export function LocaleProvider({ children }: { readonly children: ReactNode }) {
     const deviceLocales = useLocales();
-    const locale = useMemo(() => resolveDeviceLocale(deviceLocales.map((entry) => entry.languageTag)), [deviceLocales]);
+    const regionCode = deviceLocales.at(0)?.regionCode;
+    const locale = resolveDeviceLocale(regionCode);
 
     return <SharedLocaleProvider locale={locale}>{children}</SharedLocaleProvider>;
 }

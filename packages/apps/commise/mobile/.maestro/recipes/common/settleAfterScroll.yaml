@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+---
+# Reusable sub-flow: wait until the screen stops moving after a scroll, so the next command does not spend itself
+# stopping the scroll. Run it straight after every `scrollUntilVisible` and every scrolling swipe: `- runFlow:
+# <path>/settleAfterScroll.yaml`.
+#
+# ⛔ WHY IT EXISTS. iOS keeps decelerating after a scroll, and Maestro's own wait after `scrollUntilVisible` does not
+# cover it, so a tap at the end of the scroll was spent stopping it (#640 step 4). `waitForAnimationToEnd` waits until
+# the screen stops changing, up to the timeout below, and returns at once when nothing moves.
+#
+# ⛔ THE ONE WAIT. `maestroNoTimingCrutches.test.ts` refuses `waitForAnimationToEnd` everywhere else (owner ruling
+# 2026-10-20, no waits in flows) and names this file as its one scroll-settle exception, so the command and its 2 s cap
+# live here and nowhere else. `maestroScrollThenTap.test.ts` refuses a `scrollUntilVisible` that is not followed by a
+# call to this step, and a call that follows neither a `scrollUntilVisible` nor a swipe.
+- waitForAnimationToEnd:
+      timeout: 2000

@@ -18,6 +18,7 @@ appId: ${APP_ID}
       element: 'Private, Only you can see it'
       direction: DOWN
       timeout: 30000
+- runFlow: settleAfterScroll.yaml
 - assertNotVisible: '.*Pro.*'
 # Pro has no slot limit, so the server reports no count and none is shown (ADR-0073).
 - assertNotVisible: '.*private slots left.*'

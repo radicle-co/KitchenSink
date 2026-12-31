@@ -38,6 +38,7 @@ import {
     FAB_FLOATS_FROM_HEIGHT_PX,
     FAB_RESERVED_BOTTOM_PX,
 } from '../createFab/createFabPolicy.js';
+import { ALARM_SHORT_BELOW_REM, ALARM_TWO_COLUMN_MIN_WIDTH_PX } from '../layout/alarmTwoColumn.js';
 import {
     chipFillRoleOf,
     chipFillVarOf,
@@ -62,6 +63,7 @@ import {
     viewportThreshold,
 } from './layout.js';
 import { motionKeyframes, motionThemeDeclarations } from './motion.js';
+import { publicPage, publicPageDark, type PublicPageTokens } from './publicPage.js';
 import { radius } from './radius.js';
 import { shadows } from './shadows.js';
 import { fonts, fontSizes, fontWeights, webTypeRoles } from './typography.js';
@@ -243,6 +245,11 @@ function difficultyDeclarations(tones: Readonly<Record<Difficulty, Tone>>): read
     ]);
 }
 
+/** One `--{name}: {value};` declaration per public-page token, its key being the whole name. Pure. */
+function publicPageDeclarations(tokens: PublicPageTokens): readonly string[] {
+    return Object.entries(tokens).map(([name, value]) => `    --${name}: ${value};`);
+}
+
 /**
  * The dark theme (`docs/design/uiOverhaul/darkTheme.md` §6): one `prefers-color-scheme: dark` override of the same
  * custom properties the `@theme` block declares — every role from `roleDark`, the semantic names that follow them,
@@ -264,6 +271,7 @@ function darkThemeLines(): readonly string[] {
         ...difficultyDeclarations(difficultyToneDark).map((line) => `    ${line}`),
         `        --background-image-hero: ${gradientCss(heroDark)};`,
         `        --color-bar: ${barMaterial.dark};`,
+        ...publicPageDeclarations(publicPageDark).map((line) => `    ${line}`),
         '    }',
         '}',
         '',
@@ -313,9 +321,14 @@ export function themeCss(): string {
         ...motionThemeDeclarations(),
         // The floating create button's room, appended last for the same reason.
         ...fabDeclarations(),
+        // The public page's ground, sea and header (003A-DATASOURCES2), appended last for the same reason.
+        ...publicPageDeclarations(publicPage),
         '}',
         '',
         ...fabShortViewportRules(),
+        '',
+        `@custom-variant alarm-two-column (@media (orientation: landscape) and (height < ${String(ALARM_SHORT_BELOW_REM)}rem) and (min-width: ${String(ALARM_TWO_COLUMN_MIN_WIDTH_PX)}px));`,
+        `@custom-variant alarm-short (@media (height < ${String(ALARM_SHORT_BELOW_REM)}rem));`,
         '',
         ...motionKeyframes(),
         ...darkThemeLines(),

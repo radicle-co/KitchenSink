@@ -81,6 +81,25 @@ function run(env: Readonly<Record<string, string>>, ...args: readonly string[]):
     return { status: result.status ?? -1, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
 }
 
+/**
+ * The output of a run that must succeed.
+ *
+ * @sideEffect As {@link run}.
+ * @param env - Environment overrides.
+ * @param args - The script's arguments.
+ * @returns Its standard output.
+ * @throws Error when the script exits with anything but 0.
+ */
+function stdoutOf(env: Readonly<Record<string, string>>, ...args: readonly string[]): string {
+    const { status, stdout, stderr } = run(env, ...args);
+
+    if (status !== 0) {
+        throw new Error(`runMaestroFlows.sh ${args.join(' ')} exited ${String(status)}: ${stderr.trim()}`);
+    }
+
+    return stdout;
+}
+
 /** The values of every `<key>=` line, in order. */
 function valuesOf(stdout: string, key: string): readonly string[] {
     return stdout.split('\n').flatMap((line) => (line.startsWith(`${key}=`) ? [line.slice(key.length + 1)] : []));
@@ -92,21 +111,21 @@ function valuesOf(stdout: string, key: string): readonly string[] {
  * them before packing, so every "what should have run" below is computed without them.
  */
 const LOCAL_ONLY: ReadonlySet<string> = new Set(
-    run({}, 'local-only')
-        .stdout.split('\n')
+    stdoutOf({}, 'local-only')
+        .split('\n')
         .filter(Boolean)
         .map((row) => row.split('|')[0] ?? ''),
 );
 
-const PLANNED: readonly string[] = run({}, 'plan')
-    .stdout.split('\n')
+const PLANNED: readonly string[] = stdoutOf({}, 'plan')
+    .split('\n')
     .map((line) => line.trim())
     .filter((line) => line.length > 0)
     .map((entry) => entry.slice(entry.indexOf(':') + 1));
 
 /** The spine — the flows every shard runs, read from the plan's `spine:` label. */
-const SPINE: readonly string[] = run({}, 'plan')
-    .stdout.split('\n')
+const SPINE: readonly string[] = stdoutOf({}, 'plan')
+    .split('\n')
     .map((line) => line.trim())
     .filter((line) => line.startsWith('spine:'))
     .map((entry) => entry.slice('spine:'.length));
@@ -119,11 +138,7 @@ interface Exclusion {
 
 /** The script's exclusion table for one platform. */
 function exclusions(platform: string): readonly Exclusion[] {
-    const outcome = run({}, 'exclusions', platform);
-
-    expect(outcome.status, `exclusions ${platform} failed: ${outcome.stderr}`).toBe(0);
-
-    return outcome.stdout
+    return stdoutOf({}, 'exclusions', platform)
         .split('\n')
         .filter((line) => line.trim().length > 0)
         .map((line) => {
@@ -246,9 +261,16 @@ function flowReachesAndroidOnly(
 
 const readCommittedFlow = (flow: string): string => readFileSync(join(MAESTRO_DIR, `${flow}.yaml`), 'utf8');
 
+describe('a runner that fails', () => {
+    // Read as output, its empty stdout says whatever the reading assertion is about, not that the script failed.
+    it('fails loudly, with its exit status and its own words', () => {
+        expect(() => stdoutOf({}, 'platform-flows', 'ios')).toThrow(/platform-flows ios exited 2: \S/u);
+    });
+});
+
 describe('the Android-only detector — proved on command shapes before it is trusted on the tree', () => {
     const header = 'appId: io.commise.mobile\n---\n';
-    const fixtures: Readonly<Record<string, string>> = {
+    const fixtures = {
         bareBack: `${header}- launchApp\n- back\n`,
         pressKeyBack: `${header}- pressKey: Back\n`,
         pressKeyLower: `${header}- pressKey: back\n`,
@@ -270,10 +292,11 @@ describe('the Android-only detector — proved on command shapes before it is tr
         'common/clean': `${header}- tapOn: 'Done'\n`,
         cycleA: `${header}- runFlow: cycleB.yaml\n`,
         cycleB: `${header}- runFlow: cycleA.yaml\n`,
-    };
+    } as const;
 
     const readFixture = (flow: string): string => {
-        const body = fixtures[flow];
+        const bodies: Readonly<Record<string, string>> = fixtures;
+        const body = bodies[flow];
 
         if (body === undefined) {
             throw new Error(`fixture ${flow} is not in the table`);
@@ -300,7 +323,7 @@ describe('the Android-only detector — proved on command shapes before it is tr
         ['viaSubFlowFile', true],
         ['viaCleanSubFlow', false],
         ['cycleA', false],
-    ] as const)('%s → %s', (flow, expected) => {
+    ] as const satisfies readonly (readonly [keyof typeof fixtures, boolean])[])('%s → %s', (flow, expected) => {
         expect(flowReachesAndroidOnly(flow, readFixture)).toBe(expected);
     });
 });
@@ -350,10 +373,9 @@ describe('a flow outside the plan that turns airplane mode on says it is Android
 
 describe('the platform set', () => {
     it('is exactly android and ios', () => {
-        const outcome = run({}, 'platforms');
+        const stdout = stdoutOf({}, 'platforms');
 
-        expect(outcome.status).toBe(0);
-        expect(outcome.stdout.split('\n').filter((line) => line.length > 0)).toEqual(['android', 'ios']);
+        expect(stdout.split('\n').filter((line) => line.length > 0)).toEqual(['android', 'ios']);
     });
 
     it('REFUSES an unknown platform in every pure door, rather than defaulting to one', () => {
@@ -379,11 +401,9 @@ describe('the platform set', () => {
     });
 
     it('treats an UNSET platform as android — the shape every pre-iOS caller (and the local runner) relies on', () => {
-        expect(run({}, 'shard-matrix', '2').stdout).toBe(
-            run({ MAESTRO_PLATFORM: 'android' }, 'shard-matrix', '2').stdout,
-        );
-        expect(run({}, 'shard-selection', '1', '2').stdout).toBe(
-            run({ MAESTRO_PLATFORM: 'android' }, 'shard-selection', '1', '2').stdout,
+        expect(stdoutOf({}, 'shard-matrix', '2')).toBe(stdoutOf({ MAESTRO_PLATFORM: 'android' }, 'shard-matrix', '2'));
+        expect(stdoutOf({}, 'shard-selection', '1', '2')).toBe(
+            stdoutOf({ MAESTRO_PLATFORM: 'android' }, 'shard-selection', '1', '2'),
         );
     });
 });
@@ -436,20 +456,18 @@ describe('the exclusion table holds to the flows, in both directions', () => {
 
 describe('platform-flows — the filter itself', () => {
     it('keeps every flow on android, in order', () => {
-        const outcome = run({}, 'platform-flows', 'android', ...PLANNED);
+        const stdout = stdoutOf({}, 'platform-flows', 'android', ...PLANNED);
 
-        expect(outcome.status).toBe(0);
-        expect(valuesOf(outcome.stdout, 'flow')).toEqual(PLANNED);
-        expect(valuesOf(outcome.stdout, 'excluded')).toEqual([]);
+        expect(valuesOf(stdout, 'flow')).toEqual(PLANNED);
+        expect(valuesOf(stdout, 'excluded')).toEqual([]);
     });
 
     it('drops exactly the table on iOS, keeps plan order, and SAYS what it dropped', () => {
         const excluded = new Set(exclusions('ios').map((entry) => entry.flow));
-        const outcome = run({}, 'platform-flows', 'ios', ...PLANNED);
+        const stdout = stdoutOf({}, 'platform-flows', 'ios', ...PLANNED);
 
-        expect(outcome.status).toBe(0);
-        expect(valuesOf(outcome.stdout, 'flow')).toEqual(PLANNED.filter((flow) => !excluded.has(flow)));
-        expect(valuesOf(outcome.stdout, 'excluded')).toEqual(PLANNED.filter((flow) => excluded.has(flow)));
+        expect(valuesOf(stdout, 'flow')).toEqual(PLANNED.filter((flow) => !excluded.has(flow)));
+        expect(valuesOf(stdout, 'excluded')).toEqual(PLANNED.filter((flow) => excluded.has(flow)));
     });
 
     it('refuses an empty flow list rather than reporting a filter over nothing', () => {
@@ -481,7 +499,7 @@ describe('shard-selection — select, then filter for the platform, then partiti
             expect(matrix.status, matrix.stderr).toBe(0);
 
             const count = (JSON.parse(matrix.stdout) as readonly number[]).length;
-            const selected = valuesOf(run({}, 'select', ...pairs).stdout, 'flow');
+            const selected = valuesOf(stdoutOf({}, 'select', ...pairs), 'flow');
             const excluded = new Set(exclusions('ios').map((entry) => entry.flow));
             const expected = selected.filter((flow) => !excluded.has(flow) && !LOCAL_ONLY.has(flow));
             const ran: string[] = [];
@@ -513,12 +531,12 @@ describe('shard-selection — select, then filter for the platform, then partiti
     it('sizes the iOS matrix from what iOS actually runs — never a shard holding only the spine', () => {
         for (const pairs of selectors()) {
             const count = (
-                JSON.parse(run({ MAESTRO_PLATFORM: 'ios' }, 'shard-matrix', '2', ...pairs).stdout) as readonly number[]
+                JSON.parse(stdoutOf({ MAESTRO_PLATFORM: 'ios' }, 'shard-matrix', '2', ...pairs)) as readonly number[]
             ).length;
 
             for (let index = 1; index <= count; index += 1) {
                 const flows = valuesOf(
-                    run({ MAESTRO_PLATFORM: 'ios' }, 'shard-selection', String(index), String(count), ...pairs).stdout,
+                    stdoutOf({ MAESTRO_PLATFORM: 'ios' }, 'shard-selection', String(index), String(count), ...pairs),
                     'flow',
                 );
 
@@ -532,21 +550,19 @@ describe('shard-selection — select, then filter for the platform, then partiti
 
     it('is the existing select → shard composition on android, flow for flow', () => {
         for (const pairs of selectors()) {
-            const selected = valuesOf(run({}, 'select', ...pairs).stdout, 'flow').filter(
-                (flow) => !LOCAL_ONLY.has(flow),
-            );
+            const selected = valuesOf(stdoutOf({}, 'select', ...pairs), 'flow').filter((flow) => !LOCAL_ONLY.has(flow));
 
             for (const [index, count] of [
                 [1, 1],
                 [1, 2],
                 [2, 2],
             ] as const) {
-                const composed = run({}, 'shard-selection', String(index), String(count), ...pairs);
-                const direct = run({}, 'shard', String(index), String(count), ...selected);
+                const composed = stdoutOf({}, 'shard-selection', String(index), String(count), ...pairs);
+                const direct = stdoutOf({}, 'shard', String(index), String(count), ...selected);
 
-                expect(valuesOf(composed.stdout, 'flow')).toEqual(valuesOf(direct.stdout, 'flow'));
-                expect(valuesOf(composed.stdout, 'deferred')).toEqual(valuesOf(direct.stdout, 'deferred'));
-                expect(valuesOf(composed.stdout, 'excluded')).toEqual([]);
+                expect(valuesOf(composed, 'flow')).toEqual(valuesOf(direct, 'flow'));
+                expect(valuesOf(composed, 'deferred')).toEqual(valuesOf(direct, 'deferred'));
+                expect(valuesOf(composed, 'excluded')).toEqual([]);
             }
         }
     });

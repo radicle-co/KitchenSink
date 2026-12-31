@@ -96,7 +96,7 @@ describe('SegmentedControl (web) — route', () => {
 
         for (const name of ['My recipes', 'Collections']) {
             expect(tokensOf(screen.getByRole('link', { name }))).toEqual(
-                expect.arrayContaining(['flex-1', 'basis-0', 'focus-visible:ring-focus-ring']),
+                expect.arrayContaining(['flex-1', 'basis-0', 'focus-visible:ring-(--cm-ring,var(--color-focus-ring))']),
             );
         }
     });

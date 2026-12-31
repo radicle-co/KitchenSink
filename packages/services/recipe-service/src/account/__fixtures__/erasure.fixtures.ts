@@ -18,6 +18,7 @@ export function makeErasureJobRow(overrides: Partial<AccountErasureJobRow> = {})
         lastError: null,
         publishRecipeIds: null,
         removedRecipeIds: null,
+        removedMediaKeys: null,
         // CR-002 / U4a R8 audit fields — a fixture defaults to a user-triggered, owner-confirmed job.
         triggerSource: 'user',
         actor: 'owner-1',
@@ -33,6 +34,7 @@ export function makeActiveErasureJob(overrides: Partial<ActiveErasureJob> = {}):
     return {
         id: '00000000-0000-4000-8000-0000000000e1',
         status: 'queued',
+        rowStepRan: false,
         ...overrides,
     };
 }

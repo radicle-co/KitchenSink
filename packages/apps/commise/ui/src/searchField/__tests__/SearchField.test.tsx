@@ -141,7 +141,7 @@ describe('SearchField (web)', () => {
         render(<Search />);
 
         expect(tokensOf(screen.getByRole('searchbox'))).toEqual(
-            expect.arrayContaining(['focus-visible:ring-2', 'focus-visible:ring-focus-ring']),
+            expect.arrayContaining(['focus-visible:ring-2', 'focus-visible:ring-(--cm-ring,var(--color-focus-ring))']),
         );
     });
 

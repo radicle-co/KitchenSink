@@ -3,6 +3,10 @@
  * dialogs are Radix's, so the specifier resolves to the native leaf on every platform (the `@commise/ui/input`
  * precedent). Consumed as `@commise/ui/dialog-frame`.
  */
+export { DialogBody } from './DialogBody.native.js';
+export { DialogContent } from './DialogContent.native.js';
+export { DialogFooter } from './DialogFooter.native.js';
 export { DialogFrame } from './DialogFrame.native.js';
+export { useDialogFooterScrolls } from './useDialogFooterScrolls.native.js';
 export { DIALOG_CARD_MAX_WIDTH_DP } from './dialogFrameLayout.js';
 export type { DialogFrameProps } from './props.js';

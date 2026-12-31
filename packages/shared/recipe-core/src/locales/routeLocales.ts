@@ -6,7 +6,7 @@
  * @pattern Specification: {@link isRouteLocale} says which tags may start an address.
  * @pattern Factory: {@link formatTagFor} makes the tag every formatter takes from a route locale.
  * @pattern Policy: {@link negotiateRouteLocale} picks the route locale for a person's language list. It becomes the
- * only rule once the web and phone callers move to it; until then `matchLocale` still answers `en-US` for them.
+ * only rule for the web and the phone.
  */
 import { ENGLISH_FORMAT_REGIONS, ROUTE_REGIONS } from './routeRegions.generated.js';
 
@@ -45,7 +45,10 @@ const ENGLISH_FORMAT_REGION_SET: ReadonlySet<string> = new Set(ENGLISH_FORMAT_RE
  * Whether `tag` may start an address: `en-` plus an assigned region (or `XK`), or `en-001`, or `en-XA` in a pseudo
  * build. Exact case: `en-gb` is not a route locale. Pure.
  */
-export function isRouteLocale(tag: string, options: { readonly pseudo: boolean } = { pseudo: false }): boolean {
+export function isRouteLocale(
+    tag: string,
+    options: { readonly pseudo: boolean } = { pseudo: false },
+): tag is RouteLocale {
     if (tag === PSEUDO_ROUTE_LOCALE) {
         return options.pseudo;
     }
@@ -92,6 +95,21 @@ function resolvedByEngine(tag: string): string {
 }
 
 /**
+ * The format tag the generated map gives a route locale, with no look at the running engine: `en-<region>` when CLDR
+ * holds English formats for the region, else `en-001`; `en-XA` and `en-US` give `en-US`. The same answer on every
+ * engine, so it decides routing and the canonical link (R2-KTD12). Pure.
+ */
+export function formatTagFromMap(route: RouteLocale): FormatTag {
+    const region = route.slice(3);
+
+    if (route === PSEUDO_ROUTE_LOCALE || region === 'US') {
+        return DEFAULT_ROUTE_LOCALE;
+    }
+
+    return ENGLISH_FORMAT_REGION_SET.has(region) ? `en-${region}` : WORLD_ENGLISH;
+}
+
+/**
  * The tag every date and number formatter takes for a route locale: `en-<region>` when CLDR holds English formats for
  * the region, else `en-001`; `en-XA` formats as `en-US`. If the running engine lacks the tag and resolves it to bare
  * `en`, the answer is `en-001`, never the US form (`en-US` itself is bare `en`'s data, so it stays). Pure given the
@@ -104,13 +122,16 @@ export function formatTagFor(
     route: RouteLocale,
     engineResolves: (tag: string) => string = resolvedByEngine,
 ): FormatTag {
-    const region = route.slice(3);
+    const tag = formatTagFromMap(route);
 
-    if (route === PSEUDO_ROUTE_LOCALE || region === 'US') {
-        return DEFAULT_ROUTE_LOCALE;
-    }
-
-    const tag: FormatTag = ENGLISH_FORMAT_REGION_SET.has(region) ? `en-${region}` : WORLD_ENGLISH;
-
-    return engineResolves(tag) === 'en' ? WORLD_ENGLISH : tag;
+    return tag !== DEFAULT_ROUTE_LOCALE && engineResolves(tag) === 'en' ? WORLD_ENGLISH : tag;
 }
+
+/**
+ * Every tag {@link formatTagFor} can answer except `en-US` (which is bare `en`'s data): `en-001` and each region with
+ * English formats. A phone loads its polyfill data for exactly this list (R2-KTD9), so no format tag lacks it. Pure data.
+ */
+export const FORMAT_TAGS: readonly FormatTag[] = [
+    WORLD_ENGLISH,
+    ...ENGLISH_FORMAT_REGIONS.filter((region) => region !== 'US').map((region): FormatTag => `en-${region}`),
+];

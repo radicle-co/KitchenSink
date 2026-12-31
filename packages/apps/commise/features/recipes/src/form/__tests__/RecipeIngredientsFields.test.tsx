@@ -22,6 +22,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState, type FC } from 'react';
 
+import { LocaleProvider } from '@commise/i18n/react';
 import { FoodResolutionStatus } from '@kitchensink/recipe-core';
 
 import { RecipeIngredientsFields } from '../RecipeIngredientsFields.js';
@@ -61,11 +62,17 @@ vi.mock('../../layout/useMainContainerWidth.js', () => ({
 }));
 
 // The page's scroll host, where a case gives one: only the start of a row a link names is read from it here.
-const host = vi.hoisted(() => ({ start: undefined as undefined | ((id: string) => boolean) }));
+const host = vi.hoisted(() => ({
+    start: undefined as undefined | ((id: string) => boolean),
+    field: undefined as undefined | ((id: string) => boolean),
+}));
 
 vi.mock('@commise/ui/scroll-host', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@commise/ui/scroll-host')>()),
-    useOptionalScrollHost: () => (host.start === undefined ? null : { scrollToStart: host.start }),
+    useOptionalScrollHost: () =>
+        host.start === undefined && host.field === undefined
+            ? null
+            : { scrollToStart: host.start, scrollToField: host.field },
 }));
 // Rows 6 and 7's panel searches the line's words through the progressive food search. This suite pins the panel's frame,
 // not that search, which `RecipeIngredientsFields.rowEditor` and `rowEditor.integration` own.
@@ -86,6 +93,7 @@ beforeEach(() => {
     layout.container = 'narrow';
     layout.widthPx = undefined;
     host.start = undefined;
+    host.field = undefined;
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: TALL_WINDOW_PX });
 });
 afterEach(cleanup);
@@ -597,6 +605,22 @@ describe('RecipeIngredientsFields (web) — the ⋯ (§7.5.1)', () => {
     });
 });
 
+/** Opens the rice row's editor sheet (under `locale` when given) and answers its Amount field, emptied. */
+async function openRiceAmount(options: { readonly locale?: string; readonly seen?: RecipeFormValues[] } = {}) {
+    const user = userEvent.setup();
+    const leaf = <StatefulLeaf initial={[RICE]} {...(options.seen === undefined ? {} : { seen: options.seen })} />;
+
+    render(options.locale === undefined ? leaf : <LocaleProvider locale={options.locale}>{leaf}</LocaleProvider>);
+
+    await user.click(screen.getByRole('button', { name: /^Edit 300 g Arborio rice/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Arborio rice' });
+    const amount = within(sheet).getByRole<HTMLInputElement>('textbox', { name: en.rowAmountLabel });
+
+    await user.clear(amount);
+
+    return { user, sheet, amount };
+}
+
 describe('RecipeIngredientsFields (web) — the row editor as a phone sheet (§7.5.2, below 600)', () => {
     it('the open control opens a sheet titled by the food, holding Amount, Unit and Preparation', async () => {
         const user = userEvent.setup();
@@ -709,41 +733,102 @@ describe('RecipeIngredientsFields (web) — the row editor as a phone sheet (§7
 
     /** 2026-10-09 review, High 3: a number input sanitised "1/2" to nothing, so no amount was stored. */
     it.each([
-        { typed: '1/2', quantity: 0.5 },
-        { typed: '½', quantity: 0.5 },
-        { typed: '1,5', quantity: 1.5 },
-        { typed: '1 1/2', quantity: 1.5 },
+        { typed: '1/2', quantity: 0.5, shown: '1/2' },
+        { typed: '½', quantity: 0.5, shown: '½' },
+        // A plain number is shown back in the region's form on blur (R2-KTD11): "1,5" is 1.5 where the region writes a dot.
+        { typed: '1,5', quantity: 1.5, shown: '1.5' },
+        { typed: '1 1/2', quantity: 1.5, shown: '1 1/2' },
     ])(
-        'the amount reads "$typed" as $quantity, and keeps the text after it loses focus',
-        async ({ typed, quantity }) => {
-            const user = userEvent.setup();
+        'the amount reads "$typed" as $quantity, and after it loses focus shows "$shown"',
+        async ({ typed, quantity, shown }) => {
             const seen: RecipeFormValues[] = [];
-            render(<StatefulLeaf initial={[RICE]} seen={seen} />);
+            const { user, sheet, amount } = await openRiceAmount({ seen });
 
-            await user.click(screen.getByRole('button', { name: 'Edit 300 g Arborio rice' }));
-            const sheet = screen.getByRole('dialog', { name: 'Arborio rice' });
-            const amount = within(sheet).getByRole<HTMLInputElement>('textbox', { name: en.rowAmountLabel });
-
-            await user.clear(amount);
             await user.type(amount, typed);
             await user.click(within(sheet).getByLabelText(en.rowPrepLabel));
 
             expect(seen.at(-1)?.ingredients[0]?.quantity).toBe(quantity);
-            expect(amount.value).toBe(typed);
+            expect(amount.value).toBe(shown);
             expect(amount.getAttribute('aria-invalid')).toBeNull();
         },
     );
 
-    it('an amount it cannot read stays in the field, marked invalid and described by its note', async () => {
-        const user = userEvent.setup();
+    it('under en-DE, a "." typed on a keyboard with no comma reads as the decimal (K2), and the field shows the comma', async () => {
         const seen: RecipeFormValues[] = [];
-        render(<StatefulLeaf initial={[RICE]} seen={seen} />);
+        const { user, sheet, amount } = await openRiceAmount({ locale: 'en-DE', seen });
 
-        await user.click(screen.getByRole('button', { name: 'Edit 300 g Arborio rice' }));
+        await user.type(amount, '1.5');
+
+        expect(seen.at(-1)?.ingredients[0]?.quantity).toBe(1.5);
+
+        await user.click(within(sheet).getByLabelText(en.rowPrepLabel));
+
+        expect(amount.value).toBe('1,5');
+    });
+
+    it('a refused plain number is NOT cleared on blur: it stays as typed and marked, so the cook sees what is wrong', async () => {
+        const { user, sheet, amount } = await openRiceAmount();
+
+        await user.type(amount, '1.234,5');
+        await user.click(within(sheet).getByLabelText(en.rowPrepLabel));
+
+        expect(amount.value).toBe('1.234,5');
+        expect(amount.getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it('Done does not close the editor while the amount cannot be read: focus goes to the marked field (designer 2026-12-11)', async () => {
+        const seen: RecipeFormValues[] = [];
+        const { user, sheet, amount } = await openRiceAmount({ locale: 'en-DE', seen });
+
+        // The US form under en-DE: "1,234" reads as 1.234 on the way, and the finished "1,234.5" is refused.
+        await user.type(amount, '1,234.5');
+        await user.click(within(sheet).getByRole('button', { name: en.rowDone }));
+
+        expect(screen.getByRole('dialog', { name: 'Arborio rice' })).toBeTruthy();
+        await vi.waitFor(() => {
+            expect(document.activeElement).toBe(amount);
+        });
+        expect(amount.getAttribute('aria-invalid')).toBe('true');
+        expect(within(sheet).getByRole('textbox', { name: en.rowAmountLabel, description: en.rowAmountInvalid })).toBe(
+            amount,
+        );
+        // Done stays enabled: a greyed button would hide the reason.
+        expect(within(sheet).getByRole<HTMLButtonElement>('button', { name: en.rowDone }).disabled).toBe(false);
+    });
+
+    // 003A U12-C1: with a scroll host, a refused Done names the marked field to it, as a refused Publish does.
+    it('Done on an amount it cannot read names the Amount field to the scroll host', async () => {
+        const field = vi.fn<(id: string) => boolean>(() => true);
+        host.field = field;
+        const { user, sheet, amount } = await openRiceAmount();
+
+        await user.type(amount, '1.2.3');
+        await user.click(within(sheet).getByRole('button', { name: en.rowDone }));
+
+        expect(field).toHaveBeenCalledExactlyOnceWith(amount.id);
+        expect(screen.getByRole('dialog', { name: 'Arborio rice' })).toBeTruthy();
+    });
+
+    it('Done names the upper bound when only it cannot be read', async () => {
+        const field = vi.fn<(id: string) => boolean>(() => true);
+        host.field = field;
+        const user = userEvent.setup();
+        render(<StatefulLeaf initial={[{ ...RICE, quantityHigh: 400 }]} />);
+        await user.click(screen.getByRole('button', { name: /^Edit 300.400 g Arborio rice/ }));
         const sheet = screen.getByRole('dialog', { name: 'Arborio rice' });
-        const amount = within(sheet).getByRole<HTMLInputElement>('textbox', { name: en.rowAmountLabel });
+        const high = within(sheet).getByRole<HTMLInputElement>('textbox', { name: en.rowAmountHighLabel });
 
-        await user.clear(amount);
+        await user.clear(high);
+        await user.type(high, '3 ish');
+        await user.click(within(sheet).getByRole('button', { name: en.rowDone }));
+
+        expect(field).toHaveBeenCalledExactlyOnceWith(high.id);
+    });
+
+    it('an amount it cannot read stays in the field, marked invalid and described by its note', async () => {
+        const seen: RecipeFormValues[] = [];
+        const { user, sheet, amount } = await openRiceAmount({ seen });
+
         await user.type(amount, 'a few');
         await user.click(within(sheet).getByLabelText(en.rowPrepLabel));
 

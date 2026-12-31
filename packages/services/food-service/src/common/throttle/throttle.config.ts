@@ -1,5 +1,5 @@
 /**
- * The per-user rate limits on food's browser-reachable routes (plan 002 S3, R42), and the one throttler they run on.
+ * The rate limits on food's browser-reachable routes (plan 002 S3, R42), and the one throttler they run on.
  *
  * Food's aggregate lane limiter protects the SOURCE's quota and cannot tell one cook from another. These limits bound
  * what ONE caller can do: a runaway retry loop, a stuck client, a scraper. They are far above a person's real use and
@@ -81,6 +81,13 @@ export const REQUESTER_SOURCE_BUDGET_WINDOW_SECONDS = 3_600;
  * admitted uncounted: the same answer, and the same wait, as a resolve whose source window is busy.
  */
 export const REQUESTER_SOURCE_BUDGET_RETRY_SECONDS = 30;
+
+/**
+ * Reads of the public data sources list one address may make per window. One opening of the page asks once, so this is
+ * that many first openings a minute behind one shared address. It bounds a flood; the network and the service's kept
+ * answer serve most of them.
+ */
+export const PUBLIC_READ_PER_ADDRESS_LIMIT = 300;
 
 /** The `ThrottlerModule.forRoot(…)` registration `FoodsModule` and the mocked integration harness both use. */
 export const throttlerModuleOptions: ThrottlerOptions[] = [

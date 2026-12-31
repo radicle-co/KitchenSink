@@ -11,7 +11,7 @@
  *
  * @pattern Facade — one call over the lock, the planner, the Supervisor, the device Strategies and the lane processes
  */
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 import { inspect } from 'node:util';
@@ -20,15 +20,22 @@ import { planLanes } from '@kitchensink/e2e-plan';
 import type { FlowResult } from '@kitchensink/e2e-plan/recordedScreens';
 import type { Env } from '@kitchensink/e2e-plan/stampRun';
 
+import { DEFAULT_ANDROID_DEVICE, type AndroidDevice } from './androidDevice.js';
+import { isDefaultDisplay } from './runKind.js';
 import { failureEvidenceDir, pruneFailureRuns } from './failureEvidence.js';
+import { DEFAULT_IOS_DEVICE, type IosDevice } from './iosLane.js';
+import { PHASE_RECORD_FILE } from './phaseRecord.js';
 import { flowResultLines, notPassed } from './flowResultLines.js';
 import type { HostLock } from './hostLock.js';
 import type { StagedOneOffs } from './oneOffStage.js';
-import { fitLaneCount, flowSelector, laneSpecs } from './lanePlanning.js';
-import { laneRunnerEnv, type LaneChild } from './laneProcess.js';
+import { fitLaneCount, flowSelector, flowsAllowedUnder, flowsBeyondNamed, laneSpecs } from './lanePlanning.js';
+import { laneRunnerEnv, type LaneChild, SCREEN_RECORD_FILE } from './laneProcess.js';
 import type { DeviceAdapter, LanePlatform, LaneSpec, RunContext } from './laneTypes.js';
 import type { SharedServices } from './sharedServices.js';
 import { KILL_WAIT_MS, STOP_GRACE_MS, stopTargets, type StopSignal } from './stopGroups.js';
+import type { DeviceSettingSession } from './deviceSettingGuard.js';
+import { openLocaleSession, type LocaleLaneRecord } from './localeGuard.js';
+import type { DeviceLocale } from './localeValues.js';
 import { openTextSizeSession, type TextSizeLaneRecord } from './textSizeGuard.js';
 import type { TextSize } from './textSizeValues.js';
 
@@ -43,10 +50,29 @@ export interface LaneRunRequest {
     readonly selection: Selection | Readonly<Record<LanePlatform, Selection>>;
     /** `--text-size`: the size every lane runs at. Absent means `default`, written and read back like any other. */
     readonly textSize?: TextSize;
+    /** Absent when the run names no locale: the door then makes no locale call at all. */
+    readonly locale?: DeviceLocale;
+    /** The device class of each platform's lanes. */
+    readonly iosDevice: IosDevice;
+    readonly androidDevice: AndroidDevice;
 }
 
-const selectionFor = (selection: LaneRunRequest['selection'], platform: LanePlatform): Selection =>
-    typeof selection === 'object' && !('length' in selection) ? selection[platform] : selection;
+/**
+ * The green stamp carries no device class, so only a run at a platform's default class may move it: an iPad or a sized
+ * run proves nothing about the iPhone or the default phone.
+ */
+const classStamps = (request: LaneRunRequest, platform: LanePlatform): boolean =>
+    platform === 'ios' ? request.iosDevice === DEFAULT_IOS_DEVICE : request.androidDevice === DEFAULT_ANDROID_DEVICE;
+
+/** Whether a request's selection is a list of named flows, rather than `all` or one answer per platform. */
+const isNamedSelection = (selection: LaneRunRequest['selection']): selection is readonly string[] =>
+    typeof selection === 'object' && 'length' in selection;
+
+export const selectionFor = (selection: LaneRunRequest['selection'], platform: LanePlatform): Selection =>
+    typeof selection === 'object' && !isNamedSelection(selection) ? selection[platform] : selection;
+
+/** Whether a selection has anything to run. */
+export const hasWork = (selection: Selection): boolean => selection === 'all' || selection.length > 0;
 
 /** What a settled platform hands the green stamp: the flows its lanes were given and how each ended. */
 interface StampSettlement {
@@ -72,6 +98,11 @@ interface PlannedFlows {
     readonly flows: readonly string[];
 }
 
+/** One platform's flows as the ledger's `start` names them, with the state folders of the lanes that run them. */
+interface StartedFlows extends PlannedFlows {
+    readonly laneDirs: readonly string[];
+}
+
 /** How one planned flow ended on a lane that ran. */
 interface FlowOutcome {
     readonly platform: LanePlatform;
@@ -79,6 +110,27 @@ interface FlowOutcome {
     /** True for any ending but a recorded pass. */
     readonly failed: boolean;
 }
+
+/** How one planned flow ended, for the run ledger. `skipped` is a flow not run (a stop, or one that never started). */
+export interface FlowEnding {
+    readonly platform: LanePlatform;
+    readonly flow: string;
+    readonly outcome: 'passed' | 'failed' | 'skipped';
+}
+
+/**
+ * The run ledger as the lane run sees it (`e2ePlan/src/runLedger.ts` is what lands on disk). One `start` once the
+ * services are up and before any lane is reset, and one `end` with every planned flow's ending, written exactly once
+ * whatever happens after: the screen check's results, a lost lane (all failed) or a stop (all skipped). `proved` names
+ * the platforms whose run as a whole held to its head; the others are left without an end line, so never evidence.
+ */
+export interface RunLedgerPort {
+    start(plans: readonly StartedFlows[]): void;
+    end(endings: readonly FlowEnding[], proved: ReadonlySet<LanePlatform>): void;
+}
+
+/** The answer of {@link LaneRunDeps.admit}. */
+export type AdmitAnswer = { readonly kind: 'go' } | { readonly kind: 'refused'; readonly cause: string };
 
 /** What the run needs from the world, injected so its order and its exits are testable without devices. */
 export interface LaneRunDeps {
@@ -89,7 +141,16 @@ export interface LaneRunDeps {
     readonly repoRoot: string;
     readonly lockDir: string;
     readonly baseEnv: Env;
-    acquireLock(): HostLock;
+    /** Takes the host lock; resolves when this run has it (a run may wait in line first), rejects when it cannot. */
+    acquireLock(): Promise<HostLock>;
+    /**
+     * Asked once, right after the lock is held and before anything is planned: whether the run may start now. A run
+     * that waited in line can find that HEAD or the tree moved meanwhile, or that the machine has no room. A refusal
+     * releases the lock, starts nothing and exits with {@link ADMIT_REFUSED_EXIT}. Absent when nothing is checked.
+     */
+    admit?: () => Promise<AdmitAnswer>;
+    /** Asked after the lanes: why the head or the tree is not the one the run was admitted on. */
+    treeMoved: () => Promise<string | undefined>;
     /** The flows this platform's lanes run for a selector (the runner's own selection, platform and local filters). */
     selectFlows(
         platform: LanePlatform,
@@ -99,6 +160,8 @@ export interface LaneRunDeps {
         readonly notes: readonly string[];
         /** The selected sandbox-only flows the local filter dropped. */
         readonly owed: readonly string[];
+        /** The flows the runner's plan carries on every narrowed run. */
+        readonly spine: readonly string[];
     }>;
     /** The runner's packer: lane `index` of `count`'s flows on a platform. */
     pack(platform: LanePlatform, index: number, count: number, flows: readonly string[]): Promise<readonly string[]>;
@@ -141,14 +204,18 @@ export interface LaneRunDeps {
      * It must not throw for a history that cannot be written: that never changes the exit code.
      */
     recordRerun?: (outcomes: readonly FlowOutcome[]) => void;
+    /** The run ledger. It must not throw for an unwritable file: that never changes the exit code. Absent: none. */
+    record?: RunLedgerPort;
     /**
      * `--one-off` runs: copy the flows into `.maestro/oneOff/<runId>/` and answer their ids. Called once, under the
      * host lock, before any adapter step (the iOS flows sync to the Mac in `prepareHost`). It throws when a one-off is
      * refused. Absent for a run of committed flows.
      */
     stageOneOffs?(): StagedOneOffs;
-    /** Persist one lane's text-size record (`<lane.stateDir>/textSize.json`). Called after every phase. */
+    /** Persist one lane's text-size record, in the file the setting names. Called after every phase. */
     recordTextSize(lane: LaneSpec, record: TextSizeLaneRecord): void;
+    /** Persist one lane's locale record, in the file the setting names, after every phase. */
+    recordLocale(lane: LaneSpec, record: LocaleLaneRecord): void;
     readonly staggerMs: number;
     /** How long a stopped lane has to exit before it is killed. Defaults to {@link STOP_GRACE_MS}. */
     readonly stopGraceMs?: number;
@@ -166,6 +233,9 @@ const ABORTED = 130;
 /** The exit code of a run the rerun limit refused: no service, user, device or lane was started. */
 export const RERUN_REFUSED_EXIT = 3;
 
+/** The exit of a run that was not admitted after it held the lock: HEAD or the tree moved, or no room came. */
+export const ADMIT_REFUSED_EXIT = 2;
+
 interface PlatformPlan {
     readonly adapter: DeviceAdapter;
     readonly flows: readonly string[];
@@ -175,6 +245,15 @@ interface PlatformPlan {
     /** The staged one-off ids this platform runs; empty for a run of committed flows. */
     readonly oneOffs: readonly string[];
 }
+
+/** How every flow of the plans ended, each flow once per platform. Pure. */
+const endingsOf = (
+    plans: readonly PlatformPlan[],
+    outcomeOf: (platform: LanePlatform, flow: string) => FlowEnding['outcome'],
+): FlowEnding[] =>
+    plans.flatMap(({ adapter: { platform }, flows }) =>
+        [...new Set(flows)].map((flow) => ({ platform, flow, outcome: outcomeOf(platform, flow) })),
+    );
 
 const laneName = (lane: LaneSpec): string => `${lane.platform}-${lane.index}`;
 
@@ -193,7 +272,7 @@ async function planPlatform(
     const adapter = deps.adapterFor(platform);
     const selection = selectionFor(request.selection, platform);
 
-    if (selection !== 'all' && selection.length === 0) {
+    if (!hasWork(selection)) {
         deps.log(`nothing to run on ${platform}: no change touches a screen a flow covers`);
 
         return { adapter, flows: [], owed: [], selector: '', lanes: [], oneOffs: [] };
@@ -201,11 +280,49 @@ async function planPlatform(
 
     const selector = selection === 'all' || oneOffs.length > 0 ? '' : flowSelector(selection);
     // A one-off has no row in the runner's registry, so the runner's selector would refuse it: they are the flows.
-    const { flows, notes, owed } =
-        oneOffs.length > 0 ? { flows: oneOffs, notes: [], owed: [] } : await deps.selectFlows(platform, selector);
+    const { flows, notes, owed, spine } =
+        oneOffs.length > 0
+            ? { flows: oneOffs, notes: [], owed: [], spine: [] }
+            : await deps.selectFlows(platform, selector);
 
     for (const note of notes) {
         deps.log(note);
+    }
+
+    // A person who named flows asked for those flows: a selection wider than named plus spine means the runner widened
+    // (a `.yaml` suffix, a flow file not yet committed, any other cause), and no lane starts on it.
+    const named = isNamedSelection(request.selection) ? request.selection : undefined;
+
+    if (named !== undefined && oneOffs.length === 0) {
+        const extra = flowsBeyondNamed(named, flows, spine);
+
+        if (extra.length > 0) {
+            const missing = named.filter((flow) => !flows.includes(flow));
+            const holds = missing.length > 0 ? `it does not hold ${missing.join(', ')}` : 'it holds every one of them';
+
+            throw new Error(
+                `maestro:lanes: the runner selected ${String(extra.length)} more flows than the ones named ` +
+                    `(${holds}). ` +
+                    "Drop a .yaml suffix, and commit the flow file: the runner's plan holds only committed flows. " +
+                    'Nothing was started.',
+            );
+        }
+    }
+
+    // A restricted locale (en-DE) runs only its allowed flows: the same widening check, over the allowed list instead of
+    // the named one. `runLaneRun` is the door's seam, so it holds whatever the caller passed, not only a parsed command line.
+    const { locale } = request;
+    const allowed = locale === undefined ? undefined : flowsAllowedUnder(locale);
+
+    if (locale !== undefined && allowed !== undefined) {
+        const extra = flowsBeyondNamed(allowed, flows, spine);
+
+        if (extra.length > 0) {
+            throw new Error(
+                `maestro:lanes: --locale ${locale} runs only ${allowed.join(', ')}, but the runner's selection also ` +
+                    `holds ${extra.join(', ')} (a flow name it does not run widens the selection) - nothing was started`,
+            );
+        }
     }
 
     if (flows.length === 0) {
@@ -265,8 +382,11 @@ async function planPlatform(
  * @throws When planning or setup fails; everything started is stopped first.
  */
 export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Promise<number> {
-    const lock = deps.acquireLock();
+    const lock = await deps.acquireLock();
     const textSize = request.textSize ?? 'default';
+    const { locale } = request;
+    // A run under any other text size or locale is evidence work: no rerun limit and no stamp.
+    const allDefault = isDefaultDisplay(request);
 
     if (lock.reclaimedFrom !== undefined) {
         deps.log(
@@ -274,9 +394,19 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
         );
     }
 
+    /** Whether this run may move a platform's green stamp. */
+    const stampAllowed = (platform: LanePlatform): boolean => allDefault && classStamps(request, platform);
     let staged: StagedOneOffs | undefined;
 
     try {
+        const admitted = (await deps.admit?.()) ?? { kind: 'go' };
+
+        if (admitted.kind === 'refused') {
+            deps.log(`not started: ${admitted.cause}`);
+
+            return ADMIT_REFUSED_EXIT;
+        }
+
         staged = deps.stageOneOffs?.();
         const plans: PlatformPlan[] = [];
 
@@ -288,7 +418,7 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
         const planned = plans.filter((plan) => plan.flows.length > 0);
         // No rerun limit for a run at another size (N6): its flows are evidence work, and the limit's key carries no size.
         const refusals =
-            planned.length === 0 || textSize !== 'default'
+            planned.length === 0 || !allDefault
                 ? []
                 : (deps.checkRerun?.(planned.map((plan) => ({ platform: plan.adapter.platform, flows: plan.flows }))) ??
                   []);
@@ -314,11 +444,14 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
 
         const outcome: PlannedRun =
             lanes.length === 0
-                ? { code: 0, sizesHeld: true }
+                ? { code: 0, settingsHeld: true }
                 : await runPlanned(
                       deps,
                       lock,
                       textSize,
+                      locale,
+                      allDefault,
+                      stampAllowed,
                       run,
                       plans.filter((plan) => plan.lanes.length > 0),
                       lanes,
@@ -331,8 +464,8 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
                 candidate.lanes.length === 0 &&
                 candidate.oneOffs.length === 0 &&
                 !deps.aborted() &&
-                outcome.sizesHeld &&
-                textSize === 'default',
+                outcome.settingsHeld &&
+                stampAllowed(candidate.adapter.platform),
         )) {
             await deps.settleStamp({
                 platform: plan.adapter.platform,
@@ -350,16 +483,19 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
     }
 }
 
-/** How a planned run ended: its exit code, and whether every lane's text size held. */
+/** How a planned run ended: its exit code, and whether every device setting the run asked for held on every lane. */
 interface PlannedRun {
     readonly code: number;
-    readonly sizesHeld: boolean;
+    readonly settingsHeld: boolean;
 }
 
 async function runPlanned(
     deps: LaneRunDeps,
     lock: HostLock,
     textSize: TextSize,
+    locale: DeviceLocale | undefined,
+    allDefault: boolean,
+    stampAllowed: (platform: LanePlatform) => boolean,
     run: RunContext,
     plans: readonly PlatformPlan[],
     lanes: readonly LaneSpec[],
@@ -377,6 +513,7 @@ async function runPlanned(
             evidenceDir: failureEvidenceDir(lane.stateDir, deps.runStamp),
             adapterEnv: plan?.adapter.laneEnv(lane) ?? {},
             oneOffFlows: plan?.oneOffs ?? [],
+            ...(locale === undefined ? {} : { locale }),
         });
     };
 
@@ -385,10 +522,13 @@ async function runPlanned(
     for (const lane of lanes) {
         mkdirSync(lane.stateDir, { recursive: true });
         pruneFailureRuns(lane.stateDir);
+        // Here and not in the runner: a lane that fails before the runner starts would leave an earlier run's rows.
+        rmSync(path.join(lane.stateDir, PHASE_RECORD_FILE), { force: true });
+        rmSync(path.join(lane.stateDir, SCREEN_RECORD_FILE), { force: true });
     }
 
     if (deps.aborted()) {
-        return { code: ABORTED, sizesHeld: true };
+        return { code: ABORTED, settingsHeld: true };
     }
 
     // A lane that started is an attempt; a failure before it is not.
@@ -398,7 +538,7 @@ async function runPlanned(
     let recorded = false;
     // A run at another size, or one whose size was not held to the end, tells the rerun limit nothing: its key carries
     // no size, so a largest failure would count against the default limit and a largest pass would clear a default one.
-    const outcomes = { allowed: textSize === 'default' };
+    const outcomes = { allowed: allDefault };
 
     /** Tell the rerun limit how every planned flow ended, once. */
     const recordRerun = (failedOf: (platform: LanePlatform, flow: string) => boolean): void => {
@@ -425,6 +565,46 @@ async function runPlanned(
 
     const services = await deps.startServices();
     const platforms = plans.map((plan) => plan.adapter.platform);
+
+    /** Write to the ledger; a ledger that cannot be written is logged and never changes the run. */
+    const ledger = (write: (port: RunLedgerPort) => void): void => {
+        if (deps.record === undefined) {
+            return;
+        }
+
+        try {
+            write(deps.record);
+        } catch (error) {
+            deps.log(`the run ledger was not written: ${error instanceof Error ? error.message : inspect(error)}`);
+        }
+    };
+
+    let ended = false;
+
+    /** Tell the ledger how every planned flow ended, once: the first ending written is the run's ending. */
+    const recordEnd = (
+        outcomeOf: (platform: LanePlatform, flow: string) => FlowEnding['outcome'],
+        proved: ReadonlySet<LanePlatform> = new Set(),
+    ): void => {
+        if (ended) {
+            return;
+        }
+
+        ended = true;
+        ledger((port) => {
+            port.end(endingsOf(plans, outcomeOf), proved);
+        });
+    };
+
+    ledger((port) => {
+        port.start(
+            plans.map((plan) => ({
+                platform: plan.adapter.platform,
+                flows: plan.flows,
+                laneDirs: plan.lanes.map((lane) => lane.stateDir),
+            })),
+        );
+    });
     const started: LaneSpec[] = [];
     const prepared: DeviceAdapter[] = [];
     const adapterOf = new Map(plans.map((plan) => [plan.adapter.platform, plan.adapter] as const));
@@ -433,7 +613,7 @@ async function runPlanned(
         const adapter = adapterOf.get(platform);
 
         if (adapter === undefined) {
-            throw new Error(`text size: no ${platform} adapter in this run`);
+            throw new Error(`no ${platform} adapter in this run`);
         }
 
         return adapter;
@@ -456,6 +636,40 @@ async function runPlanned(
         shotsBetween: (lane, from, to) => adapterFor(lane).shots.between(from, to),
         callTimeoutMs: FINISH_CALL_TIMEOUT_MS,
     });
+
+    /** The locale session, opened only when the run names a locale: otherwise no locale call is ever made. */
+    const locales =
+        locale === undefined
+            ? undefined
+            : openLocaleSession<LaneSpec>({
+                  lock,
+                  lanes,
+                  driverOf: (platform) => adapterOfPlatform(platform).locale,
+                  requested: locale,
+                  runStamp: deps.runStamp,
+                  log: (line) => {
+                      deps.log(line);
+                  },
+                  record: (lane, record) => {
+                      deps.recordLocale(lane, record);
+                  },
+                  clockMs: (lane) => adapterFor(lane).shots.nowMs(),
+                  shotsBetween: (lane, from, to) => adapterFor(lane).shots.between(from, to),
+                  callTimeoutMs: FINISH_CALL_TIMEOUT_MS,
+              });
+
+    /** The device settings this run changes, in the order they are prepared; they are finished in the reverse order. */
+    const settings: readonly DeviceSettingSession<LaneSpec>[] = locales === undefined ? [sizes] : [sizes, locales];
+
+    /** Run `work` on every setting in order, and on every started lane at once within a setting. */
+    const eachSetting = async (
+        work: (setting: DeviceSettingSession<LaneSpec>, lane: LaneSpec) => Promise<void>,
+        order: readonly DeviceSettingSession<LaneSpec>[] = settings,
+    ): Promise<void> => {
+        for (const setting of order) {
+            await Promise.all(started.map((lane) => work(setting, lane)));
+        }
+    };
 
     const runLanes = async (): Promise<number> => {
         await deps.createRunUsers(platforms);
@@ -489,10 +703,18 @@ async function runPlanned(
             }),
         );
 
-        // The size is written and read back on every started lane before any lane starts (R3, R7, R8): a lane never runs
-        // a flow at a size nobody checked. Settled, not raced, so a failed one leaves no write half done.
+        // Each setting is written and read back on every started lane before any lane starts (R3, R7, R8): a lane never
+        // runs a flow under a setting nobody checked. Settled, not raced, so a failed one leaves no write half done.
+        // The settings go one after the other: calls to one device never interleave.
         deps.log(`text size: requested=${textSize} runStamp=${deps.runStamp}`);
-        await settleAll(started.map((lane) => sizes.prepare(lane)));
+
+        for (const setting of settings) {
+            if (setting === locales) {
+                deps.log(`locale: requested=${locale ?? ''} runStamp=${deps.runStamp}`);
+            }
+
+            await settleAll(started.map((lane) => setting.prepare(lane)));
+        }
 
         // Asked once, now: a loss that happened already (a stale forward answered the probe, then the tunnel ended)
         // is still there to read. `setImmediate` settles only after every queued microtask has run, so a loss that is
@@ -596,8 +818,8 @@ async function runPlanned(
 
         // Read every lane's size at the END, before the screen check, the rerun record and the stamp: a run whose size
         // was not held to the end earns neither.
-        await Promise.all(started.map((lane) => sizes.readEnd(lane)));
-        const held = sizes.endsAsRequested();
+        await eachSetting((setting, lane) => setting.readEnd(lane));
+        const held = settings.every((setting) => setting.endsAsRequested());
         outcomes.allowed &&= held;
 
         const runPlans = plans.filter((plan) => plan.lanes.length > 0);
@@ -605,6 +827,28 @@ async function runPlanned(
         recordRerun(
             (platform, flow) => (checked.results.get(platform) ?? new Map<string, FlowResult>()).get(flow) !== 'passed',
         );
+        const moved = await deps.treeMoved();
+        const proved = new Set<LanePlatform>();
+
+        for (const { adapter, lanes: own } of runPlans) {
+            const causes = [
+                ...own.flatMap((lane) =>
+                    codes[lanes.indexOf(lane)] === 0 ? [] : [`lane ${laneName(lane)} did not exit 0`],
+                ),
+                ...(checked.code === 0 ? [] : ['the screen check failed']),
+                ...(held ? [] : ['a text size or locale did not hold']),
+                ...(moved === undefined ? [] : [moved]),
+            ];
+
+            if (causes.length === 0) {
+                proved.add(adapter.platform);
+            } else {
+                deps.log(`${adapter.platform}: not evidence: ${causes.join('; ')}`);
+            }
+        }
+
+        // A flow with no recorded result failed: its lane ran and gave none.
+        recordEnd((platform, flow) => checked.results.get(platform)?.get(flow) ?? 'failed', proved);
 
         // A flow passes only on a recorded pass: one line each says how it ended, and any other ending fails the run
         // even when every lane exited 0 (a lane that stopped quietly leaves no result at all).
@@ -622,7 +866,10 @@ async function runPlanned(
         }
 
         // A one-off is not part of the committed suite, so a run of one-offs earns the stamp nothing.
-        for (const plan of plans.filter((candidate) => candidate.oneOffs.length === 0 && outcomes.allowed)) {
+        for (const plan of plans.filter(
+            (candidate) =>
+                candidate.oneOffs.length === 0 && outcomes.allowed && stampAllowed(candidate.adapter.platform),
+        )) {
             const { platform } = plan.adapter;
 
             await deps.settleStamp({
@@ -630,7 +877,8 @@ async function runPlanned(
                 flows: plan.flows,
                 owed: plan.owed,
                 results: checked.results.get(platform) ?? new Map(),
-                recorderClean: checked.code === 0,
+                // An unproven run is not clean, so the stamp refuses it.
+                recorderClean: proved.has(platform),
             });
         }
 
@@ -642,7 +890,8 @@ async function runPlanned(
     // The size goes back to the default FIRST: it needs the lanes' devices up and the lock held, and it never throws.
     const tearDown = (): Promise<Error | undefined> =>
         firstFailure([
-            () => Promise.all(started.map((lane) => sizes.finish(lane))),
+            // The settings go back in the reverse order they were set, all before the lock is released; no finish throws.
+            () => eachSetting((setting, lane) => setting.finish(lane), [...settings].reverse()),
             () => services.stop(lanes),
             () => deps.removeRunUsers(platforms),
             ...started.map((lane) => async () => planOf.get(lane)?.adapter.stopDevice(lane)),
@@ -658,11 +907,14 @@ async function runPlanned(
         if (attempt.laneStarted && !deps.aborted()) {
             // The lanes ended without a result, so their size is read now: a run whose end is missing or wrong (a lost
             // tunnel reaches no device) records no outcome (2b).
-            await Promise.all(started.map((lane) => sizes.readEnd(lane)));
-            outcomes.allowed &&= sizes.endsAsRequested();
+            await eachSetting((setting, lane) => setting.readEnd(lane));
+            outcomes.allowed &&= settings.every((setting) => setting.endsAsRequested());
             recordRerun(() => true);
+            recordEnd(() => 'failed');
         }
 
+        // A run that never started a lane, or was stopped, ran no flow.
+        recordEnd(() => 'skipped');
         const cleanup = await tearDown();
 
         // The run's own failure is the one to report; a cleanup failure after it is logged, not swapped in.
@@ -673,6 +925,8 @@ async function runPlanned(
         throw error;
     }
 
+    // A stop returns before the screen check: no flow ended, so none ran.
+    recordEnd(() => 'skipped');
     const cleanup = await tearDown();
 
     // After a run that ended on its own, a cleanup failure IS the outcome: a Clerk user may still stand.
@@ -680,7 +934,9 @@ async function runPlanned(
         throw cleanup;
     }
 
-    return { code: Math.max(code, sizes.failed() ? 1 : 0), sizesHeld: !sizes.failed() };
+    const held = settings.every((setting) => !setting.failed());
+
+    return { code: Math.max(code, held ? 0 : 1), settingsHeld: held };
 }
 
 /**

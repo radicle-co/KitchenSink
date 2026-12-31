@@ -75,21 +75,24 @@ export interface ScrollHostApi {
     /** Scroll to the top: instant under reduced motion. */
     readonly scrollToTop: () => void;
     /**
-     * Scroll a section to the activation line: instant under reduced motion. The ONE section jump; `SectionSwitch`
-     * calls it. Web also moves focus to the element (it carries `tabIndex={-1}`) and records the hash in place. The
-     * section is then {@link current} until the cook scrolls again, even when the page is too short for it to reach the
-     * line.
+     * Jump to a section: instant under reduced motion. The ONE section jump; `SectionSwitch` calls it. Web scrolls the
+     * section to its own scroll margin. Native puts the section's top 16 dp under the scroller's top, or on the
+     * activation line when that sits higher. Web also moves focus to the element (it carries `tabIndex={-1}`) and
+     * records the hash in place. The section is then {@link current} until the cook scrolls again, even when the page is
+     * too short for it to reach the line.
      */
     readonly scrollToSection: (id: string) => void;
     /**
      * Scroll a field to the middle of the viewport (the sticky chrome sits at both edges) and focus it: where a refused
-     * Publish takes the cook (build spec §7.8). Unlike a section it is not addressable, so no hash is recorded.
+     * Publish takes the cook (build spec §7.8), and a refused Done in the row editor. Unlike a section it is not
+     * addressable, so no hash is recorded.
      *
      * @returns Whether a field with that id was found. Web looks the element up. Native holds no field registry: it
      *     names the field to every field (`FieldTargetContext`), which the one with that id answers by asking the field
-     *     reveal host to centre it and moving the screen-reader cursor to itself, and the keyboard stays down. It cannot
-     *     know whether a field with that id is mounted, so it always answers `true`, and the caller does not fall back
-     *     to the section's heading. A named field's scroll replaces the section jump's, and releases its hold.
+     *     reveal host to centre it and moving the screen-reader cursor to itself (a field under a bottom sheet also
+     *     puts the keyboard away first). It cannot know whether a field with that id is mounted, so it always answers
+     *     `true`, and the caller does not fall back to the section's heading. A named field's scroll replaces the
+     *     section jump's, and releases its hold.
      */
     readonly scrollToField: (id: string) => boolean;
     /**
@@ -147,7 +150,11 @@ export interface ScrollHostProps {
     readonly headingId?: string;
     /** The section ids, in page order, for `current` and `scrollToSection`. */
     readonly sections?: readonly string[];
-    /** How far below the scroller's top the activation line sits, px: under a sticky bar, say. Defaults to 0. */
+    /**
+     * How far below the scroller's top the activation line sits, px: under a sticky bar, say. Defaults to 0. A native
+     * jump never lands a section under this line, and the spy names the section it landed on when the next one starts
+     * more than the line minus the 16 dp landing gap lower and the page is not at its end.
+     */
     readonly activationOffset?: number;
     /** The screen. On native, a function of the scroller's `bind`; on web the document scrolls and `bind` is unused. */
     readonly children: ReactNode | ((bind: ScrollBind) => ReactNode);

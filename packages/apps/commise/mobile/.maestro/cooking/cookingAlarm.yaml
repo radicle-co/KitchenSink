@@ -1,0 +1,28 @@
+appId: ${APP_ID}
+---
+# The cooking alarm over an open sheet (S3a U5b, AE14). The signer's cooking recipe step 3 offers "Time 5 min". The timer
+# starts, the cook opens Ingredients, and when the timer ends the alarm must be on screen ABOVE the sheet: on iOS, React
+# Native cannot present a second Modal over the sheet's, so the sheet steps down while the alarm shows. Stop alarm closes
+# the alarm and the sheet is back, still open. The wait is the timer's real length: the app has no shorter timer.
+# In a label selector, `.` stands for the no-break space.
+- runFlow: common/openCookingRecipe.yaml
+- tapOn: 'Next step, step 2'
+- tapOn: 'Next step, step 3'
+- assertVisible: 'Step.3 of 3'
+- tapOn: 'Time 5 min'
+- assertVisible: 'Pause.*'
+- tapOn: 'Ingredients'
+- assertVisible: 'Close ingredients'
+
+# ── THE TIMER ENDS: THE ALARM IS ON SCREEN ──
+- extendedWaitUntil:
+      visible: 'Stop alarm.*'
+      timeout: 360000
+
+# ── STOP CLOSES THE ALARM, AND THE SHEET IS BACK ──
+- tapOn: 'Stop alarm.*'
+- assertNotVisible: 'Stop alarm.*'
+- assertVisible: 'Close ingredients'
+- tapOn: 'Close ingredients'
+- assertNotVisible: 'Close ingredients'
+- assertVisible: 'Step.3 of 3'

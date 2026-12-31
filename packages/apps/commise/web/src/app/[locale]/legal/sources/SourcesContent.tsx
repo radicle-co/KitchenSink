@@ -2,7 +2,7 @@
 
 import { profileMessages } from '@commise/features-account/profile';
 import { DataSourcesScreen } from '@commise/features-recipes';
-import { useLocale, useMessages } from '@commise/i18n/react';
+import { useRouteLocale, useMessages } from '@commise/i18n/react';
 import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
 
@@ -10,7 +10,7 @@ import { AppShell } from '@/components/app/AppShell';
 import { withBasePath } from '@/lib/basePath';
 
 /**
- * The `/legal/sources` route content (curated U25, design §S16), the Data sources page inside the shared shell.
+ * The signed-in cook's `/legal/sources` (curated U25, design §S16), the Data sources page inside the shared shell.
  * Kept out of `page.tsx` so the route segment exports only Next.js-valid fields. The page reads food-service directly
  * through the app-wide `FoodServiceProvider` (plan 002 S5).
  *
@@ -21,7 +21,7 @@ import { withBasePath } from '@/lib/basePath';
  */
 export function SourcesContent(): React.ReactElement {
     const t = useMessages(profileMessages);
-    const locale = useLocale();
+    const locale = useRouteLocale();
     const router = useRouter();
     const profilePath = `/${locale}/profile`;
 

@@ -19,6 +19,7 @@ import {
     PRESS_INK_ALPHA,
     PRESS_VAR,
     pressFillsOf,
+    pressToneOf,
     pressVarOf,
     SURFACE_TONES,
     SURFACE_TONE_NAMES,
@@ -83,10 +84,7 @@ describe('SURFACE_TONES', () => {
             });
 
             it(`${scheme} ${name}: the focus ring holds 3:1 against the gap it sits in (SC 1.4.11)`, () => {
-                // An inverse surface rings in its own role (`FOCUS_RING_CLASS.inverse`), flush; every other in `focusRing`.
-                expect(
-                    ratio(name === 'inverse' ? colors.inverseAction : colors.focusRing, fill),
-                ).toBeGreaterThanOrEqual(3);
+                expect(ratio(colors[SURFACE_TONES[name].ring], fill)).toBeGreaterThanOrEqual(3);
             });
         }
     }
@@ -198,5 +196,24 @@ describe('the custom properties', () => {
     it('are --cm-surface and --cm-press', () => {
         expect(SURFACE_VAR).toBe('--cm-surface');
         expect(PRESS_VAR).toBe('--cm-press');
+    });
+});
+
+describe('pressToneOf: the press of a control that paints its own fill', () => {
+    // A control that paints `fill` on a `container` presses with the fill's wash only where the container's ink is not the
+    // fill's: there the container's wash would be laid in an ink the control's own label cannot be read against.
+    for (const container of SURFACE_TONE_NAMES) {
+        for (const fill of SURFACE_TONE_NAMES) {
+            const parts = SURFACE_TONES[container].ink !== SURFACE_TONES[fill].ink;
+
+            it(`${fill} on ${container}: ${parts ? fill : container}`, () => {
+                expect(pressToneOf(container, fill)).toBe(parts ? fill : container);
+            });
+        }
+    }
+
+    it('moves a paper control on the inverse surface to the paper wash, and no other tone', () => {
+        expect(pressToneOf('inverse', 'paper')).toBe('paper');
+        expect(SURFACE_TONE_NAMES.filter((tone) => pressToneOf(tone, 'paper') !== tone)).toEqual(['inverse']);
     });
 });

@@ -20,6 +20,7 @@ import { recipeApiErrorSchema } from '../../../src/common/apiError.schema.js';
 import {
     makeIngredientLineRow,
     makeRecipeRow,
+    withOriginOfTriple,
     makeRecipeStepRow,
     PUBLIC_CONFIRMATION_AS_SHOWN,
 } from '../../../src/__fixtures__/index.js';
@@ -84,7 +85,7 @@ const create = vi.fn(async (input: Partial<RecipeRow>, _tx?: unknown) => {
     return aggregateOf(stored);
 });
 const update = vi.fn(async (_id: string, patch: UpdateRecipeInput, _tx?: unknown) => {
-    stored = {
+    stored = withOriginOfTriple({
         ...stored,
         ...(patch.provenance === undefined ? {} : patch.provenance),
         ...(patch.visibility === undefined ? {} : { visibility: patch.visibility }),
@@ -92,13 +93,13 @@ const update = vi.fn(async (_id: string, patch: UpdateRecipeInput, _tx?: unknown
         // The data layer's COALESCE(content_pasted_at, now()): set once, never cleared.
         ...(patch.contentPasted === true ? { contentPastedAt: stored.contentPastedAt ?? AT } : {}),
         currentVersion: stored.currentVersion + 1,
-    };
+    });
 
     return aggregateOf(stored);
 });
 const setVisibility = vi.fn(
     async (_id: string, visibility: RecipeVisibility, _tx?: unknown, provenance?: UpdateRecipeInput['provenance']) => {
-        stored = { ...stored, ...(provenance === undefined ? {} : provenance), visibility };
+        stored = withOriginOfTriple({ ...stored, ...(provenance === undefined ? {} : provenance), visibility });
 
         return aggregateOf(stored);
     },
@@ -951,6 +952,34 @@ describe('the owner-only response — what a stranger must never learn', () => {
         >;
 
         expect(body).toMatchObject({ statementKind: 'authored', publicNeedsCheck: true, publicNeedsStatement: false });
+    });
+
+    it('reports no source conflict to the owner of a book recipe whose evidence is the same book (the label and kind are judged against it)', async () => {
+        stored = makeRecipeRow({
+            id: RECIPE_ID,
+            ownerId: COOK,
+            visibility: 'private',
+            sourceType: 'imported_physical',
+            sourceKind: 'book',
+            statementKind: 'source',
+        });
+        evidence.push(
+            evidenceRow({
+                capture: 'importFile',
+                sourceKind: 'book',
+                sourceDomain: null,
+                sourceUrl: null,
+                sourceKey: null,
+                citation: 'A cookbook',
+            }),
+        );
+
+        const body = (await (await call('GET', `/api/v1/recipes/${RECIPE_ID}`, undefined)).json()) as Record<
+            string,
+            unknown
+        >;
+
+        expect(body).toMatchObject({ publicNeedsCheck: false });
     });
 
     it('OMITS all three from a stranger reading the same public recipe', async () => {

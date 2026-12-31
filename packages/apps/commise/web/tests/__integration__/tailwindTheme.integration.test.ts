@@ -34,6 +34,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import autoprefixer from 'autoprefixer';
 import postcss from 'postcss';
 import { withoutTsComments } from '@kitchensink/repo-guards/sourceComments';
 import tailwind from '@tailwindcss/postcss';
@@ -121,7 +122,7 @@ const PROBES = [
  * @sideEffect Reads `globals.css` from disk and runs the Tailwind compiler (which scans the configured
  *   `@source` globs).
  */
-async function compileAppCss(): Promise<string> {
+async function compileAppCss({ optimize = false }: { optimize?: boolean } = {}): Promise<string> {
     const source = await readFile(GLOBALS_CSS, 'utf8');
     // The surface-tone and focus-ring recipes are probed from their own exports, so the test reads the very literals the
     // apps ship and never a copy of them; an app that stopped using one still has it compiled and checked.
@@ -132,7 +133,9 @@ async function compileAppCss(): Promise<string> {
     ].flatMap((classes) => classes.split(' '));
     const withProbes = `${source}\n@source inline("${[...PROBES, ...recipes].join(' ')}");\n`;
 
-    const result = await postcss([tailwind()]).process(withProbes, { from: GLOBALS_CSS });
+    // `optimize` runs what the production build runs after the compiler: the minifier, then `autoprefixer`.
+    const plugins = optimize ? [tailwind({ optimize: true }), autoprefixer()] : [tailwind()];
+    const result = await postcss(plugins).process(withProbes, { from: GLOBALS_CSS });
 
     return result.css;
 }
@@ -701,6 +704,14 @@ describe('the surface tone, compiled', () => {
         expect(await compileAppCss()).toMatch(/@property --tw-ring-offset-color\s*\{[^}]*inherits:\s*false/u);
     });
 
+    it('presses a paper pill on hover and active to --cm-paper-press, falling back to the canvas row (§10c)', async () => {
+        const css = squashed(await compileAppCss());
+        const fill = 'background-color:var(--cm-paper-press,var(--color-press-canvas))';
+
+        expect(css).toMatch(new RegExp(`:hover\\{[^}]*${fill.replace(/[\\()]/gu, '\\$&')}`, 'u'));
+        expect(css).toMatch(new RegExp(`:active\\{[^}]*${fill.replace(/[\\()]/gu, '\\$&')}`, 'u'));
+    });
+
     it('presses a hover, an active and a highlighted item to --cm-press, falling back to the canvas row', async () => {
         const css = squashed(await compileAppCss());
         const fill = 'background-color:var(--cm-press,var(--color-press-canvas))';
@@ -751,7 +762,7 @@ describe('the surface tone, compiled', () => {
         expect(declared(css.slice(darkStart))).not.toBe(roleDark.paperRaised.toLowerCase());
     });
 
-    it('paints each tone and sets its four properties to the roles of the table', async () => {
+    it('paints each tone and sets its tone properties to the roles of the table', async () => {
         const css = squashed(await compileAppCss());
 
         for (const [fillRole, tone] of [
@@ -764,6 +775,12 @@ describe('the surface tone, compiled', () => {
         ] as const) {
             expect(css, `${tone} fill`).toContain(`--cm-surface:var(--color-${fillRole})`);
             expect(css, `${tone} press`).toContain(`--cm-press:var(--color-press-${tone})`);
+            // Tailwind emits each arbitrary property as its own rule, so a tone's value cannot be scoped to its rule here
+            // (the inverse row's `press-paper` is the paper row's too). This proves EMISSION only, not the inverse value:
+            // `surfaceToneClass.test` holds each tone's row.
+            expect(css, `${tone} paper press`).toContain(
+                `--cm-paper-press:var(--color-press-${tone === 'inverse' ? 'paper' : tone})`,
+            );
             expect(css, `${tone} chip fill`).toContain(`--cm-chip-fill:var(--color-chip-fill-${tone})`);
             expect(css, `${tone} chip press`).toContain(`--cm-chip-press:var(--color-chip-press-${tone})`);
         }
@@ -776,13 +793,21 @@ describe('the surface tone, compiled', () => {
 
         expect(at('width>=480px', '--cm-surface:var(--color-paper)')).toBe(true);
         expect(at('width>=480px', '--cm-press:var(--color-press-paper)')).toBe(true);
+        expect(at('width>=480px', '--cm-paper-press:var(--color-press-paper)')).toBe(true);
         expect(at('width>=64rem', '--cm-surface:var(--color-canvas)')).toBe(true);
+        expect(at('width>=64rem', '--cm-paper-press:var(--color-press-canvas)')).toBe(true);
     });
 
     it('registers none of the tone properties, so they inherit down the tree', async () => {
         const css = await compileAppCss();
 
-        for (const property of ['--cm-surface', '--cm-press', '--cm-chip-fill', '--cm-chip-press']) {
+        for (const property of [
+            '--cm-surface',
+            '--cm-press',
+            '--cm-paper-press',
+            '--cm-chip-fill',
+            '--cm-chip-press',
+        ]) {
             expect(css, property).not.toMatch(new RegExp(`@property\\s+${property}`, 'u'));
         }
     });
@@ -810,5 +835,81 @@ describe('the surface tone, compiled', () => {
         const css = squashed(await compileAppCss());
 
         expect(css).toMatch(/:focus-visible\{[^}]*--tw-ring-offset-color:var\(--color-paper-overlay\)/u);
+    });
+});
+
+/**
+ * What it guards: the focus ring (WCAG 2.4.7) is drawn from the surface's `--cm-ring`, so the compiled stylesheet must
+ * hold BOTH halves: each surface tone's declaration, and a ring utility that reads it with the house fallback. A class
+ * string in a jsdom test cannot see a utility the compiler dropped; this reads what Tailwind generated.
+ */
+describe('the focus ring a surface states (compiled, D117)', () => {
+    const cssPromise = compileAppCss();
+    const escaped = (utility: string): string => utility.replace(/[^\w-]/gu, (character) => `\\${character}`);
+
+    it('emits the ring colour every surface tone states', async () => {
+        const css = await cssPromise;
+        const states = Object.values(SURFACE_TONE_CLASS).flatMap((classes) =>
+            classes.split(' ').filter((token) => token.startsWith('[--cm-ring:')),
+        );
+
+        expect(states).toHaveLength(Object.keys(SURFACE_TONE_CLASS).length);
+
+        for (const token of states) {
+            const declaration = token.slice(1, -1).replace(':', ': ');
+
+            expect(css, token).toContain(`.${escaped(token)}`);
+            expect(css, token).toContain(declaration);
+        }
+    });
+
+    it.each(['offset', 'within', 'inset'] as const)('emits a ring colour that reads --cm-ring for %s', async (name) => {
+        const css = await cssPromise;
+        const ring = FOCUS_RING_CLASS[name].split(' ').find((token) => token.includes('ring-(--cm-ring'));
+
+        if (ring === undefined) {
+            throw new Error(`no --cm-ring utility in ${name}`);
+        }
+
+        const at = css.indexOf(`.${escaped(ring)}`);
+
+        expect(at, 'the ring utility is compiled').toBeGreaterThan(-1);
+        expect(css.slice(at, at + 300)).toContain('--tw-ring-color: var(--cm-ring,var(--color-focus-ring))');
+    });
+});
+
+/**
+ * The public header's glass (003A-DATASOURCES2), read from the sheet as the production build makes it. A minifier or
+ * `autoprefixer` that drops one spelling of the filter, or moves a solid rule ahead of the glass, leaves a browser with a
+ * clear capsule that no component test can see.
+ */
+describe('the public header’s glass, compiled as the build compiles it', () => {
+    const cssPromise = compileAppCss({ optimize: true });
+
+    it.each([
+        ['light', 'blur(8px)saturate(1.7)contrast(.5)brightness(1.34)'],
+        ['dark', 'blur(8px)saturate(2)contrast(.7)brightness(.62)'],
+    ])('has the %s filter in both spellings', async (_theme, filter) => {
+        const css = (await cssPromise).replace(/\s+/g, '');
+
+        expect(css).toContain(`-webkit-backdrop-filter:${filter}`);
+        expect(css).toContain(`;backdrop-filter:${filter}`);
+    });
+
+    it('starts solid, and puts each rule that goes back to solid after the glass', async () => {
+        const css = (await cssPromise).replace(/\s+/g, '');
+        const solid = css.indexOf('[data-public-capsule]{background:var(--color-paper-raised)');
+        const glass = css.lastIndexOf('backdrop-filter:blur(');
+
+        expect(solid).toBeGreaterThan(-1);
+        expect(solid).toBeLessThan(css.indexOf('backdrop-filter:blur('));
+
+        for (const question of [
+            '(prefers-reduced-transparency:reduce)',
+            '(prefers-contrast:more)',
+            '(forced-colors:active)',
+        ]) {
+            expect(css.indexOf(`${question}{[data-public-capsule]{`), question).toBeGreaterThan(glass);
+        }
     });
 });

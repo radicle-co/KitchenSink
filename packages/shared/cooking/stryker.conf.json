@@ -9,6 +9,7 @@
         "src/**/*.ts",
         "!src/index.ts",
         "!src/errors.ts",
+        "!src/englishWords.ts",
         "!src/**/*.test.ts",
         "!src/**/__tests__/**",
         "!src/**/__fixtures__/**"

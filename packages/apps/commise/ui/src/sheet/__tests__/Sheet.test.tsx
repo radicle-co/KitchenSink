@@ -124,7 +124,7 @@ describe('Sheet (web)', () => {
         expect(close.className.split(/\s+/u)).not.toContain(ICON_BUTTON_TONE_CLASS.ink);
         // The house focus ring (`Wizard.tsx`): the browser's outline is replaced, never removed without one.
         expect(close.className).toContain('focus-visible:ring-2');
-        expect(close.className).toContain('focus-visible:ring-focus-ring');
+        expect(close.className).toContain('focus-visible:ring-(--cm-ring,var(--color-focus-ring))');
 
         await user.click(close);
 

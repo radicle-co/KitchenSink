@@ -11,7 +11,9 @@
 import type { LaneCost } from '@kitchensink/e2e-plan';
 import type { Env } from '@kitchensink/e2e-plan/stampRun';
 
-import type { ShotList, TextSizeDriver } from './textSizeGuard.js';
+import type { LocaleDriver } from './localeGuard.js';
+import type { ShotList } from './deviceSettingGuard.js';
+import type { TextSizeDriver } from './textSizeGuard.js';
 
 export type LanePlatform = 'android' | 'ios';
 
@@ -92,6 +94,8 @@ export interface DeviceAdapter {
      * so. Only the text-size guard may call it (it takes a target only the guard mints).
      */
     readonly textSize: TextSizeDriver;
+    /** Only a run that names `--locale` calls it. */
+    readonly locale: LocaleDriver;
     /** Where this host's flows write their screenshots; a host that cannot say would leave a run's shots unattributed. */
     readonly shots: ShotLister;
     hostFacts(): Promise<HostFacts>;

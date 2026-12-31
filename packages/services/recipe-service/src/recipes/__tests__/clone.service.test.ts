@@ -249,7 +249,7 @@ describe('RecipesService.clone', () => {
     it('retains the source attribution (sourceType/sourceUrl/sourceAttribution) for an imported source', async () => {
         const { dal, create } = fakeDal(
             sourceAggregate({
-                sourceType: 'imported_public',
+                origin: 'publicDomain',
                 sourceUrl: 'https://example.com/x',
                 sourceAttribution: 'Chef A',
             }),
@@ -279,8 +279,24 @@ describe('RecipesService.clone', () => {
         expect(JSON.stringify(create.mock.calls[0]?.[0])).not.toContain('Cloned from');
     });
 
+    it('clones the source the stored origin names, whatever the deprecated triple says (0103)', async () => {
+        const { dal, create } = fakeDal(
+            sourceAggregate({
+                origin: 'webPage',
+                sourceType: 'user_created',
+                sourceKind: null,
+                statementKind: null,
+                sourceUrl: 'https://example.com/x',
+            }),
+        );
+
+        await service(dal).clone(CLONER_PRINCIPAL, 'src-1', undefined);
+
+        expect(create.mock.calls[0]?.[0]).toMatchObject({ sourceType: 'imported_public', sourceKind: 'public_web' });
+    });
+
     it('defaults a user_created / imported_public clone to public visibility', async () => {
-        const { dal, create } = fakeDal(sourceAggregate({ sourceType: 'imported_public' }));
+        const { dal, create } = fakeDal(sourceAggregate({ origin: 'publicDomain' }));
 
         await service(dal).clone(CLONER_PRINCIPAL, 'src-1', undefined);
 
@@ -290,7 +306,7 @@ describe('RecipesService.clone', () => {
     it('defaults an imported_paid clone to private visibility (may never be public)', async () => {
         // A paid source is private-only, so the owner clones their own copy.
         const { dal, create } = fakeDal(
-            sourceAggregate({ sourceType: 'imported_paid', visibility: 'private', ownerId: SOURCE_OWNER }),
+            sourceAggregate({ origin: 'paidSite', visibility: 'private', ownerId: SOURCE_OWNER }),
         );
 
         await service(dal).clone(SOURCE_OWNER_PRINCIPAL, 'src-1', undefined);
@@ -309,6 +325,32 @@ describe('RecipesService.clone', () => {
         await svc.clone({ ...CLONER_PRINCIPAL, firstName: 'Rose', lastName: 'Tyler' }, 'src-1', undefined);
 
         expect(create.mock.calls[0]?.[0]).toMatchObject({ authorDisplayName: 'Rose T.', authorUsername: 'rose' });
+    });
+
+    it("does not carry the source's erasure mark onto the clone (0104)", async () => {
+        const { dal, create } = fakeDal(sourceAggregate({ authorErased: true }));
+        const svc = makeRecipesService({ dal, foodNutrition: nutritionGatewayDouble });
+
+        await svc.clone(CLONER_PRINCIPAL, 'src-1', undefined);
+
+        expect(create).toHaveBeenCalledTimes(1);
+        expect(create.mock.calls[0]?.[0]).not.toHaveProperty('authorErased');
+    });
+
+    it("makes the same clone whatever the source's media key is, and names none in the insert", async () => {
+        const insertFor = async (mediaKey: string): Promise<unknown> => {
+            const { dal, create } = fakeDal(sourceAggregate({ mediaKey }));
+            const svc = makeRecipesService({ dal, foodNutrition: nutritionGatewayDouble });
+
+            await svc.clone(CLONER_PRINCIPAL, 'src-1', undefined);
+
+            return create.mock.calls[0]?.[0];
+        };
+
+        const first = await insertFor('3c2b1a0f-9e8d-4c7b-a6f5-4e3d2c1b0a9f');
+
+        expect(first).not.toHaveProperty('mediaKey');
+        expect(first).toStrictEqual(await insertFor('7b0f6f0e-2a5a-4c1d-9b6e-1f2a3b4c5d6e'));
     });
 
     it("records the cloner's editor handle (deriveDisplayName) on the clone snapshot (W6 attribution)", async () => {

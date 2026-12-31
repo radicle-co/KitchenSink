@@ -6,7 +6,18 @@
  * are provided: the persistence rows (`makeRecipeRow` / `makeVersionRow` — what the DAL returns) and
  * the shared domain `Recipe` (`makeRecipe` — the wire/domain contract from `@kitchensink/recipe-core`).
  */
-import { PUBLIC_CONFIRM_WORDINGS, type Recipe } from '@kitchensink/recipe-core';
+import {
+    PUBLIC_CONFIRM_WORDINGS,
+    recipePhotoLargeKey,
+    recipePhotoThumbnailKey,
+    type Recipe,
+} from '@kitchensink/recipe-core';
+import {
+    ORIGIN_STORED_SOURCE,
+    decodeOrigin,
+    encodeOrigin,
+    type OriginSource,
+} from '@kitchensink/recipe-core/recipe-state';
 
 import type {
     IngredientRow,
@@ -26,12 +37,47 @@ export const PUBLIC_CONFIRMATION_AS_SHOWN = { version: PUBLIC_CONFIRM_WORDINGS[0
 /** Stable base timestamps so equality assertions are deterministic. */
 const BASE_DATE = new Date('2026-01-01T00:00:00.000Z');
 
+const STATED_KIND_OF_LABEL = {
+    imported_physical: ORIGIN_STORED_SOURCE.ORIGIN_BOOK.sourceKind,
+    imported_paid: ORIGIN_STORED_SOURCE.ORIGIN_PAID_SITE.sourceKind,
+} as const;
+
+/**
+ * The source triple a row's overrides name, over the unstated default, completed the way the database requires: a book or a
+ * paid site states its kind (`recipes_imported_states_its_source`), and a kind comes with the `source` statement (0087 pairing).
+ */
+function triplePatchOf(overrides: Partial<RecipeRow>): OriginSource {
+    const sourceType = overrides.sourceType ?? 'user_created';
+    const sourceKind =
+        overrides.sourceKind ??
+        (sourceType === 'imported_physical' || sourceType === 'imported_paid'
+            ? STATED_KIND_OF_LABEL[sourceType]
+            : null);
+
+    return {
+        sourceType,
+        sourceKind,
+        statementKind: overrides.statementKind ?? (sourceKind === null ? null : 'source'),
+    };
+}
+
+/**
+ * The row with the origin its triple is stored as: what the real data layer does when a write replaces the source. An
+ * in-memory data-layer double that merges a provenance patch into a row calls this after the merge.
+ */
+export function withOriginOfTriple(row: RecipeRow): RecipeRow {
+    return { ...row, origin: encodeOrigin(triplePatchOf(row)) };
+}
+
 /**
  * A persisted `recipes` row (as Drizzle selects it — `Date` timestamps, nullable optionals).
  * Owner defaults to a fixed app-user ULID; override `ownerId` to exercise ownership paths.
  */
 export function makeRecipeRow(overrides: Partial<RecipeRow> = {}): RecipeRow {
     const status = overrides.status ?? 'published';
+    // The stored origin is the row's one source column. A test that names only the deprecated triple still gets the origin that
+    // triple is stored as, so the two sides cannot disagree unless a test sets both on purpose.
+    const origin = overrides.origin ?? encodeOrigin(triplePatchOf(overrides));
 
     return {
         id: '00000000-0000-4000-8000-00000000a001',
@@ -53,9 +99,10 @@ export function makeRecipeRow(overrides: Partial<RecipeRow> = {}): RecipeRow {
         firstPublishedAt: status === 'published' ? BASE_DATE : null,
         sourceConfirmedAt: status === 'published' ? BASE_DATE : null,
         sourceCorrectionHold: false,
-        sourceType: 'user_created',
-        sourceKind: null,
-        statementKind: null,
+        origin,
+        // The deprecated triple follows `origin` so a row's two sides cannot disagree; a test that wants to catch a reader of
+        // the triple overrides one side.
+        ...decodeOrigin(origin),
         contentPastedAt: null,
         sourceUrl: null,
         sourceAttribution: null,
@@ -66,6 +113,14 @@ export function makeRecipeRow(overrides: Partial<RecipeRow> = {}): RecipeRow {
         tags: ['dinner'],
         authorDisplayName: null,
         authorUsername: null,
+        authorErased: false,
+        sourceRecordId: null,
+        sourcePageKey: null,
+        publicCredit: null,
+        engineVersion: null,
+        publicAttempts: 0,
+        wordingHold: false,
+        mediaKey: '7b0f6f0e-2a5a-4c1d-9b6e-1f2a3b4c5d6e',
         currentVersion: 1,
         ingredientNamesText: 'flour water salt',
         searchVector: null,
@@ -176,16 +231,20 @@ export function makeRecipe(overrides: Partial<Recipe> = {}): Recipe {
 }
 
 /**
- * A persisted `recipe_photos` row (as Drizzle selects it). Photos carry a SINGLE stored object
- * (`s3Key`) served as-is via CloudFront — no variants, no processing state. `sizeBytes` is nullable in
- * the schema; the factory populates it so equality assertions are deterministic.
+ * A persisted `recipe_photos` row (as Drizzle selects it), with both copies, as an upload saves it. There is no
+ * processing state.
+ * `sizeBytes` is nullable in the schema; the factory populates it so equality assertions are deterministic.
  */
 export function makeRecipePhotoRow(overrides: Partial<RecipePhotoRow> = {}): RecipePhotoRow {
+    const s3Key =
+        overrides.s3Key ?? 'recipes/01J000000000000000000FREE0/00000000-0000-4000-8000-00000000a001/photos/photo-1';
+
     return {
         id: '00000000-0000-4000-8000-00000000d001',
         recipeId: '00000000-0000-4000-8000-00000000a001',
-        s3Key: 'recipes/01J000000000000000000FREE0/00000000-0000-4000-8000-00000000a001/photos/photo-1',
-        thumbnailKey: null,
+        s3Key,
+        thumbnailKey: recipePhotoThumbnailKey(s3Key),
+        largeKey: recipePhotoLargeKey(s3Key),
         contentType: 'image/jpeg',
         sizeBytes: 2048,
         sortOrder: 0,

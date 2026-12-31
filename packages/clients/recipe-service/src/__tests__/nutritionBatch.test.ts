@@ -190,6 +190,10 @@ describe('recipeQueries().nutritionBatch — the read seam', () => {
         );
     });
 
+    it('orders the ids in the key by code units, so the device language cannot change the key', () => {
+        expect(recipeServiceKeys.recipeNutrition(['b', 'B', 'a']).at(-1)).toStrictEqual(['B', 'a', 'b']);
+    });
+
     it('⛔ bounds the whole call with a finite deadline, not just one attempt', async () => {
         // The client's per-attempt ky timeout does NOT bound the call: `send()` may replay it up to four
         // times with backoff. The composed signal is what makes the promise settle, which is what makes the

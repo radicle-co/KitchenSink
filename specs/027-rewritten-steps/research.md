@@ -29,10 +29,9 @@ Phase 0 for `plan.md`. Each item: decision, rationale, alternatives rejected.
 
 ## R3. Wording check is a ceiling, on a hashed fingerprint of word 5-shingles
 
-- **Decision**: word 5-shingles of lower-cased, punctuation-stripped text from which default-ignorable code points
-  (soft hyphen, zero-width space and similar) are removed, and that has also been through the UTS #39
-  skeleton (look-alike letters compare equal), reduced to a fingerprint: a versioned set of keyed
-  hashes (`fingerprint(text, size, hash) → { formatVersion, hashes }`, where `hash` is an injected keyed hash). The measure
+- **Decision**: word 5-shingles of the words of ADR-0112 (lower case, no punctuation or invisible characters,
+  look-alike letters compare equal, words cut by a fixed rule), reduced to a fingerprint: a versioned set of keyed
+  hashes (`fingerprint(text, size, hasher) → { formatVersion, keyVersion, size, shortText, hashes }`, where `hasher` is an injected keyed hash with its key version, ADR-0115). The measure
   takes fingerprint sets, not text: `jaccard(a, b)` for the whole recipe and `containment(part, whole)` for one result
   sentence. Refuse when either exceeds a
   threshold set from the evaluation set (start point for the bake-off: whole 0.10, per sentence 0.30. To be measured,
@@ -56,11 +55,17 @@ Phase 0 for `plan.md`. Each item: decision, rationale, alternatives rejected.
 
 ## R5. Content digest
 
-- **Decision**: SHA-256 over a canonical JSON of `{ v: 1, lang, steps: string[] (trimmed, empty dropped per
-008-FR-033a), ingredients: string[] (display text in order) }`, computed from the server row only (DD26). Stored
-  hex. `engine_version` (model id + prompt SHA) recorded, not part of validity.
-- **Rationale**: FR-020, FR-025. Steps name ingredients, so an ingredient rename must stale the version (C-14). A
-  model upgrade must not silently invalidate paid versions (staff-architect).
+- **Decision**: SHA-256, as hex, over the UTF-8 bytes of `JSON.stringify({ v: 1, lang, steps, ingredients })`, computed
+  from the server row only (DD26). Every text is NFC with each run of white space as one space and none at the ends.
+  `steps` drops the empty ones (008-FR-033a). Each ingredient line holds, in this order, quantity, quantityHigh,
+  unit, food, note and preparation, where `food` is `{ text }` from the display text, or `{ id }` (`food_lookups.id`) when there is none.
+  `engine_version` (model id + prompt SHA) is recorded, not part of validity.
+- **Language**: `lang` is a decision that was stored for the recipe, never one detected again for a comparison. The
+  recipe row has no language column, so 027 takes it from the attached version, and the job row needs it too. With no
+  stored language there is no digest.
+- **Rationale**: FR-020, FR-025. Steps name ingredients, so a rename by the cook must stale the version (C-14). A new
+  name for the same food in the catalog changes no digest. A model upgrade must not silently invalidate paid versions
+  (staff-architect).
 - **Rejected**: steps only (stale names). Including servings (steps never scale, 008-FR-034a). Including engine
   version in validity.
 

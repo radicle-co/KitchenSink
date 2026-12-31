@@ -104,7 +104,13 @@ describe('FoodAuthGuard', () => {
     });
 
     it('names the request to the verifier (food exempts no route for a suspended account)', async () => {
-        mockVerify.mockResolvedValue({ sub: 'u', scopes: [], permissions: [], roles: [], testPrincipal: false });
+        mockVerify.mockResolvedValue({
+            sub: 'u',
+            scopes: [],
+            permissions: [],
+            roles: [],
+            testPrincipal: false,
+        });
         const req = {
             ...makeReq({ authorization: 'Bearer good' }),
             method: 'GET',
@@ -199,7 +205,13 @@ describe('FoodAuthGuard', () => {
     });
 
     it('ignores a forged x-debug-sub / x-authorizer-context and trusts only the verified token', async () => {
-        mockVerify.mockResolvedValue({ sub: 'real_sub', scopes: [], permissions: [], roles: [], testPrincipal: false });
+        mockVerify.mockResolvedValue({
+            sub: 'real_sub',
+            scopes: [],
+            permissions: [],
+            roles: [],
+            testPrincipal: false,
+        });
         const guard = new FoodAuthGuard();
         const req = makeReq({
             authorization: 'Bearer good',
@@ -222,7 +234,13 @@ describe('FoodAuthGuard', () => {
                 throw new ClerkVerificationError();
             }
 
-            return { sub: 'user_1', scopes: [], permissions: [], roles: [], testPrincipal: false };
+            return {
+                sub: 'user_1',
+                scopes: [],
+                permissions: [],
+                roles: [],
+                testPrincipal: false,
+            };
         });
         const guard = new FoodAuthGuard();
         const next = vi.fn() as unknown as NextFunction;

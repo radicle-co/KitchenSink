@@ -23,8 +23,12 @@ onFlowComplete:
 #   - The keyboard-dependent layouts themselves (the tab bar stepping aside, `Done` and the editor's bar unpinning).
 #     Whether the soft keyboard is up after `inputText` is not something this flow can rely on, so it asserts only
 #     what holds either way: each control is REACHABLE. The collapse and the unpin rules are proved by their component
-#     tests. `pressKey: Enter` closes the keyboard where one is up; it is never `hideKeyboard`, which Android can
-#     deliver as a BACK event (see `systemBackGuard.yaml`).
+#     tests. `pressKey: Enter` closes the keyboard where one is up. `hideKeyboard` stands in one place only, before the
+#     discard, under a `when` that sees an Android keyboard: with none up, Android delivers it as a BACK event (see
+#     `systemBackGuard.yaml`).
+#   - That the editor's title bar leaves for an Android keyboard sideways, though 'Your foods' now depends on it, and
+#     that a whole food row stands above the keyboard: 'Your foods' is only the group's name, and Android's dump shows
+#     a cut row as visible. The component tests prove the first; a phone picture, the second.
 #   - The modal windows' orientation. Android ignores React Native's `supportedOrientations`; it matters on iOS only,
 #     and no tier here runs iOS. `@commise/ui/modal`'s unit test covers the prop, and a device check is owed.
 #
@@ -67,6 +71,7 @@ onFlowComplete:
       element: '8 Lamb loin chops'
       direction: DOWN
       timeout: 20000
+- runFlow: common/settleAfterScroll.yaml
 # The detail's Back is named for where it goes ("Back to My recipes"), so it is unique: the system navigation bar
 # publishes a node named exactly `Back`, and in landscape it sits on a side edge (see maestroBackSelectorAnchoring.test.ts).
 - runFlow:
@@ -111,6 +116,7 @@ onFlowComplete:
       centerElement: true
       timeout: 20000
       optional: true
+- runFlow: common/settleAfterScroll.yaml
 - runFlow:
       file: common/typeIngredientFilter.yaml
       env:
@@ -146,6 +152,7 @@ onFlowComplete:
       centerElement: true
       timeout: 20000
       optional: true
+- runFlow: common/settleAfterScroll.yaml
 - tapOn: 'Filter by ${E2E_PROBE_INGREDIENT}'
 # ⛔ The ingredient field keeps the soft keyboard up, and sideways it covers everything below ~46% of the screen, which is
 # where `scrollUntilVisible` swipes (the screen's centre): the swipe lands on a key and moves nothing, and the unpinned
@@ -279,6 +286,11 @@ onFlowComplete:
       text: 'Ingredients'
       childOf:
           text: 'Recipe sections'
+# The heading is not under the chrome either. The strip's tab of the same name starts above the scroller.
+- assertVisible:
+      text: 'Ingredients'
+      below:
+          id: pinnedHeaderScroller
 - assertVisible: 'Add an ingredient'
 # ⛔ On iOS the field counts as visible while the pinned action bar covers it: with the label at [94,298][780,315] and
 # the field at [95,341][624,389], the bar at [62,306][812,382] hides the field and the tap on the label lands on the bar's
@@ -292,6 +304,7 @@ onFlowComplete:
       centerElement: true
       timeout: 15000
       optional: true
+- runFlow: common/settleAfterScroll.yaml
 - tapOn: 'Add an ingredient'
 - inputText: 'Flou'
 - runFlow:
@@ -337,9 +350,24 @@ onFlowComplete:
       element: 'Maestro Landscape Draft'
       direction: UP
       timeout: 20000
+- runFlow: common/settleAfterScroll.yaml
+
+# Sideways on Android the header leaves while the keyboard is up, so close it first, as a cook does. The `when` keeps
+# `hideKeyboard` from being a BACK with no keyboard up; the wait is because it returns before the keyboard is gone.
+- runFlow:
+      when:
+          platform: Android
+          visible:
+              id: 'android:id/inputArea'
+      commands:
+          - hideKeyboard
+          - extendedWaitUntil:
+                notVisible:
+                    id: 'android:id/inputArea'
+                timeout: 20000
 
 # Throw the draft away through the editor's own header menu: × or Back would keep it, because the editor saves on
-# exit (build spec §3.5). The menu is in the pinned header, so it is reachable wherever the page is scrolled.
+# exit (build spec §3.5). The menu is in the header, which stays put wherever the page is scrolled.
 - runFlow:
       file: common/discardDraft.yaml
       env:

@@ -60,6 +60,12 @@ LOCAL_MAESTRO_AVD='ks_lane_lean'
 # The system image, with a slot for the ABI of the host that boots it: arm64-v8a on the Mac, x86_64 on WSL.
 LOCAL_MAESTRO_AVD_IMAGE='system-images;android-34;google_apis;{abi}'
 LOCAL_MAESTRO_AVD_CONFIG='hw.lcd.width=720,hw.lcd.height=1600,hw.lcd.density=280,hw.cpu.ncore=2,hw.ramSize=1536M,disk.dataPartition.size=6442450944,disk.cachePartition.size=66MB,sdcard.size=512 MB,vm.heapSize=228M'
+# The sized classes of `maestro:lanes --android-device` (ADR-0088 §5): each has its own AVD name, so a run at another size
+# never resizes the shared one, and states only the screen it changes. The size in dp is pixels / (density / 160).
+LOCAL_MAESTRO_SIZE_320X568_AVD='ks_size_320x568'
+LOCAL_MAESTRO_SIZE_320X568_SCREEN='hw.lcd.width=640,hw.lcd.height=1136,hw.lcd.density=320'
+LOCAL_MAESTRO_SIZE_360X640_AVD='ks_size_360x640'
+LOCAL_MAESTRO_SIZE_360X640_SCREEN='hw.lcd.width=720,hw.lcd.height=1280,hw.lcd.density=320'
 LOCAL_MAESTRO_CLERK_SECRET_ID='kitchensink/sandbox/identity/keys'
 LOCAL_MAESTRO_METRO_PORT=8081
 # The local sandbox's ports — each service's own `PORT` default (see `localPortFor` in `adapters.ts`).
@@ -155,6 +161,10 @@ local_maestro_settings() {
         LOCAL_MAESTRO_AVD "$LOCAL_MAESTRO_AVD" \
         LOCAL_MAESTRO_AVD_IMAGE "$LOCAL_MAESTRO_AVD_IMAGE" \
         LOCAL_MAESTRO_AVD_CONFIG "$LOCAL_MAESTRO_AVD_CONFIG" \
+        LOCAL_MAESTRO_SIZE_320X568_AVD "$LOCAL_MAESTRO_SIZE_320X568_AVD" \
+        LOCAL_MAESTRO_SIZE_320X568_SCREEN "$LOCAL_MAESTRO_SIZE_320X568_SCREEN" \
+        LOCAL_MAESTRO_SIZE_360X640_AVD "$LOCAL_MAESTRO_SIZE_360X640_AVD" \
+        LOCAL_MAESTRO_SIZE_360X640_SCREEN "$LOCAL_MAESTRO_SIZE_360X640_SCREEN" \
         LOCAL_MAESTRO_ANDROID_ON "$android_on" \
         LOCAL_MAESTRO_MAC_RECIPE_PORT "$LOCAL_MAESTRO_MAC_RECIPE_PORT" \
         LOCAL_MAESTRO_RECIPE_ORIGIN "$LOCAL_MAESTRO_RECIPE_ORIGIN" \
@@ -784,6 +794,13 @@ local_maestro_main() {
             ;;
         flows)
             flows="$(local_maestro_flows "$@")" || return 1
+            # The door's own ready gate decides first, so no step below runs on a refusal. The marker that lets the
+            # runner start is set only after it passed. This path writes no stamp and no ledger, so its runs are never
+            # evidence.
+            cd "$LOCAL_MAESTRO_REPO_ROOT" || return 1
+            # shellcheck disable=SC2086 # one flow name per word
+            npm run maestro:lanes --workspace=@kitchensink/local-sandbox -- ready-gate --flows $flows || return 1
+            export MAESTRO_DOOR_RUN=1
             ;;
         reset) ;;
         *)

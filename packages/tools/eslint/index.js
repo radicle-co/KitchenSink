@@ -233,6 +233,26 @@ const PACKAGE_INTERNALS_PATTERN = {
         // corpus, and the state model is not a wire shape. `recipe-state/planned` is read only by the doc generator.
         '!@kitchensink/*/recipe-state',
         '!@kitchensink/*/recipe-state/planned',
+        // `copy/banned-words` (003B-FR-064): read by the copy guard. Off the barrel, so no app bundles it.
+        '!@kitchensink/*/copy',
+        '!@kitchensink/*/copy/banned-words',
+        // `recipe-core`'s one rule for "a step with text" (008-FR-033a), off the barrel like the modules above.
+        '!@kitchensink/*/step-text',
+        // `recipe-core`'s key of a web link, off the barrel like the module above.
+        '!@kitchensink/*/source-link-key',
+        // `recipe-core`'s step engine: subpath entries, and no barrel.
+        '!@kitchensink/*/step-writing',
+        '!@kitchensink/*/step-writing/*',
+        '!@kitchensink/*/public-version',
+        '!@kitchensink/*/public-version/*',
+        // `wording-fingerprint` publishes its entry points and no barrel.
+        '!@kitchensink/*/comparison-words',
+        '!@kitchensink/*/script-mix',
+        '!@kitchensink/*/golden-set',
+        '!@kitchensink/*/word-shingles',
+        '!@kitchensink/*/keyed-shingle-hash',
+        // `difference-check`'s parser for Unicode's confusables file.
+        '!@kitchensink/*/parse-confusables',
         // `deadClassSelectors` (board-css): the dead-selector detector the repo guards read.
         '!@kitchensink/*/deadClassSelectors',
         '!@kitchensink/*/scaling',
@@ -344,6 +364,8 @@ const PACKAGE_INTERNALS_PATTERN = {
         '!@kitchensink/*/runPlan',
         '!@kitchensink/*/recordedRoutes',
         '!@kitchensink/*/recordedScreens',
+        // `plannedFlows` lists every flow id the runner plans: the lane door refuses a named id with no row there.
+        '!@kitchensink/*/plannedFlows',
         // `packLanes` splits the listed tests across the lanes by recorded duration (the web door's `e2eLanes.ts`).
         '!@kitchensink/*/packLanes',
         // `ciMatrix` sizes the CI web matrix from the selection (`e2eSelectCi.ts`); the pool's size comes from `testPool`.
@@ -352,6 +374,10 @@ const PACKAGE_INTERNALS_PATTERN = {
         '!@kitchensink/*/stampRun',
         // `maestroFlows` reads the files a Maestro flow runs: the lane door checks a one-off flow's targets with it.
         '!@kitchensink/*/maestroFlows',
+        // `runLedger` is the run ledger's schema and verdicts, `appendLedger` its one writer, and `hostRoom` the machine-room check.
+        '!@kitchensink/*/runLedger',
+        '!@kitchensink/*/appendLedger',
+        '!@kitchensink/*/hostRoom',
         // `hostMemory` is the one reader of the machine's free memory, for the lane planners (the web door and local-sandbox).
         '!@kitchensink/*/hostMemory',
         // `registeredMobileScreens` gives the screen recorder's guard (mobile `screenTrace.integration.test.ts`) the selector's own
@@ -413,7 +439,7 @@ const PACKAGE_INTERNALS_PATTERN = {
         '!@kitchensink/repo-guards/*',
     ],
     message:
-        "Import a package's barrel '@kitchensink/<package>' or one of its declared subpath exports (database/*, database-name, recipe-state, deadClassSelectors, scaling, external-url, food-name, infra, types/*, hooks, testing, users/handle-sync-publisher, denylist, core, logAttributes, or any subpath of the shared tooling packages) — don't reach into other internals.",
+        "Import a package's barrel '@kitchensink/<package>' or one of its declared subpath exports (database/*, database-name, recipe-state, step-text, source-link-key, step-writing/*, public-version/*, deadClassSelectors, scaling, external-url, food-name, infra, types/*, hooks, testing, users/handle-sync-publisher, denylist, core, logAttributes, or any subpath of the shared tooling packages) — don't reach into other internals.",
 };
 
 /**

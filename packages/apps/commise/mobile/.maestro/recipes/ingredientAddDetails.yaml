@@ -45,6 +45,7 @@ appId: ${APP_ID}
       # The line lands above the add field the cook is at: one page, so it is UP.
       direction: UP
       timeout: 30000
+- runFlow: common/settleAfterScroll.yaml
 
 # Add, by search. `Add details` is offered only when food's batch read says the root has a live variant.
 - tapOn: 'Actions for boneless skinless chicken breasts'

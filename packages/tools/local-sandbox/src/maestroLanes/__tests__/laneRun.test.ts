@@ -3,19 +3,46 @@
  * records the environment it was started with and exits with a code the test chooses. The real lane process code
  * spawns it, so the environment each lane is given and the exit code the run reports are what a real run would see.
  */
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    chmodSync,
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    readdirSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { makeUnusedLocaleDriver } from '../__fixtures__/unusedLocaleDriver.js';
 import { NEVER_LOST, type DeviceAdapter, type LanePlatform, type LaneSpec, type ShotLister } from '../laneTypes.js';
 import type { TextSizeDriver, TextSizeLaneRecord } from '../textSizeGuard.js';
 import { textSizeValue, type TextSize } from '../textSizeValues.js';
-import { RERUN_REFUSED_EXIT, runLaneRun, type LaneRunDeps } from '../laneRun.js';
+import type { HostLock } from '../hostLock.js';
+import {
+    ADMIT_REFUSED_EXIT,
+    RERUN_REFUSED_EXIT,
+    runLaneRun as runClasses,
+    type LaneRunDeps,
+    type LaneRunRequest,
+    type RunLedgerPort,
+    hasWork,
+} from '../laneRun.js';
+import { laneRunRequest } from '../laneWiring.js';
 import { spawnRunner, type LaneChild } from '../laneProcess.js';
 import type { SharedServices } from '../sharedServices.js';
+
+/** A run of the default device classes, which is every case here that names none. */
+const runLaneRun = (
+    deps: LaneRunDeps,
+    request: Omit<LaneRunRequest, 'iosDevice' | 'androidDevice'> &
+        Partial<Pick<LaneRunRequest, 'iosDevice' | 'androidDevice'>>,
+): Promise<number> => runClasses(deps, { iosDevice: 'iphone', androidDevice: 'phone', ...request });
 import type { StopSignal } from '../stopGroups.js';
 
 const dirs: string[] = [];
@@ -81,6 +108,7 @@ function fakeAdapter(
     return {
         platform,
         textSize: fakeTextSize(events, platform, sizes),
+        locale: makeUnusedLocaleDriver(platform),
         shots: fakeShots(platform),
         lost: () => lost,
         laneCost: { cpus: 1, memBytes: 1 },
@@ -183,6 +211,7 @@ function harness(overrides: Partial<LaneRunDeps> = {}, env: Readonly<Record<stri
     const given: LaneRunDeps = {
         adapterFor: (platform) => fakeAdapter(events, platform, NEVER_LOST, sizes),
         aborted: () => false,
+        recordLocale: () => undefined,
         recordTextSize: (lane, record) => {
             records.set(`${lane.platform}-${String(lane.index)}`, record);
         },
@@ -194,14 +223,14 @@ function harness(overrides: Partial<LaneRunDeps> = {}, env: Readonly<Record<stri
         acquireLock: () => {
             events.push('lock');
 
-            return {
+            return Promise.resolve({
                 holds: () => true,
                 release: () => {
                     events.push('unlock');
                 },
-            };
+            });
         },
-        selectFlows: () => Promise.resolve({ flows: ['a', 'b', 'c', 'd'], notes: [], owed: [] }),
+        selectFlows: () => Promise.resolve({ flows: ['a', 'b', 'c', 'd'], notes: [], owed: [], spine: [] }),
         pack: (_platform, index, count) =>
             Promise.resolve(['a', 'b', 'c', 'd'].filter((_, position) => position % count === index - 1)),
         identityCap: () => Promise.resolve(8),
@@ -241,6 +270,7 @@ function harness(overrides: Partial<LaneRunDeps> = {}, env: Readonly<Record<stri
         spawnLane: (lane, laneEnv) =>
             spawnRunner({ script: runner, cwd: state, env: laneEnv, log: path.join(lane.stateDir, 'runner.log') }),
         staggerMs: 50,
+        treeMoved: () => Promise.resolve(undefined),
         log: (line) => events.push(`log ${line}`),
         ...overrides,
     };
@@ -273,7 +303,11 @@ const laneFile = (state: string, index: number): string => path.join(state, 'lan
 
 describe('runLaneRun — a lane run over fakes', () => {
     it('gives each lane its own shard, device, port, manifest, selector and the local contract', async () => {
-        const { state, deps } = harness();
+        // Rewritten for A1-4 (TEST-CHANGE): the runner's answer to the two named flows is those two flows. The default fake
+        // answered four, a widened answer that a named run now refuses, and the assertions below do not read the flows.
+        const { state, deps } = harness({
+            selectFlows: () => Promise.resolve({ flows: ['a', 'b'], notes: [], owed: [], spine: [] }),
+        });
 
         expect(await runLaneRun(deps, { platforms: ['android'], requested: 2, selection: ['a', 'b'] })).toBe(0);
 
@@ -434,7 +468,7 @@ describe('runLaneRun — a lane run over fakes', () => {
 
     it('starts no device, service or lane when nothing is selected, and passes', async () => {
         const { events, state, deps } = harness({
-            selectFlows: () => Promise.resolve({ flows: [], notes: ['nothing local'], owed: [] }),
+            selectFlows: () => Promise.resolve({ flows: [], notes: ['nothing local'], owed: [], spine: [] }),
         });
 
         expect(await runLaneRun(deps, { platforms: ['android'], requested: 2, selection: ['x'] })).toBe(0);
@@ -444,7 +478,7 @@ describe('runLaneRun — a lane run over fakes', () => {
 
     it('lowers the lane count until every lane holds a flow, before any device boots', async () => {
         const { events, deps } = harness({
-            selectFlows: () => Promise.resolve({ flows: ['p', 'q', 'r'], notes: [], owed: [] }),
+            selectFlows: () => Promise.resolve({ flows: ['p', 'q', 'r'], notes: [], owed: [], spine: [] }),
             pack: (_platform, index) => Promise.resolve(index === 1 ? ['p', 'q', 'r'] : []),
         });
 
@@ -473,7 +507,7 @@ describe('runLaneRun — a lane run over fakes', () => {
     it('refuses, and starts nothing, when flows are planned but no packing gives any lane a flow', async () => {
         const settled: unknown[] = [];
         const { events, deps } = harness({
-            selectFlows: () => Promise.resolve({ flows: ['p'], notes: [], owed: [] }),
+            selectFlows: () => Promise.resolve({ flows: ['p'], notes: [], owed: [], spine: [] }),
             pack: () => Promise.resolve([]),
             settleStamp: (input) => {
                 settled.push(input);
@@ -498,6 +532,7 @@ describe('runLaneRun — a lane run over fakes', () => {
             readonly laneCost = { cpus: 1, memBytes: 1 };
             readonly maxLanes = 8;
             readonly textSize = fakeTextSize(events, 'android', new Map());
+            readonly locale = makeUnusedLocaleDriver('android');
             readonly shots = fakeShots('android');
             constructor(private readonly prefix: string) {}
             hostFacts = () => Promise.resolve({ cpus: 64, load1: 0, memAvailable: 1024 });
@@ -631,6 +666,234 @@ describe('runLaneRun — a lane run over fakes', () => {
     });
 });
 
+describe('runLaneRun — what a lane’s earlier run left behind', () => {
+    it.each([
+        ['android', 'phaseRecord.tsv'],
+        ['android', 'screenRecord.tsv'],
+        ['ios', 'phaseRecord.tsv'],
+        ['ios', 'screenRecord.tsv'],
+    ] as const)(
+        'removes the %s lane’s %s before setup, so a lane that never starts cannot give an earlier run’s answer',
+        async (platform, name) => {
+            // mutant: the file left to the runner to empty, which a lane that fails in setup never reaches
+            const { state, deps } = harness({ setupLane: () => Promise.reject(new Error('setup broke')) });
+            const file = path.join(state, 'lanes', `${platform}-1`, name);
+
+            mkdirSync(path.dirname(file), { recursive: true });
+            writeFileSync(file, 'result\ta\tpassed\n');
+
+            await runLaneRun(deps, { platforms: [platform], requested: 1, selection: 'all' }).catch(() => undefined);
+
+            expect(existsSync(file)).toBe(false);
+        },
+    );
+
+    it('records a flow as failed when the runner exits without writing, whatever an earlier run passed', async () => {
+        const { ends, record } = ledgerEnds();
+        const { state, deps } = harness({
+            record,
+            spawnLane: () => exited(1),
+            checkScreens: (lanes) => {
+                const rows = lanes.flatMap((lane) => {
+                    const file = path.join(lane.stateDir, 'screenRecord.tsv');
+
+                    return existsSync(file) ? readFileSync(file, 'utf8').split('\n') : [];
+                });
+                const passed = rows.filter((row) => row.startsWith('result\t')).map((row) => row.split('\t')[1] ?? '');
+
+                return Promise.resolve({
+                    code: 0,
+                    results: new Map([['android', new Map(passed.map((flow) => [flow, 'passed'] as const))]]),
+                });
+            },
+        });
+
+        mkdirSync(path.join(state, 'lanes', 'android-1'), { recursive: true });
+        writeFileSync(path.join(state, 'lanes', 'android-1', 'screenRecord.tsv'), 'result\ta\tpassed\n');
+
+        await runLaneRun(deps, { platforms: ['android'], requested: 1, selection: 'all' });
+
+        expect(ends[0]?.endings).toContainEqual({ platform: 'android', flow: 'a', outcome: 'failed' });
+    });
+});
+
+/** What `record.end` was given: the endings, and the platforms whose run proved its head. */
+function ledgerEnds() {
+    const ends: { endings: Parameters<RunLedgerPort['end']>[0]; proved: string[] }[] = [];
+    const record: RunLedgerPort = {
+        start: () => undefined,
+        end: (endings, proved) => {
+            ends.push({ endings, proved: [...proved].sort((a, b) => a.localeCompare(b)) });
+        },
+    };
+
+    return { ends, record };
+}
+
+/** A lane whose runner has already exited with `code`. */
+const exited = (code: number): LaneChild => ({
+    pid: 0,
+    exit: Promise.resolve(code),
+    running: () => false,
+    stop: () => undefined,
+});
+
+describe('runLaneRun — a platform’s run ends in the ledger only when it proved its head (A1-27)', () => {
+    const android = { platforms: ['android'], requested: 1, selection: 'all' } as const;
+    const outcomesOf = (ends: ReturnType<typeof ledgerEnds>['ends']) => [
+        ...new Set(ends[0]?.endings.map((ending) => ending.outcome)),
+    ];
+
+    it('proves a run whose lanes, screen check, sizes and tree all held', async () => {
+        const { ends, record } = ledgerEnds();
+        const { deps } = harness({ record });
+
+        await runLaneRun(deps, android);
+
+        expect(ends).toHaveLength(1);
+        expect(ends[0]?.proved).toEqual(['android']);
+        expect(outcomesOf(ends)).toEqual(['passed']);
+    });
+
+    it.each<[string, Partial<LaneRunDeps>, string]>([
+        ['a lane exited 1', { spawnLane: () => exited(1) }, 'lane android-1 did not exit 0'],
+        [
+            'the screen check failed',
+            { checkScreens: () => Promise.resolve({ code: 1, results: new Map() }) },
+            'the screen check failed',
+        ],
+        ['HEAD moved while the run ran', { treeMoved: () => Promise.resolve('HEAD moved') }, 'HEAD moved'],
+    ])('proves nothing when %s, and says why', async (_name, over, cause) => {
+        const { ends, record } = ledgerEnds();
+        const { events, deps } = harness({ record, ...over });
+
+        await runLaneRun(deps, android);
+
+        expect(ends.map((end) => end.proved)).toEqual([[]]);
+        expect(events).toContain(`log android: not evidence: ${cause}`);
+    });
+
+    it('names every cause, in one line', async () => {
+        const { events, deps } = harness({
+            record: ledgerEnds().record,
+            spawnLane: () => exited(1),
+            treeMoved: () => Promise.resolve('HEAD moved'),
+        });
+
+        await runLaneRun(deps, android);
+
+        expect(events).toContain('log android: not evidence: lane android-1 did not exit 0; HEAD moved');
+    });
+
+    it('says when the ledger cannot be written, and the run still ends', async () => {
+        const { events, deps } = harness({
+            record: {
+                start: () => undefined,
+                end: () => {
+                    throw new Error('disk full');
+                },
+            },
+        });
+
+        await expect(runLaneRun(deps, android)).resolves.toBe(0);
+        expect(events).toContain('log the run ledger was not written: disk full');
+    });
+
+    it('says nothing about a ledger to a run that keeps none', async () => {
+        const { events, deps } = harness();
+
+        await runLaneRun(deps, android);
+
+        expect(events.filter((event) => event.includes('ledger'))).toEqual([]);
+    });
+
+    it('proves nothing when a text size was not held to the end', async () => {
+        const { ends, record } = ledgerEnds();
+        const harnessed = harness({
+            record,
+            spawnLane: () => {
+                harnessed.sizes.set('emulator-5556', '2.0');
+
+                return exited(0);
+            },
+        });
+
+        await runLaneRun(harnessed.deps, android);
+
+        expect(ends.map((end) => end.proved)).toEqual([[]]);
+        expect(harnessed.events).toContain('log android: not evidence: a text size or locale did not hold');
+    });
+
+    it('proves the platform whose lanes exited 0 when only the other’s failed', async () => {
+        const { ends, record } = ledgerEnds();
+        const { deps } = harness({ record, spawnLane: (lane) => exited(lane.platform === 'android' ? 1 : 0) });
+
+        await runLaneRun(deps, { platforms: ['android', 'ios'], requested: 1, selection: 'all' });
+
+        expect(ends.map((end) => end.proved)).toEqual([['ios']]);
+    });
+
+    it('records every flow failed, and proves nothing, when the run throws after a lane started', async () => {
+        const { ends, record } = ledgerEnds();
+        const { deps } = harness({ record, checkScreens: () => Promise.reject(new Error('record broke')) });
+
+        await expect(runLaneRun(deps, android)).rejects.toThrow(/record broke/u);
+        expect(ends.map((end) => end.proved)).toEqual([[]]);
+        expect(outcomesOf(ends)).toEqual(['failed']);
+    });
+
+    it('records every flow skipped, and proves nothing, when the run is stopped under its lanes', async () => {
+        const { ends, record } = ledgerEnds();
+        let stopped = false;
+        const { deps } = harness({
+            record,
+            aborted: () => stopped,
+            spawnLane: () => {
+                stopped = true;
+
+                return exited(0);
+            },
+        });
+
+        await runLaneRun(deps, android);
+
+        expect(ends.map((end) => end.proved)).toEqual([[]]);
+        expect(outcomesOf(ends)).toEqual(['skipped']);
+    });
+
+    it('records every flow skipped, and proves nothing, when setup throws before any lane', async () => {
+        const { ends, record } = ledgerEnds();
+        const { deps } = harness({ record, setupLane: () => Promise.reject(new Error('setup broke')) });
+
+        await expect(runLaneRun(deps, android)).rejects.toThrow(/setup broke/u);
+        expect(ends.map((end) => end.proved)).toEqual([[]]);
+        expect(outcomesOf(ends)).toEqual(['skipped']);
+    });
+});
+
+describe('runLaneRun — what the ledger is told', () => {
+    it('gives each platform the state folders of its own lanes, and no other platform’s', async () => {
+        // mutant: every lane passed to every platform, so an iOS flow could read Android's failed step
+        const started: Parameters<RunLedgerPort['start']>[0][] = [];
+        const { state, deps } = harness({
+            record: {
+                start: (plans) => {
+                    started.push(plans);
+                },
+                end: () => undefined,
+            },
+        });
+        const laneDir = (name: string): string => path.join(state, 'lanes', name);
+
+        await runLaneRun(deps, { platforms: ['android', 'ios'], requested: 2, selection: 'all' });
+
+        expect(started.flat().map((plan) => [plan.platform, plan.laneDirs])).toEqual([
+            ['android', [laneDir('android-1'), laneDir('android-2')]],
+            ['ios', [laneDir('ios-1'), laneDir('ios-2')]],
+        ]);
+    });
+});
+
 /**
  * Owner ruling 2026-11-07: a local erasure subject exists only during a run, and the run deletes the id it recorded. The run
  * makes its users once the services are up and before any lane leases them, and removes them after the services stop and
@@ -648,7 +911,9 @@ describe('runLaneRun — the run users', () => {
     });
 
     it('makes none, and removes none, when nothing runs', async () => {
-        const { events, deps } = harness({ selectFlows: () => Promise.resolve({ flows: [], notes: [], owed: [] }) });
+        const { events, deps } = harness({
+            selectFlows: () => Promise.resolve({ flows: [], notes: [], owed: [], spine: [] }),
+        });
 
         await runLaneRun(deps, { platforms: ['android'], selection: 'all' });
 
@@ -797,7 +1062,7 @@ describe('runLaneRun — the green stamp settles after the check', () => {
     it('hands each planned platform its flows, what the sandbox-only drop owes, the results and the check verdict', async () => {
         const settled: unknown[] = [];
         const { deps } = harness({
-            selectFlows: () => Promise.resolve({ flows: ['a', 'b'], notes: [], owed: ['spine'] }),
+            selectFlows: () => Promise.resolve({ flows: ['a', 'b'], notes: [], owed: ['spine'], spine: [] }),
             pack: () => Promise.resolve(['a', 'b']),
             checkScreens: () => Promise.resolve({ code: 1, results }),
             settleStamp: (input) => {
@@ -823,7 +1088,7 @@ describe('runLaneRun — the green stamp settles after the check', () => {
     it('settles a platform that had nothing to run, with no flows: an empty selection is a pass of nothing', async () => {
         const settled: { platform: string; flows: readonly string[] }[] = [];
         const { deps } = harness({
-            selectFlows: () => Promise.resolve({ flows: [], notes: [], owed: ['spine'] }),
+            selectFlows: () => Promise.resolve({ flows: [], notes: [], owed: ['spine'], spine: [] }),
             settleStamp: (input) => {
                 settled.push(input);
 
@@ -833,7 +1098,7 @@ describe('runLaneRun — the green stamp settles after the check', () => {
 
         await runLaneRun(deps, { platforms: ['android'], selection: 'all' });
 
-        expect(settled).toMatchObject([{ platform: 'android', flows: [] }]);
+        expect(settled).toMatchObject([{ platform: 'android', flows: [], recorderClean: true }]);
     });
 
     it('settles nothing for a run the operator stopped', async () => {
@@ -1220,7 +1485,7 @@ describe('runLaneRun: one-off flows', () => {
     });
 
     it('runs only the staged ids: the selector is never asked, and each lane is packed over them', async () => {
-        const selectFlows = vi.fn(() => Promise.resolve({ flows: ['committed'], notes: [], owed: [] }));
+        const selectFlows = vi.fn(() => Promise.resolve({ flows: ['committed'], notes: [], owed: [], spine: [] }));
         const pack = vi.fn((_platform: string, index: number, count: number, flows: readonly string[]) =>
             Promise.resolve(flows.filter((_, position) => position % count === index - 1)),
         );
@@ -1371,7 +1636,7 @@ describe('runLaneRun: the preflight of each adapter', () => {
                     platform === 'ios' ? new Error('no iOS app for key abc') : undefined,
                 ),
             selectFlows: (platform) =>
-                Promise.resolve({ flows: platform === 'ios' ? [] : ['a', 'b'], notes: [], owed: [] }),
+                Promise.resolve({ flows: platform === 'ios' ? [] : ['a', 'b'], notes: [], owed: [], spine: [] }),
         };
 
         const code = await runLaneRun(deps, {
@@ -1408,7 +1673,7 @@ describe('runLaneRun: the preflight of each adapter', () => {
 
 describe('runLaneRun: a flow passes only on a recorded pass, and the door says so for each flow', () => {
     const fourFlows = {
-        selectFlows: () => Promise.resolve({ flows: ['a', 'b', 'c', 'd'], notes: [], owed: [] }),
+        selectFlows: () => Promise.resolve({ flows: ['a', 'b', 'c', 'd'], notes: [], owed: [], spine: [] }),
         pack: () => Promise.resolve(['a', 'b', 'c', 'd']),
     };
 
@@ -1518,7 +1783,7 @@ describe('runLaneRun: the rerun limit', () => {
         events.filter((event) => noLanes.some((word) => event.startsWith(word)));
 
     const results = (flows: Readonly<Record<string, 'passed' | 'failed' | 'skipped'>>): Partial<LaneRunDeps> => ({
-        selectFlows: () => Promise.resolve({ flows: Object.keys(flows), notes: [], owed: [] }),
+        selectFlows: () => Promise.resolve({ flows: Object.keys(flows), notes: [], owed: [], spine: [] }),
         pack: () => Promise.resolve(Object.keys(flows)),
         checkScreens: () =>
             Promise.resolve({ code: 0, results: new Map([['android', new Map(Object.entries(flows))]]) }),
@@ -1571,7 +1836,7 @@ describe('runLaneRun: the rerun limit', () => {
         const { deps } = harness({
             checkRerun: asked,
             recordRerun: record,
-            selectFlows: () => Promise.resolve({ flows: [], notes: [], owed: [] }),
+            selectFlows: () => Promise.resolve({ flows: [], notes: [], owed: [], spine: [] }),
         });
 
         expect(await runLaneRun(deps, { platforms: ['android'], requested: 1, selection: 'all' })).toBe(0);
@@ -1586,7 +1851,7 @@ describe('runLaneRun: the rerun limit', () => {
             recordRerun: record,
             ...results({ a: 'passed', b: 'failed', c: 'skipped' }),
             // d has no recorded result at all: the lane stopped quietly.
-            selectFlows: () => Promise.resolve({ flows: ['a', 'b', 'c', 'd'], notes: [], owed: [] }),
+            selectFlows: () => Promise.resolve({ flows: ['a', 'b', 'c', 'd'], notes: [], owed: [], spine: [] }),
             pack: () => Promise.resolve(['a', 'b', 'c', 'd']),
         });
 
@@ -1614,7 +1879,7 @@ describe('runLaneRun: the rerun limit', () => {
                         ['ios', new Map([['a', 'failed']])],
                     ]),
                 }),
-            selectFlows: () => Promise.resolve({ flows: ['a'], notes: [], owed: [] }),
+            selectFlows: () => Promise.resolve({ flows: ['a'], notes: [], owed: [], spine: [] }),
             pack: () => Promise.resolve(['a']),
         });
 
@@ -1992,9 +2257,56 @@ describe('runLaneRun — the text size option (#578)', () => {
         expect(events.indexOf('log textsize write emulator-5556 default')).toBeLessThan(events.indexOf('unlock'));
     });
 
+    it('waits for the lock before it plans, selects or packs anything, and a rejected acquire starts no service', async () => {
+        const gate: { open?: (lock: HostLock) => void } = {};
+        const pending = new Promise<HostLock>((resolve) => {
+            gate.open = resolve;
+        });
+        const first = harness({ acquireLock: () => pending });
+        const running = runLaneRun(first.deps, request('default'));
+
+        await setImmediate();
+        expect(first.events).toEqual([]);
+        gate.open?.({ holds: () => true, release: () => undefined });
+        await running;
+        expect(first.events).toContain('startServices');
+
+        const refused = harness({ acquireLock: () => Promise.reject(new Error('lock refused')) });
+
+        await expect(runLaneRun(refused.deps, request('default'))).rejects.toThrow(/lock refused/u);
+        expect(refused.events).toEqual([]);
+    });
+
+    it('admits a run only after it holds the lock; a refusal frees the lock and starts nothing (A1-8)', async () => {
+        const run: Harness = harness({
+            admit: () => {
+                run.events.push('admit');
+
+                return Promise.resolve({ kind: 'refused', cause: 'HEAD moved while the run waited' });
+            },
+        });
+
+        await expect(runLaneRun(run.deps, request('default'))).resolves.toBe(ADMIT_REFUSED_EXIT);
+        expect(run.events).toEqual(['lock', 'admit', 'log not started: HEAD moved while the run waited', 'unlock']);
+    });
+
+    it('runs the lanes after an admit that says go, with the lock held across it', async () => {
+        const run: Harness = harness({
+            admit: () => {
+                run.events.push('admit');
+
+                return Promise.resolve({ kind: 'go' });
+            },
+        });
+
+        await runLaneRun(run.deps, request('default'));
+        expect(run.events.slice(0, 2)).toEqual(['lock', 'admit']);
+        expect(run.events).toContain('startServices');
+    });
+
     it('refuses every write when the lock is not held (R6): zero device calls, run fails', async () => {
         const { events, deps } = harness({
-            acquireLock: () => ({ holds: () => false, release: () => undefined }),
+            acquireLock: () => Promise.resolve({ holds: () => false, release: () => undefined }),
         });
 
         await expect(runLaneRun(deps, request('largest'))).rejects.toThrow(/lock is not held/u);
@@ -2168,5 +2480,167 @@ describe('runLaneRun — the text size option (#578)', () => {
 
         expect(records.get('android-1')?.shots).toEqual(['android.png']);
         expect(records.get('ios-1')?.shots).toEqual(['ios.png']);
+    });
+});
+
+describe('runLaneRun: a named-flows run never starts lanes on more flows than it was asked (A1-4)', () => {
+    const named = ['recipes/sourceStatementPaidSite'];
+    const widened = (): LaneRunDeps['selectFlows'] => () =>
+        Promise.resolve({ flows: ['a', 'b', 'c', 'spine'], notes: [], owed: [], spine: ['spine'] });
+
+    it.each(['ios', 'android'] as const)(
+        'refuses a widened answer on %s before any pack, service or lane, naming the unknown id, the count and both hints',
+        async (platform) => {
+            const pack = vi.fn(() => Promise.resolve(['a']));
+            const { events, deps } = harness({ selectFlows: widened(), pack });
+
+            await expect(runLaneRun(deps, { platforms: [platform], selection: named })).rejects.toThrow(
+                /3 more flows.*recipes\/sourceStatementPaidSite.*\.yaml suffix.*commit the flow file/su,
+            );
+            expect(pack).not.toHaveBeenCalled();
+            expect(events.filter((event) => /^(startServices|setupLane|createRunUsers)/u.test(event))).toEqual([]);
+            expect(events).toContain('unlock');
+        },
+    );
+
+    it('proceeds when the runner answers exactly the named flows plus the spine', async () => {
+        const { deps, events } = harness({
+            selectFlows: () => Promise.resolve({ flows: [...named, 'spine'], notes: [], owed: [], spine: ['spine'] }),
+            pack: () => Promise.resolve([...named, 'spine']),
+        });
+
+        await expect(runLaneRun(deps, { platforms: ['ios'], selection: named })).resolves.toBe(0);
+        expect(events).toContain('setupLane ios-1');
+    });
+
+    it('lets a named flow the platform filter dropped through, since fewer is not wider', async () => {
+        const { deps, events } = harness({
+            selectFlows: () => Promise.resolve({ flows: ['x'], notes: [], owed: [], spine: [] }),
+            pack: () => Promise.resolve(['x']),
+        });
+
+        await expect(runLaneRun(deps, { platforms: ['ios'], selection: ['x', 'iosDropped'] })).resolves.toBe(0);
+        expect(events).toContain('setupLane ios-1');
+    });
+
+    it('says the runner holds every named flow when the widening is not a missing one', async () => {
+        const { deps } = harness({
+            selectFlows: () => Promise.resolve({ flows: ['a', 'b'], notes: [], owed: [], spine: [] }),
+        });
+
+        const refused = runLaneRun(deps, { platforms: ['ios'], selection: ['a'] });
+
+        await expect(refused).rejects.toThrow(/it holds every one of them/u);
+        await expect(refused).rejects.not.toThrow(/does not hold/u);
+    });
+
+    it('does not apply to a run with staged one-offs: the one-offs are the flows, named or not', async () => {
+        const { deps, events } = harness({
+            stageOneOffs: () => ({ ids: ['oneOff/run1/shots'], remove: () => undefined }),
+            pack: () => Promise.resolve(['oneOff/run1/shots']),
+        });
+
+        await expect(runLaneRun(deps, { platforms: ['ios'], selection: ['x'] })).resolves.toBe(0);
+        expect(events).toContain('setupLane ios-1');
+    });
+
+    // The bin builds every request through laneRunRequest, with a per-platform selection even for `--flows` (#662).
+    const binRequest = (flows: readonly string[], platforms: readonly LanePlatform[]) =>
+        laneRunRequest(
+            { requested: undefined, selection: flows, iosDevice: 'iphone', androidDevice: 'phone' },
+            platforms,
+            { android: flows, ios: flows },
+        );
+
+    it.each([['ios'], ['android'], ['android', 'ios']] as const)(
+        'refuses the request the bin builds for --flows on %s, with no lane started (#662, the #686 gap)',
+        async (...platforms) => {
+            const { deps, events } = harness({
+                selectFlows: () => Promise.resolve({ flows: ['a', 'b'], notes: [], owed: [], spine: [] }),
+            });
+
+            await expect(runLaneRun(deps, binRequest(['x'], platforms.flat()))).rejects.toThrow(
+                /more flows than the ones named/u,
+            );
+            expect(events.filter((event) => event.startsWith('setupLane'))).toEqual([]);
+        },
+    );
+
+    it('refuses an unknown flow id the bin names, which the runner answers with the whole tier', async () => {
+        const { deps, events } = harness({
+            selectFlows: () => Promise.resolve({ flows: ['a', 'b', 'c'], notes: [], owed: [], spine: [] }),
+        });
+
+        await expect(runLaneRun(deps, binRequest(['zzz'], ['ios']))).rejects.toThrow(/it does not hold zzz/u);
+        expect(events.filter((event) => event.startsWith('setupLane'))).toEqual([]);
+    });
+
+    it('starts the lanes for the bin request when the runner answers the named flow plus the spine', async () => {
+        const { deps, events } = harness({
+            selectFlows: () => Promise.resolve({ flows: [...named, 'spine'], notes: [], owed: [], spine: ['spine'] }),
+            pack: () => Promise.resolve([...named, 'spine']),
+        });
+
+        await expect(runLaneRun(deps, binRequest(named, ['ios']))).resolves.toBe(0);
+        expect(events).toContain('setupLane ios-1');
+    });
+
+    it('leaves `all` and the impact selector alone: a list the selector chose may hold flows nobody named', async () => {
+        const { deps, events } = harness({ selectFlows: widened(), pack: () => Promise.resolve(['a']) });
+
+        await expect(runLaneRun(deps, { platforms: ['ios'], selection: 'all' })).resolves.toBe(0);
+        await expect(
+            runLaneRun(deps, { platforms: ['ios'], selection: { android: [], ios: ['recipes/changed'] } }),
+        ).resolves.toBe(0);
+        expect(events).toContain('setupLane ios-1');
+    });
+});
+
+describe('runLaneRun — the green stamp moves only on what was proved', () => {
+    const stamps = () => {
+        const settled: { platform: string; recorderClean: boolean }[] = [];
+
+        const settleStamp: LaneRunDeps['settleStamp'] = (input) => {
+            settled.push(input);
+
+            return Promise.resolve();
+        };
+
+        return { settled, settleStamp };
+    };
+
+    it('hands the stamp an unclean run when a lane exited 1, though every flow passed', async () => {
+        // mutant: the stamp judged by the screen check alone, so a failed lane still moves the pass record
+        const { settled, settleStamp } = stamps();
+        const { deps } = harness({ settleStamp, spawnLane: () => exited(1) });
+
+        await runLaneRun(deps, { platforms: ['android'], requested: 1, selection: 'all' });
+
+        expect(settled.map((input) => input.recorderClean)).toEqual([false]);
+    });
+
+    it.each([
+        ['ran its flows', ['a']],
+        ['had nothing to run', []],
+    ])('gives an iPad run no iOS stamp when it %s, and keeps Android’s', async (_name, flows) => {
+        const { settled, settleStamp } = stamps();
+        const { deps } = harness({
+            settleStamp,
+            spawnLane: () => exited(0),
+            selectFlows: () => Promise.resolve({ flows, notes: [], owed: [], spine: [] }),
+            pack: () => Promise.resolve(flows),
+        });
+
+        await runLaneRun(deps, { platforms: ['android', 'ios'], requested: 1, selection: 'all', iosDevice: 'ipad' });
+
+        expect(settled.map((input) => input.platform)).toEqual(['android']);
+    });
+});
+
+describe('hasWork', () => {
+    it('is true for the whole tier and for any named flow, and false for none', () => {
+        expect(hasWork('all')).toBe(true);
+        expect(hasWork(['a'])).toBe(true);
+        expect(hasWork([])).toBe(false);
     });
 });

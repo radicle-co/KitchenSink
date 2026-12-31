@@ -20,7 +20,7 @@ vi.mock('next/navigation', () => ({
 
 const { auth } = await import('@clerk/nextjs/server');
 const mockedAuth = vi.mocked(auth);
-const { requireSignedIn } = await import('@/lib/requireSignedIn');
+const { requireRoutablePage, requireSignedIn } = await import('@/lib/requireSignedIn');
 
 beforeEach(() => {
     mockedAuth.mockReset();
@@ -53,6 +53,26 @@ describe('requireSignedIn — refuses an address that is not a page, before auth
         await expect(requireSignedIn('en-US', '/en-US/discover?q=cover.png')).resolves.toMatchObject({
             userId: 'usr_1',
         });
+    });
+});
+
+// The door of a page that anybody may read: the same refusals, and never a session read.
+describe('requireRoutablePage', () => {
+    it.each([
+        ['a static-file name', 'en-US', '/en-US/legal/cover.png'],
+        ['a locale this build does not route', 'zz', '/zz/legal/sources'],
+    ])('%s is not found, and no session is read', (_what, locale, path) => {
+        expect(() => {
+            requireRoutablePage(locale, path);
+        }).toThrow('NEXT_NOT_FOUND');
+        expect(mockedAuth).not.toHaveBeenCalled();
+    });
+
+    it('lets a real page through without reading a session', () => {
+        expect(() => {
+            requireRoutablePage('en-US', '/en-US/legal/sources');
+        }).not.toThrow();
+        expect(mockedAuth).not.toHaveBeenCalled();
     });
 });
 

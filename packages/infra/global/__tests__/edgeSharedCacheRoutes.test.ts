@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
- * Repo-wide guard (plan 002 S3, property 4): no path the production edge SHARES across callers reaches a route that
- * reads the caller.
+ * Repo-wide guard (plan 002 S3, property 4): no path the production edge SHARES across callers, and no path it serves
+ * with no verifier as a public read (ADR-0114), reaches a route that reads the caller.
  *
  * `EDGE_POLICY.<service>.sharedCachePathPatterns` keys a response on its URL and `Origin` alone (ADR-0020), so the
  * edge serves one caller's response to every other. That is sound only for a route whose answer does not depend on who
@@ -25,9 +25,13 @@
  *
  * @pattern Fitness function — an architectural invariant made executable over the real tree
  */
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
+
+import { PUBLIC_READ_PATH_PATTERNS } from '@kitchensink/edge-verifier/routes';
 
 import { EDGE_POLICY } from '../lib/platform/EdgeStack.js';
 import {
@@ -94,6 +98,30 @@ function controllersOf(service: string): readonly SourceFile[] {
 
 describe('no shared edge path reaches a route that reads the caller (plan 002 S3, property 4)', () => {
     const shared = Object.entries(EDGE_POLICY).filter(([, policy]) => policy.sharedCachePathPatterns.length > 0);
+
+    const publicReads = Object.entries(PUBLIC_READ_PATH_PATTERNS).filter(([, patterns]) => patterns.length > 0);
+
+    it('is not vacuous for public reads: the data sources list is discovered as the route serving its paths', () => {
+        const routes = declaredRoutes(controllersOf('food'));
+
+        expect(publicReads.map(([service]) => service)).toEqual(['food']);
+        expect(servingRoutes(routes, 'Get', '/api/v1/foods/sources')[0]?.where).toBe('FoodsController.listDataSources');
+        expect(servingRoutes(routes, 'Get', '/v1/foods/sources')[0]?.where).toBe('FoodsController.listDataSources');
+    });
+
+    it('opens at the network exactly the paths the food service leaves without a session', () => {
+        const source = readFileSync(
+            fileURLToPath(new URL('../../../services/food-service/src/foods/publicFoodRoutes.ts', import.meta.url)),
+            'utf8',
+        );
+        const excluded = new Set([...source.matchAll(/path: '([^']+)'/gu)].map((match) => `/${match[1]}`));
+
+        expect([...excluded]).toEqual(PUBLIC_READ_PATH_PATTERNS.food);
+    });
+
+    it.each(publicReads)('holds for the public reads of %s in the real tree', (service, patterns) => {
+        expect(sharedCacheViolations(patterns, declaredRoutes(controllersOf(service)))).toEqual([]);
+    });
 
     it('is not vacuous: the food catalog search and nutrition are discovered as the routes serving their paths', () => {
         const routes = declaredRoutes(controllersOf('food'));

@@ -16,6 +16,7 @@ import {
     type RecipePhoto,
     type RecipeStatementKind,
 } from '@kitchensink/recipe-core';
+import { decodeOrigin } from '@kitchensink/recipe-core/recipe-state';
 
 import type { IngredientRow } from '../../database/schema/index.js';
 import { quantityFromColumns } from '../dal/quantityColumns.js';
@@ -141,12 +142,12 @@ function withoutHiddenReason<T extends { hiddenReason?: string }>(value: T): Omi
  */
 function toRecipeBase(recipe: RecipeAggregate['recipe'], extras: RecipeResponseExtras): RecipeSummaryResponse {
     const { description: _canonicalDescription, sourceKind: _domainKind, ...base } = recipeRowToDomain(recipe);
+    const { sourceKind } = decodeOrigin(recipe.origin);
 
     return {
         ...withoutHiddenReason(base),
-        // The kind straight from the row: the server writes only kinds it knows (the domain type admits a client's
-        // `unrecognised` read, which the server never sends).
-        ...(recipe.sourceKind !== null ? { sourceKind: recipe.sourceKind } : {}),
+        // The kind the stored origin decodes to: the server's own type, never a client's `unrecognised` read.
+        ...(sourceKind !== null ? { sourceKind } : {}),
         ...(recipe.description !== null ? { description: recipe.description } : {}),
         // The viewer's OWN rating — detail reads only, and only when the viewer has rated.
         ...(extras.viewerRating !== undefined ? { viewerRating: extras.viewerRating } : {}),

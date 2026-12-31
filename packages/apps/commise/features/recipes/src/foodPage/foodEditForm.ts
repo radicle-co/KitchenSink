@@ -9,7 +9,7 @@ import type { UpdateAuthoredFoodResult } from '@kitchensink/food-service-client'
 import type { PublicationStateValue } from '@kitchensink/schema-food';
 
 import type { AuthoredFoodDraft } from '../hooks/authoredFoodCreate.model.js';
-import { figureText } from './foodEditComparison.js';
+import { editableFigureText } from './foodEditComparison.js';
 import type { FoodPageState } from './foodPageState.js';
 
 /** A page state the cook can edit from. */
@@ -31,7 +31,7 @@ const EDIT_FROM_REQUEST: ReadonlySet<PublicationStateValue> = new Set([
  * The draft the form opens on. A waiting edit is edited from the WAITING version, never the public one under it (or the cook
  * loses it); a declined version is edited from itself, so the cook fixes the one thing staff named. Pure.
  */
-export function editDraftOf(state: EditableState): AuthoredFoodDraft {
+export function editDraftOf(state: EditableState, formatTag: string): AuthoredFoodDraft {
     const snapshot = EDIT_FROM_REQUEST.has(state.kind) ? state.request?.snapshot : undefined;
 
     if (snapshot !== undefined) {
@@ -39,15 +39,16 @@ export function editDraftOf(state: EditableState): AuthoredFoodDraft {
 
         return {
             name: snapshot.name,
-            calories: figureText(calories),
-            proteinG: figureText(proteinG),
-            carbsG: figureText(carbsG),
-            fatG: figureText(fatG),
+            calories: editableFigureText(calories, formatTag),
+            proteinG: editableFigureText(proteinG, formatTag),
+            carbsG: editableFigureText(carbsG, formatTag),
+            fatG: editableFigureText(fatG, formatTag),
         };
     }
 
     const macros = state.food.authoredMacros;
-    const text = (value: number | undefined): string => (value === undefined ? '' : figureText(value));
+    const text = (value: number | undefined): string =>
+        value === undefined ? '' : editableFigureText(value, formatTag);
 
     return {
         name: state.food.name ?? '',

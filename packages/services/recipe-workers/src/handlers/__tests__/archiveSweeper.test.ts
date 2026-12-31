@@ -104,7 +104,7 @@ describe('toArchiveMessage', () => {
     it('carries the version NUMBER as well as the id (the archive key needs it, ARCH-BE-3)', () => {
         const message = toArchiveMessage(makePendingRow(), '2026-07-15T00:00:00.000Z');
 
-        // versionNumber is what `recipeVersionArchiveKey` keys on, and ownerId is what scopes it under
+        // versionNumber is what `versionArchiveKeyUnder` keys on, and ownerId is what scopes it under
         // the GDPR erasure prefix — a message missing either produces an unreachable or mis-keyed object.
         expect(message).toEqual({
             recipeId: RECIPE_ID,

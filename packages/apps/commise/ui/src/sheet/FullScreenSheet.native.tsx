@@ -13,24 +13,26 @@
  * while the footer buttons overlapped the navigation bar's own tap targets.
  *
  * Consumers own their own content and their own `onRequestClose` meaning; this primitive owns only the modal window,
- * its motion and the inset math, so a new sheet cannot reintroduce the bug by copying a neighbour. It slides in only
- * when the platform has said reduce motion is off, by the `Sheet`'s rule (`sheetAnimationType`, curated D10, WCAG
- * 2.3.3).
+ * its motion, the inset math and the status bar icons over its fill, so a new sheet cannot reintroduce the bug by
+ * copying a neighbour. It slides in only when the platform has said reduce motion is off, by the `Sheet`'s rule
+ * (`sheetAnimationType`, curated D10, WCAG 2.3.3).
  *
- * @pattern Decorator over the design-system `OverlayHost` — it adds the window insets and the reduce-motion rule, nothing
- *     else
+ * @pattern Decorator over the design-system `OverlayHost` — it adds the window insets, the reduce-motion rule and the
+ *     status bar style for its fill, nothing else
  */
 import type { FC, ReactNode } from 'react';
-import { StyleSheet } from 'react-native';
+import { StatusBar, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OverlayHost } from '../overlay/OverlayHost.native.js';
 import { OverlayView } from '../overlay/OverlayView.native.js';
 import { useReduceMotion } from '../motion/useReduceMotion.native.js';
 import { surfaceFill } from '../surfaceTone/surfaceFill.js';
+import type { SurfaceTone } from '../surfaceTone/surfaceTone.js';
 import { ToneScope } from '../surfaceTone/ToneScope.native.js';
 import { useTheme } from '../theme/useTheme.native.js';
 import { sheetAnimationType } from './sheetPresentation.js';
+import { sheetBarStyle } from './sheetStatusBar.js';
 
 /**
  * The sheet's base edge padding, in dp, BEFORE the device's window insets are added. Exported so a test can
@@ -56,19 +58,31 @@ export interface FullScreenSheetProps {
      * reading cursor into the sheet does it here (design §S8.1, §S16).
      */
     readonly onShow?: () => void;
+    /**
+     * The surface the sheet paints: `paper` (the default), `canvas` or `inverse`. A token-only appearance prop. A
+     * `ToneScope` around the sheet cannot do it, because the sheet states its own scope and fill inside the Modal.
+     */
+    readonly tone?: Extract<SurfaceTone, 'paper' | 'canvas' | 'inverse'>;
     readonly children?: ReactNode;
 }
 
 /**
  * A full-screen modal sheet whose content clears the device's system bars.
  *
- * @param props - The accessible label, the dismissal callback, and the sheet body.
+ * @param props - The accessible label, the dismissal callback, the surface tone and the sheet body.
  * @returns The modal window wrapping an inset-padded surface.
  */
-export const FullScreenSheet: FC<FullScreenSheetProps> = ({ label, onRequestClose, onShow, children }) => {
+export const FullScreenSheet: FC<FullScreenSheetProps> = ({
+    label,
+    onRequestClose,
+    onShow,
+    tone = 'paper',
+    children,
+}) => {
     const insets = useSafeAreaInsets();
     const reduceMotion = useReduceMotion();
     const theme = useTheme();
+    const barStyle = sheetBarStyle(tone, theme.scheme);
 
     return (
         <OverlayHost
@@ -78,14 +92,16 @@ export const FullScreenSheet: FC<FullScreenSheetProps> = ({ label, onRequestClos
             animationType={sheetAnimationType(reduceMotion)}
             presentationStyle="fullScreen"
         >
-            <ToneScope tone="paper">
+            {/* React Native keeps a stack of these: unmounting the sheet restores the style below it. */}
+            {barStyle === undefined ? null : <StatusBar barStyle={barStyle} animated />}
+            <ToneScope tone={tone}>
                 <OverlayView
                     collapsable={false}
                     accessibilityLabel={label}
                     style={[
                         styles.surface,
                         {
-                            backgroundColor: surfaceFill(theme, 'paper'),
+                            backgroundColor: surfaceFill(theme, tone),
                             // Base pad PLUS the device inset on every edge — the whole point of this primitive.
                             paddingTop: SHEET_PADDING + insets.top,
                             paddingBottom: SHEET_PADDING + insets.bottom,

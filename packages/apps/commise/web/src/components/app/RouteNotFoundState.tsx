@@ -7,7 +7,7 @@
  */
 import type { Route } from 'next';
 import Link from 'next/link';
-import { useLocale, useMessages } from '@commise/i18n/react';
+import { useRouteLocale, useMessages } from '@commise/i18n/react';
 import { buttonSurfaceClass } from '@commise/ui/button';
 import { Icon } from '@commise/ui/icon';
 import { LARGE_TITLE_CLASS } from '@commise/ui/large-title-header';
@@ -22,7 +22,7 @@ import { webMessages } from '@/i18n/messages';
  */
 export const RouteNotFoundState: FC = () => {
     const { boundary } = useMessages(webMessages);
-    const locale = useLocale();
+    const locale = useRouteLocale();
 
     return (
         // A 404 is a page, not an interruption (`specShellAndLists.md` §N): its title is the page's one `h1`, and nothing

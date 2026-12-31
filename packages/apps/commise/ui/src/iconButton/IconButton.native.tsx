@@ -9,7 +9,8 @@
  * through `useFocusRequest`.
  *
  * @pattern Decorator — `PressScale` adds the press motion and owns the one `Pressable`
- * @pattern Adapter over the screen-reader focus API — a level-triggered focus request moves the cursor to the
+ * @pattern Adapter over the screen-reader focus API — a level-triggered focus request (a host's
+ *     `focusRequested`, or the screen's store by `focusId`) moves the cursor to the
  *     `Pressable` through `PressScale`'s handle (`AccessibilityInfo.sendAccessibilityEvent` has no declarative form).
  */
 import { useComposedRefs } from '@radix-ui/react-compose-refs';
@@ -18,6 +19,7 @@ import type { View as NativeView } from 'react-native';
 import { styled, View } from 'tamagui';
 
 import { useFocusRequest } from '../focusRequest/useFocusRequest.js';
+import { useFocusTarget } from '../focusRequest/useFocusTarget.js';
 import { Icon } from '../icon/Icon.native.js';
 import { touchFloor } from '../layout/touchFloor.native.js';
 import { PressScale } from '../pressScale/PressScale.native.js';
@@ -77,6 +79,7 @@ export const IconButton: FC<IconButtonNativeProps> = ({
     description,
     focusRequested = false,
     onFocusRequestHandled,
+    focusId,
 }) => {
     const node = useRef<NativeView>(null);
     // The host's own `ref` and this button's focus request name the same node.
@@ -88,11 +91,17 @@ export const IconButton: FC<IconButtonNativeProps> = ({
         },
         onFocusRequestHandled,
     );
+    const focusHandlers = useFocusTarget(focusId, () => {
+        moveScreenReaderFocus(node.current);
+
+        return false;
+    });
 
     return (
         <PressScale
             ref={composed}
             onPress={onPress}
+            {...focusHandlers}
             disabled={disabled}
             accessibilityLabel={accessibilityLabel}
             accessibilityHint={description}

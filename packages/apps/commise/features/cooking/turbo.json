@@ -1,0 +1,15 @@
+{
+    "$schema": "https://turbo.build/schema.json",
+    "extends": ["//"],
+    "tasks": {
+        // The byte check in `scripts/__tests__/alarmSound.test.ts` reads both app copies of the alarm sound, so a change
+        // to only one copy must rerun it. Turbo hashes a package's own files by default and these are outside it.
+        "test": {
+            "inputs": [
+                "$TURBO_DEFAULT$",
+                "$TURBO_ROOT$/packages/apps/commise/web/public/sounds/cookingAlarm.wav",
+                "$TURBO_ROOT$/packages/apps/commise/mobile/assets/sounds/cookingAlarm.wav"
+            ]
+        }
+    }
+}

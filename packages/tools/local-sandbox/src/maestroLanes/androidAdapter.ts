@@ -15,8 +15,10 @@ import type { LaneCost } from '@kitchensink/e2e-plan';
 import { laneCosts } from '@kitchensink/e2e-plan/laneCosts';
 import type { Env } from '@kitchensink/e2e-plan/stampRun';
 
+import { screenReadback, type AndroidAvd, type AndroidDevice } from './androidDevice.js';
 import { createLocalAndroidHost, type AndroidHost } from './androidHost.js';
 import { ANDROID_LANE_SERIALS } from './androidSerials.js';
+import { createAndroidLocaleDriver } from './androidLocale.js';
 import { createAndroidTextSizeDriver } from './androidTextSize.js';
 import type { CommandPort, DeviceAdapter, LaneSpec, RunContext } from './laneTypes.js';
 
@@ -27,7 +29,11 @@ const BOOT_POLL_MS = 2_000;
 
 export interface AndroidAdapterOptions {
     readonly repoRoot: string;
-    readonly avd: string;
+    /** The class of the run's lanes, and the AVD it boots. */
+    readonly device: AndroidDevice;
+    readonly avd: AndroidAvd;
+    /** Where the lane says which device it got. */
+    readonly log: (line: string) => void;
     /** `localMaestro.sh`: this machine's host makes its AVD with the function there, from the settings. */
     readonly localMaestro: string;
     /** The origins and key the app is built with: the local services, on loopback. */
@@ -58,7 +64,7 @@ export function createAndroidAdapter(options: AndroidAdapterOptions): DeviceAdap
         options.host ??
         createLocalAndroidHost({
             commands,
-            avd: options.avd,
+            avd: options.avd.name,
             localMaestro: options.localMaestro,
             environment: options.environment,
             apk,
@@ -91,6 +97,10 @@ export function createAndroidAdapter(options: AndroidAdapterOptions): DeviceAdap
         platform: 'android',
         laneCost: host.laneCost,
         textSize: createAndroidTextSizeDriver((serial, ...args) => host.adb(serial, ...args)),
+        locale: createAndroidLocaleDriver({
+            adb: (serial, ...args) => host.adb(serial, ...args),
+            installHelper: (serial) => host.installLocaleHelper(serial),
+        }),
         shots: host.shots,
         maxLanes: ANDROID_LANE_SERIALS.length,
         hostFacts: () => host.hostFacts(),
@@ -165,6 +175,15 @@ export function createAndroidAdapter(options: AndroidAdapterOptions): DeviceAdap
                 throw new Error(
                     `maestro:lanes: ${lane.device} did not finish booting - log: ${lane.stateDir}/emulator.log`,
                 );
+            }
+
+            const wm = async (what: string) => (await host.adb(lane.device, 'shell', 'wm', what)).stdout;
+            const screen = screenReadback(options.avd, { size: await wm('size'), density: await wm('density') });
+            const line = `${lane.device}: android class ${options.device}, the device reports ${screen.reports}`;
+            options.log(line);
+
+            if (!screen.matches) {
+                throw new Error(`maestro:lanes: ${line}, not the screen of its class - no flow ran on it`);
             }
 
             const installed = await host.install(lane);

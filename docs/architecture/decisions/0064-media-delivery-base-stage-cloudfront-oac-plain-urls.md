@@ -45,7 +45,7 @@ distribution, and never `s3:GetObjectVersion`. Block Public Access stays `BLOCK_
 
 **2. Plain, unsigned URLs.** One behaviour covers the whole bucket, with no key group and no trusted signer. The cache key is the
 path alone: no query string, header or cookie. The cache lifetime is one year. A response-headers policy sets `nosniff` and
-`Cache-Control: public, max-age=31536000, immutable`. A `403` or `404` is cached for ten seconds, so an object written just after a
+`Cache-Control: public, max-age=31536000, immutable`, and removes `Last-Modified` and `x-amz-version-id`. A `403` or `404` is cached for ten seconds, so an object written just after a
 miss is not hidden. The price class is the cheapest, HTTP/2 and HTTP/3 are on, and the minimum TLS version is `TLSv1_2_2021`.
 
 **3. A base-stage distribution in the data stack is outside ADR-0020's premise.** That rule keeps CloudFront prod-only because a
@@ -74,7 +74,8 @@ origin, authorizes the write. It is a separate function from `resolveCorsPolicy`
 finds service adopters.
 
 **7. Erased photos are really gone.** Versioning stays on, and a lifecycle rule expires noncurrent versions after one day and
-removes expired delete markers. Without it, a deleted object stays recoverable in the bucket.
+removes expired delete markers. Without it, a deleted object stays recoverable in the bucket. The archive
+bucket has the same rule, and no rule removes a current version.
 
 **8. URLs are composed at read time from a stored key.** The recipe service already stores keys and composes them with
 `resolveCdnUrl`; its base now comes from `MEDIA_CDN_URL`, required on a deployed task and, locally, the unsigned LocalStack bucket in
@@ -92,6 +93,13 @@ and container image.
 
 **10. The presigning client asks for checksums only when an operation requires them.** `requestChecksumCalculation:
 'WHEN_REQUIRED'`, in a storage adapter, and the dev bucket default is removed so a missing bucket fails closed.
+
+**11. Media keys.** Every recipe has a random `recipes.media_key`, and every cook with a recipe has one random key in
+`owner_media_keys`. Both are version 4 UUIDs. They name the second form of an object's prefix,
+`recipes/{owner media key}/{recipe media key}/`, beside the first form, `recipes/{owner id}/{recipe id}/`. Every writer still
+uses the first form. Account erasure, the orphan sweeper, the test reset and the edge purge clean both forms, and an archived
+recipe version is read from the second form first. `recipeObjectKeys.ts` in `@kitchensink/recipe-core` is the one place that
+spells either form. No API response, export or version snapshot carries a media key.
 
 ## Consequences
 
@@ -112,3 +120,20 @@ and container image.
   remove the old object from the edge, not to publish the new one.
 - The mobile avatar upload sends the key, and previews the picked file while the save runs. The web avatar control is not part of
   this decision.
+- The `owner_media_keys` row stays after an account erasure until the account closure plan's erasure worker deletes it. It
+  holds the opaque owner id and a random key, and nothing else. Until then a public recipe that is kept still has its objects
+  under that key, and the orphan sweeper needs the key to find an object that arrives late.
+- An erasure job records the media key of every recipe it removes. For some seconds during a deploy or a rollback, a worker
+  that records no keys can remove a recipe under a job that already has some. Every later run for that cook is then refused,
+  loudly. A job that such a worker already completed never runs again: only the orphan sweeper refuses it, with one error line
+  per tick, and only for 24 hours after the job's `updated_at`. While nothing writes the second form, `null` is the true
+  value, and this repairs one cook (`$1` is the owner id):
+
+```sql
+UPDATE account_erasure_jobs SET removed_media_keys =
+    (SELECT jsonb_object_agg(e.id, 'null'::jsonb) FROM jsonb_array_elements_text(removed_recipe_ids) AS e(id)) || removed_media_keys,
+    updated_at = now()
+WHERE owner_id = $1 AND removed_media_keys IS NOT NULL AND jsonb_array_length(removed_recipe_ids) > 0
+```
+
+Once anything writes the second form, nobody runs it, because `null` can then be false.

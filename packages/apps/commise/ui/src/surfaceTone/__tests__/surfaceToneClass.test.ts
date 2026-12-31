@@ -18,8 +18,11 @@ import {
     chipFillVarOf,
     chipPressToneOf,
     chipPressVarOf,
+    PAPER_PRESS_VAR,
     PRESS_VAR,
+    RING_VAR,
     pressFillsOf,
+    pressToneOf,
     pressVarOf,
     SURFACE_TONES,
     SURFACE_TONE_NAMES,
@@ -80,14 +83,44 @@ describe('SURFACE_TONE_CLASS', () => {
             // The chip's fill is per theme, so the class names the tone's own property and the stylesheet resolves it.
             expect(propertyOf(classes, CHIP_FILL_VAR)).toBe(`var(${chipFillVarOf(name)})`);
             expect(propertyOf(classes, CHIP_PRESS_VAR)).toBe(`var(${chipPressVarOf(name)})`);
+            expect(propertyOf(classes, RING_VAR)).toBe(`var(--color-${kebab(row.ring)})`);
         });
     }
 
-    it('sets all four properties on EVERY tone, so a nested surface never inherits its parent’s press', () => {
+    it('sets all six properties on EVERY tone, so a nested surface never inherits its parent’s press', () => {
         for (const name of SURFACE_TONE_NAMES) {
-            for (const property of [SURFACE_VAR, PRESS_VAR, CHIP_FILL_VAR, CHIP_PRESS_VAR]) {
+            for (const property of [SURFACE_VAR, PRESS_VAR, PAPER_PRESS_VAR, CHIP_FILL_VAR, CHIP_PRESS_VAR, RING_VAR]) {
                 expect(() => propertyOf(surfaceToneClass(name), property), `${name} ${property}`).not.toThrow();
             }
+        }
+    });
+});
+
+describe('the press of a control that paints its own paper fill (componentFixes §10c)', () => {
+    // The class spelling of `pressToneOf(tone, 'paper')`, held equal to the table: only the inverse surface differs.
+    for (const name of SURFACE_TONE_NAMES) {
+        it(`${name}: --cm-paper-press names the press of ${pressToneOf(name, 'paper')}`, () => {
+            expect(pressToneOfVar(propertyOf(surfaceToneClass(name), PAPER_PRESS_VAR))).toBe(
+                pressToneOf(name, 'paper'),
+            );
+        });
+    }
+
+    it('presses a paper pill to --cm-paper-press, falling back to the canvas row outside every surface', () => {
+        const canvasPress = `var(${pressVarOf('canvas')})`;
+
+        for (const variant of ['hover', 'active']) {
+            expect(PRESS_FILL_CLASS.paperPointer).toContain(`${variant}:bg-(${PAPER_PRESS_VAR},${canvasPress})`);
+        }
+    });
+});
+
+describe('the focus ring a surface states (D117)', () => {
+    it('is inverseAction on the inverse surface and focusRing on every other, which nesting relies on', () => {
+        expect(propertyOf(surfaceToneClass('inverse'), RING_VAR)).toBe('var(--color-inverse-action)');
+
+        for (const name of SURFACE_TONE_NAMES.filter((tone) => tone !== 'inverse')) {
+            expect(propertyOf(surfaceToneClass(name), RING_VAR), name).toBe('var(--color-focus-ring)');
         }
     });
 });

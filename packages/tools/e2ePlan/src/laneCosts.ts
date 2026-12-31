@@ -30,6 +30,10 @@
  * - `webServer`: what the one shared `next start` costs, whatever the lane count: CPU mean 0.54 (peak 0.90), memory
  *   mean 0.57 GiB (peak 0.62).
  *
+ * - `storyIos`, `storyAndroid`: what one lane of the story tier books through `hostRoom.ts`. Not measured yet: the tier
+ *   drives the same simulator and emulator as a device lane, so each row starts at that lane's figure (`iphone`,
+ *   `android`) and a pin in the test keeps them equal until the tier's own measurement replaces them.
+ *
  * Read outside the repo: `~/.claude/hooks/e2eLoadGuard.py` reads this file's repo path, its key set and the `gib` unit
  * through `git show origin/main:packages/tools/e2ePlan/src/laneCosts.json`. Moving or renaming any of them needs a
  * matching hook edit. The hook reads `origin/main` while the planners read the working tree, so a branch that changes a
@@ -56,6 +60,8 @@ const LaneCostsFileSchema = z.strictObject({
     macAndroid: figure,
     web: figure,
     webServer: figure,
+    storyIos: figure,
+    storyAndroid: figure,
 });
 
 export type LaneCosts = Readonly<z.output<typeof LaneCostsFileSchema>>;

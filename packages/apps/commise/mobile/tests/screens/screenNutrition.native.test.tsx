@@ -49,6 +49,7 @@ import { useUserProfile } from '../../src/hooks/useUserProfile.js';
 import { CollectionDetailScreen } from '../../src/screens/CollectionDetailScreen.js';
 import { RecipeDiscoveryScreen } from '../../src/screens/RecipeDiscoveryScreen.js';
 import { RecipeListScreen } from '../../src/screens/RecipeListScreen.js';
+import { inNavigation } from '../__fixtures__/inNavigation.js';
 import {
     makeCollectionWithRecipes,
     makeRecipe,
@@ -234,7 +235,10 @@ async function renderAndSettle(ui: ReactElement): Promise<void> {
 
 /** The four wired mobile surfaces, each rendered the way its navigator renders it. */
 const SCREENS: readonly (readonly [string, () => ReactElement])[] = [
-    ['RecipeListScreen', () => withQueryClient(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} />)],
+    [
+        'RecipeListScreen',
+        () => withQueryClient(inNavigation(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} />)),
+    ],
     // A preset filter puts discovery in RESULT-LIST mode (with no query or filter it browses).
     [
         'RecipeDiscoveryScreen',
@@ -311,7 +315,9 @@ describe('which ids each screen batches', () => {
             ]),
         );
 
-        await renderAndSettle(withQueryClient(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} />));
+        await renderAndSettle(
+            withQueryClient(inNavigation(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} />)),
+        );
         expect(useNutritionMock).toHaveBeenCalledWith([[RECIPE_ID, OTHER_ID]]);
 
         // ⛔ NOW NARROW IT. Without a search term, the filtered rows and the loaded page are the same array,

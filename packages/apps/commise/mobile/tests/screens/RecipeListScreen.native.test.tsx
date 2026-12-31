@@ -24,6 +24,7 @@ import { recipeQueries } from '@kitchensink/recipe-service-client';
 import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
 
 import { RecipeListScreen } from '../../src/screens/RecipeListScreen.js';
+import { inNavigation } from '../__fixtures__/inNavigation.js';
 import { makeLibraryData, makePublicRecipe, makeRecipePage } from '../__fixtures__/recipes.js';
 
 // react-native-web does not implement `sendAccessibilityEvent`; the heading hand-off is asserted as the call it makes.
@@ -59,7 +60,7 @@ function seedLibrary(recipes: readonly Recipe[]): void {
 }
 
 function render(ui: ReactElement) {
-    return renderWithRecipeClient(ui, client, { queryClient });
+    return renderWithRecipeClient(inNavigation(ui), client, { queryClient });
 }
 
 const noop = (): void => undefined;
@@ -343,6 +344,25 @@ describe('RecipeListScreen — a populated library', () => {
         expect(screen.getByText('2 recipes')).toBeTruthy();
         expect(screen.getByRole('link', { name: 'Weeknight Pasta' })).toBeTruthy();
         expect(screen.getByRole('link', { name: 'Fish Tacos' })).toBeTruthy();
+    });
+
+    it('draws the My recipes and Collections segments the host hands it, and reports a tapped segment', () => {
+        const onSelect = vi.fn();
+        const segments = {
+            current: 'mine' as const,
+            href: { mine: '/recipes', collections: '/collections' },
+            onSelect,
+        };
+
+        render(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} segments={segments} />);
+
+        expect(screen.getByRole('tab', { name: 'My recipes', selected: true })).toBeTruthy();
+        expect(screen.getByRole('tab', { name: 'Collections', selected: false })).toBeTruthy();
+        expect(screen.getByLabelText('Search your recipes', { selector: 'input' })).toBeTruthy();
+
+        fireEvent.click(screen.getByRole('tab', { name: 'Collections' }));
+
+        expect(onSelect).toHaveBeenCalledWith('collections');
     });
 
     it('forwards the selected recipe id upward', () => {

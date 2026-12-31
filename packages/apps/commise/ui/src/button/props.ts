@@ -124,6 +124,12 @@ interface ButtonCommon {
     readonly focusRequested?: boolean;
     /** Called once the button has taken a requested focus; the host clears its request here. */
     readonly onFocusRequestHandled?: () => void;
+    /**
+     * The id this button answers to in the screen's focus-request store (`@commise/ui/focus-request`): the button takes
+     * focus when that id is requested, and reports its focus there. With no `FocusRequestProvider` above it, the button
+     * does nothing of this.
+     */
+    readonly focusId?: string;
 }
 
 /** A primary (the default) button: a glyph is required. */
@@ -203,6 +209,9 @@ export function glyphToneOf(props: ButtonProps): ButtonGlyphTone {
 
     return props.glyphTone === 'action' && !dimmed ? 'action' : 'label';
 }
+
+/** The size of a button's glyph beside its label, before it grows with the label. */
+export const BUTTON_GLYPH_SIZE = 20;
 
 /** The type role of a button's label. The label and its glyph (`Icon`'s `scaleWith`) both read it. */
 export const BUTTON_LABEL_ROLE = 'cardTitle' satisfies TypeRole;

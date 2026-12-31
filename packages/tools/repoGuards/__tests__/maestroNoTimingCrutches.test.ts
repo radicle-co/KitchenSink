@@ -35,6 +35,9 @@
  * the signal is the keyboard's return key: the branch's `when` must be `platform: iOS` with `notVisible` on
  * {@link FOCUS_RETURN_KEY}.
  *
+ * ONE SCROLL SETTLE ({@link SETTLE_STEP}): the single `waitForAnimationToEnd` a flow file may hold, capped at
+ * {@link SETTLE_STEP_MAX_MS}, which every `scrollUntilVisible` and every scrolling swipe call as a step.
+ *
  * ONE TIMED WAIT, by owner ruling 2026-10-23 ("This seems an appropriate place to add an additional second or two of
  * explicit wait"): {@link TIMED_WAIT_EXCEPTIONS}. Clearing the app's data starts a fixed one-second Android timer that
  * kills the next process the app starts inside it, and no screen state shows the timer running. So the one step that
@@ -46,7 +49,15 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { REPO_ROOT, commandLists, committedFlowFiles, isRecord, parseFlow, textOf } from './maestroFlowYaml.js';
+import {
+    REPO_ROOT,
+    SETTLE_STEP,
+    commandLists,
+    committedFlowFiles,
+    isRecord,
+    parseFlow,
+    textOf,
+} from './maestroFlowYaml.js';
 
 /** How many commands before a conditional `runFlow` rule (c) looks back for the tap or typing it would repeat. */
 const RETRY_LOOKBACK = 3;
@@ -73,6 +84,14 @@ const FOCUS_RETAP_EXCEPTIONS: readonly string[] = [
 
 /** The one flow that may wait for time to pass: the step that clears the app's data (see the header). */
 const TIMED_WAIT_EXCEPTIONS: readonly string[] = ['packages/apps/commise/mobile/.maestro/auth/launchCleared.yaml'];
+
+/**
+ * The longest the settle step (`SETTLE_STEP`, declared in maestroFlowYaml.ts) may wait, in ms. iOS keeps decelerating
+ * after a scroll and Maestro's own wait does not cover it, so the step waits for the screen to stop (owner decision
+ * 2026-12-12, "Maestro scroll settle"). The wait lives in that one file, and this test holds it to this cap, so no flow
+ * holds a wait of its own.
+ */
+const SETTLE_STEP_MAX_MS = 2000;
 
 const WAIT_COMMAND = 'waitForAnimationToEnd';
 const RETRY_KEY = 'retryTapIfNoChange';
@@ -388,6 +407,7 @@ describe('the committed flows carry no timing crutch', () => {
                         !(crutch.focusChecked === true && FOCUS_RETAP_EXCEPTIONS.includes(`${file}: ${crutch.detail}`)),
                 )
                 .filter((crutch) => !(crutch.rule === 'd' && TIMED_WAIT_EXCEPTIONS.includes(file)))
+                .filter((crutch) => !(crutch.rule === 'a' && file === SETTLE_STEP))
                 .map((crutch) => `${file}: ${crutch.detail}`),
         );
 
@@ -400,6 +420,22 @@ describe('the committed flows carry no timing crutch', () => {
         );
 
         expect(held).toEqual(TIMED_WAIT_EXCEPTIONS);
+    });
+
+    it('holds its one scroll settle in the settle step: one wait, capped, no other file waits', () => {
+        const waiters = judged.flatMap(({ file, crutches }) =>
+            crutches.filter((crutch) => crutch.rule === 'a').map(() => file),
+        );
+        const waits = parseFlow(SETTLE_STEP, readFileSync(join(REPO_ROOT, SETTLE_STEP), 'utf8')).flatMap((document) =>
+            [...commandLists(document)].flatMap((commands) => commands.filter(isAnimationWait)),
+        );
+        const [wait] = waits;
+        const options = isRecord(wait) ? wait[WAIT_COMMAND] : undefined;
+        const timeout = isRecord(options) ? options['timeout'] : undefined;
+
+        expect(waiters).toEqual([SETTLE_STEP]);
+        expect(waits).toHaveLength(1);
+        expect(typeof timeout === 'number' && timeout > 0 && timeout <= SETTLE_STEP_MAX_MS).toBe(true);
     });
 
     it('holds every exception it grants, focus-checked (a stale or widened exception fails)', () => {

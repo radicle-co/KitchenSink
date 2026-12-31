@@ -8,6 +8,8 @@ import { act, renderHook } from '@testing-library/react';
 import type { LayoutChangeEvent } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { keyboardListeners } from '../../testing/keyboardListeners.native.js';
+import { withPlatformOs } from '../../testing/platformOs.native.js';
 import type { RevealRequest, RevealTarget } from '../fieldRevealContext.js';
 import type { FieldMeasure, RevealScroller } from '../measureField.native.js';
 
@@ -19,11 +21,22 @@ const seam = vi.hoisted(() => ({
     reduceMotion: false as boolean | undefined,
     /** While set, every measurement answers only after this promise settles (a measurement still in flight). */
     gate: null as Promise<void> | null,
+    /** When set, a measurement waits here until the test answers it. */
+    held: null as ((measure: FieldMeasure | null) => void)[] | null,
 }));
 
 vi.mock('../measureField.native.js', () => ({
     measureField: (): Promise<FieldMeasure | null> => {
         seam.measured += 1;
+
+        if (seam.held !== null) {
+            const held = seam.held;
+
+            return new Promise<FieldMeasure | null>((resolve) => {
+                held.push(resolve);
+            });
+        }
+
         const answer = seam.measures.shift() ?? null;
 
         return seam.gate === null ? Promise.resolve(answer) : seam.gate.then(() => answer);
@@ -72,6 +85,26 @@ async function request(rendered: ReturnType<typeof host>): Promise<() => void> {
     return release;
 }
 
+/** Send a focus request and let its measurement answer. */
+async function focusOn(rendered: ReturnType<typeof host>): Promise<() => void> {
+    let release: () => void = () => undefined;
+
+    await act(async () => {
+        release = rendered.result.current.revealer({ kind: 'focus', field });
+        await Promise.resolve();
+    });
+
+    return release;
+}
+
+/** Resize the visible area and let the re-check answer. */
+async function resize(rendered: ReturnType<typeof host>, height: number): Promise<void> {
+    await act(async () => {
+        rendered.result.current.onViewportLayout(layout(0, height));
+        await Promise.resolve();
+    });
+}
+
 /** Report the space's layout to the host. */
 function layOutSpace(rendered: ReturnType<typeof host>, y: number): void {
     act(() => {
@@ -86,6 +119,7 @@ beforeEach(() => {
     seam.order = [];
     seam.reduceMotion = false;
     seam.gate = null;
+    seam.held = null;
 });
 
 afterEach(() => {
@@ -373,26 +407,6 @@ describe('useFieldRevealHost — an arrival (docs/design/uiOverhaul/ingredientAr
 });
 
 describe('useFieldRevealHost — a focus (specSharedSystem.md §16.3)', () => {
-    /** Send a focus request and let its measurement answer. */
-    async function focusOn(rendered: ReturnType<typeof host>): Promise<() => void> {
-        let release: () => void = () => undefined;
-
-        await act(async () => {
-            release = rendered.result.current.revealer({ kind: 'focus', field });
-            await Promise.resolve();
-        });
-
-        return release;
-    }
-
-    /** Resize the visible area and let the re-check answer. */
-    async function resize(rendered: ReturnType<typeof host>, height: number): Promise<void> {
-        await act(async () => {
-            rendered.result.current.onViewportLayout(layout(0, height));
-            await Promise.resolve();
-        });
-    }
-
     it('a field that does not fit takes the smallest scroll that shows it, and lays out no space', async () => {
         const rendered = host();
         seam.measures = [{ top: 250, height: 48, offset: 500 }];
@@ -1143,5 +1157,186 @@ describe('useFieldRevealHost — a start (scrollToStart)', () => {
         });
 
         expect(seam.scrolls).toEqual([]);
+    });
+});
+
+describe('useFieldRevealHost: a held focus checks once more when the iPhone keyboard is up (K1 to K8)', () => {
+    const keys = keyboardListeners();
+
+    beforeEach(() => {
+        keys.install();
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    /** The host as the iPhone mounts it, its visible area laid out at `viewport`. */
+    function iphone(viewport = 600) {
+        return withPlatformOs('ios', () => host(viewport));
+    }
+
+    /** The keyboard has finished rising. */
+    async function keyboardUp(): Promise<void> {
+        await act(async () => {
+            keys.fire('keyboardDidShow');
+            await Promise.resolve();
+        });
+    }
+
+    /** A focus held in a 600 dp area that the keyboard then shortens to 324: the one scroll the shrink makes. */
+    async function heldThroughTheShrink(rendered: ReturnType<typeof host>): Promise<void> {
+        seam.measures = [{ top: 300, height: 48, offset: 100 }];
+        await focusOn(rendered);
+        seam.measures = [{ top: 300, height: 48, offset: 100 }];
+        await resize(rendered, 324);
+    }
+
+    it('K1: the field still has no gap when the keyboard is up, so it scrolls once more, to the place that gives 8', async () => {
+        const rendered = iphone();
+        await heldThroughTheShrink(rendered);
+        expect(seam.scrolls).toEqual([{ y: 132, animated: true }]);
+
+        // iOS stopped that scroll, so the field stays 400 down the content (100 + 300 before, 124 + 276 now) and ends on
+        // the area's edge (276 + 48 = 324), gap 0.
+        seam.measures = [{ top: 276, height: 48, offset: 124 }];
+        await keyboardUp();
+
+        expect(seam.scrolls).toEqual([
+            { y: 132, animated: true },
+            { y: 132, animated: true },
+        ]);
+    });
+
+    it('K2: the field has its 8 dp, so it is measured again and nothing scrolls', async () => {
+        const rendered = iphone();
+        await heldThroughTheShrink(rendered);
+        const measured = seam.measured;
+
+        seam.measures = [{ top: 268, height: 48, offset: 132 }];
+        await keyboardUp();
+
+        expect(seam.measured).toBe(measured + 1);
+        expect(seam.scrolls).toEqual([{ y: 132, animated: true }]);
+    });
+
+    it('K3: no focus is held, or it was released before the event: nothing is measured', async () => {
+        const none = iphone();
+        await resize(none, 324);
+        await keyboardUp();
+        expect(seam.measured).toBe(0);
+
+        const rendered = iphone();
+        seam.measures = [{ top: 300, height: 48, offset: 100 }];
+        const release = await focusOn(rendered);
+        const measured = seam.measured;
+
+        act(() => {
+            release();
+        });
+        await resize(rendered, 324);
+        await keyboardUp();
+
+        expect(seam.measured).toBe(measured);
+    });
+
+    it('K4: a list is open, so nothing is measured at the event, and the check comes when the list closes', async () => {
+        const rendered = iphone();
+        seam.measures = [{ top: 300, height: 48, offset: 100 }];
+        await focusOn(rendered);
+        seam.measures = [{ top: 240, height: 48, offset: 500 }];
+        const close = await request(rendered);
+        await resize(rendered, 324);
+        const measured = seam.measured;
+
+        await keyboardUp();
+        expect(seam.measured).toBe(measured);
+
+        seam.measures = [{ top: 276, height: 48, offset: 124 }];
+        await act(async () => {
+            close();
+            await Promise.resolve();
+        });
+
+        expect(seam.measured).toBe(measured + 1);
+    });
+
+    it('K5: the area has not got shorter since the last event, so another event measures nothing, whatever the field shows', async () => {
+        const rendered = iphone();
+        await heldThroughTheShrink(rendered);
+        seam.measures = [{ top: 268, height: 48, offset: 132 }];
+        await keyboardUp();
+        const measured = seam.measured;
+        const scrolled = seam.scrolls.length;
+
+        // The cook scrolled the field out of view, and the keyboard changes (emoji): the cook's scroll stands.
+        seam.measures = [{ top: 500, height: 48, offset: 0 }];
+        await keyboardUp();
+
+        expect(seam.measured).toBe(measured);
+        expect(seam.scrolls).toHaveLength(scrolled);
+    });
+
+    it('K5b: the keyboard goes down and comes up again, and the second rise is repaired too', async () => {
+        const rendered = iphone();
+        await heldThroughTheShrink(rendered);
+        seam.measures = [{ top: 276, height: 48, offset: 124 }];
+        await keyboardUp();
+
+        // The area grows back (the keyboard went), then gets shorter again (it came up): a new shrink, a new event.
+        await resize(rendered, 600);
+        seam.measures = [{ top: 300, height: 48, offset: 100 }];
+        await resize(rendered, 324);
+        seam.measures = [{ top: 276, height: 48, offset: 124 }];
+        await keyboardUp();
+
+        expect(seam.scrolls).toEqual([
+            { y: 132, animated: true },
+            { y: 132, animated: true },
+            { y: 132, animated: true },
+            { y: 132, animated: true },
+        ]);
+    });
+
+    it('K6: the listener is the iPhone keyboard\'s "did show", and unmounting removes it', () => {
+        const rendered = iphone();
+
+        expect(keys.listening()).toEqual(['keyboardDidShow']);
+
+        rendered.unmount();
+
+        expect(keys.listening()).toEqual([]);
+    });
+
+    it('K7: the event comes while the first measure is still out, and only the last measure scrolls', async () => {
+        const rendered = iphone();
+        seam.measures = [{ top: 300, height: 48, offset: 100 }];
+        await focusOn(rendered);
+        seam.held = [];
+        await resize(rendered, 324);
+        const [first] = seam.held;
+
+        await keyboardUp();
+        const [, second] = seam.held;
+
+        await act(async () => {
+            // The stale answer would scroll to 132. The field has since moved 12 dp down the content (a line of text
+            // appeared above it), so only the last answer, 144, is right.
+            first({ top: 300, height: 48, offset: 100 });
+            second({ top: 288, height: 48, offset: 124 });
+            await Promise.resolve();
+        });
+
+        expect(seam.scrolls).toEqual([{ y: 144, animated: true }]);
+    });
+
+    it('K8: on Android the shorter area is checked as before and nothing listens', async () => {
+        const rendered = withPlatformOs('android', () => host(600));
+
+        expect(keys.listening()).toEqual([]);
+
+        await heldThroughTheShrink(rendered);
+
+        expect(seam.scrolls).toEqual([{ y: 132, animated: true }]);
     });
 });

@@ -19,7 +19,6 @@
         "format:check": "prettier --check ."
     },
     "dependencies": {
-        "@formatjs/intl-localematcher": "^0.5.4",
         "@kitchensink/recipe-core": "*",
         "negotiator": "^1.1.0"
     },

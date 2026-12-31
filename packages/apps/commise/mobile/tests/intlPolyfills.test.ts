@@ -120,6 +120,10 @@ describe('Hermes Intl polyfill coverage', () => {
         expect(missingLocaleData).toEqual([]);
     });
 
+    it('loads the generated per-region data beside the `en` data, for every polyfill that has regional data', () => {
+        expect(appEntrySource).toContain("import './src/i18n/intlLocaleData.generated';");
+    });
+
     it('declares an ambient module for each polyfill side-effect import (they ship no types)', () => {
         const declarations = readFileSync(join(import.meta.dirname, '..', 'src', 'polyfills.d.ts'), 'utf8');
 

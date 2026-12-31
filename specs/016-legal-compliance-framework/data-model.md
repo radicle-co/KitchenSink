@@ -69,14 +69,16 @@ Withdrawal never deletes: `FR-035` and a regulator both need to know _when_ cons
 
 ## 3. `age_assurances` — the basis, not the birth date
 
-| Column            | Type                   | Notes                                                                     |
-| ----------------- | ---------------------- | ------------------------------------------------------------------------- |
-| `account_id`      | `text` PK              | One per account                                                           |
-| `basis`           | `text` NOT NULL        | Closed union: `self_attested`, `payment_verified`, `operator_reviewed`    |
-| `floor_met`       | `text` NOT NULL        | The floor applied, e.g. `13`, `16` — recorded because it varies by market |
-| `asserted_at`     | `timestamptz` NOT NULL |                                                                           |
-| `wording_version` | `text` NULL            | The wording the cook saw, e.g. `ageConfirm.v1` (003B FR-016)              |
-| `locale`          | `text` NULL            | The locale of that wording                                                |
+| Column            | Type                   | Notes                                                                  |
+| ----------------- | ---------------------- | ---------------------------------------------------------------------- |
+| `user_id`         | `text` PK              | One per account; references `users (id)` and is deleted with it        |
+| `basis`           | `text` NOT NULL        | Closed union: `self_attested`, `payment_verified`, `operator_reviewed` |
+| `floor_met`       | `integer` NOT NULL     | The floor applied, 13 to 16, recorded because it varies by market      |
+| `asserted_at`     | `timestamptz` NOT NULL | The database's clock                                                   |
+| `wording_version` | `text` NULL            | The wording the cook saw, e.g. `ageConfirm.v1` (003B FR-016)           |
+| `locale`          | `text` NULL            | The language of that wording, 2 to 35 characters                       |
+
+A `self_attested` row always has `wording_version` and `locale`. A cook with a lower floor on record who later confirms 16 is raised to 16, and a stronger basis replaces a weaker one; the change that first writes a lower floor or another basis builds that.
 
 Per [R4](./research.md#r4) **no date of birth is stored.** `FR-008` asks for a recorded basis; a birth date
 would be personal data with no other use in this product.

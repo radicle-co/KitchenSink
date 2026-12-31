@@ -1,5 +1,5 @@
 /**
- * The authenticated principal the `FoodAuthGuard` attaches to every `/api/v1/foods/*` request, and
+ * The authenticated principal the `FoodAuthGuard` attaches to a request, and
  * the request type augmented with it. Identity comes ONLY from the verified Clerk token (FR-038) —
  * no client-suppliable header is ever trusted.
  */

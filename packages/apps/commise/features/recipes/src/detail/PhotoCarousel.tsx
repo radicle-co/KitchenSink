@@ -18,9 +18,8 @@
  * slide into view (`block: 'nearest'`, so the page itself does not move). The slide pitch is read from the slides, not
  * assumed, so the strip's gap can change without breaking the rule.
  *
- * B7: offscreen slides are `loading="lazy"` so a 10-photo recipe does not eagerly paint ~50 MB of
- * full-size originals; the lightbox image is eager (the user asked to see it). A service-side gallery
- * thumbnail rendition remains the fuller fix (tracked with the gallery projection) — out of scope here.
+ * B7: offscreen slides are `loading="lazy"` so a 10-photo recipe does not eagerly paint every large copy; the
+ * lightbox image is eager (the user asked to see it).
  *
  * @pattern Adapter over the house Radix `Dialog` for the lightbox — Radix owns the focus trap, Escape-to-dismiss,
  *     background inert and focus-return to the activating slide; the open slide is local view state, not data.

@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-27
+- **Superseded in part by:** [ADR-0109](0109-a-recipe-from-another-person-is-public-with-an-open-grant.md): Decision 7, the sentence on a cleared correction and a "from another person" recipe, and the clause that PR 5 adds that term. The rest stands.
 - **Supersedes:** [ADR-0073](0073-free-tier-private-slots.md) §11, the bullet "Not approved becomes private, and uses a
   slot", and the bullet "A blocked save with no free slot is refused". Also §7's refusal of a create with no free slot.
   The rest of ADR-0073 stands, including the slot count, the lock and `PRIVATE_SLOTS_FULL` for a move the cook chooses.
@@ -102,8 +103,8 @@ every other hold.
    route (ADR-0097 Decision 2). The staff clear also releases the owner's clones, and each released clone keeps its own
    audience. A system clear for an earned rewrite clears exactly the recipe that earned the fact. Each clone clears on
    its own earned rewrite, or by staff.
-8. **Erasure removes a held public recipe.** It is not kept and it is not donated. The kept set is "public, published
-   and not held from readers". A donation is refused for a recipe held from readers.
+8. **Erasure removes a held public recipe.** It is not kept and it is not donated. The kept set is "public, published,
+   not deleted by the cook and not held from readers". A donation is refused for a recipe held from readers.
 9. **A cached public page is purged when a hold is set.** Any surface that caches a public recipe (the signed-out reader
    of 003A, its sitemap or a feed) reads through the shared predicates, and every write that hides a recipe purges
    its cached copies. 003A does not turn on before this holds.

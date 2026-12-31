@@ -19,9 +19,11 @@ vi.mock('next/navigation', async (importOriginal) => ({
     useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
     usePathname: () => '/en-US',
 }));
+const clerk = vi.hoisted(() => ({ session: { user: { id: 'user_cook' } } }));
 vi.mock('@clerk/nextjs', () => ({
+    useClerk: () => clerk,
     useUser: () => ({ user: null }),
-    useAuth: () => ({ getToken: async () => 'tok' }),
+    useAuth: () => ({ getToken: () => Promise.resolve('tok'), userId: 'user_cook' }),
 }));
 vi.mock('@/lib/identityServiceClient', () => ({
     IDENTITY_SERVICE_BASE_URL: 'http://identity.test',

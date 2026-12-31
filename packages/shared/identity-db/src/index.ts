@@ -12,6 +12,7 @@
  * is schema/DAO code a Lambda needs, and moving them would pull Nest into the Lambda bundle.
  */
 export { accounts } from './schema/accounts.js';
+export { ageAssurances } from './schema/ageAssurances.js';
 export { lifecycleEvents } from './schema/lifecycleEvents.js';
 export { profiles } from './schema/profiles.js';
 export { settings } from './schema/settings.js';
@@ -31,6 +32,7 @@ export type {
 
 export { AccountDAO } from './dao/account.dao.js';
 export type { AccountTier } from './dao/account.dao.js';
+export { AgeAssuranceDAO } from './dao/ageAssurance.dao.js';
 export { SettingsDAO, type SettingsPatch } from './dao/settings.dao.js';
 export { UserDAO, type StampedByline } from './dao/user.dao.js';
 export { newProfileClock, profileClock } from './profileClock.js';

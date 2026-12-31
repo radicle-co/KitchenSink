@@ -87,6 +87,7 @@ appId: ${APP_ID}
       element: 'Add an ingredient'
       direction: DOWN
       timeout: 30000
+- runFlow: common/settleAfterScroll.yaml
 - assertVisible: 'Preview'
 - assertVisible: 'Save changes'
 
@@ -95,6 +96,7 @@ appId: ${APP_ID}
       element: 'Add photos'
       direction: DOWN
       timeout: 30000
+- runFlow: common/settleAfterScroll.yaml
 - assertVisible: 'Preview'
 - assertVisible: 'Save changes'
 
@@ -127,6 +129,7 @@ appId: ${APP_ID}
       element: 'Save changes'
       direction: DOWN
       timeout: 60000
+- runFlow: common/settleAfterScroll.yaml
 - assertVisible: 'Preview'
 
 # Leave the recipe as found: throw the device changes away through the header's menu. A published recipe's item is

@@ -28,6 +28,7 @@
  * moves in `@kitchensink/schema-food` moves here with it. The whole-object parse still runs last and is
  * still what produces the typed request.
  */
+import { parseLocaleNumber } from '@kitchensink/recipe-core/locales/locale-number';
 import { createAuthoredFoodRequestSchema, type CreateAuthoredFoodRequest } from '@kitchensink/schema-food';
 
 /** The four macro draft fields, as form TEXT (inputs hold strings; parsing is validation's job). */
@@ -93,6 +94,7 @@ const nameFieldError = (name: string): AuthoredFoodFieldError | undefined => {
 const macroFieldVerdict = (
     field: (typeof AUTHORED_MACRO_FIELDS)[number],
     text: string,
+    formatTag: string,
 ): { readonly value: number } | { readonly error: AuthoredFoodFieldError } => {
     const trimmed = text.trim();
 
@@ -100,11 +102,15 @@ const macroFieldVerdict = (
         return { error: 'required' };
     }
 
-    const value = Number(trimmed);
+    // A leading minus is read off first, so a negative figure is out of range, not unreadable.
+    const negative = trimmed.startsWith('-');
+    const reading = parseLocaleNumber(negative ? trimmed.slice(1) : trimmed, formatTag);
 
-    if (!Number.isFinite(value)) {
+    if (reading.kind === 'refused') {
         return { error: 'not_a_number' };
     }
+
+    const value = negative ? -reading.value : reading.value;
 
     return AUTHORED_MACRO_SCHEMAS[field].safeParse(value).success ? { value } : { error: 'out_of_range' };
 };
@@ -137,10 +143,12 @@ const objectIssueErrors = (issues: readonly { readonly path: readonly PropertyKe
  * Validate a draft against the published bounds.
  *
  * @param draft - The form text.
+ * @param formatTag - The format tag whose region writes the figures.
  * @returns The parsed request, or the per-field error keys. Pure.
  */
 export function validateAuthoredFoodDraft(
     draft: AuthoredFoodDraft,
+    formatTag: string,
 ):
     | { readonly ok: true; readonly value: CreateAuthoredFoodRequest }
     | { readonly ok: false; readonly fieldErrors: AuthoredFoodFieldErrors } {
@@ -157,7 +165,7 @@ export function validateAuthoredFoodDraft(
     }
 
     for (const field of AUTHORED_MACRO_FIELDS) {
-        const verdict = macroFieldVerdict(field, draft[field]);
+        const verdict = macroFieldVerdict(field, draft[field], formatTag);
 
         if ('error' in verdict) {
             fieldErrors[field] = verdict.error;

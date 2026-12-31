@@ -9,6 +9,7 @@
  */
 
 export * from './schemas/admin.schema.js';
+export * from './schemas/ageAssurance.schema.js';
 export * from './schemas/apiError.schema.js';
 export * from './schemas/health.schema.js';
 export * from './schemas/settings.schema.js';

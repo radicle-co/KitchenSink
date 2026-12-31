@@ -69,6 +69,7 @@ appId: ${APP_ID}
       element: 'Edit Maestro Garlic'
       direction: UP
       timeout: 20000
+- runFlow: common/settleAfterScroll.yaml
 - assertVisible:
       text: 'Edit Maestro Garlic'
       above: 'Edit Maestro Cumin'

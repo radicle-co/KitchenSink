@@ -12,6 +12,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { RecipeDrizzle } from '../../../database/client.js';
 import type { RecipeTx } from '../../../database/unitOfWork.js';
 import { makeFakeDrizzle, methodsOf, type FakeDrizzle } from '../../../__testing__/makeFakeDrizzle.js';
+import { UnmappedOriginError } from '@kitchensink/recipe-core/recipe-state';
+
 import { SourceHoldClearsDal } from '../sourceHoldClears.dal.js';
 
 const dialect = new PgDialect();
@@ -61,6 +63,43 @@ describe('SourceHoldClearsDal.readCorrectionChain', () => {
         expect(text).toContain('CYCLE id SET is_cycle USING path');
         expect(text).toContain('ORDER BY c.depth ASC, k.recorded_at DESC, k.id DESC');
         expect(text).not.toMatch(/depth\s*<|LIMIT/i);
+    });
+});
+
+describe('SourceHoldClearsDal.readCorrectionChain reads new_origin (0103)', () => {
+    it('decodes the stored origin to the answer the policy judges', async () => {
+        control = makeFakeDrizzle<RecipeDrizzle>({
+            executeRows: () => [{ id: 'k1', recipe_id: ROOT, new_origin: 'webPage' }],
+        });
+        dal = new SourceHoldClearsDal(control.db);
+
+        await expect(dal.readCorrectionChain(ROOT)).resolves.toEqual([
+            {
+                id: 'k1',
+                recipeId: ROOT,
+                newSourceType: 'imported_public',
+                newSourceKind: 'public_web',
+                newStatementKind: 'source',
+            },
+        ]);
+    });
+
+    it('selects the origin column and none of the triple', async () => {
+        await dal.readCorrectionChain(ROOT);
+
+        const [text] = statements();
+
+        expect(text).toContain('k.new_origin');
+        expect(text).not.toMatch(/new_source_type|new_source_kind|new_statement_kind/);
+    });
+
+    it('refuses an origin with no mapping instead of reading it as an answer', async () => {
+        control = makeFakeDrizzle<RecipeDrizzle>({
+            executeRows: () => [{ id: 'k1', recipe_id: ROOT, new_origin: 'commiseWritten' }],
+        });
+        dal = new SourceHoldClearsDal(control.db);
+
+        await expect(dal.readCorrectionChain(ROOT)).rejects.toThrow(UnmappedOriginError);
     });
 });
 

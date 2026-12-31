@@ -3,3 +3,4 @@ export {
     createFakeRecipeServiceClient,
     type FakeRecipeServiceClientOptions,
 } from './fakeClient.js';
+export { makePaginatedResponse } from '../__fixtures__/recipes.js';

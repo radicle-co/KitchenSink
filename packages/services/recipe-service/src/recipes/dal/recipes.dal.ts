@@ -32,6 +32,7 @@ import type {
     RecipeStatus,
     RecipeVisibility,
 } from '@kitchensink/recipe-core';
+import { encodeOrigin, type OriginSource, type OriginValue } from '@kitchensink/recipe-core/recipe-state';
 import type { RecipeListSortBy } from '../dto/listRecipes.query.dto.js';
 import {
     activeRecipe,
@@ -42,7 +43,9 @@ import {
     type ReadableRecipeRow,
 } from './recipePredicates.js';
 import { IngredientLinesDal, type IngredientLineInput } from './ingredientLines.dal.js';
+import { withDecodedSource } from './decodedSource.js';
 import { PrivateSlotsDal } from './privateSlots.dal.js';
+import { coverPhotoLateral } from './coverPhotoSql.js';
 import type { SlotFacts } from '../domain/privateSlotPolicy.js';
 
 /** A single instruction line to persist (the DAL assigns 1-based `stepNumber` from array order). */
@@ -199,6 +202,40 @@ export interface ReadableRecipeAggregate extends RecipeAggregate {
     recipe: ReadableRecipeRow;
 }
 
+/**
+ * The columns a source replacement writes (ADR-0104): `origin` alone for the source, never the deprecated triple, which
+ * `recipes_origin_sync` keeps in step. The link and the attribution are not part of the origin and stay as they are.
+ *
+ * @throws {UnmappedOriginError} For a shape no origin stores, which the product never writes.
+ */
+function provenanceColumns(provenance: NonNullable<UpdateRecipeInput['provenance']>): {
+    origin: OriginValue;
+    sourceUrl: string | null;
+    sourceAttribution: string | null;
+} {
+    const { sourceUrl, sourceAttribution, ...source } = provenance;
+
+    return { origin: encodeOrigin(source), sourceUrl, sourceAttribution };
+}
+
+/**
+ * The origin a create writes, from the parts of the source the caller named. Naming none leaves the column at its default
+ * (`unstated`); naming any fills the rest as the old column defaults did (`user_created`, no kind, no statement).
+ */
+function createOriginColumns(input: CreateRecipeInput): { origin?: OriginValue } {
+    if (input.sourceType === undefined && input.sourceKind === undefined && input.statementKind === undefined) {
+        return {};
+    }
+
+    return {
+        origin: encodeOrigin({
+            sourceType: input.sourceType ?? 'user_created',
+            sourceKind: input.sourceKind ?? null,
+            statementKind: input.statementKind ?? null,
+        }),
+    };
+}
+
 /** What {@link RecipesDal.findOwnerHiddenFacts} reads. */
 export interface OwnerHiddenFacts {
     readonly ownerHeldFromReaders: boolean;
@@ -207,10 +244,10 @@ export interface OwnerHiddenFacts {
 
 /** A recipe's slot facts, source facts and statement facts, as read under its row lock (`lockSlotFacts`). */
 export interface LockedRecipeFacts extends SlotFacts {
-    readonly sourceType: RecipeRow['sourceType'];
-    readonly sourceKind: RecipeRow['sourceKind'];
+    readonly sourceType: OriginSource['sourceType'];
+    readonly sourceKind: OriginSource['sourceKind'];
     /** What the cook stated (0087), under the same lock: the statement rule reads it where it is decided. */
-    readonly statementKind: RecipeRow['statementKind'];
+    readonly statementKind: OriginSource['statementKind'];
     /** When content was first reported pasted (0087), under the same lock. */
     readonly contentPastedAt: RecipeRow['contentPastedAt'];
     /** The recipe this one was cloned from, under the same lock: what decides if its source can still change. */
@@ -343,9 +380,7 @@ export class RecipesDal {
             .select({
                 visibility: recipes.visibility,
                 status: recipes.status,
-                sourceType: recipes.sourceType,
-                sourceKind: recipes.sourceKind,
-                statementKind: recipes.statementKind,
+                origin: recipes.origin,
                 contentPastedAt: recipes.contentPastedAt,
                 clonedFromId: recipes.clonedFromId,
                 sourceAttribution: recipes.sourceAttribution,
@@ -357,7 +392,7 @@ export class RecipesDal {
             .where(and(eq(recipes.id, id), activeRecipe()))
             .for('update');
 
-        return row;
+        return withDecodedSource(row);
     }
 
     /**
@@ -454,9 +489,7 @@ export class RecipesDal {
                     ...(input.authorDisplayName !== undefined ? { authorDisplayName: input.authorDisplayName } : {}),
                     ...(input.authorUsername !== undefined ? { authorUsername: input.authorUsername } : {}),
                     // Provenance is only present when cloning; omit otherwise so the column defaults apply.
-                    ...(input.sourceType !== undefined ? { sourceType: input.sourceType } : {}),
-                    ...(input.sourceKind !== undefined ? { sourceKind: input.sourceKind } : {}),
-                    ...(input.statementKind !== undefined ? { statementKind: input.statementKind } : {}),
+                    ...createOriginColumns(input),
                     ...(input.contentPastedAt !== undefined ? { contentPastedAt: input.contentPastedAt } : {}),
                     ...(input.sourceUrl !== undefined ? { sourceUrl: input.sourceUrl } : {}),
                     ...(input.sourceAttribution !== undefined ? { sourceAttribution: input.sourceAttribution } : {}),
@@ -649,7 +682,8 @@ export class RecipesDal {
     }
 
     /**
-     * List one owner's active recipes, newest-first by default, with pagination.
+     * List one owner's active recipes, newest-first by default, with pagination. Recipes with an equal sort value come
+     * by id, ascending, so every read gives the same order.
      *
      * @sideEffect Reads `recipes` (page + count) and the page's cover photos.
      */
@@ -673,7 +707,7 @@ export class RecipesDal {
             })
             .from(recipes)
             .where(where)
-            .orderBy(orderBy)
+            .orderBy(orderBy, asc(recipes.id))
             .limit(pageSize)
             .offset(offset);
 
@@ -721,14 +755,10 @@ export class RecipesDal {
     }
 
     /**
-     * Resolve the cover object key for a page of recipes in ONE query (CR-001 / FR-001c). The cover photo
-     * is the one with the lowest `sort_order`; because `sort_order` is not unique, the tiebreak
-     * (`created_at`, then the `id` PK) is part of the rule, so the same recipe yields the same cover across
-     * requests. The KEY returned is the small thumbnail rendition when the cover photo has one, else its
-     * full-size original (`COALESCE(thumbnail_key, s3_key)` — FOLLOW-UP-CR-001-A), so a card tile no longer
-     * ships the up-to-5 MB original. A `LEFT JOIN LATERAL … LIMIT 1` per row avoids the N+1 a per-card
-     * detail fetch would incur and uses `idx_recipe_photos_recipe_cover`. Recipes with no photos are simply
-     * absent from the map.
+     * Resolve the cover object key for a page of recipes in ONE query (CR-001 / FR-001c), by the cover rule of
+     * {@link coverPhotoLateral}. Because `sort_order` is not unique, the tiebreak (`created_at`, then the `id` PK)
+     * is part of that rule, so the same recipe yields the same cover across requests. It uses
+     * `idx_recipe_photos_recipe_cover`. A recipe with no photo to show is absent from the map.
      *
      * @sideEffect Reads `recipe_photos`.
      */
@@ -737,27 +767,18 @@ export class RecipesDal {
             recipeIds.map((id) => sql`${id}`),
             sql`, `,
         );
-        const result = await this.db.execute<{ id: string; cover_key: string | null }>(sql`
-            SELECT r.id, cp.cover_key
-            FROM recipes r
-            LEFT JOIN LATERAL (
-                -- Serve the small thumbnail rendition when present, else the full-size original
-                -- (FOLLOW-UP-CR-001-A). Pre-thumbnail rows have thumbnail_key NULL → fall back to s3_key.
-                SELECT COALESCE(p.thumbnail_key, p.s3_key) AS cover_key
-                FROM recipe_photos p
-                WHERE p.recipe_id = r.id
-                ORDER BY p.sort_order, p.created_at, p.id
-                LIMIT 1
-            ) cp ON true
-            WHERE r.id IN (${idList})
+        // The lateral correlates on `recipes`, so the table takes no alias here.
+        const result = await this.db.execute<{ id: string; cover_photo_key: string }>(sql`
+            SELECT recipes.id, cp.cover_photo_key
+            FROM recipes
+            JOIN ${coverPhotoLateral()} ON true
+            WHERE recipes.id IN (${idList})
         `);
 
         const covers = new Map<string, string>();
 
         for (const row of result.rows) {
-            if (row.cover_key !== null) {
-                covers.set(row.id, row.cover_key);
-            }
+            covers.set(row.id, row.cover_photo_key);
         }
 
         return covers;
@@ -793,7 +814,7 @@ export class RecipesDal {
                     ...(input.mealType !== undefined ? { mealType: input.mealType } : {}),
                     // Publication status (W8-a.3) — absent leaves it unchanged; a value sets it (publish/re-draft).
                     ...(input.status !== undefined ? { status: input.status } : {}),
-                    ...(input.provenance !== undefined ? input.provenance : {}),
+                    ...(input.provenance !== undefined ? provenanceColumns(input.provenance) : {}),
                     // Once set, never cleared, and the first instant is kept: the rule is only ever made stricter by the flag.
                     ...(input.contentPasted === true
                         ? { contentPastedAt: sql`COALESCE(${recipes.contentPastedAt}, now())` }
@@ -883,7 +904,7 @@ export class RecipesDal {
         const [recipe] = await writer
             .update(recipes)
             .set({
-                ...(provenance ?? {}),
+                ...(provenance !== undefined ? provenanceColumns(provenance) : {}),
                 ...(confirmsSource ? { sourceConfirmedAt: sql`COALESCE(${recipes.sourceConfirmedAt}, now())` } : {}),
                 visibility,
                 updatedAt: new Date(),

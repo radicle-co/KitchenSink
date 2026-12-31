@@ -4,6 +4,8 @@
  * default. Dates default to `Date` objects (as `node-postgres` yields for `timestamptz`), so the mapper
  * tests exercise the real `Date → ISO` normalization rather than a pre-stringified shortcut.
  */
+import { decodeOrigin } from '@kitchensink/recipe-core/recipe-state';
+
 import type { CollectionRow, RecipeCollectionRow } from '../../database/schema/collections.js';
 import type { RecipeRatingRow } from '../../database/schema/ratings.js';
 import type { RecipePhotoRow } from '../../database/schema/photos.js';
@@ -18,6 +20,8 @@ const UPDATED = new Date('2026-02-20T09:30:00.000Z');
 
 /** Build a `recipes` export row (all columns except the internal search artifacts). */
 export function makeRecipeRow(overrides: Partial<RecipeExportRow> = {}): RecipeExportRow {
+    const origin = overrides.origin ?? 'unstated';
+
     return {
         id: '00000000-0000-4000-8000-00000000r001',
         ownerId: FIXTURE_OWNER,
@@ -36,9 +40,8 @@ export function makeRecipeRow(overrides: Partial<RecipeExportRow> = {}): RecipeE
         firstPublishedAt: CREATED,
         sourceConfirmedAt: CREATED,
         sourceCorrectionHold: false,
-        sourceType: 'user_created',
-        sourceKind: null,
-        statementKind: null,
+        origin,
+        ...decodeOrigin(origin),
         contentPastedAt: null,
         sourceUrl: null,
         sourceAttribution: null,
@@ -49,6 +52,14 @@ export function makeRecipeRow(overrides: Partial<RecipeExportRow> = {}): RecipeE
         tags: ['dinner'],
         authorDisplayName: 'chef-anna',
         authorUsername: 'chef_anna',
+        authorErased: false,
+        sourceRecordId: null,
+        sourcePageKey: null,
+        publicCredit: null,
+        engineVersion: null,
+        publicAttempts: 0,
+        wordingHold: false,
+        mediaKey: '7b0f6f0e-2a5a-4c1d-9b6e-1f2a3b4c5d6e',
         currentVersion: 1,
         deletedAt: null,
         createdAt: CREATED,
@@ -106,6 +117,7 @@ export function makePhotoRow(overrides: Partial<RecipePhotoRow> = {}): RecipePho
         recipeId: '00000000-0000-4000-8000-00000000r001',
         s3Key: `recipes/${FIXTURE_OWNER}/photos/original.jpg`,
         thumbnailKey: `recipes/${FIXTURE_OWNER}/photos/thumb.jpg`,
+        largeKey: null,
         contentType: 'image/jpeg',
         sizeBytes: 123456,
         sortOrder: 0,

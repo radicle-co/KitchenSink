@@ -292,9 +292,11 @@ CREATE INDEX idx_recipe_ingredients_ingredient_id ON recipe_ingredients (ingredi
 CREATE TABLE recipe_photos (
     id            UUID    PRIMARY KEY DEFAULT gen_random_uuid(),
     recipe_id     UUID    NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
-    s3_key        TEXT    NOT NULL,          -- the single stored object key (served as-is via CloudFront)
+    s3_key        TEXT    NOT NULL,          -- the uploaded object's key
+    thumbnail_key TEXT,                      -- the small copy (NULL on a row without copies)
+    large_key     TEXT,                      -- the large copy (NULL on a row without copies)
     content_type  TEXT    NOT NULL,          -- validated MIME (image/jpeg | image/png | image/webp)
-    size_bytes    INTEGER,                   -- object size from the S3 HEAD (≤ 5 MB)
+    size_bytes    INTEGER,                   -- size of the uploaded object (≤ 5 MB)
     sort_order    INTEGER NOT NULL DEFAULT 0,
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -664,9 +666,8 @@ HAVING count(DISTINCT ingredient_id) = array_length($1::uuid[], 1);
 
 ## Photo Upload Flow
 
-Photos are stored and served **as-is** — no resizing, no derived variants, no async processing. The
-flow is fully synchronous within the Fargate recipe API; there is no photo-processor Lambda and no
-`photo-processed` SQS queue.
+The uploaded object is kept, and two JPEG copies are made from it when the upload is confirmed. The flow is fully
+synchronous within the Fargate recipe API; there is no photo-processor Lambda and no `photo-processed` SQS queue.
 
 ```
 POST /v1/recipes/{id}/photos/upload-url
@@ -682,11 +683,12 @@ POST /v1/recipes/{id}/photos/confirm { key, contentType }
   → Fargate recipe API validates the uploaded object:
      ├── reads the file's leading bytes and checks the magic-byte signature
      │   (JPEG / PNG / WebP — NOT the client-supplied Content-Type); reject others
-     └── S3 HEAD → size_bytes ≤ 5 MB; reject otherwise
-  → INSERT recipe_photos { s3_key, content_type, size_bytes, sort_order }
+     └── size ≤ 5 MB; reject otherwise
+  → makes the large and the small copy and stores both
+  → INSERT recipe_photos { s3_key, thumbnail_key, large_key, content_type, size_bytes, sort_order }
 
 Serving:
-  https://cdn.commise.app/{s3_key}   (CloudFront, immutable cache — the object served unmodified)
+  https://cdn.commise.app/{key}   (CloudFront, immutable cache)
 ```
 
 Presigned URL constraint (5 MB limit + allowlisted content type):
@@ -707,7 +709,7 @@ const command = new PutObjectCommand({
 On every recipe save:
 
 1. INSERT new `recipe_versions` row with full snapshot
-2. Serialize snapshot → upload to S3 at `recipeVersionArchiveKey({ ownerId, recipeId, versionNumber })`
+2. Serialize snapshot → upload to S3 at `versionArchiveKeyUnder(recipeIdPrefix(ownerId, recipeId), versionNumber)`
    = `recipes/{ownerId}/{recipeId}/versions/{version_number}.json` (ARCH-BE-3 — owner-prefixed, built
    ONLY via `@kitchensink/recipe-core`, never hand-assembled)
 3. COUNT versions in DB for this recipe
@@ -962,7 +964,7 @@ CREATE INDEX idx_pending_archives_recipe_id
 
 1. Recipe save transaction commits: writes `recipes` + `recipe_versions` + `recipe_version_pending_archives` (status=`pending`) atomically.
 2. Same transaction enqueues an SQS message referencing `recipe_version_pending_archives.id`.
-3. Archive worker Lambda consumes the message, sets status=`in_flight`, uploads the JSON snapshot to `s3://{RECIPE_ARCHIVE_BUCKET}/` + `recipeVersionArchiveKey({ ownerId, recipeId, versionNumber })` = `recipes/{ownerId}/{recipeId}/versions/{version_number}.json` (ARCH-BE-3 — the key comes from `@kitchensink/recipe-core`; the service and worker MUST NOT each build their own, which is the drift that defect recorded), then sets `recipe_versions.s3_key` and DELETEs the pending row on success.
+3. Archive worker Lambda consumes the message, sets status=`in_flight`, uploads the JSON snapshot to `s3://{RECIPE_ARCHIVE_BUCKET}/` + `versionArchiveKeyUnder(recipeIdPrefix(ownerId, recipeId), versionNumber)` = `recipes/{ownerId}/{recipeId}/versions/{version_number}.json` (ARCH-BE-3 — the key comes from `@kitchensink/recipe-core`; the service and worker MUST NOT each build their own, which is the drift that defect recorded), then sets `recipe_versions.s3_key` and DELETEs the pending row on success.
 4. On failure: increment `attempts`, set `status='failed'`, record `last_error`, schedule `next_attempt_at` with exponential backoff. SQS redrive policy moves messages exceeding `maxReceiveCount` to a DLQ; the worker marks `status='dlq'` for operator visibility.
 5. The user-facing read path **never blocks** on archive completion. `recipe_versions.s3_key IS NULL` simply means "DB-only so far"; the row is fully usable for restore.
 
@@ -994,7 +996,7 @@ User-initiated GDPR erasure is the **only** path that physically removes data:
        `recipe_collections`, `recipes`, and `collections` for the user. Deleting the user's own recipes
        cascades to `recipe_ratings` rows authored by **other** users on those recipes — correct: the rated
        recipe ceases to exist.
-    5. **Then** sweeps S3: deletes every object under `ownerMediaPrefix(ownerId)` = `recipes/{ownerId}/`
+    5. **Then** sweeps S3: deletes every object under `ownerIdPrefix(ownerId)` = `recipes/{ownerId}/`
        in **both** `RECIPE_MEDIA_BUCKET` and `RECIPE_ARCHIVE_BUCKET` (ARCH-BE-3 —
        `@kitchensink/recipe-core`). Version archives live under the same owner prefix **by design**, which
        is precisely what lets one prefix sweep reach them.

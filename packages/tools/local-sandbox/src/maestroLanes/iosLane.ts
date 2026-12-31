@@ -5,7 +5,9 @@
  *
  * @pattern Value-object helpers; the iOS adapter (Strategy behind the DeviceAdapter port) composes them.
  */
+import type { LaneCost } from '@kitchensink/e2e-plan';
 import { bytesFromFreePercent, parseFreePercent } from '@kitchensink/e2e-plan/hostMemory';
+import { laneCosts } from '@kitchensink/e2e-plan/laneCosts';
 
 import type { HostPorts } from './stackFacts.js';
 
@@ -35,14 +37,28 @@ function assertLane(lane: number): void {
 }
 
 /** The device class of a run's iOS lanes: every lane of a run is one class, so the classes never share a lane number. */
-export const IOS_DEVICES = ['iphone', 'ipad'] as const;
+export const IOS_DEVICES = ['iphone', 'ipad', 'iphone-se'] as const;
 
 export type IosDevice = (typeof IOS_DEVICES)[number];
 
-/** The Simulator name prefix of each class. `laneHost.sh` holds the same two prefixes, and a test holds them equal. */
+/** The class a run has when it names none: the one whose passes count and move the green stamp. */
+export const DEFAULT_IOS_DEVICE = 'iphone' satisfies IosDevice;
+
+/** A sized class is made for one run: the run names its flows, and its Simulators are deleted when it ends. */
+export const IOS_SIZED: Readonly<Record<IosDevice, boolean>> = { iphone: false, ipad: false, 'iphone-se': true };
+
+/** What one lane of each class needs of the Mac. The SE runs the iPhone's runtime, so it costs the same. */
+export const IOS_LANE_COSTS: Readonly<Record<IosDevice, LaneCost>> = {
+    iphone: laneCosts.iphone,
+    ipad: laneCosts.ipad,
+    'iphone-se': laneCosts.iphone,
+};
+
+/** The Simulator name prefix of each class. `laneHost.sh` holds the same prefixes, and a test holds them equal. */
 const SIMULATOR_PREFIX: Readonly<Record<IosDevice, string>> = {
     iphone: 'ks-maestro-lane-',
     ipad: 'ks-maestro-ipad-',
+    'iphone-se': 'ks-maestro-se-',
 };
 
 export function isIosDevice(raw: string): raw is IosDevice {

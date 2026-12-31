@@ -31,7 +31,7 @@ import {
 import { RECIPE_HOME_WIDGET_ID, RecipeCreateButton } from '@commise/features-recipes';
 import { LIVE_CAPABILITIES, useHomeCreateEntryYields } from '@commise/features-recipes/widget';
 import { homeMessages } from '@commise/features-core/home';
-import { useLocale, useMessages } from '@commise/i18n/react';
+import { useRouteLocale, useMessages } from '@commise/i18n/react';
 import { paidFeatureStateOf } from '@commise/features-account';
 import type { Container } from 'ditox';
 import type { Route } from 'next';
@@ -90,7 +90,7 @@ function comingSoonSpanOf(id: string): string {
 export function HomeWidgetSurface({ container = homeContainer, renderers }: HomeWidgetSurfaceProps = {}): JSX.Element {
     const home = useMessages(homeMessages);
     const profile = useUserProfile();
-    const locale = useLocale();
+    const locale = useRouteLocale();
     const router = useRouter();
     const cookName = profileEntryOf(profile).name;
 

@@ -70,7 +70,7 @@ describe('erasure and the source lock (migration 0092)', () => {
         await db.execute(sql`
             INSERT INTO recipe_source_corrections (recipe_id, actor_account_id, old_source_type, new_source_type,
                                                    old_statement_kind, new_statement_kind, ground, reason)
-            VALUES (${recipeId}, ${actor}, 'user_created', 'user_created', 'source', 'authored',
+            VALUES (${recipeId}, ${actor}, 'user_created', 'user_created', 'fromPerson', 'authored',
                     'ownerConfirmedByAccountEmail', 'wrong answer')
         `);
     }

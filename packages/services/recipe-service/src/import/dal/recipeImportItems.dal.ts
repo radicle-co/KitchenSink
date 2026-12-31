@@ -988,6 +988,10 @@ function itemColumnsWithoutPayload() {
         prepTimeMinutes: rest.prepTimeMinutes,
         cookTimeMinutes: rest.cookTimeMinutes,
         refusal: rest.refusal,
+        channel: rest.channel,
+        publicAttempts: rest.publicAttempts,
+        publicWriterCalls: rest.publicWriterCalls,
+        publicWriterCostMicroUsd: rest.publicWriterCostMicroUsd,
         createdAt: rest.createdAt,
         updatedAt: rest.updatedAt,
     };

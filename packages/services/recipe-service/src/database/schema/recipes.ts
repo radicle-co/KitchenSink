@@ -13,10 +13,12 @@ import {
     boolean,
     check,
     customType,
+    foreignKey,
     index,
     integer,
     numeric,
     pgTable,
+    smallint,
     text,
     timestamp,
     uniqueIndex,
@@ -25,6 +27,7 @@ import {
     type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { RECIPE_SOURCE_KINDS, RECIPE_STATEMENT_KINDS, type RecipeStatementKind } from '@kitchensink/recipe-core';
+import { Origin, type OriginValue } from '@kitchensink/recipe-core/recipe-state';
 import type {
     RecipeDifficulty,
     RecipeMealType,
@@ -33,6 +36,8 @@ import type {
     RecipeStatus,
     RecipeVisibility,
 } from '@kitchensink/recipe-core';
+
+import { recipeSourceRecords } from './recipeSourceRecords.js';
 
 /**
  * Postgres `tsvector` column type (drizzle-orm has no native `tsvector`). Nullable and
@@ -85,6 +90,9 @@ export const RECIPE_MEAL_TYPES_DB = [
     'dessert',
     'drink',
 ] as const satisfies readonly RecipeMealType[];
+
+/** The credit a public version carries (0112) — backs `recipes_public_credit_value` below. */
+export const RECIPE_PUBLIC_CREDITS = ['free', 'paid'] as const;
 
 // Single authoritative types — re-exported from recipe-core rather than redeclared, so a schema
 // consumer importing `RecipeVisibility`/`RecipeSourceType`/`RecipeDifficulty`/`RecipeStatus` FROM THIS
@@ -144,13 +152,21 @@ export const recipes = pgTable(
         // from (0092). Never cleared (ratchet trigger), copied onto a clone by a BEFORE INSERT trigger, and a held recipe is never
         // public (CHECK below), whichever writer sets `visibility`.
         sourceCorrectionHold: boolean('source_correction_hold').notNull().default(false),
+        /**
+         * The recipe's origin in one column (0103, ADR-0104): the value recipe-service reads and writes. The triple below is kept
+         * in step with it by `recipes_origin_sync` until the contract change drops it; `commiseWritten` has no read mapping yet.
+         */
+        origin: text('origin').$type<OriginValue>().notNull().default('unstated'),
+        /** @deprecated Written by `recipes_origin_sync` only (ADR-0104); the contract change drops it. */
         sourceType: text('source_type').$type<RecipeSourceType>().notNull().default('user_created'),
         // What the cook said the source is (ADR-0089, 0071 migration): `public_web`, `book` or `paid_site`. NULL: no
         // statement, which includes the curator's public-domain text. The vocabulary is recipe-core's, as the import
         // tables' is; `public_web` is only ever stored with `imported_public` and an address (CHECK below).
+        /** @deprecated Written by `recipes_origin_sync` only (ADR-0104); the contract change drops it. */
         sourceKind: text('source_kind').$type<RecipeSourceKind>(),
         // What the cook STATED (0087): `authored` ("I wrote this") or `source` (a stated source, whichever `source_kind` says). NULL:
         // no statement. recipe-core's vocabulary, as `recipe_import_items.statement_kind` uses; CHECKs below.
+        /** @deprecated Written by `recipes_origin_sync` only (ADR-0104); the contract change drops it. */
         statementKind: text('statement_kind').$type<RecipeStatementKind>(),
         // When the cook's client first said content was pasted (0087). Written with COALESCE(content_pasted_at, now()): never cleared.
         contentPastedAt: timestamp('content_pasted_at', { withTimezone: true }),
@@ -186,6 +202,22 @@ export const recipes = pgTable(
         // The author's Clerk username — the public byline (0055). Same lifecycle as the display name beside it:
         // seeded at write time, corrected by the handle-sync fan-out, cleared to NULL on erasure (never a pseudonym).
         authorUsername: text('author_username'),
+        // 0104 — the cook erased their account. True needs an erasure-token owner and no author name.
+        authorErased: boolean('author_erased').notNull().default(false),
+        // 0106 — the random key of this recipe's folder of stored objects. No response carries it.
+        mediaKey: uuid('media_key').notNull().defaultRandom().unique('recipes_media_key_key'),
+
+        // 0112 — the source record the text derives from: set on a public version and on a cook's copy of one.
+        sourceRecordId: uuid('source_record_id'),
+        // 0112 — the record's page key, held by a public version only. One page has one public version.
+        sourcePageKey: text('source_page_key'),
+        publicCredit: text('public_credit').$type<(typeof RECIPE_PUBLIC_CREDITS)[number]>(),
+        // 0112 — the engine version that wrote a public version. No reader gets it.
+        engineVersion: text('engine_version'),
+        // 0112 — the writer's attempts on this recipe.
+        publicAttempts: smallint('public_attempts').notNull().default(0),
+        // 0112 — the text is too close to its source: the read rule hides the recipe from every reader but its owner.
+        wordingHold: boolean('wording_hold').notNull().default(false),
 
         currentVersion: integer('current_version').notNull().default(1),
 
@@ -201,6 +233,54 @@ export const recipes = pgTable(
         updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
     },
     (table) => [
+        // 0112 — a cook's copy names a record and no page key, so the record has a key of its own beside the pair.
+        foreignKey({
+            name: 'recipes_source_record_id_fkey',
+            columns: [table.sourceRecordId],
+            foreignColumns: [recipeSourceRecords.id],
+        }),
+        foreignKey({
+            name: 'recipes_source_record_page_fkey',
+            columns: [table.sourceRecordId, table.sourcePageKey],
+            foreignColumns: [recipeSourceRecords.id, recipeSourceRecords.pageKey],
+        }),
+        check(
+            'recipes_public_version_has_record',
+            sql`${table.origin} <> 'commiseWritten' OR ${table.sourceRecordId} IS NOT NULL`,
+        ),
+        check(
+            'recipes_public_version_has_page_key',
+            sql`${table.origin} <> 'commiseWritten' OR ${table.sourcePageKey} IS NOT NULL`,
+        ),
+        check(
+            'recipes_page_key_only_public_version',
+            sql`${table.sourcePageKey} IS NULL OR ${table.origin} = 'commiseWritten'`,
+        ),
+        check(
+            'recipes_record_origins',
+            sql`${table.sourceRecordId} IS NULL OR ${table.origin} IN ('commiseWritten', 'unstated')`,
+        ),
+        check(
+            'recipes_commise_written_not_clone',
+            sql`${table.origin} <> 'commiseWritten' OR ${table.clonedFromId} IS NULL`,
+        ),
+        check(
+            'recipes_wording_hold_public_version',
+            sql`NOT ${table.wordingHold} OR ${table.origin} = 'commiseWritten'`,
+        ),
+        check(
+            'recipes_engine_version_public_version',
+            sql`${table.engineVersion} IS NULL OR ${table.origin} = 'commiseWritten'`,
+        ),
+        check('recipes_public_credit_value', inArray(table.publicCredit, [...RECIPE_PUBLIC_CREDITS])),
+        check(
+            'recipes_public_credit_iff_record',
+            sql`(${table.publicCredit} IS NOT NULL) = (${table.sourceRecordId} IS NOT NULL)`,
+        ),
+        check('recipes_public_attempts_check', sql`${table.publicAttempts} BETWEEN 0 AND 3`),
+        uniqueIndex('recipes_public_version_page_key_idx')
+            .on(table.sourcePageKey)
+            .where(sql`${table.sourcePageKey} IS NOT NULL AND ${table.deletedAt} IS NULL`),
         check('recipes_prep_time_nonneg', sql`${table.prepTimeMinutes} >= 0`),
         check('recipes_cook_time_nonneg', sql`${table.cookTimeMinutes} >= 0`),
         check('recipes_total_time_nonneg', sql`${table.totalTimeMinutes} >= 0`),
@@ -233,11 +313,30 @@ export const recipes = pgTable(
         ),
         // The incoherent pairing (a count with no average, or an average with no count) is unrepresentable.
         check('recipes_rating_aggregate_coherent', sql`(${table.ratingCount} = 0) = (${table.averageRating} IS NULL)`),
+        check(
+            'recipes_author_erased_is_anonymous',
+            sql`NOT ${table.authorErased}
+                OR (${table.ownerId} ~ '^erased_[0-9a-f]{32}$' AND ${table.authorDisplayName} IS NULL AND ${table.authorUsername} IS NULL)`,
+        ),
         check('recipes_visibility_check', sql`${table.visibility} IN ('public', 'private')`),
         check(
             'recipes_source_type_check',
-            sql`${table.sourceType} IN ('user_created', 'imported_public', 'imported_physical', 'imported_paid')`,
+            sql`source_type IN ('user_created', 'imported_public', 'imported_physical', 'imported_paid', 'commise_written')`,
         ),
+        // The deprecated triple is named as raw columns in these CHECKs: they restate what the database enforces (0103), not read the
+        // deprecated model fields.
+        // A book or a paid site states its source kind: the legacy shape with none is never produced (0103, KTD3).
+        check(
+            'recipes_imported_states_its_source',
+            sql`source_type NOT IN ('imported_physical', 'imported_paid') OR source_kind IS NOT NULL`,
+        ),
+        // The one origin column (0103): its eight values, its agreement with the triple, and a web page's link.
+        check('recipes_origin_check', inArray(table.origin, [...ORIGIN_VALUES])),
+        check(
+            'recipes_origin_matches_triple',
+            sql`origin = recipe_origin_of(source_type, source_kind, statement_kind)`,
+        ),
+        check('recipes_origin_web_page_has_link', sql`${table.origin} <> 'webPage' OR ${table.sourceUrl} IS NOT NULL`),
         // The vocabulary is recipe-core's, spelled once, as `recipeImports.ts` does for its own kind column.
         check('recipes_source_kind_check', inArray(table.sourceKind, [...RECIPE_SOURCE_KINDS])),
         // Every kind is paired with its label; a web copy also needs its address (0071).
@@ -280,6 +379,9 @@ export const recipes = pgTable(
             .where(sql`${table.visibility} = 'public'`),
     ],
 );
+
+/** The eight values `recipes.origin` stores, from recipe-core's registry. */
+export const ORIGIN_VALUES: readonly OriginValue[] = Object.values(Origin);
 
 /** A `recipes` row as selected. */
 export type RecipeRow = InferSelectModel<typeof recipes>;

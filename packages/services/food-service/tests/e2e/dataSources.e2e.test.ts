@@ -1,7 +1,8 @@
 /**
- * LOCAL e2e — `GET /api/v1/foods/sources` and the read behind it, against a REAL migrated Postgres (plan R55, design
- * §S16). Target: LOCAL (`docs/CODING_STANDARDS.md` §7.1a); it proves the code and the schema, never a deploy. The DAO
- * and the booted app connect as `food_app` (ADR-0039); the catalog rows are written as the owner.
+ * LOCAL e2e — `GET /api/v1/foods/sources`, which anybody may read, and the read behind it, against a REAL migrated
+ * Postgres (plan R55, design §S16). Target: LOCAL (`docs/CODING_STANDARDS.md` §7.1a); it proves the code and the
+ * schema, never a deploy. The DAO and the booted app connect as `food_app` (ADR-0039); the catalog rows are written as
+ * the owner.
  *
  * What only a real database can show is the query's rule, so the world below holds one row for each way it could be
  * wrong:
@@ -22,7 +23,7 @@ import 'reflect-metadata';
 import type { BootedServiceApp } from '@kitchensink/service-test-harness';
 import { dataSourcesResponseSchema as publishedDataSourcesSchema } from '@kitchensink/schema-food';
 import pg from 'pg';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Hermetic: this route reads only our database, and stubbing the adapter means nothing here can dial a source.
 vi.mock('../../src/sources/usda/usda.adapter.js', async () => {
@@ -188,16 +189,17 @@ describe('CitedSourcesDao — the cited datasets, against the migrated schema', 
 describe('GET /api/v1/foods/sources (booted app + real Postgres)', () => {
     let booted: BootedServiceApp;
 
-    beforeAll(async () => {
+    // An app per case: the service keeps the read for a minute, so a shared app would hand one case another's catalog.
+    beforeEach(async () => {
+        await foodDb().truncate();
         booted = await bootFoodApp({ clerkJwtKey: keypair.publicKeyPem, authorizedParties: [APP_AZP] });
     });
 
-    afterAll(async () => {
-        await booted?.close();
-        await foodDb().truncate();
+    afterEach(async () => {
+        await booted.close();
     });
 
-    beforeEach(async () => {
+    afterAll(async () => {
         await foodDb().truncate();
     });
 
@@ -236,10 +238,62 @@ describe('GET /api/v1/foods/sources (booted app + real Postgres)', () => {
         expect(publishedDataSourcesSchema.parse(res.body)).toEqual({ sources: [] });
     });
 
-    it('answers 401 without a session token', async () => {
-        const res = await callFoodApi(booted.baseUrl, 'GET', '/api/v1/foods/sources');
+    it('gives anybody the cook’s body: no token, an expired one and a forged one, at every spelling', async () => {
+        await writeWorld();
+        const cook = await callFoodApi(booted.baseUrl, 'GET', '/api/v1/foods/sources', { token: userToken });
+
+        const expired = mintToken(keypair.privateKeyPem, { sub: 'user_late', azp: APP_AZP, expiresInSeconds: -60 });
+        const forged = mintToken(generateClerkKeypair().privateKeyPem, { sub: 'user_forged', azp: APP_AZP });
+
+        for (const path of ['/api/v1/foods/sources', '/v1/foods/sources', '/api/v1/foods/sources/']) {
+            for (const token of [undefined, expired, forged]) {
+                const res = await callFoodApi(booted.baseUrl, 'GET', path, { token });
+
+                expect(res.status, path).toBe(200);
+                expect(res.text, path).toBe(cook.text);
+            }
+        }
+    });
+
+    it.each(['/api/v1/foods/catalog/search?query=egg', `/api/v1/foods/${newId('food')}`])(
+        'still asks for a session on %s',
+        async (path) => {
+            const res = await callFoodApi(booted.baseUrl, 'GET', path);
+
+            expect(res.status).toBe(401);
+        },
+    );
+
+    it.each(
+        ['PATCH', 'PUT', 'DELETE'].flatMap((method) => [
+            [method, '/api/v1/foods/sources'],
+            [method, '/v1/foods/sources'],
+        ]),
+    )('still asks %s %s for a session', async (method, path) => {
+        const res = await callFoodApi(booted.baseUrl, method, path);
 
         expect(res.status).toBe(401);
+    });
+
+    it('keeps the answer for a minute, so a new catalog shows later', async () => {
+        await foodDb().asOwner(async (client) => writeRoot(client, [{ dataset: 'ciqual', cited: true }]));
+        const first = await callFoodApi(booted.baseUrl, 'GET', '/api/v1/foods/sources');
+
+        await foodDb().asOwner(async (client) => writeRoot(client, [{ dataset: 'cnf', cited: true }]));
+        const second = await callFoodApi(booted.baseUrl, 'GET', '/api/v1/foods/sources');
+
+        expect(second.text).toBe(first.text);
+
+        // The second write is known to have landed: a read past the app sees both.
+        const pool = new pg.Pool({ connectionString: foodDb().appUrl });
+
+        try {
+            const rows = await new CitedSourcesDao(makeDb(pool)).listCitedDatasets();
+
+            expect(rows.map((row) => row.dataset).sort((a, b) => a.localeCompare(b))).toEqual(['ciqual', 'cnf']);
+        } finally {
+            await pool.end();
+        }
     });
 
     it('is served under the deprecated /v1 alias too (ADR-0011)', async () => {

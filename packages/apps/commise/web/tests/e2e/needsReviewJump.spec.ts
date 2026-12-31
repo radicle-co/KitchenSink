@@ -716,6 +716,33 @@ for (const textScale of [1, 2]) {
                     }
                 },
             );
+
+            if (edge.inline) {
+                // A refused Done is a later state than the jump: focus moves to Amount and its note, so the reason may
+                // scroll away. The note, the Amount field and Done stay in reach at the limit.
+                test('keeps the amount note, the Amount field and Done in reach after a refused Done', async ({
+                    page,
+                }) => {
+                    await applyTextScale(page, textScale);
+                    await openDetail(page, [healthyLine, longestDoubtedLine]);
+                    await page.getByRole('link', { name: LINK_NAME }).click();
+                    const editor = await openEditor(page, 0);
+                    const amount = editor.getByLabel('Amount', { exact: true }).first();
+
+                    await amount.fill('1.2.3');
+                    await editor.getByRole('button', { name: 'Done', exact: true }).click();
+                    const note = editor.getByText('Check the amount');
+
+                    await expect(note).toBeVisible();
+                    await expect
+                        .poll(async () => reachViolations(page, editor, page.viewportSize()), {
+                            message: 'Done and Cancel are reachable',
+                        })
+                        .toEqual([]);
+                    expect(await noticeViolations(page, note)).toEqual([]);
+                    expect(await noticeViolations(page, amount)).toEqual([]);
+                });
+            }
         });
     }
 }

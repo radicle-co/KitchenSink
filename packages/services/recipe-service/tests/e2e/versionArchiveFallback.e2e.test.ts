@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 
-import { recipeVersionArchiveKey } from '@kitchensink/recipe-core';
+import { recipeIdPrefix, versionArchiveKeyUnder } from '@kitchensink/recipe-core';
 import { bootRecipeApp, type BootedRecipeApp } from './harness.js';
 import { recipeDb } from '../support/roleDb.js';
 import { PUBLIC_CONFIRMATION_AS_SHOWN } from '../../src/__fixtures__/index.js';
@@ -76,7 +76,7 @@ describe('transparent S3 version fallback (e2e, assembled app)', () => {
 
         // Sanity: the DB no longer has it, so without the fallback this would be a 404.
         // 3) PUT the archived snapshot object to S3 at the shared key.
-        const key = recipeVersionArchiveKey({ ownerId: OWNER, recipeId, versionNumber: 1 });
+        const key = versionArchiveKeyUnder(recipeIdPrefix(OWNER, recipeId), 1);
         const archivedVersion = {
             id: '00000000-0000-4000-8000-0000000000e1',
             recipeId,

@@ -27,11 +27,25 @@ function publishableKey(type: 'test' | 'live', host: string): string {
     return `pk_${type}_${Buffer.from(`${host}$`).toString('base64')}`;
 }
 
+interface UsesPermission {
+    readonly $?: { readonly 'android:name'?: string; readonly 'tools:node'?: string };
+}
+
 interface Introspected {
     readonly extra?: Record<string, unknown>;
+    readonly _internal?: {
+        readonly modResults?: {
+            readonly android?: {
+                readonly manifest?: { readonly manifest?: { readonly 'uses-permission'?: UsesPermission[] } };
+            };
+        };
+    };
     readonly ios?: {
         readonly entitlements?: Record<string, unknown>;
-        readonly infoPlist?: { readonly CFBundleURLTypes?: readonly { readonly CFBundleURLSchemes?: string[] }[] };
+        readonly infoPlist?: {
+            readonly CFBundleURLTypes?: readonly { readonly CFBundleURLSchemes?: string[] }[];
+            readonly UIBackgroundModes?: readonly string[];
+        };
     };
 }
 
@@ -103,6 +117,31 @@ describe.each([
 
     it('hands the runtime the same Google clients the scheme was derived from', () => {
         expect(config?.extra?.['EXPO_PUBLIC_CLERK_GOOGLE_IOS_URL_SCHEME']).toBe(ownScheme);
+    });
+});
+
+/**
+ * The cooking alarm's native half: what `expo-audio`'s plugin and `permissions` WRITE. The unit tests
+ * see only the config's input; prebuild is where a plugin's default (a microphone permission, a background audio mode)
+ * would appear unasked.
+ */
+describe('the cooking alarm, as prebuild would write it', () => {
+    const { config } = introspect(publishableKey('test', 'nice-fowl-6.clerk.accounts.dev'));
+    const permissions = config?._internal?.modResults?.android?.manifest?.manifest?.['uses-permission'] ?? [];
+    const named = (name: string) => permissions.filter((entry) => entry.$?.['android:name'] === name);
+
+    it('declares VIBRATE on Android', () => {
+        expect(named('android.permission.VIBRATE')).toHaveLength(1);
+    });
+
+    it('never asks for the microphone: RECORD_AUDIO is only ever removed', () => {
+        expect(named('android.permission.RECORD_AUDIO').every((entry) => entry.$?.['tools:node'] === 'remove')).toBe(
+            true,
+        );
+    });
+
+    it('adds no background audio mode on iOS', () => {
+        expect(config?.ios?.infoPlist?.UIBackgroundModes ?? []).not.toContain('audio');
     });
 });
 

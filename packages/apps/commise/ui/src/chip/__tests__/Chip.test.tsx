@@ -62,7 +62,7 @@ describe('Chip (web) — filter', () => {
                 ...PRESS_FILL_CLASS.chip.split(' '),
                 'rounded-full',
                 'min-h-8',
-                'focus-visible:ring-focus-ring',
+                'focus-visible:ring-(--cm-ring,var(--color-focus-ring))',
                 'disabled:opacity-40',
             ]),
         );

@@ -10,11 +10,13 @@
  */
 import { laneCosts } from '@kitchensink/e2e-plan/laneCosts';
 
+import { androidAvdNames, type AndroidAvd } from './androidDevice.js';
 import type { AndroidHost } from './androidHost.js';
 import { consolePort } from './androidSerials.js';
 import { tunnelsFromManifest, type Tunnel } from './iosLane.js';
 import type { LaneSpec, RunContext } from './laneTypes.js';
 import type { LocalSettings } from './localSettings.js';
+import { helperInstallScript, maestroJarOf } from './maestroLocaleHelper.js';
 import { HOST_PORT_VARIABLES, type HostPorts } from './stackFacts.js';
 import { createMacShotLister, macShotFolder } from './shotFiles.js';
 import { MacSession, macPathsOf, remote, type MacShell } from './macSession.js';
@@ -34,15 +36,20 @@ export interface MacAndroidHostOptions {
     readonly repoRoot: string;
     /** The host port each service publishes (the local side of each tunnel), from the running stack. */
     readonly hostPorts: HostPorts;
-    /** The lane AVD and the Mac recipe port it states. */
-    readonly settings: Pick<LocalSettings, 'avd' | 'avdConfig' | 'avdImage' | 'macRecipePort'>;
+    /** The lane AVDs and the Mac recipe port it states. */
+    readonly settings: Pick<LocalSettings, 'avd' | 'avdConfig' | 'sizedAvds' | 'avdImage' | 'macRecipePort'>;
+    /** The AVD of this run's class. Any but the shared one is deleted when the run ends. */
+    readonly avd: AndroidAvd;
     /** The file's text, or `undefined` when it does not exist. */
     readonly readFile: (file: string) => string | undefined;
 }
 
 export function createMacAndroidHost(options: MacAndroidHostOptions): AndroidHost {
     const session = new MacSession(options);
-    const { avd, avdConfig, macRecipePort } = options.settings;
+    const { macRecipePort } = options.settings;
+    const { name: avd, config: avdConfig } = options.avd;
+    // Set before the AVD is made, so a half-made one is deleted too.
+    let made = false;
     const abi = 'arm64-v8a';
     const image = options.settings.avdImage(abi);
     let localApk = '';
@@ -76,8 +83,9 @@ export function createMacAndroidHost(options: MacAndroidHostOptions): AndroidHos
 
             await session.open(run);
             // An earlier run's emulator holds the AVD and the ports: it goes first, before anything is made ready to boot.
-            await session.androidLaneHost('reap', avd);
+            await session.androidLaneHost('reap', ...androidAvdNames(options.settings));
             await session.androidLaneHost('doctor', image);
+            made = true;
             await session.androidLaneHost('ensure-avd', avd, image, ...avdConfig);
 
             localApk = apk;
@@ -109,6 +117,14 @@ export function createMacAndroidHost(options: MacAndroidHostOptions): AndroidHos
                 return { ok: false, detail: error instanceof Error ? error.message : String(error) };
             }
         },
+        installLocaleHelper: async (serial: string) => {
+            // Maestro's own driver app, out of the jar of the Maestro the lanes run on the Mac: never a copy in the repo.
+            const jar = maestroJarOf(session.paths.maestroBin);
+
+            await session.ssh(
+                `. ${remote(session.paths.androidEnv)} && ${remote('bash', '-c', helperInstallScript(jar, serial))}`,
+            );
+        },
         abort: async (lane: LaneSpec) => {
             await session.androidLaneHost('stop', consolePort(lane.device));
         },
@@ -136,6 +152,14 @@ export function createMacAndroidHost(options: MacAndroidHostOptions): AndroidHos
             };
         },
         lost: () => session.lost(),
-        teardown: () => session.close(),
+        teardown: async () => {
+            try {
+                if (made && avd !== options.settings.avd) {
+                    await session.androidLaneHost('delete-avd', avd);
+                }
+            } finally {
+                await session.close();
+            }
+        },
     };
 }

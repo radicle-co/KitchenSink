@@ -15,7 +15,13 @@ import { rgb, rolesFor, systemScheme } from '@commise/ui/testing/system-color-sc
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
 import { DataSourcesSkeleton } from '../DataSourcesSkeleton.native.js';
 import { dataSourcesMessages } from '../messages.js';
-import { ARIA_HIDDEN_CONTENT, render, renderWithTamagui, resolvedColour } from '@commise/ui/testing/tamagui';
+import {
+    ARIA_HIDDEN_CONTENT,
+    render,
+    renderWithTamagui,
+    resolvedColour,
+    resolvedStyle,
+} from '@commise/ui/testing/tamagui';
 
 vi.mock('react-native', async (importOriginal) => {
     const { withSystemScheme } = await import('@commise/ui/testing/system-color-scheme');
@@ -46,6 +52,26 @@ describe('DataSourcesSkeleton (native)', () => {
         expect(hidden?.contains(screen.getByText('Loading data sources…'))).toBe(false);
     });
 
+    // The height of the card on a 390 point phone, so the list does not jump when it lands.
+    it('draws each placeholder 410 high', () => {
+        const { container } = render(<DataSourcesSkeleton />);
+
+        const cards = container.querySelectorAll(`${ARIA_HIDDEN_CONTENT} > div`);
+        expect(cards).toHaveLength(3);
+
+        for (const card of cards) {
+            expect(resolvedStyle(card, 'height')).toBe('410px');
+        }
+    });
+
+    it('rounds the placeholders like the card and spaces them apart', () => {
+        const { container } = render(<DataSourcesSkeleton />);
+        const hidden = container.querySelector(ARIA_HIDDEN_CONTENT) as Element;
+
+        expect(resolvedStyle(hidden, 'gap')).toBe('12px');
+        expect(resolvedStyle(hidden.firstElementChild as Element, 'borderTopLeftRadius')).toBe('24px');
+    });
+
     it('sets the caption in the meta role, and grows it with the system text size to the 2× cap', () => {
         const spec = nativeTokens.type.meta;
         renderWithTamagui(<DataSourcesSkeleton />, 'light', 3.1);
@@ -67,6 +93,6 @@ describe.each(['light', 'dark'] as const)('DataSourcesSkeleton (native) — the 
 
         expect(resolvedColour(caption, 'color')).toBe(rgb(rolesFor(scheme).inkMuted));
         expect(cards).toHaveLength(3);
-        expect(getComputedStyle(cards[0] as Element).backgroundColor).toBe(rgb(colours.surfaceMuted));
+        expect(resolvedColour(cards[0], 'backgroundColor')).toBe(rgb(colours.surfaceMuted));
     });
 });

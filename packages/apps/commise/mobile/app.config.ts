@@ -303,6 +303,8 @@ export function buildAppConfig(env: Readonly<Record<string, string | undefined>>
         },
         android: {
             package: ANDROID_PACKAGE,
+            // The cooking alarm's `Vibration` does nothing on Android without it (a normal permission, no prompt).
+            permissions: ['android.permission.VIBRATE'],
             adaptiveIcon: {
                 foregroundImage: './src/assets/adaptiveIcon.png',
                 backgroundColor: '#ffffff',
@@ -330,6 +332,8 @@ export function buildAppConfig(env: Readonly<Record<string, string | undefined>>
                     microphonePermission: false,
                 },
             ],
+            // The cooking alarm's sound. Foreground only (no background audio mode) and no recording: the app only plays.
+            ['expo-audio', { enableBackgroundPlayback: false, microphonePermission: false, recordAudioAndroid: false }],
             // `appleSignIn: true` writes the `com.apple.developer.applesignin` entitlement (Guideline 4.8, plan 012 D2).
             ['@clerk/expo', { appleSignIn: true }],
             // Writes `extra.EXPO_PUBLIC_CLERK_GOOGLE_IOS_URL_SCHEME` into the Info.plist; silently nothing without one.

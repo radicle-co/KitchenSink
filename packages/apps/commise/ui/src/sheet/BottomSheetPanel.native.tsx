@@ -26,21 +26,31 @@
  * It reads the device's insets, width and keyboard, holds no domain state, and moves the footer and the toolbar
  * heading with the keyboard.
  *
+ * It hosts the field reveal over its one scroll region: a field there is shown by the shared host
+ * (`useFieldRevealHost`), and a focused field carries the footer as the `end` of its request, so the field and the
+ * footer's actions show together when they fit. A field the screen named (a refused Done) has the keyboard put away
+ * first, so the cook sees the field and the message under it with no keyboard over them. The toolbar and the footer sit
+ * outside the region that answers.
+ *
  * @pattern Template Method — the fixed chrome, with host-supplied steps (heading, controls, children, footer)
  * @pattern Mediator — the panel hosts the field reveal over its one scroller, and names its unpinned footer as the end
+ * @pattern Decorator — `keyboardDownOnTarget` puts the keyboard away before a `target` request reaches the host
  */
 import { useEffect, useRef, useState, type FC, type ReactNode, type RefObject } from 'react';
-import { Animated, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, Keyboard, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { TamaguiTextElement } from 'tamagui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FieldRevealContext } from '../fieldReveal/fieldRevealContext.js';
-import { RevealSpacer } from '../fieldReveal/RevealSpacer.native.js';
-import { useRevealEnd } from '../fieldReveal/useRevealEnd.native.js';
-import { useFieldRevealHost } from '../fieldReveal/useFieldRevealHost.native.js';
 import { visuallyHidden } from '../accessibility/visuallyHidden.native.js';
 import { DialogActionsWidthContext, useDialogActionsWidthMemento } from '../dialogActions/dialogActionsWidth.js';
 import { IconButton } from '../iconButton/IconButton.native.js';
+import { FieldRevealContext, type FieldRevealer } from '../fieldReveal/fieldRevealContext.js';
+import { revealScrollerOf, type RevealScroller } from '../fieldReveal/measureField.native.js';
+import { RevealSpacer } from '../fieldReveal/RevealSpacer.native.js';
+import { useFieldRevealHost } from '../fieldReveal/useFieldRevealHost.native.js';
+import { useRevealEnd } from '../fieldReveal/useRevealEnd.native.js';
+import { useFocusTarget } from '../focusRequest/useFocusTarget.js';
+import { moveScreenReaderFocus } from '../screenReaderFocus/moveScreenReaderFocus.native.js';
 import { useScreenReaderFocusOnSignal } from '../screenReaderFocus/useScreenReaderFocusOnSignal.native.js';
 import { Text } from '../text/Text.native.js';
 import { surfaceFill } from '../surfaceTone/surfaceFill.js';
@@ -64,7 +74,7 @@ import { useSwipeToDismiss } from './useSwipeToDismiss.native.js';
 
 export interface BottomSheetPanelProps extends Pick<
     SheetProps,
-    'title' | 'closeLabel' | 'size' | 'presentation' | 'busy' | 'toolbar' | 'footer'
+    'title' | 'titleFocusId' | 'closeLabel' | 'size' | 'presentation' | 'busy' | 'toolbar' | 'footer'
 > {
     readonly children: ReactNode;
     /**
@@ -87,6 +97,24 @@ export interface BottomSheetPanelProps extends Pick<
     /** A swipe down on the handle and the title row went past its threshold. */
     readonly onSwipeDismiss: () => void;
 }
+
+/**
+ * The region's revealer: the host's, with the keyboard put away before a `target` (a named field is not one the cook
+ * chose to type in).
+ *
+ * @sideEffect Puts the keyboard away on a `target` request.
+ * @param host - The scroll region's revealer.
+ * @returns The revealer for the fields in the region.
+ */
+const keyboardDownOnTarget =
+    (host: FieldRevealer): FieldRevealer =>
+    (request) => {
+        if (request.kind === 'target') {
+            Keyboard.dismiss();
+        }
+
+        return host(request);
+    };
 
 /** The grab handle. A centred dialog has no bottom edge to drag from, so it draws none. */
 const GrabHandle: FC<{ readonly centred: boolean; readonly fill: string }> = ({ centred, fill }) =>
@@ -119,6 +147,7 @@ const FooterEndScope: FC<{ readonly footerEnd: RefObject<View | null>; readonly 
  */
 export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
     title,
+    titleFocusId,
     closeLabel,
     size,
     presentation = 'sheet',
@@ -146,14 +175,29 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
     // cursor. `content` gives the hook a signal that never advances, so the title takes nothing.
     const [landing] = useState(screenReaderLanding);
     const titleRef = useScreenReaderFocusOnSignal<TamaguiTextElement>(landing === 'title' ? focusSignal : 0);
+    // A host's request for the title's id moves the cursor too (native reports no keyboard focus, so `take` says false).
+    useFocusTarget(titleFocusId, () => {
+        moveScreenReaderFocus(titleRef.current);
+
+        return false;
+    });
     const { panHandlers, translateY } = useSwipeToDismiss(onSwipeDismiss, reduceMotion);
     const pinning = usePinnedFooter();
     // The width a `DialogActions` footer last measured, held ABOVE the footer's remount (the I7 move), so it comes back as
     // the form it had and the footer does not change height across the move. Wraps the footer only, never the body.
     const actionsWidth = useDialogActionsWidthMemento();
-    // Node handles, the only way in: putting a scroll position back, and measuring a field and the footer, have no declarative form.
+    // A node handle: putting a scroll position back has no declarative form.
     const scroller = useRef<ScrollView>(null);
-    const reveal = useFieldRevealHost(scroller);
+
+    // The scroll region's field reveal. Its scroller is read when a request arrives, never in render: the ref is set
+    // after it.
+    const [region] = useState<{ readonly current: RevealScroller | null }>(() => ({
+        get current() {
+            return revealScrollerOf(scroller.current);
+        },
+    }));
+    const reveal = useFieldRevealHost(region);
+    const [regionReveal] = useState(() => keyboardDownOnTarget(reveal.revealer));
     // The unpinned footer's node: the focus request's `end`, so the field and the footer show together when they fit. A
     // pinned footer has no node here (it sits outside the scroller), so its end fails to read and the field is shown alone.
     const footerEnd = useRef<View>(null);
@@ -217,7 +261,7 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
                     out (WCAG 2.5.7). */}
                     <View {...panHandlers}>
                         <GrabHandle centred={centred} fill={colors.lineDivider} />
-                        <View style={styles.titleRow}>
+                        <View style={styles.titleRow} testID="sheetTitleRow">
                             <View style={styles.titleBox}>
                                 <Text
                                     ref={titleRef}
@@ -254,7 +298,7 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
                             style={[styles.scrollContent, footer === undefined ? endPadding : null]}
                             onLayout={(event) => onMeasure?.({ contentHeight: event.nativeEvent.layout.height })}
                         >
-                            <FieldRevealContext.Provider value={reveal.revealer}>
+                            <FieldRevealContext.Provider value={regionReveal}>
                                 <FooterEndScope footerEnd={footerEnd}>{children}</FooterEndScope>
                             </FieldRevealContext.Provider>
                         </View>

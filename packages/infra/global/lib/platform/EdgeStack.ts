@@ -27,7 +27,11 @@ import {
     publicRecordOwnerFor,
     type SharedListenerService,
 } from '@radicle-co/infra-shared/alb';
-import { EDGE_PRINCIPAL_HEADER, PASSTHROUGH_PATH_PATTERNS } from '@kitchensink/edge-verifier/routes';
+import {
+    EDGE_PRINCIPAL_HEADER,
+    PASSTHROUGH_PATH_PATTERNS,
+    PUBLIC_READ_PATH_PATTERNS,
+} from '@kitchensink/edge-verifier/routes';
 import type { Construct } from 'constructs';
 
 /**
@@ -49,6 +53,7 @@ import type { Construct } from 'constructs';
  * | ------------------------ | ------------------------------------------------------ | -------------------------------- |
  * | Recipe, owner-scoped     | URL + {@link EDGE_PRINCIPAL_HEADER} (+ `Origin`)       | The response varies by principal |
  * | Food, nutrition          | URL + `Origin`                                         | Caller-independent (plan U8)     |
+ * | Food, data sources       | URL + `Origin`, and no verifier                        | Public read (ADR-0114)           |
  * | Identity                 | Nothing is cached                                      | Every response is per-user       |
  * | `/health*`, `/…/internal/*` | Nothing is cached, and the edge is not in the path  | See below                        |
  *
@@ -195,8 +200,9 @@ export const EDGE_POLICY: Readonly<Record<SharedListenerService, EdgeServicePoli
     // Identity sits directly in the Clerk auth path and every response is per-user. Three reviewers argued
     // against fronting it at all; the owner ruled to keep it, and U17 cuts it over LAST.
     identity: { ownerScopedDefault: false, sharedCachePathPatterns: [] },
-    // The two caller-independent reads: nutrition (U8) and the catalog search (plan 002 R40, S3). Every other food
-    // route reads the caller, and `edgeSharedCacheRoutes.test.ts` proves no pattern here reaches one.
+    // The caller-independent reads: nutrition (U8), the catalog search (plan 002 R40, S3) and the public data sources
+    // list (ADR-0114). Every other food route reads the caller, and `edgeSharedCacheRoutes.test.ts` proves no pattern
+    // here reaches one.
     //
     // Both the canonical path and the DEPRECATED `/v1` alias (ADR-0011) are listed: the alias is live in
     // production, so covering only the canonical form would leave half the traffic uncached.
@@ -207,6 +213,7 @@ export const EDGE_POLICY: Readonly<Record<SharedListenerService, EdgeServicePoli
             '/v1/foods/nutrition',
             '/api/v1/foods/catalog/search',
             '/v1/foods/catalog/search',
+            ...PUBLIC_READ_PATH_PATTERNS.food,
         ],
     },
     // Everything on recipe is owner-scoped: `recipes.controller.ts` declares `@Get()` → `list(ownerId, …)`,
@@ -437,13 +444,19 @@ export class EdgeStack extends Stack {
                         ? {}
                         : { customHeaders: { [originHeader.headerName]: originHeader.value } }),
                 });
-                const verified = (cachePolicy: cloudfront.ICachePolicy): cloudfront.BehaviorOptions => ({
+                const unverified = (
+                    cachePolicy: cloudfront.ICachePolicy,
+                    allowedMethods = cloudfront.AllowedMethods.ALLOW_ALL,
+                ): cloudfront.BehaviorOptions => ({
                     origin,
                     cachePolicy,
                     originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
                     viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-                    allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
+                    allowedMethods,
                     compress: true,
+                });
+                const verified = (cachePolicy: cloudfront.ICachePolicy): cloudfront.BehaviorOptions => ({
+                    ...unverified(cachePolicy),
                     edgeLambdas: [
                         {
                             functionVersion: verifierVersion,
@@ -470,18 +483,28 @@ export class EdgeStack extends Stack {
                         ...Object.fromEntries(
                             PASSTHROUGH_PATH_PATTERNS.map((pattern) => [
                                 pattern,
-                                {
-                                    origin,
-                                    cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
-                                    originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
-                                    viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-                                    allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
-                                    compress: true,
-                                } satisfies cloudfront.BehaviorOptions,
+                                unverified(cloudfront.CachePolicy.CACHING_DISABLED),
                             ]),
                         ),
+                        // Who is let in and how long an answer is kept are separate lists: a public read has no
+                        // verifier whether or not it is shared.
                         ...Object.fromEntries(
-                            policy.sharedCachePathPatterns.map((pattern) => [pattern, verified(sharedCachePolicy)]),
+                            [
+                                ...new Set([...policy.sharedCachePathPatterns, ...PUBLIC_READ_PATH_PATTERNS[service]]),
+                            ].map((pattern) => {
+                                const cachePolicy = policy.sharedCachePathPatterns.includes(pattern)
+                                    ? sharedCachePolicy
+                                    : cloudfront.CachePolicy.CACHING_DISABLED;
+
+                                return [
+                                    pattern,
+                                    PUBLIC_READ_PATH_PATTERNS[service].includes(pattern)
+                                        ? // Reads only: with no verifier, a forged token on a write would reach the
+                                          // service's guard, whose load shedder then refuses that address.
+                                          unverified(cachePolicy, cloudfront.AllowedMethods.ALLOW_GET_HEAD_OPTIONS)
+                                        : verified(cachePolicy),
+                                ];
+                            }),
                         ),
                     },
                     ...(claimsPublicName ? { domainNames: [publicHost], certificate } : {}),

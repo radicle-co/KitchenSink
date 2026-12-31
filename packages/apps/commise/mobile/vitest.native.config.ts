@@ -72,6 +72,8 @@ export default defineConfig({
             // `expo-linear-gradient` (the brand gradient surface) bridges to a native view with no jsdom runtime —
             // stub it; real gradient rendering is emulator-only.
             'expo-linear-gradient': path.resolve(import.meta.dirname, 'tests/stubs/expoLinearGradient.tsx'),
+            // The alarm sound's native adapter binds native audio (it reaches the app through `RecipeServiceGate`).
+            'expo-audio': fileURLToPath(import.meta.resolve('@commise/features-cooking/testing/expo-audio')),
             // `@commise/ui/keep-awake`'s native hold (Screen on) calls a native module with no jsdom runtime.
             'expo-keep-awake': fileURLToPath(import.meta.resolve('@commise/ui/testing/expo-keep-awake')),
             // F1 — the analytics event-id minter's native leaf delegates to expo-crypto (Hermes has no

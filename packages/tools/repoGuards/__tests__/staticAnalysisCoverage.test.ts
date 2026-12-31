@@ -84,6 +84,8 @@ import { minimatch } from 'minimatch';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
+import { typecheckProjects } from '../../../../tooling/codeQuality/typecheckProjects.mjs';
+
 import { withoutTsComments } from './sourceComments.js';
 
 /** This file sits at `packages/tools/repoGuards/__tests__`, so the repo root is four levels up. */
@@ -272,30 +274,6 @@ function isLintExempt(workspace: Workspace, file: string): boolean {
     return isExempt(workspace, file) || Object.values(LINT_EXEMPT_REASONS).some((applies) => applies(file));
 }
 
-/**
- * The tsconfig projects a workspace's `typecheck` script actually compiles.
- *
- * Read off the SCRIPT rather than off the directory listing, because a `tsconfig.json` that no script names
- * checks nothing — several packages carry an `infra/tsconfig.json` that only a second `tsc` invocation
- * reaches, and one (`tsconfig.build.json`) exists precisely so the emit can be NARROWER than the check.
- *
- * @param workspace - The workspace whose script to read.
- * @returns Package-relative project paths, in invocation order.
- */
-function typecheckProjects(workspace: Workspace): readonly string[] {
-    const script = workspace.scripts['typecheck'];
-
-    if (script === undefined) {
-        return [];
-    }
-
-    return script
-        .split(/&&|;/)
-        .map((segment) => segment.trim())
-        .filter((segment) => /^(?:npx\s+)?tsc\b/.test(segment))
-        .map((segment) => /(?:-p|--project)\s+(\S+)/.exec(segment)?.[1] ?? 'tsconfig.json');
-}
-
 /** Memoised: `parseJsonConfigFileContent` walks the include globs across the whole package. */
 const PROJECT_SOURCES = new Map<string, readonly string[]>();
 
@@ -337,7 +315,9 @@ function projectSources(projectPath: string): readonly string[] {
 /** Every file any of a workspace's typecheck projects loads. */
 function typecheckedSources(workspace: Workspace): ReadonlySet<string> {
     return new Set(
-        typecheckProjects(workspace).flatMap((project) => projectSources(path.posix.join(workspace.dir, project))),
+        typecheckProjects(workspace.scripts['typecheck']).flatMap((project) =>
+            projectSources(path.posix.join(workspace.dir, project)),
+        ),
     );
 }
 

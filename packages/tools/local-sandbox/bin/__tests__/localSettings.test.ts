@@ -116,6 +116,19 @@ describe('local_maestro_settings — the facts the lanes read', () => {
         );
     });
 
+    it('prints one AVD per sized Android class: its own name and only the three screen values', () => {
+        expect(settingsOf().sizedAvds).toEqual({
+            'phone-320x568': {
+                name: 'ks_size_320x568',
+                config: ['hw.lcd.width=640', 'hw.lcd.height=1136', 'hw.lcd.density=320'],
+            },
+            'phone-360x640': {
+                name: 'ks_size_360x640',
+                config: ['hw.lcd.width=720', 'hw.lcd.height=1280', 'hw.lcd.density=320'],
+            },
+        });
+    });
+
     it('prints the system image once, with a slot for the ABI each host fills', () => {
         const { avdImage } = settingsOf();
 
@@ -259,6 +272,10 @@ describe('parseLocalSettings — the boundary', () => {
         'LOCAL_MAESTRO_ANDROID_ON=mac',
         'LOCAL_MAESTRO_MAC_RECIPE_PORT=13000',
         'LOCAL_MAESTRO_AVD_CONFIG=hw.lcd.width=720,hw.cpu.ncore=2,sdcard.size=512 MB',
+        'LOCAL_MAESTRO_SIZE_320X568_AVD=ks_size_320x568',
+        'LOCAL_MAESTRO_SIZE_320X568_SCREEN=hw.lcd.width=640,hw.lcd.height=1136,hw.lcd.density=320',
+        'LOCAL_MAESTRO_SIZE_360X640_AVD=ks_size_360x640',
+        'LOCAL_MAESTRO_SIZE_360X640_SCREEN=hw.lcd.width=720,hw.lcd.height=1280,hw.lcd.density=320',
         'LOCAL_MAESTRO_RECIPE_ORIGIN=http://localhost:3000',
         'LOCAL_MAESTRO_IDENTITY_ORIGIN=http://localhost:3001',
         'LOCAL_MAESTRO_FOOD_ORIGIN=http://localhost:3002',
@@ -282,6 +299,16 @@ describe('parseLocalSettings — the boundary', () => {
         ['an Android host that is neither', valid.map((line) => line.replace('ANDROID_ON=mac', 'ANDROID_ON=both'))],
         ['a Mac port that is not a port', valid.map((line) => line.replace('PORT=13000', 'PORT=http'))],
         ['an AVD setting that is not key=value', valid.map((line) => line.replace('hw.cpu.ncore=2', 'ncore'))],
+        [
+            'a sized AVD that is the shared one',
+            valid.map((line) => line.replace('AVD=ks_size_320x568', 'AVD=ks_lane_lean')),
+        ],
+        [
+            'two sized rows that share an AVD',
+            valid.map((line) => line.replace('AVD=ks_size_360x640', 'AVD=ks_size_320x568')),
+        ],
+        ['a sized screen with no density', valid.map((line) => line.replace(',hw.lcd.density=320', ''))],
+        ['a sized screen with another key', valid.map((line) => line.replace('hw.lcd.height=1136', 'hw.ramSize=1'))],
         ['an image with no {abi} slot', valid.map((line) => line.replace(';{abi}', ';x86_64'))],
         [
             'an image that is not an sdkmanager path',
@@ -328,7 +355,7 @@ describe('the lane TypeScript holds none of the facts', () => {
             return [new URL(value).host];
         }
 
-        return key === 'LOCAL_MAESTRO_AVD_CONFIG' ? value.split(',') : [value.replace(';{abi}', '')];
+        return /_(CONFIG|SCREEN)$/u.test(key) ? value.split(',') : [value.replace(';{abi}', '')];
     };
 
     const forbidden = [

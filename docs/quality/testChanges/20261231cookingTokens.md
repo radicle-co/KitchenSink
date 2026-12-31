@@ -7,7 +7,7 @@ TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/typeRoles.test.ts` b
 - coverage: this file. Red when a second figure role is set in Manrope.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/ui/src/text/__tests__/scaledTypeHeadingOrder.test.ts` blob=a4311fc6615cf44580e721da6a719a65e9d06300
+TEST-CHANGE: `packages/apps/commise/ui/src/text/__tests__/scaledTypeHeadingOrder.test.ts` blob=c572d674f6e364b7164fdc64a9fb1478d0117a7d
 
 - kind: loosen
 - reason: the cooking step and its countdown are read at arm's length, so they join the roles that may outrank a screen title. The exempt list is still exact.

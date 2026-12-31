@@ -1100,8 +1100,11 @@
                             "name": "typeRole",
                             "type": "enum",
                             "typeDetail": [
+                                "\"body\"",
                                 "\"readingLarge\"",
-                                "\"readingBody\""
+                                "\"readingBody\"",
+                                "\"stepText\"",
+                                "\"meta\""
                             ],
                             "required": true,
                             "defaultValue": null,
@@ -1180,8 +1183,11 @@
                             "name": "typeRole",
                             "type": "enum",
                             "typeDetail": [
+                                "\"body\"",
                                 "\"readingLarge\"",
-                                "\"readingBody\""
+                                "\"readingBody\"",
+                                "\"stepText\"",
+                                "\"meta\""
                             ],
                             "required": true,
                             "defaultValue": null,

@@ -19,3 +19,6 @@ export { ingredientTickKeysSchema } from '../common/ingredientTickKey.js';
 export type { IngredientTickKey } from '../common/ingredientTickKey.js';
 export { KEPT_KEY_PREFIX } from './kept/keptRecord.js';
 export type { ExclusiveRunner, KeptPort, WriteOutcome } from './kept/keptPort.js';
+export { KeptSessionContext, useKeptSession } from './kept/KeptSessionContext.js';
+export type { KeptSessionBinding } from './kept/KeptSessionContext.js';
+export type { KeptDocument, KeptEntry, CookingEntry, StepMark, LineTickRef } from './kept/keptRecord.js';

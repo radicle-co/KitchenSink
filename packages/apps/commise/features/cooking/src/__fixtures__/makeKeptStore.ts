@@ -3,10 +3,13 @@ import { createKeptSessionStore, type KeptPort, type KeptSessionStore } from '@c
 /**
  * The real kept store over an in-memory port, for a test that mounts the timer provider.
  *
+ * @param data - The storage to start from; pass an earlier store's map to stand in for a reload.
  * @returns The store and the map its port writes to.
  */
-export function makeKeptStore(): { readonly kept: KeptSessionStore; readonly data: Map<string, string> } {
-    const data = new Map<string, string>();
+export function makeKeptStore(data = new Map<string, string>()): {
+    readonly kept: KeptSessionStore;
+    readonly data: Map<string, string>;
+} {
     const port: KeptPort = {
         read: (key) => Promise.resolve(data.get(key) ?? null),
         write: (key, value) => {
@@ -21,9 +24,16 @@ export function makeKeptStore(): { readonly kept: KeptSessionStore; readonly dat
         },
         keys: (prefix) => Promise.resolve([...data.keys()].filter((k) => k.startsWith(prefix))),
     };
+    // One section at a time, in arrival order, as both apps' runners give.
+    let turn: Promise<unknown> = Promise.resolve();
     const kept = createKeptSessionStore({
         port,
-        exclusiveOf: () => (_name, work) => work(),
+        exclusiveOf: () => (_name, work) => {
+            const run = turn.then(work);
+            turn = run.catch(() => undefined);
+
+            return run;
+        },
         now: () => new Date(Date.now()).toISOString(),
         report: () => undefined,
         warn: () => undefined,

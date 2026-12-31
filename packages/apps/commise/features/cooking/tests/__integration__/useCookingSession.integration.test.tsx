@@ -1,8 +1,9 @@
 import { resolveMessages } from '@commise/i18n';
-import { InvalidTotalStepsError } from '@kitchensink/cooking-core';
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { InvalidTotalStepsError, stepDigest } from '@kitchensink/cooking-core';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { makeKeptSession } from '../../src/__fixtures__/makeKeptSession.js';
 import { navOf } from '../../src/cookingCopy.js';
 import { cookingMessages } from '../../src/messages.js';
 import { useCookingSession } from '../../src/useCookingSession.js';
@@ -21,14 +22,30 @@ const STEPS = [
     { stepNumber: 4, instruction: 'Serve it hot.' },
 ];
 
-const mount = (steps = STEPS) =>
-    renderHook((props: { steps: typeof STEPS }) => useCookingSession({ recipeId: 'rec_1', steps: props.steps }), {
+const KEY = 'cook.v2.user_1';
+
+/** The stored cooking entry of `rec_1`, as a later reload would read it. */
+const entryOf = (data: Map<string, string>): { readonly lineTicks: readonly unknown[] } | undefined =>
+    (
+        JSON.parse(data.get(KEY) ?? '{}') as {
+            readonly entries?: Record<string, { readonly lineTicks: readonly unknown[] }>;
+        }
+    ).entries?.['rec_1'];
+
+/** One mount of the hook over the REAL kept store; `data` is the storage a later mount reads again. */
+const mount = async (steps = STEPS, data = new Map<string, string>(), recipeId = 'rec_1') => {
+    const { kept, wrapper } = await makeKeptSession(data);
+    const view = renderHook((props: { steps: typeof STEPS }) => useCookingSession({ recipeId, steps: props.steps }), {
         initialProps: { steps },
+        wrapper,
     });
 
+    return { ...view, kept, data };
+};
+
 describe('useCookingSession — walking the steps', () => {
-    it('opens on step 1, line 1, with nothing ticked, counting only steps with text', () => {
-        const { result } = mount();
+    it('opens on step 1, line 1, with nothing ticked, counting only steps with text', async () => {
+        const { result } = await mount();
 
         // The kept statechart calls a session with no progress `idle`; the screen only asks "complete or not".
         expect(result.current.status).toBe('idle');
@@ -39,45 +56,45 @@ describe('useCookingSession — walking the steps', () => {
         expect(result.current.everyLineTicked).toBe(false);
     });
 
-    it('goes forward and back, and Back on step 1 stays put (the shell leaves to the recipe)', () => {
-        const { result } = mount();
+    it('goes forward and back, and Back on step 1 stays put (the shell leaves to the recipe)', async () => {
+        const { result } = await mount();
 
-        act(() => result.current.back());
+        await act(async () => result.current.back());
         expect(result.current.place.position).toBe(1);
 
-        act(() => result.current.next());
+        await act(async () => result.current.next());
         expect(result.current.place).toEqual({ position: 2, total: 3, previous: 1, next: 3 });
         expect(result.current.step.lines).toEqual(['Stir until golden.']);
 
-        act(() => result.current.next());
+        await act(async () => result.current.next());
         expect(result.current.step.lines).toEqual(['Serve it hot.']);
         expect(result.current.place.next).toBeNull();
 
-        act(() => result.current.back());
+        await act(async () => result.current.back());
         expect(result.current.place.position).toBe(2);
     });
 
-    it('is complete after Next on the last step, and not before', () => {
-        const { result } = mount();
+    it('is complete after Next on the last step, and not before', async () => {
+        const { result } = await mount();
 
-        act(() => result.current.next());
-        act(() => result.current.next());
+        await act(async () => result.current.next());
+        await act(async () => result.current.next());
         expect(result.current.status).toBe('cooking');
 
-        act(() => result.current.next());
+        await act(async () => result.current.next());
         expect(result.current.status).toBe('complete');
     });
 
-    it('starts again from step 1 with every line tick cleared', () => {
-        const { result } = mount();
+    it('starts again from step 1 with every line tick cleared', async () => {
+        const { result } = await mount();
 
-        act(() => result.current.tick(0));
-        act(() => result.current.next());
-        act(() => result.current.next());
-        act(() => result.current.next());
+        await act(async () => result.current.tick(0));
+        await act(async () => result.current.next());
+        await act(async () => result.current.next());
+        await act(async () => result.current.next());
         expect(result.current.status).toBe('complete');
 
-        act(() => result.current.cookAgain());
+        await act(async () => result.current.cookAgain());
         expect(result.current.status).toBe('idle');
         expect(result.current.place.position).toBe(1);
         expect(result.current.tickedCount).toBe(0);
@@ -86,15 +103,15 @@ describe('useCookingSession — walking the steps', () => {
 });
 
 describe('useCookingSession — Back after Done', () => {
-    it('steps back to the previous step, and the session stays complete because every step was finished', () => {
-        const { result } = mount();
-        act(() => result.current.next());
-        act(() => result.current.next());
-        act(() => result.current.next());
+    it('steps back to the previous step, and the session stays complete because every step was finished', async () => {
+        const { result } = await mount();
+        await act(async () => result.current.next());
+        await act(async () => result.current.next());
+        await act(async () => result.current.next());
         expect(result.current.status).toBe('complete');
         expect(result.current.place.position).toBe(3);
 
-        act(() => result.current.back());
+        await act(async () => result.current.back());
 
         expect(result.current.place.position).toBe(2);
         expect(result.current.status).toBe('complete');
@@ -102,13 +119,13 @@ describe('useCookingSession — Back after Done', () => {
 });
 
 describe('useCookingSession — a command is valid only for the step it was drawn on', () => {
-    it('lands on the last step, not Done, when Next is tapped twice before the screen redraws', () => {
-        const { result } = mount();
-        act(() => result.current.next());
+    it('lands on the last step, not Done, when Next is tapped twice before the screen redraws', async () => {
+        const { result } = await mount();
+        await act(async () => result.current.next());
         expect(result.current.place.position).toBe(2);
 
         const { next } = result.current;
-        act(() => {
+        await act(async () => {
             next();
             next();
         });
@@ -117,13 +134,13 @@ describe('useCookingSession — a command is valid only for the step it was draw
         expect(result.current.status).toBe('cooking');
     });
 
-    it('goes back one step, not two, when Back is tapped twice before the screen redraws', () => {
-        const { result } = mount();
-        act(() => result.current.next());
-        act(() => result.current.next());
+    it('goes back one step, not two, when Back is tapped twice before the screen redraws', async () => {
+        const { result } = await mount();
+        await act(async () => result.current.next());
+        await act(async () => result.current.next());
 
         const { back } = result.current;
-        act(() => {
+        await act(async () => {
             back();
             back();
         });
@@ -131,73 +148,92 @@ describe('useCookingSession — a command is valid only for the step it was draw
         expect(result.current.place.position).toBe(2);
     });
 
-    it('ignores a tick queued before Next, and does not throw for a line the new step has not got', () => {
-        const { result } = mount();
+    it('keeps a tick queued before Next on the step it was drawn on, never on the new one', async () => {
+        const { result, data } = await mount();
         const { next, tick, untick } = result.current;
 
-        act(() => {
+        await act(async () => {
             next();
             tick(1);
             tick(0);
             untick(0);
         });
 
+        await waitFor(() =>
+            expect(entryOf(data)?.lineTicks).toEqual([
+                { stepIndex: 0, stepDigest: stepDigest('Heat the oil. Add the onion.'), lineIndex: 1 },
+            ]),
+        );
         expect(result.current.place.position).toBe(2);
         expect(result.current.tickedCount).toBe(0);
-        act(() => result.current.back());
+
+        await act(async () => result.current.back());
+        expect(result.current.isTicked(0)).toBe(false);
+        expect(result.current.isTicked(1)).toBe(true);
+        expect(result.current.tickedCount).toBe(1);
+    });
+
+    it('writes no tick for a line its step has not got, and does not throw', async () => {
+        const { result, data } = await mount();
+        await act(async () => result.current.next());
+        const stored = data.get(KEY);
+
+        await act(async () => result.current.tick(1));
+
+        expect(data.get(KEY)).toBe(stored);
         expect(result.current.tickedCount).toBe(0);
     });
 });
 
 describe('useCookingSession — ticking lines', () => {
-    it('moves the focus to the next unticked line, and shows next coming when every line is ticked', () => {
-        const { result } = mount();
+    it('moves the focus to the next unticked line, and shows next coming when every line is ticked', async () => {
+        const { result } = await mount();
 
-        act(() => result.current.tick(0));
+        await act(async () => result.current.tick(0));
         expect(result.current.focusLine).toBe(1);
         expect(result.current.tickedCount).toBe(1);
         expect(result.current.isTicked(0)).toBe(true);
         expect(result.current.everyLineTicked).toBe(false);
 
-        act(() => result.current.tick(1));
+        await act(async () => result.current.tick(1));
         expect(result.current.focusLine).toBeNull();
         expect(result.current.everyLineTicked).toBe(true);
     });
 
-    it('makes an unticked line above the focus the focus again', () => {
-        const { result } = mount();
+    it('makes an unticked line above the focus the focus again', async () => {
+        const { result } = await mount();
 
-        act(() => result.current.tick(0));
-        act(() => result.current.untick(0));
+        await act(async () => result.current.tick(0));
+        await act(async () => result.current.untick(0));
 
         expect(result.current.focusLine).toBe(0);
         expect(result.current.isTicked(0)).toBe(false);
     });
 
-    it('keeps a step’s ticks when the cook goes to another step and back', () => {
-        const { result } = mount();
+    it('keeps a step’s ticks when the cook goes to another step and back', async () => {
+        const { result } = await mount();
 
-        act(() => result.current.tick(0));
-        act(() => result.current.next());
+        await act(async () => result.current.tick(0));
+        await act(async () => result.current.next());
         expect(result.current.isTicked(0)).toBe(false);
 
-        act(() => result.current.back());
+        await act(async () => result.current.back());
         expect(result.current.isTicked(0)).toBe(true);
         expect(result.current.focusLine).toBe(1);
     });
 
-    it('does not require a tick to move on', () => {
-        const { result } = mount();
+    it('does not require a tick to move on', async () => {
+        const { result } = await mount();
 
-        act(() => result.current.next());
+        await act(async () => result.current.next());
 
         expect(result.current.place.position).toBe(2);
     });
 });
 
 describe('useCookingSession — the recipe is read once', () => {
-    it('ignores a later change to the recipe’s steps', () => {
-        const { result, rerender } = mount();
+    it('ignores a later change to the recipe’s steps', async () => {
+        const { result, rerender } = await mount();
 
         rerender({ steps: [{ stepNumber: 1, instruction: 'A different first step. With two lines.' }] });
 
@@ -205,10 +241,10 @@ describe('useCookingSession — the recipe is read once', () => {
         expect(result.current.step.lines).toEqual(['Heat the oil.', 'Add the onion.']);
     });
 
-    it('refuses a recipe with nothing to cook, because the screen never mounts it then', () => {
+    it('refuses a recipe with nothing to cook, because the screen never mounts it then', async () => {
         const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-        expect(() => mount([{ stepNumber: 1, instruction: ' ' }])).toThrow(InvalidTotalStepsError);
+        await expect(mount([{ stepNumber: 1, instruction: ' ' }])).rejects.toThrow(InvalidTotalStepsError);
         spy.mockRestore();
     });
 });
@@ -222,20 +258,101 @@ describe('useCookingSession with the real copy — the Back and Next the cook re
             copy: copy.nav,
         });
 
-    it('reads as the buttons do: Back names where it goes, Next fills once every line is ticked', () => {
-        const { result } = mount();
+    it('reads as the buttons do: Back names where it goes, Next fills once every line is ticked', async () => {
+        const { result } = await mount();
 
         expect(navFor(result).back.a11yName).toBe('Back to the recipe');
         expect(navFor(result).forward).toMatchObject({ kind: 'next', label: 'Next step', filled: false });
 
-        act(() => result.current.tick(0));
-        act(() => result.current.tick(1));
+        await act(async () => result.current.tick(0));
+        await act(async () => result.current.tick(1));
         expect(navFor(result).forward).toMatchObject({ kind: 'startStep', label: 'Start step\u00a02', filled: true });
 
-        act(() => result.current.next());
+        await act(async () => result.current.next());
         expect(navFor(result).back.a11yName).toBe('Back to step 1');
 
-        act(() => result.current.next());
+        await act(async () => result.current.next());
         expect(navFor(result).forward).toMatchObject({ kind: 'finish', label: 'Finish', filled: false });
+    });
+});
+
+describe('useCookingSession — the cook comes back (CK-008)', () => {
+    it('writes nothing for a cook who only opens the screen', async () => {
+        const { data } = await mount();
+
+        expect(data.size).toBe(0);
+    });
+
+    it('opens at the same step with the same lines ticked over the same storage', async () => {
+        const first = await mount();
+        await act(async () => first.result.current.tick(0));
+        await act(async () => first.result.current.next());
+        await act(async () => first.result.current.tick(0));
+        first.unmount();
+
+        const { result } = await mount(STEPS, first.data);
+
+        expect(result.current.place.position).toBe(2);
+        expect(result.current.isTicked(0)).toBe(true);
+        await act(async () => result.current.back());
+        expect(result.current.isTicked(0)).toBe(true);
+        expect(result.current.isTicked(1)).toBe(false);
+    });
+
+    it('follows its step when the owner adds one before it, and unticks there', async () => {
+        const first = await mount();
+        await act(async () => first.result.current.next());
+        await act(async () => first.result.current.tick(0));
+        first.unmount();
+
+        const { result } = await mount([{ stepNumber: 1, instruction: 'Wash your hands.' }, ...STEPS], first.data);
+
+        expect(result.current.step.lines).toEqual(['Stir until golden.']);
+        expect(result.current.isTicked(0)).toBe(true);
+        await act(async () => result.current.untick(0));
+        expect(result.current.isTicked(0)).toBe(false);
+    });
+
+    it('drops the ticks of a step whose words changed', async () => {
+        const first = await mount();
+        await act(async () => first.result.current.tick(0));
+        first.unmount();
+
+        const changed = [{ stepNumber: 1, instruction: 'Warm the butter. Add the leek.' }, ...STEPS.slice(1)];
+        const { result } = await mount(changed, first.data);
+
+        expect(result.current.isTicked(0)).toBe(false);
+    });
+
+    it('removes only its own entry at Finish, so the next cook starts at step 1', async () => {
+        const other = await mount(STEPS, new Map(), 'rec_2');
+        await act(async () => other.result.current.next());
+        other.unmount();
+        const first = await mount(STEPS, other.data);
+        await act(async () => first.result.current.next());
+        await act(async () => first.result.current.next());
+        await act(async () => first.result.current.next());
+        first.unmount();
+
+        const again = await mount(STEPS, first.data);
+        expect(again.result.current.place.position).toBe(1);
+        again.unmount();
+        const { result } = await mount(STEPS, first.data, 'rec_2');
+        expect(result.current.place.position).toBe(2);
+    });
+
+    it('shows the step another screen moved the session to', async () => {
+        const { result, kept } = await mount();
+        await act(async () => result.current.next());
+
+        await act(async () => {
+            await kept.dispatch({
+                type: 'setStep',
+                recipeId: 'rec_1',
+                step: { index: 2, digest: stepDigest('Serve it hot.') },
+            });
+        });
+
+        expect(result.current.place.position).toBe(3);
     });
 });

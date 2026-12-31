@@ -13,9 +13,11 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
-import { RecipeErrorCode } from '@kitchensink/recipe-core';
+import { RecipeErrorCode, type PasteImportMode } from '@kitchensink/recipe-core';
 
 import { isRecipeDomainError } from '../../recipes/recipe.error.js';
+import type { RecipeTx } from '../../database/unitOfWork.js';
+import { FAKE_TX } from '../../recipes/__fixtures__/recipesDal.fixture.js';
 import type { CreateImportRequest } from '../../recipes/import.schema.js';
 import { encodeImportListCursor } from '../domain/importPaging.js';
 import { IMPORT_ID, makeHeader, makeImportView, makePrincipal, USER } from '../__fixtures__/importFixtures.js';
@@ -35,6 +37,7 @@ function build(
         readonly headers?: Awaited<ReturnType<ImportServiceImports['listHeaders']>>;
         readonly deleted?: boolean;
         readonly closed?: boolean;
+        readonly pasteMode?: PasteImportMode;
     } = {},
 ) {
     const header = 'header' in overrides ? overrides.header : makeHeader();
@@ -45,6 +48,8 @@ function build(
         deleteHeader: vi.fn(async () => overrides.deleted ?? true),
         moveCursor: vi.fn(async () => overrides.move ?? ({ kind: 'moved' } as const)),
         closeReview: vi.fn(async () => overrides.closed ?? true),
+        // A plain function: `vi.fn` erases a generic signature.
+        transaction: <T>(work: (tx: RecipeTx) => Promise<T>): Promise<T> => work(FAKE_TX),
     };
     const items = {
         upsertItems: vi.fn(async () => overrides.upsert ?? ({ kind: 'ok' } as const)),
@@ -52,7 +57,9 @@ function build(
     };
     const builder = { build: vi.fn(async () => VIEW) };
 
-    return { service: new ImportService(imports, items, builder), imports, items, builder };
+    const service = new ImportService(imports, items, builder, overrides.pasteMode ?? 'closed');
+
+    return { service, imports, items, builder };
 }
 
 type ImportServiceImports = ConstructorParameters<typeof ImportService>[0];
@@ -85,7 +92,7 @@ describe('ImportService.create', () => {
             visibility: 'public',
             expectedTotal: 3,
         });
-        expect(items.upsertItems).toHaveBeenCalledWith(IMPORT_ID, [{ ordinal: 0, recipe: RECIPE }]);
+        expect(items.upsertItems).toHaveBeenCalledWith(IMPORT_ID, [{ ordinal: 0, recipe: RECIPE }], 'bulk');
         expect(builder.build).toHaveBeenCalledOnce();
     });
 
@@ -123,6 +130,38 @@ describe('ImportService.create', () => {
         expect(await codeOf(build({ upsert: { kind: 'saved', ordinal: 0 } }).service.create(COOK, create()))).toBe(
             RecipeErrorCode.IMPORT_ITEM_ALREADY_SAVED,
         );
+    });
+});
+
+describe('ImportService.create, a paste', () => {
+    const paste = () => create({ channel: 'paste', expectedTotal: 1 });
+    const pasteHeader = makeHeader({ visibility: 'public', expectedTotal: 1 });
+    const created = { kind: 'created', header: pasteHeader } as const;
+
+    it('⛔ a closed switch refuses before anything is written', async () => {
+        const { service, imports, items } = build();
+
+        expect(await codeOf(service.create(COOK, paste()))).toMatchObject({ code: 'FORBIDDEN' });
+        expect(imports.insertHeader).not.toHaveBeenCalled();
+        expect(items.upsertItems).not.toHaveBeenCalled();
+    });
+
+    it('⛔ writes the header and the item through one transaction', async () => {
+        const { service, imports, items } = build({ pasteMode: 'open', insert: created });
+
+        expect(await service.create(COOK, paste())).toBe(VIEW);
+        expect(imports.insertHeader).toHaveBeenCalledWith(
+            USER,
+            { id: IMPORT_ID, matchMode: 'keepAsWritten', visibility: 'public', expectedTotal: 1 },
+            FAKE_TX,
+        );
+        expect(items.upsertItems).toHaveBeenCalledWith(IMPORT_ID, [{ ordinal: 0, recipe: RECIPE }], 'paste', FAKE_TX);
+    });
+
+    it('answers an item held on the other channel as IMPORT_ID_IN_USE', async () => {
+        const { service } = build({ pasteMode: 'open', insert: created, upsert: { kind: 'otherChannel' } });
+
+        expect(await codeOf(service.create(COOK, paste()))).toBe(RecipeErrorCode.IMPORT_ID_IN_USE);
     });
 });
 

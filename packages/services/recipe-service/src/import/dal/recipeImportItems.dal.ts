@@ -31,6 +31,7 @@ import {
     recipeImportItems,
     recipeImportLines,
     recipeImports,
+    type ImportItemChannel,
     type ImportStage,
     type RecipeImportItemRow,
 } from '../../database/schema/recipeImports.js';
@@ -83,6 +84,8 @@ export type UpsertOutcome =
     | { readonly kind: 'ok' }
     | { readonly kind: 'locked'; readonly ordinal: number; readonly stage: 'parsing' | 'matched' }
     | { readonly kind: 'saved'; readonly ordinal: number }
+    /** A held item was created on another channel than the one this create names; nothing was written. */
+    | { readonly kind: 'otherChannel' }
     /** The request would take the cook over {@link IMPORT_MAX_UNPAID_BYTES} of unpaid recipes; NOTHING of it was written. */
     | { readonly kind: 'storageFull' };
 
@@ -235,12 +238,20 @@ export class RecipeImportItemsDal {
      *
      * @param importId - The import (already known to be the caller's).
      * @param inputs - The items, with distinct ordinals.
-     * @returns `ok`, or the first item that is locked or saved, or `storageFull`, with NOTHING of the request written.
+     * @param channel - The channel a CREATE names; a later request for items names none. Written on insert only.
+     * @param db - The transaction to join, as a savepoint; the base client by default.
+     * @returns `ok`, `otherChannel`, or the first item that is locked or saved, or `storageFull`, with NOTHING of the
+     *   request written.
      * @sideEffect Locks the header, then the cook's allowance lock when the request adds bytes; writes items and the activity clock.
      */
-    public async upsertItems(importId: string, inputs: readonly UpsertItemInput[]): Promise<UpsertOutcome> {
+    public async upsertItems(
+        importId: string,
+        inputs: readonly UpsertItemInput[],
+        channel?: ImportItemChannel,
+        db: Pick<RecipeDrizzle, 'transaction'> = this.db,
+    ): Promise<UpsertOutcome> {
         try {
-            return await this.upsertWithin(importId, inputs);
+            return await this.upsertWithin(importId, inputs, channel, db);
         } catch (error) {
             if (isStorageFullError(error)) {
                 return { kind: 'storageFull' };
@@ -251,8 +262,13 @@ export class RecipeImportItemsDal {
     }
 
     /** {@link upsertItems}'s transaction. A request that takes the cook over the unpaid-byte cap rolls it back. */
-    private async upsertWithin(importId: string, inputs: readonly UpsertItemInput[]): Promise<UpsertOutcome> {
-        return this.db.transaction(async (tx): Promise<UpsertOutcome> => {
+    private async upsertWithin(
+        importId: string,
+        inputs: readonly UpsertItemInput[],
+        channel: ImportItemChannel | undefined,
+        db: Pick<RecipeDrizzle, 'transaction'>,
+    ): Promise<UpsertOutcome> {
+        return db.transaction(async (tx): Promise<UpsertOutcome> => {
             // Serialises two chunks that name one new ordinal; the PK would otherwise answer the second with a 23505.
             await lockImportHeader(tx, importId);
 
@@ -269,6 +285,12 @@ export class RecipeImportItemsDal {
                     ),
                 )
                 .for('update');
+
+            // Before the per-item answers: the other channel is a different create, whatever stage its item reached.
+            if (channel !== undefined && held.some((row) => row.channel !== channel)) {
+                return { kind: 'otherChannel' };
+            }
+
             const byOrdinal = new Map(held.map((row) => [row.ordinal, toItem(row)] as const));
             const decisions = inputs.map((input) => {
                 const existing = byOrdinal.get(input.ordinal);
@@ -313,6 +335,7 @@ export class RecipeImportItemsDal {
                     await tx.insert(recipeImportItems).values({
                         importId,
                         ordinal: input.ordinal,
+                        channel: channel ?? 'bulk',
                         title: input.recipe.title,
                         payload: input.recipe,
                         refusal: importRefusalOf({

@@ -10,6 +10,9 @@ import { z } from 'zod';
 
 import { appendJsonLine, readJsonLines } from './privateFolder.js';
 
+/** The store's file in the private folder. */
+export const ANSWERS_FILE = 'answers.jsonl';
+
 const count = z.int().nonnegative();
 
 const attemptSchema = z.strictObject({
@@ -36,7 +39,6 @@ const attemptSchema = z.strictObject({
     digests: z.strictObject({ set: z.string(), written: z.string(), cut: z.string(), names: z.string() }),
 });
 
-/** One attempt as it stands in the store. */
 export type Attempt = z.infer<typeof attemptSchema>;
 
 /** What an attempt is known by. */
@@ -56,7 +58,7 @@ export interface AnswerStore {
 
 /** @sideEffect Reads the store file now, and writes to it on `add`. */
 export function openStore(folder: string): AnswerStore {
-    const path = join(folder, 'answers.jsonl');
+    const path = join(folder, ANSWERS_FILE);
     const { rows, unread } = readJsonLines(path, attemptSchema);
     const byKey = new Map(rows.map((row) => [keyOf(row), row]));
 

@@ -3,7 +3,11 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createBedrockTransport, type BedrockTransport } from '../../../src/BedrockConverseClient.js';
+import {
+    createBedrockTransport,
+    type BedrockTransport,
+    type BedrockTransportConfig,
+} from '../../../src/BedrockConverseClient.js';
 import { startRun, type RunOptions } from '../startRun.js';
 import { makeFolder } from './testFolder.js';
 
@@ -19,7 +23,7 @@ const options = (over: Partial<RunOptions> = {}): RunOptions => ({
     ...over,
 });
 
-const transports = () => vi.fn<(config: { region: string; requestTimeoutMs?: number }) => BedrockTransport>();
+const transports = () => vi.fn<(config: BedrockTransportConfig) => BedrockTransport>();
 
 afterEach(() => {
     vi.unstubAllEnvs();

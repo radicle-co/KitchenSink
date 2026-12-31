@@ -37,7 +37,7 @@ const answering = (body: unknown = converseResponseWith('Heat the water.')) =>
     vi.fn<ConverseTransport>(() => Promise.resolve(body));
 const failing = (name: string) => () => Promise.reject(Object.assign(new Error('boom'), { name }));
 
-function setUp(send: ConverseTransport, limitMicros = 25_000_000, folder = makeFolder(), newLedger = true) {
+function setUp(send: ConverseTransport, { limitMicros = 25_000_000, folder = makeFolder(), newLedger = true } = {}) {
     const run = {
         client: createBedrockConverseClient(send),
         ledger: openLedger(folder, { newLedger, alreadySpentMicros: 0 }),
@@ -66,8 +66,7 @@ describe('paidCall', () => {
 
                 return Promise.resolve(converseResponseWith('Heat the water.'));
             },
-            25_000_000,
-            folder,
+            { folder },
         );
 
         const result = await call();
@@ -121,7 +120,7 @@ describe('paidCall', () => {
         await call({ recipeId: 'e002' });
 
         const second = answering();
-        const again = setUp(second, 25_000_000, folder, false);
+        const again = setUp(second, { folder, newLedger: false });
 
         await again.call();
         await again.call({ recipeId: 'e002' });
@@ -144,7 +143,7 @@ describe('paidCall', () => {
         { name: 'over the limit', room: -1, kind: 'stopRun', calls: 0 },
     ])('with the worst case $name', async ({ room, kind, calls }) => {
         const send = answering();
-        const result = await setUp(send, WORST + room).call();
+        const result = await setUp(send, { limitMicros: WORST + room }).call();
 
         expect(result.kind).toBe(kind);
         expect(send).toHaveBeenCalledTimes(calls);

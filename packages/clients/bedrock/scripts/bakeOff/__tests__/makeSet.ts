@@ -23,7 +23,7 @@ export function makeRecipe(id: string, over: Record<string, unknown> = {}): Reco
     };
 }
 
-export const SMALL_CUT = {
+const SMALL_CUT = {
     choosing: ['e001'],
     judging: ['e002'],
     planting: ['e003'],

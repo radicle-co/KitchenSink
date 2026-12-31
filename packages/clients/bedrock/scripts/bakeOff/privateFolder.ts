@@ -62,9 +62,9 @@ export interface JsonLines<T> {
 }
 
 /** `JSON.parse` whose failure carries nothing: its message can quote the text. */
-function parsedOrUndefined(line: string): unknown {
+function parsedOrUndefined(text: string): unknown {
     try {
-        return JSON.parse(line);
+        return JSON.parse(text);
     } catch {
         return undefined;
     }

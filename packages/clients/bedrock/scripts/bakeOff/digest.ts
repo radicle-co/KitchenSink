@@ -1,3 +1,4 @@
+/** The one hash of the model test. */
 import { createHash } from 'node:crypto';
 
 /** @returns SHA-256 of the text or bytes, in lower-case hex. Pure. */

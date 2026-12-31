@@ -33,7 +33,6 @@ const writtenSchema = z.strictObject({
 });
 const recipeSchema = writtenSchema.extend({ steps: z.array(z.string().min(1)).min(1) });
 
-/** One recipe of the set. */
 type SetRecipe = z.infer<typeof writtenSchema>;
 
 const ids = z.array(z.string());
@@ -61,7 +60,6 @@ const namesSchema = z.strictObject({
     ),
 });
 
-/** The ingredient names of one recipe. */
 type NamesEntry = z.infer<typeof namesSchema>;
 
 /** The set as a run sees it. */

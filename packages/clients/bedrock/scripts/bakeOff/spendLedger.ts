@@ -10,12 +10,14 @@ import { join } from 'node:path';
 
 import { z } from 'zod';
 
+import { MICROS_PER_DOLLAR } from '@kitchensink/recipe-core/spend/spend-arithmetic';
+
+import { ANSWERS_FILE } from './answerStore.js';
 import { appendJsonLine, readJsonLines, type JsonLines } from './privateFolder.js';
 import { BakeOffRefusal } from './refusal.js';
 
 /** The most that all runs together may cost. Only the owner can raise it. */
 const CEILING_DOLLARS = 25;
-const MICROS_PER_DOLLAR = 1_000_000;
 
 const micros = z.int().nonnegative();
 const lineSchema = z.discriminatedUnion('type', [
@@ -85,7 +87,7 @@ function create(path: string, folder: string, start: LedgerStart): void {
         throw new BakeOffRefusal('a new ledger needs --already-spent');
     }
 
-    const answers = join(folder, 'answers.jsonl');
+    const answers = join(folder, ANSWERS_FILE);
 
     if (existsSync(answers) && statSync(answers).size > 0) {
         throw new BakeOffRefusal('there are answers here and no ledger beside them');

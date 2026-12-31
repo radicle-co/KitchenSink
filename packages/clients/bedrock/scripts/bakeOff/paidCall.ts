@@ -123,9 +123,11 @@ async function send(run: PaidRun, request: PaidRequest, clock: Clock): Promise<R
     }
 }
 
+const usageOf = (reply: Reply) => (reply.kind === 'arrived' ? reply.outcome.usage : undefined);
+
 /** What an attempt that reached the model cost, and how it is kept. */
 function record(run: PaidRun, request: PaidRequest, key: AttemptKey, reply: Reply, waited: number): Attempt {
-    const usage = reply.kind === 'arrived' ? reply.outcome.usage : undefined;
+    const usage = usageOf(reply);
 
     return {
         ...key,
@@ -146,7 +148,7 @@ function keep(run: PaidRun, request: PaidRequest, reservation: string, attempt: 
     run.store.add(attempt);
     run.ledger.settle(reservation, attempt.micros);
 
-    const usage = reply.kind === 'arrived' ? reply.outcome.usage : undefined;
+    const usage = usageOf(reply);
 
     if (usage !== undefined && inputTokensBeyondBound(boundOf(request), usage) > 0) {
         return { kind: 'stopRun', why: 'inputBeyondBound', attempt };

@@ -76,10 +76,10 @@ const redactAll = (text: string, pattern: RegExp): string => {
 };
 
 /**
- * Structural shape of the parts of a Sentry error event or transaction we scrub. Declared locally rather than imported
- * because `@sentry/aws-serverless` re-exports runtime values from `@sentry/node` but not the
- * `Event`/`ErrorEvent` types — and because this module must not depend on a Sentry SDK at all: three
- * different ones consume it.
+ * Structural shape of the parts of a Sentry error event or transaction we scrub. Declared locally rather than
+ * imported because `@sentry/aws-serverless` re-exports runtime values from `@sentry/node` but not the
+ * `Event`/`ErrorEvent` types — and because this module must not depend on a Sentry SDK at all: three different
+ * ones consume it.
  */
 export interface ScrubbableEvent {
     message?: string;

@@ -26,7 +26,7 @@ const seam = vi.hoisted(() => ({
     scrolls: [] as { readonly y: number }[],
     measured: 0,
     top: 300,
-    spacer: undefined as ((event: LayoutChangeEvent) => void) | undefined,
+    spacer: undefined as ((event: Pick<LayoutChangeEvent, 'nativeEvent'>) => void) | undefined,
 }));
 
 vi.mock('react-native', async (importOriginal) => {
@@ -50,7 +50,7 @@ vi.mock('react-native-safe-area-context', () => ({
 vi.mock('../../layout/useKeyboardShown.native.js', () => ({ useKeyboardShown: () => false }));
 vi.mock('../../motion/useReduceMotion.native.js', () => ({ useReduceMotion: () => false }));
 vi.mock('../../fieldReveal/RevealSpacer.native.js', () => ({
-    RevealSpacer: ({ onLayout }: { readonly onLayout: (event: LayoutChangeEvent) => void }) => {
+    RevealSpacer: ({ onLayout }: { readonly onLayout: (event: Pick<LayoutChangeEvent, 'nativeEvent'>) => void }) => {
         useEffect(() => {
             seam.spacer = onLayout;
         });

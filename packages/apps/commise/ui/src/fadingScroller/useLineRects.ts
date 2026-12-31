@@ -50,14 +50,34 @@ function originOf(scroller: HTMLElement): number {
     return scroller.getBoundingClientRect().top - scroller.scrollTop;
 }
 
+/** The block that lays out a text: the nearest element that is not inline. */
+function blockOf(element: Element): Element {
+    const { display } = getComputedStyle(element);
+
+    return (display === 'inline' || display === 'contents') && element.parentElement !== null
+        ? blockOf(element.parentElement)
+        : element;
+}
+
 /** Every line of text under `content`, in the content coordinates of `scroller`. */
 function linesOf(scroller: HTMLElement, content: HTMLElement): LineSpan[] {
     const origin = originOf(scroller);
     const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
-    const boxes: LineSpan[] = [];
+    // Only the boxes of one block join: the time beside a name is a line of its own.
+    const blocks = new Map<Element, LineSpan[]>();
 
     for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        const parent = node.parentElement;
+
+        // Text for screen readers only is drawn in a box of 1 px (`sr-only`).
+        if (parent === null || parent.getBoundingClientRect().height <= 1) {
+            continue;
+        }
+
+        const block = blockOf(parent);
+        const boxes = blocks.get(block) ?? [];
+        blocks.set(block, boxes);
         range.selectNodeContents(node);
 
         for (const rect of range.getClientRects()) {
@@ -67,7 +87,7 @@ function linesOf(scroller: HTMLElement, content: HTMLElement): LineSpan[] {
         }
     }
 
-    return mergedLines(boxes);
+    return [...blocks.values()].flatMap(mergedLines);
 }
 
 /** Every `ScrollerArea` under `content`, in the same coordinates. */
@@ -122,7 +142,13 @@ export function useLineRects(): LineRects {
 
         resize?.observe(scroller);
         resize?.observe(content);
-        mutation.observe(content, { childList: true, characterData: true, subtree: true });
+        mutation.observe(content, {
+            // A tick changes only classes, and a line can move at the same height.
+            attributeFilter: ['class', 'data-ground', 'style'],
+            childList: true,
+            characterData: true,
+            subtree: true,
+        });
 
         return () => {
             scroller.removeEventListener('scroll', place);

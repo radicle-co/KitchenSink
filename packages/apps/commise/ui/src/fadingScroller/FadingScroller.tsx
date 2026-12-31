@@ -22,12 +22,13 @@ export const FadingScroller: FC<FadingScrollerProps> = ({ children, label }) => 
     const { setScroller, setContent, edges } = useLineRects();
 
     return (
-        // The ring is on this box: the edge layers would cover a ring drawn on the scroller itself.
-        <div className={`relative flex min-h-0 flex-1 flex-col ${FOCUS_RING_CLASS.within}`}>
+        <div className="relative flex min-h-0 flex-1 flex-col">
             <div
                 ref={setScroller}
                 {...(edges.scrolls ? { role: 'region', 'aria-label': label, tabIndex: 0 } : {})}
-                className="min-h-0 flex-1 overflow-y-auto focus-visible:outline-none"
+                // The ring is drawn outside the box, so no edge layer covers it. The padding keeps a control the
+                // browser scrolls to clear of the fade. `relative`: text for screen readers only scrolls with the content.
+                className={`relative min-h-0 flex-1 overflow-y-auto scroll-py-[max(28px,1.25rem)] ${FOCUS_RING_CLASS.offset}`}
             >
                 <div ref={setContent}>{children}</div>
             </div>

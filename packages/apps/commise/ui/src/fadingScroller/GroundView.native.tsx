@@ -7,11 +7,9 @@ import { styled, View } from 'tamagui';
 import type { ScrollerGround } from './props.js';
 
 /**
- * Presentational: props → JSX.
+ * The ground's token, one variant for each.
  *
- * @pattern Registry — the token of each ground
- *
- * @componentKind render
+ * @pattern Variant — the token of each ground
  */
 export const GroundView = styled(View, {
     name: 'ScrollerGroundView',

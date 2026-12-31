@@ -50,6 +50,8 @@ export function useLineRects(): NativeLineRects {
     const [lines, setAllLines] = useState<ReadonlyMap<string, readonly LineSpan[]>>(new Map());
     const [areas, setAreas] = useState<ReadonlyMap<string, AreaSpan>>(new Map());
 
+    const [layouts, setLayouts] = useState(0);
+    const remeasure = useCallback(() => setLayouts((count) => count + 1), []);
     const attach = useCallback((node: object | null) => setScroller(revealScrollerOf(node)), []);
     const setLines = useCallback(
         (id: string, value: readonly LineSpan[] | null) => setAllLines((map) => withEntry(map, id, value)),
@@ -70,8 +72,8 @@ export function useLineRects(): NativeLineRects {
             return same ? current : next;
         });
     const host = useMemo(
-        () => ({ scroller, contentHeight: resting.content, setLines, setArea }),
-        [scroller, resting.content, setLines, setArea],
+        () => ({ scroller, contentHeight: resting.content, layouts, remeasure, setLines, setArea }),
+        [scroller, resting.content, layouts, remeasure, setLines, setArea],
     );
 
     return {

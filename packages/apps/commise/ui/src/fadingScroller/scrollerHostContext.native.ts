@@ -14,6 +14,10 @@ export interface ScrollerHost {
     readonly scroller: RevealScroller | null;
     /** The content's height: when it changes, a view can have moved without a layout of its own. */
     readonly contentHeight: number;
+    /** How often any area or text has laid out: a view between two others moves without a layout of its own. */
+    readonly layouts: number;
+    /** An area or text laid out. Stable. */
+    readonly remeasure: () => void;
     /** A text's lines in content coordinates; `null` when it goes. */
     readonly setLines: (id: string, lines: readonly LineSpan[] | null) => void;
     /** An area's box in content coordinates; `null` when it goes. */

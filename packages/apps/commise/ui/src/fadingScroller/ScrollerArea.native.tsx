@@ -9,11 +9,11 @@ import type { ScrollerAreaProps } from './props.js';
 import { useContentPlace } from './useContentPlace.native.js';
 
 /**
- * Orchestration: paints, and reports its box.
+ * Presentational: paints, and reports its box.
  *
  * @pattern Observer — a subscriber that reports its box to the scroller
  *
- * @componentKind orchestration
+ * @componentKind render
  */
 export const ScrollerArea: FC<ScrollerAreaProps> = ({ children, ground }) => {
     const { host, attach, onLayout, place } = useContentPlace();

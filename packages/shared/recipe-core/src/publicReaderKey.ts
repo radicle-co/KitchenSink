@@ -5,6 +5,26 @@
  *
  * @module
  */
+import { z } from 'zod';
+
+import { PUBLIC_READER_TOKEN_ALG } from './publicReaderToken.js';
+
+export { PUBLIC_READER_TOKEN_ALG };
+
+/**
+ * The private key as one generation's secret holds it. The provisioner writes it and recipe-service signs with it.
+ */
+export const publicReaderPrivateJwkSchema = z.strictObject({
+    kty: z.literal('OKP'),
+    crv: z.literal('Ed25519'),
+    x: z.string().min(1),
+    d: z.string().min(1),
+    alg: z.literal(PUBLIC_READER_TOKEN_ALG),
+    kid: z.string().min(1),
+});
+
+/** A parsed {@link publicReaderPrivateJwkSchema}. */
+export type PublicReaderPrivateJwk = z.infer<typeof publicReaderPrivateJwkSchema>;
 
 /** The SSM parameters `PublicReaderKeyStack` writes for one base stage. */
 export type PublicReaderKeyParameter = 'jwks' | 'signing-key-secret-arn';

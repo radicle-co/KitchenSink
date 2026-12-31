@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { PUBLIC_READER_KEY_TAG, PUBLIC_READER_STAGE_TAG, publicReaderKeyParameter } from '../publicReaderKeyNames.js';
+import { PUBLIC_READER_KEY_TAG, PUBLIC_READER_STAGE_TAG, publicReaderKeyParameter } from '../publicReaderKey.js';
 
 describe('public-reader key names', () => {
     it('names each parameter under the base stage', () => {

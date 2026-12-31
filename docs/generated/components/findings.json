@@ -2,7 +2,7 @@
     "schemaVersion": 2,
     "counts": {
         "boolean-prop-selects-subtree": 8,
-        "cross-platform-props-diverge": 34,
+        "cross-platform-props-diverge": 36,
         "missing-component-doc": 161,
         "missing-module-doc": 24,
         "platform-singleton": 129,
@@ -7145,6 +7145,28 @@
             "evidence": [
                 "web: exit ingredients place",
                 "native: exit ingredients narrow place"
+            ]
+        },
+        {
+            "rule": "cross-platform-props-diverge",
+            "severity": "review",
+            "component": "featuresCooking/page/CookingDock",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDock.tsx",
+            "message": "the web and native leaves declare different prop names",
+            "evidence": [
+                "web: ground",
+                "native: ground onLayout"
+            ]
+        },
+        {
+            "rule": "cross-platform-props-diverge",
+            "severity": "review",
+            "component": "featuresCooking/page/StepWords",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/StepWords.tsx",
+            "message": "the web and native leaves declare different prop names",
+            "evidence": [
+                "web: rowPx text time typeRole",
+                "native: drawn text time typeRole"
             ]
         },
         {

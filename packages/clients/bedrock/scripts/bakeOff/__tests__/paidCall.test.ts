@@ -82,6 +82,20 @@ describe('paidCall', () => {
         });
     });
 
+    it('has the answer in the store before the money is settled', async () => {
+        const { call, run, folder } = setUp(answering());
+        const settle = run.ledger.settle;
+        let storeAtTheSettlement = '';
+
+        run.ledger.settle = (id, amount) => {
+            storeAtTheSettlement = readFileSync(join(folder, 'answers.jsonl'), 'utf8');
+            settle(id, amount);
+        };
+        await call();
+
+        expect(storeAtTheSettlement).toContain('Heat the water.');
+    });
+
     it('sends the settings, the tier among them', async () => {
         const send = answering();
 

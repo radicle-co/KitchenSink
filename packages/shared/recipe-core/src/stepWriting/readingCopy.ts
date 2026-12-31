@@ -7,6 +7,7 @@
  * Known limits: a Cyrillic С with no degree sign stays; a full-width comma between two numbers becomes a decimal comma;
  * U+200C and U+200D beside a digit stay; a link ends at a letter outside ASCII.
  */
+import { LINE_SPACE } from './characterClasses.js';
 import { withoutInvisible } from './invisibleCharacters.js';
 
 /**
@@ -16,17 +17,6 @@ import { withoutInvisible } from './invisibleCharacters.js';
  * ⚠️ No `u` flag: with `iu`, the Kelvin sign and the long s fold to "k" and "s", so they would count as ASCII letters.
  */
 const LINK = /(?:https?:|www\.|\/\/(?=(?:[a-z0-9_-]+\.)+[a-z]))[!#-&*+\-./0-9:=?@a-z\\^_|~]*/gi;
-
-/**
- * The scripts that write no space between words, as the inside of a character class. A letter or a mark of one of them
- * may touch a name or a minus sign.
- */
-export const NO_SPACE_SCRIPTS = ['Han', 'Hiragana', 'Katakana', 'Thai', 'Lao', 'Khmer', 'Myanmar']
-    .map((script) => String.raw`\p{Script_Extensions=${script}}`)
-    .join('');
-
-/** A letter or mark of a script with spaces, as a pattern. */
-export const SPACED_LETTER_OR_MARK = String.raw`(?![${NO_SPACE_SCRIPTS}])[\p{L}\p{M}]`;
 
 /** The full-width writing of the ASCII signs, and the unit signs that are one character. */
 const COMPATIBILITY_SIGN = /[\uff01-\uff5e\u2113\u338e\u338f\u3396\u3397\u339c\u339d]/gu;
@@ -38,7 +28,7 @@ const DEGREE_LOOKALIKE = /[\u02da\u2070]/gu;
 const CYRILLIC_ES = /(?<=[°º] ?)\u0421(?!\p{L})/gu;
 
 /** A run of spaces that are no line break. */
-const SPACES = /[^\S\n\r\u2028\u2029]+/gu;
+const SPACES = new RegExp(`${LINE_SPACE}+`, 'gu');
 
 /** The text without what nobody sees, with its letters composed. */
 function composed(text: string): string {

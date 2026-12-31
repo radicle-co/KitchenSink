@@ -8,6 +8,7 @@
  *
  * @pattern Value Object
  */
+import { LINE_SPACE } from './characterClasses.js';
 import {
     digitMeasuresOf,
     TEMPERATURE_SCALES,
@@ -66,15 +67,30 @@ interface FactsSource {
 }
 
 /** What may stand between an amount and the name it is tied to. */
-const TIE_GAP = /\s*(?:of\s+(?:the\s+)?)?/iuy;
+const TIE_GAP = new RegExp(`${LINE_SPACE}*(?:of${LINE_SPACE}+(?:the${LINE_SPACE}+)?)?`, 'iuy');
 
-/** The name straight after `measure`, or null. Pure. */
-function tiedName(copy: string, measure: DigitMeasure, nameAt: ReadonlyMap<number, string>): string | null {
+/** Where the names of a step start, and where they end. */
+interface NamePlaces {
+    readonly startingAt: ReadonlyMap<number, string>;
+    readonly endingAt: ReadonlySet<number>;
+}
+
+/**
+ * The name straight after `measure`, or null. A name straight before the amount may be its own, as Japanese writes it,
+ * so that amount ties to nothing. Pure.
+ */
+function tiedName(copy: string, measure: DigitMeasure, names: NamePlaces): string | null {
+    const before = copy[measure.at - 1] === ' ' ? measure.at - 1 : measure.at;
+
+    if (names.endingAt.has(before)) {
+        return null;
+    }
+
     TIE_GAP.lastIndex = measure.at + measure.length;
     // The gap can be empty, so it always matches and leaves `lastIndex` at its end.
     TIE_GAP.test(copy);
 
-    return nameAt.get(TIE_GAP.lastIndex) ?? null;
+    return names.startingAt.get(TIE_GAP.lastIndex) ?? null;
 }
 
 /**
@@ -96,7 +112,10 @@ export function buildFactsSheet(
         const written = ({ at, length }: { at: number; length: number }): string => copy.slice(at, at + length);
         const times = readTimes(copy);
         const found = findNames(copy);
-        const nameAt = new Map(found.map((hit) => [hit.at, hit.name]));
+        const names: NamePlaces = {
+            startingAt: new Map(found.map((hit) => [hit.at, hit.name])),
+            endingAt: new Set(found.map((hit) => hit.at + hit.length)),
+        };
         const amounts: AmountFact[] = [];
         const temperatures: TemperatureFact[] = [];
         // Times and measures are both in reading order, so one pass over the times is enough.
@@ -119,7 +138,7 @@ export function buildFactsSheet(
             const scale = TEMPERATURE_SCALES.get(unit);
 
             if (scale === undefined) {
-                const ingredient = tiedName(copy, measure, nameAt);
+                const ingredient = tiedName(copy, measure, names);
                 amounts.push({ low, high, unit, ingredient, written: written(measure) });
             } else {
                 temperatures.push({ low, high, scale, written: written(measure) });

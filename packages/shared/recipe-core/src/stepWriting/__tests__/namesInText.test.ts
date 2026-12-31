@@ -19,7 +19,9 @@ describe('nameFinder', () => {
     });
 
     it('answers the place of each name and the spelling of the list', () => {
-        expect(nameFinder(['Flour'], makeOutputLanguage('en'))('Sift flour.')).toEqual([{ at: 5, name: 'Flour' }]);
+        expect(nameFinder(['Flour'], makeOutputLanguage('en'))('Sift flour.')).toEqual([
+            { at: 5, length: 5, name: 'Flour' },
+        ]);
     });
 
     it.each([
@@ -68,7 +70,9 @@ describe('nameFinder', () => {
     });
 
     it('keeps places when a lower case would be longer', () => {
-        expect(nameFinder(['oil'], makeOutputLanguage('en'))('\u0130 oil')).toEqual([{ at: 2, name: 'oil' }]);
+        expect(nameFinder(['oil'], makeOutputLanguage('en'))('\u0130 oil')).toEqual([
+            { at: 2, length: 3, name: 'oil' },
+        ]);
     });
 
     it.each([

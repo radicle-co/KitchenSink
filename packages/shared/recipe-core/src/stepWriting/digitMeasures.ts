@@ -2,8 +2,8 @@
  * Every number that a step writes in digits, with its unit symbol, in every language. This is the one number grammar
  * and the one list of unit symbols of the step-writing engine.
  *
- * Known limits: "− 18 °C" with a space keeps no minus, "180oC" has no unit, `〜` is no range, "1980s" is a time, "预热-200℃" reads -200,
- * and "5分钟后-18度" reads 18.
+ * Known limits: "− 18 °C" with a space keeps no minus, "180oC" has no unit, `〜` is no range, "1980s" has the unit
+ * s, "预热-200℃" reads -200, and "5分钟后-18度" reads 18.
  *
  * No unit WORD is read in any language ("minutes", "cups"): such a number has no unit. No number is dropped. One with
  * two readings or no value ("1.000", "1/0") is kept as it is written.
@@ -18,7 +18,7 @@ import { numericQuantity } from 'numeric-quantity';
 import { amountAt } from '../parsing/measureReader.js';
 import { escapeRegExp } from '../parsing/escapeRegExp.js';
 
-import { NO_SPACE_SCRIPTS, SPACED_LETTER_OR_MARK } from './readingCopy.js';
+import { LINE_SPACE, NO_SPACE_SCRIPTS, SPACED_LETTER_OR_MARK } from './characterClasses.js';
 
 /** A number's value, or its own writing when it has two readings or no value. */
 export type FactNumber = number | { readonly asWritten: string };
@@ -102,14 +102,14 @@ const SYMBOL_SOURCE = [...SYMBOLS.keys()]
     )
     .join('|');
 
-/** A space that is no line break. */
-const SPACE = String.raw`[^\S\r\n\u2028\u2029]`;
-
 /** A symbol after a number. No Latin letter and no combining mark may follow it. */
-const UNIT = new RegExp(String.raw`(?:${SPACE}*|[-‐‑])(?<symbol>${SYMBOL_SOURCE})(?![\p{Script=Latin}\p{M}])`, 'iuy');
+const UNIT = new RegExp(
+    String.raw`(?:${LINE_SPACE}*|[-‐‑])(?<symbol>${SYMBOL_SOURCE})(?![\p{Script=Latin}\p{M}])`,
+    'iuy',
+);
 
 const DASHES = String.raw`\-‐-―−`;
-const RANGE_GAP = new RegExp(String.raw`^${SPACE}*[${DASHES}]${SPACE}*$`, 'u');
+const RANGE_GAP = new RegExp(String.raw`^${LINE_SPACE}*[${DASHES}]${LINE_SPACE}*$`, 'u');
 /** Only a hyphen makes a mixed number: "1–1/2" with a dash is a range. */
 const MIXED_HYPHEN = /^[-‐‑]$/u;
 const GROUP_SPACE = String.raw`[ \u00a0\u2009\u202f]`;
@@ -259,8 +259,8 @@ const HYPHENATED = new RegExp(`${SPACED_LETTER_OR_MARK}$`, 'u');
 const UNIT_WORD = new RegExp(String.raw`^ ?(?:(?=[${NO_SPACE_SCRIPTS}])[\p{L}\p{M}])+$`, 'u');
 
 /**
- * The place of a possible minus sign straight before the number at `at`, or `undefined`. A dash after a letter is a hyphen, and
- * a dash that follows a measure is never a sign.
+ * The place of a possible minus sign straight before the number at `at`, or `undefined`. A dash after a letter of a
+ * script with spaces is a hyphen, and a dash that follows a measure is never a sign.
  */
 function signAt(text: string, at: number, previousEnd: number | undefined): number | undefined {
     const sign = at - 1;

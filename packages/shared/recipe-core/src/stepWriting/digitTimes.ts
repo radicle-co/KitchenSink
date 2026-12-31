@@ -6,6 +6,7 @@
  *
  * @pattern Parser
  */
+import { LINE_SPACE } from './characterClasses.js';
 import { digitMeasuresOf, type DigitMeasure, type UnitSymbol } from './digitMeasures.js';
 
 /** One time of a text, at its place. */
@@ -21,6 +22,9 @@ const SECONDS: ReadonlyMap<UnitSymbol | null, number> = new Map<UnitSymbol | nul
     ['min', 60],
     ['s', 1],
 ]);
+
+/** What may stand between the parts of one time. */
+const ONE_LINE_GAP = new RegExp(`^${LINE_SPACE}*$`, 'u');
 
 /** A measure as a time, with the size of its unit. A number kept as written is never a time. Pure. */
 function timeOf({ at, length, low, high, unit }: DigitMeasure): (DigitTime & { scale: number }) | undefined {
@@ -57,7 +61,7 @@ export function digitTimesOf(text: string): readonly DigitTime[] {
         const joins =
             previous !== undefined &&
             time.scale < previous.scale &&
-            text.slice(previous.at + previous.length, time.at).trim() === '';
+            ONE_LINE_GAP.test(text.slice(previous.at + previous.length, time.at));
 
         if (joins) {
             times.splice(-1, 1, {

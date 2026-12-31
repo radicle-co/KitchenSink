@@ -9,18 +9,21 @@
  */
 import { escapeRegExp } from '../parsing/escapeRegExp.js';
 
+import { NO_SPACE_SCRIPTS, SPACED_LETTER_OR_MARK } from './characterClasses.js';
 import type { OutputLanguage } from './outputLanguage.js';
-import { NO_SPACE_SCRIPTS, readingFormOf, SPACED_LETTER_OR_MARK } from './readingCopy.js';
+import { readingFormOf } from './readingCopy.js';
 
 /** A name of the list that stands in a text, at its place. */
 interface NameFound {
     readonly at: number;
+    /** How much of the text the name takes there. */
+    readonly length: number;
     readonly name: string;
 }
 
 const NO_SPACE = `[${NO_SPACE_SCRIPTS}]`;
 const WORD_START = `(?:(?=${NO_SPACE})|(?<!${SPACED_LETTER_OR_MARK}))`;
-const WORD_END = String.raw`(?!\p{M})(?:(?<=${NO_SPACE})|(?!(?!${NO_SPACE})\p{L}))`;
+const WORD_END = String.raw`(?!\p{M})(?:(?<=${NO_SPACE})|(?!${SPACED_LETTER_OR_MARK}))`;
 
 /** Lower case by the language. A character whose lower case has another length stays, so that each place holds. */
 function lowered(text: string, language: OutputLanguage): string {
@@ -64,6 +67,6 @@ export function nameFinder(names: readonly string[], language: OutputLanguage): 
         Array.from(lowered(text, language).matchAll(pattern), (match) => {
             const group = match.slice(1).findIndex((part) => part !== undefined);
 
-            return { at: match.index, name: longestFirst[group]?.[1] ?? '' };
+            return { at: match.index, length: match[0].length, name: longestFirst[group]?.[1] ?? '' };
         });
 }

@@ -20,6 +20,20 @@ vi.mock('../../fieldReveal/measureField.native.js', async (importOriginal) => ({
     measureScrollerFrame: () => Promise.resolve({ top: 0, bottom: seam.bottom, left: 0, right: 400 }),
     measureCover: (_scroller: object, bar: CoverRect | null) => Promise.resolve(coverOf(seam.bottom, bar)),
 }));
+const onCookScroll = vi.hoisted(() => vi.fn());
+
+// The real reveal host, with its cook-scroll handler recorded.
+vi.mock('../../fieldReveal/useFieldRevealHost.native.js', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../../fieldReveal/useFieldRevealHost.native.js')>();
+
+    return {
+        ...actual,
+        useFieldRevealHost: (ref: Parameters<typeof actual.useFieldRevealHost>[0]) => ({
+            ...actual.useFieldRevealHost(ref),
+            onCookScroll,
+        }),
+    };
+});
 vi.mock('../../motion/useReduceMotion.native.js', () => ({ useReduceMotion: () => false }));
 
 import { FieldRevealContext, type FieldRevealer } from '../../fieldReveal/fieldRevealContext.js';
@@ -155,6 +169,7 @@ describe('ScrollHost (native): the room for the snackbar', () => {
                 seen.bind?.onContentSizeChange(400, 632);
             }
         };
+
         const { rerender } = render(tree(BAR, true));
         await layOut(600, 520);
 
@@ -210,5 +225,18 @@ describe('ScrollHost (native): the reveal host is over the attached scroller', (
         await flush();
 
         expect(getNativeScrollRef).toHaveBeenCalled();
+    });
+});
+
+describe('ScrollHost (native): the cook`s own scroll (#793)', () => {
+    it.each(['onScrollBeginDrag', 'onScrollToTop'] as const)('tells the reveal host: %s', (event) => {
+        onCookScroll.mockClear();
+        render(tree(null, true));
+
+        act(() => {
+            seen.bind?.[event]?.();
+        });
+
+        expect(onCookScroll).toHaveBeenCalledOnce();
     });
 });

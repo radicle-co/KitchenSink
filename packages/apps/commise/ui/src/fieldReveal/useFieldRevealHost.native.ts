@@ -121,6 +121,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
             previous.tallestSinceCookScroll === null ? previous : { ...previous, tallestSinceCookScroll: null },
         );
     };
+
     // The scroller's real height. The bar's cover is taken off it where fit and placement are decided, and nowhere else:
     // the blank space and the "laid out" gates need the real one.
     const viewport = area.height;

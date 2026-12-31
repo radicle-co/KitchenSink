@@ -44,6 +44,7 @@ const { keyboard, win, page } = vi.hoisted(() => ({
 // test sees what the editor wires and where it puts the end.
 vi.mock('@commise/ui/scroll-host', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@commise/ui/scroll-host')>();
+
     const counted = (handler: (() => void) | undefined) => (): void => {
         page.cookScrolls += 1;
         handler?.();

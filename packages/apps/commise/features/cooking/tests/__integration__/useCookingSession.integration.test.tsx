@@ -421,6 +421,11 @@ describe('useCookingSession — the start', () => {
         await act(() => fresh.kept.reread());
         expect(fresh.result.current.isTicked(0)).toBe(false);
         expect(fresh.result.current.place.position).toBe(4);
+        // The old tab's mark for its second step does not take the place of the new recipe's second step.
+        expect(JSON.parse(old.data.get(KEY) ?? '{}').entries.rec_1.marks).toEqual([
+            { index: 1, digest: stepDigest('Heat the oil. Add the onion.') },
+            { index: 1, digest: stepDigest('Stir until golden.') },
+        ]);
     });
 
     it('starts over from step 1 when Cook it again is pressed before Finish has been written', async () => {

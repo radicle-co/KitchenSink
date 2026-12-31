@@ -37,7 +37,7 @@ export type KeptCommand =
     /** Resume's "Start from step 1": ends the session and starts a new one. */
     | { readonly type: 'resetSession'; readonly recipeId: string; readonly step: StepMark }
     | { readonly type: 'setStep'; readonly recipeId: string; readonly step: StepMark }
-    /** Next: moves to `to` and marks `from`, only while the session is still on `from`, in one write. */
+    /** Next: moves to `to` and records `mark`, only while the session is still on `from`, in one write. */
     | {
           readonly type: 'advanceStep';
           readonly recipeId: string;
@@ -110,8 +110,19 @@ function rebindEntry(entry: KeptEntry, stepDigests: readonly string[]): KeptEntr
         return stepIndex === undefined ? [] : [{ ...tick, stepIndex }];
     });
 
-    return { ...entry, step: { index: step, digest: entry.step.digest }, marks, lineTicks };
+    // Two steps with the same words can land on the one that is left, so each mark and tick is kept once.
+    return {
+        ...entry,
+        step: { index: step, digest: entry.step.digest },
+        marks: uniqueBy(marks, sameMark),
+        lineTicks: uniqueBy(lineTicks, sameTick),
+    };
 }
+
+const uniqueBy = <T>(items: readonly T[], same: (a: T, b: T) => boolean): T[] =>
+    items.filter((item, at) => items.findIndex((other) => same(other, item)) === at);
+
+const sameMark = (a: StepMark, b: StepMark): boolean => a.index === b.index && a.digest === b.digest;
 
 const sameTick = (a: LineTickRef, b: LineTickRef): boolean =>
     a.stepIndex === b.stepIndex && a.stepDigest === b.stepDigest && a.lineIndex === b.lineIndex;
@@ -354,7 +365,7 @@ export function applyKeptCommand(doc: KeptDocument, command: KeptCommand, now: s
                     ? {
                           ...e,
                           step: command.to,
-                          marks: [...e.marks.filter((mark) => mark.index !== command.mark.index), command.mark],
+                          marks: [...e.marks.filter((mark) => !sameMark(mark, command.mark)), command.mark],
                           lastTouch: now,
                       }
                     : undefined,

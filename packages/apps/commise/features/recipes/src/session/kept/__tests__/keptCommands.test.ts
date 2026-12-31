@@ -215,6 +215,36 @@ describe('rebind (ADR-0094 section 9)', () => {
     });
 });
 
+describe('rebind of two steps with the same words', () => {
+    it('keeps each tick and each mark once when both land on the step that is left', () => {
+        const stir = digestOf('a');
+        const entry = makeCooking({
+            step: { index: 1, digest: digestOf('b') },
+            marks: [
+                { index: 0, digest: stir },
+                { index: 2, digest: stir },
+            ],
+            lineTicks: [
+                { stepIndex: 0, stepDigest: stir, lineIndex: 0 },
+                { stepIndex: 2, stepDigest: stir, lineIndex: 0 },
+            ],
+        });
+
+        const next = applied(
+            run(makeDoc({ entries: { r1: entry } }), {
+                type: 'rebind',
+                recipeId: 'r1',
+                stepDigests: [digestOf('b'), stir],
+            }),
+        );
+
+        expect(next.entries['r1']).toMatchObject({
+            marks: [{ index: 1, digest: stir }],
+            lineTicks: [{ stepIndex: 1, stepDigest: stir, lineIndex: 0 }],
+        });
+    });
+});
+
 describe('ingredient ticks are content keys (ADR-0096)', () => {
     const NEWER = 'l2:deadbeef#0';
 

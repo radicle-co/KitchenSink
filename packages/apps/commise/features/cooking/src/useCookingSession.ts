@@ -201,10 +201,9 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
     };
 
     const cookAgain = (): void => {
-        setShown(undefined);
         // Finish may still be on its way to storage, so Done stays until the new session is written: the old entry's
-        // step is never drawn.
-        void start().finally(() => setDone(false));
+        // step is never drawn. A start that fails leaves Done, where the cook can press again.
+        void start().then(() => setDone(false));
     };
 
     return {

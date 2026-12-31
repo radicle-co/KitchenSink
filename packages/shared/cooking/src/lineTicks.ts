@@ -9,11 +9,11 @@ export interface LineKey {
 
 /**
  * The cook's line ticks for one cooking session. An array of keys rather than a `Set`, so the state survives a JSON
- * round trip (the session's own rule, `types.ts`).
+ * round trip.
  *
  * These are session ticks, not the recipe's ingredient cook marks. They are keyed by the cooking step's index
- * (`cookingStepsOf`) and the line's index, and are valid only while the step's text is unchanged; storing them is the
- * resume story's work (FR-040).
+ * (`cookingStepsOf`) and the line's index, and are valid only while the step's text is unchanged. The kept session
+ * stores them with that text's digest.
  */
 export interface LineTicks {
     readonly ticked: readonly LineKey[];

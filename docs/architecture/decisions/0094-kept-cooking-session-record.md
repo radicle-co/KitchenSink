@@ -103,7 +103,7 @@ that runs on Hermes and in browsers.
 
 `matchStep` returns the one step whose digest matches, and with none or several it returns the saved index clamped to the
 last step. `matchStepStrict` returns the saved index while that step still has
-the digest, else the single match or nothing, so a mark or line tick whose step moved and has no single match is dropped.
+the digest, else the single match or nothing, so a mark or line tick whose step moved or was reworded and has no single match is dropped.
 
 ## Consequences
 

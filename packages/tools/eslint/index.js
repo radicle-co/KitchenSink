@@ -248,6 +248,7 @@ const PACKAGE_INTERNALS_PATTERN = {
         // `wording-fingerprint` publishes its entry points and no barrel.
         '!@kitchensink/*/comparison-words',
         '!@kitchensink/*/script-mix',
+        '!@kitchensink/*/stand-ins',
         '!@kitchensink/*/golden-set',
         '!@kitchensink/*/word-shingles',
         '!@kitchensink/*/keyed-shingle-hash',

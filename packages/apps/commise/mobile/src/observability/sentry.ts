@@ -135,6 +135,7 @@ export const initSentry = (): boolean => {
         // "undefined".
         ...(release === undefined ? {} : { release }),
         beforeSend: scrubEvent,
+        beforeSendTransaction: scrubEvent,
         beforeSendLog: scrubLog,
     });
 

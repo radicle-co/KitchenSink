@@ -77,7 +77,6 @@ export function useCookingSessionScreen({
     const locale = useLocale();
     const session = useCookingSession({ recipeId: recipe.id, steps: recipe.steps });
     const { keepAwakeAvailable } = useCookingKeepAwake(session.status, holding !== undefined);
-    const [moves, setMoves] = useState(0);
     // The step whose ticked lines are open. Held as a step, not a flag, so Show is closed again on every other step.
     const [openTickedStep, setOpenTickedStep] = useState<number | null>(null);
     const { place: where } = session;
@@ -95,22 +94,23 @@ export function useCookingSessionScreen({
         focusText === undefined
             ? fillTemplate(copy.step.announceNoLine, { current: where.position, total: where.total })
             : fillTemplate(copy.step.announce, { current: where.position, total: where.total, line: focusText });
-    // The words are fixed AT the move: a tick changes the focus line, and a tick is not a move. State replaced during
-    // render when `moves` changes is the documented way to keep a value from the render a prop changed in.
-    const [spoken, setSpoken] = useState({ moves: 0, text: '' });
-
-    if (spoken.moves !== moves) {
-        setSpoken({ moves, text: placed });
-    }
-
-    const afterMove = (): void => {
-        setMoves((count) => count + 1);
-        setOpenTickedStep(null);
-    };
-
     const finished =
         cookingSessionStateOf({ sessionStatus: session.status, everyLineTicked: session.everyLineTicked }).kind ===
         'done';
+    // A move is a change of the step shown (or into Done), because the kept record answers after the press. The words are
+    // fixed AT the move: a tick changes the focus line, and a tick is not a move. State replaced during render when the
+    // step changes is the documented way to keep a value from the render it changed in.
+    const at = `${where.position}:${finished}`;
+    const [spoken, setSpoken] = useState<{ readonly at?: string; readonly moves: number; readonly text: string }>({
+        moves: 0,
+        text: '',
+    });
+
+    if (!session.loading && spoken.at !== at) {
+        setSpoken(spoken.at === undefined ? { at, moves: 0, text: '' } : { at, moves: spoken.moves + 1, text: placed });
+        setOpenTickedStep(null);
+    }
+
     // The tap on Finish must not also choose a Done action (S24, D15), so Done ignores a press until it has settled.
     const settled = useDoneSettled(finished);
 
@@ -122,11 +122,8 @@ export function useCookingSessionScreen({
         step,
         ...(preview === undefined ? {} : { preview }),
         announcement: spoken.text,
-        moves,
-        goForward: () => {
-            session.next();
-            afterMove();
-        },
+        moves: spoken.moves,
+        goForward: session.next,
         goBack: () => {
             if (where.previous === null) {
                 onLeave();
@@ -135,7 +132,6 @@ export function useCookingSessionScreen({
             }
 
             session.back();
-            afterMove();
         },
         hasPrevious: where.previous !== null,
         hasNext: where.next !== null,
@@ -156,12 +152,9 @@ export function useCookingSessionScreen({
                       label: copy.done.cookAgain,
                       // Starting over lands on step 1 like a Next does, so it is announced like one.
                       onPress: () => {
-                          if (!settled) {
-                              return;
+                          if (settled) {
+                              session.cookAgain();
                           }
-
-                          session.cookAgain();
-                          afterMove();
                       },
                   },
               }

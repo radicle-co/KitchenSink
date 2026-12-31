@@ -1,7 +1,10 @@
 import { CookMarksProvider } from '@commise/features-recipes/cook';
+import { KeptSessionContext } from '@commise/features-recipes/session';
 import { BackInterceptProvider } from '@commise/ui/back-intercept';
 import { SnackbarHost } from '@commise/ui/snackbar';
 import type { FC, ReactNode } from 'react';
+
+import { makeKeptStore } from './makeKeptStore.js';
 
 import { TimerStoreContext } from '../timer/timerContext.js';
 import { createTimerStore, type TimerStore } from '../timer/timerStore.js';
@@ -25,14 +28,19 @@ const unhandled = (): boolean => false;
  * @returns The store and the wrapper that provides it. Pure.
  */
 export function makeCookingWrapper(store: TimerStore = createTimerStore()): CookingWrapper {
+    const { kept } = makeKeptStore();
+    void kept.scope('user_test');
+
     const Wrapper: FC<{ readonly children: ReactNode }> = ({ children }) => (
-        <CookMarksProvider subject="user_test">
-            <TimerStoreContext value={store}>
-                <SnackbarHost>
-                    <BackInterceptProvider onUnhandled={unhandled}>{children}</BackInterceptProvider>
-                </SnackbarHost>
-            </TimerStoreContext>
-        </CookMarksProvider>
+        <KeptSessionContext value={kept}>
+            <CookMarksProvider subject="user_test">
+                <TimerStoreContext value={store}>
+                    <SnackbarHost>
+                        <BackInterceptProvider onUnhandled={unhandled}>{children}</BackInterceptProvider>
+                    </SnackbarHost>
+                </TimerStoreContext>
+            </CookMarksProvider>
+        </KeptSessionContext>
     );
 
     return { store, Wrapper };

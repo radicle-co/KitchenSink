@@ -33,6 +33,8 @@ import { CookingIngredientsSheet } from './ingredients/CookingIngredientsSheet.j
 import { CookingScaleNote } from './ingredients/CookingScaleNote.js';
 import { useCookingIngredientsPanel } from './ingredients/useCookingIngredientsPanel.js';
 import { cookingMessages } from './messages.js';
+import { loadingFrame } from './cookingLoadingFrame.js';
+import { useLoadingPhase } from './loadingPhase.js';
 import { timerDockRows } from './timer/timerDockRows.js';
 import { useHoldingTimer } from './timer/useHoldingTimer.js';
 import type { CookingRecipe } from './cookingViewProps.js';
@@ -58,9 +60,10 @@ export interface CookingSessionScreenProps {
  */
 export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, onLeave }) => {
     const model = useCookingSessionScreen({ recipe, onLeave, holding: useHoldingTimer() });
+    const copy = useMessages(cookingMessages);
     const panel = useCookingIngredientsPanel({
         recipe,
-        copy: useMessages(cookingMessages),
+        copy,
         locale: useLocale(),
         wide: useIsTwoColumn(),
     });
@@ -79,6 +82,8 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
     const dock =
         timerDock.rows.length === 0 ? null : <CookingTimerDock>{timerDockRows(timerDock.rows)}</CookingTimerDock>;
     const { done, hasPrevious, hasNext, goForward, goBack } = model;
+    const { loading } = model.session;
+    const loadingPhaseNow = useLoadingPhase(loading);
     const finished = done !== null;
 
     // Focus has no declarative form, so Done's title takes it in an effect, found by its id: a ref would need an entry
@@ -99,7 +104,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
 
     // The keys and the swipe only move between steps: leaving on step 1 and finishing on the last are the buttons' alone.
     useArrowKeys(
-        finished
+        finished || loading
             ? undefined
             : {
                   forward: () => {
@@ -115,6 +120,13 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
               },
     );
     const swipe = useStepSwipe({ hasPrevious, hasNext, onNext: goForward, onBack: goBack });
+
+    // Nothing is drawn of a step the cook may not be on until the kept session has answered.
+    if (loading) {
+        const phase = loadingPhaseNow === 'slow' ? 'label' : loadingPhaseNow;
+
+        return loadingFrame({ copy, phase, onLeave });
+    }
 
     if (done !== null) {
         return (

@@ -27,20 +27,22 @@ import type { PressScaleWidth } from '../pressScale/props.js';
  * label with no surface at rest and its glyph in `actionText`, for an action that must stay available without a
  * surface of its own: Try again (`componentFixes.md` §1) and "Keep … as written"
  * (`docs/design/uiRefreshWorkshop5/redesignCanvas/ingredientMatching.md`). It has no fill on purpose: a tonal fill marks
- * a chip (`componentFixes.md` §4);
+ * a chip (`componentFixes.md` §4); `soft` is a `chipFill` pill and `raised` a `backFill` one with a small shadow, both
+ * with an `onActionSoft` label, for a control that stands on the page beside its `primary`;
  * `destructive` is a danger label, filled with `danger` only in its `confirm` tone.
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'quiet' | 'destructive';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'quiet' | 'soft' | 'raised' | 'destructive';
 
 /** The sizes (§1.6): 52, 44 and 36 visual px. `sm` keeps a 44 px hit area (48 dp on Android). */
-export type ButtonSize = 'lg' | 'md' | 'sm';
+/** `lgSnug` is the cooking page's large button: narrow pads at every width, and a height that grows with the text. */
+export type ButtonSize = 'lg' | 'md' | 'sm' | 'lgSnug';
 
 /**
  * The visual height of each size, in points (§1.6). On Android `md` IS the 48 dp touch floor, so the native leaf grows it
  * there. Exported so a control that cannot be a `Button` — a third-party brand button whose look its owner specifies —
  * can still stand at exactly a button's height beside one.
  */
-export const BUTTON_VISUAL_HEIGHT: Readonly<Record<ButtonSize, number>> = { lg: 52, md: 44, sm: 36 };
+export const BUTTON_VISUAL_HEIGHT: Readonly<Record<ButtonSize, number>> = { lg: 52, md: 44, sm: 36, lgSnug: 52 };
 
 /** A destructive button's tone: a danger label inline, or the filled surface a confirm dialog's action takes. */
 export type DestructiveTone = 'inline' | 'confirm';
@@ -54,7 +56,10 @@ export type ButtonGlyphTone = 'label' | 'action';
 
 /** What every tier shares. */
 interface ButtonCommon {
-    /** The visible label. Also the accessible name unless {@link accessibilityLabel} overrides it. */
+    /**
+     * The visible label. Also the accessible name unless {@link accessibilityLabel} overrides it. `null` shows the glyph
+     * alone, and then {@link accessibilityLabel} names the control.
+     */
     readonly children: ReactNode;
     /** The size. Defaults to `md`. */
     readonly size?: ButtonSize;
@@ -135,8 +140,8 @@ interface ButtonCommon {
 /** A primary (the default) button: a glyph is required. */
 interface PrimaryButton extends ButtonCommon {
     readonly variant?: 'primary';
-    /** The meaning the button's glyph draws. */
-    readonly icon: IconName;
+    /** The meaning the button's glyph draws. `null` says there is no room for it: the words stand alone. */
+    readonly icon: IconName | null;
     /** Secondary only: a glyph on the `action` fill already takes the label's colour. */
     readonly glyphTone?: never;
 }
@@ -168,9 +173,9 @@ interface DestructiveButton extends ButtonCommon {
     readonly glyphTone?: never;
 }
 
-/** A ghost or quiet button: the text-like tiers, whose glyph is optional. */
+/** A ghost, quiet, soft or raised button: the tiers whose glyph is optional. */
 interface TextButton extends ButtonCommon {
-    readonly variant: 'ghost' | 'quiet';
+    readonly variant: 'ghost' | 'quiet' | 'soft' | 'raised';
     /** The meaning the button's glyph draws, if it has one. */
     readonly icon?: IconName;
     /** Secondary only: ghost is already all `actionText`, and quiet's glyph always is. */

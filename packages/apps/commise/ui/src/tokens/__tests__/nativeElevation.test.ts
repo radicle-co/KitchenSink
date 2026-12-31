@@ -22,7 +22,7 @@ describe('nativeTokens.elevation — Android elevation by level', () => {
             Object.entries(nativeTokens.elevation).map(([level, shadow]) => [level, shadow.elevation]),
         );
 
-        expect(levels).toEqual({ sm: 1, md: 2, lg: 3, xl: 6, glow: 0 });
+        expect(levels).toEqual({ sm: 1, md: 2, lg: 3, xl: 6, glow: 0, up: 0 });
     });
 
     it('no longer reads the elevation off the shadow’s vertical offset', () => {

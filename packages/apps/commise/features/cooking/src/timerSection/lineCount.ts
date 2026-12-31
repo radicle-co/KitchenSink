@@ -14,7 +14,8 @@ import { labelWidth, type LabelFace } from '@commise/ui/label-fit';
  * @returns The count, at least 1. Pure.
  */
 export function lineCount(text: string, face: LabelFace, fontPx: number, width: number): number {
-    const space = labelWidth(' ', face, fontPx);
+    // A face's reserve is for one label. Taken off the space, a line of words is as wide as `labelWidth(line)`.
+    const space = labelWidth('a a', face, fontPx) - 2 * labelWidth('a', face, fontPx);
     let lines = 1;
     let used = 0;
 

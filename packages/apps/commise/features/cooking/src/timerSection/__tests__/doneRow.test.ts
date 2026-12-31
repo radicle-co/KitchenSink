@@ -1,3 +1,4 @@
+import { labelWidth } from '@commise/ui/label-fit';
 import { describe, expect, it } from 'vitest';
 
 import { cookingMessages } from '../../messages.js';
@@ -22,6 +23,12 @@ describe('the words of a done row (R25, R30)', () => {
 
         // The first two fill one line of 200 px between them, though each alone would count as a line.
         expect(words(lines, 250).lines).toEqual(['Preheat the oven.', 'Oil the tin.', 'Salt the bird.']);
+    });
+
+    it('counts the space between two sentences', () => {
+        const width = labelWidth('Stir.Season.', 'interRegular', 16) + 0.01;
+
+        expect(words(['Stir.', 'Season.', 'Bake.'], width).lines).toEqual(['Stir.', 'Season.']);
     });
 
     it('stops at one long line, which already fills two', () => {

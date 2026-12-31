@@ -1,7 +1,15 @@
 import { labelWidth } from '@commise/ui/label-fit';
+import { typeRole } from '@commise/ui/tokens/typography';
 import { describe, expect, it } from 'vitest';
 
-import { doneNameHeight, doneWordsLinesOf, footHeightOf, openLayout, type OpenLayoutInput } from '../openLayout.js';
+import {
+    doneNameHeight,
+    doneRowForm,
+    doneWordsLinesOf,
+    footHeightOf,
+    openLayout,
+    type OpenLayoutInput,
+} from '../openLayout.js';
 
 const open = (
     width: number,
@@ -13,6 +21,7 @@ const open = (
     openLayout({
         room: { width, height, scale },
         rows: 2,
+        buttons: width <= 240 * scale ? 'under' : 'beside',
         doneWordsLines: 3,
         nameHeight,
         footHeight: footHeightOf({ scale }),
@@ -53,6 +62,31 @@ describe('openLayout, the fullest done row as measured (spec 17, D176)', () => {
 
     it('keeps its own heading row on a sideways page from 832 px at normal text', () => {
         expect(open(844, 390, 1, 44)).toEqual({ maxHeight: 226, step: 'shown', heading: 'ownRow' });
+    });
+
+    it('counts 8 px under a lone row of one line, not the fade, when sideways', () => {
+        expect(open(667, 375, 1.5, 66, { rows: 1, doneWordsLines: 1 })).toEqual({
+            maxHeight: 221,
+            step: 'shown',
+            heading: 'withActions',
+        });
+    });
+
+    it('lets one line of words take the step away when the line does not fit', () => {
+        expect(open(640, 371, 1, 100, { doneWordsLines: 1 }).step).toBe('hidden');
+    });
+
+    it('is not sideways on a page wide enough for the ingredients column', () => {
+        expect(open(1280, 400, 1, 0, { doneWordsLines: 0 }).maxHeight).toBe(400 - 212);
+    });
+
+    it('gives the narrowest page a bell row of at least 48 above the buttons', () => {
+        expect(open(320, 640, 2, 20).maxHeight).toBe(428);
+    });
+
+    it('takes the place of the buttons from its input, not from the width', () => {
+        expect(open(600, 600, 1, 200, { buttons: 'beside' }).maxHeight).toBe(444);
+        expect(open(600, 600, 1, 200, { buttons: 'under' }).maxHeight).toBe(476);
     });
 
     it('ends at the last row when that is at most 13 px further', () => {
@@ -118,6 +152,12 @@ describe('the heights of a done row', () => {
         expect(name('Caramelised onions for the topping', 'Done just now', 200)).toBe(24 * 2 + 20);
     });
 
+    it('measures the "ago" words at the caption size', () => {
+        const ago = 'Done 1 h 05 min ago';
+
+        expect(name('Water', ago, labelWidth(ago, 'interRegular', typeRole.caption.size) + HAIR)).toBe(24 + 20);
+    });
+
     it('counts the second line of the "ago" words', () => {
         expect(name('Water', 'Done 1 h 05 min ago', 90)).toBe(24 + 20 * 2);
     });
@@ -180,13 +220,6 @@ describe('openLayout on its thresholds (spec 17)', () => {
         expect(open(width, 900, 2, 200).maxHeight).toBe(expected);
     });
 
-    it('puts the buttons under the name up to 240 px per unit of text scale', () => {
-        const short = (width: number) => open(width, 720, 2, 200, { rows: 3 }).maxHeight;
-
-        expect(short(480)).toBe(720 - 184);
-        expect(short(481)).toBe(720 - 192);
-    });
-
     it('does not end at a lone row that is far below two lines', () => {
         expect(open(320, 568, 1, 132, { rows: 1, doneWordsLines: 4 }).maxHeight).toBe(376);
         expect(open(320, 568, 1, 132, { rows: 1, doneWordsLines: 3 }).maxHeight).toBe(384);
@@ -213,38 +246,84 @@ describe('footHeightOf on its thresholds (D190, D196)', () => {
     });
 });
 
-/** The name's column of a done row, from the CSS of the r8 page: the bell, the two buttons and the gaps beside it. */
-const column = (pageWidth: number, scale: number): number => {
-    const pill = (text: string) => Math.max(48, 24 * scale + 16, inter(text, 16 * scale) + 32);
+const BUTTONS = { add: '+ 5 min', stop: 'Stop' };
 
-    if (pageWidth <= 240 * scale) {
-        return pageWidth - (pageWidth <= 176 * scale ? 92 : 96);
-    }
-
-    return pageWidth - 32 - 48 - pill('+ 5 min') - pill('Stop') - 36 - 4;
-};
+/** A done row is as wide as the page less the page's 16 px at each side. */
+const form = (width: number, height: number, scale: number, names: readonly string[] = ['Roast the chicken']) =>
+    doneRowForm(names, BUTTONS, { room: { width, height, scale }, width: width - 32 });
 
 describe('from the words of a done row to the height of the dock', () => {
     it.each([
         [320, 568, 1.5, 396],
         [320, 568, 2, 384],
         [360, 740, 2, 528],
+        // Measured 480 with the buttons beside the name (D197 puts them under it: its longest word does not fit).
+        [375, 667, 1.5, 455],
+        [375, 667, 2, 480],
         [390, 844, 2, 512],
-    ])('at %ix%i, scale %s, makes the dock %i as measured', (width, height, scale, dock) => {
+    ])('at %ix%i, scale %s, makes the dock %i', (width, height, scale, dock) => {
+        const { buttons, nameWidth } = form(width, height, scale);
         const nameHeight = doneNameHeight('Roast the chicken', 'Done 2 min ago', {
-            width: column(width, scale),
+            width: nameWidth,
             scale,
             pageWidth: width,
         });
 
-        expect(open(width, height, scale, nameHeight).maxHeight).toBe(dock);
+        expect(open(width, height, scale, nameHeight, { buttons }).maxHeight).toBe(dock);
     });
 
     it('starts the words lower for a name of three lines at 320 px and 200%', () => {
-        const at = { width: column(320, 2), scale: 2, pageWidth: 320 };
+        const at = { width: form(320, 568, 2).nameWidth, scale: 2, pageWidth: 320 };
 
         expect(doneNameHeight('Caramelise the red onions slowly', 'Done 2 min ago', at)).toBe(3 * 40);
         expect(doneNameHeight('Roast the chicken', 'Done 2 min ago', at)).toBe(2 * 40);
+    });
+});
+
+describe('doneRowForm, one form for every done row (D197)', () => {
+    /** A button: as high as it is wide at least, with 12 px at each side of its label. */
+    const pill = (text: string, scale: number) => Math.max(48, 24 * scale + 16, inter(text, 16 * scale) + 24);
+    /** Beside the name stand the bell and the two buttons, with their gaps. */
+    const taken = (scale: number) => 48 + pill(BUTTONS.add, scale) + pill(BUTTONS.stop, scale) + 40;
+    const word = inter('chicken', typeRole.cardTitle.size);
+    const at = (width: number, names: readonly string[] = ['chicken']) =>
+        doneRowForm(names, BUTTONS, { room: { width: 900, height: 900, scale: 1 }, width });
+
+    it('keeps the buttons beside the name while its longest word fits there', () => {
+        const width = taken(1) + word;
+
+        expect(at(width + HAIR)).toEqual({ buttons: 'beside', nameWidth: expect.closeTo(word, 1) });
+        expect(at(width - HAIR)).toEqual({ buttons: 'under', nameWidth: width - HAIR - 64 });
+    });
+
+    it('puts them under every row when one name has a word that does not fit', () => {
+        expect(at(taken(1) + word + 1, ['Rice', 'chicken stockpot']).buttons).toBe('under');
+    });
+
+    it('gives a short label a button of its least width', () => {
+        const space = { room: { width: 900, height: 900, scale: 1 }, width: 600 };
+
+        expect(doneRowForm(['Rice'], { add: 'a', stop: 'b' }, space).nameWidth).toBe(600 - 48 - 48 - 48 - 40);
+    });
+
+    it.each([
+        [320, 2, 'under', 288 - 60],
+        [352, 2, 'under', 320 - 60],
+        [353, 2, 'under', 321 - 64],
+        [480, 2, 'under', 448 - 64],
+    ])('at a page %i px wide and scale %s the buttons stand %s the name', (width, scale, buttons, nameWidth) => {
+        expect(form(width, 900, scale, ['Rice'])).toEqual({ buttons, nameWidth });
+    });
+
+    it('keeps them beside a short name above the narrow page', () => {
+        expect(form(481, 900, 2, ['Rice']).buttons).toBe('beside');
+    });
+
+    it.each([
+        [667, 375, 2],
+        [640, 416, 3],
+    ])('keeps them beside the name on a sideways page %ix%i at scale %s', (width, height, scale) => {
+        expect(form(width, height, scale, ['Caramelisationcaramelisation']).buttons).toBe('beside');
     });
 });
 

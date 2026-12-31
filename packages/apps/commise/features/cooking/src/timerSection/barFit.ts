@@ -8,6 +8,7 @@ import { labelWidth, type LabelFace } from '@commise/ui/label-fit';
 import { gapFor } from '@commise/ui/tokens/gapFor';
 import { typeRole } from '@commise/ui/tokens/typography';
 
+import { isNarrowPage } from './narrowPage.js';
 import type { SectionBar } from './sectionView.js';
 
 /** From this text size on, a name that does not fit leaves the bar in place of taking its own line. */
@@ -16,8 +17,6 @@ const LARGE_TEXT_SCALE = 1.5;
 /** The roles the bar is set in. */
 type BarRole = 'timerFigure' | 'timerName' | 'caption' | 'body' | 'cardTitle';
 
-/** Up to this page width per unit of text scale, a name is set at the body size (the mockup's narrow page). */
-const NARROW_PAGE_PX = 240;
 /** The bell of a done bar, and the gap after it (spec 7). */
 const BELL_PX = 48;
 const BELL_GAP_PX = 12;
@@ -50,9 +49,6 @@ const widthOf = (text: string, face: LabelFace, role: BarRole, scale: number): n
 /** The gap between the parts of one line: by its largest item (spec 4). */
 const lineGap = (role: BarRole, scale: number): number => gapFor('between', typeRole[role].lineHeight * scale);
 
-/** Whether the page is so narrow for its text that a name is set at the body size. */
-const isNarrow = ({ pageWidth, scale }: BarSpace): boolean => pageWidth <= NARROW_PAGE_PX * scale;
-
 /** The forms of the count with their widths, longest first. None when there is one timer. */
 function countForms(bar: SectionBar, scale: number): readonly { form: 'words' | 'clock'; width: number }[] {
     if (bar.count === undefined) {
@@ -70,7 +66,7 @@ function countForms(bar: SectionBar, scale: number): readonly { form: 'words' | 
 /** The running or paused bar: time, "paused", name, count on one line. */
 function countingForm(bar: Extract<SectionBar, { kind: 'counting' }>, space: BarSpace): BarForm {
     const { width, scale } = space;
-    const nameRole = isNarrow(space) ? 'body' : 'timerName';
+    const nameRole = isNarrowPage(space.pageWidth, scale) ? 'body' : 'timerName';
     const gap = lineGap('timerFigure', scale);
     const time =
         widthOf(bar.time, 'manropeSemibold', 'timerFigure', scale) +
@@ -130,7 +126,7 @@ function doneForm(bar: Extract<SectionBar, { kind: 'done' | 'ringing' }>, space:
     const { scale } = space;
     const room = space.width - BELL_PX - BELL_GAP_PX;
     const gap = lineGap('timerFigure', scale);
-    const nameRole = isNarrow(space) ? 'body' : 'timerFigure';
+    const nameRole = isNarrowPage(space.pageWidth, scale) ? 'body' : 'timerFigure';
     const several = bar.waiting !== undefined;
     const done = several ? 0 : gap / 2 + widthOf(bar.doneWord, 'interSemibold', 'cardTitle', scale);
     const nameWidth = (label: string): number => widthOf(label, 'manropeSemibold', nameRole, scale) + done;

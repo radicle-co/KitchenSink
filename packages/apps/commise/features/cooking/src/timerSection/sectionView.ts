@@ -21,7 +21,6 @@ export interface TimerCount {
 /** What every closed bar holds. */
 interface BarBase {
     readonly count: TimerCount | undefined;
-    /** The other recipe's name; `undefined` for this recipe. */
     readonly spoken: string;
 }
 

@@ -31,7 +31,7 @@ export const SMALL_CUT = {
     held: ['e005'],
 };
 
-export interface SetFiles {
+interface SetFiles {
     readonly recipes?: readonly unknown[];
     readonly written?: readonly unknown[];
     /** Laid over the small cut and the true digest of the set. */

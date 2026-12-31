@@ -27,17 +27,47 @@ afterEach(() => {
 
 describe('startRun', () => {
     it.each([
-        ['no profile', {}, {}, /AWS_PROFILE/],
-        ['the default profile', { AWS_PROFILE: 'default' }, {}, /AWS_PROFILE/],
-        ['another profile', { AWS_PROFILE: 'kitchensink-agent-readonly' }, {}, /AWS_PROFILE/],
-        ['an access key', { ...GOOD_ENV, AWS_ACCESS_KEY_ID: 'x' }, {}, /AWS_ACCESS_KEY_ID/],
-        ['a secret key', { ...GOOD_ENV, AWS_SECRET_ACCESS_KEY: 'x' }, {}, /AWS_SECRET_ACCESS_KEY/],
-        ['a bearer key', { ...GOOD_ENV, AWS_BEARER_TOKEN_BEDROCK: 'x' }, {}, /AWS_BEARER_TOKEN_BEDROCK/],
-        ['no date of the look at the log setting', GOOD_ENV, { loggingChecked: undefined }, /--logging-checked/],
-        ['a date that is no date', GOOD_ENV, { loggingChecked: 'yesterday' }, /--logging-checked/],
-        ['an Anthropic id', GOOD_ENV, { modelIds: ['us.anthropic.claude-x'] }, /us\.anthropic\.claude-x/],
-        ['a limit of 26', GOOD_ENV, { limitDollars: '26' }, /limit/],
-    ])('refuses %s before a client exists, and writes nothing', (_name, env, over, message) => {
+        { name: 'no profile', env: {}, over: {}, message: /AWS_PROFILE/ },
+        { name: 'the default profile', env: { AWS_PROFILE: 'default' }, over: {}, message: /AWS_PROFILE/ },
+        {
+            name: 'another profile',
+            env: { AWS_PROFILE: 'kitchensink-agent-readonly' },
+            over: {},
+            message: /AWS_PROFILE/,
+        },
+        { name: 'an access key', env: { ...GOOD_ENV, AWS_ACCESS_KEY_ID: 'x' }, over: {}, message: /AWS_ACCESS_KEY_ID/ },
+        {
+            name: 'a secret key',
+            env: { ...GOOD_ENV, AWS_SECRET_ACCESS_KEY: 'x' },
+            over: {},
+            message: /AWS_SECRET_ACCESS_KEY/,
+        },
+        {
+            name: 'a bearer key',
+            env: { ...GOOD_ENV, AWS_BEARER_TOKEN_BEDROCK: 'x' },
+            over: {},
+            message: /AWS_BEARER_TOKEN_BEDROCK/,
+        },
+        {
+            name: 'no date of the look at the log setting',
+            env: GOOD_ENV,
+            over: { loggingChecked: undefined },
+            message: /--logging-checked/,
+        },
+        {
+            name: 'a date that is no date',
+            env: GOOD_ENV,
+            over: { loggingChecked: 'yesterday' },
+            message: /--logging-checked/,
+        },
+        {
+            name: 'an Anthropic id',
+            env: GOOD_ENV,
+            over: { modelIds: ['us.anthropic.claude-x'] },
+            message: /us\.anthropic\.claude-x/,
+        },
+        { name: 'a limit of 26', env: GOOD_ENV, over: { limitDollars: '26' }, message: /limit/ },
+    ])('refuses $name before a client exists, and writes nothing', ({ env, over, message }) => {
         const transportOf = transports();
         const asked = options(over);
 

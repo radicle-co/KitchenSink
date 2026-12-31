@@ -27,7 +27,11 @@ const request = (over: Partial<PaidRequest> = {}): PaidRequest => ({
     digests: { set: 's', written: 'w', cut: 'c', names: 'n' },
     ...over,
 });
-const WORST = worstCaseOf(request());
+/**
+ * The bound is 18 × 60 + 15 bytes, 32 for the request and 16 for each of the two turns: 1,159 tokens. That is 928
+ * micro-dollars and 2 for rounding, and 4,096 tokens out at 3.20 dollars a million are 13,108.
+ */
+const WORST = 14_038;
 
 const answering = (body: unknown = converseResponseWith('Heat the water.')) =>
     vi.fn<ConverseTransport>(() => Promise.resolve(body));
@@ -130,11 +134,15 @@ describe('paidCall', () => {
         expect(again.spent()).toBe(3 * ANSWER_MICROS);
     });
 
+    it('reserves for both turns at the last token', () => {
+        expect(worstCaseOf(request())).toBe(WORST);
+    });
+
     it.each([
-        ['under the limit', 1, 'attempt', 1],
-        ['exactly at the limit', 0, 'stopRun', 0],
-        ['over the limit', -1, 'stopRun', 0],
-    ])('with the worst case %s', async (_name, room, kind, calls) => {
+        { name: 'under the limit', room: 1, kind: 'attempt', calls: 1 },
+        { name: 'exactly at the limit', room: 0, kind: 'stopRun', calls: 0 },
+        { name: 'over the limit', room: -1, kind: 'stopRun', calls: 0 },
+    ])('with the worst case $name', async ({ room, kind, calls }) => {
         const send = answering();
         const result = await setUp(send, WORST + room).call();
 
@@ -142,18 +150,18 @@ describe('paidCall', () => {
         expect(send).toHaveBeenCalledTimes(calls);
     });
 
-    it.each(['AccessDeniedException', 'ValidationException'])(
-        'stops the model at once on %s, and gives the money back',
-        async (name) => {
-            const send = vi.fn<ConverseTransport>(failing(name));
-            const { call, spent, folder } = setUp(send);
+    it.each([
+        ['AccessDeniedException', 'BedrockAccessDeniedError'],
+        ['ValidationException', 'BedrockInvalidRequestError'],
+    ])('stops the model at once on %s, and gives the money back', async (name, why) => {
+        const send = vi.fn<ConverseTransport>(failing(name));
+        const { call, spent, folder } = setUp(send);
 
-            await expect(call()).resolves.toEqual({ kind: 'stopModel', why: expect.stringContaining('Bedrock') });
-            expect(send).toHaveBeenCalledTimes(1);
-            expect(spent()).toBe(0);
-            expect(existsSync(join(folder, 'answers.jsonl'))).toBe(false);
-        },
-    );
+        await expect(call()).resolves.toEqual({ kind: 'stopModel', why });
+        expect(send).toHaveBeenCalledTimes(1);
+        expect(spent()).toBe(0);
+        expect(existsSync(join(folder, 'answers.jsonl'))).toBe(false);
+    });
 
     it.each([
         ['ThrottlingException', 0],

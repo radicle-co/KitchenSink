@@ -71,7 +71,7 @@ export interface SpendLedger {
 }
 
 /** How a run opens the ledger. */
-export interface LedgerStart {
+interface LedgerStart {
     readonly newLedger: boolean;
     readonly alreadySpentMicros?: number | undefined;
 }

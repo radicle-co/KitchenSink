@@ -42,7 +42,7 @@ export interface PaidRequest {
 }
 
 /** What came of it. */
-export type CallResult =
+type CallResult =
     | { readonly kind: 'attempt'; readonly attempt: Attempt }
     | { readonly kind: 'stopModel'; readonly why: string }
     | {
@@ -52,13 +52,14 @@ export type CallResult =
       };
 
 /** Time and waiting, so that a test needs neither. */
-export interface Clock {
+interface Clock {
     now(): number;
     sleep(milliseconds: number): Promise<void>;
 }
 
 const SYSTEM_CLOCK: Clock = {
-    now: () => Date.now(),
+    // Monotonic: the wall clock can step back, and a negative time would be a line that does not read.
+    now: () => Math.round(performance.now()),
     sleep: (milliseconds) => setTimeout(milliseconds),
 };
 
@@ -184,7 +185,7 @@ export async function paidCall(run: PaidRun, request: PaidRequest, clock: Clock 
         const reply = await send(run, request, clock);
         const fate = reply.kind === 'arrived' ? 'attempt' : fateOf(reply.error);
 
-        if (fate === 'attempt') {
+        if (reply.kind === 'arrived' || fate === 'attempt') {
             return keep(run, request, reservation, record(run, request, key, reply, waited), reply);
         }
 
@@ -195,7 +196,7 @@ export async function paidCall(run: PaidRun, request: PaidRequest, clock: Clock 
         }
 
         if (fate === 'refused') {
-            return { kind: 'stopModel', why: reply.kind === 'failed' ? nameOf(reply.error) : fate };
+            return { kind: 'stopModel', why: nameOf(reply.error) };
         }
 
         if (refusals < MOST_REFUSALS) {

@@ -42,12 +42,12 @@ describe('the answer store', () => {
     });
 
     it.each([
-        ['model', { model: 'other' }],
-        ['whole prompt', { promptDigest: 'other' }],
-        ['settings', { settingsDigest: 'other' }],
-        ['recipe', { recipeId: 'e002' }],
-        ['attempt', { attempt: 2 }],
-    ])('does not take the answer for another %s', (_name, change) => {
+        { name: 'model', change: { model: 'other' } },
+        { name: 'whole prompt', change: { promptDigest: 'other' } },
+        { name: 'settings', change: { settingsDigest: 'other' } },
+        { name: 'recipe', change: { recipeId: 'e002' } },
+        { name: 'attempt', change: { attempt: 2 } },
+    ])('does not take the answer for another $name', ({ change }) => {
         const store = openStore(makeFolder());
 
         store.add(attempt);
@@ -61,6 +61,17 @@ describe('the answer store', () => {
         store.add(attempt);
 
         expect(store.find({ ...attempt, ...{ templateDigest: 'other' } })).toEqual(attempt);
+    });
+
+    it('writes no line that the next start could not read', () => {
+        const folder = makeFolder();
+        const store = openStore(folder);
+
+        expect(() => {
+            store.add({ ...attempt, milliseconds: -1 });
+        }).toThrow(/milliseconds/);
+        expect(openStore(folder).unread).toEqual([]);
+        expect(openStore(folder).find(attempt)).toBeUndefined();
     });
 
     it('drops a half line that a crash left, names it, and keeps the next answer', () => {

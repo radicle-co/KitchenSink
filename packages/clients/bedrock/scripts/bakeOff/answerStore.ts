@@ -64,7 +64,8 @@ export function openStore(folder: string): AnswerStore {
         unread,
         find: (key) => byKey.get(keyOf(key)),
         add(attempt) {
-            appendJsonLine(path, attempt);
+            // What the reader would refuse is never written: a line that does not read is paid for again.
+            appendJsonLine(path, attemptSchema.parse(attempt));
             byKey.set(keyOf(attempt), attempt);
         },
     };

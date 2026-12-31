@@ -1,10 +1,11 @@
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { sha256Hex } from '../digest.js';
 import { loadSet, readNames, recipesFor, type SetPart } from '../evaluationSet.js';
-import { MARKER, SMALL_CUT, makeRecipe, makeSetFolder } from './makeSet.js';
+import { MARKER, makeRecipe, makeSetFolder } from './makeSet.js';
 
 const PARTS: readonly SetPart[] = ['choosing', 'judging', 'planting', 'reserve', 'written'];
 const idsOf = (recipes: readonly { id: string }[]) => recipes.map((recipe) => recipe.id);
@@ -58,13 +59,13 @@ describe('loadSet', () => {
     });
 
     it.each([
-        ['an id in two groups', { judging: ['e002', 'e001'] }, /e001/],
-        ['an id in no group', { reserve: [] }, /e004/],
-        ['an id that the set does not have', { reserve: ['e004', 'e999'] }, /e999/],
-        ['a written id in a group', { reserve: ['e004', 'w001'] }, /w001/],
-        ['another digest of the set', { setDigest: 'abc' }, /digest/],
-        ['a group that is missing', { held: undefined }, /cut\.json/],
-    ])('refuses a cut with %s', (_name, cut, message) => {
+        { name: 'an id in two groups', cut: { judging: ['e002', 'e001'] }, message: /e001/ },
+        { name: 'an id in no group', cut: { reserve: [] }, message: /e004/ },
+        { name: 'an id that the set does not have', cut: { reserve: ['e004', 'e999'] }, message: /e999/ },
+        { name: 'a written id in a group', cut: { reserve: ['e004', 'w001'] }, message: /w001/ },
+        { name: 'another digest of the set', cut: { setDigest: 'abc' }, message: /digest/ },
+        { name: 'a group that is missing', cut: { held: undefined }, message: /cut\.json/ },
+    ])('refuses a cut with $name', ({ cut, message }) => {
         expect(() => loadSet(makeSetFolder({ cut }))).toThrow(message);
     });
 
@@ -75,10 +76,10 @@ describe('loadSet', () => {
     });
 
     it.each([
-        ['is not JSON', `{"id":"e002","title":"${MARKER}`],
-        ['has a field that nobody knows', makeRecipe('e002', { [MARKER]: 'x' })],
-        ['has no step', makeRecipe('e002', { steps: [] })],
-    ])('names a line that %s by its number only', (_name, bad) => {
+        { name: 'is not JSON', bad: `{"id":"e002","title":"${MARKER}` },
+        { name: 'has a field that nobody knows', bad: makeRecipe('e002', { [MARKER]: 'x' }) },
+        { name: 'has no step', bad: makeRecipe('e002', { steps: [] }) },
+    ])('names a line that $name by its number only', ({ bad }) => {
         const message = refusalOf(() => loadSet(makeSetFolder({ recipes: [makeRecipe('e001'), bad] })));
 
         expect(message).toContain('recipes.jsonl line 2');
@@ -86,14 +87,14 @@ describe('loadSet', () => {
     });
 
     it('records the digest of each file', () => {
-        const { digests } = loadSet(makeSetFolder());
+        const folder = makeSetFolder();
+        const hashed = (file: string) => sha256Hex(readFileSync(join(folder, file)));
 
-        expect(Object.values(digests)).toEqual([
-            expect.stringMatching(/^[0-9a-f]{64}$/),
-            expect.stringMatching(/^[0-9a-f]{64}$/),
-            expect.stringMatching(/^[0-9a-f]{64}$/),
-        ]);
-        expect(SMALL_CUT.held).toEqual(['e005']);
+        expect(loadSet(folder).digests).toEqual({
+            set: hashed('recipes.jsonl'),
+            written: hashed('written.jsonl'),
+            cut: hashed('cut.json'),
+        });
     });
 });
 
@@ -117,13 +118,13 @@ describe('readNames', () => {
         const names = readNames(folder, set);
 
         expect([...names.byId.keys()]).toEqual(['e001', 'e002']);
-        expect(names.digest).toMatch(/^[0-9a-f]{64}$/);
+        expect(names.digest).toBe(sha256Hex(readFileSync(join(folder, 'names.jsonl'))));
     });
 
     it.each([
-        ['neither a name nor the mark', { name: null }],
-        ['both a name and the mark', { name: 'water', hasNone: true }],
-    ])('refuses a line with %s', (_name, line) => {
+        { name: 'neither a name nor the mark', line: { name: null } },
+        { name: 'both a name and the mark', line: { name: 'water', hasNone: true } },
+    ])('refuses a line with $name', ({ line }) => {
         const { folder, set } = withNames(entry('e001', line));
 
         expect(() => readNames(folder, set)).toThrow('names.jsonl line 1');

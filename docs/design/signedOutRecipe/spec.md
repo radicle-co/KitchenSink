@@ -29,7 +29,7 @@ recipe first. It asks for an account second, and only twice: in the quiet header
 | S6  | The photo sits in a box with a fixed size that crops. On a phone it is 432 px high at full width and runs under the header. From 640 px it sits beside the title and runs to the right edge of the window.                                                                                                                                                                                                                                                             | The answer gives no size, so a fixed box stops the text from jumping. The photo leads the page.                   |
 | S7  | The cook's name shows only when the answer has an author. An erased cook shows "Former member" in its place, with no link. With no author, there is no line and no gap.                                                                                                                                                                                                                                                                                                | US3 scenario 5. The answer omits the author until creator profiles ship (012).                                    |
 | S8  | On a recipe written by Commise, the credit always uses `credit.writtenNoCook`. Section 6 names the other credits.                                                                                                                                                                                                                                                                                                                                                      | A signed-out reader never gets the name of the cook who checked the steps.                                        |
-| S9  | Not available, unavailable, paused and offline share one layout: a heading, at most one line, and "Try again" where trying again can help. In the app they stand on one panel of glass in the middle of the screen. On the web they stand on a white sheet. Behind it is a quiet drawing of the sea, with one weather for each message.                                                                                                                                | They differ in words, not in shape. The drawing carries no meaning of its own and is hidden from a screen reader. |
+| S9  | Not available, unavailable, paused and offline share one layout: a heading, at most one line, and "Try again" where trying again can help. In the app they stand on one panel of glass in the middle of the screen. On the web the same panel comes with its own boards. Until then the web boards here show the older white sheet. Behind it is a quiet drawing of the sea, with one weather for each message.                                                        | They differ in words, not in shape. The drawing carries no meaning of its own and is hidden from a screen reader. |
 | S10 | On web from 640 px, the sheet is a popover that opens under the pressed button. Below 640 px and on every native size it is a bottom sheet. It is never a centred dialog.                                                                                                                                                                                                                                                                                              | `modalUsage.md` section 4.                                                                                        |
 | S11 | After sign-in, the person lands on the app's own recipe screen. One card under the title offers the action once. Nothing opens or happens by itself, except that "Report a problem" opens its form.                                                                                                                                                                                                                                                                    | FR-020 and 021-FR-052. The report form is its own confirmation.                                                   |
 | S12 | On the public page, a tap by a signed-in person on any action opens the recipe in the app with that action offered. This is the same path as after sign-up. The sheet does not open when the browser holds a session. If the session has expired, the app address sends the person to sign-in and keeps the way back. This holds only when `then` is one of its four known values. With none, or an unknown one, an open recipe goes to the public page (003A FR-027). | It works from the first moment and needs no saving or rating code on the public page.                             |
@@ -116,15 +116,19 @@ account" go to a row of their own.
 One panel of glass in the middle of the screen holds the text and the button. The sea fills the whole screen behind it,
 and the sun or a wave crosses the panel's edge. The panel is not a dialog: nothing lies behind it, and nothing closes it.
 
-| Size                             | Phone                              | iPad                     | Phone, text at 200%                    |
-| -------------------------------- | ---------------------------------- | ------------------------ | -------------------------------------- |
-| Width                            | the screen less 20 px on each side | 480                      | the screen less 20 px on each side     |
-| Corner                           | 40                                 | 40                       | 40                                     |
-| Space inside: top, sides, bottom | 32, 24, 28                         | 36, 40, 32               | 28, 20, 28                             |
-| Place                            | the middle of the screen           | the middle of the screen | under the header, and the page scrolls |
+| Size                             | Phone                              | iPad                                              | Phone, text from 150%              |
+| -------------------------------- | ---------------------------------- | ------------------------------------------------- | ---------------------------------- |
+| Width                            | the window less 20 px on each side | 480 at most, and at least 20 px free on each side | the window less 20 px on each side |
+| Corner                           | 40                                 | 40                                                | 40                                 |
+| Space inside: top, sides, bottom | 32, 24, 28                         | 36, 40, 32                                        | 28, 20, 28                         |
 
-With the app's own bar at the bottom (back from sign-in), the panel stands in the middle of the room above the bar. The
-text is centred. The button stands 20 px under it, 48 px high with round ends.
+The panel stands in the middle of the screen while it fits between the header and the bottom edge. If it does not fit, at
+any text size and on a phone on its side too, it starts 20 px under the header and the page scrolls. With the app's own
+bar at the bottom (back from sign-in), the bar counts as the bottom edge, and the panel stands in the middle of the room
+above it.
+
+The text is centred. The button stands 20 px under it, at least 48 px high, with round ends. Except for its fill it is the house's
+soft button: pressed, focus line and busy look. While "Try again" works, it keeps its words, its width and the focus.
 
 | Where                                            | The panel                               |
 | ------------------------------------------------ | --------------------------------------- |
@@ -139,6 +143,8 @@ text is centred. The button stands 20 px under it, 48 px high with round ends.
 | Line outside, 0.5 px                      | `rgb(30 60 90 / .16)`                                                  | `rgb(0 0 0 / .35)`                                              |
 | Shadow                                    | `0 2px 6px rgb(20 40 60 / .08), 0 28px 56px -20px rgb(20 40 60 / .42)` | `0 2px 6px rgb(0 0 0 / .25), 0 28px 56px -20px rgb(0 0 0 / .7)` |
 | Fill of the button                        | `rgb(255 255 255 / .62)`                                               | `rgb(150 188 222 / .18)`                                        |
+
+The boards also draw a soft light inside the panel. It only shows what the system's glass does, and nobody builds it.
 
 If words on the system's glass miss the contrast in section 8 on a real device, iPhones get our own panel too.
 

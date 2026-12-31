@@ -43,10 +43,9 @@ export function homeTimerLineOf(
     nowMs: number,
 ): HomeTimerLine | undefined {
     const active = timers.filter((timer) => timer.recipeId === recipeId).map(activeTimerOf);
-    const [first] = timerOrder({ ...NO_TIMER, timers: active });
+    const first = timerOrder({ ...NO_TIMER, timers: active }).find((entry) => entry.kind === 'live');
 
-    // With nothing to Undo every entry is live; the check narrows the type.
-    if (first?.kind !== 'live') {
+    if (first === undefined) {
         return undefined;
     }
 

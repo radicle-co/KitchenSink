@@ -16,10 +16,10 @@ export interface HomeSession {
     readonly timers: readonly KeptTimer[];
 }
 
-/** The ids as shown, and the index each removed id had, so Undo puts it back. */
+/** Every id seen since the visit began, in card order, and the ones of those open now. */
 export interface HomeOrder {
-    readonly order: readonly string[];
-    readonly removed: Readonly<Record<string, number>>;
+    readonly seen: readonly string[];
+    readonly shown: readonly string[];
 }
 
 /**
@@ -58,33 +58,17 @@ export function homeSessionsOf(doc: KeptDocument, now: string): readonly HomeSes
 }
 
 /**
- * The shown order after the set of open sessions changed between visits.
+ * The card order after the set of open sessions changed between visits.
  *
- * @param shown - The order as shown.
+ * @param seen - The ids seen since the visit began.
  * @param liveIds - The ids open now.
- * @returns Ended ids leave and their index is kept; a returning id goes back to it; a new id goes last. Survivors never
- *   move. Pure.
+ * @returns A new id goes last in `seen`, and `shown` is `seen` without the ended ones. An id never leaves `seen`, so
+ *   Undo puts its card back in its place. Pure.
  */
-export function reconcileOrder(shown: HomeOrder, liveIds: readonly string[]): HomeOrder {
+export function reconcileOrder(seen: readonly string[], liveIds: readonly string[]): HomeOrder {
+    const known = new Set(seen);
     const live = new Set(liveIds);
-    const order = [...shown.order];
-    const removed = new Map(Object.entries(shown.removed));
+    const next = [...seen, ...liveIds.filter((id) => !known.has(id))];
 
-    for (const id of shown.order) {
-        if (!live.has(id)) {
-            const index = order.indexOf(id);
-
-            order.splice(index, 1);
-            removed.set(id, index);
-        }
-    }
-
-    for (const id of liveIds) {
-        if (!order.includes(id)) {
-            order.splice(removed.get(id) ?? order.length, 0, id);
-            removed.delete(id);
-        }
-    }
-
-    return { order, removed: Object.fromEntries(removed) };
+    return { seen: next, shown: next.filter((id) => live.has(id)) };
 }

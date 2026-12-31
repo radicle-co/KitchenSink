@@ -17,6 +17,8 @@ export interface UnicodeData {
     readonly defaultIgnorable: readonly Range[];
     readonly whiteSpace: readonly Range[];
     readonly control: readonly Range[];
+    readonly punctuation: readonly Range[];
+    readonly symbol: readonly Range[];
     /** The Script property, by script name. */
     readonly script: ReadonlyMap<string, readonly Range[]>;
     /** Script_Extensions, by script name. */

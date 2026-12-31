@@ -83,7 +83,12 @@ describe('declaredFailure', () => {
             tiersConsulted: [],
             tiersUnavailable: [],
             detail: null,
+            isWholeLine: false,
         });
+    });
+
+    it('carries the mark of a line that was kept whole', () => {
+        expect(declaredFailure('for the sauce', 'for the sauce', true).isWholeLine).toBe(true);
     });
 });
 
@@ -100,6 +105,7 @@ describe('mergeAttempt — R2 in code', () => {
             tiersUnavailable: [],
             attempts: 2,
             settledLookupId: null,
+            isWholeLine: false,
         };
     }
 

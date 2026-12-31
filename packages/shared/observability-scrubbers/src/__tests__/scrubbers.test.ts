@@ -282,17 +282,26 @@ describe('sentry-scrubbers', () => {
             });
         });
 
-        it.each(['http.query', 'url.query', 'query_string'])('redacts %s, everywhere', (field) => {
-            const out = scrubEvent({
-                breadcrumbs: [{ data: { [field]: `?query=${WORD}` } }],
-                spans: [{ data: { [field]: `query=${WORD}` } }],
-                contexts: { trace: { data: { [field]: `?query=${WORD}` } } },
-            });
+        it.each(['http.query', 'url.query', 'query_string', 'http.fragment', 'url.fragment'])(
+            'redacts %s, everywhere',
+            (field) => {
+                const out = scrubEvent({
+                    breadcrumbs: [{ data: { [field]: `?query=${WORD}` } }],
+                    spans: [{ data: { [field]: `query=${WORD}` } }],
+                    contexts: { trace: { data: { [field]: `?query=${WORD}` } } },
+                });
 
-            expect(out).toEqual({
-                breadcrumbs: [{ data: { [field]: '[redacted]' } }],
-                spans: [{ data: { [field]: '[redacted]' } }],
-                contexts: { trace: { data: { [field]: '[redacted]' } } },
+                expect(out).toEqual({
+                    breadcrumbs: [{ data: { [field]: '[redacted]' } }],
+                    spans: [{ data: { [field]: '[redacted]' } }],
+                    contexts: { trace: { data: { [field]: '[redacted]' } } },
+                });
+            },
+        );
+
+        it('leaves an empty query field empty', () => {
+            expect(scrubEvent({ spans: [{ data: { 'url.query': '' } }] })).toEqual({
+                spans: [{ data: { 'url.query': '' } }],
             });
         });
 

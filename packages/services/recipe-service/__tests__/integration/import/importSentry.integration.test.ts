@@ -1,12 +1,11 @@
 /**
  * Integration — a forced error on the import, recipe-match and ingredient-search routes, from the real SDK with the
- * options the service starts with, and the real app. The planted words stand for the cook's recipe: no event, transaction or
- * log line may hold one. Each case first proves that the report it searches is there.
+ * options the service starts with, and the real app. The planted words stand for the cook's recipe: no event,
+ * transaction or log line may hold one. Each case first proves that the report it searches is there.
  */
 import 'reflect-metadata';
 
 import { randomUUID } from 'node:crypto';
-import { createServer } from 'node:http';
 
 import { Logger } from '@nestjs/common';
 import * as Sentry from '@sentry/nestjs';
@@ -38,7 +37,7 @@ import { PARSE_JOB_MATCHES_DAL } from '../../../src/recipes/matchProposal.servic
 import { PARSE_JOBS_DAL } from '../../../src/recipes/parseJobs.service.js';
 import { VERIFICATION_QUEUE } from '../../../src/recipes/verification.queue.js';
 import { asPrincipal } from '../../../tests/support/asPrincipal.js';
-import { bearerFor } from '../../../tests/support/foodFake.js';
+import { bearerFor, startFoodFake, type FoodFake } from '../../../tests/support/foodFake.js';
 import { bootMockedRecipeApp } from '../../../tests/support/mockedRecipeApp.js';
 
 const COOK = '01JIMPORTSENTRYCOOK000001';
@@ -116,17 +115,7 @@ const job = makeParseJobRecord({
     ],
 });
 
-/**
- * Food's search, over HTTP. It closes each connection: the SDK records an outgoing call in the scope that opened the
- * socket, so a reused one would put the record in an earlier request's report.
- */
-let foodDown = false;
-let foodOrigin = '';
-const food = createServer((_request, response) => {
-    response.writeHead(foodDown ? 500 : 200, { 'content-type': 'application/json', connection: 'close' });
-    response.end(JSON.stringify({ results: [] }));
-});
-
+let food: FoodFake;
 let reports: CapturedReports | undefined;
 let booted: BootedServiceApp;
 const logged: string[] = [];
@@ -158,12 +147,17 @@ async function call(method: string, path: string, body?: string): Promise<number
     return response.status;
 }
 
-/** Wait for the reports of `events` events and at least one transaction. */
-async function reported(events: number): Promise<void> {
+/** The transaction of the request to `path`, or an empty text. */
+function transactionOf(path: string): string {
+    return written().transactions.find((text) => text.includes(`"url.path":"/api/v1${path}"`)) ?? '';
+}
+
+/** Wait for `events` events and for the transaction of the request to `path`. */
+async function reported(events: number, path: string): Promise<void> {
     await vi.waitFor(
         () => {
             expect(written().events).toHaveLength(events);
-            expect(written().transactions).not.toEqual([]);
+            expect(transactionOf(path)).not.toBe('');
         },
         { timeout: 10_000 },
     );
@@ -188,17 +182,9 @@ beforeAll(async () => {
         });
     }
 
-    await new Promise<void>((resolve) => food.listen(0, '127.0.0.1', resolve));
-
-    const address = food.address();
-
-    if (address === null || typeof address === 'string') {
-        throw new Error('the food stub has no port');
-    }
-
-    foodOrigin = `http://127.0.0.1:${String(address.port)}`;
+    food = await startFoodFake();
     booted = await bootMockedRecipeApp({
-        foodServiceUrl: foodOrigin,
+        foodServiceUrl: food.origin,
         doubles: [
             { provide: RECIPE_IMPORTS_DAL, useValue: imports },
             { provide: RECIPE_IMPORT_ITEMS_DAL, useValue: items },
@@ -210,7 +196,7 @@ beforeAll(async () => {
             { provide: PRIVATE_SLOTS, useValue: UNLIMITED_PRIVATE_SLOTS },
             { provide: ResolutionMappingsDal, useValue: mappings },
             { provide: FoodLookupsDal, useValue: lookups },
-            { provide: PARSE_JOBS_DAL, useValue: { getJob: async () => job } },
+            { provide: PARSE_JOBS_DAL, useValue: { getJob: () => Promise.resolve(job) } },
             { provide: PARSE_JOB_MATCHES_DAL, useValue: inMemoryParseJobMatches(new Map([[JOB_ID, COOK]])) },
             { provide: VERIFICATION_QUEUE, useValue: { enqueue: vi.fn() } },
         ],
@@ -227,7 +213,8 @@ beforeEach(async () => {
         logs: reports?.logs.length ?? 0,
     };
     logged.length = 0;
-    foodDown = false;
+    food.down = false;
+    mappings.findInForce.mockReset();
     imports.insertHeader.mockResolvedValue({ kind: 'created', header: makeHeader({ visibility: 'private' }) });
     imports.findHeader.mockResolvedValue(makeHeader({ visibility: 'private' }));
     items.payUnpaid.mockResolvedValue({ kind: 'nothing' });
@@ -236,21 +223,20 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
-    await booted?.close();
-    food.close();
+    await booted.close();
+    await food.close();
     await reports?.close();
     vi.restoreAllMocks();
 });
 
 describe('a forced error leaves no recipe word in an event, a transaction or a log line', () => {
     it.each([
-        ['a body that is no JSON', JSON.stringify(create).slice(0, -1)],
-        ['a body that the schema refuses', JSON.stringify({ ...create, expectedTotal: 'many' })],
+        ['a body that is no JSON', JSON.stringify(create).replace(`"${TITLE}"`, `"${TITLE}"x`)],
+        ['a body that the schema refuses', JSON.stringify({ ...create, expectedTotal: TITLE })],
     ])('in the parse: %s', async (_case, body) => {
         expect(await call('POST', '/import', body)).toBe(400);
-        await reported(0);
+        await reported(0, '/import');
 
-        expect(written().transactions.join('\n')).toContain('/api/v1/import');
         expect(written().log).toContain('/api/v1/import');
         expectNoMarker();
     });
@@ -262,7 +248,7 @@ describe('a forced error leaves no recipe word in an event, a transaction or a l
         statement.mockRejectedValueOnce(failedStatement());
 
         expect(await call('POST', path, body)).toBe(500);
-        await reported(1);
+        await reported(1, path);
 
         expect(written().events.join('\n')).toContain('recipe_import_items_recipe_check');
         expect(written().log).toContain('recipe_import_items_recipe_check');
@@ -272,8 +258,10 @@ describe('a forced error leaves no recipe word in an event, a transaction or a l
     it('in the read of the curated tier while a line is matched', async () => {
         mappings.findInForce.mockRejectedValue(failedStatement());
 
-        await call('POST', `/recipe-parse-jobs/${JOB_ID}/matches`);
-        await reported(0);
+        const path = `/recipe-parse-jobs/${JOB_ID}/matches`;
+
+        expect(await call('POST', path)).toBe(202);
+        await reported(0, path);
 
         expect(written().log).toContain("Proposal tier 'curated' failed");
         expectNoMarker();
@@ -283,21 +271,19 @@ describe('a forced error leaves no recipe word in an event, a transaction or a l
         ['answered', false, 500],
         ['refused', true, 502],
     ])('after a food search over HTTP that is %s', async (outcome, down, status) => {
-        foodDown = down;
+        food.down = down;
         lookups.findBoundRootsByFoodIds.mockRejectedValueOnce(failedStatement());
 
         // Words of its own for each case, because the catalog answers a repeated search without a call.
         expect(await call('GET', `/ingredients/search?q=${LINE}-${outcome}`)).toBe(status);
-        await reported(1);
+        await reported(1, '/ingredients/search');
 
-        const [event = ''] = written().events;
-        const transaction =
-            written().transactions.find((text) => text.includes('"transaction":"GET /api/v1/ingredients/search"')) ??
-            '';
+        const event = written().events.at(0) ?? '';
+        const transaction = transactionOf('/ingredients/search');
 
         // The records of the outgoing call are there, in both reports, and keep their path.
-        expect(event).toContain(`"url":"${foodOrigin}/api/v1/foods/search"`);
-        expect(transaction).toContain(`"url.full":"${foodOrigin}/api/v1/foods/search"`);
+        expect(event).toContain(`"url":"${food.origin}/api/v1/foods/search"`);
+        expect(transaction).toContain(`"url.full":"${food.origin}/api/v1/foods/search"`);
         expectNoMarker();
     });
 });

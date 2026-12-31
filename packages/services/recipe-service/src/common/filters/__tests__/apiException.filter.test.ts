@@ -5,7 +5,14 @@ const { mockCaptureException } = vi.hoisted(() => ({ mockCaptureException: vi.fn
 vi.mock('@sentry/nestjs', () => ({ captureException: mockCaptureException }));
 import { inspect } from 'node:util';
 
-import { BadRequestException, HttpException, HttpStatus, Logger, type ArgumentsHost } from '@nestjs/common';
+import {
+    BadRequestException,
+    NotFoundException,
+    HttpException,
+    HttpStatus,
+    Logger,
+    type ArgumentsHost,
+} from '@nestjs/common';
 import { DrizzleQueryError } from 'drizzle-orm';
 import { RecipeErrorCode } from '@kitchensink/recipe-core';
 import type { RecipeError } from '@kitchensink/recipe-core';
@@ -268,6 +275,24 @@ describe('ApiExceptionFilter', () => {
 
                 expect(line).toContain('GET /api/v1/ingredients/search ->');
                 expect(line).not.toContain('zanzibar-quince');
+            } finally {
+                logged.mockRestore();
+            }
+        });
+
+        it('logs the path in a message that names the address, and answers with the message as it is', () => {
+            const logged = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+            const address = '/api/v1/ingredients/serch?q=zanzibar-quince';
+            const { host, captured } = makeHost({ method: 'GET', originalUrl: address });
+
+            try {
+                filter.catch(new NotFoundException(`Cannot GET ${address}`), host);
+
+                const line = String(logged.mock.calls[0]?.[0]);
+
+                expect(line).toContain('Cannot GET /api/v1/ingredients/serch');
+                expect(line).not.toContain('zanzibar-quince');
+                expect(JSON.stringify(captured.body)).toContain(address);
             } finally {
                 logged.mockRestore();
             }

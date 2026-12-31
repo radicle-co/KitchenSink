@@ -75,9 +75,11 @@ const redactAll = (text: string, pattern: RegExp): string => {
     }
 };
 
-/** Fields that hold an address, and fields that hold nothing but its query. */
+/** Fields that hold an address: each ends at its path. */
 const ADDRESS_FIELDS: readonly string[] = ['url', 'http.url', 'http.target', 'url.full'];
-const QUERY_FIELDS: readonly string[] = ['http.query', 'url.query', 'query_string'];
+
+/** Fields that hold only an address's query or fragment: a value that is not empty is redacted whole. */
+const QUERY_FIELDS: readonly string[] = ['http.query', 'url.query', 'query_string', 'http.fragment', 'url.fragment'];
 
 /**
  * End each named field that is text at its path, before the first `?` or `#`.
@@ -107,7 +109,9 @@ const removeQueries = (record: unknown): void => {
     cutToPaths(record, ADDRESS_FIELDS);
 
     for (const field of QUERY_FIELDS) {
-        if (Reflect.get(record, field) !== undefined) {
+        const value: unknown = Reflect.get(record, field);
+
+        if (value !== undefined && value !== '') {
             Reflect.set(record, field, REDACTED);
         }
     }
@@ -325,7 +329,7 @@ export function createScrubbers(pseudonymize?: (raw: string) => string): Scrubbe
             }
         }
 
-        // After the walks above, on what they copied.
+        // After the walks above, which replace contexts and span data.
         removeEventQueries(event);
 
         if (event.user) {

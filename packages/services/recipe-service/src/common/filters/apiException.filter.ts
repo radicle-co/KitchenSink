@@ -137,10 +137,12 @@ export class ApiExceptionFilter implements ExceptionFilter {
     public catch(exception: unknown, host: ArgumentsHost): void {
         const http = host.switchToHttp();
         const request = http.getRequest<Request | undefined>();
-        // The route is logged without its query.
-        const path = (request?.originalUrl ?? request?.url ?? '').split('?', 1).join('');
+        // The log line holds the path and no query, also where a message names the address.
+        const address = request?.originalUrl ?? request?.url ?? '';
+        const path = address.split('?', 1).join('');
         const route = `${request?.method ?? ''} ${path}`.trim();
         const { status, body } = resolve(exception);
+        const line = `${route} -> ${status} ${body.code}: ${body.message.replace(address, () => path)}`;
 
         if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
             // ⛔ REPORTED, not just logged (plan U17). The line below reaches Sentry as a LOG — since U22a step 2
@@ -159,11 +161,11 @@ export class ApiExceptionFilter implements ExceptionFilter {
             // alone dropped drizzle's wrapped Postgres error, which is why `renderThrowable` exists. A failed statement
             // goes as `reportableError` gives it: no values and no causes.
             // `@kitchensink/service-logging` renders and scrubs what it is given; the response carries none of it.
-            this.logger.error(`${route} -> ${status} ${body.code}: ${body.message}`, { error: reported });
+            this.logger.error(line, { error: reported });
         } else {
             // A 4xx (and the readiness 503's sibling cases) is expected control flow: visible at `warn` with the
             // code, so a log query can group failures without a stack per request.
-            this.logger.warn(`${route} -> ${status} ${body.code}: ${body.message}`);
+            this.logger.warn(line);
         }
 
         http.getResponse<Response>().status(status).json(body);

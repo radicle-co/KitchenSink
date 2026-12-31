@@ -295,7 +295,7 @@ function start(state: TimerState, command: Extract<TimerCommand, { kind: 'start'
 
     assertDuration(command.durationMs);
 
-    // This start takes the place of the Undo the same offer left, and before the number is chosen (R47).
+    // This start takes the place of the Undo the same offer left, and before the number is chosen.
     const undo =
         command.origin.kind === 'offer'
             ? state.undo.filter(

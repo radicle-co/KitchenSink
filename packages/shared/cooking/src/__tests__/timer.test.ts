@@ -395,6 +395,17 @@ describe('silence: ended, and no longer sounding', () => {
         ).toMatchObject({ kind: 'running', run: 2, endsAt: 94 * MINUTE });
     });
 
+    it('keeps the Undo of a cancelled timer', () => {
+        const held = run([
+            { ...START, limit: 10, nowMs: 0 },
+            { ...START, id: 't2', stepIndex: 4, limit: 10, nowMs: 0 },
+            { kind: 'cancel', id: 't2', run: 1, nowMs: SECOND },
+            { kind: 'ring', nowMs: 90 * MINUTE },
+        ]).state;
+
+        expect(reduceTimer(held, silence).state.undo).toMatchObject([{ id: 't2' }]);
+    });
+
     it('does not keep a later timer from ringing', () => {
         const first = reduceTimer(many(2), { kind: 'ring', nowMs: 90 * MINUTE + SECOND }).state;
         const silenced = reduceTimer(first, { ...silence, nowMs: 90 * MINUTE + SECOND }).state;
@@ -500,6 +511,22 @@ describe('Undo, one timer', () => {
             state: NO_TIMER,
             events: [],
         });
+    });
+
+    it('a restored timer does not take the number another held Undo carries', () => {
+        const [held] = run([
+            { ...START, limit: 10, nowMs: 0 },
+            { kind: 'cancel', id: 't1', run: 1, nowMs: SECOND },
+        ]).state.undo;
+
+        if (held === undefined) {
+            throw new Error('no held timer');
+        }
+
+        const state = { timers: [], undo: [held, { ...held, id: 't2' }] };
+        const restored = reduceTimer(state, { kind: 'restore', id: 't1', limit: 10, nowMs: 2 * SECOND }).state;
+
+        expect(timerOf(restored, 't1')?.ordinal).toBe(2);
     });
 
     it('a restored timer keeps its number when it is free, and takes the lowest free one when it was taken', () => {
@@ -922,6 +949,17 @@ describe('timerOrder and alarmQueue', () => {
 
         expect(idsOf(restored)).toEqual(['t1', 't2', 't3']);
         expect(timerOrder(restored).every((e) => e.kind === 'live')).toBe(true);
+    });
+
+    it('gives every held timer its own slot', () => {
+        const cancelled = run([
+            { ...START, limit: 10, nowMs: 0 },
+            { ...START, id: 't2', stepIndex: 4, limit: 10, nowMs: 0 },
+            { kind: 'cancel', id: 't1', run: 1, nowMs: SECOND },
+            { kind: 'cancel', id: 't2', run: 1, nowMs: SECOND },
+        ]).state;
+
+        expect(timerOrder(cancelled).map((e) => e.kind)).toEqual(['held', 'held']);
     });
 
     it('alarmQueue holds only the ringing timers, by end instant then id', () => {

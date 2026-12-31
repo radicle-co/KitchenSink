@@ -301,13 +301,14 @@ describe('useDeviceSessionScope across a reload', () => {
         '⛔ ends the first cook`s device session when Clerk`s first value after it is %s',
         async (_case, next) => {
             const after = await signedInThenReloaded();
-            const view = render(<Scope store={after} subject={undefined} />);
+            const kept = makeKeptStub();
+            const view = render(<Scope store={after} subject={undefined} kept={kept} />);
 
-            view.rerender(<Scope store={after} subject={next} />);
+            view.rerender(<Scope store={after} subject={next} kept={kept} />);
             await flush();
 
             expect(await keptFor(after, 'user_a')).toEqual([]);
-            expect(window.sessionStorage.getItem(cookMarksKey('user_a', 'rec_1'))).toBeNull();
+            expect(kept.clear).toHaveBeenCalledWith('user_a');
         },
     );
 

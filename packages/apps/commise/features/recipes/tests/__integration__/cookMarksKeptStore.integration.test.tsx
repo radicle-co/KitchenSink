@@ -107,5 +107,25 @@ describe('cook marks and servings over the real kept store', () => {
         const reloaded = renderMarks(await openStore());
 
         expect([...reloaded.result.current.marks.checkedLines].sort()).toEqual([0, 1, 2]);
+        expect(reloaded.result.current.marks.currentStep).toBe(2);
+    });
+
+    it('Clear checks removes the ticks and the step, and keeps the serving count, after a reload', async () => {
+        const view = renderMarks(await openStore());
+
+        act(() => view.result.current.marks.toggleLine(1));
+        act(() => view.result.current.marks.toggleStep(2));
+        act(() => view.result.current.scale.setServings(6));
+        await waitFor(() => expect(view.result.current.scale.servings).toBe(6));
+
+        act(() => view.result.current.marks.clear());
+        await waitFor(() => expect(view.result.current.marks.hasMarks).toBe(false));
+        view.unmount();
+
+        const reloaded = renderMarks(await openStore());
+
+        expect(reloaded.result.current.marks.checkedLines.size).toBe(0);
+        expect(reloaded.result.current.marks.currentStep).toBeUndefined();
+        expect(reloaded.result.current.scale.servings).toBe(6);
     });
 });

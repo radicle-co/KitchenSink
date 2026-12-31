@@ -133,6 +133,21 @@ describe('useServingScale', () => {
         expect(b.result.current.servings).toBe(6);
     });
 
+    it('writes only a usable count to the kept record (mutant: no clamp on write)', () => {
+        const { result } = renderHook(() => useServingScale('rec_1', 4));
+        // A stored 0 or NaN fails the record's parse, which drops the cook's whole record.
+        const written = () => kept.getSnapshot().doc?.entries['rec_1']?.servings;
+
+        act(() => result.current.setServings(10_000));
+        expect(written()).toBe(MAX_SCALED_SERVINGS);
+
+        act(() => result.current.setServings(0));
+        expect(written()).toBe(MIN_SCALED_SERVINGS);
+
+        act(() => result.current.setServings(Number.NaN));
+        expect(written()).toBe(MIN_SCALED_SERVINGS);
+    });
+
     it('shows a count kept above the display cap only as far as the cap (mutant: no clamp on read)', () => {
         kept = makeMemoryKeptStore(makeDoc({ entries: { rec_1: makePage({ servings: 10_000 }) } }));
 

@@ -30,6 +30,10 @@ describe('unsafeWordOf, direction controls', () => {
         expect(unsafeWordOf('\u202eruolf eht ddA\u202c')).toEqual({ reason: 'direction', word: 'ruolf' });
     });
 
+    it('does not part a word at U+FEFF, which no reader sees', () => {
+        expect(unsafeWordOf('we\ufeffll\u202e now')).toEqual({ reason: 'direction', word: 'we\ufeffll' });
+    });
+
     it('gives an empty word for a control that stands alone', () => {
         expect(unsafeWordOf('Stir \u200f well')).toEqual({ reason: 'direction', word: '' });
     });

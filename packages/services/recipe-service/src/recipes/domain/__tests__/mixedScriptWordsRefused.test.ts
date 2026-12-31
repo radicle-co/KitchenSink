@@ -38,6 +38,28 @@ describe('unsafeWordOf, mixed scripts', () => {
         'chงick',
         'Stir the\u3164\u0441\u043e\u043b\u044c',
         'soft\u00adware',
+        // A times sign typed as a letter, between two digits.
+        '20x30\u0441\u043c',
+        '2X200\u0433',
+        '20\u044530cm',
+        // A middle dot between two words of one script.
+        '\u043a\u0412\u0442\u00b7\u0447',
+        '\u0441\u043e\u043b\u044c\u00b7\u043f\u0435\u0440\u0435\u0446',
+        '\u05de\u05dc\u05d7\u00b7\u05e4\u05dc\u05e4\u05dc',
+        '\u0645\u0644\u062d\u00b7\u0641\u0644\u0641\u0644',
+        'เกลือ·พริกไทย',
+        'नमक·मिर्च',
+        // An ordinal sign typed for the degree sign.
+        '180\u00ba\u0421',
+        // A unit in capitals, and a number with its unit before another script.
+        '\u06f1CM',
+        '\u06f1\u066b\u06f1kg',
+        '\u06f1\u00b5g',
+        '1l\u05d7\u05dc\u05d1',
+        // A full stop or a colon parts two words.
+        '\u0441\u043e\u043b\u044c.Salt',
+        '\u0421\u043e\u043b\u044c:Salt',
+        '2.5kg and \u06f2\u066b\u06f5kg',
     ])('accepts %j', (text) => {
         expect(unsafeWordOf(text)).toBeUndefined();
     });
@@ -52,6 +74,11 @@ describe('unsafeWordOf, mixed scripts', () => {
         ['וBBQ', 'וBBQ'],
         ['ใส่oลง', 'ใส่oลง'],
         ['\u06f1il', '\u06f1il'],
+        ['Th\u0435\u00b7pan', 'Th\u0435\u00b7pan'],
+        ['\u0441\u043e\u043b\u044c.S\u0430lt', 'S\u0430lt'],
+        ['BBQ\u2019\u043e\u043c', 'BBQ\u2019\u043e\u043c'],
+        ['don\u2019\u0442', 'don\u2019\u0442'],
+        ['a\u0445b', 'a\u0445b'],
         ['\u03bcg of salt', '\u03bcg'],
         // Invisible signs are removed for the check; the word is the piece of the text as it was stored.
         ['add th\u00ad\u0435 pan', 'th\u00ad\u0435'],

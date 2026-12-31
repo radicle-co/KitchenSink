@@ -2,7 +2,7 @@ import { labelWidth } from '@commise/ui/label-fit';
 import { gapFor } from '@commise/ui/tokens/gapFor';
 import { describe, expect, it } from 'vitest';
 
-import { barFit } from '../barFit.js';
+import { barFit as fit, type BarSpace } from '../barFit.js';
 import type { SectionBar } from '../sectionView.js';
 
 const counting = (overrides: Partial<Extract<SectionBar, { kind: 'counting' }>> = {}): SectionBar => ({
@@ -12,7 +12,6 @@ const counting = (overrides: Partial<Extract<SectionBar, { kind: 'counting' }>> 
     fraction: 0.5,
     pausedWord: undefined,
     count: { n: 2, words: '2 timers' },
-    recipe: undefined,
     spoken: '',
     ...overrides,
 });
@@ -26,9 +25,14 @@ const waiting = (kind: 'done' | 'ringing', overrides: Partial<Extract<SectionBar
         action: kind === 'done' ? ['Tap to open'] : ['Tap to silence', 'Silence'],
         count: undefined,
         recipe: undefined,
+        waiting: undefined,
         spoken: '',
         ...overrides,
     }) satisfies SectionBar;
+
+/** A bar on a 390 px phone page unless a case says otherwise. */
+const barFit = (bar: SectionBar, space: Omit<BarSpace, 'pageWidth'> & { pageWidth?: number }) =>
+    fit(bar, { pageWidth: 390, ...space });
 
 const LONG = 'Caramelised onions for the topping';
 
@@ -64,7 +68,7 @@ describe('barFit, the running bar (R15, spec 8)', () => {
     });
 
     it('says "Step 3" for a name that fits no line at 247 (667x375 sideways)', () => {
-        expect(barFit(counting({ name: [LONG, 'Step\u00a03'] }), { width: 247, scale: 1 }).name).toBe('step');
+        expect(barFit(counting({ name: [LONG, 'Step\u00a03'] }), { width: 247, scale: 1 }).name).toBe('short');
     });
 });
 
@@ -92,17 +96,18 @@ describe('barFit, the done and ringing bar (spec 7, R50)', () => {
     it('keeps the name of one timer, or "Step 2", whatever the width (spec 7)', () => {
         const long = waiting('done', { names: [[LONG, 'Step\u00a02']] });
 
-        expect(barFit(long, { width: 288, scale: 1 }).name).toBe('step');
+        expect(barFit(long, { width: 288, scale: 1 }).name).toBe('short');
         expect(barFit(waiting('done', { names: [[LONG]] }), { width: 288, scale: 1 }).name).toBe('inline');
     });
 
     it('gives up two names that do not fit, for the count', () => {
         const two = waiting('ringing', {
             names: [['Roast the chicken'], ['Caramelised onions']],
+            waiting: '2 timers',
             count: { n: 2, words: '2 timers' },
         });
 
-        expect(barFit(two, { width: 288, scale: 1 })).toMatchObject({ name: 'none', count: 'words' });
+        expect(barFit(two, { width: 288, scale: 1 })).toMatchObject({ name: 'none', count: 'none' });
     });
 });
 
@@ -153,9 +158,9 @@ describe('barFit on the boundary of each form, counting', () => {
 
         expect(barFit(long, { width: step + gap + countClock, scale: 1 })).toMatchObject({
             count: 'clock',
-            name: 'step',
+            name: 'short',
         });
-        expect(barFit(long, { width: step, scale: 1 })).toMatchObject({ count: 'none', name: 'step' });
+        expect(barFit(long, { width: step, scale: 1 })).toMatchObject({ count: 'none', name: 'short' });
         expect(barFit(long, { width: step - HAIR, scale: 1 })).toMatchObject({ name: 'none' });
     });
 
@@ -182,9 +187,13 @@ describe('barFit on the boundary of each form, done and ringing', () => {
         [209, 28],
     ])('at a bar of %i px sets the name at %i px (the narrow page ends at 240)', (width, size) => {
         const name = 'Roast the big chicken';
-        const fitted = barFit(waiting('done', { names: [[name, 'Step\u00a02']] }), { width, scale: 1 });
+        const fitted = barFit(waiting('done', { names: [[name, 'Step\u00a02']] }), {
+            width,
+            scale: 1,
+            pageWidth: width + 32,
+        });
 
-        expect(fitted.name).toBe(nameAt(name, size) + done() <= width - 60 ? 'inline' : 'step');
+        expect(fitted.name).toBe(nameAt(name, size) + done() <= width - 60 ? 'inline' : 'short');
     });
 
     it('takes "Step 2" for a name that is a hair too wide', () => {
@@ -192,7 +201,7 @@ describe('barFit on the boundary of each form, done and ringing', () => {
         const long = waiting('done', { names: [['Caramelised onions', 'Step\u00a02']] });
 
         expect(barFit(long, bar(room)).name).toBe('inline');
-        expect(barFit(long, bar(room - HAIR)).name).toBe('step');
+        expect(barFit(long, bar(room - HAIR)).name).toBe('short');
     });
 
     it('steps the count of a done bar down from words to the clock to nothing', () => {
@@ -223,9 +232,55 @@ describe('barFit on the boundary of each form, done and ringing', () => {
     });
 
     it('says "done." before the action for two timers', () => {
-        const two = waiting('ringing', { names: [['Roast'], ['Water']] });
+        const two = waiting('ringing', { names: [['Roast'], ['Water']], waiting: '2 timers' });
 
         expect(barFit(two, bar(small('done. Tap to silence'))).action).toBe('inline');
         expect(barFit(two, bar(small('done. Tap to silence') - HAIR)).action).toBe('short');
+    });
+});
+
+describe('barFit, the page decides the size of the name (spec 7)', () => {
+    it.each([
+        [844, 2, 'timerFigure'],
+        [456, 2, 'body'],
+        [480, 2, 'body'],
+        [481, 2, 'timerFigure'],
+    ] as const)('on a page of %i px at scale %s a done name is set as %s', (pageWidth, scale, nameRole) => {
+        expect(barFit(waiting('done'), { width: 424, scale, pageWidth }).nameRole).toBe(nameRole);
+    });
+
+    it('sets a running name as timerName, and as body on the narrow page', () => {
+        expect(barFit(counting(), { width: 358, scale: 1 }).nameRole).toBe('timerName');
+        expect(barFit(counting(), { width: 208, scale: 1, pageWidth: 240 }).nameRole).toBe('body');
+    });
+});
+
+describe('barFit with a timer of another recipe (R32, AE19)', () => {
+    const name = ['Custard, Apple crumble', 'Custard'] as const;
+    const custard = counting({ name });
+
+    it("takes the timer's own name when the recipe does not fit beside it", () => {
+        const whole = figure('3:12') + gap + nameAt(name[0]) + gap + countClock;
+
+        expect(barFit(custard, { width: whole, scale: 1 }).name).toBe('inline');
+        expect(barFit(custard, { width: whole - HAIR, scale: 1 })).toMatchObject({ name: 'ownRow' });
+        expect(barFit(custard, { width: nameAt(name[0]) - HAIR, scale: 1 }).name).toBe('short');
+    });
+
+    it('measures the recipe with the action and drops the time first', () => {
+        const done = waiting('done', { names: [['Custard']], recipe: 'Apple crumble' });
+        const room = (text: string) => ({ width: small(text) + 60, scale: 1 });
+
+        expect(barFit(done, room('2 min ago. Apple crumble. Tap to open')).ago).toBe(true);
+        expect(barFit(done, room('Apple crumble. Tap to open'))).toMatchObject({ ago: false, action: 'inline' });
+        expect(barFit(done, room('Tap to open'))).toMatchObject({ action: 'ownRow' });
+    });
+
+    it('says "Silence" before the action takes its own line', () => {
+        const ringing = waiting('ringing', { names: [['Custard']], recipe: 'Apple crumble' });
+        const room = (text: string) => ({ width: small(text) + 60 + HAIR, scale: 1 });
+
+        expect(barFit(ringing, room('Apple crumble. Silence')).action).toBe('short');
+        expect(barFit(ringing, room('Silence')).action).toBe('ownRow');
     });
 });

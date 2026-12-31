@@ -91,8 +91,25 @@ describe('the closed timer section', () => {
         });
     });
 
-    it('names the other recipe when its timer leads (R32)', () => {
-        expect(bar([makeRunning({ recipeId: 'r2' })])).toMatchObject({ recipe: 'Apple crumble' });
+    it('names the other recipe in the name of its running timer, never "Step n" for it (R32)', () => {
+        const custard = makeRunning({ recipeId: 'r2', label: { kind: 'typed', text: 'Custard' } });
+
+        expect(bar([custard])).toMatchObject({ name: ['Custard, Apple crumble', 'Custard'] });
+    });
+
+    it('gives the other recipe of one waiting timer beside its one name', () => {
+        const custard = makeEndedAway({ recipeId: 'r2', label: { kind: 'typed', text: 'Custard' } });
+
+        expect(bar([custard])).toMatchObject({ names: [['Custard']], recipe: 'Apple crumble', waiting: undefined });
+    });
+
+    it('shows no recipe for two waiting, says each name with its own, and counts the waiting (R26)', () => {
+        const custard = makeRinging({ id: 'c', recipeId: 'r2', label: { kind: 'typed', text: 'Custard' } });
+        const garlic = makeRinging({ id: 'g', label: { kind: 'typed', text: 'Garlic' }, endedAt: NOW - 2000 });
+        const result = bar([custard, garlic, water]);
+
+        expect(result).toMatchObject({ recipe: undefined, waiting: '2 timers', count: { n: 3 } });
+        expect(result.spoken).toBe('Timers. Garlic done. Custard done. Apple crumble. 3 timers. Silence and open.');
     });
 });
 

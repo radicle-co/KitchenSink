@@ -11,32 +11,33 @@ import { typeRole } from '@commise/ui/tokens/typography';
 import type { SectionBar } from './sectionView.js';
 
 /** From this text size on, a name that does not fit leaves the bar in place of taking its own line. */
-export const LARGE_TEXT_SCALE = 1.5;
+const LARGE_TEXT_SCALE = 1.5;
 
 /** The roles the bar is set in. */
 type BarRole = 'timerFigure' | 'timerName' | 'caption' | 'body' | 'cardTitle';
 
-/** Up to this page width per unit of text scale, a done bar is set at the body size (the mockup's narrow page). */
+/** Up to this page width per unit of text scale, a name is set at the body size (the mockup's narrow page). */
 const NARROW_PAGE_PX = 240;
-/** The page's side margins, which stand between the page width and the bar's content width. */
-const PAGE_MARGINS_PX = 32;
 /** The bell of a done bar, and the gap after it (spec 7). */
 const BELL_PX = 48;
 const BELL_GAP_PX = 12;
 /** Between the clock and its number. */
 const CLOCK_GAP_PX = 8;
 
-/** The room of the bar: its content width in px, and the cook's text size. */
+/** The room of the bar: its content width, the width of the page, and the cook's text size. */
 export interface BarSpace {
     readonly width: number;
+    readonly pageWidth: number;
     readonly scale: number;
 }
 
 /** How the closed bar is drawn. */
 export interface BarForm {
     readonly count: 'words' | 'clock' | 'none';
-    /** `step`: "Step 4" stands for the name. `none`: no name, or "2 timers" for two that do not fit. */
-    readonly name: 'inline' | 'ownRow' | 'step' | 'none';
+    /** `short`: the second label stands for the name. `none`: no name; a done bar draws `waiting` for it. */
+    readonly name: 'inline' | 'ownRow' | 'short' | 'none';
+    /** The type role the name is set in, and was measured in. */
+    readonly nameRole: 'timerFigure' | 'timerName' | 'body';
     readonly action: 'inline' | 'short' | 'ownRow';
     /** Whether "2 min ago" stands before the action. */
     readonly ago: boolean;
@@ -48,6 +49,9 @@ const widthOf = (text: string, face: LabelFace, role: BarRole, scale: number): n
 
 /** The gap between the parts of one line: by its largest item (spec 4). */
 const lineGap = (role: BarRole, scale: number): number => gapFor('between', typeRole[role].lineHeight * scale);
+
+/** Whether the page is so narrow for its text that a name is set at the body size. */
+const isNarrow = ({ pageWidth, scale }: BarSpace): boolean => pageWidth <= NARROW_PAGE_PX * scale;
 
 /** The forms of the count with their widths, longest first. None when there is one timer. */
 function countForms(bar: SectionBar, scale: number): readonly { form: 'words' | 'clock'; width: number }[] {
@@ -64,15 +68,17 @@ function countForms(bar: SectionBar, scale: number): readonly { form: 'words' | 
 }
 
 /** The running or paused bar: time, "paused", name, count on one line. */
-function countingForm(bar: Extract<SectionBar, { kind: 'counting' }>, { width, scale }: BarSpace): BarForm {
+function countingForm(bar: Extract<SectionBar, { kind: 'counting' }>, space: BarSpace): BarForm {
+    const { width, scale } = space;
+    const nameRole = isNarrow(space) ? 'body' : 'timerName';
     const gap = lineGap('timerFigure', scale);
     const time =
         widthOf(bar.time, 'manropeSemibold', 'timerFigure', scale) +
         (bar.pausedWord === undefined ? 0 : gap + widthOf(bar.pausedWord, 'interSemibold', 'body', scale));
-    const nameWidth = (label: string): number => widthOf(label, 'manropeSemibold', 'timerName', scale);
-    const [name, step] = bar.name;
+    const nameWidth = (label: string): number => widthOf(label, 'manropeSemibold', nameRole, scale);
+    const [name, short] = bar.name;
     const counts = countForms(bar, scale);
-    const fixed = { action: 'inline', ago: false } as const;
+    const fixed = { action: 'inline', ago: false, nameRole } as const;
     const beside = (part: number) => counts.find(({ width: own }) => time + part + gap + own <= width)?.form;
 
     for (const { form, width: own } of counts) {
@@ -95,44 +101,63 @@ function countingForm(bar: Extract<SectionBar, { kind: 'counting' }>, { width, s
         return { ...fixed, count: alone, name: 'ownRow' };
     }
 
-    if (step !== undefined && time + gap + nameWidth(step) <= width) {
-        return { ...fixed, count: beside(gap + nameWidth(step)) ?? 'none', name: 'step' };
+    if (short !== undefined && time + gap + nameWidth(short) <= width) {
+        return { ...fixed, count: beside(gap + nameWidth(short)) ?? 'none', name: 'short' };
     }
 
     return { ...fixed, count: alone, name: 'none' };
 }
 
-/** The done or ringing bar: the bell, the name with "done" and the count, and the action under them. */
-function doneForm(bar: Extract<SectionBar, { kind: 'done' | 'ringing' }>, { width, scale }: BarSpace): BarForm {
-    const room = width - BELL_PX - BELL_GAP_PX;
-    const gap = lineGap('timerFigure', scale);
-    const one = bar.names.length === 1;
-    const done = one ? gap / 2 + widthOf(bar.doneWord, 'interSemibold', 'cardTitle', scale) : 0;
-    const role = width + PAGE_MARGINS_PX <= NARROW_PAGE_PX * scale ? 'body' : 'timerFigure';
-    const nameWidth = (label: string): number => widthOf(label, 'manropeSemibold', role, scale) + done;
-    const actionWidth = (text: string): number =>
-        widthOf(one ? text : `${bar.doneWord}. ${text}`, 'interSemibold', 'body', scale);
-    const full = bar.names.map(([first]) => first).join(', ');
-    const step = one ? bar.names[0]?.[1] : undefined;
-    // The bell and the name (or "Step 4") always stay for one timer (spec 7): a name that fits nowhere wraps.
-    const name = nameWidth(full) <= room ? 'inline' : step !== undefined ? 'step' : one ? 'inline' : 'none';
-    const shown = name === 'inline' ? nameWidth(full) : name === 'step' && step !== undefined ? nameWidth(step) : 0;
-    const count = countForms(bar, scale).find(({ width: own }) => shown + gap + own <= room)?.form ?? 'none';
-    const [long, short] = bar.action;
-
-    if (bar.kind === 'done') {
-        return {
-            count,
-            name,
-            action: actionWidth(long) <= room ? 'inline' : 'ownRow',
-            ago: actionWidth(`${bar.ago}. ${long}`) <= room,
-        };
+/** A name for one waiting timer stays, in its short form or wrapped (spec 7); several give way to `waiting`. */
+function doneName(
+    bar: Extract<SectionBar, { kind: 'done' | 'ringing' }>,
+    room: number,
+    nameWidth: (label: string) => number,
+): BarForm['name'] {
+    if (nameWidth(bar.names.map(([first]) => first).join(', ')) <= room) {
+        return 'inline';
     }
 
-    const action =
-        actionWidth(long) <= room ? 'inline' : short !== undefined && actionWidth(short) <= room ? 'short' : 'ownRow';
+    if (bar.waiting !== undefined) {
+        return 'none';
+    }
 
-    return { count, name, action, ago: false };
+    return bar.names[0]?.[1] === undefined ? 'inline' : 'short';
+}
+
+/** The done or ringing bar: the bell, the name with "done" and the count, and the action under them. */
+function doneForm(bar: Extract<SectionBar, { kind: 'done' | 'ringing' }>, space: BarSpace): BarForm {
+    const { scale } = space;
+    const room = space.width - BELL_PX - BELL_GAP_PX;
+    const gap = lineGap('timerFigure', scale);
+    const nameRole = isNarrow(space) ? 'body' : 'timerFigure';
+    const several = bar.waiting !== undefined;
+    const done = several ? 0 : gap / 2 + widthOf(bar.doneWord, 'interSemibold', 'cardTitle', scale);
+    const nameWidth = (label: string): number => widthOf(label, 'manropeSemibold', nameRole, scale) + done;
+    const name = doneName(bar, room, nameWidth);
+    const shown = bar.names.map((labels) => labels[name === 'short' ? 1 : 0] ?? labels[0]).join(', ');
+    const count =
+        name === 'none'
+            ? 'none'
+            : (countForms(bar, scale).find(({ width: own }) => nameWidth(shown) + gap + own <= room)?.form ?? 'none');
+    // What stands before the action: "done" for several names, else the other recipe.
+    const lead = several ? bar.doneWord : bar.recipe;
+    const fits = (...parts: readonly (string | undefined)[]): boolean =>
+        widthOf(parts.filter((part) => part !== undefined).join('. '), 'interSemibold', 'body', scale) <= room;
+    const [long, short] = bar.action;
+    const fixed = { count, name, nameRole } as const;
+
+    if (bar.kind === 'done') {
+        const ago = several ? fits(lead, bar.ago, long) : fits(bar.ago, lead, long);
+
+        return { ...fixed, action: fits(lead, long) ? 'inline' : 'ownRow', ago };
+    }
+
+    if (fits(lead, long)) {
+        return { ...fixed, action: 'inline', ago: false };
+    }
+
+    return { ...fixed, action: short !== undefined && fits(lead, short) ? 'short' : 'ownRow', ago: false };
 }
 
 /**

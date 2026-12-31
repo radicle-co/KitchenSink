@@ -22,7 +22,6 @@ export interface TimerCount {
 interface BarBase {
     readonly count: TimerCount | undefined;
     /** The other recipe's name; `undefined` for this recipe. */
-    readonly recipe: string | undefined;
     readonly spoken: string;
 }
 
@@ -39,7 +38,12 @@ export type SectionBar = BarBase &
         | {
               /** `done`: ended and not sounding. `ringing`: sounding. */
               readonly kind: 'done' | 'ringing';
+              /** A timer of another recipe has one form; else "Step n" is the second. */
               readonly names: readonly Labels[];
+              /** The other recipe of the one waiting timer; the rows name each one of several. */
+              readonly recipe: string | undefined;
+              /** "2 timers", for two or more waiting: it stands for names that do not fit. */
+              readonly waiting: string | undefined;
               readonly ago: string;
               readonly doneWord: string;
               readonly action: Labels;
@@ -84,21 +88,31 @@ function doneBar(
     const count = countOf(input);
     const since = agoText(nowMs - lead.endedAt, copy.ago);
     const names = all.map(({ name }) => name).join(', ');
-    const said =
+    const several = waiting.length > 1;
+    const together =
         ringing === undefined
             ? fillTemplate(copy.bar.ended, { names, ago: since ?? copy.bar.justNow })
             : fillTemplate(copy.bar.ringing, { names });
+    // With another recipe among several, each name is said with its own recipe after it.
+    const said =
+        several && all.some(({ recipe }) => recipe !== undefined)
+            ? [
+                  ...all.flatMap(({ name, recipe }) => [fillTemplate(copy.bar.ringing, { names: name }), recipe]),
+                  ringing === undefined ? (since ?? copy.bar.justNow) : undefined,
+              ]
+            : [together, several ? undefined : who.recipe];
     const last = ringing === undefined ? copy.bar.open : copy.bar.silenceAndOpen;
 
     return {
         kind: ringing === undefined ? 'done' : 'ringing',
-        names: all.map((timer) => labelsOf(timer, input)),
+        names: all.map((timer) => (timer.recipe === undefined ? labelsOf(timer, input) : [timer.name])),
         ago: since ?? copy.bar.justNow,
         doneWord: copy.bar.done,
         action: ringing === undefined ? [copy.bar.tapToOpen[press]] : [copy.bar.tapToSilence[press], copy.bar.silence],
         count,
-        recipe: who.recipe,
-        spoken: sentences([copy.bar.timers, said, who.recipe, count?.words, last]),
+        recipe: several ? undefined : who.recipe,
+        waiting: several ? pluralOf(copy.bar.count, waiting.length, input.locale) : undefined,
+        spoken: sentences([copy.bar.timers, ...said, count?.words, last]),
     };
 }
 
@@ -113,11 +127,10 @@ function countingBar(lead: RunningTimer | PausedTimer, input: SectionViewInput):
     return {
         kind: 'counting',
         time: timeText(left, cooking.duration),
-        name: labelsOf(who, input),
+        name: who.recipe === undefined ? labelsOf(who, input) : [`${who.name}, ${who.recipe}`, who.name],
         fraction: timeLeftFraction(lead, nowMs),
         pausedWord: lead.kind === 'paused' ? copy.bar.paused : undefined,
         count: countOf(input),
-        recipe: who.recipe,
         spoken: sentences([
             copy.bar.timers,
             fillTemplate(template, {

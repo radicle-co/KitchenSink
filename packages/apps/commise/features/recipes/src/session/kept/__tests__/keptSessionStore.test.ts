@@ -309,6 +309,8 @@ describe('dispatch', () => {
     it('signed out: a dispatch makes zero writes', async () => {
         const { store, calls } = setup();
 
+        await store.scope(null);
+
         expect(await store.dispatch(tick)).toEqual({ kind: 'unchanged' });
         expect(calls.write).toBe(0);
     });
@@ -346,6 +348,38 @@ describe('dispatch', () => {
 
         expect(docOf(store.getSnapshot()).entries['r1']).toMatchObject({ ticks: [TICK.butter, TICK.salt] });
         expect(report).toHaveBeenCalledTimes(1);
+    });
+
+    it('a press before auth has loaded is kept and written once the cook is known (mutant: answered at once)', async () => {
+        const { store, data } = setup();
+
+        const pressed = store.dispatch(tick);
+        await store.scope(undefined);
+        await store.scope('A');
+
+        await expect(pressed).resolves.toMatchObject({ kind: 'applied' });
+        expect(data.get(KEY_A)).toContain(TICK.butter);
+    });
+
+    it('a press before auth has loaded writes nothing when nobody is signed in', async () => {
+        const { store, calls } = setup();
+
+        const pressed = store.dispatch(tick);
+        await store.scope(null);
+
+        await expect(pressed).resolves.toEqual({ kind: 'unchanged' });
+        expect(calls.write).toBe(0);
+    });
+
+    it('a press made before one cook signed out never lands in the next cook`s record', async () => {
+        const { store, data } = setup();
+
+        const pressed = store.dispatch(tick);
+        await store.scope(null);
+        await store.scope('B');
+
+        await expect(pressed).resolves.toEqual({ kind: 'unchanged' });
+        expect(data.get(keptKeyFor('B')) ?? '').not.toContain(TICK.butter);
     });
 
     it('no locks: the snapshot changes, nothing is written, and warn is called once across two dispatches', async () => {

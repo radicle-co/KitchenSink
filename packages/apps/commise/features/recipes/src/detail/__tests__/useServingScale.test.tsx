@@ -13,8 +13,9 @@ import { MAX_SCALED_SERVINGS, MIN_SCALED_SERVINGS } from '@kitchensink/recipe-co
 
 import { makeMemoryKeptStore } from '../../__fixtures__/cookMarks.js';
 import { KeptSessionContext } from '../../session/kept/KeptSessionContext.js';
+import { makeFakeLocks, makeFakePort } from '../../session/kept/__fixtures__/fakeKeptPort.js';
 import { makeDoc, makePage } from '../../session/kept/__fixtures__/keptFixtures.js';
-import type { KeptSessionStore } from '../../session/kept/keptSessionStore.js';
+import { createKeptSessionStore, type KeptSessionStore } from '../../session/kept/keptSessionStore.js';
 import { useServingScale } from '../useServingScale.js';
 
 let kept: KeptSessionStore = makeMemoryKeptStore();
@@ -123,5 +124,56 @@ describe('useServingScale', () => {
         act(() => result.current.setServings(huge));
 
         expect(result.current.servings).toBe(huge);
+    });
+
+    /** A real store whose writes wait to be let through, one at a time. */
+    async function makeHeldStore() {
+        const fake = makeFakePort({});
+        const held: (() => void)[] = [];
+        const locks = makeFakeLocks();
+        const store = createKeptSessionStore({
+            port: {
+                ...fake.port,
+                write: async (key, value) => {
+                    await new Promise<void>((resolve) => held.push(resolve));
+
+                    return fake.port.write(key, value);
+                },
+            },
+            exclusiveOf: () => locks,
+            now: () => new Date().toISOString(),
+            report: () => undefined,
+            warn: () => undefined,
+        });
+        await store.scope('A');
+
+        /** Lets the oldest waiting write through. */
+        const letOne = async (): Promise<void> => {
+            await act(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 0));
+                held.shift()?.();
+                await new Promise((resolve) => setTimeout(resolve, 0));
+            });
+        };
+
+        return { store, data: fake.data, letOne };
+    }
+
+    it('two presses during one write add two, on screen and in storage (mutant: the count waits for the write)', async () => {
+        const { store, data, letOne } = await makeHeldStore();
+        kept = store;
+        const { result } = renderHook(() => useServingScale('rec_1', 4));
+
+        act(() => result.current.setServings(result.current.servings + 1));
+        act(() => result.current.setServings(result.current.servings + 1));
+        expect(result.current.servings).toBe(6);
+
+        // The first answer must not put the screen back to 5.
+        await letOne();
+        expect(result.current.servings).toBe(6);
+
+        await letOne();
+        expect(result.current.servings).toBe(6);
+        expect([...data.values()].join()).toContain('"servings":6');
     });
 });

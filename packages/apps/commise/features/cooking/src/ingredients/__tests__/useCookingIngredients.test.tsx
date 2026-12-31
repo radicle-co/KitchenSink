@@ -3,11 +3,13 @@
  * made here shows on the page and the reverse. Nothing is mocked. Each test has a kept store of its own.
  */
 import { resolveMessages } from '@commise/i18n';
+import { KeptSessionContext } from '@commise/features-recipes/session';
 import { useCookMarks, useServingScale } from '@commise/features-recipes/cook';
 import { ABSENT_QUANTITY, statedQuantity, type RecipeIngredientView } from '@kitchensink/recipe-core';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { makeKeptStore } from '../../__fixtures__/makeKeptStore.js';
 import { makeKeptWrapper } from '../../__fixtures__/makeKeptWrapper.js';
 import { cookingMessages } from '../../messages.js';
 import { useCookingIngredients } from '../useCookingIngredients.js';
@@ -214,5 +216,31 @@ describe('useCookingIngredients', () => {
         // The page (fresh lines) sees butter at position 1; cooking mode (its snapshot) still sees it at 0.
         expect([...result.current.marks.checkedLines]).toEqual([1]);
         expect(checkedOf(result)).toEqual([0]);
+    });
+
+    it('keeps the amounts and writes nothing after another tab ended the session', async () => {
+        const id = nextId();
+        const data = new Map<string, string>();
+        const here = makeKeptStore(data).kept;
+        await here.scope('user_test');
+        await here.dispatch({ type: 'startSession', recipeId: id, step: { index: 0, digest: 'a' } });
+        Wrapper = ({ children }) => <KeptSessionContext value={here}>{children}</KeptSessionContext>;
+        const { result } = mount(id);
+        await act(async () => result.current.cooking.setServings(6));
+        await act(async () => result.current.cooking.toggle(0));
+
+        const elsewhere = makeKeptStore(data).kept;
+        await elsewhere.scope('user_test');
+        await elsewhere.dispatch({ type: 'finish', recipeId: id });
+        await act(async () => here.reread());
+        const after = [...data.values()].join();
+        await act(async () => result.current.cooking.toggle(1));
+        await act(async () => result.current.cooking.setServings(3));
+
+        const { view } = result.current.cooking;
+        expect(view.kind === 'list' ? view.servings : undefined).toBe(6);
+        expect(checkedOf(result)).toEqual([0]);
+        expect([...data.values()].join()).toBe(after);
+        expect(JSON.parse(data.get('cook.v2.user_test') ?? '{}')).not.toHaveProperty(['entries', id]);
     });
 });

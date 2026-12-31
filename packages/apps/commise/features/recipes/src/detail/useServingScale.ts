@@ -8,7 +8,7 @@
  * @pattern Adapter — the kept record's optional count, clamped to the recipe's range, for the render
  */
 import { clampServings } from '@kitchensink/recipe-core/scaling';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 
 import { useKeptSession } from '../session/kept/KeptSessionContext.js';
 
@@ -31,16 +31,23 @@ export interface ServingScaleBinding {
 export function useServingScale(recipeId: string, baseServings: number): ServingScaleBinding {
     const { kept, doc } = useKeptSession();
     const chosen = doc?.entries[recipeId]?.servings;
+    // The store answers after its write, so the count just asked for is shown until then: a second press counts from
+    // it. Each press is its own object, so an earlier answer cannot clear a later one.
+    const [asked, setAsked] = useState<{ readonly recipeId: string; readonly servings: number }>();
+    // Clamped on the way out too: the recipe's own count, which bounds the range, can change under a kept one.
+    const settled = chosen === undefined ? baseServings : clampServings(chosen, baseServings);
 
     return {
-        // Clamped on the way out too: the recipe's own count, which bounds the range, can change under a kept one.
-        servings: chosen === undefined ? baseServings : clampServings(chosen, baseServings),
+        servings: asked?.recipeId === recipeId ? asked.servings : settled,
         setServings: useCallback(
             (servings: number) => {
+                const mine = { recipeId, servings: clampServings(servings, baseServings) };
+                setAsked(mine);
                 void kept
-                    .dispatch({ type: 'setServings', recipeId, servings: clampServings(servings, baseServings) })
+                    .dispatch({ type: 'setServings', ...mine })
                     // The store reports its own failures.
-                    .catch(() => undefined);
+                    .catch(() => undefined)
+                    .finally(() => setAsked((current) => (current === mine ? undefined : current)));
             },
             [kept, recipeId, baseServings],
         ),

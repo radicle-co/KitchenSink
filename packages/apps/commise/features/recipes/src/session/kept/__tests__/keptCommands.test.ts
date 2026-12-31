@@ -107,6 +107,15 @@ describe('startSession', () => {
         expect(next.entries['r1']).toMatchObject({ kind: 'cooking', step: step(0), ticks: [] });
     });
 
+    it('takes the given count only when the entry has none', () => {
+        const start: KeptCommand = { type: 'startSession', recipeId: 'r1', step: step(0), servings: 6 };
+
+        expect(applied(run(makeDoc(), start)).entries['r1']).toMatchObject({ servings: 6 });
+        expect(
+            applied(run(makeDoc({ entries: { r1: makePage({ servings: 8 }) } }), start)).entries['r1'],
+        ).toMatchObject({ servings: 8 });
+    });
+
     it('over a cooking entry joins it, writes nothing, and returns that entry step (mutant: overwrites)', () => {
         const doc = makeDoc({ entries: { r1: makeCooking({ step: step(3), ticks: [TICK.butter] }) } });
         const outcome = run(doc, { type: 'startSession', recipeId: 'r1', step: step(0) });
@@ -492,10 +501,19 @@ describe('the recipe page’s commands', () => {
         expect(cleared.entries['r1']).toEqual({ kind: 'page', ticks: [], lastTouch: NOW });
     });
 
-    it('setPageStep never touches a session, and removing a mark that is not there writes nothing', () => {
+    it('setPageStep on a session moves its step and keeps its marks, ticks and line ticks', () => {
+        const entry = makeCooking({ step: step(1), marks: [step(0)], ticks: [TICK.butter] });
+        const moved = applied(
+            run(makeDoc({ entries: { r1: entry } }), { type: 'setPageStep', recipeId: 'r1', step: step(2) }),
+        );
+
+        expect(moved.entries['r1']).toEqual({ ...entry, step: step(2), lastTouch: NOW });
+    });
+
+    it('removing a mark from a session, or one that is not there, writes nothing', () => {
         const session = makeDoc({ entries: { r1: makeCooking() } });
 
-        expect(run(session, { type: 'setPageStep', recipeId: 'r1', step: step(2) }).kind).toBe('unchanged');
+        expect(run(session, { type: 'setPageStep', recipeId: 'r1', step: undefined }).kind).toBe('unchanged');
         expect(run(makeDoc(), { type: 'setPageStep', recipeId: 'r1', step: undefined }).kind).toBe('unchanged');
     });
 });

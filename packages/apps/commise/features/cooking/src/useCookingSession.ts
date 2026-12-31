@@ -142,7 +142,8 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
     const status: SessionStatus = done ? 'complete' : 'cooking';
 
     const start = useCallback(
-        () => kept.dispatch({ type: 'startSession', recipeId, step: { index: 0, digest: digests[0] } }),
+        (servings?: number) =>
+            kept.dispatch({ type: 'startSession', recipeId, step: { index: 0, digest: digests[0] }, servings }),
         [kept, recipeId, digests],
     );
 
@@ -203,20 +204,8 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
     const cookAgain = (): void => {
         // Finish may still be on its way to storage, so Done stays until the new session is written: the old entry's
         // step is never drawn. A start that fails leaves Done, where the cook can press again.
-        // Finish removed the entry and its servings with it: the count the cook chose is written again, unless one has
-        // been chosen since.
-        const servings = entry?.servings;
-        void start()
-            .then(async (outcome) => {
-                if (
-                    servings !== undefined &&
-                    outcome.kind === 'applied' &&
-                    outcome.doc.entries[recipeId]?.servings === undefined
-                ) {
-                    await kept.dispatch({ type: 'setServings', recipeId, servings });
-                }
-            })
-            .then(() => setDone(false));
+        // Finish removed the entry and its servings with it, so the start carries the count the cook chose.
+        void start(entry?.servings).then(() => setDone(false));
     };
 
     return {

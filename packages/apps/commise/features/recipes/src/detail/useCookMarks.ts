@@ -116,11 +116,7 @@ export function useCookMarks(
                 const marked = markOf(current);
                 const same = marked !== undefined && matchStep(marked, digests) === index;
 
-                if (current?.kind !== 'cooking') {
-                    send({ type: 'setPageStep', recipeId, step: same ? undefined : { index, digest } });
-                } else if (!same) {
-                    send({ type: 'setStep', recipeId, step: { index, digest } });
-                }
+                send({ type: 'setPageStep', recipeId, step: same ? undefined : { index, digest } });
             },
             [cookingSteps, digests, entryNow, send, recipeId],
         ),

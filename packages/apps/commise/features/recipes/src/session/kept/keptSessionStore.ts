@@ -73,7 +73,12 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
     const { port } = deps;
     const listeners = new Set<() => void>();
     let state: StoreState = { subject: undefined, generation: 0, snapshot: { status: 'loading' } };
-    let hydrating: Promise<void> | undefined;
+    // Until the first `scope` with a cook or `null`, a press waits: auth still loading is not "signed out", and the
+    // page is already drawn.
+    let release: (loaded?: Promise<void>) => void = () => undefined;
+    let hydrating: Promise<void> | undefined = new Promise<void>((resolve) => {
+        release = resolve;
+    });
     let warnedNoLocks = false;
     let reportedWriteFailure = false;
     let reportedPortFailure = false;
@@ -261,7 +266,11 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
     const clear = async (subject: string | undefined): Promise<void> => {
         // Clearing another cook (a switch of cook ends the old one's session) must not reset the cook now scoped.
         if (subject === undefined || subject === state.subject || state.subject === undefined) {
-            hydrating = undefined;
+            // Before the first scope, presses go on waiting for it.
+            if (state.subject !== undefined || state.snapshot.status !== 'loading') {
+                hydrating = undefined;
+            }
+
             pending = undefined;
             unsaved = [];
             lastRaw = undefined;
@@ -285,7 +294,12 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
         }
 
         if (subject === null) {
-            await clear(state.subject);
+            const clearing = clear(state.subject);
+            set({ snapshot: { status: 'signedOut' } });
+            hydrating = undefined;
+            // A press that waited is dropped now, before another cook can be scoped.
+            release();
+            await clearing;
             set({ snapshot: { status: 'signedOut' } });
             await removeKeys(undefined);
 
@@ -311,6 +325,7 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
         set({ subject, generation, snapshot: { status: 'loading' } });
         // Assigned before the first await, so a dispatch made while the cook loads waits for it.
         hydrating = removeKeys(keptKeyFor(subject)).then(() => hydrate(subject, generation));
+        release(hydrating);
         await hydrating;
     };
 

@@ -6,7 +6,7 @@
  * the store's rule (`keptSessionStore.test.ts`).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
 import { stepDigestsOf, type IngredientLineDigestInput } from '@kitchensink/cooking-core';
@@ -14,7 +14,9 @@ import { stepDigestsOf, type IngredientLineDigestInput } from '@kitchensink/cook
 import { makeMemoryKeptStore } from '../../__fixtures__/cookMarks.js';
 import { KeptSessionContext } from '../../session/kept/KeptSessionContext.js';
 import { makeCooking, makeDoc } from '../../session/kept/__fixtures__/keptFixtures.js';
-import type { KeptSessionStore } from '../../session/kept/keptSessionStore.js';
+import { makeFakeLocks, makeFakePort } from '../../session/kept/__fixtures__/fakeKeptPort.js';
+import { keptKeyFor, serializeKeptDocument } from '../../session/kept/keptRecord.js';
+import { createKeptSessionStore, type KeptSessionStore } from '../../session/kept/keptSessionStore.js';
 import { useCookMarks } from '../useCookMarks.js';
 
 afterEach(cleanup);
@@ -282,5 +284,27 @@ describe('useCookMarks', () => {
 
         expect(dispatch).toHaveBeenCalledTimes(1);
         expect(result.current.hasMarks).toBe(false);
+    });
+
+    it('moves the session to a step tapped while the record loads (mutant: the hook chooses the page command)', async () => {
+        const entry = makeCooking({ step: { index: 0, digest: stepDigestsOf(STEPS)[0] ?? '' } });
+        const fake = makeFakePort({
+            [keptKeyFor('A')]: serializeKeptDocument(makeDoc({ entries: { rec_1: entry } })),
+        });
+        const locks = makeFakeLocks();
+        const kept = createKeptSessionStore({
+            port: fake.port,
+            exclusiveOf: () => locks,
+            now: () => new Date(entry.lastTouch).toISOString(),
+            report: () => undefined,
+            warn: () => undefined,
+        });
+        const { result } = renderHook(() => useCookMarks('rec_1', LINES, STEPS), { wrapper: wrapperFor(kept) });
+
+        act(() => result.current.toggleStep(2));
+        await act(async () => kept.scope('A'));
+
+        await waitFor(() => expect(result.current.currentStep).toBe(2));
+        expect(fake.data.get(keptKeyFor('A'))).toContain(stepDigestsOf(STEPS)[1]);
     });
 });

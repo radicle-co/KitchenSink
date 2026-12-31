@@ -40,9 +40,14 @@ export type KeptCommand =
     /** Clear ticks' Undo: adds these ticks back and removes none. */
     | { readonly type: 'restoreTicks'; readonly recipeId: string; readonly lines: readonly IngredientTickKey[] }
     | { readonly type: 'setServings'; readonly recipeId: string; readonly servings: number }
-    /** The recipe page's step mark before cooking; `undefined` removes it. A session's mark is its `step`. */
+    /**
+     * A tap on the recipe page's step. Before cooking it sets the page's mark, and `undefined` removes it. In a session
+     * it moves the session's step, and `undefined` does nothing. The reducer chooses, because only it sees the entry as
+     * it is under the lock.
+     */
     | { readonly type: 'setPageStep'; readonly recipeId: string; readonly step: StepMark | undefined }
-    | { readonly type: 'startSession'; readonly recipeId: string; readonly step: StepMark }
+    /** `servings` is the count to keep when the entry has none, which is "Cook it again" after Finish removed it. */
+    | { readonly type: 'startSession'; readonly recipeId: string; readonly step: StepMark; readonly servings?: number }
     /** Resume's "Start from step 1": ends the session and starts a new one. */
     | { readonly type: 'resetSession'; readonly recipeId: string; readonly step: StepMark }
     | { readonly type: 'setStep'; readonly recipeId: string; readonly step: StepMark }
@@ -167,7 +172,7 @@ function onEntry(
 
 function setPageStep(entry: KeptEntry, step: StepMark | undefined): KeptEntry | undefined {
     if (entry.kind === 'cooking') {
-        return undefined;
+        return step === undefined || sameMark(entry.step, step) ? undefined : { ...entry, step };
     }
 
     if (step !== undefined) {
@@ -193,7 +198,11 @@ function clearPageMarks(entry: KeptEntry): KeptEntry | undefined {
     return { ...(unmarked ?? entry), ticks: [] };
 }
 
-function startSession(doc: KeptDocument, recipeId: string, step: StepMark, now: string): KeptOutcome {
+function startSession(
+    doc: KeptDocument,
+    { recipeId, step, servings }: Extract<KeptCommand, { readonly type: 'startSession' }>,
+    now: string,
+): KeptOutcome {
     const entry = doc.entries[recipeId];
 
     if (entry?.kind === 'cooking') {
@@ -206,7 +215,7 @@ function startSession(doc: KeptDocument, recipeId: string, step: StepMark, now: 
         marks: [],
         lineTicks: [],
         ticks: entry?.ticks ?? [],
-        ...(entry?.servings === undefined ? {} : { servings: entry.servings }),
+        ...((entry?.servings ?? servings) === undefined ? {} : { servings: entry?.servings ?? servings }),
         lastTouch: now,
     };
 
@@ -424,7 +433,7 @@ export function applyKeptCommand(doc: KeptDocument, command: KeptCommand, now: s
         case 'setPageStep':
             return onEntry(doc, command.recipeId, now, (e) => setPageStep(e, command.step));
         case 'startSession':
-            return startSession(doc, command.recipeId, command.step, now);
+            return startSession(doc, command, now);
         case 'resetSession':
             return resetSession(doc, command.recipeId, command.step, now);
         case 'setStep':

@@ -1339,4 +1339,45 @@ describe('useFieldRevealHost: a held focus checks once more when the iPhone keyb
 
         expect(seam.scrolls).toEqual([{ y: 132, animated: true }]);
     });
+
+    /** A focus with an end that reads only once the footer unpins, held through the keyboard's shrink to 300 dp. */
+    async function heldWithPinnedFooter(rendered: ReturnType<typeof host>): Promise<void> {
+        seam.measures = [{ top: 200, height: 47, offset: 0 }, null];
+        await act(async () => {
+            rendered.result.current.revealer({ kind: 'focus', field, end: { measureLayout: () => undefined } });
+            await Promise.resolve();
+        });
+        seam.measures = [{ top: 300, height: 47, offset: 0 }, null];
+        await resize(rendered, 300);
+    }
+
+    it('the footer unpins while the keyboard is still rising: the field and the end show together', async () => {
+        const rendered = iphone();
+        await heldWithPinnedFooter(rendered);
+        seam.held = [];
+        await resize(rendered, 416);
+        await keyboardUp();
+
+        await act(async () => {
+            seam.held?.forEach((answer, index) => {
+                answer(index % 2 === 0 ? { top: 245, height: 47, offset: 55 } : { top: 295, height: 184, offset: 55 });
+            });
+            await Promise.resolve();
+        });
+
+        expect(seam.scrolls.at(-1)).toEqual({ y: 126, animated: true });
+    });
+
+    it('a footer that stays pinned: after the keyboard is up, a growth does not undo the cook’s own scroll', async () => {
+        const rendered = iphone();
+        await heldWithPinnedFooter(rendered);
+        seam.measures = [{ top: 245, height: 47, offset: 55 }, null];
+        await keyboardUp();
+        const before = seam.scrolls.length;
+        // The cook scrolled the field out of view; the end still cannot be read.
+        seam.measures = [{ top: 450, height: 47, offset: 0 }, null];
+        await resize(rendered, 416);
+
+        expect(seam.scrolls).toHaveLength(before);
+    });
 });

@@ -42,7 +42,8 @@ vi.mock('react-native-safe-area-context', () => ({
 }));
 vi.mock('../../layout/useKeyboardShown.native.js', () => ({ useKeyboardShown: () => false }));
 vi.mock('../../motion/useReduceMotion.native.js', () => ({ useReduceMotion: () => false }));
-vi.mock('../../fieldReveal/measureField.native.js', () => ({
+vi.mock('../../fieldReveal/measureField.native.js', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../fieldReveal/measureField.native.js')>()),
     measureField: (target: RevealTarget): Promise<FieldMeasure | null> =>
         seam.throughTargets
             ? new Promise((resolve) => {

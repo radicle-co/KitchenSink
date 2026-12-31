@@ -15,8 +15,17 @@ export const ASIDE_QUERY = { minWidth: 1024, minEm: 62 } as const;
 /** Sideways, the coming steps stand beside the step, and the step number shows, from this many em of the text. */
 export const BESIDE_MIN_EM = 40;
 
-/** A page no wider than this many em of the text has no room for the step number. */
-const NUMBER_MIN_EM = 15;
+/**
+ * A page no wider than this many em of the text has no room for the step number. A recipe with ten steps or more needs
+ * a wider margin for its two digits, so its number goes earlier (D192).
+ */
+const NUMBER_MIN_EM = { oneDigit: 15, twoDigits: 20 } as const;
+
+const TWO_DIGITS_FROM = 10;
+
+/** Two of the widest digits at the size of a step, in em of the text, and the gap after them. */
+const DIGITS_EM = 2.25;
+const DIGITS_GAP = 8;
 
 /** The tablet's and desktop's column, and the least width that flows the later steps on. */
 const COLUMN = { max: 640, from: 640 } as const;
@@ -45,21 +54,25 @@ export interface Pads {
 export interface PageEdges {
     readonly now: Pads;
     readonly coming: Pads;
+    /** Where the step's number starts. */
+    readonly number: number;
     /** The width of a tablet's centred column; no other room has one. */
     readonly column?: number;
-    /** How far a tick row starts before the words of a one-line step, so its words start where theirs do. */
+    /** How far a tick row starts before the words of a one-line step, so its box starts where the number does. */
     readonly pull: number;
 }
 
+/** Where the number starts and where the words start beside one digit, and the block's far pad. */
 const PADS = {
-    phone: { number: 48, plain: 16, end: 16 },
-    tablet: { start: 40, end: 0 },
-    desktop: { start: 80, end: 32 },
-    now: { start: 56, end: 24 },
-    coming: { start: 24, end: 24 },
+    phone: { number: 16, start: 48, end: 16 },
+    tablet: { number: 0, start: 40, end: 0 },
+    desktop: { number: 32, start: 80, end: 32 },
+    sideways: { number: 24, start: 56, end: 24 },
+    /** The words' start where the number is out. */
+    plain: 16,
+    /** The coming steps' own column of a sideways page. */
+    beside: { start: 24, end: 24 },
 } as const;
-
-const PULL = { phone: 32, tablet: 40, desktop: 48 } as const;
 
 /** The desktop's recipe column, and the share of a sideways page that the coming steps take. */
 const DESKTOP_COLUMN = 704;
@@ -75,14 +88,16 @@ export const PAGE_CLASS = {
     noNumber:
         '[@media(max-width:15rem)]:hidden [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:hidden',
     /** The current step's own pads. */
-    now: 'pe-4 ps-12 [@media(max-width:15rem)]:ps-4 [@media(min-width:640px)_and_(min-height:416.02px)]:pe-0 [@media(min-width:640px)_and_(min-height:416.02px)]:ps-10 [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:pe-6 [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:ps-14 min-[1024px]:min-[62rem]:pe-8! min-[1024px]:min-[62rem]:ps-20! [@media(min-width:640px)_and_(min-height:416.02px)]:mx-auto [@media(min-width:640px)_and_(min-height:416.02px)]:w-[min(640px,100%-48px)] min-[1024px]:min-[62rem]:mx-0! min-[1024px]:min-[62rem]:w-auto! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ps-4',
+    now: 'pe-[16px] ps-[48px] [@media(max-width:15rem)]:ps-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:pe-0 [@media(min-width:640px)_and_(min-height:416.02px)]:ps-[40px] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:pe-[24px] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:ps-[56px] min-[1024px]:min-[62rem]:pe-[32px]! min-[1024px]:min-[62rem]:ps-[80px]! [@media(min-width:640px)_and_(min-height:416.02px)]:mx-auto [@media(min-width:640px)_and_(min-height:416.02px)]:w-[min(640px,100%-48px)] min-[1024px]:min-[62rem]:mx-0! min-[1024px]:min-[62rem]:w-auto! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ps-[16px]',
     /** The coming steps' pads. */
-    coming: 'pe-4 ps-12 [@media(max-width:15rem)]:ps-4 [@media(min-width:640px)_and_(min-height:416.02px)]:pe-0 [@media(min-width:640px)_and_(min-height:416.02px)]:ps-10 [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:px-6 min-[1024px]:min-[62rem]:pe-8! min-[1024px]:min-[62rem]:ps-20! [@media(min-width:640px)_and_(min-height:416.02px)]:mx-auto [@media(min-width:640px)_and_(min-height:416.02px)]:w-[min(640px,100%-48px)] min-[1024px]:min-[62rem]:mx-0! min-[1024px]:min-[62rem]:w-auto! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ps-4',
+    coming: 'pe-[16px] ps-[48px] [@media(max-width:15rem)]:ps-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:pe-0 [@media(min-width:640px)_and_(min-height:416.02px)]:ps-[40px] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:px-[24px] min-[1024px]:min-[62rem]:pe-[32px]! min-[1024px]:min-[62rem]:ps-[80px]! [@media(min-width:640px)_and_(min-height:416.02px)]:mx-auto [@media(min-width:640px)_and_(min-height:416.02px)]:w-[min(640px,100%-48px)] min-[1024px]:min-[62rem]:mx-0! min-[1024px]:min-[62rem]:w-auto! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ps-[16px]',
     /** Where the step's number stands. */
-    number: 'start-4 [@media(min-width:640px)_and_(min-height:416.02px)]:start-0 [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:start-6 min-[1024px]:min-[62rem]:start-8!',
+    number: 'start-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:start-0 [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:start-[24px] min-[1024px]:min-[62rem]:start-[32px]!',
     /** A tick row: it starts in the number's margin, and its gap takes what the box leaves. */
     tickRow:
-        '-ms-8 gap-2 [@media(max-width:15rem)]:ms-0 [@media(min-width:640px)_and_(min-height:416.02px)]:-ms-10 [@media(min-width:640px)_and_(min-height:416.02px)]:gap-4 min-[1024px]:min-[62rem]:-ms-12! min-[1024px]:min-[62rem]:gap-6! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ms-0',
+        '-ms-[32px] gap-[8px] [@media(max-width:15rem)]:ms-0 [@media(min-width:640px)_and_(min-height:416.02px)]:-ms-[40px] [@media(min-width:640px)_and_(min-height:416.02px)]:gap-[16px] min-[1024px]:min-[62rem]:-ms-[48px]! min-[1024px]:min-[62rem]:gap-[24px]! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ms-0',
+    /** The step before, on a desktop: its words start where the step's do. */
+    previous: 'pe-[32px] ps-[80px]',
     /** Hidden where the ingredients column stands. */
     phoneOnlyAside: 'min-[1024px]:min-[62rem]:hidden',
     /** The block of later steps: hidden until the coming steps flow on. */
@@ -90,6 +105,21 @@ export const PAGE_CLASS = {
     /** The phone's second coming step: hidden where they flow on. */
     phoneOnly: '[@media(min-width:640px)_and_(min-height:416.02px)]:hidden min-[1024px]:min-[62rem]:hidden',
 } as const;
+
+/** Each web class of a recipe with ten steps or more, where it differs: two digits need a wider margin. */
+const TWO_DIGIT_CLASS = {
+    ...PAGE_CLASS,
+    previous: 'pe-[32px] ps-[max(80px,40px+2.25rem)]',
+    noNumber: `[@media(max-width:20rem)]:hidden ${PAGE_CLASS.noNumber}`,
+    now: 'pe-[16px] ps-[calc(24px+2.25rem)] [@media(max-width:20rem)]:ps-[16px]! [@media(min-width:640px)_and_(min-height:416.02px)]:pe-0 [@media(min-width:640px)_and_(min-height:416.02px)]:ps-[calc(8px+2.25rem)] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:pe-[24px] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:ps-[calc(32px+2.25rem)] min-[1024px]:min-[62rem]:pe-[32px]! min-[1024px]:min-[62rem]:ps-[max(80px,40px+2.25rem)]! [@media(min-width:640px)_and_(min-height:416.02px)]:mx-auto [@media(min-width:640px)_and_(min-height:416.02px)]:w-[min(640px,100%-48px)] min-[1024px]:min-[62rem]:mx-0! min-[1024px]:min-[62rem]:w-auto! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ps-[16px]',
+    coming: 'pe-[16px] ps-[calc(24px+2.25rem)] [@media(max-width:20rem)]:ps-[16px]! [@media(min-width:640px)_and_(min-height:416.02px)]:pe-0 [@media(min-width:640px)_and_(min-height:416.02px)]:ps-[calc(8px+2.25rem)] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:px-[24px] min-[1024px]:min-[62rem]:pe-[32px]! min-[1024px]:min-[62rem]:ps-[max(80px,40px+2.25rem)]! [@media(min-width:640px)_and_(min-height:416.02px)]:mx-auto [@media(min-width:640px)_and_(min-height:416.02px)]:w-[min(640px,100%-48px)] min-[1024px]:min-[62rem]:mx-0! min-[1024px]:min-[62rem]:w-auto! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ps-[16px]',
+    tickRow:
+        '-ms-[calc(8px+2.25rem)] gap-[max(8px,2.25rem-16px)] [@media(max-width:20rem)]:ms-0! [@media(max-width:20rem)]:gap-[8px]! [@media(min-width:640px)_and_(min-height:416.02px)]:-ms-[calc(8px+2.25rem)] [@media(min-width:640px)_and_(min-height:416.02px)]:gap-[max(16px,2.25rem-16px)] min-[1024px]:min-[62rem]:-ms-[max(48px,8px+2.25rem)]! min-[1024px]:min-[62rem]:gap-[max(24px,2.25rem-16px)]! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ms-0',
+} as const;
+
+/** The web classes for a recipe of this many steps. */
+export const pageClass = (stepCount: number): Readonly<Record<keyof typeof PAGE_CLASS, string>> =>
+    stepCount < TWO_DIGITS_FROM ? PAGE_CLASS : TWO_DIGIT_CLASS;
 
 /** The arrangement of the cooking page. */
 export interface PageLayout {
@@ -110,9 +140,10 @@ export interface PageLayout {
  * The arrangement for a room.
  *
  * @param room - The window less its safe areas, and the cook's text size.
+ * @param stepCount - The recipe's steps: only the step number depends on it.
  * @returns What stands where. Pure.
  */
-export function pageLayout({ width, height, scale }: CookingRoom): PageLayout {
+export function pageLayout({ width, height, scale }: CookingRoom, stepCount = 1): PageLayout {
     const hasAside = width >= ASIDE_QUERY.minWidth && width >= ASIDE_QUERY.minEm * EM * scale;
     const sideways = !hasAside && width >= SIDEWAYS_QUERY.minWidth && height <= SIDEWAYS_QUERY.maxHeight;
     const wideForText = width >= BESIDE_MIN_EM * EM * scale;
@@ -124,7 +155,9 @@ export function pageLayout({ width, height, scale }: CookingRoom): PageLayout {
         dockIsOneRow: sideways || hasAside,
         comingBeside: sideways && wideForText,
         hasAside,
-        showsStepNumber: width > NUMBER_MIN_EM * EM * scale && (!sideways || wideForText),
+        showsStepNumber:
+            width > NUMBER_MIN_EM[stepCount < TWO_DIGITS_FROM ? 'oneDigit' : 'twoDigits'] * EM * scale &&
+            (!sideways || wideForText),
         comingFlowsOn,
     };
 }
@@ -133,34 +166,38 @@ export function pageLayout({ width, height, scale }: CookingRoom): PageLayout {
  * The pads for a room. A phone's count from the edge of the page, a tablet's from the edge of its column.
  *
  * @param room - The window less its safe areas, and the cook's text size.
+ * @param stepCount - The recipe's steps: ten or more take a wider margin.
  * @returns What each block pads by. Pure.
  */
-export function pageEdges(room: CookingRoom): PageEdges {
-    const { showsStepNumber, comingBeside, comingFlowsOn, hasAside } = pageLayout(room);
-    const { phone, tablet, desktop } = PADS;
-
-    if (comingBeside) {
-        return { now: PADS.now, coming: PADS.coming, pull: PULL.phone };
-    }
-
-    const numbered = { start: showsStepNumber ? phone.number : phone.plain, end: phone.end };
-    const pads = hasAside ? desktop : comingFlowsOn ? tablet : numbered;
-    const pull = hasAside ? PULL.desktop : comingFlowsOn ? PULL.tablet : PULL.phone;
-
+export function pageEdges(room: CookingRoom, stepCount = 1): PageEdges {
+    const { showsStepNumber, comingBeside, comingFlowsOn, hasAside } = pageLayout(room, stepCount);
+    const margin = hasAside ? PADS.desktop : comingBeside ? PADS.sideways : comingFlowsOn ? PADS.tablet : PADS.phone;
+    const afterDigits = margin.number + DIGITS_EM * EM * room.scale + DIGITS_GAP;
+    const wordsStart = stepCount < TWO_DIGITS_FROM ? margin.start : afterDigits;
+    // A desktop's margin holds two digits already, until the text grows.
+    const numberedStart = hasAside ? Math.max(margin.start, afterDigits) : wordsStart;
+    const now = { start: showsStepNumber ? numberedStart : PADS.plain, end: margin.end };
     const column = comingFlowsOn && !hasAside ? Math.min(COLUMN.max, room.width - EDGES.tablet) : undefined;
 
-    return { now: pads, coming: pads, column, pull: showsStepNumber ? pull : 0 };
+    return {
+        now,
+        coming: comingBeside ? PADS.beside : now,
+        number: margin.number,
+        column,
+        pull: showsStepNumber ? now.start - margin.number : 0,
+    };
 }
 
 /**
  * The widths for a room.
  *
  * @param room - The window less its safe areas, and the cook's text size.
+ * @param stepCount - The recipe's steps.
  * @returns What each block of words has. Pure.
  */
-export function textWidths(room: CookingRoom): TextWidths {
-    const { comingBeside, comingFlowsOn, hasAside } = pageLayout(room);
-    const { now, coming } = pageEdges(room);
+export function textWidths(room: CookingRoom, stepCount = 1): TextWidths {
+    const { comingBeside, comingFlowsOn, hasAside } = pageLayout(room, stepCount);
+    const { now, coming } = pageEdges(room, stepCount);
     const inside = (column: number, pads: Pads): number => column - pads.start - pads.end;
 
     if (comingBeside) {

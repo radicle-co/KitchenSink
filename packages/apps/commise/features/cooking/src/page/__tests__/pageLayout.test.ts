@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { PAGE_CLASS, pageLayout } from '../pageLayout.js';
+import { PAGE_CLASS, pageClass, pageLayout } from '../pageLayout.js';
 import { pageEdges, textWidths } from '../pageLayout.js';
 
 const at = (width: number, height: number, scale = 1) => pageLayout({ width, height, scale });
@@ -62,8 +62,8 @@ describe('pageLayout', () => {
         const unnumbered = '[@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]';
 
         expect(pageEdges({ width: 667, height: 375, scale: 2 }).now.start).toBe(16);
-        expect(PAGE_CLASS.now).toContain(`${unnumbered}:ps-4`);
-        expect(PAGE_CLASS.coming).toContain(`${unnumbered}:ps-4`);
+        expect(PAGE_CLASS.now).toContain(`${unnumbered}:ps-[16px]`);
+        expect(PAGE_CLASS.coming).toContain(`${unnumbered}:ps-[16px]`);
         expect(PAGE_CLASS.tickRow).toContain(`${unnumbered}:ms-0`);
     });
 
@@ -126,16 +126,24 @@ describe('pageEdges', () => {
     const edges = (width: number, height: number, scale = 1) => pageEdges({ width, height, scale });
 
     it.each([
-        ['a phone', 390, 844, 1, { start: 48, end: 16 }, 32, undefined],
-        ['a phone with no room for the number', 320, 568, 2, { start: 16, end: 16 }, 0, undefined],
-        ['a tablet upright', 820, 1180, 1, { start: 40, end: 0 }, 40, 640],
-        ['a desktop', 1280, 800, 1, { start: 80, end: 32 }, 48, undefined],
-    ] as const)('gives %s its pads and the pull of a tick row', (_name, width, height, scale, pads, pull, column) => {
-        expect(edges(width, height, scale)).toEqual({ now: pads, coming: pads, pull, column });
-    });
+        ['a phone', 390, 844, 1, { start: 48, end: 16 }, 32, undefined, 16],
+        ['a phone with no room for the number', 320, 568, 2, { start: 16, end: 16 }, 0, undefined, 16],
+        ['a tablet upright', 820, 1180, 1, { start: 40, end: 0 }, 40, 640, 0],
+        ['a desktop', 1280, 800, 1, { start: 80, end: 32 }, 48, undefined, 32],
+    ] as const)(
+        'gives %s its pads and the pull of a tick row',
+        (_name, width, height, scale, pads, pull, column, number) => {
+            expect(edges(width, height, scale)).toEqual({ now: pads, coming: pads, pull, column, number });
+        },
+    );
 
     it('pads the two sideways columns apart', () => {
-        expect(edges(844, 390)).toEqual({ now: { start: 56, end: 24 }, coming: { start: 24, end: 24 }, pull: 32 });
+        expect(edges(844, 390)).toEqual({
+            now: { start: 56, end: 24 },
+            coming: { start: 24, end: 24 },
+            pull: 32,
+            number: 24,
+        });
     });
 });
 
@@ -145,5 +153,53 @@ describe('pageEdges: the column', () => {
         expect(pageEdges({ width: 660, height: 900, scale: 1 }).column).toBe(612);
         expect(pageEdges({ width: 390, height: 844, scale: 1 }).column).toBeUndefined();
         expect(pageEdges({ width: 1280, height: 800, scale: 1 }).column).toBeUndefined();
+    });
+});
+
+describe('the margin of a recipe with ten steps or more', () => {
+    const wordsAt = (width: number, height: number, stepCount: number, scale = 1) => {
+        const { now, number } = pageEdges({ width, height, scale }, stepCount);
+
+        return { number, start: now.start };
+    };
+
+    it.each([
+        ['a phone', 390, 844, { number: 16, start: 60 }],
+        ['a tablet upright', 820, 1180, { number: 0, start: 44 }],
+        ['a sideways page', 844, 390, { number: 24, start: 68 }],
+        ['a desktop', 1280, 800, { number: 32, start: 80 }],
+    ] as const)('starts the words of %s two digits past its number', (_name, width, height, expected) => {
+        expect(wordsAt(width, height, 10)).toEqual(expected);
+        expect(wordsAt(width, height, 12)).toEqual(expected);
+    });
+
+    it('keeps the narrow margin up to nine steps', () => {
+        expect(wordsAt(390, 844, 9)).toEqual({ number: 16, start: 48 });
+    });
+
+    it('takes the number out at 20 times the text size or less, not 15', () => {
+        expect(pageLayout({ width: 390, height: 844, scale: 1.5 }, 10).showsStepNumber).toBe(false);
+        expect(pageLayout({ width: 390, height: 844, scale: 1.5 }, 9).showsStepNumber).toBe(true);
+        expect(wordsAt(320, 568, 10).start).toBe(16);
+        expect(wordsAt(321, 568, 10).start).toBe(60);
+    });
+
+    it('writes the same numbers into the web classes', () => {
+        const { now, coming, tickRow, noNumber } = pageClass(10);
+
+        expect(now).toContain('ps-[calc(24px+2.25rem)]');
+        expect(coming).toContain('ps-[calc(24px+2.25rem)]');
+        expect(now).toContain('[@media(max-width:20rem)]:ps-[16px]');
+        expect(noNumber).toContain('[@media(max-width:20rem)]:hidden');
+        expect(tickRow).toContain('-ms-[calc(8px+2.25rem)]');
+        expect(pageClass(9)).toBe(PAGE_CLASS);
+    });
+
+    it('keeps every web pad in px, so it does not grow with the text', () => {
+        for (const set of [pageClass(9), pageClass(10)]) {
+            for (const value of Object.values(set)) {
+                expect(value).not.toMatch(/(^|:| )-?(p[xyse]|m[se]|gap|start)-[1-9]/);
+            }
+        }
     });
 });

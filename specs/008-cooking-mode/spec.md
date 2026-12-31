@@ -18,7 +18,7 @@
 
 ### User Story 1 - Cooking Mode (Priority: P2)
 
-A user selects a recipe and enters "Cooking Mode," which presents a step-by-step, hands-free-friendly interface optimized for use while actively cooking. The current step leads the screen in calm, readable text sized for a cook at arm's length, and the coming steps stand below it in small text (FR-032). The user advances through steps with simple gestures, taps, or voice commands. Timers are integrated for steps that require waiting.
+A user selects a recipe and enters "Cooking Mode," which presents a step-by-step, hands-free-friendly interface optimized for use while actively cooking. The current step leads the screen in calm, readable text sized for a cook at arm's length, and the coming steps stand below it, or beside it on a phone held sideways, in small text (FR-032). The user advances through steps with simple gestures, taps, or voice commands. Timers are integrated for steps that require waiting.
 
 **Why this priority**: Cooking mode is a high-engagement feature that makes the app genuinely useful in the kitchen, differentiating it from static recipe viewers.
 
@@ -26,7 +26,7 @@ A user selects a recipe and enters "Cooking Mode," which presents a step-by-step
 
 **Acceptance Scenarios**:
 
-1. **Given** a user selects a recipe, **When** they enter Cooking Mode, **Then** the first instruction step is displayed in the type sizes FR-032 sets, readable at arm's length.
+1. **Given** a user selects a recipe, **When** they enter Cooking Mode for a new session, **Then** the first instruction step is displayed in the type sizes FR-032 sets, readable at arm's length.
 2. **Given** a user is in Cooking Mode, **When** they advance to the next step, **Then** the display transitions smoothly to show the next instruction.
 3. **Given** a step includes a time duration (e.g., "bake for 25 minutes"), **When** the user starts the timer, **Then** a countdown is displayed and an alert sounds when complete.
 4. **Given** a user is in Cooking Mode, **When** they want to go back to review a previous step, **Then** they can navigate backward without losing their place.
@@ -48,7 +48,7 @@ A user selects a recipe and enters "Cooking Mode," which presents a step-by-step
 
 **Cooking Mode**
 
-- **FR-032** _(changed 2026-12-31, owner approval of the cooking redesign, 2026-12-29)_: System MUST provide a Cooking Mode in which the current step leads the screen, in calm, readable formatting for a cook at arm's length: the line the cook is on at most the 28-point title size, and everything else on the app's normal type scale. The coming steps MUST stand below the current step in small text, so that the cook sees what comes next. The last step says that it is the last. A cook who needs larger text gets it from the device's text-size setting, up to twice the normal size, and at every size no control is covered and no text is cut.
+- **FR-032** _(changed 2026-12-31, owner approval of the cooking redesign, 2026-12-29)_: System MUST provide a Cooking Mode in which the current step leads the screen, in calm, readable formatting for a cook at arm's length: the line the cook is on at most the 28-point title size, and everything else on the app's normal type scale. The coming steps MUST stand below the current step, or beside it on a phone held sideways, in small text, so that the cook sees what comes next. The last step says that it is the last. A cook who needs larger text gets it from the device's text-size setting, up to twice the normal size, and at every size no control is covered and no text is cut. A step that does not fit scrolls.
 - **FR-032a** _(re-added 2026-11-13)_: Within Cooking Mode the cook MUST be able to open and dismiss the ingredient list without leaving the current step, and check off each ingredient. A check is the same check the cook sees on the recipe page: one record per recipe, for that cook on that device, not shared across devices. It MUST survive step navigation, and leaving and resuming the cooking session. It ends when that cooking session ends (finish, ending the session, or the end set by FR-040), when the cook clears it, or when the cook signs out on that device. A check MUST NOT change the stored recipe.
 - **FR-033**: System MUST allow users to navigate forward and backward through recipe steps in Cooking Mode.
     - _Added 2026-12-31:_ while a step shows, the cook MUST always see which step they are on and how many there are, and MUST be able to open a list of all steps and go to any of them. The list shows which steps are finished and which steps own a running timer. Every step opens at its first line.
@@ -59,7 +59,7 @@ A user selects a recipe and enters "Cooking Mode," which presents a step-by-step
         - All timers stand in one **timer section** at the bottom of Cooking Mode. Closed, it shows the timer that rings next and how many there are. It opens in place and shows each timer with its name, its step, and its controls. It never covers the step's text or controls. One exception: on a phone held sideways at twice the text size, the step leaves the screen while the section is open.
         - The cook MUST be able to take back a cancelled timer in that timer's own row, until the section closes. It comes back with its first end time.
         - A timer that ends while Cooking Mode is on screen MUST NOT hide the step. The timer section changes to its ringing state, says in words which timer is done, and sounds until the cook acts. The first tap on it stops the sound and opens the section. The timer stays shown as done until the cook stops it or adds time.
-        - A done timer shows the words of the step it belongs to, so the cook can judge the food, and a way to that step.
+        - When the recipe can be read, a done timer shows the words of the step it belongs to, so the cook can judge the food. It always shows a way to that step.
         - Finishing the recipe while its timers are not stopped MUST ask whether to stop or keep them.
 - **FR-034a** _(re-added 2026-11-13; worded for the owner's ruling of 2026-11-13 that steps show no amounts)_: Within Cooking Mode the cook MUST be able to change the servings, with the same choices as the recipe page's Servings control, and the ingredient list MUST show each amount exactly as the recipe page's ingredient list shows it for the same servings. A line with no amount ("salt to taste") stays as written. A recipe with no servings value cannot be scaled, and offers no servings control. Scaling MUST NOT change any timer or time in a step, and MUST NOT change the stored recipe. A step shows the recipe's own wording and numbers, and no amount from the ingredient list. While the servings differ from the recipe's own, Cooking Mode MUST tell the cook that the steps give amounts for the recipe's servings, with a control that opens the ingredient list.
     - _Note (2026-11-13):_ the owner accepted inline amounts in steps on 2026-10-23 (P1) and on 2026-11-13 ruled that this delivery ships without them, because matching ingredient names in step text showed wrong amounts (a test of that matching). Adding them later needs a stored step-to-ingredient link; nothing built here blocks it.
@@ -111,7 +111,9 @@ A cooking session is the open state of one cook: the recipe, the current step an
       question after 4 hours says where the cook left, when, and which timer ended, and has two answers: carry on at that
       step, or end the session.
     - A timer that ended while the app was closed shows as done, with how long ago, and makes no sound on return.
-    - When the recipe was edited since the session started, the step says so.
+    - When an edit changed or moved the step the cook is on, a step they finished or a line they ticked, a note says that
+      the recipe was edited. It shows on the step where the cook comes back, until they go to another step. An edit
+      elsewhere in the recipe shows no note, because the session does not store it.
 - **FR-040**: A session nobody touches ends by itself after 24 hours.
 - **FR-041**: A timer that ends while the app is closed MUST alert the cook with a phone notification, always. The
   cook can turn timer alerts off in settings.
@@ -122,12 +124,14 @@ A cooking session is the open state of one cook: the recipe, the current step an
       ([014](../014-notification-service/spec.md)). This is the one allowed exception to mobile push being out of
       scope there. The earlier wording, that 008 publishes the timer event and 014 delivers it, no longer applies.
     - _Added 2026-12-31 (owner ruling):_ for now the alert is an ordinary phone notification. It can make no sound on a
-      muted phone, and the app says so. The switch is the phone's own, and Profile opens it. A system alarm can come later.
-    - Cooking mode code does not exist yet. These are requirements for the build, not a description of it.
+      muted phone, and on Android it can come late. The app says both. This is less than "always". The switch is the
+      phone's own, and Profile opens it. A system alarm can come later.
 - **FR-042** _(added 2026-10-29, owner ruling, row T22)_: With several sessions open, the timer section
   (FR-034) also shows the running timers of the other recipes. Each one is labelled with that recipe's name, and a tap on
   that name opens that recipe _(changed 2026-12-31: the first tap on the closed section opens the section)_.
     - When another recipe's timer rings, the timer section names the recipe, so the cook knows which dish it is for.
+    - _Added 2026-12-31:_ when the other recipe cannot be read (offline, or it is gone), its timer shows its own name and
+      "Another recipe", and no words of the step.
     - _Added 2026-12-31 (owner ruling):_ when timers show outside Cooking Mode, the timer section there is lower than in
       Cooking Mode, closed and open, running and done. From a timer there, the cook MUST be able to go back into Cooking
       Mode, at that timer's recipe and step.

@@ -94,11 +94,22 @@ describe('buildFactsSheet', () => {
     it.each([
         ['水500ml塩5g', [null, null]],
         ['水 500ml 塩 5g', [null, null]],
+        ['しょうゆ大さじ2 塩小さじ1', [null, null]],
+        ['水を500ml 塩を5g', [null, null]],
+        ['面粉约100g 盐5g', [null, null]],
+        ['塩 100g面粉200g糖', [null, null]],
+        ['加盐后加入100g面粉', [null]],
+        ['100g面粉 200g糖', ['面粉', '糖']],
+        ['250 g flour 100 g sugar', ['flour', 'sugar']],
         ['加入100g面粉', ['面粉']],
+        ['Mix the flour, 250 g butter', ['butter']],
+        ['塩\n100g 面粉', ['面粉']],
         ['Serves 4\neggs', [null]],
+        ['100 g\nflour', [null]],
         ['250 g of\nflour', [null]],
-    ])('ties no amount across a line, nor after a name that stands before it: %j', (step, ties) => {
-        const amounts = sheetOf([step], ['塩', '面粉', 'eggs', 'flour']).steps[0]?.amounts;
+    ])('ties an amount to the name after it, unless a name before it is its own: %j', (step, ties) => {
+        const names = ['塩', '水', 'しょうゆ', '面粉', '糖', '盐', 'flour', 'sugar', 'butter', 'eggs'];
+        const amounts = sheetOf([step], names).steps[0]?.amounts;
 
         expect(amounts?.map((amount) => amount.ingredient)).toEqual(ties);
     });

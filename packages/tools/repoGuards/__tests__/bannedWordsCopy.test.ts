@@ -77,5 +77,7 @@ describe('the recipe dictionaries', () => {
     it(`hold no banned word (watched groups that do not exist: ${absentGroups})`, () => {
         expect(report.breaches).toEqual([]);
         expect(report.read).toContain('en.source.rightsLabel');
+        expect(report.absent).toEqual([]);
+        expect(report.read).toContain('en.choice.title');
     });
 });

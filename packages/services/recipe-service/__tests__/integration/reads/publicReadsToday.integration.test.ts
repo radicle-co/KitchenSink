@@ -24,8 +24,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-    await reads?.booted.close();
-    await food?.close();
+    await reads.booted.close();
+    await food.close();
 });
 
 /** The body of a read that answered. @sideEffect One HTTP request. */

@@ -62,7 +62,7 @@ describe('a stored commiseWritten recipe over the wire', () => {
     afterAll(async () => {
         await cleanup();
         await pool.end();
-        await booted?.close();
+        await booted.close();
     });
 
     async function cleanup(): Promise<void> {

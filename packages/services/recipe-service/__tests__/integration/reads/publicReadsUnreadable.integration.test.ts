@@ -37,8 +37,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-    await reads?.booted.close();
-    await food?.close();
+    await reads.booted.close();
+    await food.close();
 });
 
 beforeEach(() => {

@@ -73,11 +73,10 @@ import {
     PARSE_JOB_LINE_MAX_CHARS,
 } from '@kitchensink/recipe-core';
 
-import { parseProposalMatchSchema } from './parseJobs.schema.js';
+import { parseProposalMatchSchema, recipeLineIndexSchema } from './parseJobs.schema.js';
 import {
     publicVersionOfferViewSchema,
     publicVersionSourceViewSchema,
-    recipeLineIndexSchema,
     unreadLinesSchema,
 } from './publicVersion.schema.js';
 import {
@@ -609,7 +608,6 @@ export const importItemSummarySchema = z.object({
      * new stuck state arrives as a new key here and never as a new stage.
      */
     issue: z.object({ reason: z.string().min(1) }).nullable(),
-    // The public-version fields. All optional.
     source: publicVersionSourceViewSchema,
     offer: publicVersionOfferViewSchema,
     /** The item's latest writing job, or `null` for none. */

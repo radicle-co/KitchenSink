@@ -48,6 +48,7 @@ export {
     recipeCollectionSchema,
     recipeDetailSchema,
     creditCookSchema,
+    SOURCE_CLASSIFICATIONS,
     recipeCreditSchema,
     publicVersionJobStateViewSchema,
     publicVersionJobViewSchema,

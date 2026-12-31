@@ -27,16 +27,10 @@ import {
     MAX_PARSE_JOB_LINES,
     PUBLIC_VERSION_JOB_REFUSALS,
     PUBLIC_VERSION_JOB_STATES,
+    SOURCE_CLASSIFICATIONS,
 } from '@kitchensink/recipe-core';
 
-import { editParseJobLineRequestSchema } from './parseJobs.schema.js';
-
-/** A line or food index within one recipe: a non-negative integer bounded by the parse job's own line cap. */
-export const recipeLineIndexSchema = z
-    .number()
-    .int()
-    .min(0)
-    .max(MAX_PARSE_JOB_LINES - 1);
+import { editParseJobLineRequestSchema, recipeLineIndexSchema } from './parseJobs.schema.js';
 
 /** A pasted line of the cook and its place among the pasted lines, so two equal lines stay two. */
 const placedLineSchema = z.object({ place: recipeLineIndexSchema, text: z.string() });
@@ -152,8 +146,6 @@ export const shownPublicVersionOfferSchema = z.strictObject({
 export type ShownPublicVersionOffer = z.infer<typeof shownPublicVersionOfferSchema>;
 
 // ── The import item view ─────────────────────────────────────────────────────────────────────────
-
-const SOURCE_CLASSIFICATIONS = ['open', 'thirdParty', 'paid'] as const;
 
 /** Where an imported item came from, as its view reads it: absent when the classification is a newer server's. */
 export const publicVersionSourceViewSchema = z

@@ -1177,6 +1177,9 @@ export const recipePhotoSchema = z.object({
     createdAt: isoDateTimeStringSchema,
 });
 
+/** What the reading of a source page says about it; `recipe_source_records.classification` holds the same list. */
+export const SOURCE_CLASSIFICATIONS = ['open', 'thirdParty', 'paid'] as const;
+
 /** The names of the cook a public version credits. At least one of them is not blank. */
 export const creditCookSchema = z
     .object({ displayName: z.string().min(1).nullable(), username: z.string().min(1).nullable() })
@@ -1249,7 +1252,6 @@ export const recipeDetailSchema = recipeSchema.extend({
     publicNeedsStatement: z.boolean().optional(),
     sourceConfirmed: z.boolean().optional(),
     sourceCorrected: z.boolean().optional(),
-    // The public-version fields; see the interface docstring. Non-strict schema: without these lines a client would STRIP them.
     credit: recipeCreditSchema.nullable().optional(),
     sourceRecordId: z.uuid().nullable().optional(),
     hasSourceRecord: z.boolean().optional(),

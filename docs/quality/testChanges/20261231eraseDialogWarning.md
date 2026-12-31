@@ -29,7 +29,7 @@ TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/Accoun
 - coverage: this file.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/web/tests/e2e/accountDangerZone.spec.ts` blob=0298d35cfe9a58ae05ea9c8f29da0f671cdac266
+TEST-CHANGE: `packages/apps/commise/web/tests/e2e/accountDangerZone.spec.ts` blob=2fe9628e1b13f55b87193c3ae125f3ba23d16809
 
 - kind: fixtureEdit
 - reason: the helper that finds the foot's top also knows the warning line, and the helper that opens the dialog with

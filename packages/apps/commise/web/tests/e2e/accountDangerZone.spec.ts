@@ -481,6 +481,7 @@ async function openWaitingErase(
     await page.getByRole('button', { name: 'Erase my data' }).click();
     const dialog = page.getByRole('dialog', { name: 'Erase my data' });
     const phrase = dialog.getByLabel('Confirmation phrase');
+
     const failList = (): void => {
         held.resolve(undefined);
     };

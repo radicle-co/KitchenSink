@@ -1,0 +1,63 @@
+/**
+ * @module page/CookingHeading (native) — the header of the cooking page: Exit, the steps button and Ingredients, in the
+ * words that fit the room.
+ *
+ * @pattern Policy — `headingFit` picks the words
+ */
+import { Button } from '@commise/ui/button';
+import type { FC } from 'react';
+import { XStack } from 'tamagui';
+
+import { useCookingRoom } from '../room/useCookingRoom.native.js';
+import { headingFit } from './headingFit.js';
+import type { CookingHeadingProps } from './headingProps.js';
+import { pageLayout } from './pageLayout.js';
+
+export type { CookingHeadingProps } from './headingProps.js';
+
+/**
+ * The header.
+ *
+ * @componentKind orchestration
+ */
+export const CookingHeading: FC<CookingHeadingProps> = ({ exit, place, ingredients }) => {
+    const room = useCookingRoom();
+    const { hasAside } = pageLayout(room);
+    const listButton = hasAside ? undefined : ingredients;
+    const fit =
+        place === undefined
+            ? undefined
+            : headingFit({ room, words: { place: place.labels, ingredients: listButton?.label } });
+    const shown = fit === undefined ? 0 : (place?.labels.indexOf(fit.place) ?? 0);
+
+    return (
+        <XStack justifyContent="space-between" gap="$2" paddingHorizontal="$4" paddingTop="$4">
+            <Button variant="soft" size="lg" icon="x" accessibilityLabel={exit.name} onPress={exit.onPress}>
+                {hasAside ? exit.label : null}
+            </Button>
+            {place === undefined || fit === undefined ? null : (
+                <Button
+                    variant="soft"
+                    size="lg"
+                    accessibilityLabel={place.names[shown]}
+                    expanded={place.expanded}
+                    onPress={place.onPress}
+                >
+                    {fit.place}
+                </Button>
+            )}
+            {listButton === undefined ? null : (
+                <Button
+                    variant="soft"
+                    size="lg"
+                    icon="listChecks"
+                    accessibilityLabel={listButton.label}
+                    expanded={listButton.expanded}
+                    onPress={listButton.onPress}
+                >
+                    {(fit?.ingredientsWord ?? true) ? listButton.label : null}
+                </Button>
+            )}
+        </XStack>
+    );
+};

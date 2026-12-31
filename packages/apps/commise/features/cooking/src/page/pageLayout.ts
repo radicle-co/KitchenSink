@@ -81,6 +81,8 @@ export const PAGE_CLASS = {
     /** A tick row: it starts in the number's margin, and its gap takes what the box leaves. */
     tickRow:
         '-ms-8 gap-2 [@media(max-width:15rem)]:ms-0 [@media(min-width:640px)_and_(min-height:416.02px)]:-ms-10 [@media(min-width:640px)_and_(min-height:416.02px)]:gap-4 min-[1024px]:min-[62rem]:-ms-12! min-[1024px]:min-[62rem]:gap-6!',
+    /** Hidden where the ingredients column stands. */
+    phoneOnlyAside: 'min-[1024px]:min-[62rem]:hidden',
     /** The block of later steps: hidden until the coming steps flow on. */
     flows: 'hidden [@media(min-width:640px)_and_(min-height:416.02px)]:block min-[1024px]:min-[62rem]:block',
     /** The phone's second coming step: hidden where they flow on. */

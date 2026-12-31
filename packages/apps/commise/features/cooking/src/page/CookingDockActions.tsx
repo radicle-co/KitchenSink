@@ -29,7 +29,7 @@ export const CookingDockActions: FC<CookingDockActionsProps> = ({ quiet, primary
         <nav className="flex min-w-0 flex-auto flex-wrap gap-[12px] [@media(min-width:640px)_and_(max-height:416px)]:min-w-[340px] min-[1024px]:min-[62rem]:col-start-2">
             <Button
                 variant="raised"
-                size="lg"
+                size="lgSnug"
                 icon={glyphs ? quiet.icon : undefined}
                 disabled={disabled}
                 onPress={quiet.onPress}
@@ -39,7 +39,7 @@ export const CookingDockActions: FC<CookingDockActionsProps> = ({ quiet, primary
             </Button>
             <div className="flex flex-1 flex-col">
                 <Button
-                    size="lg"
+                    size="lgSnug"
                     width="fill"
                     icon={glyphs ? (primary.icon ?? null) : null}
                     iconPlacement="end"

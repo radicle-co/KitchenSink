@@ -42,3 +42,27 @@ describe('headingFit', () => {
         expect(fit(1280, 1, { place: ENGLISH.place })).toEqual({ place: 'Step 4 of 6', ingredientsWord: false });
     });
 });
+
+/** The labels at every phone width and text size, worked out by hand from the button's pads (12), heights and gaps. */
+describe('headingFit at every phone size', () => {
+    it.each([
+        [320, 1, '4 of 6', true],
+        [320, 1.25, '4 of 6', false],
+        [320, 1.5, '4 of 6', false],
+        [320, 2, '4 of 6', false],
+        [360, 1, 'Step 4 of 6', true],
+        [360, 1.25, '4 of 6', true],
+        [360, 1.5, '4 of 6', false],
+        [360, 2, '4 of 6', false],
+        [375, 1, 'Step 4 of 6', true],
+        [375, 1.25, '4 of 6', true],
+        [375, 1.5, '4 of 6', false],
+        [375, 2, '4 of 6', false],
+        [390, 1, 'Step 4 of 6', true],
+        [390, 1.25, '4 of 6', true],
+        [390, 1.5, '4 of 6', true],
+        [390, 2, '4 of 6', false],
+    ] as const)('at %i wide and %ix text shows "%s"', (width, scale, place, ingredientsWord) => {
+        expect(fit(width, scale)).toEqual({ place, ingredientsWord });
+    });
+});

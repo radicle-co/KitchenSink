@@ -65,3 +65,33 @@ describe('dockPrimaryLabel', () => {
         expect(dockPrimaryLabel({ width: 200, height: 700, scale: 2 }, { label: 'Next step' })).toBe('Next step');
     });
 });
+
+/** Both pairs at every phone width and text size, worked out by hand from the button's pads, glyph and gaps. */
+describe('the dock at every phone size', () => {
+    const END_PAIR = [
+        { label: 'Back', icon: 'chevronLeft' },
+        { label: 'Back to the recipe', shortLabel: 'Back to recipe' },
+    ] as const;
+
+    it.each([
+        [320, 1, true, 'Back to the recipe'],
+        [320, 1.25, true, 'Back to the recipe'],
+        [320, 1.5, false, 'Back to the recipe'],
+        [320, 2, false, 'Back to recipe'],
+        [360, 1, true, 'Back to the recipe'],
+        [360, 1.25, true, 'Back to the recipe'],
+        [360, 1.5, true, 'Back to the recipe'],
+        [360, 2, false, 'Back to the recipe'],
+        [375, 1, true, 'Back to the recipe'],
+        [375, 1.25, true, 'Back to the recipe'],
+        [375, 1.5, true, 'Back to the recipe'],
+        [375, 2, false, 'Back to the recipe'],
+        [390, 1, true, 'Back to the recipe'],
+        [390, 1.25, true, 'Back to the recipe'],
+        [390, 1.5, true, 'Back to the recipe'],
+        [390, 2, false, 'Back to the recipe'],
+    ] as const)('at %i wide and %ix text, glyphs %s and "%s"', (width, scale, glyphs, words) => {
+        expect(at(width, 844, scale)).toBe(glyphs);
+        expect(dockPrimaryLabel({ width, height: 844, scale }, END_PAIR[1])).toBe(words);
+    });
+});

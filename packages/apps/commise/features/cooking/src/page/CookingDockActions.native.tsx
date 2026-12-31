@@ -31,7 +31,7 @@ export const CookingDockActions: FC<CookingDockActionsProps> = ({ quiet, primary
         <XStack gap="$3" flexWrap="wrap" flexGrow={1} flexShrink={1} minWidth={sideways ? 340 : 0}>
             <Button
                 variant="raised"
-                size="lg"
+                size="lgSnug"
                 icon={glyphs ? quiet.icon : undefined}
                 disabled={disabled}
                 onPress={quiet.onPress}
@@ -41,7 +41,7 @@ export const CookingDockActions: FC<CookingDockActionsProps> = ({ quiet, primary
             </Button>
             <YStack flexGrow={1} flexShrink={0}>
                 <Button
-                    size="lg"
+                    size="lgSnug"
                     width="fill"
                     icon={glyphs ? (primary.icon ?? null) : null}
                     iconPlacement="end"

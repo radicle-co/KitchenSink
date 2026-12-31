@@ -4,7 +4,7 @@
  *
  * @pattern Specification — one pure rule for both platforms
  */
-import { labelWidth } from '@commise/ui/label-fit';
+import { snugButtonWidth } from '@commise/ui/button';
 
 import type { CookingRoom } from '../room/cookingRoom.js';
 import { frameEdges, pageLayout } from './pageLayout.js';
@@ -21,10 +21,6 @@ export interface PrimaryDockWords extends DockButtonWords {
 }
 
 /** A button's label size, its inline padding, its glyph and the glyph's gap, and the gap between the two buttons. */
-const LABEL = 16;
-const PADDING = 12;
-const GLYPH = 20;
-const GLYPH_GAP = 8;
 const GAP = 12;
 
 /** The buttons' room where they share a sideways row with the section, and the recipe column of a desktop. */
@@ -33,11 +29,8 @@ const RECIPE_PX = 640;
 
 /** A button's width with its words and, where it has one, its glyph. */
 const widthOf = (room: CookingRoom, { label, icon }: DockButtonWords): number =>
-    2 * PADDING +
-    labelWidth(label, 'interSemibold', LABEL * room.scale) +
-    (icon === undefined ? 0 : GLYPH * room.scale + GLYPH_GAP);
+    snugButtonWidth(room.scale, label, icon !== undefined);
 
-/** The room of the pair: a row of the dock beside the timer section, or the dock's own width. */
 const roomOfPair = (room: CookingRoom): number => {
     const { dockIsOneRow, hasAside } = pageLayout(room);
     const { side, gap } = frameEdges(room).dock;

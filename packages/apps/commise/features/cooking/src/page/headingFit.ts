@@ -4,7 +4,8 @@
  *
  * @pattern Specification — the first arrangement that fits
  */
-import { labelWidth, type Labels } from '@commise/ui/label-fit';
+import { snugButtonWidth } from '@commise/ui/button';
+import type { Labels } from '@commise/ui/label-fit';
 
 import type { CookingRoom } from '../room/cookingRoom.js';
 import { frameEdges, pageLayout, RECIPE_COLUMN_PX } from './pageLayout.js';
@@ -23,18 +24,6 @@ export interface HeadingFit {
 
 /** The gap between the header's buttons, and a button's own inline padding, in px at every text size. */
 const GAP = 8;
-const PADDING = 16;
-
-/** A button's label size and leading, which grow with the text; its floor is the touch target (spec section 4). */
-const LABEL = { size: 16, lineHeight: 24 } as const;
-const TOUCH = 48;
-
-/** The narrowest a button stands: a sign alone takes this. */
-const floorAt = (scale: number): number => Math.max(TOUCH, LABEL.lineHeight * scale + 16);
-
-const buttonWidth = (label: string, scale: number): number =>
-    Math.max(floorAt(scale), labelWidth(label, 'interSemibold', LABEL.size * scale) + 2 * PADDING);
-
 /**
  * @param input - The room and the header's words.
  * @returns The place to show, and whether Ingredients shows its word. Pure.
@@ -44,7 +33,7 @@ export function headingFit({ room, words }: { readonly room: CookingRoom; readon
     const { scale } = room;
     const width = pageLayout(room).hasAside ? Math.min(RECIPE_COLUMN_PX, room.width) : room.width;
     // Exit is a sign alone beside the other one or two buttons.
-    const taken = 2 * frameEdges(room).header.side + floorAt(scale) + GAP * (ingredients === undefined ? 1 : 2);
+    const taken = 2 * frameEdges(room).header.side + snugButtonWidth(scale) + GAP * (ingredients === undefined ? 1 : 2);
     const short = place.at(-1) ?? place[0];
     const arrangements = [
         ...place.map((label) => ({ place: label, ingredientsWord: ingredients !== undefined })),
@@ -56,10 +45,10 @@ export function headingFit({ room, words }: { readonly room: CookingRoom; readon
             ingredients === undefined
                 ? 0
                 : arrangement.ingredientsWord
-                  ? buttonWidth(ingredients, scale)
-                  : floorAt(scale);
+                  ? snugButtonWidth(scale, ingredients, true)
+                  : snugButtonWidth(scale);
 
-        return taken + buttonWidth(arrangement.place, scale) + beside;
+        return taken + snugButtonWidth(scale, arrangement.place) + beside;
     };
 
     return (

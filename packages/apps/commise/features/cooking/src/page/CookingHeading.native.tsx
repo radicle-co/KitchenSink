@@ -40,13 +40,13 @@ export const CookingHeading: FC<CookingHeadingProps> = ({ exit, place, ingredien
             width="100%"
             maxWidth={hasAside ? RECIPE_COLUMN_PX : undefined}
         >
-            <Button variant="soft" size="lg" icon="x" accessibilityLabel={exit.name} onPress={exit.onPress}>
+            <Button variant="soft" size="lgSnug" icon="x" accessibilityLabel={exit.name} onPress={exit.onPress}>
                 {hasAside ? exit.label : null}
             </Button>
             {place === undefined || fit === undefined ? null : (
                 <Button
                     variant="soft"
-                    size="lg"
+                    size="lgSnug"
                     accessibilityLabel={place.names[shown]}
                     expanded={place.expanded}
                     onPress={place.onPress}
@@ -57,7 +57,7 @@ export const CookingHeading: FC<CookingHeadingProps> = ({ exit, place, ingredien
             {listButton === undefined ? null : (
                 <Button
                     variant="soft"
-                    size="lg"
+                    size="lgSnug"
                     icon="listChecks"
                     accessibilityLabel={listButton.label}
                     expanded={listButton.expanded}

@@ -34,13 +34,13 @@ export const CookingHeading: FC<CookingHeadingProps> = ({ exit, place, ingredien
 
     return (
         <header className={`flex justify-between gap-[8px] ${PAGE_CLASS.header}`}>
-            <Button variant="soft" size="lg" icon="x" accessibilityLabel={exit.name} onPress={exit.onPress}>
+            <Button variant="soft" size="lgSnug" icon="x" accessibilityLabel={exit.name} onPress={exit.onPress}>
                 {hasAside ? exit.label : null}
             </Button>
             {place === undefined || fit === undefined ? null : (
                 <Button
                     variant="soft"
-                    size="lg"
+                    size="lgSnug"
                     accessibilityLabel={place.names[shown]}
                     expanded={place.expanded}
                     onPress={place.onPress}
@@ -52,7 +52,7 @@ export const CookingHeading: FC<CookingHeadingProps> = ({ exit, place, ingredien
                 <div className={PAGE_CLASS.phoneOnlyAside}>
                     <Button
                         variant="soft"
-                        size="lg"
+                        size="lgSnug"
                         icon="listChecks"
                         accessibilityLabel={listButton.label}
                         expanded={listButton.expanded}

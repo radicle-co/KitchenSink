@@ -59,6 +59,12 @@ describe('mayRequestReview over the store-review record', () => {
     it('refuses on a corrupt entry, which is not "never asked"', async () => {
         const record = makeRecord(makeMemoryKeptPort({ [STORE_REVIEW_KEY]: '{"user_a":{"finishes":"x"}}' }));
 
+        expect(await record.read('user_a')).toBeUndefined();
         expect(await mayAsk(record, ASKED)).toBe(false);
+
+        await record.recordFinish('user_a');
+        await record.recordFinish('user_a');
+
+        expect(await mayAsk(record, after(120 * DAY_MS - 1))).toBe(false);
     });
 });

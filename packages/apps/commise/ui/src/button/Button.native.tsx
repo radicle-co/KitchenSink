@@ -184,7 +184,7 @@ export const Button: FC<ButtonProps> = (props) => {
     // Only the raised tier casts a shadow, which is `Elevated`'s to draw: under the pill, with its shape and fill.
     const lifted = (pressed: boolean): ReactNode =>
         surface === 'raised' ? (
-            <Elevated level="sm" borderRadius={height / 2} backgroundColor="$backFill">
+            <Elevated level="sm" borderRadius="$full" backgroundColor="$backFill">
                 {pill(pressed)}
             </Elevated>
         ) : (

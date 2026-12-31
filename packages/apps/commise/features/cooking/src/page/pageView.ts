@@ -89,6 +89,7 @@ export function pageViewOf({ session, recipe, started, copy }: PageViewInput): P
             time: seconds === undefined ? undefined : shownDuration(seconds * 1_000, copy.duration),
         };
     };
+
     // `position` is 1-based, so the steps after the current one start at that index.
     const [next, ...later] = steps.slice(place.position).map((at, after) => comingOf(at, place.position + after));
     const before = steps[place.position - 2];

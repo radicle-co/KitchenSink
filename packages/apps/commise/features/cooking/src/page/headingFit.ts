@@ -49,6 +49,7 @@ export function headingFit({ room, words }: { readonly room: CookingRoom; readon
         ...place.map((label) => ({ place: label, ingredientsWord: ingredients !== undefined })),
         { place: short, ingredientsWord: false },
     ];
+
     const widthOf = (arrangement: HeadingFit): number => {
         const beside =
             ingredients === undefined

@@ -21,7 +21,7 @@ describe('the words of a done row (R25, R30)', () => {
     it('takes whole sentences until, read as one paragraph, they fill two lines', () => {
         const lines = ['Preheat the oven.', 'Oil the tin.', 'Salt the bird.', 'Tie the legs.', 'Roast it.'];
 
-        // The first two fill one line of 200 px between them, though each alone would count as a line.
+        // The first two fill one line of 250 px between them, though each alone would count as a line.
         expect(words(lines, 250).lines).toEqual(['Preheat the oven.', 'Oil the tin.', 'Salt the bird.']);
     });
 

@@ -123,6 +123,17 @@ describe('what the closed bar says aloud', () => {
         );
     });
 
+    it('says the other recipe after the running timer and after the one done timer (R32)', () => {
+        const label = { kind: 'typed', text: 'Custard' } as const;
+
+        expect(bar([makeRunning({ recipeId: 'r2', label })]).spoken).toBe(
+            'Timers. Custard, 3 minutes 12 seconds left. Apple crumble. Open.',
+        );
+        expect(bar([makeEndedAway({ recipeId: 'r2', label })]).spoken).toBe(
+            'Timers. Custard done, 2 min ago. Apple crumble. Open.',
+        );
+    });
+
     it('says how long ago after the names of several ended timers, one of another recipe', () => {
         const custard = makeEndedAway({ id: 'c', recipeId: 'r2', label: { kind: 'typed', text: 'Custard' } });
         const garlic = makeEndedAway({ id: 'g', label: { kind: 'typed', text: 'Garlic' }, endedAt: NOW - 60_000 });

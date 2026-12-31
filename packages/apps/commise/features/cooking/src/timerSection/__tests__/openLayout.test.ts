@@ -28,6 +28,12 @@ const open = (
         ...overrides,
     });
 
+const BUTTONS = { add: '+ 5 min', stop: 'Stop' };
+
+/** A done row is as wide as the page less the page's 16 px at each side. */
+const form = (width: number, height: number, scale: number, names: readonly string[] = ['Roast the chicken']) =>
+    doneRowForm(names, BUTTONS, { room: { width, height, scale }, width: width - 32 });
+
 describe('openLayout, the fullest done row as measured (spec 17, D176)', () => {
     // width, height, scale, nameHeight and the dock height, from r9-outside/s2/measured.jsonl
     it.each([
@@ -129,6 +135,38 @@ describe('openLayout with the Finish question in the dock (AE45, D183)', () => {
 
     it('keeps the step when a whole line fits after the first row', () => {
         expect(open(390, 844, 1, 44, { footHeight: 136 }).step).toBe('shown');
+    });
+});
+
+describe('openLayout with the Finish question at every size (AE45, D183)', () => {
+    const question = { words: '1 timer still running', stop: 'Stop it', keep: 'Keep it', back: 'Back' };
+
+    // Whether the step stays is worked out from spec 17. `topRow`: the row the dock may never cover.
+    it.each([
+        [320, 568, 1, 'shown', 64],
+        [320, 568, 1.5, 'hidden', 60],
+        [320, 568, 2, 'hidden', 72],
+        [375, 667, 1.5, 'shown', 68],
+        [375, 667, 2, 'hidden', 72],
+        [360, 740, 2, 'hidden', 72],
+        [390, 844, 2, 'shown', 72],
+        [667, 375, 1, 'shown', 60],
+        [844, 390, 2, 'hidden', 80],
+    ] as const)('at %ix%i, scale %s, the step is %s', (width, height, scale, step, topRow) => {
+        const { buttons, nameWidth } = form(width, height, scale);
+        const nameHeight = doneNameHeight('Roast the chicken', 'Done 2 min ago', {
+            width: nameWidth,
+            scale,
+            pageWidth: width,
+        });
+        const footHeight = footHeightOf({ scale, width: width - 32, question });
+        const layout = open(width, height, scale, nameHeight, { rows: 1, buttons, footHeight });
+
+        expect(layout.step).toBe(step);
+
+        if (step === 'shown') {
+            expect(height - layout.maxHeight).toBeGreaterThanOrEqual(topRow + 36 * scale);
+        }
     });
 });
 
@@ -264,12 +302,6 @@ describe('footHeightOf on its thresholds (D190, D196)', () => {
         expect(footHeightOf({ scale: 2, width, question })).toBe(height(2, rows));
     });
 });
-
-const BUTTONS = { add: '+ 5 min', stop: 'Stop' };
-
-/** A done row is as wide as the page less the page's 16 px at each side. */
-const form = (width: number, height: number, scale: number, names: readonly string[] = ['Roast the chicken']) =>
-    doneRowForm(names, BUTTONS, { room: { width, height, scale }, width: width - 32 });
 
 describe('from the words of a done row to the height of the dock', () => {
     it.each([

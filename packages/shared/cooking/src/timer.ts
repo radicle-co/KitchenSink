@@ -724,7 +724,7 @@ export function timeLeftMs(timer: ActiveTimer | undefined, nowMs: number): numbe
 /**
  * The part of its length a timer has left, for the fill of its bar.
  *
- * @param timer - The timer, or `undefined`.
+ * @param timer - The timer.
  * @param nowMs - The clock, in ms. It may go backwards.
  * @returns From 0 to 1. Pure.
  */

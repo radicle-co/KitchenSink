@@ -83,6 +83,18 @@ describe('what a row says', () => {
         });
     });
 
+    it.each([
+        ['r2', 'Apple crumble'],
+        ['gone', 'Another recipe'],
+    ])('says aloud the recipe of a running row of recipe %s (R32)', (recipeId, recipe) => {
+        const custard = makeRunning({ recipeId, run: 2, label: typed('Custard') });
+
+        expect(rows({ state: { timers: [custard], undo: [] } })[0]).toMatchObject({
+            run: 2,
+            spoken: `Custard, 3 minutes 12 seconds left, ${recipe}`,
+        });
+    });
+
     it('says "Another recipe", with no words of the step, when the recipe cannot be read (R32)', () => {
         const gone = makeEndedAway({ recipeId: 'gone', stepIndex: 2 });
 

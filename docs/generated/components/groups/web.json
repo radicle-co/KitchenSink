@@ -4,15 +4,15 @@
     "packageName": "@commise/web",
     "layer": "app",
     "coverage": {
-        "components": 90,
-        "implementations": 90,
-        "props": 106,
-        "documentedComponents": 87,
-        "implementationsWithModuleDoc": 68,
-        "implementationsWithComponentDoc": 65,
-        "documentedProps": 63,
-        "implementationsWithKind": 40,
-        "componentsWithPatternTag": 37,
+        "components": 98,
+        "implementations": 98,
+        "props": 110,
+        "documentedComponents": 96,
+        "implementationsWithModuleDoc": 76,
+        "implementationsWithComponentDoc": 75,
+        "documentedProps": 67,
+        "implementationsWithKind": 48,
+        "componentsWithPatternTag": 41,
         "crossPlatformComponents": 0
     },
     "components": [
@@ -488,7 +488,7 @@
             ],
             "crossPlatform": false,
             "propsDiverge": false,
-            "documented": false,
+            "documented": true,
             "implementations": [
                 {
                     "name": "DataSourcesRoute",
@@ -497,7 +497,7 @@
                     "dir": "packages/apps/commise/web/src/app/[locale]/legal/sources",
                     "moduleDoc": "",
                     "moduleTags": [],
-                    "description": "",
+                    "description": "Anybody may open this page. It returns the same tree for every reader, and the browser's session chooses the frame:\nthe nested `dynamic` provider hands the server's session to the hooks below it as their first state.",
                     "tags": [],
                     "detectedBy": "compiler-fallback",
                     "exportKind": "default",
@@ -505,6 +505,181 @@
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": null
+                }
+            ]
+        },
+        {
+            "id": "web/app/[locale]/legal/sources/FocusSurvivesFrame",
+            "name": "FocusSurvivesFrame",
+            "group": "web",
+            "packageName": "@commise/web",
+            "layer": "app",
+            "dir": "packages/apps/commise/web/src/app/[locale]/legal/sources",
+            "patterns": [
+                "Memento — the leaving frame records the one fact that its removal would destroy"
+            ],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "FocusSurvivesFrame",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/web/src/app/[locale]/legal/sources/focusOnFrameChange.tsx",
+                    "dir": "packages/apps/commise/web/src/app/[locale]/legal/sources",
+                    "moduleDoc": "Focus across a change of frame (003A-DATASOURCES2). The leaving frame notes, before React takes its elements away,\nwhether focus was inside it; after the new frame is in the document, focus that was lost goes to its title. Focus that\nwas nowhere, or that the reader has moved, stays.",
+                    "moduleTags": [
+                        {
+                            "name": "pattern",
+                            "text": "Memento — the leaving frame records the one fact that its removal would destroy"
+                        }
+                    ],
+                    "description": "One frame, which records as it leaves whether focus was inside it. A new `key` is a new frame.",
+                    "tags": [
+                        {
+                            "name": "param",
+                            "text": "props - Where the fact is recorded, and the frame."
+                        },
+                        {
+                            "name": "returns",
+                            "text": "The frame."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "lostFocusRef",
+                            "type": "RefObject<boolean>",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Set when this frame goes away with focus inside it.",
+                            "declaredIn": "packages/apps/commise/web/src/app/[locale]/legal/sources/focusOnFrameChange.tsx"
+                        }
+                    ],
+                    "usesRefApi": [
+                        "useRef"
+                    ],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "web/app/[locale]/legal/sources/PublicDataSourcesPage",
+            "name": "PublicDataSourcesPage",
+            "group": "web",
+            "packageName": "@commise/web",
+            "layer": "app",
+            "dir": "packages/apps/commise/web/src/app/[locale]/legal/sources",
+            "patterns": [],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "PublicDataSourcesPage",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/web/src/app/[locale]/legal/sources/PublicDataSourcesPage.tsx",
+                    "dir": "packages/apps/commise/web/src/app/[locale]/legal/sources",
+                    "moduleDoc": "The frame of the public Data sources page (003A-DATASOURCES2): the title and the two sentences, then the read's state.",
+                    "moduleTags": [],
+                    "description": "The public page's title and two sentences, then the read's state.",
+                    "tags": [
+                        {
+                            "name": "param",
+                            "text": "props - The read's state and when the heading takes focus."
+                        },
+                        {
+                            "name": "returns",
+                            "text": "The page's `main`."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The read's state.",
+                            "declaredIn": "packages/apps/commise/web/src/app/[locale]/legal/sources/PublicDataSourcesPage.tsx"
+                        },
+                        {
+                            "name": "headingFocusSignal",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Advances when a retry takes the failure off the page: the heading then takes focus.",
+                            "declaredIn": "packages/apps/commise/web/src/app/[locale]/legal/sources/PublicDataSourcesPage.tsx"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "web/app/[locale]/legal/sources/PublicSourcesContent",
+            "name": "PublicSourcesContent",
+            "group": "web",
+            "packageName": "@commise/web",
+            "layer": "app",
+            "dir": "packages/apps/commise/web/src/app/[locale]/legal/sources",
+            "patterns": [
+                "Headless hook — this frame holds the read's one state, which places the sea; `dataSourcesStateOf` draws its states"
+            ],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "PublicSourcesContent",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/web/src/app/[locale]/legal/sources/PublicSourcesContent.tsx",
+                    "dir": "packages/apps/commise/web/src/app/[locale]/legal/sources",
+                    "moduleDoc": "The `/legal/sources` page for a person without an account (003A-DATASOURCES2): the public header, then the title, the\ntwo sentences and the read's state. No app shell, because the shell reads the cook's profile.",
+                    "moduleTags": [
+                        {
+                            "name": "pattern",
+                            "text": "Headless hook — this frame holds the read's one state, which places the sea; `dataSourcesStateOf` draws its states"
+                        }
+                    ],
+                    "description": "The public Data sources page on its read, with the header and the sea.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -530,7 +705,7 @@
                     "dir": "packages/apps/commise/web/src/app/[locale]/legal/sources",
                     "moduleDoc": "",
                     "moduleTags": [],
-                    "description": "The `/legal/sources` route content (curated U25, design §S16), the Data sources page inside the shared shell.\nKept out of `page.tsx` so the route segment exports only Next.js-valid fields. The page reads food-service directly\nthrough the app-wide `FoodServiceProvider` (plan 002 S5).\n\nA client component for one reason: the way back to Profile (`buildSpec.md` §9.2) is the router's, and a function\ncannot cross from the server page. Profile is where the page is reached from, so it is where Back goes.\n\n⚠️ The address is a one-way door: the attribution the licences require points here, and people bookmark it.",
+                    "description": "The signed-in cook's `/legal/sources` (curated U25, design §S16), the Data sources page inside the shared shell.\nKept out of `page.tsx` so the route segment exports only Next.js-valid fields. The page reads food-service directly\nthrough the app-wide `FoodServiceProvider` (plan 002 S5).\n\nA client component for one reason: the way back to Profile (`buildSpec.md` §9.2) is the router's, and a function\ncannot cross from the server page. Profile is where the page is reached from, so it is where Back goes.\n\n⚠️ The address is a one-way door: the attribution the licences require points here, and people bookmark it.",
                     "tags": [],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
@@ -538,6 +713,51 @@
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": null
+                }
+            ]
+        },
+        {
+            "id": "web/app/[locale]/legal/sources/SourcesRouteContent",
+            "name": "SourcesRouteContent",
+            "group": "web",
+            "packageName": "@commise/web",
+            "layer": "app",
+            "dir": "packages/apps/commise/web/src/app/[locale]/legal/sources",
+            "patterns": [
+                "State — the session, read in one place, selects which frame is drawn"
+            ],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "SourcesRouteContent",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/web/src/app/[locale]/legal/sources/SourcesRouteContent.tsx",
+                    "dir": "packages/apps/commise/web/src/app/[locale]/legal/sources",
+                    "moduleDoc": "The one chooser of the `/legal/sources` frame (003A-DATASOURCES2): the cook's page for a session, the public page for\nanything else, from the live session. It is the same element for both, so `router.refresh()` after a session ends\nkeeps this component, its focus hook and the focused title.",
+                    "moduleTags": [
+                        {
+                            "name": "pattern",
+                            "text": "State — the session, read in one place, selects which frame is drawn"
+                        }
+                    ],
+                    "description": "Draws the cook's page for a session and the public page without one.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -2220,7 +2440,7 @@
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/auth",
             "patterns": [
-                "Orchestration half of the orchestration/render split — it owns the deferred recipe fetch and the erasure\n    Command, and hands both to the pure cross-platform `AccountEraseDialog`, which owns the phrase gate."
+                "Orchestration half of the orchestration/render split — it owns the deferred recipe fetch and the erasure\n    Command, and nests the election's parts in the pure cross-platform `AccountEraseDialog`. The flow hook owns the\n    phrase gate."
             ],
             "platforms": [
                 "web"
@@ -2234,7 +2454,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/web/src/components/auth/AccountEraseForm.tsx",
                     "dir": "packages/apps/commise/web/src/components/auth",
-                    "moduleDoc": "auth/AccountEraseForm — the account ERASURE control + orchestration (web; CR-002 / U4b).\n\nERASURE is the IRREVERSIBLE action: `POST /api/v1/account/erasure` permanently destroys the account and its\npersonal data. Distinct from CLOSURE (`AccountCloseForm`). This is\nthe orchestrational half of the orchestration/render split: it owns the recipe fetch (the donate-election\nsource), the erasure mutation (\"Command\"), and the ephemeral form state, and hands them to the pure,\ncross-platform `AccountEraseDialog` (`@commise/features-account/danger`) which owns the render + the phrase\ngate. The recipe fetch is deferred until the flow opens — a settings-page viewer who never erases pays for\nno recipe list.\n\nThe confirmation phrase sent is the viewer's typed input (guaranteed by the dialog's gate to satisfy\n`confirmsErasurePhrase`); the server re-validates it. `publishRecipeIds` carries the donate election.\n\nLeaving the app after erasure goes through the app's one sign-out command,\n`useSignOutAndLeave`. `signOut({ redirectUrl })` leaves via the\nNext router, which re-renders the authenticated shell from a client-side payload that was resolved for a\nsession — and an account — that no longer exists; observed end-to-end, the viewer was left sitting on the\nauthenticated Home route after erasing. So the command awaits the revoke (session cookies gone) and then\nhard-navigates to the app's public entry, where the locale root's own auth gate sends a signed-out caller to\nthe sign-in form. Nothing authenticated survives an irreversible erasure. The command also VERIFIES\nthe session actually ended before navigating (B23: a sign-out issued before clerk-js has loaded resolves\nwithout revoking anything), so a fake exit lands in the failure path below instead of looking like success.\n\n**That exit has its own failure path (B17).** It used to be fire-and-forget, so a `signOut`/navigate failure\nAFTER the server had already accepted the erasure was swallowed: the viewer sat on an authenticated account\npage for an account that no longer exists, with no feedback and no idea whether the erasure had happened.\nNow the flow reports that failure upward, the (dead) dialog is dismissed so it cannot trap focus away from\nthe message, and the surface renders a distinct alert plus the ordinary {@link LogoutButton} as the recovery.\nThe copy is deliberately NOT the dialog's `submitError` — the erasure DID succeed, so inviting a retry of it\nwould be a lie; the only outstanding action is leaving the session.",
+                    "moduleDoc": "auth/AccountEraseForm — the account ERASURE control + orchestration (web; CR-002 / U4b).\n\nERASURE is the IRREVERSIBLE action: `POST /api/v1/account/erasure` permanently destroys the account and its\npersonal data. Distinct from CLOSURE (`AccountCloseForm`). This is\nthe orchestrational half of the orchestration/render split: it owns the recipe fetch (the donate-election\nsource), the erasure mutation (\"Command\"), and the ephemeral form state. It nests the parts of the election in the\npure, cross-platform `AccountEraseDialog` (`@commise/features-account/danger`). The recipe fetch is deferred until\nthe flow opens — a settings-page viewer who never erases pays for\nno recipe list.\n\nThe confirmation phrase sent is the viewer's typed input (guaranteed by the dialog's gate to satisfy\n`confirmsErasurePhrase`); the server re-validates it. `publishRecipeIds` carries the donate election.\n\nLeaving the app after erasure goes through the app's one sign-out command,\n`useSignOutAndLeave`. `signOut({ redirectUrl })` leaves via the\nNext router, which re-renders the authenticated shell from a client-side payload that was resolved for a\nsession — and an account — that no longer exists; observed end-to-end, the viewer was left sitting on the\nauthenticated Home route after erasing. So the command awaits the revoke (session cookies gone) and then\nhard-navigates to the app's public entry, where the locale root's own auth gate sends a signed-out caller to\nthe sign-in form. Nothing authenticated survives an irreversible erasure. The command also VERIFIES\nthe session actually ended before navigating (B23: a sign-out issued before clerk-js has loaded resolves\nwithout revoking anything), so a fake exit lands in the failure path below instead of looking like success.\n\n**That exit has its own failure path (B17).** When the sign-out or the leave fails after the server accepted the\nerasure, the dialog closes, so it cannot trap focus away from the message, and the page shows its own alert plus\nthe ordinary {@link LogoutButton}. The alert does not invite a second erasure: only leaving is left to do.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -2242,17 +2462,17 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Orchestration half of the orchestration/render split — it owns the deferred recipe fetch and the erasure\n    Command, and hands both to the pure cross-platform `AccountEraseDialog`, which owns the phrase gate."
+                            "text": "Orchestration half of the orchestration/render split — it owns the deferred recipe fetch and the erasure\n    Command, and nests the election's parts in the pure cross-platform `AccountEraseDialog`. The flow hook owns the\n    phrase gate."
                         }
                     ],
-                    "description": "",
+                    "description": "The erase row, its dialog and the message of a failed sign-out, anew for each cook (ADR-0054): what reads a cook's\nerasure attempts is not told when only the cook changes.",
                     "tags": [
                         {
                             "name": "componentKind",
                             "text": "orchestration"
                         }
                     ],
-                    "detectedBy": "compiler-fallback",
+                    "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [],
                     "usesRefApi": [],
@@ -3929,6 +4149,216 @@
                             "declaredIn": "packages/apps/commise/web/src/components/profile/ShortcutSwitchRow.tsx"
                         }
                     ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "web/components/publicPage/PublicPageHeader",
+            "name": "PublicPageHeader",
+            "group": "web",
+            "packageName": "@commise/web",
+            "layer": "app",
+            "dir": "packages/apps/commise/web/src/components/publicPage",
+            "patterns": [
+                "Observer — two hooks watch the sentinel and the row"
+            ],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "PublicPageHeader",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/web/src/components/publicPage/PublicPageHeader.tsx",
+                    "dir": "packages/apps/commise/web/src/components/publicPage",
+                    "moduleDoc": "publicPage/PublicPageHeader — the header of a web page that anybody may read (003A-DATASOURCES2): the logo\nwith the name, \"Sign in\" and \"Create account\". It imports nothing from the sign-in library.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "publicPage/PublicPageHeader — the header of a web page that anybody may read (003A-DATASOURCES2): the logo"
+                        }
+                    ],
+                    "description": "Three siblings, so that the fade can stand between the page and the floating capsule: a sentinel at the top of the\npage, the fade, and the capsule. The page's box is their direct parent. The look is in `globals.css`, keyed on the\ndata attributes. It holds refs because only the browser knows whether the page has moved and whether the row has\nwrapped.",
+                    "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Observer — two hooks watch the sentinel and the row"
+                        },
+                        {
+                            "name": "param",
+                            "text": "props - The page to come back to."
+                        },
+                        {
+                            "name": "returns",
+                            "text": "The header."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "returnPath",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The page's own path, where signing in or signing up brings the reader back to.",
+                            "declaredIn": "packages/apps/commise/web/src/components/publicPage/PublicPageHeader.tsx"
+                        }
+                    ],
+                    "usesRefApi": [
+                        "useRef"
+                    ],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "web/components/publicPage/PublicSeaAtFoot",
+            "name": "PublicSeaAtFoot",
+            "group": "web",
+            "packageName": "@commise/web",
+            "layer": "app",
+            "dir": "packages/apps/commise/web/src/components/publicPage",
+            "patterns": [],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "PublicSeaAtFoot",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/web/src/components/publicPage/PublicSeaAtFoot.tsx",
+                    "dir": "packages/apps/commise/web/src/components/publicPage",
+                    "moduleDoc": "publicPage/PublicSeaAtFoot — the still sea that ends a page with no list, below the words.\n`globals.css` sets where it stands.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "publicPage/PublicSeaAtFoot — the still sea that ends a page with no list, below the words."
+                        }
+                    ],
+                    "description": "The sea that ends a page with no list.",
+                    "tags": [
+                        {
+                            "name": "returns",
+                            "text": "The sea, with nothing for a screen reader."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "web/components/publicPage/PublicSeaBehindList",
+            "name": "PublicSeaBehindList",
+            "group": "web",
+            "packageName": "@commise/web",
+            "layer": "app",
+            "dir": "packages/apps/commise/web/src/components/publicPage",
+            "patterns": [],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "PublicSeaBehindList",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/web/src/components/publicPage/PublicSeaBehindList.tsx",
+                    "dir": "packages/apps/commise/web/src/components/publicPage",
+                    "moduleDoc": "publicPage/PublicSeaBehindList — the still sea behind the first card of a list.\n`globals.css` sets where it stands.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "publicPage/PublicSeaBehindList — the still sea behind the first card of a list."
+                        }
+                    ],
+                    "description": "The sea behind the first card of a list.",
+                    "tags": [
+                        {
+                            "name": "returns",
+                            "text": "The sea, with nothing for a screen reader."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "web/components/publicPage/Waves",
+            "name": "Waves",
+            "group": "web",
+            "packageName": "@commise/web",
+            "layer": "app",
+            "dir": "packages/apps/commise/web/src/components/publicPage",
+            "patterns": [],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "Waves",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/web/src/components/publicPage/Waves.tsx",
+                    "dir": "packages/apps/commise/web/src/components/publicPage",
+                    "moduleDoc": "publicPage/Waves — the still sea's drawing: three waves, with no motion.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "publicPage/Waves — the still sea's drawing: three waves, with no motion."
+                        }
+                    ],
+                    "description": "The drawing, anchored at its lower right.",
+                    "tags": [
+                        {
+                            "name": "returns",
+                            "text": "The waves."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "render"

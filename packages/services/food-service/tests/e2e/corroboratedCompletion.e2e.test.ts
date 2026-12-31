@@ -44,7 +44,14 @@ function principalFor(token: string): {
     testPrincipal: boolean;
 } {
     if (token === 'user') {
-        return { sub: 'user_1', userId: USER_ULID, scopes: [], permissions: [], roles: [], testPrincipal: false };
+        return {
+            sub: 'user_1',
+            userId: USER_ULID,
+            scopes: [],
+            permissions: [],
+            roles: [],
+            testPrincipal: false,
+        };
     }
 
     throw new ClerkVerificationError();

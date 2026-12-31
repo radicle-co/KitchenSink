@@ -1,6 +1,6 @@
 /**
- * `npm run maestro:lanes -- --platform android|ios|both [--lanes <n>] [--flows <f...>] [--ios-device iphone|ipad]
- * [--no-wait]` — the local Maestro lane
+ * `npm run maestro:lanes -- --platform android|ios|both [--lanes <n>] [--flows <f...>] [--ios-device <class>]
+ * [--android-device <class>] [--no-wait]` — the local Maestro lane
  * orchestrator: N emulators, each running one run-mode `runMaestroFlows.sh` lane against the local sandbox, under one
  * host-owned set of shared services. `FULL_SUITE=1` runs the whole suite; with no `--flows` the impact selector picks.
  *
@@ -49,7 +49,6 @@ import { createAndroidAdapter } from '../src/maestroLanes/androidAdapter.js';
 import { consolePort } from '../src/maestroLanes/androidSerials.js';
 import { createMacAndroidHost } from '../src/maestroLanes/macAndroidHost.js';
 import { IosAdapter } from '../src/maestroLanes/iosAdapter.js';
-import type { IosDevice } from '../src/maestroLanes/iosLane.js';
 import { admitAfterLock, movedDuringRun } from '../src/maestroLanes/doorAdmit.js';
 import { evidenceContextOf, readDoorEvidence } from '../src/maestroLanes/doorEvidence.js';
 import {
@@ -76,7 +75,13 @@ import { createRunRecorder } from '../src/maestroLanes/runRecorder.js';
 import { runTurns } from '../src/maestroLanes/turnRun.js';
 import { createIosShell } from '../src/maestroLanes/iosShell.js';
 import { acquireHostLockInOrder, currentBootId, pidIsAlive } from '../src/maestroLanes/hostLock.js';
-import { parseLaneArgs, platformTurns, type LaneArgs } from '../src/maestroLanes/lanePlanning.js';
+import {
+    hostAvdOf,
+    parseLaneArgs,
+    platformTurns,
+    refusalForAndroidDevice,
+    type LaneArgs,
+} from '../src/maestroLanes/lanePlanning.js';
 import { SCREEN_RECORD_FILE, spawnRunner, type LaneChild } from '../src/maestroLanes/laneProcess.js';
 import { runLaneRun, selectionFor, type LaneRunDeps, type RunLedgerPort } from '../src/maestroLanes/laneRun.js';
 import {
@@ -196,10 +201,17 @@ function spawnDetached(
  * The adapter for a platform. iOS and the Mac's Android refuse to build without `LOCAL_MAESTRO_IOS_HOST` (the variable's name
  * is kept for now: it names the Mac). Android runs on the Mac unless `LOCAL_MAESTRO_ANDROID_ON=wsl`.
  */
-function adapterFor(platform: LanePlatform, env: Env, settings: LocalSettings, iosDevice: IosDevice): DeviceAdapter {
+function adapterFor(
+    platform: LanePlatform,
+    env: Env,
+    settings: LocalSettings,
+    devices: Pick<LaneArgs, 'iosDevice' | 'androidDevice'>,
+    log: (line: string) => void,
+): DeviceAdapter {
     if (platform === 'ios') {
         return new IosAdapter({
-            device: iosDevice,
+            device: devices.iosDevice,
+            log,
             shell: createIosShell(),
             env,
             repoRoot: REPO_ROOT,
@@ -219,6 +231,7 @@ function adapterFor(platform: LanePlatform, env: Env, settings: LocalSettings, i
         readFile: (file) => (existsSync(file) ? readFileSync(file, 'utf8') : undefined),
     };
 
+    const avd = hostAvdOf(settings.androidOn, devices.androidDevice, settings);
     const host =
         settings.androidOn === 'mac'
             ? createMacAndroidHost({
@@ -227,13 +240,16 @@ function adapterFor(platform: LanePlatform, env: Env, settings: LocalSettings, i
                   repoRoot: REPO_ROOT,
                   hostPorts: hostPortsFromEnv(env),
                   settings,
+                  avd,
                   readFile: commands.readFile,
               })
             : undefined;
 
     return createAndroidAdapter({
         repoRoot: REPO_ROOT,
-        avd: settings.avd,
+        device: devices.androidDevice,
+        avd,
+        log,
         localMaestro: LOCAL_MAESTRO,
         ...(host === undefined ? {} : { host }),
         recipeOrigin: settings.recipeOrigin,
@@ -502,7 +518,9 @@ async function readyVerdictFor(args: LaneArgs): Promise<ReturnType<typeof readyV
 async function main(argv: readonly string[]): Promise<number> {
     // `ready-gate --flows a b`: only the gate, for the paths that start a run by themselves. Exit 2 is a refusal.
     if (argv[0] === 'ready-gate') {
-        const gated = await readyVerdictFor(parseLaneArgs(['--platform', 'android', ...argv.slice(1)], process.env));
+        // The gate asks about the flows, not the device: a class left in the shell must not fail it.
+        const env = { ...process.env, E2E_IOS_DEVICE: undefined, E2E_ANDROID_DEVICE: undefined };
+        const gated = await readyVerdictFor(parseLaneArgs(['--platform', 'android', ...argv.slice(1)], env));
 
         return gated.kind === 'refused' ? 2 : 0;
     }
@@ -530,6 +548,14 @@ async function main(argv: readonly string[]): Promise<number> {
     mkdirSync(STATE_DIR, { recursive: true, mode: 0o700 });
     const settings = readLocalSettings();
     const androidHost = settings.androidOn;
+    const hostRefusal = refusalForAndroidDevice(args.androidDevice, androidHost);
+
+    if (hostRefusal !== undefined) {
+        process.stderr.write(`${hostRefusal}\n`);
+
+        return 2;
+    }
+
     const base = baseEnvironment();
     // `listLocalLanes` and the lane slots read the namespace from this process.
     process.env['E2E_POOL_NAMESPACE'] = 'local';
@@ -557,6 +583,7 @@ async function main(argv: readonly string[]): Promise<number> {
             return existsSync(file) ? createHash('sha256').update(readFileSync(file)).digest('hex') : 'no-file';
         },
         iosDevice: args.iosDevice,
+        androidDevice: args.androidDevice,
         ...(reference === '' ? {} : { reference }),
         now: () => new Date().toISOString(),
         report: (line) => process.stderr.write(`${line}\n`),
@@ -601,7 +628,7 @@ async function main(argv: readonly string[]): Promise<number> {
     const now = (): string => new Date().toISOString();
 
     const deps: Omit<LaneRunDeps, 'treeMoved'> = {
-        adapterFor: (platform) => adapterFor(platform, base, settings, args.iosDevice),
+        adapterFor: (platform) => adapterFor(platform, base, settings, args, log),
         stateDir: STATE_DIR,
         runStamp,
         repoRoot: REPO_ROOT,

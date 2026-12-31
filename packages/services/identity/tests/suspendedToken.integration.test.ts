@@ -93,6 +93,8 @@ describe('identity — suspended account token (integration: real auth chain, mo
         ['PATCH', '/api/v1/users/me'],
         ['DELETE', '/api/v1/users/me'],
         ['GET', '/api/v1/admin/users'],
+        ['GET', '/api/v1/users/me/age-assurance'],
+        ['POST', '/api/v1/users/me/age-assurance'],
     ])('⛔ answers 403 ACCOUNT_SUSPENDED to %s %s', async (method, path) => {
         const response = await fetch(`${booted.baseUrl}${path}`, {
             method,

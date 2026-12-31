@@ -74,12 +74,7 @@ export { PROFILE_STALE_TIME_MS, profileQueries, profileServiceKeys } from './que
 export { profileMutations } from './mutations.js';
 export { useRecipeViewSetting } from './useRecipeViewSetting.js';
 export type { RecipeViewChoice, RecipeViewSetting } from './useRecipeViewSetting.js';
-export {
-    ACCOUNT_ERASURE_CONFIRMATION_PHRASE,
-    confirmsErasurePhrase,
-    isErasureDonationEligible,
-    selectDonatableRecipes,
-} from './erasure.js';
+export { ACCOUNT_ERASURE_CONFIRMATION_PHRASE, confirmsErasurePhrase } from './erasure.js';
 export { ErasureStepError, isErasureStepError, useErasureSequence } from './erasureSequence.js';
 export type { ErasureStep, ErasureSteps, RecipeErasureInput } from './erasureSequence.js';
 export { ClosureStepError, isClosureStepError, useClosureSequence } from './closureSequence.js';

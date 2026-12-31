@@ -1,8 +1,8 @@
 /**
- * `FoodAuthGuard` (ARCH-012, T-033) — the single named auth component fronting EVERY `/api/v1/foods/*`
- * route. Implemented as an in-process NestJS middleware (not an API-Gateway Lambda authorizer): the
- * service sits behind a public ALB, which has no Lambda-authorizer hook, and the Clerk token verifies
- * networklessly in ~1ms in-process (plan §2A.1). Mirrors the identity service's `AuthMiddleware`.
+ * `FoodAuthGuard` (ARCH-012, T-033) — the single named auth component fronting every `/api/v1/foods/*` route but the
+ * public ones `foods/publicFoodRoutes.ts` names. Implemented as an in-process NestJS middleware (not an API-Gateway
+ * Lambda authorizer): the service sits behind a public ALB, which has no Lambda-authorizer hook, and the Clerk token
+ * verifies networklessly in ~1ms in-process (plan §2A.1). Mirrors the identity service's `AuthMiddleware`.
  *
  * Contract (FR-035–FR-038, FR-040, FR-042, FR-053):
  * - **Bearer-only.** No `Authorization: Bearer <token>` → `401`. There is deliberately NO trusted-header
@@ -40,7 +40,8 @@ import type { NextFunction, Response } from 'express';
 
 import { apiError } from '../common/apiError.js';
 
-import { isDeployedStage, settingFromEnv } from '../config/env.schema.js';
+import { headerValue, trustedProxyHopsFromEnv } from '../common/clientAddress.js';
+import { settingFromEnv } from '../config/env.schema.js';
 import { AuthLoadShedder, type AuthLoadShedderOptions } from './AuthLoadShedder.js';
 import { extractBearer } from './bearer.js';
 import type { AuthenticatedRequest } from './authenticatedPrincipal.js';
@@ -56,8 +57,7 @@ import type { AuthenticatedRequest } from './authenticatedPrincipal.js';
  * pre-verification cap wherever it was while the flood continues. The API validates the same three
  * variables at boot, so a typo must not mean "the API refuses to start while the guard ignores you".
  *
- * The trusted hop count is the one knob a deployed task may NOT leave unset. Without it the shedder keys every caller
- * on the address of the proxy in front of it, so one client's bad tokens shed every other client.
+ * The trusted hop count is read by `trustedProxyHopsFromEnv`, which every per-address bound shares.
  *
  * @returns The configured shedder options; each field `undefined` when its variable is unset.
  * @throws {Error} naming the variable when one is set to a value the schema rejects, or when
@@ -65,20 +65,11 @@ import type { AuthenticatedRequest } from './authenticatedPrincipal.js';
  * @sideEffect Reads `process.env`.
  */
 export function authShedderConfigFromEnv(): AuthLoadShedderOptions {
-    const trustedProxyHops = settingFromEnv('FOOD_TRUSTED_PROXY_HOPS');
-
-    if (trustedProxyHops === undefined && isDeployedStage(settingFromEnv('STAGE'))) {
-        throw new Error(
-            'FOOD_TRUSTED_PROXY_HOPS is unset on a deployed stage. FoodServiceStack sets it from the proxy chain; ' +
-                'without it the auth shedder would key every caller on the proxy address.',
-        );
-    }
-
     return {
         maxConcurrent: settingFromEnv('FOOD_AUTH_MAX_CONCURRENT_VERIFICATIONS'),
         shedThreshold: settingFromEnv('FOOD_AUTH_SHED_THRESHOLD'),
         shedWindowMs: settingFromEnv('FOOD_AUTH_SHED_WINDOW_MS'),
-        trustedProxyHops,
+        trustedProxyHops: trustedProxyHopsFromEnv(),
     };
 }
 
@@ -136,7 +127,7 @@ export class FoodAuthGuard implements NestMiddleware {
      */
     public async use(req: AuthenticatedRequest, _res: Response, next: NextFunction): Promise<void> {
         const sourceKey = this.shedder.sourceKey({
-            xForwardedFor: this.headerValue(req.headers['x-forwarded-for']),
+            xForwardedFor: headerValue(req.headers['x-forwarded-for']),
             ip: req.ip,
         });
 
@@ -170,8 +161,8 @@ export class FoodAuthGuard implements NestMiddleware {
             );
         } catch (error) {
             // ADR-0081: a genuine token for a SUSPENDED account is refused by the shared verifier. It is a 403, not an
-            // authentication failure, so it is NOT fed to the 401-rate cap below. Food exempts no route (its erasure
-            // is service-to-service), so every route answers it.
+            // authentication failure, so it is NOT fed to the 401-rate cap below. No route behind this guard is exempt
+            // (erasure is service-to-service), so every one answers it.
             if (isClerkAccountSuspendedError(error)) {
                 throw apiError(ACCOUNT_SUSPENDED_CODE, ACCOUNT_SUSPENDED_MESSAGE);
             }
@@ -205,10 +196,5 @@ export class FoodAuthGuard implements NestMiddleware {
         };
 
         next();
-    }
-
-    /** Normalize an Express header value (string | string[] | undefined) to a single string. Pure. */
-    private headerValue(value: string | string[] | undefined): string | undefined {
-        return Array.isArray(value) ? value[0] : value;
     }
 }

@@ -119,8 +119,16 @@ read the variable alike, and `localMaestro.sh`'s one-emulator mode refuses to bo
   `local_maestro_ensure_avd`; the Mac runs `ensure-avd` over ssh with the same settings.
   Nothing is copied from another host's config. Emulators boot cold, read-only and headless. The GPU mode is `host`: in a spike on the Mac, 25 Settings launches with swipes used 15.8 CPU
   seconds with `-gpu host` and 57.5 with `swiftshader_indirect`, and both booted in about 19 seconds.
-- **Before any boot, the run reaps.** An earlier run's emulator of the lane AVD is killed by its pid file, and only if its
-  command line names the AVD, so a recycled pid is never killed.
+- **Sized classes (2026-12-27).** `--android-device` (or `E2E_ANDROID_DEVICE`) names a class of `ANDROID_DEVICES`: the
+  default `phone` is the lane AVD above, and each other class is its own AVD (`ks_size_<width>x<height>`) with the same
+  hardware and another screen. `local_maestro_settings` states each one's name, width, height and density beside the
+  lane AVD. A class has its own AVD because `ensure-avd` rewrites `config.ini` for the name it is given. After boot, each
+  lane reads `wm size` and `wm density`, logs them beside the class, and fails before any flow when they differ. A sized
+  class runs on the Mac only. Its AVD is deleted when the run ends, passed or failed (`delete-avd` refuses every other
+  name), and a failed delete fails the run.
+- **Before any boot, the run reaps.** An earlier run's emulator of any class's AVD is killed by its pid file, and only if
+  its command line names one of them, so a recycled pid is never killed. It is one call for every name, because a reap
+  removes each pid file it reads.
 - **The recorder's streaming logcat** goes through `ssh -tt`, the only call with a terminal, so killing the local
   reader hangs up the Mac process. After a one-lane run no `adb logcat`, `qemu-system` or `emulator` process was left on
   the Mac.
@@ -140,11 +148,19 @@ The host comes from `LOCAL_MAESTRO_IOS_HOST` (the name stays for now; Android la
 - A script on the Mac creates or reuses a lane simulator, boots it, erases it and installs the app. A lane is an iPhone
   named `ks-maestro-lane-<k>` unless the run asks for `--ios-device ipad` (or `E2E_IOS_DEVICE=ipad`). Then every lane
   of that run is an iPad named `ks-maestro-ipad-<k>`, of its own device type. The class covers the whole run, so lane
-  numbers, driver ports and lane HOMEs are never shared between classes at once. Cleanup deletes lanes of both classes
-  and nothing else. The script also reports the Mac's CPU and memory, read with `sysctl` and `memory_pressure`.
+  numbers, driver ports and lane HOMEs are never shared between classes at once. `--ios-device iphone-se` (2026-12-27)
+  is an iPhone SE (3rd generation) named `ks-maestro-se-<k>`, costed as an iPhone lane. Its Simulators are deleted when
+  the run ends (`delete-class` refuses the iPhone and iPad classes). Every lane, of any class, reads its device type
+  back, logs it beside the class, and fails before any flow when it differs. Cleanup deletes lanes of every class and
+  nothing else. A killed run runs no teardown: its sized devices stay until the next run of that class.
+  The script also reports the Mac's CPU and memory, read with `sysctl` and `memory_pressure`.
   An iPad lane was measured with `maestro:macUsage ipad` (2026-11-15, one- and two-lane runs): 0.4 to 0.6 cpus on
   average and a peak of 2.10 GiB (flows written for iPhone, which failed on iPad), so the planner costs it at one cpu and 2.2 GiB. A full iPad run is not a gate, because
   the flows are written for iPhone. The iPad (820 pt) flows are chosen with `--flows`.
+- A run at `iphone-se` or at a sized Android class is refused unless it names its flows (`--flows`, `--one-off` or
+  `FULL_SUITE=1`): the selector reads the green stamp, which such a run never moves, so it could select nothing.
+- Only a run at a platform's default class (`iphone`, `phone`) moves that platform's green stamp, which carries no class.
+  The rerun limit counts each class under its own key.
 - The run opens one ssh connection that all lanes share, and one reverse tunnel for the ports the app was built with
   (13000 to 13002, because Docker holds the Mac's 3000). The ports on the WSL side come from `local_maestro_settings`.
 - The orchestrator computes the content key of the test app on WSL and looks for that key on the Mac. A missing or

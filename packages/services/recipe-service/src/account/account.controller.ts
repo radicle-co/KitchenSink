@@ -23,7 +23,7 @@
  * The `export` route has no body or query, so the pipe is inert on it: `nestjs-zod`'s pipe returns the value
  * untouched for any parameter whose metatype is not a `createZodDto` class.
  */
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, UsePipes } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, HttpStatus, Post, UsePipes } from '@nestjs/common';
 import { ZodValidationPipe } from 'nestjs-zod';
 
 import { CurrentPrincipal, OwnerId } from '../auth/currentPrincipal.decorator.js';
@@ -64,6 +64,8 @@ export class AccountController {
      */
     @Get('export')
     @ExportRateLimit()
+    // The answer holds private addresses, so nothing may keep it.
+    @Header('Cache-Control', 'private, no-store')
     public async exportAccount(@OwnerId() ownerId: string): Promise<AccountExport> {
         return this.exporter.exportForOwner(ownerId);
     }

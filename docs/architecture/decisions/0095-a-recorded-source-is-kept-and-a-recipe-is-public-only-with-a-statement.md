@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-15
+- **Amended 2026-12-29:** §1, what `source_key` holds.
 - **Superseded in part by:** [ADR-0109](0109-a-recipe-from-another-person-is-public-with-an-open-grant.md): the rule that a recipe stated as from another person stays out of Public. It can be public with an open grant. The rest stands.
 - **Amended by:** [ADR-0104](0104-a-recipe-stores-its-origin-in-one-column.md): its `statement_kind` and `source_kind` are now `recipes.origin` (`own`, `person`, `webPage`, `book`, `paidSite`). The rule stands.
 - **Amends:** [ADR-0089](0089-a-pasted-web-link-sets-the-source-and-a-web-copy-stays-private.md) §6. Removing a source
@@ -45,8 +46,9 @@ recipe write.
   `source_kind` with no matching evidence row.
 - **Clones inherit it.** A trigger copies the parent's evidence rows to a new clone. Cloning does not drop the
   evidence.
-- `source_key` is the parsed link without its `#fragment`. One function builds the key, and any further normalisation
-  goes into that function, so there is one key.
+- `source_key` is the answer of `sourceLinkKey` (`recipe-core`): the parsed link without its `#fragment`, the slashes at
+  the end of its path and its tracking parameters. Rows written before, and clones of them, keep the older key;
+  today's key can be worked out from `source_url`. The link comparison on a save is not this key: it ignores the fragment only.
 
 ### 2. `sourceConflict`: evidence keeps a recipe out of Public
 

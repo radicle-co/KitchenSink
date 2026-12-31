@@ -38,6 +38,9 @@
  * tier exists to remove. Deciding whether anything is deployed is the CALLER's job — `deployedE2e.yml`
  * asks `deployGate.sh` and skips the job — so by the time these specs run, absence IS a failure.
  */
+import { randomUUID } from 'node:crypto';
+
+import { dataSourcesResponseSchema, type DataSourceView } from '@kitchensink/schema-food';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -221,6 +224,8 @@ const PROTECTED_ROUTES: readonly {
     { service: 'food', path: '/api/v1/foods/authored/search?query=salt' },
     // The one search the apps read since plan 002 S7 (ADR-0055 point 5): a stream, refused before its first byte.
     { service: 'food', path: '/api/v1/foods/search/progressive?query=salt' },
+    // One food, which the public data sources list beside it on the same controller must not have opened (ADR-0114).
+    { service: 'food', path: '/api/v1/foods/01JDEPLOYEDPROBEFOOD000000' },
 ];
 
 /**
@@ -272,6 +277,50 @@ describe('⛔ every protected route refuses a FORGED bearer, so the deployed bui
                 `${explain(url, verdict)} — this bearer decodes cleanly and fails only at the signature, so ` +
                     'anything but a rejection means the stage is not VERIFYING the token it parses',
             ).toBe('rejected');
+        },
+    );
+});
+
+/**
+ * Read the data sources list past the network's cache.
+ *
+ * @param path - One spelling of the list's path.
+ * @param headers - The caller's headers.
+ * @returns The listed sources.
+ * @sideEffect One request to the deployed food service.
+ */
+async function readSources(path: string, headers: Readonly<Record<string, string>>): Promise<DataSourceView[]> {
+    const url = `${FOOD_URL}${path}?probe=${randomUUID()}`;
+    const response = await fetch(url, {
+        headers: { accept: 'application/json', ...headers },
+        redirect: 'manual',
+        signal: AbortSignal.timeout(20_000),
+    });
+
+    expect(response.status, url).toBe(200);
+    expect(response.headers.get('x-cache') ?? '', url).not.toContain('Hit');
+
+    return dataSourcesResponseSchema.parse(await response.json()).sources;
+}
+
+/**
+ * The one read anybody may make (ADR-0114): the data sources list. Every request carries a query of its own, so no
+ * answer can come from the network's cache, which does not know the token. A cached answer would pass for a service
+ * that refuses, so a cache hit fails the probe.
+ */
+describe('the public data sources list answers anybody', () => {
+    it.each([
+        ['with no credential', {}],
+        ['with a forged bearer', { authorization: `Bearer ${FORGED_BEARER}` }],
+    ] as const)(
+        'answers 200 %s, on both spellings, with the list the service gives anybody',
+        async (_label, headers) => {
+            for (const path of ['/api/v1/foods/sources', '/v1/foods/sources']) {
+                const anonymous = await readSources(path, {});
+                const asked = await readSources(path, headers);
+
+                expect(asked, path).toEqual(anonymous);
+            }
         },
     );
 });

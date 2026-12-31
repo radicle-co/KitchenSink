@@ -1,6 +1,6 @@
 {
     "files": {
-        "packages/apps/commise/features/account/src/danger/AccountEraseDialog.native.tsx": 6,
+        "packages/apps/commise/features/account/src/danger/AccountEraseDialog.native.tsx": 4,
         "packages/apps/commise/features/account/src/profile/DisplayNameSheet.native.tsx": 2,
         "packages/apps/commise/features/account/src/profile/ProfileGroup.native.tsx": 7,
         "packages/apps/commise/features/account/src/profile/ProfileHeader.native.tsx": 13,
@@ -27,12 +27,10 @@
         "packages/apps/commise/features/recipes/src/components/RecipeWidgetCard.native.tsx": 10,
         "packages/apps/commise/features/recipes/src/components/RecipeWidgetEmptyState.native.tsx": 8,
         "packages/apps/commise/features/recipes/src/components/RecipeWidgetLoadError.native.tsx": 4,
-        "packages/apps/commise/features/recipes/src/dataSources/DataSourceCard.native.tsx": 21,
         "packages/apps/commise/features/recipes/src/dataSources/DataSourcesList.native.tsx": 4,
         "packages/apps/commise/features/recipes/src/dataSources/DataSourcesLoadError.native.tsx": 2,
         "packages/apps/commise/features/recipes/src/dataSources/DataSourcesPage.native.tsx": 10,
         "packages/apps/commise/features/recipes/src/dataSources/DataSourcesPushedPage.native.tsx": 9,
-        "packages/apps/commise/features/recipes/src/dataSources/DataSourcesSkeleton.native.tsx": 5,
         "packages/apps/commise/features/recipes/src/dataSources/DataSourcesStates.native.tsx": 2,
         "packages/apps/commise/features/recipes/src/detail/AmbiguityReview.native.tsx": 40,
         "packages/apps/commise/features/recipes/src/detail/DetailIngredientsSection.native.tsx": 1,

@@ -1,7 +1,8 @@
-import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { SettingsDAO, type SettingsPatch } from '@kitchensink/identity-db';
 
 import type { AuthorizerContext } from '../auth/decorators/currentUser.decorator.js';
+import { accountClosed } from '../users/domain/accountRefusal.js';
 import { resolveSettings } from './domain/resolveSettings.js';
 import type { PatchUserSettingsRequest, UserSettings } from './settings.schema.js';
 
@@ -54,7 +55,7 @@ export class SettingsService {
         const row = await this.store.upsertForActiveUser(ctx.userId, patch);
 
         if (row === undefined) {
-            throw new ForbiddenException('Account is closed');
+            throw accountClosed();
         }
 
         return resolveSettings(row);

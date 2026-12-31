@@ -168,6 +168,8 @@ export {
     recipeIdPrefix,
     recipeMediaPrefix,
     recipePhotoKeyPrefix,
+    isRecipePhotoCopyKey,
+    recipePhotoLargeKey,
     recipePhotoOriginalKey,
     recipePhotoThumbnailKey,
     versionArchiveKeyUnder,

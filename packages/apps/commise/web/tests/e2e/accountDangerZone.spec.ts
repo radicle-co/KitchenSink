@@ -4,6 +4,7 @@ import { makeRecipeDetail } from '@kitchensink/recipe-core/testing';
 import { hasDoublePrefix, isRoute, pathnameOf, route } from './utils/basePath';
 import { mockRecipeApi, readViewerAppId } from './utils/recipeApi';
 import { signInWithTicket } from './utils/auth';
+import { applyTextScale } from './utils/textScale';
 
 /**
  * A UUID, not a `rec_*` slug: this id is elected into the erasure body, and
@@ -11,6 +12,15 @@ import { signInWithTicket } from './utils/auth';
  * `InvalidRequestError` before the request, so the spec's captured body would simply be `undefined`.
  */
 const PRIVATE_RECIPE_ID = 'b1111111-1111-4111-8111-111111111111';
+
+/** The line the foot shows while the recipe list is still being read. */
+const WAIT_LINE = 'You can erase your data once your recipes have loaded.';
+
+/** The seen line of a refused erase. A hidden alert region holds the same words, so take the first match. */
+const ERASE_REFUSED = /We couldn’t start erasing your data/;
+
+/** The sentence over a choice that can no longer be changed. */
+const LOCKED_LINE = 'This part of your request is already sent, so you can’t change it.';
 
 /**
  * Account danger-zone happy path (CR-002 / U4b): the Profile page's danger zone must present CLOSURE and ERASURE as two
@@ -161,20 +171,91 @@ test.describe('account danger zone — closure vs erasure (CR-002/U4b)', () => {
 });
 
 /**
+ * The recipe step is accepted and the account step refused, so the choice is sent and can no longer be changed. That
+ * holds after the person left the page by a link and came back, which keeps the app loaded.
+ */
+test('the recipe choice stays locked, and is sent again, after the account step fails', async ({ page }) => {
+    test.slow();
+
+    await signInWithTicket(page);
+    const viewerId = await readViewerAppId(page);
+    await mockRecipeApi(page, {
+        viewerId,
+        paidFeatures: 'granted',
+        recipes: [
+            makeRecipeDetail({
+                id: PRIVATE_RECIPE_ID,
+                ownerId: viewerId,
+                title: 'My Private Recipe',
+                visibility: 'private',
+            }),
+        ],
+    });
+    const choices: unknown[] = [];
+    await page.route('**/api/v1/account/erasure', async (routeReq) => {
+        choices.push(routeReq.request().postDataJSON());
+        await routeReq.fulfill({
+            status: 202,
+            contentType: 'application/json',
+            body: JSON.stringify({ jobId: 'job_e2e', status: 'queued' }),
+        });
+    });
+    // Refused, so the test account is never erased. A 422 is not tried again.
+    await page.route('**/api/v1/users/me/erasure', (r) =>
+        r.fulfill({ status: 422, contentType: 'application/json', body: '{}' }),
+    );
+
+    await page.goto(route('/profile'));
+    const opener = page.getByRole('button', { name: 'Erase my data' });
+    await opener.click();
+    const dialog = page.getByRole('dialog', { name: 'Erase my data' });
+    const recipe = dialog.getByRole('checkbox', { name: 'My Private Recipe' });
+    const erase = dialog.getByRole('button', { name: 'Erase my data' });
+    await recipe.check();
+    await dialog.getByLabel('Confirmation phrase').fill('ERASE MY DATA');
+    await erase.click();
+
+    const expectLocked = async (): Promise<void> => {
+        await expect(dialog.getByText(LOCKED_LINE).first()).toBeVisible();
+        await expect(recipe).toBeChecked();
+        await expect(recipe).toHaveAttribute('aria-disabled', 'true');
+    };
+
+    await expectLocked();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Recipes' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toHaveCount(0);
+    await page.goBack();
+    await opener.click();
+
+    await expectLocked();
+    await dialog.getByLabel('Confirmation phrase').fill('ERASE MY DATA');
+    await erase.click();
+
+    const sent = { confirmationPhrase: 'ERASE MY DATA', publishRecipeIds: [PRIVATE_RECIPE_ID] };
+    await expect.poll(() => choices).toEqual([sent, sent]);
+});
+
+/**
  * The foot's top edge: the error line's top when there is one (its box carries the foot's top padding), else the
- * topmost button less that 8 px padding.
+ * topmost of the waiting line and the buttons less that 8 px padding.
  */
 async function footTopOf(dialog: Locator): Promise<number> {
-    const alert = dialog.getByRole('alert');
+    const errorLine = dialog.getByText(ERASE_REFUSED).first();
 
-    if ((await alert.count()) > 0) {
-        return (await alert.boundingBox())?.y ?? 0;
+    if ((await errorLine.count()) > 0) {
+        return (await errorLine.boundingBox())?.y ?? 0;
     }
 
     const tops: number[] = [];
+    const line = dialog.getByText(WAIT_LINE).first();
+    const parts = [
+        ...['Erase my data', 'Cancel'].map((name) => dialog.getByRole('button', { name })),
+        ...((await line.count()) > 0 ? [line] : []),
+    ];
 
-    for (const name of ['Erase my data', 'Cancel']) {
-        const box = await dialog.getByRole('button', { name }).boundingBox();
+    for (const part of parts) {
+        const box = await part.boundingBox();
 
         if (box !== null) {
             tops.push(box.y);
@@ -364,9 +445,9 @@ for (const { name, width, height, scale } of LOW_WINDOWS) {
         // From the end of the dialog, press Erase: the refused erase's whole error line shows with no scroll. Without
         // `overflow-anchor: none` the browser holds the buttons still and pushes the new line above the card.
         await pressEraseFromTheEnd(page, dialog);
-        const alert = dialog.getByRole('alert');
-        await expect(alert).toBeVisible({ timeout: 30_000 });
-        const line = await alert.boundingBox();
+        const errorLine = dialog.getByText(ERASE_REFUSED).first();
+        await expect(errorLine).toBeVisible({ timeout: 30_000 });
+        const line = await errorLine.boundingBox();
         const card = await dialog.boundingBox();
         expect((line?.y ?? 0) + 8).toBeGreaterThanOrEqual(card?.y ?? 0);
         expect((line?.y ?? 0) + (line?.height ?? 0)).toBeLessThanOrEqual((card?.y ?? 0) + (card?.height ?? 0));
@@ -374,3 +455,106 @@ for (const { name, width, height, scale } of LOW_WINDOWS) {
         await checkEachWhole();
     });
 }
+
+/** The erase dialog opened at 320 px and 200% text while the list is held, so the waiting line stands. */
+async function openWaitingErase(page: Page, height: number): Promise<{ dialog: Locator; phrase: Locator }> {
+    await page.setViewportSize({ width: 320, height });
+    await signInWithTicket(page);
+    const viewerId = await readViewerAppId(page);
+    await mockRecipeApi(page, { viewerId, paidFeatures: 'granted' });
+    // The list is held for the whole test, so the waiting line stands.
+    await page.route(
+        (url) => url.pathname.endsWith('/api/v1/recipes'),
+        () => new Promise<void>(() => undefined),
+    );
+
+    await page.goto(route('/profile'));
+    await applyTextScale(page, 2);
+    await page.getByRole('button', { name: 'Erase my data' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Erase my data' });
+    const phrase = dialog.getByLabel('Confirmation phrase');
+
+    return { dialog, phrase };
+}
+
+/** Whether the buttons sit in a `sticky` foot, so a test cannot slide to the other layout unseen. */
+async function isFootPinned(dialog: Locator): Promise<boolean> {
+    return dialog.getByRole('button', { name: 'Cancel' }).evaluate((button) => {
+        for (let node = button.parentElement; node !== null; node = node.parentElement) {
+            if (getComputedStyle(node).position === 'sticky') {
+                return true;
+            }
+        }
+
+        return false;
+    });
+}
+
+/**
+ * While the list is still being read the foot holds the waiting line too. At 200% text in a narrow window the line
+ * must not take any of the phrase field away from the person who types in it. Neither test moves anything after the
+ * typing, because a scroll of its own would repair what it should find.
+ */
+test('the waiting line takes none of the typed phrase field at 320 x 568 and 200% text', async ({ page }) => {
+    const { dialog, phrase } = await openWaitingErase(page, 568);
+    await expect.poll(() => isFootPinned(dialog)).toBe(false);
+
+    /** The field's edges and how much of the field shows between the dialog's top and the foot or the dialog's end. */
+    const fieldShows = async (): Promise<{ bottom: number; height: number }> => {
+        const [field, card] = await Promise.all([phrase.boundingBox(), dialog.boundingBox()]);
+        const top = Math.max(field?.y ?? 0, card?.y ?? 0);
+        const bottom = (field?.y ?? 0) + (field?.height ?? 0);
+        const end = Math.min(bottom, (card?.y ?? 0) + (card?.height ?? 0), await footTopOf(dialog));
+
+        return { bottom, height: end - top };
+    };
+
+    // The last letter is held back, so the field can be measured before the line stands under it.
+    await phrase.pressSequentially('ERASE MY DAT');
+    // Read once the field has settled into view.
+    await expect.poll(async () => (await fieldShows()).height).toBeGreaterThan(0);
+    const before = await fieldShows();
+    await phrase.pressSequentially('A');
+    await expect(phrase).toBeFocused();
+    const line = dialog.getByText(WAIT_LINE).first();
+    await expect(line).toBeVisible();
+
+    await expect(async () => {
+        const [shown, lineBox] = await Promise.all([fieldShows(), line.boundingBox()]);
+        const heights = `before ${JSON.stringify(before)}, with the line ${JSON.stringify(shown)}, line ${JSON.stringify(lineBox)}`;
+
+        expect(shown.height, heights).toBeGreaterThanOrEqual(before.height - 0.5);
+        expect(lineBox?.y ?? 0, heights).toBeGreaterThanOrEqual(shown.bottom - 0.5);
+    }).toPass({ timeout: 5000 });
+});
+
+test('the waiting line unpins a foot that would cover the typed phrase field at 320 x 800 and 200% text', async ({
+    page,
+}) => {
+    const { dialog, phrase } = await openWaitingErase(page, 800);
+    // The last letter is held back: without the line the buttons alone are under half, so the foot is pinned.
+    await phrase.pressSequentially('ERASE MY DAT');
+    await expect.poll(() => isFootPinned(dialog)).toBe(true);
+    await phrase.pressSequentially('A');
+    await expect(phrase).toBeFocused();
+    await expect(dialog.getByText(WAIT_LINE).first()).toBeVisible();
+    await expect.poll(() => isFootPinned(dialog)).toBe(false);
+
+    const expectFieldClear = async (): Promise<void> => {
+        await expect(async () => {
+            await expectFieldClearOfFoot(dialog, phrase);
+            const [field, card] = await Promise.all([phrase.boundingBox(), dialog.boundingBox()]);
+
+            expect((field?.y ?? 0) + (field?.height ?? 0)).toBeLessThanOrEqual(
+                (card?.y ?? 0) + (card?.height ?? 0) + 0.5,
+            );
+        }).toPass({ timeout: 5000 });
+    };
+
+    await expectFieldClear();
+
+    // The way back: the line goes, and the foot pins again under the field.
+    await phrase.press('Backspace');
+    await expect.poll(() => isFootPinned(dialog)).toBe(true);
+    await expectFieldClear();
+});

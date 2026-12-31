@@ -74,6 +74,8 @@ export function checkBoxSideAt(role: CheckBoxTextRole, textScale: number): numbe
 export interface CheckBoxGlyphProps {
     /** Whether the row is checked: the box fills and the check springs in. */
     readonly checked: boolean;
+    /** The row cannot be changed. Only a checked box looks different: a muted fill in place of the action colour. */
+    readonly disabled?: boolean;
     /**
      * The type role of the row text the box sits beside. It sets the box's size and the line the box is centred on.
      * The caller's row must align to `flex-start`, or the box centres on the whole text block and not its first line.

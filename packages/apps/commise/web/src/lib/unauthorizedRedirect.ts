@@ -55,6 +55,7 @@
  */
 import { withBasePath } from '@/lib/basePath';
 import { navigateTo } from '@/lib/navigation';
+import { isPublicPagePath } from '@/lib/publicPagePath';
 
 /** `sessionStorage` key holding the JSON list of paths we have already attempted sign-in recovery for. */
 const RECOVERY_KEY = 'commise.unauthorizedRecovery';
@@ -171,8 +172,8 @@ export function buildSignInRedirectUrl(fromPath: string): string {
 /**
  * Attempt sign-in recovery for a `401`, at most once per originating path per browsing session.
  *
- * @returns `true` when the navigation was issued, `false` when the breaker was already open (so the caller's
- *   error surfaces instead of the browser looping).
+ * @returns `true` when the navigation was issued, `false` on a page anybody may read or when the breaker was
+ *   already open (so the caller's error surfaces instead of the browser looping).
  * @sideEffect Reads/writes `sessionStorage` and issues a full-document navigation. No-op outside a browser.
  */
 export function redirectToSignInOnce(): boolean {
@@ -181,6 +182,12 @@ export function redirectToSignInOnce(): boolean {
     }
 
     const fromPath = window.location.pathname;
+
+    // A page that anybody may read never needs a session: the reader stays, also when theirs just ended.
+    if (isPublicPagePath(fromPath)) {
+        return false;
+    }
+
     const attempted = readAttemptedPaths();
 
     if (attempted.has(fromPath)) {

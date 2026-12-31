@@ -20,8 +20,8 @@ export interface MobileMessages {
     /** Copy for the sign-in / sign-up surface (U2). All auth copy is localized (repo mandate). */
     /**
      * The sign-in and sign-up screens' copy. The sentences both platforms say (brand line, sign-up prompt and link, the
-     * two email messages) are `authSurfaceMessages` in `@commise/features-account`; call sites read them per locale with
-     * `useMessages(authSurfaceMessages)` and they are deliberately NOT part of this dictionary.
+     * action labels, the two email messages) are `authSurfaceMessages` in `@commise/features-account`; call sites
+     * read them per locale with `useMessages(authSurfaceMessages)` and they are deliberately NOT part of this dictionary.
      */
     readonly auth: {
         /** Brand wordmark shown atop the sign-in / sign-up screens. */
@@ -46,20 +46,14 @@ export interface MobileMessages {
         readonly codePlaceholder: string;
         /** Prompt shown above the verification-code field. */
         readonly codePrompt: string;
-        /** Primary sign-in submit label. */
-        readonly signInAction: string;
         /** Primary verification submit label. */
         readonly verifyAction: string;
         /** Code-step control that sends a fresh verification code. */
         readonly resendCodeAction: string;
         /** Code-step control that abandons the sign-in attempt and returns to the credentials. */
         readonly startOverAction: string;
-        /** Primary create-account submit label. */
-        readonly createAccountAction: string;
         /** Prompt beside the link that toggles from sign-up to sign-in. */
         readonly haveAccountPrompt: string;
-        /** Label of the link that toggles from sign-up to sign-in. */
-        readonly signInLink: string;
         /** Localized fallback when a sign-in fails without a Clerk-supplied message. */
         readonly signInFailed: string;
         /** Localized fallback when a sign-up fails without a Clerk-supplied message. */
@@ -136,13 +130,10 @@ export const mobileMessages: LocalizedMessages<MobileMessages> = {
             codeLabel: 'Verification code',
             codePlaceholder: '123456',
             codePrompt: 'Enter the verification code sent to your email.',
-            signInAction: 'Sign in',
             verifyAction: 'Verify',
             resendCodeAction: 'Send a new code',
             startOverAction: 'Start over',
-            createAccountAction: 'Create account',
             haveAccountPrompt: 'Already have an account?',
-            signInLink: 'Sign in',
             signInFailed: 'We couldn’t sign you in. Try again.',
             signUpFailed: 'We couldn’t create your account. Try again.',
             verifyFailed: 'We couldn’t verify that code. Try again.',

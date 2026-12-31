@@ -20,7 +20,7 @@ Rules that are easy to get wrong. Read before working on this feature.
   only the Commise version. The paid list is 004-FR-014's list. Do not make a second one.
 - **One public version per source page**, whoever imports it (FR-034). A later cook is pointed to it.
 - **Two doors to public for a third-party recipe** (FR-015): Publish of the Commise-written version (default), or the cook's own "Adapted by you" rewrite through the similarity check and 020's review (never for a paid source). Not the visibility toggle, not a clone, not a 027 replace.
-- **The page key is released** on delete only (FR-034a). It is held while a version is hidden, held in review or made private.
+- **The page key is released** when the version is deleted, and only then (FR-034a). A delete in the app (`deleted_at`) frees it at once, although the row stays. It is held while a version is hidden, held in review or made private.
 - **The fingerprint key** is a Secrets Manager secret, rotation keeps old versions readable (FR-050a).
 - **The wording check runs before any write that leaves a recipe with `source_record_id` set (a public version) published and public**, inside the recipe write, against the hashed fingerprint
   in the append-only source record. The source text is never kept for it. The job holds the source step text in `source_steps` only until it ends, so a retry sends the same text (FR-033).

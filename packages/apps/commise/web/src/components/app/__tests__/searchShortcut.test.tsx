@@ -339,13 +339,13 @@ describe('hasOpenModal — the app’s real dialogs', () => {
         return (
             <AccountEraseDialog
                 open
-                donatableRecipes={[]}
-                selectedRecipeIds={[]}
-                onToggleRecipe={noop}
+                children={null}
+                confirm={{ disabled: true, busy: false, onPress: noop }}
+                cancel={{ disabled: false, onPress: noop }}
+                alert={{ line: '', occurrence: 0 }}
+                announcement=""
                 phrase=""
                 onPhraseChange={noop}
-                onConfirm={noop}
-                onCancel={noop}
             />
         );
     }

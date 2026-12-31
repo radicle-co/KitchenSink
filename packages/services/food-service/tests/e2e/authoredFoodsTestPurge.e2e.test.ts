@@ -65,9 +65,22 @@ function principalFor(token: string): {
                 testPrincipal: true,
             };
         case 'poolUnsynced':
-            return { sub: 'user_pool_2', scopes: [], permissions: [], roles: [], testPrincipal: true };
+            return {
+                sub: 'user_pool_2',
+                scopes: [],
+                permissions: [],
+                roles: [],
+                testPrincipal: true,
+            };
         case 'poolService':
-            return { sub: 'svc_pool', userId: POOL_ULID, scopes: [], permissions: [], roles: [], testPrincipal: true };
+            return {
+                sub: 'svc_pool',
+                userId: POOL_ULID,
+                scopes: [],
+                permissions: [],
+                roles: [],
+                testPrincipal: true,
+            };
         case 'real':
             return {
                 sub: 'user_real',
@@ -78,7 +91,13 @@ function principalFor(token: string): {
                 testPrincipal: false,
             };
         case 'm2m':
-            return { sub: 'svc_import', scopes: ['food:admin'], permissions: [], roles: [], testPrincipal: false };
+            return {
+                sub: 'svc_import',
+                scopes: ['food:admin'],
+                permissions: [],
+                roles: [],
+                testPrincipal: false,
+            };
         default:
             throw new ClerkVerificationError();
     }

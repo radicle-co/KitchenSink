@@ -18,8 +18,9 @@
  * step means "we couldn't erase, try again", while a failed `exit` means the erasure WAS accepted and only
  * leaving failed — retrying the erasure would be a lie.
  */
-import { useMutation, type UseMutationResult } from '@tanstack/react-query';
+import { useMutation, type UseMutationOptions, type UseMutationResult } from '@tanstack/react-query';
 
+import type { EraseElection } from './danger/model.js';
 import { runSequenceStep, SequenceStepError } from './sequenceStep.js';
 
 /** The recipe-service erasure request the first step sends. */
@@ -29,6 +30,15 @@ export interface RecipeErasureInput {
     /** The donate election: owner-only recipes to publish instead of destroy. */
     readonly publishRecipeIds: readonly string[];
 }
+
+/** One press of the erase button: what is sent, and what stood on the screen. */
+export interface ErasurePress extends RecipeErasureInput {
+    /** The recipe lists as the cook saw them. A press is not possible while they load. */
+    readonly shown: Exclude<EraseElection, { readonly state: 'loading' }>;
+}
+
+/** The mutation key of one cook's erasure. */
+export const erasureMutationKey = (cook: string): readonly [string, string] => ['accountErasure', cook];
 
 /** Which step of the sequence failed. `exit` is the sign-out and leave, run only after both erasures were accepted. */
 export type ErasureStep = 'recipes' | 'account' | 'exit';
@@ -73,14 +83,26 @@ const runStep = <T>(step: ErasureStep, run: () => Promise<T>): Promise<T> =>
  * recipe job is in flight but `410 ALREADY_ERASED` once it has completed, so that answer counts as the step done;
  * otherwise a retry could never reach the account step again.
  *
+ * Every attempt stays in the cache until the app is loaded again or the cook signs out (`gcTime`), because a later
+ * try must send what the accepted one sent, also after the dialog was closed.
+ *
  * @param steps - The platform's three steps (see {@link ErasureSteps}); read when the mutation starts.
- * @returns The mutation: `mutate(input)` starts it, `isPending` stays true through the sign-out, and `error` is an
+ * @param cook - The signed-in cook, whose attempts these are.
+ * @returns The mutation: `mutate(press)` starts it, `isPending` stays true through the sign-out, and `error` is an
  *   {@link ErasureStepError} naming the step that failed.
  * @sideEffect Irreversibly erases the recipes and the account, and ends the session.
  */
-export function useErasureSequence(steps: ErasureSteps): UseMutationResult<void, ErasureStepError, RecipeErasureInput> {
-    return useMutation<void, ErasureStepError, RecipeErasureInput>({
-        mutationFn: async (input) => {
+export function useErasureSequence(
+    steps: ErasureSteps,
+    cook: string,
+): UseMutationResult<void, ErasureStepError, ErasurePress> {
+    const options: UseMutationOptions<void, ErasureStepError, ErasurePress> = {
+        mutationKey: erasureMutationKey(cook),
+        gcTime: Number.POSITIVE_INFINITY,
+        mutationFn: async ({ confirmationPhrase, publishRecipeIds }) => {
+            // The recipe step gets the phrase and the ids, and nothing else of the press.
+            const input: RecipeErasureInput = { confirmationPhrase, publishRecipeIds };
+
             await runStep('recipes', async () => {
                 try {
                     await steps.eraseRecipes(input);
@@ -93,5 +115,7 @@ export function useErasureSequence(steps: ErasureSteps): UseMutationResult<void,
             await runStep('account', () => steps.eraseAccount());
             await runStep('exit', () => steps.leave());
         },
-    });
+    };
+
+    return useMutation(options);
 }

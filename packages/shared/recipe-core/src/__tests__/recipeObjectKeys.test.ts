@@ -17,9 +17,11 @@
 import { describe, it, expect } from 'vitest';
 
 import {
+    isRecipePhotoCopyKey,
     ownerIdPrefix,
     recipeIdPrefix,
     recipePhotoKeyPrefix,
+    recipePhotoLargeKey,
     recipePhotoOriginalKey,
     recipePhotoThumbnailKey,
     RECIPE_PHOTO_THUMBNAIL_SUFFIX,
@@ -198,6 +200,31 @@ describe('recipePhotoThumbnailKey', () => {
     });
 });
 
+describe('recipePhotoLargeKey', () => {
+    // The name is stored in rows and public addresses, so it is pinned as a literal and not as the constant.
+    it('is the original key followed by .large.jpg', () => {
+        const original = photoKey(OWNER);
+
+        expect(recipePhotoLargeKey(original)).toBe(`${original}.large.jpg`);
+    });
+});
+
+describe('isRecipePhotoCopyKey', () => {
+    it.each([recipePhotoThumbnailKey(photoKey(OWNER)), recipePhotoLargeKey(photoKey(OWNER))])(
+        'is true for the name of a copy: %s',
+        (key) => {
+            expect(isRecipePhotoCopyKey(key)).toBe(true);
+        },
+    );
+
+    it.each([photoKey(OWNER), `${photoKey(OWNER)}.jpg`, `${photoKey(OWNER)}.large.jpg.png`])(
+        'is false for any other name: %s',
+        (key) => {
+            expect(isRecipePhotoCopyKey(key)).toBe(false);
+        },
+    );
+});
+
 describe('the GDPR containment invariant (verticals-8)', () => {
     it('puts EVERY archive key under its owner erasure prefix', () => {
         // THE load-bearing assertion of this module. Account erasure sweeps exactly
@@ -220,8 +247,8 @@ describe('the GDPR containment invariant (verticals-8)', () => {
     });
 
     it('puts EVERY photo ORIGINAL key under its owner erasure prefix', () => {
-        // The recipe service builds photo original keys from recipePhotoKeyPrefix AND serves them as-is via
-        // CloudFront; if that prefix ever escaped ownerIdPrefix, a photo original would survive a
+        // The recipe service builds photo original keys from recipePhotoKeyPrefix and stores each copy under
+        // the same prefix; if that prefix ever escaped ownerIdPrefix, a photo original would survive a
         // right-to-erasure request (verticals-8). A mutation that re-rooted the photo prefix (e.g. a bucket
         // -level `photos/{recipeId}/…`) fails here.
         const owners = [OWNER, '01JOTHER000000000000000B', 'a'];
@@ -245,6 +272,12 @@ describe('the GDPR containment invariant (verticals-8)', () => {
             const thumbnail = recipePhotoThumbnailKey(photoKey(ownerId));
 
             expect(thumbnail.startsWith(ownerIdPrefix(ownerId))).toBe(true);
+        }
+    });
+
+    it('puts EVERY large-copy key under its owner erasure prefix', () => {
+        for (const ownerId of [OWNER, '01JOTHER000000000000000B', 'a']) {
+            expect(recipePhotoLargeKey(photoKey(ownerId)).startsWith(ownerIdPrefix(ownerId))).toBe(true);
         }
     });
 

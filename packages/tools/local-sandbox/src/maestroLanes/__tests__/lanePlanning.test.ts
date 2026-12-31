@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
+import { ANDROID_DEVICES, DEFAULT_ANDROID_DEVICE } from '../androidDevice.js';
+import { IOS_DEVICES, IOS_SIZED } from '../iosLane.js';
 import {
     fitLaneCount,
     flowSelector,
     laneSpecs,
     flowsBeyondNamed,
     parseLaneArgs,
+    refusalForAndroidDevice,
     platformTurns,
 } from '../lanePlanning.js';
 
@@ -132,6 +135,7 @@ describe('parseLaneArgs — the maestro:lanes command line', () => {
                 selection: ['home', 'recipes/edit'],
                 staggerSeconds: 20,
                 iosDevice: 'iphone',
+                androidDevice: 'phone',
                 wait: true,
             },
         );
@@ -145,6 +149,90 @@ describe('parseLaneArgs — the maestro:lanes command line', () => {
         expect(parseLaneArgs(ios, { E2E_IOS_DEVICE: 'ipad' }).iosDevice).toBe('ipad');
         expect(parseLaneArgs([...ios, '--ios-device', 'iphone'], { E2E_IOS_DEVICE: 'ipad' }).iosDevice).toBe('iphone');
         expect(parseLaneArgs([...ios, '--ios-device', 'ipad'], { E2E_IOS_DEVICE: 'iphone' }).iosDevice).toBe('ipad');
+    });
+
+    it('runs the default phone unless the run names an Android class, flag first and then E2E_ANDROID_DEVICE', () => {
+        const android = ['--platform', 'android', '--flows', 'home'];
+        const small = ['--android-device', 'phone-320x568'];
+
+        expect(parseLaneArgs(android, {}).androidDevice).toBe('phone');
+        expect(parseLaneArgs([...android, ...small], {}).androidDevice).toBe('phone-320x568');
+        expect(parseLaneArgs(android, { E2E_ANDROID_DEVICE: 'phone-360x640' }).androidDevice).toBe('phone-360x640');
+        expect(parseLaneArgs([...android, ...small], { E2E_ANDROID_DEVICE: 'phone' }).androidDevice).toBe(
+            'phone-320x568',
+        );
+    });
+
+    it('runs a sized class at the largest text size: a class is a device, not a device setting', () => {
+        const args = parseLaneArgs(
+            ['--platform', 'android', '--android-device', 'phone-320x568', '--text-size', 'largest', '--flows', 'home'],
+            {},
+        );
+
+        expect(args).toMatchObject({ androidDevice: 'phone-320x568', textSize: 'largest' });
+    });
+
+    it.each(['tablet', '', 'Phone'])('refuses the Android class %j and names the flag and the variable', (raw) => {
+        const android = ['--platform', 'android'];
+        const refusal = /--android-device\/E2E_ANDROID_DEVICE .* phone\|phone-320x568\|phone-360x640/u;
+
+        expect(() => parseLaneArgs([...android, '--android-device', raw], {})).toThrow(refusal);
+        expect(() => parseLaneArgs(android, { E2E_ANDROID_DEVICE: raw })).toThrow(refusal);
+    });
+
+    it('refuses a sized Android class when the run has no Android platform, and accepts it beside iOS', () => {
+        const small = ['--android-device', 'phone-320x568'];
+
+        expect(() => parseLaneArgs(['--platform', 'ios', ...small], {})).toThrow(/Android only/u);
+        expect(() => parseLaneArgs(['--platform', 'ios'], { E2E_ANDROID_DEVICE: 'phone-360x640' })).toThrow(
+            /Android only/u,
+        );
+        expect(parseLaneArgs(['--platform', 'both', ...small, '--flows', 'home'], {}).androidDevice).toBe(
+            'phone-320x568',
+        );
+    });
+
+    it('refuses an iPhone SE when the run has no iOS platform', () => {
+        expect(() => parseLaneArgs(['--platform', 'android', '--ios-device', 'iphone-se'], {})).toThrow(/iOS only/u);
+        expect(parseLaneArgs(['--platform', 'ios', '--ios-device', 'iphone-se', '--flows', 'home'], {}).iosDevice).toBe(
+            'iphone-se',
+        );
+    });
+
+    const CLASSES = [
+        ['ios', '--ios-device', 'iphone-se', '--ios-device/E2E_IOS_DEVICE'],
+        ['android', '--android-device', 'phone-320x568', '--android-device/E2E_ANDROID_DEVICE'],
+        ['android', '--android-device', 'phone-360x640', '--android-device/E2E_ANDROID_DEVICE'],
+    ] as const;
+
+    it.each(CLASSES)('refuses on %s the run %s %s that names no flows', (platform, flag, device, names) => {
+        expect(() => parseLaneArgs(['--platform', platform, flag, device], {})).toThrow(
+            new Error(
+                `maestro:lanes: ${names} ${device} with no named flows can select nothing and pass: name them after ` +
+                    '--flows or --one-off, or set FULL_SUITE=1',
+            ),
+        );
+    });
+
+    it.each(['iphone', 'ipad'])('accepts the default phone beside an %s with no named flows', (device) => {
+        const argv = ['--platform', 'both', '--ios-device', device, '--android-device', 'phone'];
+
+        expect(parseLaneArgs(argv, {}).selection).toBe('changed');
+    });
+
+    it.each(CLASSES)('accepts a %s run %s %s with flows, a one-off or the whole suite', (platform, flag, device) => {
+        const argv = ['--platform', platform, flag, device];
+
+        expect(parseLaneArgs([...argv, '--flows', 'home'], {}).selection).toEqual(['home']);
+        expect(parseLaneArgs([...argv, '--one-off', 'x.yaml'], {}).oneOffs).toEqual(['x.yaml']);
+        expect(parseLaneArgs(argv, { FULL_SUITE: '1' }).selection).toBe('all');
+    });
+
+    it('refuses a sized Android class on the WSL host, and no other run', () => {
+        expect(refusalForAndroidDevice('phone-320x568', 'wsl')).toMatch(/Mac/u);
+        expect(refusalForAndroidDevice('phone-360x640', 'wsl')).toMatch(/LOCAL_MAESTRO_ANDROID_ON/u);
+        expect(refusalForAndroidDevice('phone', 'wsl')).toBeUndefined();
+        expect(refusalForAndroidDevice('phone-320x568', 'mac')).toBeUndefined();
     });
 
     it('reads --no-wait as wait false, waits by default, and refuses --no-wait with a value', () => {
@@ -290,5 +378,18 @@ describe('flowsBeyondNamed: the flows a named run holds beyond what was asked', 
 
     it('does not take a spine flow for a named one: a widened answer with the spine still returns the extras', () => {
         expect(flowsBeyondNamed(['a'], ['a', 'b', 'c'], ['b'])).toEqual(['c']);
+    });
+});
+
+describe('parseLaneArgs — every class that is not the usual one names its flows', () => {
+    const sized = [
+        ...IOS_DEVICES.filter((device) => IOS_SIZED[device]).map((device) => ['ios', '--ios-device', device] as const),
+        ...ANDROID_DEVICES.filter((device) => device !== DEFAULT_ANDROID_DEVICE).map(
+            (device) => ['android', '--android-device', device] as const,
+        ),
+    ];
+
+    it.each(sized)('refuses on %s %s %s with no named flows', (platform, flag, device) => {
+        expect(() => parseLaneArgs(['--platform', platform, flag, device], {})).toThrow(/can select nothing/u);
     });
 });

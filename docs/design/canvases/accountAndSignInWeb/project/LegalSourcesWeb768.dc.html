@@ -9,30 +9,11 @@
         <script src="ds/commise/bundle.js"></script>
         <style id="redesignOverrides">
             /* Redesign: captions are dashed-edge notes at 13 (spec, Patterns). */
-            .cap {
-                margin: 0 0 !important;
-                padding: 10px 12px !important;
-                border: 1px dashed var(--line-control);
-                border-radius: 12px;
-                font: 500 14px/20px var(--font-body) !important;
-                color: var(--ink-muted);
-            }
-            .wm {
-                font-family: var(--font-display);
-                font-weight: 600;
-                font-size: 16px;
-                line-height: 20px;
-
-                color: var(--ink);
-            }
             input,
             textarea,
             select,
             button {
                 font-size: 16px;
-            }
-            .sr-only {
-                font-size: 14px !important;
             }
             /* Sidebar: the active item is --surface-muted with a steel icon, no bar (spec, Patterns). */
             a[aria-current='page'] {
@@ -87,12 +68,6 @@
                 min-width: 0;
             }
         
-                    .rd .side .me { height: 64px; margin: -12px 0 12px; color: var(--ink); font-weight: 600; }
-                    .rd .side .me.on { background: var(--surface-muted); }
-                    .rd .avatar.sm { width: 32px; height: 32px; font-size: 12px; flex: none; }
-                    .rd .tabbar { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
-                    .tab .avatar.xs, .nv-tab .avatar.xs { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-divider); }
-                    .tab.on .avatar.xs, .nv-tab.on .avatar.xs { box-shadow: 0 0 0 2px var(--ink); }
 </style>
     <link rel="stylesheet" href="ds/commise/redesign.css" /></head>
     <body>
@@ -137,23 +112,6 @@
                             padding: 24px 32px 32px;
                         }
                     }
-                    .ent {
-                        display: flex;
-                        flex-direction: column;
-                        gap: 2px;
-                    }
-                    @container (min-width:600px) {
-                        .ent {
-                            flex-direction: row;
-                            gap: 12px;
-                        }
-                        .ent dt {
-                            width: 120px;
-                        }
-                    }
-                    .row:hover {
-                        background: color-mix(in srgb, var(--ink) 6%, transparent);
-                    }
                     .nv:hover {
                         background: color-mix(in srgb, var(--ink) 6%, transparent);
                         color: var(--ink);
@@ -196,7 +154,32 @@
                     .mn {
                         padding: 24px 32px 32px !important;
                     }
-                </style></helmet
+
+/* The Data sources card. --accent-tint and --raised-edge are the two colour roles that come with it. */
+:root { --accent-tint: #e9f1f9; --raised-edge: #ffffff; }
+[data-theme='dark'] { --accent-tint: #2a3d50; --raised-edge: #39434d; }
+.src { container-type: inline-size; }
+.srcBox { padding: 20px 20px 8px; border-radius: var(--radius-xl); background: var(--paper-raised); box-shadow: inset 0 0 0 1px var(--raised-edge), var(--shadow-md); overflow-wrap: anywhere; }
+.srcBox h2 { margin: 0; font: 600 18px/24px var(--font-body); letter-spacing: 0; text-wrap: balance; color: var(--ink); }
+.srcName { margin: 4px 0 0; font: 400 16px/24px var(--font-body); color: var(--ink); }
+.srcBox dl { margin: 16px 0 0; font: 400 14px/20px var(--font-body); }
+.srcRow { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line-divider); }
+.srcRow dt { color: var(--ink-muted); }
+.srcRow dd { margin: 0; min-width: 0; color: var(--ink); text-wrap: pretty; }
+.srcRow.lic { padding: 0; }
+.srcRow.lic dt { padding-top: 12px; }
+.srcRow.credit { margin: 0 -8px; padding: 12px 8px; border: 0; border-radius: 12px; background: var(--accent-tint); }
+.srcLink { display: inline-block; padding: 12px 0; font: 600 14px/20px var(--font-body); color: var(--action-text); }
+.srcLink span { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 4px; }
+.srcSite { margin-top: 4px; }
+.srcNote { margin: 12px 0 0; font: 400 14px/20px var(--font-body); color: var(--ink-muted); }
+.srcDate { white-space: nowrap; }
+@container (min-width: 576px) {
+    .srcBox { padding: 24px 28px 12px; }
+    .srcRow { grid-template-columns: 80px 1fr; }
+    .srcRow.credit { margin: 0 -12px; padding: 12px; }
+}
+</style></helmet
             >
             <div style="display: flex; min-height: 100vh">
                 <!-- Sidebar (HomeSidebar, from 840) -->
@@ -394,324 +377,8 @@
                             </p>
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 12px">
-                            <section
-                                aria-labelledby="src-1"
-                                style="
-                                    display: flex;
-                                    flex-direction: column;
-                                    gap: 8px;
-                                    border-radius: 16px;
-                                    background: var(--paper);
-                                    padding: 16px;
-                                    box-shadow: var(--shadow-sm);
-                                    overflow-wrap: break-word;
-                                "
-                            >
-                                <h2
-                                    id="src-1"
-                                    style="
-                                        margin: 0;
-                                        font-size: 16px;
-                                        font-weight: 600;
-                                        line-height: 20px;
-                                        color: var(--ink);
-                                    "
-                                >
-                                    U.S. Department of Agriculture, Agricultural Research Service
-                                </h2>
-                                <p
-                                    style="
-                                        margin: 0;
-                                        font-size: 16px;
-                                        font-weight: 600;
-                                        line-height: 20px;
-                                        color: var(--ink);
-                                    "
-                                >
-                                    FoodData Central
-                                </p>
-                                <dl
-                                    style="
-                                        margin: 0;
-                                        display: flex;
-                                        flex-direction: column;
-                                        gap: 8px;
-                                        container-type: inline-size;
-                                    "
-                                >
-                                    <div class="ent">
-                                        <dt
-                                            style="
-                                                flex-shrink: 0;
-                                                font-size: 14px;
-                                                font-weight: 600;
-                                                line-height: 20px;
-                                                color: var(--ink-muted);
-                                            "
-                                        >
-                                            Edition
-                                        </dt>
-                                        <dd
-                                            style="
-                                                margin: 0;
-                                                min-width: 0;
-                                                font-size: 16px;
-                                                line-height: 24px;
-                                                color: var(--ink);
-                                            "
-                                        >
-                                            SR Legacy 2018-04, Foundation 2026-04-30, FNDDS 2021-2023, Branded
-                                            2026-04-30
-                                        </dd>
-                                    </div>
-                                    <div class="ent">
-                                        <dt
-                                            style="
-                                                flex-shrink: 0;
-                                                font-size: 14px;
-                                                font-weight: 600;
-                                                line-height: 20px;
-                                                color: var(--ink-muted);
-                                            "
-                                        >
-                                            License
-                                        </dt>
-                                        <dd
-                                            style="
-                                                margin: 0;
-                                                min-width: 0;
-                                                font-size: 16px;
-                                                line-height: 24px;
-                                                color: var(--ink);
-                                            "
-                                        >
-                                            <a
-                                                href="https://creativecommons.org/publicdomain/zero/1.0/"
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                aria-label="CC0 1.0 Universal, license for USDA (opens in a new tab)"
-                                                style="
-                                                    display: inline-block;
-                                                    padding: 4px 0;
-                                                    font-size: 16px;
-                                                    font-weight: 500;
-                                                    line-height: 24px;
-                                                    color: var(--action-text);
-                                                    text-decoration: underline;
-                                                    text-underline-offset: 2px;
-                                                "
-                                                >CC0 1.0 Universal<span aria-hidden="true"> ↗</span></a
-                                            >
-                                        </dd>
-                                    </div>
-                                    <div class="ent">
-                                        <dt
-                                            style="
-                                                flex-shrink: 0;
-                                                font-size: 14px;
-                                                font-weight: 600;
-                                                line-height: 20px;
-                                                color: var(--ink-muted);
-                                            "
-                                        >
-                                            Credit
-                                        </dt>
-                                        <dd
-                                            style="
-                                                margin: 0;
-                                                min-width: 0;
-                                                font-size: 16px;
-                                                line-height: 24px;
-                                                color: var(--ink);
-                                            "
-                                        >
-                                            <p lang="en" style="margin: 0; overflow-wrap: anywhere">
-                                                U.S. Department of Agriculture, Agricultural Research Service,
-                                                Beltsville Human Nutrition Research Center. FoodData Central.
-                                            </p>
-                                        </dd>
-                                    </div>
-                                </dl>
-
-                                <div>
-                                    <a
-                                        href="https://fdc.nal.usda.gov/"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        aria-label="Source website, USDA (opens in a new tab)"
-                                        style="
-                                            display: inline-block;
-                                            padding: 4px 0;
-                                            font-size: 16px;
-                                            font-weight: 500;
-                                            line-height: 24px;
-                                            color: var(--action-text);
-                                            text-decoration: underline;
-                                            text-underline-offset: 2px;
-                                        "
-                                        >Source website<span aria-hidden="true"> ↗</span></a
-                                    >
-                                </div>
-                            </section>
-                            <section
-                                aria-labelledby="src-2"
-                                style="
-                                    display: flex;
-                                    flex-direction: column;
-                                    gap: 8px;
-                                    border-radius: 16px;
-                                    background: var(--paper);
-                                    padding: 16px;
-                                    box-shadow: var(--shadow-sm);
-                                    overflow-wrap: break-word;
-                                "
-                            >
-                                <h2
-                                    id="src-2"
-                                    style="
-                                        margin: 0;
-                                        font-size: 16px;
-                                        font-weight: 600;
-                                        line-height: 20px;
-                                        color: var(--ink);
-                                    "
-                                >
-                                    Anses
-                                </h2>
-                                <p
-                                    style="
-                                        margin: 0;
-                                        font-size: 16px;
-                                        font-weight: 600;
-                                        line-height: 20px;
-                                        color: var(--ink);
-                                    "
-                                >
-                                    Ciqual French food composition table
-                                </p>
-                                <dl
-                                    style="
-                                        margin: 0;
-                                        display: flex;
-                                        flex-direction: column;
-                                        gap: 8px;
-                                        container-type: inline-size;
-                                    "
-                                >
-                                    <div class="ent">
-                                        <dt
-                                            style="
-                                                flex-shrink: 0;
-                                                font-size: 14px;
-                                                font-weight: 600;
-                                                line-height: 20px;
-                                                color: var(--ink-muted);
-                                            "
-                                        >
-                                            Edition
-                                        </dt>
-                                        <dd
-                                            style="
-                                                margin: 0;
-                                                min-width: 0;
-                                                font-size: 16px;
-                                                line-height: 24px;
-                                                color: var(--ink);
-                                            "
-                                        >
-                                            2025
-                                        </dd>
-                                    </div>
-                                    <div class="ent">
-                                        <dt
-                                            style="
-                                                flex-shrink: 0;
-                                                font-size: 14px;
-                                                font-weight: 600;
-                                                line-height: 20px;
-                                                color: var(--ink-muted);
-                                            "
-                                        >
-                                            License
-                                        </dt>
-                                        <dd
-                                            style="
-                                                margin: 0;
-                                                min-width: 0;
-                                                font-size: 16px;
-                                                line-height: 24px;
-                                                color: var(--ink);
-                                            "
-                                        >
-                                            <a
-                                                href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/"
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                aria-label="Licence Ouverte / Open Licence 2.0, license for Ciqual (opens in a new tab)"
-                                                style="
-                                                    display: inline-block;
-                                                    padding: 4px 0;
-                                                    font-size: 16px;
-                                                    font-weight: 500;
-                                                    line-height: 24px;
-                                                    color: var(--action-text);
-                                                    text-decoration: underline;
-                                                    text-underline-offset: 2px;
-                                                "
-                                                >Licence Ouverte / Open Licence 2.0<span aria-hidden="true"> ↗</span></a
-                                            >
-                                        </dd>
-                                    </div>
-                                    <div class="ent">
-                                        <dt
-                                            style="
-                                                flex-shrink: 0;
-                                                font-size: 14px;
-                                                font-weight: 600;
-                                                line-height: 20px;
-                                                color: var(--ink-muted);
-                                            "
-                                        >
-                                            Credit
-                                        </dt>
-                                        <dd
-                                            style="
-                                                margin: 0;
-                                                min-width: 0;
-                                                font-size: 16px;
-                                                line-height: 24px;
-                                                color: var(--ink);
-                                            "
-                                        >
-                                            <p lang="fr" style="margin: 0; overflow-wrap: anywhere">
-                                                Anses. 2025. Table de composition nutritionnelle des aliments Ciqual.
-                                            </p>
-                                        </dd>
-                                    </div>
-                                </dl>
-                                <p style="margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-muted)">
-                                    We converted some of its values to the units this app uses.
-                                </p>
-                                <div>
-                                    <a
-                                        href="https://ciqual.anses.fr/"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        aria-label="Source website, Ciqual (opens in a new tab)"
-                                        style="
-                                            display: inline-block;
-                                            padding: 4px 0;
-                                            font-size: 16px;
-                                            font-weight: 500;
-                                            line-height: 24px;
-                                            color: var(--action-text);
-                                            text-decoration: underline;
-                                            text-underline-offset: 2px;
-                                        "
-                                        >Source website<span aria-hidden="true"> ↗</span></a
-                                    >
-                                </div>
-                            </section>
+                            <section class="src" aria-labelledby="src-1"><div class="srcBox"><h2 id="src-1">U.S. Department of Agriculture, Agricultural Research Service</h2><p class="srcName">FoodData Central</p><dl><div class="srcRow"><dt>Edition</dt><dd>SR Legacy <span class="srcDate">2018-04</span>, Foundation <span class="srcDate">2026-04-30</span>, FNDDS <span class="srcDate">2021-2023</span>, Branded <span class="srcDate">2026-04-30</span></dd></div><div class="srcRow lic"><dt>License</dt><dd><a class="srcLink" href="#" aria-label="CC0 1.0 Universal, license for USDA (opens in a new tab)"><span>CC0 1.0 Universal</span>&nbsp;↗</a></dd></div><div class="srcRow credit"><dt>Credit</dt><dd lang="en">U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human Nutrition Research Center. FoodData Central.</dd></div></dl><a class="srcLink srcSite" href="#" aria-label="Source website, USDA (opens in a new tab)"><span>Source website</span>&nbsp;↗</a></div></section>
+                            <section class="src" aria-labelledby="src-2"><div class="srcBox"><h2 id="src-2">Anses</h2><p class="srcName">Ciqual French food composition table</p><dl><div class="srcRow"><dt>Edition</dt><dd>2025</dd></div><div class="srcRow lic"><dt>License</dt><dd><a class="srcLink" href="#" aria-label="Licence Ouverte / Open Licence 2.0, license for Ciqual (opens in a new tab)"><span>Licence Ouverte / Open Licence 2.0</span>&nbsp;↗</a></dd></div><div class="srcRow credit"><dt>Credit</dt><dd lang="fr">Anses. 2025. Table de composition nutritionnelle des aliments Ciqual.</dd></div></dl><p class="srcNote">We converted some of its values to the units this app uses.</p><a class="srcLink srcSite" href="#" aria-label="Source website, Ciqual (opens in a new tab)"><span>Source website</span>&nbsp;↗</a></div></section>
                         </div>
                     </div>
                 </main>

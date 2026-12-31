@@ -51,6 +51,10 @@ const CheckBoxFrame = styled(XStack, {
             true: { backgroundColor: '$action', borderColor: '$action' },
             false: { backgroundColor: 'transparent', borderColor: '$lineControl' },
         },
+        // After `checked`, so it wins over the action fill.
+        held: {
+            true: { backgroundColor: '$inkMuted', borderColor: '$inkMuted' },
+        },
     } as const,
 });
 
@@ -64,13 +68,23 @@ const CheckMarkSize = styled(XStack, {
     name: 'CheckMarkSize',
 });
 
-/** The native whole-row checkbox's box. */
-export const CheckBoxGlyph: FC<CheckBoxGlyphProps> = ({ checked, textRole = DEFAULT_CHECK_BOX_TEXT_ROLE }) => {
+/**
+ * The native whole-row checkbox's box.
+ *
+ * @componentKind render
+ */
+export const CheckBoxGlyph: FC<CheckBoxGlyphProps> = ({
+    checked,
+    disabled = false,
+    textRole = DEFAULT_CHECK_BOX_TEXT_ROLE,
+}) => {
     const reduceMotion = useReduceMotion();
     const { textScale } = TextScaleContext.useStyledContext();
     const side = checkBoxSideAt(textRole, textScale);
     const growth = side / CHECK_BOX_MIN_SIDE;
     const motion = motionPropsOf(reduceMotion);
+    const markTone = disabled ? 'paper' : 'onAction';
+    const held = checked && disabled;
 
     return (
         <CheckBoxSlot height={scaledTypeSize(textRole, textScale).lineHeight}>
@@ -78,6 +92,7 @@ export const CheckBoxGlyph: FC<CheckBoxGlyphProps> = ({ checked, textRole = DEFA
                 aria-hidden
                 importantForAccessibility="no-hide-descendants"
                 checked={checked}
+                held={held}
                 width={side}
                 height={side}
                 borderRadius={side * GLYPH_CORNER_PER_SIDE}
@@ -86,7 +101,7 @@ export const CheckBoxGlyph: FC<CheckBoxGlyphProps> = ({ checked, textRole = DEFA
                     // Mounts when checked, so the named spring plays as it enters (`motionPropsOf`).
                     <CheckMark {...motion.check}>
                         <CheckMarkSize scale={growth}>
-                            <Icon name="check" size={CHECK_MARK_ICON_SIZE} tone="onAction" />
+                            <Icon name="check" size={CHECK_MARK_ICON_SIZE} tone={markTone} />
                         </CheckMarkSize>
                     </CheckMark>
                 ) : null}

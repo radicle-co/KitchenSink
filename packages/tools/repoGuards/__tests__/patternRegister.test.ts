@@ -213,6 +213,14 @@ const REF_SITES: Readonly<Record<string, RefSite>> = {
         verdict: 'sanctioned',
         why: 'One node handle, the trigger, for `.focus()` when a host requests focus (a level-triggered request, acknowledged once taken). `.focus()` has no declarative form, and Radix owns every other focus move.',
     },
+    'web/app/[locale]/legal/sources/FocusSurvivesFrame': {
+        verdict: 'sanctioned',
+        why: 'One node handle, the frame, asked `contains(document.activeElement)` in the layout cleanup, before React removes it. Whether focus is inside an element that is about to leave has no declarative form.',
+    },
+    'web/components/publicPage/PublicPageHeader': {
+        verdict: 'sanctioned',
+        why: 'Node handles of the sentinel and the row, handed to the two hooks that watch them (`IntersectionObserver`, `ResizeObserver`). Only the browser knows whether the page has moved and whether the row has wrapped.',
+    },
     'web/components/recipes/RecipePhotoUploaderContainer': {
         verdict: 'sanctioned-adjacent',
         why: 'Two file-input handles (one to reset `.value` — the only way to re-fire `change` for the same file — and one to open the picker programmatically) plus a fileId→Object-URL ledger revoked per item and on unmount. `createObjectURL`/`revokeObjectURL` is a two-call browser API whose lifetime React does not model, and the ledger never drives a render.',
@@ -350,7 +358,7 @@ const REF_MODULES: Readonly<Record<string, RefSite>> = {
  * `undeclared-kind` finding (`docs/generated/components/findings.json`), and the test below holds the two equal
  * as SETS. The NOPROPS guard replaces this count with the K1 keys of its baseline.
  */
-const LAYER_UNSTATED_CENSUS = 177;
+const LAYER_UNSTATED_CENSUS = 176;
 
 /**
  * Trigger 4 of the kinds rule: render-tagged leaves that put element children inside one of our own components. Under

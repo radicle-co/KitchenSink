@@ -23,6 +23,7 @@ const daysBefore = (days: number): string => new Date(Date.parse(NOW) - days * D
 const KEY = {
     platform: 'ios',
     device: 'iphone',
+    androidDevice: 'phone',
     flowId: 'recipes/detailCooking',
     head: '1a2b3c4',
     digest: 'digestX',
@@ -62,6 +63,17 @@ describe('rerunKey', () => {
     it('gives an Android key no device, so a stray device does not split it', () => {
         expect(rerunKey({ ...KEY, platform: 'android', device: undefined })).toBe(
             rerunKey({ ...KEY, platform: 'android', device: 'iphone' }),
+        );
+    });
+
+    it('keys a sized Android class apart, and the default phone as before the classes', () => {
+        const android = { ...KEY, platform: 'android', device: undefined } as const;
+        const before = rerunKey(android);
+
+        expect(rerunKey({ ...android, androidDevice: 'phone' })).toBe(before);
+        expect(rerunKey({ ...android, androidDevice: 'phone-320x568' })).not.toBe(before);
+        expect(rerunKey({ ...KEY, platform: 'ios', androidDevice: 'phone-320x568' })).toBe(
+            rerunKey({ ...KEY, platform: 'ios' }),
         );
     });
 });

@@ -6,12 +6,12 @@
     "coverage": {
         "components": 116,
         "implementations": 180,
-        "props": 1655,
+        "props": 1657,
         "documentedComponents": 116,
         "implementationsWithModuleDoc": 180,
         "implementationsWithComponentDoc": 166,
-        "documentedProps": 1311,
-        "implementationsWithKind": 148,
+        "documentedProps": 1313,
+        "implementationsWithKind": 149,
         "componentsWithPatternTag": 115,
         "crossPlatformComponents": 64
     },
@@ -633,7 +633,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/ui/src/button/Button.tsx",
                     "dir": "packages/apps/commise/ui/src/button",
-                    "moduleDoc": "@commise/ui/button — the web design-system {@link Button}.\n\nA render, labelled action control: the Registry glyph for its meaning beside its label, on the surface its\ntier and size select (`buttonSurfaceClass`, `docs/design/uiOverhaul/buildSpec.md` §1.10). Consumes the shared\n{@link ButtonProps} contract; the native leaf (`Button.native.tsx`) mirrors it.\n\nThe glyph is drawn at the 20 px inline size in `currentColor`, inside an `aria-hidden` slot: the visible label\n(`children`) owns the accessible name. The slot takes the label's colour unless `buttonGlyphClass` parts the two\n(quiet, or a secondary under the `action` glyph tone). A ghost or quiet button may have no\nglyph; then the slot exists only while busy, to hold the spinner.\n\nTwo behaviours are shared with the native leaf but expressed in the web idiom:\n - **Touch target** — a `min-h-11` (44px) floor at base for comfortable touch, RESET at `md:` so the\n   mouse density (`py-2.5`, ~40px) is unchanged on desktop. (The WCAG-AA bar 2.5.8/24px is already met;\n   this is a comfort bump for touch, not a desktop change.)\n - **Busy** — the `busy` prop swaps the icon slot for a real spinner in place (no layout shift) and\n   marks the control unavailable without disabling it natively (see `busyControlProps`); and the whole\n   button is wrapped in {@link PressScale} for a motion-safe press-scale, which a busy button does not play.\n\n`'use client'`: the focus request is an effect, and feature leaves that render this button are reachable from App\nRouter server pages through their package's index (caught by `next build`, not by typecheck).",
+                    "moduleDoc": "@commise/ui/button — the web design-system {@link Button}.\n\nA render, labelled action control: the Registry glyph for its meaning beside its label, on the surface its\ntier and size select (`buttonSurfaceClass`, `docs/design/uiOverhaul/buildSpec.md` §1.10). Consumes the shared\n{@link ButtonProps} contract; the native leaf (`Button.native.tsx`) mirrors it.\n\nThe glyph is drawn at the inline size in `currentColor`, inside an `aria-hidden` slot: the visible label\n(`children`) owns the accessible name. The slot takes the label's colour unless `buttonGlyphClass` parts the two\n(quiet, or a secondary under the `action` glyph tone). A ghost or quiet button may have no\nglyph; then the slot exists only while busy, to hold the spinner.\n\nTwo behaviours are shared with the native leaf but expressed in the web idiom:\n - **Touch target** — the 44 px floor holds at every width and for every pointer (owner ruling B1; the geometry\n   is `surfaceClass.ts`).\n - **Busy** — the `busy` prop swaps the icon slot for a real spinner in place (no layout shift) and\n   marks the control unavailable without disabling it natively (see `busyControlProps`); and the whole\n   button is wrapped in {@link PressScale} for a motion-safe press-scale, which a busy button does not play.\n\n`'use client'`: the focus request is an effect, and feature leaves that render this button are reachable from App\nRouter server pages through their package's index (caught by `next build`, not by typecheck).",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -1327,6 +1327,15 @@
                             "declaredIn": "packages/apps/commise/ui/src/checkBoxGlyph/props.ts"
                         },
                         {
+                            "name": "disabled",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": "false",
+                            "description": "The row cannot be changed. Only a checked box looks different: a muted fill in place of the action colour.",
+                            "declaredIn": "packages/apps/commise/ui/src/checkBoxGlyph/props.ts"
+                        },
+                        {
                             "name": "textRole",
                             "type": "enum",
                             "typeDetail": [
@@ -1375,7 +1384,12 @@
                         }
                     ],
                     "description": "The native whole-row checkbox's box.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -1386,6 +1400,15 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "Whether the row is checked: the box fills and the check springs in.",
+                            "declaredIn": "packages/apps/commise/ui/src/checkBoxGlyph/props.ts"
+                        },
+                        {
+                            "name": "disabled",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": "false",
+                            "description": "The row cannot be changed. Only a checked box looks different: a muted fill in place of the action colour.",
                             "declaredIn": "packages/apps/commise/ui/src/checkBoxGlyph/props.ts"
                         },
                         {
@@ -1414,7 +1437,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 }
             ]
         },
@@ -8727,10 +8750,12 @@
                                 "\"rating\"",
                                 "\"attention\"",
                                 "\"attentionTint\"",
+                                "\"accentTint\"",
                                 "\"danger\"",
                                 "\"dangerText\"",
                                 "\"paperRaised\"",
                                 "\"paperOverlay\"",
+                                "\"raisedEdge\"",
                                 "\"surfaceMuted\"",
                                 "\"inverse\"",
                                 "\"inverseInk\"",
@@ -8898,10 +8923,12 @@
                                 "\"rating\"",
                                 "\"attention\"",
                                 "\"attentionTint\"",
+                                "\"accentTint\"",
                                 "\"danger\"",
                                 "\"dangerText\"",
                                 "\"paperRaised\"",
                                 "\"paperOverlay\"",
+                                "\"raisedEdge\"",
                                 "\"surfaceMuted\"",
                                 "\"inverse\"",
                                 "\"inverseInk\"",
@@ -17843,7 +17870,7 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": "0",
-                            "description": "How far below the scroller's top the activation line sits, px: under a sticky bar, say. Defaults to 0.",
+                            "description": "How far below the scroller's top the activation line sits, px: under a sticky bar, say. Defaults to 0. A native\njump never lands a section under this line, and the spy names the section it landed on when the next one starts\nmore than the line minus the 16 dp landing gap lower and the page is not at its end.",
                             "declaredIn": "packages/apps/commise/ui/src/scrollHost/props.ts"
                         },
                         {
@@ -17892,7 +17919,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/scrollHost/ScrollHost.native.tsx",
                     "dir": "packages/apps/commise/ui/src/scrollHost",
-                    "moduleDoc": "@commise/ui/scroll-host — the native design-system {@link ScrollHost} (`docs/architecture/uiOverhaulBlueprint.md`\nA7). It holds the screen's ONE vertical scroller, hands the screen `bind` for it, and publishes the scroll state its\nchrome reads (see `props.ts`).\n\nThe scroller arrives through a callback ref into STATE (`bind.ref`), so the host holds its imperative handle without a\n`useRef`: `scrollTo`/`scrollToOffset` is the only way to move a React Native scroller (the precedent is\n`mobile/src/hooks/useScrollResetOnChange.ts`). `handle` wraps that same scroller for React Navigation's\n`useScrollToTop`, so the one scroller has one handle.\n\n⚠️ It holds TWO refs, sanctioned in `patternRegister.test.ts`'s `REF_MODULES`. `last` is a previous-value latch (the last\ny, and the scroll spy's last section) read and advanced ONLY inside the scroll handler, never during render. The\nsection half is what lets the handler raise a section change (`onCurrentChange`) as an event, once per change.\n`lastScroller` is an identity latch, written ONLY in the `bind.ref` callback and never during render: it tells a DIFFERENT\nscroller replacing the old one (the screen's list remounted) from the same one re-attaching, and only the first resets the\noffset, the scroll state, a held section and a waiting jump.\n\nA jump asked for before its section has reported its layout (a deep link, on mount) lands when that layout arrives.\nA jump holds `current` on the section it named, even when the page is too short for that section to reach the line,\nuntil the cook leaves it: a drag, `scrollToTop`, or any scroll once the jump's own scroll has ended. The jump's\nscroll ends at its momentum end (Android reports one for a programmatic `scrollTo`) or, for a jump that moved\nnothing, after {@link JUMP_SETTLE_MS} — the web host's rule, so a screen reader's scroll releases it too.\n\nState updates only when a derived fact flips (`nextScrollState` returns the same object otherwise), so a scroll does\nnot re-render the screen every frame.\n\nORCHESTRATION of the screen's scroll: it holds the state its chrome reads and moves the scroller.",
+                    "moduleDoc": "@commise/ui/scroll-host — the native design-system {@link ScrollHost} (`docs/architecture/uiOverhaulBlueprint.md`\nA7). It holds the screen's ONE vertical scroller, hands the screen `bind` for it, and publishes the scroll state its\nchrome reads (see `props.ts`).\n\nThe scroller arrives through a callback ref into STATE (`bind.ref`), so the host holds its imperative handle without a\n`useRef`: `scrollTo`/`scrollToOffset` is the only way to move a React Native scroller (the precedent is\n`mobile/src/hooks/useScrollResetOnChange.ts`). `handle` wraps that same scroller for React Navigation's\n`useScrollToTop`, so the one scroller has one handle.\n\n⚠️ It holds TWO refs, sanctioned in `patternRegister.test.ts`'s `REF_MODULES`. `last` is a previous-value latch (the last\ny, and the scroll spy's last section) read and advanced ONLY inside the scroll handler, never during render. The\nsection half is what lets the handler raise a section change (`onCurrentChange`) as an event, once per change.\n`lastScroller` is an identity latch, written ONLY in the `bind.ref` callback and never during render: it tells a DIFFERENT\nscroller replacing the old one (the screen's list remounted) from the same one re-attaching, and only the first resets the\noffset, the scroll state, a held section and a waiting jump.\n\nA jump puts its section's top 16 dp under the scroller's top (web's `scroll-mt-4`), or on the activation line when\nthat sits higher. A jump asked for before its section has reported its layout (a deep link, on mount) lands when that\nlayout arrives.\nA jump holds `current` on the section it named, even when the page is too short for that section to reach the line,\nuntil the cook leaves it: a drag, `scrollToTop`, or any scroll once the jump's own scroll has ended. The jump's\nscroll ends at its momentum end (Android reports one for a programmatic `scrollTo`) or, for a jump that moved\nnothing, after {@link JUMP_SETTLE_MS} — the web host's rule, so a screen reader's scroll releases it too.\n\nState updates only when a derived fact flips (`nextScrollState` returns the same object otherwise), so a scroll does\nnot re-render the screen every frame.\n\nORCHESTRATION of the screen's scroll: it holds the state its chrome reads and moves the scroller.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -17923,7 +17950,7 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": "0",
-                            "description": "How far below the scroller's top the activation line sits, px: under a sticky bar, say. Defaults to 0.",
+                            "description": "How far below the scroller's top the activation line sits, px: under a sticky bar, say. Defaults to 0. A native\njump never lands a section under this line, and the spy names the section it landed on when the next one starts\nmore than the line minus the 16 dp landing gap lower and the page is not at its end.",
                             "declaredIn": "packages/apps/commise/ui/src/scrollHost/props.ts"
                         },
                         {
@@ -21595,7 +21622,7 @@
             "layer": "design-system",
             "dir": "packages/apps/commise/ui/src/sheet",
             "patterns": [
-                "Decorator over the design-system `OverlayHost` — it adds the window insets and the reduce-motion rule, nothing\n    else"
+                "Decorator over the design-system `OverlayHost` — it adds the window insets, the reduce-motion rule and the\n    status bar style for its fill, nothing else"
             ],
             "platforms": [
                 "native"
@@ -21609,7 +21636,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/sheet/FullScreenSheet.native.tsx",
                     "dir": "packages/apps/commise/ui/src/sheet",
-                    "moduleDoc": "@commise/ui/full-screen-sheet — the design system's full-screen modal sheet, for React Native only.\n\nThe ONE place the \"full-screen RN `Modal` sheet\" shape lives. Three feature leaves — `PullUpdatesDialog`,\n`VersionPreviewModal` and `VersionCompareView` — each hand-rolled the same `<Modal presentationStyle=\"fullScreen\">`\nwrapping a `{ flex: 1, padding: 20 }` surface, and all three shipped the same defect with it: an Android full-screen\n`Modal` window spans the ENTIRE display (the app is edge-to-edge), so a flat pad put the sheet's heading UNDER the\nstatus bar and its Cancel/confirm row UNDER the navigation bar.\n\nOn-device that meant the heading was not merely ugly but *gone*: fully occluded by the status-bar window, it dropped\nout of the accessibility hierarchy altogether — which is how Maestro's `collectionsPull` flow caught it (`Assert\n\"Pull Updates from Source Collection\" is visible` failed against a screenshot in which the text was plainly drawn),\nwhile the footer buttons overlapped the navigation bar's own tap targets.\n\nConsumers own their own content and their own `onRequestClose` meaning; this primitive owns only the modal window,\nits motion and the inset math, so a new sheet cannot reintroduce the bug by copying a neighbour. It slides in only\nwhen the platform has said reduce motion is off, by the `Sheet`'s rule (`sheetAnimationType`, curated D10, WCAG\n2.3.3).",
+                    "moduleDoc": "@commise/ui/full-screen-sheet — the design system's full-screen modal sheet, for React Native only.\n\nThe ONE place the \"full-screen RN `Modal` sheet\" shape lives. Three feature leaves — `PullUpdatesDialog`,\n`VersionPreviewModal` and `VersionCompareView` — each hand-rolled the same `<Modal presentationStyle=\"fullScreen\">`\nwrapping a `{ flex: 1, padding: 20 }` surface, and all three shipped the same defect with it: an Android full-screen\n`Modal` window spans the ENTIRE display (the app is edge-to-edge), so a flat pad put the sheet's heading UNDER the\nstatus bar and its Cancel/confirm row UNDER the navigation bar.\n\nOn-device that meant the heading was not merely ugly but *gone*: fully occluded by the status-bar window, it dropped\nout of the accessibility hierarchy altogether — which is how Maestro's `collectionsPull` flow caught it (`Assert\n\"Pull Updates from Source Collection\" is visible` failed against a screenshot in which the text was plainly drawn),\nwhile the footer buttons overlapped the navigation bar's own tap targets.\n\nConsumers own their own content and their own `onRequestClose` meaning; this primitive owns only the modal window,\nits motion, the inset math and the status bar icons over its fill, so a new sheet cannot reintroduce the bug by\ncopying a neighbour. It slides in only when the platform has said reduce motion is off, by the `Sheet`'s rule\n(`sheetAnimationType`, curated D10, WCAG 2.3.3).",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -21617,7 +21644,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Decorator over the design-system `OverlayHost` — it adds the window insets and the reduce-motion rule, nothing\n    else"
+                            "text": "Decorator over the design-system `OverlayHost` — it adds the window insets, the reduce-motion rule and the\n    status bar style for its fill, nothing else"
                         }
                     ],
                     "description": "A full-screen modal sheet whose content clears the device's system bars.",
@@ -21665,12 +21692,13 @@
                             "name": "tone",
                             "type": "enum",
                             "typeDetail": [
+                                "\"canvas\"",
                                 "\"paper\"",
                                 "\"inverse\""
                             ],
                             "required": false,
                             "defaultValue": "paper",
-                            "description": "The surface the sheet paints: `paper` (the default) or `inverse`. A token-only appearance prop. A\n`ToneScope` around the sheet cannot do it, because the sheet states its own scope and fill inside the Modal.",
+                            "description": "The surface the sheet paints: `paper` (the default), `canvas` or `inverse`. A token-only appearance prop. A\n`ToneScope` around the sheet cannot do it, because the sheet states its own scope and fill inside the Modal.",
                             "declaredIn": "packages/apps/commise/ui/src/sheet/FullScreenSheet.native.tsx"
                         }
                     ],

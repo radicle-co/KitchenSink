@@ -1587,6 +1587,14 @@
                         },
                         {
                             "kind": "alarm",
+                            "logicalId": "PublicVersionJobSweepBehindAlarm",
+                            "nameTemplate": "kitchensink-recipe-public-version-sweep-behind-{stage}",
+                            "handler": null,
+                            "condition": "props.alarmsEnabled",
+                            "notes": []
+                        },
+                        {
+                            "kind": "alarm",
                             "logicalId": "RecipeParseThrottlesAlarm",
                             "nameTemplate": "kitchensink-recipe-parse-throttles-{stage}",
                             "handler": null,

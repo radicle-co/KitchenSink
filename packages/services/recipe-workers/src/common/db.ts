@@ -78,6 +78,12 @@ export const getRecipeDb = (): NodePgDatabase<Record<string, never>> => {
         logger.error('recipe-pg-pool-idle-client-error', { cause: String(error) });
     });
 
+    // A client that is checked out has no listener of the pool's, and pg emits its connection's death on it. The query
+    // that was running rejects too, and its caller handles that.
+    pool.on('connect', (client) => {
+        client.on('error', () => undefined);
+    });
+
     dbInstance = drizzle(pool);
 
     return dbInstance;

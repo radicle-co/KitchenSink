@@ -7,7 +7,9 @@
     "exports": {
         "./comparison-words": "./src/format1/comparisonWords.ts",
         "./script-mix": "./src/scriptMix.ts",
-        "./golden-set": "./src/format1/goldenSet.ts"
+        "./golden-set": "./src/format1/goldenSet.ts",
+        "./word-shingles": "./src/wordShingles.ts",
+        "./keyed-shingle-hash": "./src/keyedShingleHash.ts"
     },
     "scripts": {
         "build": "tsc -p tsconfig.build.json",

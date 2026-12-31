@@ -76,8 +76,14 @@ describe('eraseIdentityRow', () => {
         expect(userSets[0]).toMatchObject({ status: 'erased', name: null, picture: null });
         expect(userSets[0]!.email).toContain('@erased.invalid');
         expect(userSets[0]!.updatedAt).toBe(now);
-        // Companion rows (accounts, profiles) and the user's settings (ADR-0059: personal data) are purged on erasure.
-        expect([...deletedTables].sort()).toEqual(['accounts', 'profiles', 'settings']);
+        // Companion rows (accounts, profiles), the user's settings (ADR-0059) and the age record (ADR-0116), which
+        // are personal data, are purged on erasure.
+        expect([...deletedTables].sort((a, b) => a.localeCompare(b))).toEqual([
+            'accounts',
+            'age_assurances',
+            'profiles',
+            'settings',
+        ]);
         // R8 audit row carries the caller's trigger source + actor.
         expect(auditRows[0]).toMatchObject({
             userId,

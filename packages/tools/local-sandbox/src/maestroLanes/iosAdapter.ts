@@ -13,12 +13,18 @@
 import path from 'node:path';
 
 import type { LaneCost } from '@kitchensink/e2e-plan';
-import { laneCosts } from '@kitchensink/e2e-plan/laneCosts';
 
 import { createIosLocaleDriver } from './iosLocale.js';
 import { createIosTextSizeDriver } from './iosTextSize.js';
 import { createMacShotLister, macShotFolder } from './shotFiles.js';
-import { IOS_MAX_LANES, laneSimulatorName, tunnelsFromManifest, type IosDevice } from './iosLane.js';
+import {
+    IOS_LANE_COSTS,
+    IOS_MAX_LANES,
+    IOS_SIZED,
+    laneSimulatorName,
+    tunnelsFromManifest,
+    type IosDevice,
+} from './iosLane.js';
 import type { DeviceAdapter, HostFacts, LaneSpec, RunContext } from './laneTypes.js';
 import type { HostPorts } from './stackFacts.js';
 import { MAC_DIR, MacSession, macPathsOf, remote, type MacShell } from './macSession.js';
@@ -34,13 +40,13 @@ export interface IosAdapterOptions {
     readonly repoRoot: string;
     /** The class of every lane of this run: it picks the Simulator name, the cost and the device type on the Mac. */
     readonly device: IosDevice;
+    /** Where the lane says which device it got. */
+    readonly log: (line: string) => void;
 }
 
 const HEX = /^[0-9a-f]+$/u;
 
 const RUNNER = 'packages/apps/commise/mobile/tests/e2e/runMaestroFlows.sh';
-
-const IOS_LANE_COSTS: Readonly<Record<IosDevice, LaneCost>> = { iphone: laneCosts.iphone, ipad: laneCosts.ipad };
 
 export class IosAdapter implements DeviceAdapter {
     readonly platform = 'ios' as const;
@@ -64,6 +70,8 @@ export class IosAdapter implements DeviceAdapter {
     private readonly udids = new Map<number, string>();
     private contentKey = '';
     private verified: Promise<void> | undefined;
+    /** Set before the first Simulator is asked for, so a half-made one is deleted too. */
+    private made = false;
 
     constructor(private readonly options: IosAdapterOptions) {
         this.session = new MacSession(options);
@@ -126,8 +134,11 @@ export class IosAdapter implements DeviceAdapter {
     }
 
     async startDevice(lane: LaneSpec): Promise<void> {
+        this.made = true;
         const udid = (await this.session.laneHost('ensure', String(lane.index), this.options.device)).trim();
         this.udids.set(lane.index, udid);
+        const type = (await this.session.laneHost('check-type', udid, this.options.device)).trim();
+        this.options.log(`${lane.device}: ios class ${this.options.device}, the device reports ${type}`);
         // A Simulator that kept a previous run's app data would start signed in: erase, then boot, then install.
         await this.session.laneHost('erase', udid);
         await this.session.laneHost('boot', udid);
@@ -178,6 +189,12 @@ export class IosAdapter implements DeviceAdapter {
     }
 
     async teardownHost(): Promise<void> {
-        await this.session.close();
+        try {
+            if (this.made && IOS_SIZED[this.options.device]) {
+                await this.session.laneHost('delete-class', this.options.device);
+            }
+        } finally {
+            await this.session.close();
+        }
     }
 }

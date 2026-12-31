@@ -28,6 +28,7 @@ import {
 import { ORIGIN_STORED_SOURCE, Origin } from '@kitchensink/recipe-core/recipe-state';
 
 import { ensureDatabaseExists, runMigrations } from '../../../src/lambdas/migrate/handler.js';
+import { insertSourceRecord } from '../../support/insertSourceRecord.js';
 
 const MIGRATION = '0103_recipe_origin';
 /** The Docker binary: a developer's machine puts it in different places (WSL, macOS). */
@@ -392,12 +393,15 @@ describe('migration 0103 over recipes that already exist', () => {
             const id = uuid(900);
 
             await asOwner(stage.pool, async (client) => {
+                // A public version names its source record, holds its page and carries its credit (migration 0112).
+                const record = await insertSourceRecord(client);
                 await client.query(
                     `INSERT INTO recipes (id, owner_id, title, description, prep_time_minutes, cook_time_minutes,
-                                          total_time_minutes, servings, visibility, status, origin, content_pasted_at)
+                                          total_time_minutes, servings, visibility, status, origin, content_pasted_at,
+                                          source_record_id, source_page_key, public_credit)
                      VALUES ($1, 'origin-owner', 'Written by Commise', '', 1, 1, 2, 4, 'private', 'draft',
-                             'commiseWritten', now())`,
-                    [id],
+                             'commiseWritten', now(), $2, $3, 'free')`,
+                    [id, record.id, record.page_key],
                 );
                 await client.query(
                     `INSERT INTO recipe_source_evidence (recipe_id, capture, source_kind, citation)

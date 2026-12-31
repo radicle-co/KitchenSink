@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePinnedFooter, type FooterFocusCarry } from '../usePinnedFooter.js';
 
 const reports = new Set<() => void>();
+const observed: unknown[] = [];
 
 class ResizeObserverStub {
     private readonly report: () => void;
@@ -23,7 +24,8 @@ class ResizeObserverStub {
         this.report = () => callback([], this);
     }
 
-    public observe(): void {
+    public observe(target: Element): void {
+        observed.push(target);
         reports.add(this.report);
     }
 
@@ -103,6 +105,7 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     reports.clear();
+    observed.length = 0;
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
 });
@@ -285,5 +288,21 @@ describe('usePinnedFooter — nothing pinned above the scroll region (top: none)
         reportSizes();
 
         expect(screen.getByText('pinned')).toBeTruthy();
+    });
+});
+
+/** A dialog's footer with nothing pinned above it: no top node. */
+const ToplessPage: FC = () => {
+    const { footerRef } = usePinnedFooter({ frame: 'viewport', top: 'none' });
+
+    return <div ref={footerRef} data-height={72} />;
+};
+
+describe('usePinnedFooter — no pinned top row', () => {
+    it('observes the footer and nothing else', () => {
+        viewport(844);
+        const { container } = render(<ToplessPage />);
+
+        expect(observed).toEqual([container.firstElementChild]);
     });
 });

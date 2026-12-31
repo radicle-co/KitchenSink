@@ -217,6 +217,21 @@ const shed = {
 } as const;
 
 /**
+ * The `Retry-After` header of every per-minute `429`.
+ *
+ * @param who - What the limit counts.
+ * @returns The response's headers.
+ */
+function retryAfterHeaders(who: 'caller' | 'address') {
+    return {
+        'Retry-After': {
+            description: `Seconds until the limit admits this ${who} again.`,
+            schema: z.number().int().positive(),
+        },
+    };
+}
+
+/**
  * `429` + `Retry-After` — the caller reached its own limit on a route that makes source calls (row editor item 10).
  *
  * @param counted - What the per-minute cap counts on the route.
@@ -230,14 +245,18 @@ function requesterLimitReached(counted: string): OpenApiResponse<'ApiError'> {
             '`Retry-After`. Refused before the source is called, so it spends no quota. Never the source being busy, ' +
             'which is a `503`. The budget is charged up front and the calls a request did not make are given back.',
         schema: 'ApiError',
-        headers: {
-            'Retry-After': {
-                description: 'Seconds until the limit admits this caller again.',
-                schema: z.number().int().positive(),
-            },
-        },
+        headers: retryAfterHeaders('caller'),
     };
 }
+
+/** `429` + `Retry-After` — one address reached the per-minute limit on the public read. */
+const publicReadLimitReached = {
+    description:
+        'This address reached its per-minute limit on this read — `code: REQUESTER_LIMIT_REACHED`, with the same ' +
+        'seconds in `details.retryAfterSeconds` and in `Retry-After`.',
+    schema: 'ApiError',
+    headers: retryAfterHeaders('address'),
+} as const;
 
 /** The `query` parameter of the two split search routes (plan 002 S3): required, and canonicalized by the service. */
 const searchTermParameter = {
@@ -266,12 +285,7 @@ const searchRateLimited = {
         'seconds in `details.retryAfterSeconds` and in `Retry-After`. Never `REQUESTER_LIMIT_REACHED`: the search ' +
         'makes no source call.',
     schema: 'ApiError',
-    headers: {
-        'Retry-After': {
-            description: 'Seconds until the limit admits this caller again.',
-            schema: z.number().int().positive(),
-        },
-    },
+    headers: retryAfterHeaders('caller'),
 } as const;
 
 /** The derived document plus its response-schema coverage report. */
@@ -563,11 +577,12 @@ const foodOpenApiSpec: OpenApiSpec<typeof openApiComponents> = {
                     'use, in the register’s order. Each entry carries every word the page shows — the licence by name ' +
                     'and link, and the attribution word for word with its language — so no client maps an id to ' +
                     'anything. `converted` says some stored value from the source was converted to this app’s units ' +
-                    '(per 100 g, kcal), which CC BY 4.0 §3(a)(1)(B) requires stating. Caller-independent: the answer ' +
-                    'is the same for every authenticated principal.',
+                    '(per 100 g, kcal), which CC BY 4.0 §3(a)(1)(B) requires stating. Public: it needs no session, ' +
+                    'reads no token, and the answer is the same for everybody.',
+                security: [],
                 responses: {
                     '200': { description: 'The cited sources, possibly none.', schema: 'DataSourcesResponse' },
-                    '401': unauthorized,
+                    '429': publicReadLimitReached,
                 },
             },
         },

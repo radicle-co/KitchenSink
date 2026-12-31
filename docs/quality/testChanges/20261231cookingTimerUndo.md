@@ -56,7 +56,7 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/timerSt
 - coverage: this file. Red with a reread on a refusal only, and with a refused restore that gives back the whole list.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/useCookingTimerDock.test.tsx` blob=c83984f0eb356c8de6165d8e19a83da1fe211573
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/useCookingTimerDock.test.tsx` blob=8c618712273aa86d9c0bca6deee8ff9dc6334198
 
 - kind: assertionEdit
 - reason: the dock reads the Undo of the timer it cancelled, out of a list.

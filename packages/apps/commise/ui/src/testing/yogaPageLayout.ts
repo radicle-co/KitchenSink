@@ -261,12 +261,42 @@ function applyInset(node: YogaNode, element: HTMLElement): void {
 /** The width and height a box declares, and their limits. */
 function applySizes(node: YogaNode, element: HTMLElement): void {
     const setters: readonly (readonly [StyleProperty, (value: Length) => void])[] = [
-        ['width', (value) => node.setWidth(value)],
-        ['height', (value) => node.setHeight(value)],
-        ['minWidth', (value) => node.setMinWidth(value)],
-        ['minHeight', (value) => node.setMinHeight(value)],
-        ['maxWidth', (value) => node.setMaxWidth(value)],
-        ['maxHeight', (value) => node.setMaxHeight(value)],
+        [
+            'width',
+            (value) => {
+                node.setWidth(value);
+            },
+        ],
+        [
+            'height',
+            (value) => {
+                node.setHeight(value);
+            },
+        ],
+        [
+            'minWidth',
+            (value) => {
+                node.setMinWidth(value);
+            },
+        ],
+        [
+            'minHeight',
+            (value) => {
+                node.setMinHeight(value);
+            },
+        ],
+        [
+            'maxWidth',
+            (value) => {
+                node.setMaxWidth(value);
+            },
+        ],
+        [
+            'maxHeight',
+            (value) => {
+                node.setMaxHeight(value);
+            },
+        ],
     ];
 
     for (const [property, set] of setters) {

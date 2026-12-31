@@ -4,6 +4,8 @@
  * test pins that each class contains its number.
  */
 
+import { spacing } from '@commise/ui/scale';
+
 /** The centred column every cooking screen uses at 600 and wider, with its complete web class. */
 export const COOKING_COLUMN = { maxPx: 680, webClassName: 'max-w-[680px]' } as const;
 
@@ -85,3 +87,26 @@ export const TWO_COLUMN = {
 export function isTwoColumn(widthPx: number): boolean {
     return widthPx >= TWO_COLUMN.minPx;
 }
+
+/** The space each side of the native step body, between its column and a line row. */
+export const STEP_GUTTER = { px: spacing[4], token: '$4' } as const;
+
+/** The space between a native line row's box and its words. */
+export const LINE_GAP = { px: spacing[3], token: '$3' } as const;
+
+/**
+ * The width of a native cooking line row: the step column (beside the ingredients column at two panes, less the side safe
+ * areas, and at most the cooking column) less the step's gutters. Worked out from the window, so no row measures after layout.
+ *
+ * @param windowWidth - The window width in points.
+ * @param sideInsets - The left and right safe-area insets together, which the frame pads.
+ * @returns The row width in points. Pure.
+ */
+export function cookingRowWidth(windowWidth: number, sideInsets: number): number {
+    const column = isTwoColumn(windowWidth) ? windowWidth - INGREDIENTS_COLUMN.px : windowWidth;
+
+    return Math.min(column - sideInsets, COOKING_COLUMN.maxPx) - 2 * STEP_GUTTER.px;
+}
+
+/** The web step's and line row's side padding (`px-2`), which the wide-word width subtracts. */
+export const WEB_LINE_GUTTER = { px: spacing[2], webClassName: 'px-2' } as const;

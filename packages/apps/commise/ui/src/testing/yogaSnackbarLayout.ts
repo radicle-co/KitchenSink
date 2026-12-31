@@ -136,7 +136,7 @@ function numberOf(property: string, value: string, unset: number): number {
 }
 
 /** Applies the flex style the parts declare to a node. */
-function applyStyle(node: Node, element: HTMLElement): void {
+export function applyStyle(node: Node, element: HTMLElement): void {
     const read = (property: Parameters<typeof resolvedStyle>[1]): string => resolvedStyle(element, property);
 
     node.setFlexDirection(
@@ -156,6 +156,7 @@ function applyStyle(node: Node, element: HTMLElement): void {
     node.setAlignItems(
         supported('alignItems', read('alignItems'), {
             center: Yoga.ALIGN_CENTER,
+            'flex-start': Yoga.ALIGN_FLEX_START,
             stretch: Yoga.ALIGN_STRETCH,
             normal: Yoga.ALIGN_STRETCH,
             '': Yoga.ALIGN_STRETCH,

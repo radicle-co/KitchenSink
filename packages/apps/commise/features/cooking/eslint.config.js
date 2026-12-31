@@ -1,4 +1,6 @@
 import { createConfig } from '@kitchensink/eslint';
 
-// Two projects: the check project, and the Node scripts, which carry Node's types (`scripts/tsconfig.json` says why).
-export default [...createConfig(['./tsconfig.json', './scripts/tsconfig.json'], import.meta.dirname)];
+// Three projects: the check project, then the layout tests and the Node scripts, which carry Node's types.
+export default [
+    ...createConfig(['./tsconfig.json', './tsconfig.fit.json', './scripts/tsconfig.json'], import.meta.dirname),
+];

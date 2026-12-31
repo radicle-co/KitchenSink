@@ -2,7 +2,7 @@ import type { ActiveTimer } from '@kitchensink/cooking-core';
 
 import type { PhoneAlert } from '../alertPhone.js';
 
-const ID = '01890a5d-ac96-7c0e-8000-000000000001';
+export const ID = '01890a5d-ac96-7c0e-8000-000000000001';
 
 type State =
     | { readonly kind: 'running'; readonly endsAt: number }

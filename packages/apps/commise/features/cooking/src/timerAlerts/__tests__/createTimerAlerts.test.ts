@@ -14,12 +14,19 @@ describe('createTimerAlerts: the list follows the record', () => {
     });
 
     it('does nothing while the record loads, so a start cancels nothing', async () => {
-        const { fake } = setup({ timers: [] });
+        const world = setup({ loaded: false });
+        const listed = { id: ID, run: 1, endsAt: END, title: 't', body: 'b' };
 
-        fake.pending.set(ID, { id: ID, run: 1, endsAt: END, title: 't', body: 'b' });
+        world.fake.pending.set(ID, listed);
         await settled();
 
-        expect(fake.calls).not.toContain('removeAll');
+        expect(world.fake.calls.filter((call) => ['list', 'set', 'cancel'].includes(call))).toEqual([]);
+        expect(world.fake.pending.get(ID)).toBe(listed);
+
+        world.record(running());
+        await settled();
+
+        expect(world.fake.calls).not.toContain('cancel');
     });
 
     it.each([
@@ -100,6 +107,60 @@ describe('createTimerAlerts: the list follows the record', () => {
 
         expect(world.fake.pending.size).toBe(0);
     });
+
+    it('keeps the other alerts when the middle one of three is cancelled', async () => {
+        const [second, third] = [ID.replace(/1$/u, '2'), ID.replace(/1$/u, '3')];
+        const middle = { ...running(END + 1000), id: second };
+        const last = { ...running(END + 2000), id: third };
+        const world = setup({ timers: [running(), middle, last] });
+
+        await settled();
+        world.record(running(), last);
+        await settled();
+
+        expect([...world.fake.pending.keys()]).toEqual([ID, third]);
+    });
+
+    it('cancels at the start the alert of a timer that was paused before the app died', async () => {
+        const world = setup({ loaded: false });
+
+        world.fake.pending.set(ID, { id: ID, run: 1, endsAt: END, title: 't', body: 'b' });
+        world.record(paused);
+        await settled();
+
+        expect(world.fake.pending.size).toBe(0);
+    });
+
+    it('runs once more, with the newest state, after two changes while a run waits', async () => {
+        const world = setup();
+
+        await settled();
+        const release = world.fake.hold('list');
+
+        world.record(running(END + 1000));
+        await settled();
+        world.fake.calls.length = 0;
+        world.record(running(END + 2000));
+        world.record(running(END + 3000));
+        release();
+        await settled();
+
+        expect(world.fake.calls.filter((call) => call === 'list')).toHaveLength(1);
+        expect(world.fake.pending.get(ID)?.endsAt).toBe(END + 3000);
+    });
+
+    it('has one alert, at the new end, after "+ 5 min" while a set has not answered', async () => {
+        const world = setup({ timers: [] });
+        const release = world.fake.hold('set');
+
+        world.record(running());
+        await settled();
+        world.record(running(END + 300_000));
+        release();
+        await settled();
+
+        expect([...world.fake.pending.values()].map(({ endsAt }) => endsAt)).toEqual([END + 300_000]);
+    });
 });
 
 describe('createTimerAlerts: failures', () => {
@@ -113,7 +174,7 @@ describe('createTimerAlerts: failures', () => {
         await settled();
         world.at(START + 10_000);
         world.to('background');
-        await endAndReturn(world as Awaited<ReturnType<typeof away>>);
+        await endAndReturn(world);
 
         expect(world.report).toHaveBeenCalledTimes(1);
         expect(String(world.report.mock.calls[0]?.[0])).not.toContain('library says no');
@@ -129,6 +190,50 @@ describe('createTimerAlerts: failures', () => {
         await settled();
 
         expect(world.fake.pending.size).toBe(0);
+    });
+
+    it.each([
+        { why: 'the permission cannot be read', end: END + 300_000, broken: 'permission' as const },
+        { why: 'the new end is too near', end: START + 1900, broken: undefined },
+    ])('cancels the old alert after "+ 5 min" when $why', async ({ end, broken }) => {
+        const world = setup();
+
+        await settled();
+
+        if (broken !== undefined) {
+            world.fake.failing.add(broken);
+        }
+
+        world.record(running(end));
+        await settled();
+
+        expect(world.fake.pending.size).toBe(0);
+    });
+
+    it('keeps a listed alert with the right end when setting it again fails at the first run', async () => {
+        const world = setup({ loaded: false });
+
+        world.fake.pending.set(ID, { id: ID, run: 1, endsAt: END, title: 't', body: 'b' });
+        world.fake.failing.add('set');
+        world.record(running());
+        await settled();
+
+        expect(world.fake.pending.size).toBe(1);
+    });
+
+    it('goes on after an error of its own, with one report', async () => {
+        const world = setup({ timers: [] });
+
+        world.session.recipeOf.mockImplementationOnce(() => {
+            throw new Error('cook words');
+        });
+        world.record(running());
+        await settled();
+        world.record(running());
+        await settled();
+
+        expect(world.fake.pending.size).toBe(1);
+        expect(world.report).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ code: 'run' }));
     });
 
     it('cancels at the next run what a failed cancel left', async () => {

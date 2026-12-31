@@ -71,6 +71,8 @@ describe('createTimerAlerts: one end, one signal', () => {
         world.at(END);
         world.end();
         world.fake.fire(ID, true);
+        world.record(ringing);
+        await settled();
 
         expect(world.session.alerted).not.toHaveBeenCalled();
         expect(world.session.alertMissed).not.toHaveBeenCalled();
@@ -156,6 +158,7 @@ describe('createTimerAlerts: one end, one signal', () => {
         world.to('active');
         world.fake.pending.set(ID, { id: ID, run: 2, endsAt: END + 480_000, title: 't', body: 'b' });
         world.record(running(END + 480_000, 2));
+
         if (how === 'fails') {
             world.fake.failing.add('list');
         }
@@ -238,5 +241,70 @@ describe('createTimerAlerts: one end, one signal', () => {
         next.end();
 
         expect(next.session.alerted).toHaveBeenCalledWith(ID, 1);
+    });
+
+    it('leaves a timer that rang in front alone after away and back', async () => {
+        const world = setup();
+
+        await settled();
+        world.at(END);
+        world.end();
+        world.record(ringing);
+        await settled();
+        world.to('background');
+        world.at(END + 60_000);
+        world.to('active');
+        await settled();
+
+        expect(world.session.alerted).not.toHaveBeenCalled();
+        expect(world.session.alertMissed).not.toHaveBeenCalled();
+    });
+
+    it('cancels at a cold start the pending alert of a timer that ended away, and stays silent', async () => {
+        const world = setup({ loaded: false });
+
+        world.fake.pending.set(ID, { id: ID, run: 1, endsAt: END, title: 't', body: 'b' });
+        world.at(END + 60_000);
+        world.record(endedAway);
+        await settled();
+
+        expect(world.fake.pending.size).toBe(0);
+        expect(world.session.alertMissed).not.toHaveBeenCalled();
+    });
+
+    it('does not let a tap with an older run take the check of the newer one', async () => {
+        const world = await away({ timers: [running(END, 2)] });
+
+        world.at(END);
+        world.end(2);
+        world.alerts.tapped(ID, 1);
+        world.record({ ...ringing, run: 2 });
+        world.at(END + 180_000);
+        world.to('active');
+        await settled();
+
+        expect(world.session.alertMissed).toHaveBeenCalledExactlyOnceWith(ID, 2);
+    });
+
+    it('tells the next tree about an alert that did not arrive while no tree was connected', async () => {
+        const world = await away();
+        const release = world.fake.hold('list');
+
+        world.at(END);
+        world.end();
+        world.record(ringing);
+        world.at(END + 180_000);
+        world.to('active');
+        await settled();
+        world.unmount();
+        release();
+        await settled();
+
+        const next = world.mount();
+
+        await settled();
+
+        expect(world.session.alertMissed).not.toHaveBeenCalled();
+        expect(next.session.alertMissed).toHaveBeenCalledExactlyOnceWith(ID, 1);
     });
 });

@@ -5,11 +5,13 @@ import { vi } from 'vitest';
 import { cookingMessages } from '../../messages.js';
 import type { AlertPermission } from '../alertPhone.js';
 import { createTimerAlerts } from '../createTimerAlerts.js';
+import { ID } from './makeAlertTimer.js';
 import { makeFakeAlertPhone } from './makeFakeAlertPhone.js';
+
+export { ID };
 
 type KeptTimer = Extract<KeptSnapshot, { status: 'ready' }>['doc']['timers'][number];
 
-export const ID = '01890a5d-ac96-7c0e-8000-000000000001';
 export const START = Date.parse('2026-01-01T12:00:00.000Z');
 export const END = START + 60_000;
 
@@ -37,7 +39,12 @@ export const endedAway: KeptTimer = { ...shared, state: 'endedAway', endedAt: is
 /** Every answer of the fake phone has arrived. */
 export const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
 
-export function setup({ permission = 'on' as AlertPermission, timers = [running()] as KeptTimer[] } = {}) {
+export function setup({
+    permission = 'on' as AlertPermission,
+    timers = [running()] as KeptTimer[],
+    /** `false`: the record is still loading, as at the start of the app. */
+    loaded = true,
+} = {}) {
     const fake = makeFakeAlertPhone(permission);
     let clock = START;
     let appState = 'active';
@@ -58,10 +65,12 @@ export function setup({ permission = 'on' as AlertPermission, timers = [running(
         now: () => clock,
         report,
     });
+
     const tell = (next: KeptSnapshot): void => {
         snapshot = next;
         keptListeners.forEach((listener) => listener());
     };
+
     const record = (...next: KeptTimer[]): void =>
         tell({ status: 'ready', doc: { v: 2, rev: 1, entries: {}, timers: next } });
 
@@ -73,7 +82,7 @@ export function setup({ permission = 'on' as AlertPermission, timers = [running(
                 () => ended.delete(listener)
             ),
             labelOf: (): TimerLabel | undefined => undefined,
-            recipeOf: () => undefined,
+            recipeOf: vi.fn(() => undefined),
             copy: () => cookingMessages.en,
             alerted: vi.fn(),
             alertMissed: vi.fn(),
@@ -85,7 +94,9 @@ export function setup({ permission = 'on' as AlertPermission, timers = [running(
 
     const tree = mount();
 
-    record(...timers);
+    if (loaded) {
+        record(...timers);
+    }
 
     return {
         ...tree,

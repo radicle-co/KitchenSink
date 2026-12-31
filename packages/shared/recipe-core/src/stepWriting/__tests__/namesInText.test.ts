@@ -65,6 +65,12 @@ describe('nameFinder', () => {
         expect(found(names, 'Add salt.')).toEqual([]);
     });
 
+    it('answers the length the name takes in the text', () => {
+        expect(nameFinder(['flour '], makeOutputLanguage('en'))('flour 5 g')).toEqual([
+            { at: 0, length: 5, name: 'flour ' },
+        ]);
+    });
+
     it('lowers each character by the language', () => {
         expect(found(['ıspanak'], 'Ispanak ekleyin', 'tr')).toEqual(['ıspanak']);
     });

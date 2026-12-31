@@ -96,6 +96,8 @@ describe('buildFactsSheet', () => {
         ['水 500ml 塩 5g', [null, null]],
         ['しょうゆ大さじ2 塩小さじ1', [null, null]],
         ['水を500ml 塩を5g', [null, null]],
+        ['しょうゆ大さじ 2 塩', [null]],
+        ['250 g of the\nflour', [null]],
         ['酒大さじ1砂糖小さじ2を加える', [null, null]],
         ['面粉约100g 盐5g', [null, null]],
         ['塩 100g面粉200g糖', [null, null]],

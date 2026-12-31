@@ -41,3 +41,26 @@ describe('the words of a done row (R25, R30)', () => {
         expect(words([])).toEqual({ lines: [], range: undefined });
     });
 });
+
+describe('what a done row quotes only for a timer the step offered', () => {
+    const cue = 'Roast for 35 to 40 min, until the juices run clear.';
+    const step = { number: 2, lines: ['Heat the oven.', 'Season it.', cue], timerSeconds: 2100 };
+    const row = (origin: 'offer' | 'added', language: 'en' | undefined) =>
+        doneRow({
+            timer: makeEndedAway({
+                origin: origin === 'offer' ? { kind: 'offer', lineIndex: null } : { kind: 'added' },
+            }),
+            step,
+            space: { width: 600, scale: 1 },
+            copy,
+            language,
+        });
+
+    it('shows the first lines, not the doneness sentence, for a timer the cook added, and no range', () => {
+        expect(row('added', 'en')).toEqual({ lines: ['Heat the oven.', 'Season it.'], range: undefined });
+    });
+
+    it('shows the first lines and the range note when no language can be told', () => {
+        expect(row('offer', undefined)).toEqual({ lines: ['Heat the oven.', 'Season it.'], range: note });
+    });
+});

@@ -8,6 +8,8 @@ export {
 export type { PublishRequirement, PublishRequirementsUnmetDetails } from './publishRequirement.js';
 export { privateFoodLinesDetailsSchema } from './privateFoodLines.js';
 export type { PrivateFoodLine, PrivateFoodLinesDetails } from './privateFoodLines.js';
+export { publicLineSchema } from './publicVersion/publicLine.js';
+export type { PublicLine } from './publicVersion/publicLine.js';
 export {
     FoodResolutionStatus,
     NAMELESS_LINE_STATUSES,

@@ -107,7 +107,7 @@ describe('useCookingSessionScreen over the real session, copy and wake lock', ()
 
     it('announces the step the cook reaches, however late the storage answers, and never the one left', async () => {
         let open: (() => void) | undefined;
-        let held: Promise<void> | undefined;
+        let held: Promise<void> | undefined = undefined;
         const { kept } = makeKeptStore(new Map(), { gate: () => held ?? Promise.resolve() });
         const view = renderHook(() => useCookingSessionScreen({ recipe: RECIPE, onLeave: vi.fn() }), {
             wrapper: makeWrapper(kept),

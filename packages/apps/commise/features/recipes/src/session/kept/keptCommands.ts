@@ -227,6 +227,8 @@ function touchedByTimer(doc: KeptDocument, command: TimerCommand): KeptDocument[
         case 'resume':
         case 'stop':
         case 'cancel':
+        // falls through
+
         case 'addTime': {
             const recipeId =
                 command.kind === 'start' ? command.recipeId : doc.timers.find((t) => t.id === command.id)?.recipeId;
@@ -236,6 +238,7 @@ function touchedByTimer(doc: KeptDocument, command: TimerCommand): KeptDocument[
                 ? doc.entries
                 : withEntry(doc, recipeId, { ...entry, lastTouch: new Date(command.nowMs).toISOString() });
         }
+
         case 'discardUndo':
         case 'restore':
         case 'readmit':

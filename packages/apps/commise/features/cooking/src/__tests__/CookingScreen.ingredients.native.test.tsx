@@ -75,6 +75,7 @@ async function open(options: { readonly width: number; readonly servings?: numbe
     );
     await settle();
     await settle();
+
     return rendered;
 }
 

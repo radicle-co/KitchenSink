@@ -46,7 +46,7 @@ export type KeptCommand =
     | { readonly type: 'restoreSession'; readonly snapshot: EndedSnapshot; readonly limit: number }
     /**
      * One reducer command on the record's timers as just re-read, so the limit, the ordinals and the rematch have one
-     * owner (cooking-core) and the limit is read inside the lock. `undo` is the cook's held Undo, which the record does
+     * owner (cooking-core) and the limit is read inside the lock. `undo` is the cook's held Undos, which the record does
      * not hold but whose number the reducer counts. The reducer's events are dropped: the caller tells the cook.
      */
     | { readonly type: 'timer'; readonly command: TimerCommand; readonly undo: readonly HeldTimer[] }
@@ -175,6 +175,11 @@ function storedTimers(
 /**
  * A silence is the cook hearing that timer, so the record says so. Stamped here, from the command: the restore rule
  * makes the same change to a ringing timer that nobody heard.
+ *
+ * @param doc - The record before the command: a timer it already holds as ended-away is not stamped again.
+ * @param timers - The timers after the command.
+ * @param command - Stamps only for `silence`, with its `nowMs`.
+ * @returns `timers`, with the silenced one stamped.
  */
 function stampHeard(doc: KeptDocument, timers: readonly KeptTimer[], command: TimerCommand): readonly KeptTimer[] {
     if (command.kind !== 'silence') {

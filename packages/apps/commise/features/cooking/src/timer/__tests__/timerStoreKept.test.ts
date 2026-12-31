@@ -450,6 +450,16 @@ describe('a start the record refuses', () => {
         expect(one.timers.getSnapshot().undo.map((t) => t.id)).toEqual([refused, held]);
     });
 
+    it('holds an Undo once when the cook cancels again before its restore is refused', async () => {
+        const { one, held } = await staleTab();
+
+        one.timers.command({ kind: 'restore', id: held });
+        one.timers.command({ kind: 'cancel', id: held, run: 1 });
+        await settle();
+
+        expect(one.timers.getSnapshot().undo.map((t) => t.id)).toEqual([held]);
+    });
+
     it('gives nothing back to the next cook', async () => {
         const { one } = await staleTab();
 
@@ -485,6 +495,27 @@ describe('a cancel that lost against the ring in another tab', () => {
 
         expect(one.timers.getSnapshot().timers).toMatchObject([{ id, kind: 'ringing' }]);
         expect(one.timers.getSnapshot().undo).toEqual([]);
+    });
+});
+
+describe('a cancel that another tab made first', () => {
+    it('keeps its Undo: the record is read again before it is compared', async () => {
+        const device = makeDevice();
+        const one = await device.tab();
+        const two = await device.tab();
+        const id = one.timers.start({ ...STEP, label: undefined, durationMs: MINUTE }) ?? '';
+
+        await settle();
+        await two.kept.reread();
+        await settle();
+        two.timers.command({ kind: 'cancel', id, run: 1 });
+        await settle();
+        // `one` has had no storage event yet: it still shows the timer, and the record answers `unchanged`.
+        one.timers.command({ kind: 'cancel', id, run: 1 });
+        await settle();
+
+        expect(one.timers.getSnapshot().timers).toEqual([]);
+        expect(one.timers.getSnapshot().undo.map((t) => t.id)).toEqual([id]);
     });
 });
 

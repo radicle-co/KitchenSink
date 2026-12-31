@@ -237,7 +237,11 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
         }
     }
 
-    /** After a refused start or restore: its timer leaves the list and the Undos it took are back, in one publish. */
+    /**
+     * After a refused start or restore: its timer leaves the list and the Undos it took are back, in one publish.
+     *
+     * @sideEffect Publishes the new state, so the listeners run.
+     */
     function giveBack(id: string, taken: readonly HeldTimer[]): void {
         const held = new Set(state.undo.map((timer) => timer.id));
 
@@ -259,6 +263,11 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
         void (async (): Promise<void> => {
             try {
                 const outcome = await kept.dispatch({ type: 'timer', command, undo });
+
+                // Another tab cancelled it first: the snapshot here may still list it, which would drop its Undo.
+                if (command.kind === 'cancel' && outcome.kind === 'unchanged') {
+                    await kept.reread();
+                }
 
                 if (outcome.kind === 'refused') {
                     // The record refused the command (it is full, or the length is past 24 h): this tab's copy was

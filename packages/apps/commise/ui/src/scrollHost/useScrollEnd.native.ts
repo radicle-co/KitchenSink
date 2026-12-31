@@ -109,6 +109,8 @@ export function useScrollEnd(scroller: ScrollTarget | null): ScrollEndHost {
                 Object.assign(geometry.current, patch);
                 evaluate();
             }
+
+            return undefined;
         });
 
         return () => {

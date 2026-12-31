@@ -294,7 +294,7 @@ describe('ScrollHost (native): the room and the scroll', () => {
 });
 
 describe('ScrollHost (native): field reveals', () => {
-    it('leaves them to the revealer above while its scroller has no end', async () => {
+    it('leaves them to the revealer above while its scroller has no end', () => {
         above.mockClear();
         render(tree(null, false));
         const request = { kind: 'clear', field: { measureLayout: () => undefined } } as const;
@@ -306,7 +306,7 @@ describe('ScrollHost (native): field reveals', () => {
         expect(above).toHaveBeenCalledExactlyOnceWith(request);
     });
 
-    it('answers them itself once it has one', async () => {
+    it('answers them itself once it has one', () => {
         above.mockClear();
         render(tree(null, true));
 

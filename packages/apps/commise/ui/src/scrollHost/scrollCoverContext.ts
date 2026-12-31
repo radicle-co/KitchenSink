@@ -1,5 +1,5 @@
 /**
- * @module @commise/ui/scroll-host — what a native `ScrollHost` hands the {@link ScrollEnd} at the end of its scroller's
+ * @module @commise/ui/scroll-host — what a native `ScrollHost` hands the `ScrollEnd` at the end of its scroller's
  * content (plan 0014, #642).
  *
  * @pattern Dependency Injection through a React context — the host publishes its end, `ScrollEnd` draws it

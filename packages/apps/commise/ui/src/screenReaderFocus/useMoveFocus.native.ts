@@ -22,7 +22,12 @@ export function useMoveFocus(): (node: FocusableNode | null | undefined) => void
     const reveal = useContext(FieldRevealContext);
     const release = useRef((): void => undefined);
 
-    useEffect(() => () => release.current(), []);
+    useEffect(
+        () => () => {
+            release.current();
+        },
+        [],
+    );
 
     return useCallback(
         (node) => {

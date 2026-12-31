@@ -117,7 +117,9 @@ export function useBarReveal({ bar, focus, scroller, height, animated }: BarReve
         };
     }, []);
 
-    const dropClear = useCallback(() => setClear(null), []);
+    const dropClear = useCallback(() => {
+        setClear(null);
+    }, []);
     const lastCover = useCallback(() => coverRef.current, []);
     const showing = bar !== null;
 
@@ -132,13 +134,18 @@ export function useBarReveal({ bar, focus, scroller, height, animated }: BarReve
             return undefined;
         }
 
-        const drop = (): void => setClear((current) => (current === clear ? null : current));
+        const drop = (): void => {
+            setClear((current) => (current === clear ? null : current));
+        };
+
         const timer = setTimeout(drop, met.current.has(clear) ? 0 : CLEAR_WAIT_MS);
 
-        return () => clearTimeout(timer);
+        return () => {
+            clearTimeout(timer);
+        };
     }, [clear, showing]);
 
-    const wait = (request: BarRequest, on: boolean): void =>
+    const wait = (request: BarRequest, on: boolean): void => {
         setWaiting((current) => {
             if (current.has(request) === on) {
                 return current;
@@ -154,6 +161,7 @@ export function useBarReveal({ bar, focus, scroller, height, animated }: BarReve
 
             return next;
         });
+    };
 
     /**
      * One look at one control. `resized` says the bar or the scroller changed; otherwise the content did, and only what

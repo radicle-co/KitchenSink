@@ -81,7 +81,10 @@ export const SnackbarHost: FC<SnackbarHostProps> = ({ children, subject }) => {
     // Counts the layouts the region and the bar report, so a move at the same height (the page's foot, a rotation) is
     // measured too.
     const [barLayouts, setBarLayouts] = useState(0);
-    const reportBarLayout = (): void => setBarLayouts((count) => count + 1);
+
+    const reportBarLayout = (): void => {
+        setBarLayouts((count) => count + 1);
+    };
 
     // A bar that left takes its frame with it, so the next one does not stand where it stood until measured. One
     // snackbar replacing another keeps it: the old view detaches and the new one attaches in one commit.
@@ -101,6 +104,8 @@ export const SnackbarHost: FC<SnackbarHostProps> = ({ children, subject }) => {
             if (!released) {
                 setBarFrame(frame);
             }
+
+            return undefined;
         });
 
         return () => {

@@ -23,7 +23,9 @@ export function useScreenReaderFocusOnMount<T extends ScreenReaderFocusTarget>()
     const ref = useRef<T>(null);
 
     const move = useMoveFocus();
-    const onMount = useEffectEvent(() => move(ref.current));
+    const onMount = useEffectEvent(() => {
+        move(ref.current);
+    });
 
     useEffect(() => {
         onMount();

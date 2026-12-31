@@ -64,7 +64,7 @@ const tree = (windowOpen: boolean): JSX.Element => (
     </SnackbarHost>
 );
 
-const published = (): unknown => JSON.parse(screen.getByRole('button').textContent ?? '');
+const published = (): unknown => JSON.parse(screen.getByRole('button').textContent);
 
 describe('SnackbarHost (native): the box of the bar it draws', () => {
     it('publishes nothing until a bar shows, then its frame, and nothing again under an open window', async () => {

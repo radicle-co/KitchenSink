@@ -127,8 +127,9 @@ describe('scrollContentTo — the one write (E1)', () => {
 /** A node whose frame in the window is stated. */
 function framed(node: View, y: number, height: number): View {
     return Object.assign(node, {
-        measureInWindow: (answer: (x: number, y: number, width: number, height: number) => void) =>
-            answer(16, y, 360, height),
+        measureInWindow: (answer: (x: number, y: number, width: number, height: number) => void) => {
+            answer(16, y, 360, height);
+        },
     });
 }
 

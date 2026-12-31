@@ -240,6 +240,8 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
             if (measure !== null && !fitsBelow(measure, request.below, viewport - cover)) {
                 dispatch({ kind: 'misfit', field: request.field, target: revealTarget(measure) });
             }
+
+            return undefined;
         });
     });
     const armed = state.kind === 'armed' ? state.request : null;
@@ -414,6 +416,8 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                 }
 
                 shown();
+
+                return undefined;
             });
         }
 
@@ -478,7 +482,9 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         revealer,
         needsRoom,
         onScrollSettled,
-        onContentSizeChange: (_width, height) => barReveal.onContentSizeChange(height),
+        onContentSizeChange: (_width, height) => {
+            barReveal.onContentSizeChange(height);
+        },
         onViewportLayout: (event) => {
             const { height } = event.nativeEvent.layout;
 

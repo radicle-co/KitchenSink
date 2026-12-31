@@ -193,7 +193,9 @@ describe('a `clear` request', () => {
         const { ask, setBar } = await host(null);
 
         const release = await ask({ kind: 'clear', field: fieldAt(520) });
-        act(() => release());
+        act(() => {
+            release();
+        });
         await setBar(BAR);
 
         expect(seam.scrolls).toEqual([]);
@@ -230,7 +232,9 @@ describe('a held control when the bar changes (item 10)', () => {
 
         await ask({ kind: 'focus', field: fieldAt(300) });
         seam.offset = -200;
-        act(() => result.current.onScrollSettled());
+        act(() => {
+            result.current.onScrollSettled();
+        });
         await settle();
         await setBar({ ...BAR, top: 320 });
 
@@ -266,9 +270,13 @@ describe('what a newer place or the cook takes over', () => {
         const { ask, result } = await host(BAR);
         await ask({ kind: 'clear', field: fieldAt(300) });
 
-        act(() => result.current.onCookScroll());
+        act(() => {
+            result.current.onCookScroll();
+        });
         seam.offset = -200;
-        act(() => result.current.onContentSizeChange(400, 2100));
+        act(() => {
+            result.current.onContentSizeChange(400, 2100);
+        });
         await settle();
 
         expect(seam.scrolls).toEqual([]);
@@ -278,12 +286,18 @@ describe('what a newer place or the cook takes over', () => {
         const { ask, result } = await host(BAR);
         await ask({ kind: 'focus', field: fieldAt(500) });
         seam.offset = -40;
-        act(() => result.current.onCookScroll());
-        act(() => result.current.onScrollSettled());
+        act(() => {
+            result.current.onCookScroll();
+        });
+        act(() => {
+            result.current.onScrollSettled();
+        });
         await settle();
         seam.scrolls.length = 0;
 
-        act(() => result.current.onViewportLayout(layout(HEIGHT - 10)));
+        act(() => {
+            result.current.onViewportLayout(layout(HEIGHT - 10));
+        });
         await settle();
 
         expect(seam.scrolls).toEqual([]);
@@ -292,7 +306,9 @@ describe('what a newer place or the cook takes over', () => {
     it('still reveals a field when the message comes after the cook`s scroll', async () => {
         const { ask, setBar, result } = await host(null);
         await ask({ kind: 'focus', field: fieldAt(500) });
-        act(() => result.current.onCookScroll());
+        act(() => {
+            result.current.onCookScroll();
+        });
 
         await setBar(BAR);
 
@@ -305,10 +321,14 @@ describe('what a newer place or the cook takes over', () => {
         seam.offset = -200;
         const held: (() => void)[] = [];
         seam.held = held;
-        act(() => result.current.onScrollSettled());
+        act(() => {
+            result.current.onScrollSettled();
+        });
         await setBar(null);
         seam.held = null;
-        held.forEach((resolve) => resolve());
+        held.forEach((resolve) => {
+            resolve();
+        });
         await settle();
         seam.scrolls.length = 0;
 
@@ -335,7 +355,9 @@ describe('a held control the scroller itself hides', () => {
 
         await ask({ kind: 'clear', field: fieldAt(300) });
         seam.bottom = 250;
-        act(() => result.current.onViewportLayout(layout(250)));
+        act(() => {
+            result.current.onViewportLayout(layout(250));
+        });
         await settle();
 
         expect(seam.scrolls).toEqual([{ y: 340 - 250, animated: true }]);
@@ -347,7 +369,9 @@ describe('a held control the scroller itself hides', () => {
 
         await ask({ kind: 'clear', field });
         seam.fields.set(field, { y: 900, height: 40, left: 0 });
-        act(() => result.current.onContentSizeChange(400, 2600));
+        act(() => {
+            result.current.onContentSizeChange(400, 2600);
+        });
         await settle();
 
         expect(seam.scrolls).toEqual([]);
@@ -360,7 +384,9 @@ describe('a held control the scroller itself hides', () => {
         await ask({ kind: 'focus', field: fieldAt(300), end });
         seam.scrolls = [];
         seam.bottom = 450;
-        act(() => result.current.onViewportLayout(layout(450)));
+        act(() => {
+            result.current.onViewportLayout(layout(450));
+        });
         await settle();
 
         // The end's bottom (480) and the 8 gap, in the 450 the keyboard leaves.
@@ -372,8 +398,12 @@ describe('a held control the scroller itself hides', () => {
         seam.held = [];
 
         const release = await ask({ kind: 'clear', field: fieldAt(520) });
-        act(() => release());
-        seam.held.forEach((answer) => answer());
+        act(() => {
+            release();
+        });
+        seam.held.forEach((answer) => {
+            answer();
+        });
         await settle();
 
         expect(seam.scrolls).toEqual([]);
@@ -383,7 +413,9 @@ describe('a held control the scroller itself hides', () => {
 describe('the room a reveal needs', () => {
     it('stays asked for while a second held control needs none', async () => {
         const { ask, result } = await host(BAR);
-        act(() => result.current.onContentSizeChange(400, HEIGHT));
+        act(() => {
+            result.current.onContentSizeChange(400, HEIGHT);
+        });
 
         await ask({ kind: 'focus', field: fieldAt(520) });
         expect(result.current.needsRoom).toBe(true);
@@ -397,13 +429,17 @@ describe('the room a reveal needs', () => {
     it('is asked for, and the scroll waits until the content holds it', async () => {
         const { ask, result } = await host(BAR);
 
-        act(() => result.current.onContentSizeChange(400, HEIGHT));
+        act(() => {
+            result.current.onContentSizeChange(400, HEIGHT);
+        });
         await ask({ kind: 'clear', field: fieldAt(520) });
 
         expect(result.current.needsRoom).toBe(true);
         expect(seam.scrolls).toEqual([]);
 
-        act(() => result.current.onContentSizeChange(400, HEIGHT + 88));
+        act(() => {
+            result.current.onContentSizeChange(400, HEIGHT + 88);
+        });
         await settle();
 
         expect(seam.scrolls).toEqual([{ y: 72, animated: true }]);
@@ -412,7 +448,9 @@ describe('the room a reveal needs', () => {
     it('takes content that is a fraction of a dp short as enough', async () => {
         const { ask, result } = await host(BAR);
 
-        act(() => result.current.onContentSizeChange(400, HEIGHT + 71.5));
+        act(() => {
+            result.current.onContentSizeChange(400, HEIGHT + 71.5);
+        });
         await ask({ kind: 'clear', field: fieldAt(520) });
 
         expect(seam.scrolls).toEqual([{ y: 72, animated: true }]);
@@ -421,13 +459,21 @@ describe('the room a reveal needs', () => {
     it('is given up when the cook scrolls while the control waits', async () => {
         const { ask, result } = await host(BAR);
 
-        act(() => result.current.onContentSizeChange(400, HEIGHT));
+        act(() => {
+            result.current.onContentSizeChange(400, HEIGHT);
+        });
         await ask({ kind: 'clear', field: fieldAt(520) });
-        act(() => result.current.onCookScroll());
+        act(() => {
+            result.current.onCookScroll();
+        });
         seam.offset = -200;
-        act(() => result.current.onScrollSettled());
+        act(() => {
+            result.current.onScrollSettled();
+        });
         await settle();
-        act(() => result.current.onContentSizeChange(400, HEIGHT + 200));
+        act(() => {
+            result.current.onContentSizeChange(400, HEIGHT + 200);
+        });
         await settle();
 
         expect(seam.scrolls).toEqual([]);
@@ -440,7 +486,9 @@ describe('two heights', () => {
         const { ask, result } = await host(BAR);
 
         await ask({ kind: 'focus', field: fieldAt(420) });
-        act(() => result.current.onViewportLayout(layout(590)));
+        act(() => {
+            result.current.onViewportLayout(layout(590));
+        });
         await settle();
 
         // The visible area is 590 less the 112 covered; the field's 460 bottom and the 8 gap already fit it.

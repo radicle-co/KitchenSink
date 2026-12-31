@@ -520,7 +520,9 @@ describe('the native editor', () => {
             await publish();
 
             // The field is measured against the real scroller, which answers on a timer.
-            await waitFor(() => expect(cursorTargets()).toEqual([screen.getByRole('textbox', { name: 'Title' })]));
+            await waitFor(() => {
+                expect(cursorTargets()).toEqual([screen.getByRole('textbox', { name: 'Title' })]);
+            });
         });
 
         it('goes to the section heading when the refusal names no single field', async () => {

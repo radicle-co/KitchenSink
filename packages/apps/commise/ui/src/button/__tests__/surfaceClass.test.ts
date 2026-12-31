@@ -558,9 +558,7 @@ describe('the cooking page’s button size', () => {
     it('pads 12 by 8 at every width, with half its height as the radius', () => {
         const tokens = tokensOf(buttonSurfaceClass('soft', { size: 'lgSnug' }));
 
-        expect(tokens).toEqual(
-            expect.arrayContaining(['px-[12px]', 'py-[8px]', 'gap-[8px]', 'rounded-[calc(max(52px,1.5rem+16px)/2)]']),
-        );
+        expect(tokens).toEqual(expect.arrayContaining(['px-[12px]', 'py-[8px]', 'gap-[8px]', 'rounded-full']));
         expect(tokens.filter((token) => /(?:^|:)px-/u.test(token))).toEqual(['px-[12px]']);
     });
 

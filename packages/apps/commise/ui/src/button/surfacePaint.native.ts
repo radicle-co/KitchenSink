@@ -87,7 +87,6 @@ export function buttonSurfacePaint(
             return {
                 backgroundColor: pressed ? pressWash(theme, tone) : colors.backFill,
                 borderWidth: 0,
-                ...nativeTokens.elevation.sm,
             };
         case 'destructiveConfirm':
             return { backgroundColor: pressed ? colors.dangerPressed : colors.danger, borderWidth: 0 };

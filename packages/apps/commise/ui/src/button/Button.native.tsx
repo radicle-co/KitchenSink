@@ -43,6 +43,7 @@ import { useSurfaceTone } from '../surfaceTone/surfaceToneContext.js';
 import { useFocusRequest } from '../focusRequest/useFocusRequest.js';
 import { useFocusTarget } from '../focusRequest/useFocusTarget.js';
 import { Icon } from '../icon/Icon.native.js';
+import { Elevated } from '../elevation/Elevated.native.js';
 import { Spinner } from '../spinner/Spinner.native.js';
 import { FONT_SCALE_CAP } from '../text/fontScaleCap.js';
 import { useTextScale } from '../text/useTextScale.native.js';
@@ -180,6 +181,15 @@ export const Button: FC<ButtonProps> = (props) => {
             {content}
         </View>
     );
+    // Only the raised tier casts a shadow, which is `Elevated`'s to draw: under the pill, with its shape and fill.
+    const lifted = (pressed: boolean): ReactNode =>
+        surface === 'raised' ? (
+            <Elevated level="sm" borderRadius={height / 2} backgroundColor="$backFill">
+                {pill(pressed)}
+            </Elevated>
+        ) : (
+            pill(pressed)
+        );
 
     return (
         <PressScale
@@ -197,9 +207,9 @@ export const Button: FC<ButtonProps> = (props) => {
             {/* `sm` draws below the touch floor, so a transparent frame carries the hit area around it. */}
             {({ pressed }) =>
                 height < touchFloor() ? (
-                    <View style={[styles.hitFrame, { minHeight: touchFloor() }]}>{pill(pressed)}</View>
+                    <View style={[styles.hitFrame, { minHeight: touchFloor() }]}>{lifted(pressed)}</View>
                 ) : (
-                    pill(pressed)
+                    lifted(pressed)
                 )
             }
         </PressScale>

@@ -20,8 +20,8 @@ const FootArea = styled(View, { name: 'CookingDockFoot' });
 
 const Ground = styled(YStack, {
     name: 'CookingDock',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    borderTopLeftRadius: '$xl',
+    borderTopRightRadius: '$xl',
     borderTopWidth: 1,
     borderTopColor: '$raisedEdge',
     boxShadow: shadows.up,

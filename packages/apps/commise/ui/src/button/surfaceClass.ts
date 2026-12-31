@@ -93,7 +93,7 @@ const SIZE: Readonly<Record<ButtonSize, string>> = {
     sm:
         `${PADS} relative min-h-9 rounded-[calc(var(--spacing)*4.5)] py-1.5 before:content-[''] before:absolute ` +
         'before:inset-x-0 before:-inset-y-1',
-    lgSnug: 'gap-[8px] px-[12px] min-h-[max(52px,1.5rem+16px)] rounded-[calc(max(52px,1.5rem+16px)/2)] py-[8px]',
+    lgSnug: 'gap-[8px] px-[12px] min-h-[max(52px,1.5rem+16px)] rounded-full py-[8px]',
 };
 
 /** A sign-only button is as wide as it is high. */

@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CookingBody } from '../CookingBody.native.js';
 import { CookingAside } from '../CookingAside.native.js';
 import { CookingPage } from '../CookingPage.native.js';
-import { CookingReading } from '../CookingReading.native.js';
+import { CookingReading } from '../CookingReading.js';
 
 // jsdom measures no window: this one is a desktop.
 vi.mock('react-native', async (importOriginal) => {

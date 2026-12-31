@@ -4,6 +4,7 @@ import { fireEvent } from '@testing-library/dom';
 import { AccessibilityInfo } from 'react-native';
 
 import { allIn, pillOf } from '../../testing/buttonPill.js';
+import { elevationBoxShadow } from '../../testing/elevationShadow.js';
 import { withPlatformOs } from '../../testing/platformOs.native.js';
 import {
     pressFrameOf,
@@ -810,5 +811,26 @@ describe('the cooking page’s button size (native)', () => {
 
         expect(pill.width).toBe('64px');
         expect(pill.paddingLeft).toBe('0px');
+    });
+});
+
+describe('the raised tier’s shadow (native)', () => {
+    it('is drawn under the raised pill, and under no other', () => {
+        renderWithTamagui(
+            <>
+                <Button variant="raised" size="lgSnug">
+                    Back
+                </Button>
+                <Button variant="soft" size="lgSnug">
+                    Exit
+                </Button>
+            </>,
+            'light',
+        );
+        const shadowOf = (name: string) =>
+            resolvedStyle(pillOf(screen.getByRole('button', { name })).parentElement ?? document.body, 'boxShadow');
+
+        expect(shadowOf('Back')).toBe(elevationBoxShadow('sm'));
+        expect(shadowOf('Exit')).not.toBe(elevationBoxShadow('sm'));
     });
 });

@@ -6,7 +6,12 @@
  * document declares every field), and the object keys of photo copies resolved to CDN URLs. The impure assembly (the
  * DB reads) lives in `AccountExportService`; these are the composable, exhaustively-testable core.
  */
-import { decodeOrigin } from '@kitchensink/recipe-core/recipe-state';
+import {
+    decodeOrigin,
+    isUnmappedOriginError,
+    Origin,
+    ORIGIN_STORED_SOURCE,
+} from '@kitchensink/recipe-core/recipe-state';
 
 import { resolveCdnUrl } from '../photos/photoView.js';
 import type { PhotoDownload } from '../photos/photos.service.js';
@@ -35,9 +40,31 @@ export function toIsoStringOrNull(value: Date | string | null): string | null {
     return value === null ? null : toIsoString(value);
 }
 
+/**
+ * The source a recipe is exported with. A public version keeps its own source type's name, and an origin this release does
+ * not know is exported as the stored word: the export never drops a recipe. Pure.
+ */
+function exportedSourceOf(origin: string): Pick<RecipeExport, 'sourceType' | 'sourceKind'> {
+    if (origin === Origin.ORIGIN_COMMISE_WRITTEN) {
+        return { sourceType: ORIGIN_STORED_SOURCE.ORIGIN_COMMISE_WRITTEN.sourceType, sourceKind: null };
+    }
+
+    try {
+        const { sourceType, sourceKind } = decodeOrigin(origin);
+
+        return { sourceType, sourceKind };
+    } catch (error) {
+        if (!isUnmappedOriginError(error)) {
+            throw error;
+        }
+
+        return { sourceType: origin, sourceKind: null };
+    }
+}
+
 /** Map a `recipes` row (minus internal search columns) to its export shape. Pure. */
 export function mapRecipe(row: RecipeExportRow): RecipeExport {
-    const { sourceType, sourceKind } = decodeOrigin(row.origin);
+    const { sourceType, sourceKind } = exportedSourceOf(row.origin);
 
     return {
         id: row.id,

@@ -391,14 +391,15 @@ describe('useCookingSession — the start', () => {
 
     it('moves on after the words of the open step changed and the recipe was opened again', async () => {
         const first = await mount();
-        await settle(() => first.result.current.next());
         first.unmount();
-        const reworded = STEPS.map((step) => (step.stepNumber === 2 ? { ...step, instruction: 'Stir well.' } : step));
+        const reworded = STEPS.map((step) =>
+            step.stepNumber === 1 ? { ...step, instruction: 'Warm the oil.' } : step,
+        );
 
         const { result } = await mount(reworded, first.data);
         await settle(() => result.current.next());
 
-        expect(result.current.place.position).toBe(3);
+        expect(result.current.place.position).toBe(2);
     });
 
     it('unticks and moves on in a tab that still has the old recipe, after another tab moved the step', async () => {
@@ -406,7 +407,9 @@ describe('useCookingSession — the start', () => {
         await settle(() => old.result.current.next());
         await settle(() => old.result.current.tick(0));
         const added = [{ stepNumber: 0, instruction: 'Wash your hands.' }, ...STEPS];
-        await mount(added, old.data);
+        const fresh = await mount(added, old.data);
+        expect(fresh.result.current.place.position).toBe(3);
+        expect(fresh.result.current.isTicked(0)).toBe(true);
         await act(() => old.kept.reread());
         expect(old.result.current.isTicked(0)).toBe(true);
 
@@ -415,6 +418,9 @@ describe('useCookingSession — the start', () => {
         expect(entryOf(old.data)?.lineTicks).toEqual([]);
         await settle(() => old.result.current.next());
         expect(old.result.current.place.position).toBe(3);
+        await act(() => fresh.kept.reread());
+        expect(fresh.result.current.isTicked(0)).toBe(false);
+        expect(fresh.result.current.place.position).toBe(4);
     });
 
     it('starts over from step 1 when Cook it again is pressed before Finish has been written', async () => {

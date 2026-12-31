@@ -76,3 +76,26 @@ describe('ComingSteps', () => {
         expect(container.textContent).toBe('This is the last step.');
     });
 });
+
+describe('a word wider than the row', () => {
+    const LONG = 'Incomprehensibilities.';
+
+    it('breaks at a marked point in the coming steps', () => {
+        const { container } = render(
+            <ComingSteps
+                stepCount={6}
+                coming={{ next: { number: 5, lines: [LONG], time: undefined }, later: [], afterOnPhone: undefined }}
+            />,
+        );
+
+        expect(container.textContent).toContain('\u00ad');
+    });
+
+    it('breaks at a marked point in the step before', () => {
+        const { container } = render(
+            <PreviousStep stepCount={6} step={{ number: 3, lines: [LONG], time: undefined }} />,
+        );
+
+        expect(container.textContent).toContain('\u00ad');
+    });
+});

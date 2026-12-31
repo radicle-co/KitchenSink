@@ -47,6 +47,17 @@ describe('NowStepText', () => {
     });
 });
 
+describe('NowStepText, a word wider than the room', () => {
+    it('breaks at a marked point', () => {
+        viewport.width = 160;
+        const { container } = render(
+            <NowStepText stepCount={6} line={{ ...LINE, text: 'Incomprehensibilities.', time: undefined }} />,
+        );
+
+        expect(container.textContent).toContain('\u00ad');
+    });
+});
+
 describe('NowStepLine', () => {
     it('is a checkbox named by its words that reports its state and its press', () => {
         const onToggle = vi.fn();

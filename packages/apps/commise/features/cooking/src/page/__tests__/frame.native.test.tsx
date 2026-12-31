@@ -37,6 +37,9 @@ describe('CookingReading (native)', () => {
         );
 
         expect(container.textContent).toBe('words');
+        expect([...container.querySelectorAll('div')].some((div) => getComputedStyle(div).overflowY === 'auto')).toBe(
+            true,
+        );
     });
 });
 

@@ -43,6 +43,15 @@ afterEach(() => {
 });
 
 describe('CookingHeading', () => {
+    it('says that the steps list is open', () => {
+        const { place } = view();
+        render(<CookingHeading {...view({ place: place && { ...place, expanded: true } })} />);
+
+        expect(screen.getByRole('button', { name: 'Step 2 of 6, all steps' }).getAttribute('aria-expanded')).toBe(
+            'true',
+        );
+    });
+
     it('names each button and reports its press', () => {
         sizeWindow(390, 844);
         const props = view();

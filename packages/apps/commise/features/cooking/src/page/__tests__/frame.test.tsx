@@ -43,6 +43,40 @@ describe('CookingReading', () => {
     });
 });
 
+/** jsdom lays nothing out: the heights make the content taller than its box, so the scroller takes its name. */
+const overflow = (): void => {
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(100);
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(300);
+};
+
+describe('a scroller that overflows', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it.each([
+        [
+            'the reading area',
+            <CookingReading key="reading" label="Step 2 of 6">
+                words
+            </CookingReading>,
+            'Step 2 of 6',
+        ],
+        [
+            'the column',
+            <CookingAside key="aside" label="Ingredients">
+                flour
+            </CookingAside>,
+            'Ingredients',
+        ],
+    ])('is named as a region: %s', (_name, part, label) => {
+        overflow();
+        render(part);
+
+        expect(screen.getByRole('region', { name: label }).className).toContain('overflow-y-auto');
+    });
+});
+
 describe('CookingAside', () => {
     it('is a named column, hidden below a desktop, that the snackbar host can measure', () => {
         render(<CookingAside label="Ingredients">flour</CookingAside>);

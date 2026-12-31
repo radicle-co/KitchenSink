@@ -68,6 +68,16 @@ describe('CookingHeading', () => {
         expect(screen.queryByRole('button', { name: 'Ingredients' })).toBeNull();
     });
 
+    it('says that the steps list is open', () => {
+        sizeWindow(390, 844);
+        const { place } = view();
+        render(<CookingHeading {...view({ place: place && { ...place, expanded: true } })} />);
+
+        expect(screen.getByRole('button', { name: 'Step 2 of 6, all steps' }).getAttribute('aria-expanded')).toBe(
+            'true',
+        );
+    });
+
     it('draws only Exit while there is no place to name', () => {
         sizeWindow(390, 844);
         render(<CookingHeading exit={view().exit} />);

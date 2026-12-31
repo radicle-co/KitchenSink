@@ -3,9 +3,11 @@
  *
  * Mutation lens: leave the title off the region, or show a note that was not handed over, and a row fails.
  */
-import { cleanup, render, screen } from '@testing-library/react';
+import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { COOKING_DONE_TITLE_FOCUS_ID } from '../../cookingFocusIds.js';
 import { CookingEnd } from '../CookingEnd.js';
 
 afterEach(cleanup);
@@ -23,5 +25,21 @@ describe('CookingEnd', () => {
         render(<CookingEnd title="All done" enjoy="Soup. Enjoy it." />);
 
         expect(screen.getByRole('region').textContent).toBe('All doneSoup. Enjoy it.');
+    });
+
+    it('heads the view, and takes the focus when the store asks for it', () => {
+        const store = createFocusRequestStore();
+        render(
+            <FocusRequestProvider store={store}>
+                <CookingEnd title="All done" enjoy="Soup. Enjoy it." />
+            </FocusRequestProvider>,
+        );
+
+        expect(screen.getByRole('heading', { level: 1, name: 'All done' })).toBeTruthy();
+        act(() => {
+            store.request(COOKING_DONE_TITLE_FOCUS_ID);
+        });
+
+        expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'All done' }));
     });
 });

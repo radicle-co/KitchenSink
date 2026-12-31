@@ -85,3 +85,29 @@ describe('ServingsNote (native)', () => {
         expect(screen.getByText('The steps give amounts for 2.')).toBeTruthy();
     });
 });
+
+describe('a word wider than the room (native)', () => {
+    const LONG = 'Incomprehensibilities.';
+
+    it('breaks at a marked point in the coming steps', () => {
+        viewport.width = 160;
+        const { container } = render(
+            <ComingSteps
+                stepCount={6}
+                coming={{ next: { number: 5, lines: [LONG], time: undefined }, later: [], afterOnPhone: undefined }}
+            />,
+        );
+
+        expect(container.textContent).toContain('\u00ad');
+    });
+
+    it('breaks at a marked point in the step before, and keeps the whole word as its name', () => {
+        viewport.width = 160;
+        const { container } = render(
+            <PreviousStep stepCount={6} step={{ number: 3, lines: [LONG], time: undefined }} />,
+        );
+
+        expect(container.textContent).toContain('\u00ad');
+        expect(container.querySelector('[aria-label]')?.getAttribute('aria-label')).toBe(`Step\u00a03 ${LONG}`);
+    });
+});

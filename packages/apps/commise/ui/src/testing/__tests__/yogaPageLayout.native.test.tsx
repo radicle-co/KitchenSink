@@ -48,14 +48,15 @@ describe('layOutPage', () => {
     it('takes the size and leading the tree draws at twice the text size', () => {
         renderWithTamagui(
             <View testID="root">
-                <Text testID="word">mmmm</Text>
+                <Text testID="words">mm mm</Text>
             </View>,
             'light',
             2,
         );
 
-        // The box holds the word at 32 pt once, so a helper that measured it at 16 pt would answer one leading of 24.
-        expect(layOut(2 * widthOf('mmmm'))('word').height).toBe(2 * BODY.lineHeight);
+        // The box holds both words on one line at 16 pt and only one of them at 32 pt, so two lines of 48. A helper that
+        // read the size wrong would answer one line, and one that read the leading wrong two lines of 24.
+        expect(layOut(widthOf('mm mm'))('words').height).toBe(2 * 2 * BODY.lineHeight);
     });
 
     it('breaks a word at a soft hyphen, where the hyphen it shows still fits', () => {

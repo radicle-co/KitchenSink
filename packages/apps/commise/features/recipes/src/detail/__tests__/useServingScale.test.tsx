@@ -90,6 +90,7 @@ describe('useServingScale', () => {
 
     it('writes only a usable count to the kept record (mutant: no clamp on write)', () => {
         const { result } = renderHook(() => useServingScale('rec_1', 4));
+
         // A stored 0 or NaN fails the record's parse, which drops the cook's whole record.
         const written = () => {
             const snapshot = kept.getSnapshot();

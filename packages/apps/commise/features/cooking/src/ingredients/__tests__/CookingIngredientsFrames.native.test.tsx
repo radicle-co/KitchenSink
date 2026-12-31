@@ -22,6 +22,7 @@ const user = userEvent.setup({ delay: null });
 const copy = resolveMessages(cookingMessages, 'en');
 
 afterEach(() => {
+    Wrapper = makeKeptWrapper();
     cleanup();
     vi.restoreAllMocks();
 });

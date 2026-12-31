@@ -21,4 +21,17 @@ describe('useAlarmSoundOfCook', () => {
 
         expect(request).toHaveBeenCalledWith('cook.v2.alarm.user_1', expect.anything(), expect.any(Function));
     });
+
+    it('keeps one sound while the cook stays, so the one a tap unlocked is the one that rings', () => {
+        const { result, rerender } = renderHook(({ cook }) => useAlarmSoundOfCook(cook), {
+            initialProps: { cook: 'user_1' },
+        });
+        const first = result.current;
+
+        rerender({ cook: 'user_1' });
+        expect(result.current).toBe(first);
+
+        rerender({ cook: 'user_2' });
+        expect(result.current).not.toBe(first);
+    });
 });

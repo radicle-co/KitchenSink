@@ -22,13 +22,17 @@ function browser() {
 
     const tab = (options: TabOptions = {}) => {
         const page = { visible: options.visible ?? true, activated: options.activated ?? false };
-        const state = { playing: false, plays: 0, refuses: options.refuses ?? false };
+        const state = { playing: false, looping: false, plays: 0, refuses: options.refuses ?? false };
         const onFailure = vi.fn();
         const sound = createOneTabAlarmSound({
             soundOf: (report, onRefused) => ({
-                prime: () => undefined,
+                // As the element does: a refused ring keeps its loop set, and the next prime starts it.
+                prime: () => {
+                    state.playing ||= state.looping && !state.refuses;
+                },
                 play: () => {
                     state.plays += 1;
+                    state.looping = true;
 
                     if (state.refuses) {
                         report(new Error('NotAllowedError'), { alarmSound: 'play' });
@@ -39,6 +43,7 @@ function browser() {
                 },
                 stop: () => {
                     state.playing = false;
+                    state.looping = false;
                 },
             }),
             onFailure,
@@ -220,13 +225,39 @@ describe('a refused play', () => {
         await settle();
         a.sound.play();
         await settle();
-        expect(a.onFailure).toHaveBeenCalledTimes(1);
+        // The return to the tab asks and tries again; only the report is not repeated.
+        expect([a.state.plays, a.onFailure.mock.calls.length]).toEqual([2, 1]);
 
         a.sound.stop();
         a.sound.play();
         await settle();
 
         expect(a.onFailure).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('a browser that gives no lock', () => {
+    it('sounds in this tab and reports once (mutant: the alarm is silent)', async () => {
+        const refusal = new DOMException('locks are blocked here', 'SecurityError');
+        const inner = { prime: vi.fn(), play: vi.fn(), stop: vi.fn() };
+        const onFailure = vi.fn();
+        const request = vi.fn(() => Promise.reject(refusal));
+        const sound = createOneTabAlarmSound({
+            soundOf: () => inner,
+            onFailure,
+            locks: { request },
+            lockName: 'alarm',
+            page: () => ({ visible: true, activated: true }),
+        });
+
+        sound.play();
+        await settle();
+        sound.play();
+        await settle();
+
+        expect(inner.play).toHaveBeenCalledTimes(2);
+        expect(request).toHaveBeenCalledTimes(2);
+        expect(onFailure).toHaveBeenCalledExactlyOnceWith(refusal, { alarmSound: 'lock' });
     });
 });
 

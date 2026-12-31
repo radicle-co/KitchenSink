@@ -72,13 +72,16 @@ export function createOneTabAlarmSound({
     let waiting: AbortController | undefined;
     let stealing = false;
 
+    /** One report for each ring, whatever failed. */
+    const report: ErrorReporter = (error, context) => {
+        if (!reported) {
+            reported = true;
+            onFailure(error, context);
+        }
+    };
+
     const inner: AlarmSound = soundOf(
-        (error, context) => {
-            if (!reported) {
-                reported = true;
-                onFailure(error, context);
-            }
-        },
+        report,
         // A tab that cannot sound must not hold the lock. It asks again only at the next `prime` or `play`.
         () => letGo(),
     );
@@ -123,7 +126,14 @@ export function createOneTabAlarmSound({
             .request(lockName, controller === undefined ? { steal: true } : { signal: controller.signal }, hold)
             .catch((error: unknown) => {
                 if (!isAbort(error)) {
-                    onFailure(error, { alarmSound: 'lock' });
+                    // The browser gives no lock: this tab plays for itself, as one without Web Locks does.
+                    stealing = false;
+                    waiting = undefined;
+                    report(error, { alarmSound: 'lock' });
+
+                    if (ringing && asked === ring) {
+                        inner.play();
+                    }
                 } else if (held !== undefined && release === held) {
                     // Another tab took the lock from this one: stop, and wait for it to come free.
                     letGo();

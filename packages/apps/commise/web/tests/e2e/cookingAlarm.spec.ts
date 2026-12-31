@@ -226,6 +226,18 @@ const storedStates = (page: Page): Promise<unknown[]> =>
             }),
     );
 
+/** How many tabs hold their place among the open ones, and how many hold the record's write lock. */
+const heldKeptLocks = (page: Page): Promise<{ open: number; writing: number }> =>
+    page.evaluate(async () => {
+        const { held = [] } = await navigator.locks.query();
+        const names = held.map((lock) => lock.name ?? '').filter((name) => name.startsWith('cook.v2.'));
+
+        return {
+            open: names.filter((name) => name.startsWith('cook.v2.alive.')).length,
+            writing: names.filter((name) => !/^cook\.v2\.(alive|alarm)\./u.test(name)).length,
+        };
+    });
+
 /** Sets what this page says about being in view. Headless pages all report `visible`. */
 const setVisibility = (page: Page, state: 'visible' | 'hidden'): Promise<void> =>
     page.evaluate((next) => {
@@ -687,6 +699,8 @@ test.describe('the alarm with two tabs', () => {
         const recipe = await openTab(page, viewerId, `/recipes/${RECIPE_ID}`);
 
         await expect(recipe.getByRole('heading', { name: 'Roast', level: 1 })).toBeVisible();
+        // Both tabs are in, and the new one has let go of the record: it has read it and decided.
+        await expect.poll(() => heldKeptLocks(recipe)).toEqual({ open: 2, writing: 0 });
         expect(await storedStates(recipe)).toEqual(['ringing']);
         await expect(ringSurface(page)).toBeVisible();
         expect(await sounding(recipe)).toBe(false);

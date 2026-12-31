@@ -118,7 +118,9 @@ function inOrder({ state, order }: TrayRowsInput): readonly { timer: ActiveTimer
         return at === -1 ? (order?.length ?? 0) : at;
     };
 
-    return sorted.sort((a, b) => placeOf(a.timer.id) - placeOf(b.timer.id));
+    sorted.sort((a, b) => placeOf(a.timer.id) - placeOf(b.timer.id));
+
+    return sorted;
 }
 
 /** The words under the name: the step, or the other recipe. */

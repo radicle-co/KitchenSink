@@ -5,8 +5,8 @@
  * @pattern Specification — one pure rule: each part takes its next form only when the one before does not fit
  */
 import { labelWidth, type LabelFace } from '@commise/ui/label-fit';
-import { gapFor } from '@commise/ui/tokens/gapFor';
-import { typeRole } from '@commise/ui/tokens/typography';
+import { gapFor } from '@commise/ui/gap';
+import { typeRole } from '@commise/ui/typography';
 
 import { isNarrowPage } from './narrowPage.js';
 import type { SectionBar } from './sectionView.js';
@@ -72,7 +72,8 @@ function countingForm(bar: Extract<SectionBar, { kind: 'counting' }>, space: Bar
         widthOf(bar.time, 'manropeSemibold', 'timerFigure', scale) +
         (bar.pausedWord === undefined ? 0 : gap + widthOf(bar.pausedWord, 'interSemibold', 'body', scale));
     const nameWidth = (label: string): number => widthOf(label, 'manropeSemibold', nameRole, scale);
-    const [name, short] = bar.name;
+    const [name] = bar.name;
+    const short = bar.name.at(1);
     const counts = countForms(bar, scale);
     const fixed = { action: 'inline', ago: false, nameRole } as const;
     const beside = (part: number) => counts.find(({ width: own }) => time + part + gap + own <= width)?.form;
@@ -118,7 +119,7 @@ function doneName(
         return 'none';
     }
 
-    return bar.names[0]?.[1] === undefined ? 'inline' : 'short';
+    return bar.names.at(0)?.at(1) === undefined ? 'inline' : 'short';
 }
 
 /** The done or ringing bar: the bell, the name with "done" and the count, and the action under them. */
@@ -140,7 +141,8 @@ function doneForm(bar: Extract<SectionBar, { kind: 'done' | 'ringing' }>, space:
     const lead = several ? bar.doneWord : bar.recipe;
     const fits = (...parts: readonly (string | undefined)[]): boolean =>
         widthOf(parts.filter((part) => part !== undefined).join('. '), 'interSemibold', 'body', scale) <= room;
-    const [long, short] = bar.action;
+    const [long] = bar.action;
+    const short = bar.action.at(1);
     const fixed = { count, name, nameRole } as const;
 
     if (bar.kind === 'done') {

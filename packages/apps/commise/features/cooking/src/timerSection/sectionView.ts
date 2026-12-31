@@ -153,7 +153,10 @@ function leadOf(live: readonly ActiveTimer[]): RunningTimer | PausedTimer | unde
     const running = live.filter((timer): timer is RunningTimer => timer.kind === 'running');
     const paused = live.filter((timer): timer is PausedTimer => timer.kind === 'paused');
 
-    return running.sort((a, b) => a.endsAt - b.endsAt).at(0) ?? paused.sort((a, b) => b.pausedAt - a.pausedAt).at(0);
+    running.sort((a, b) => a.endsAt - b.endsAt);
+    paused.sort((a, b) => b.pausedAt - a.pausedAt);
+
+    return running.at(0) ?? paused.at(0);
 }
 
 /**
@@ -174,12 +177,13 @@ export function sectionView(input: SectionViewInput): TimerSectionView {
             : { kind: 'open', heading: n === 0 ? copy.tray.none : pluralOf(copy.bar.count, n, locale), rows };
     }
 
-    const [first, ...rest] = timerOrder(state).flatMap((entry) =>
+    const waiting = timerOrder(state).flatMap((entry) =>
         entry.kind === 'live' && isWaitingForCook(entry.timer) ? [entry.timer] : [],
     );
+    const first = waiting.at(0);
 
     if (first !== undefined) {
-        return { kind: 'closed', bar: doneBar([first, ...rest], input) };
+        return { kind: 'closed', bar: doneBar([first, ...waiting.slice(1)], input) };
     }
 
     const lead = leadOf(state.timers);

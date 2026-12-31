@@ -71,7 +71,7 @@ describe('what a row says', () => {
         const [first, second] = rows({ state: { timers: [running, paused], undo: [] } });
 
         expect(first).toMatchObject({ name: 'Step\u00a03', place: { label: undefined, step: 3 } });
-        expect(first?.spoken).toBe('Step\u00a03, 3 minutes 12 seconds left');
+        expect(first).toMatchObject({ spoken: 'Step\u00a03, 3 minutes 12 seconds left' });
         expect(second).toMatchObject({ place: { label: 'Paused' } });
     });
 

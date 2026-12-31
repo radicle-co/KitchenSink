@@ -1,5 +1,5 @@
 import { labelWidth } from '@commise/ui/label-fit';
-import { gapFor } from '@commise/ui/tokens/gapFor';
+import { gapFor } from '@commise/ui/gap';
 import { describe, expect, it } from 'vitest';
 
 import { barFit as fit, type BarSpace } from '../barFit.js';

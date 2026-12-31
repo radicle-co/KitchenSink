@@ -74,8 +74,9 @@ describe('startOffer (R46, R47, R56)', () => {
     });
 
     it('says the limit after a refused Start', () => {
-        expect(offer({ refused: true })).toMatchObject({
-            refusal: expect.stringContaining('Stop one to add another.'),
-        });
+        expect(offer({ refused: true })).toHaveProperty(
+            'refusal',
+            'You can run 1 timers at once. Stop one to add another.',
+        );
     });
 });

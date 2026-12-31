@@ -34,11 +34,13 @@ describe('timeText (R13, AE9)', () => {
             const clock = /^(\d+):(\d\d)$/u.exec(shown);
             const hours = /^(\d+) h (\d\d)$/u.exec(shown);
             const minutes = /^(\d+) min$/u.exec(shown);
-            const shownMs = clock
-                ? Number(clock[1]) * MIN + Number(clock[2]) * SEC
-                : hours
-                  ? Number(hours[1]) * 60 * MIN + Number(hours[2]) * MIN
-                  : Number(minutes?.[1]) * MIN;
+            let shownMs = Number(minutes?.[1]) * MIN;
+
+            if (clock) {
+                shownMs = Number(clock[1]) * MIN + Number(clock[2]) * SEC;
+            } else if (hours) {
+                shownMs = Number(hours[1]) * 60 * MIN + Number(hours[2]) * MIN;
+            }
 
             expect(shownMs).toBeGreaterThanOrEqual(ms);
         }

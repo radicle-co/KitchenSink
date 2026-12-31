@@ -55,15 +55,16 @@ export function alarmView(input: AlarmViewInput): AlarmView {
     const first = step.lines.at(0);
     const cue = cueLineOf(timer, step, input.language);
 
+    let body = first === undefined ? undefined : alarmBodyFallback(step.number, first, copy);
+
+    if (cue !== undefined) {
+        body = fillTemplate(copy.alarm.cueFromStep, { line: cue });
+    }
+
     return {
         overline: rangLine(timerLabel(timer, step, copy.timer), nowMs - timer.endedAt, copy),
         headline: alarmHeadlineFallback(timer.durationMs, copy),
-        body:
-            cue === undefined
-                ? first === undefined
-                    ? undefined
-                    : alarmBodyFallback(step.number, first, copy)
-                : fillTemplate(copy.alarm.cueFromStep, { line: cue }),
+        body,
         rangeNote: rangeNoteOf(timer, step, copy),
         notYet: copy.alarm.notYet,
         stopLabel: copy.alarm.stop,

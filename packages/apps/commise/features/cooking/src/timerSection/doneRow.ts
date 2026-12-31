@@ -6,7 +6,7 @@
  * @pattern Presentation Model — every decision about the words of a done row is made here
  */
 import { fillTemplate } from '@commise/i18n';
-import { typeRole } from '@commise/ui/tokens/typography';
+import { typeRole } from '@commise/ui/typography';
 import { sourceLineOf, stepCueLine } from '@kitchensink/cooking-core';
 import type { ActiveTimer, CatalogLanguage } from '@kitchensink/cooking-core';
 

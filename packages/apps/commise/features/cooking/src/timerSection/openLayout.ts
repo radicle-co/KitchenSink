@@ -5,7 +5,7 @@
  * @pattern Specification — one pure rule with every number of the open section
  */
 import { labelWidth } from '@commise/ui/label-fit';
-import { typeRole } from '@commise/ui/tokens/typography';
+import { typeRole } from '@commise/ui/typography';
 
 import type { CookingRoom } from '../room/cookingRoom.js';
 import type { DoneWords } from './doneRow.js';
@@ -94,6 +94,15 @@ const BUTTON_GAP_PX = 8;
 const labelledWidth = (label: string, scale: number): number =>
     labelWidth(label, 'interSemibold', fontPx('cardTitle', scale)) + 2 * LABEL_PAD_PX;
 
+/** How many rows the question's buttons take: all in one, else Back by itself, else one above the other. */
+function buttonRows(answers: number, all: number, width: number): 1 | 2 | 3 {
+    if (all <= width) {
+        return 1;
+    }
+
+    return answers <= width ? 2 : 3;
+}
+
 /**
  * The height of what stands under the open section (D190). The question's buttons stand in one row; Back loses its
  * arrow before a second row, so the arrow decides no height. Then Back takes a row of its own, and when the other two
@@ -111,7 +120,7 @@ export function footHeightOf(input: FootInput): number {
 
     const { width, question } = input;
     const answers = labelledWidth(question.stop, scale) + BUTTON_GAP_PX + labelledWidth(question.keep, scale);
-    const rows = labelledWidth(question.back, scale) + BUTTON_GAP_PX + answers <= width ? 1 : answers <= width ? 2 : 3;
+    const rows = buttonRows(answers, labelledWidth(question.back, scale) + BUTTON_GAP_PX + answers, width);
     const words = lineCount(question.words, 'interSemibold', fontPx('cardTitle', scale), width) * 24 * scale;
 
     return words + 8 + rows * footButton(scale) + (rows - 1) * BUTTON_GAP_PX;
@@ -210,6 +219,60 @@ function wordsTop(
         : 12 + Math.max(nameHeight, button(scale)) + 8;
 }
 
+/** How the open section sits on the page. Below 832 px of normal text a sideways page has one column. */
+type Side = 'upright' | 'sideways' | 'narrowSideways';
+
+function sideOf(room: CookingRoom): Side {
+    if (!isSideways(room)) {
+        return 'upright';
+    }
+
+    return room.width < 832 * room.scale ? 'narrowSideways' : 'sideways';
+}
+
+/** The row the dock may never cover. */
+function topRowOf({ width, scale }: CookingRoom, side: Side): number {
+    if (isNarrowPage(width, scale)) {
+        return button(scale) + 8;
+    }
+
+    return button(scale) + (side !== 'upright' && width >= 640 * scale ? 12 : 16);
+}
+
+/** What the dock takes around the rows. Sideways the heading and, from 832 px, the foot stand beside the section. */
+function chromeOf({ width, scale }: CookingRoom, side: Side, footHeight: number): number {
+    if (side !== 'upright') {
+        return side === 'narrowSideways' ? 36 + footHeight : 68;
+    }
+
+    const narrow = isNarrowPage(width, scale);
+    const heading = narrow ? 48 : button(scale);
+    const gap = ceil4(Math.max(16, (narrow ? 12 : 18) * scale));
+
+    return 12 + heading + gap + footHeight + 16;
+}
+
+/** How high the dock may stand when the rows do not ask for more. */
+function capOf({ width, height, scale }: CookingRoom, side: Side, atMost: number): number {
+    if (side !== 'upright') {
+        return side === 'narrowSideways' ? atMost : height - 164;
+    }
+
+    return isNarrowPage(width, scale) ? Math.max(380, height - 80 - ceil4(18 * scale) - 108 * scale) : height - 212;
+}
+
+/** The height that shows two whole lines of the first done row, or all of a lone row that is nearly there. */
+function wantedOf(rows: number, lines: number, above: number, line: number, fade: number): number {
+    if (lines === 0) {
+        return 0;
+    }
+
+    const twoLines = above + Math.min(2, lines) * line + fade;
+    const rowEnd = above + lines * line + 12;
+
+    return rows === 1 && rowEnd - twoLines <= 13 ? rowEnd : twoLines;
+}
+
 /**
  * The open section grows until two whole lines of the first done row's words show, and the step gives way for it, down
  * to one line. When the first row and one line of its words do not fit beside that line, the step leaves.
@@ -225,40 +288,25 @@ export function openLayout({
     nameHeight,
     footHeight,
 }: OpenLayoutInput): OpenLayout {
-    const { width, height, scale } = room;
-    const sideways = isSideways(room);
-    const narrowSideways = sideways && width < 832 * scale;
-    const narrow = isNarrowPage(width, scale);
-    const topRow = button(scale) + (narrow ? 8 : sideways && width >= 640 * scale ? 12 : 16);
+    const { height, scale } = room;
+    const side = sideOf(room);
+    const topRow = topRowOf(room, side);
     const atMost = height - (topRow + ceil4(Math.max(16, 18 * scale)) + 36 * scale + 4);
-    const heading = narrow ? 48 : button(scale);
-    const gap = ceil4(Math.max(16, (narrow ? 12 : 18) * scale));
-    // Sideways, the heading and, from 832 px of normal text, the foot stand beside the section.
-    const chrome = narrowSideways ? 36 + footHeight : sideways ? 68 : 12 + heading + gap + footHeight + 16;
-    const top = wordsTop(room, nameHeight, buttons, narrowSideways);
+    const above = chromeOf(room, side, footHeight) + wordsTop(room, nameHeight, buttons, side === 'narrowSideways');
     const line = 24 * scale;
-    const where = narrowSideways ? 'withActions' : 'ownRow';
-
+    const heading = side === 'narrowSideways' ? 'withActions' : 'ownRow';
     const fade = Math.max(28, 20 * scale);
     // Sideways, the fade over the line counts too. Under a lone row of one line there is nothing to fade: 8 px stand
     // there.
     const belowLine = rows === 1 && doneWordsLines === 1 ? 8 : fade;
-    const oneLine = doneWordsLines > 0 ? line + (narrowSideways ? belowLine : 0) : 0;
+    const fadeUnder = side === 'narrowSideways' ? belowLine : 0;
+    const oneLine = doneWordsLines > 0 ? line + fadeUnder : 0;
 
-    if (chrome + top + oneLine > atMost) {
-        return { maxHeight: height - topRow - (sideways ? 8 : 0), step: 'hidden', heading: where };
+    if (above + oneLine > atMost) {
+        return { maxHeight: height - topRow - (side === 'upright' ? 0 : 8), step: 'hidden', heading };
     }
 
-    const cap = narrowSideways
-        ? atMost
-        : sideways
-          ? height - 164
-          : narrow
-            ? Math.max(380, height - 80 - ceil4(18 * scale) - 108 * scale)
-            : height - 212;
-    const twoLines = chrome + top + Math.min(2, doneWordsLines) * line + fade;
-    const rowEnd = chrome + top + doneWordsLines * line + 12;
-    const wanted = doneWordsLines === 0 ? 0 : rows === 1 && rowEnd - twoLines <= 13 ? rowEnd : twoLines;
+    const wanted = wantedOf(rows, doneWordsLines, above, line, fade);
 
-    return { maxHeight: Math.min(atMost, Math.max(cap, wanted)), step: 'shown', heading: where };
+    return { maxHeight: Math.min(atMost, Math.max(capOf(room, side, atMost), wanted)), step: 'shown', heading };
 }

@@ -37,13 +37,14 @@ export function finishQuestionOf(
     locale: string,
 ): FinishQuestionView | undefined {
     const mine = timers.filter((timer) => timer.recipeId === recipeId);
-    const [first, ...others] = new Set(mine.map(stateOf));
+    const states = [...new Set(mine.map(stateOf))];
+    const first = states.at(0);
 
     if (first === undefined) {
         return undefined;
     }
 
-    const text = others.length === 0 ? copy.finish[first] : copy.finish.notStopped;
+    const text = states.length === 1 ? copy.finish[first] : copy.finish.notStopped;
     const one = mine.length === 1;
 
     return {

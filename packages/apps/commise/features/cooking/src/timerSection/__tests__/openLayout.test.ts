@@ -1,5 +1,5 @@
 import { labelWidth } from '@commise/ui/label-fit';
-import { typeRole } from '@commise/ui/tokens/typography';
+import { typeRole } from '@commise/ui/typography';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -343,7 +343,10 @@ describe('doneRowForm, one form for every done row (D197)', () => {
     it('keeps the buttons beside the name while its longest word fits there', () => {
         const width = taken(1) + word;
 
-        expect(at(width + HAIR)).toEqual({ buttons: 'beside', nameWidth: expect.closeTo(word, 1) });
+        const beside = at(width + HAIR);
+
+        expect(beside.buttons).toBe('beside');
+        expect(beside.nameWidth).toBeCloseTo(word, 1);
         expect(at(width - HAIR)).toEqual({ buttons: 'under', nameWidth: width - HAIR - 64 });
     });
 

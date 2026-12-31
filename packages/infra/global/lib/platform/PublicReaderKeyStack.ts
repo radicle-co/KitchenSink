@@ -2,23 +2,7 @@
  * The public-reader signing keys of one base stage (specs/003A-signed-out-reading/contracts/publicReaderToken.md):
  * recipe-service signs with the pointer's key, and food-service trusts every generation's public key.
  *
- * Rotation, also after a leak:
- *
- * 1. In one change, add the new generation to {@link TRUSTED_GENERATIONS}, move {@link SIGNING_GENERATION} to it, and
- *    take the old one out of the set. Merge.
- * 2. Deploy global, then food, then recipe. A merge that changes only this app deploys neither service, so dispatch
- *    `prod-deploy.yml`, which has that order. At `sandbox` start it first, then force a deploy of both services in each
- *    open preview.
- * 3. Make sure that one open recipe shows its food names, read from the public API or 300 seconds later from the page.
- *    While no recipe is open, compare instead: the key set of each running food task has the new `kid`, and each
- *    running recipe task names the new secret.
- * 4. The old key is dead when no food service has the old `kid` in the key set of its current task definition or of a
- *    running task, rolled-back and scaled-to-zero ones included. After a leak, check this by hand before closing.
- * 5. A week later, delete the old secret by hand, after making sure that no recipe deployment at this stage, previews
- *    included, has a task definition that names it.
- *
- * Never go back by an old task definition after a rotation: add another new key. The first deploy ever has the same
- * order: global, then food, then recipe.
+ * To rotate the key, also after a leak, follow "Rotation" in that contract.
  *
  * @module
  */
@@ -71,13 +55,6 @@ export class PublicReaderKeyStack extends Stack {
         const { stage } = props;
         const keys = props.keys ?? { trusted: TRUSTED_GENERATIONS, signing: SIGNING_GENERATION };
 
-        if (!keys.trusted.includes(keys.signing)) {
-            throw new Error(
-                `PublicReaderKeyStack: the signing generation ${keys.signing} is not in the trusted set ` +
-                    `[${keys.trusted.join(', ')}], so food-service would refuse every token.`,
-            );
-        }
-
         const provisioning = signingKeyProvisioner(this, {
             keyName: 'public reader',
             handler: 'publicReaderSigningKey/handler.handler',
@@ -109,7 +86,10 @@ export class PublicReaderKeyStack extends Stack {
         const signing = generations.find((entry) => entry.generation === keys.signing);
 
         if (signing === undefined) {
-            throw new Error(`PublicReaderKeyStack: no generation ${keys.signing}.`);
+            throw new Error(
+                `PublicReaderKeyStack: the signing generation ${keys.signing} is not in the trusted set ` +
+                    `[${keys.trusted.join(', ')}], so food-service would refuse every token.`,
+            );
         }
 
         const pointer = new ssm.StringParameter(this, 'SigningKeySecretParameter', {

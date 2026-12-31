@@ -215,7 +215,6 @@ export {
 } from './publicReaderToken.js';
 export type { PublicReaderClaims } from './publicReaderToken.js';
 export { publicReaderPrivateJwkSchema } from './publicReaderKey.js';
-export type { PublicReaderPrivateJwk } from './publicReaderKey.js';
 export { cdnPrefixInvalidationPath, cdnPathForKey } from './cdnInvalidation.js';
 export type { CdnInvalidationPort } from './cdnInvalidation.js';
 export {

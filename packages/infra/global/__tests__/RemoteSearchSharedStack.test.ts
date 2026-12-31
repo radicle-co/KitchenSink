@@ -348,7 +348,7 @@ describe('what every search copy and food read (SSM, never an export)', () => {
 
 describe('the logical ids of this stack', () => {
     // CloudFormation replaces a resource whose logical id changes, and a replaced secret loses the key that food signs
-    // with. These literals were copied from the template before the signing key step was shared.
+    // with.
     it.each(['prod', 'sandbox'])('are unchanged at %s', (stage) => {
         const { Resources } = synth(stage, FORWARDER_ARN).toJSON() as { Resources: Record<string, unknown> };
 

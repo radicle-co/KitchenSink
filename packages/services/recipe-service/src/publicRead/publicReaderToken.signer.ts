@@ -1,6 +1,6 @@
 /**
  * Signs the token recipe-service shows food-service for a reader with no account
- * (specs/003A-signed-out-reading/contracts/publicReaderToken.md). Its caller arrives with the public read (U4b-1).
+ * (specs/003A-signed-out-reading/contracts/publicReaderToken.md).
  *
  * ⛔ A missing or damaged key never stops the service: the signer is then not usable and makes no token. A parse error
  * is dropped without a name, because it can quote a part of the key.

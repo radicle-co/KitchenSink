@@ -23,9 +23,6 @@ export const publicReaderPrivateJwkSchema = z.strictObject({
     kid: z.string().min(1),
 });
 
-/** A parsed {@link publicReaderPrivateJwkSchema}. */
-export type PublicReaderPrivateJwk = z.infer<typeof publicReaderPrivateJwkSchema>;
-
 /** The SSM parameters `PublicReaderKeyStack` writes for one base stage. */
 export type PublicReaderKeyParameter = 'jwks' | 'signing-key-secret-arn';
 

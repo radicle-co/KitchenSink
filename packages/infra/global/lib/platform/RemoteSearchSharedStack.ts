@@ -3,10 +3,10 @@ import {
     Stack,
     type StackProps,
     aws_cloudfront as cloudfront,
-    aws_ssm as ssm,
     aws_lambda as lambda,
     aws_logs as logs,
     aws_logs_destinations as logsDestinations,
+    aws_ssm as ssm,
 } from 'aws-cdk-lib';
 import type { Construct } from 'constructs';
 

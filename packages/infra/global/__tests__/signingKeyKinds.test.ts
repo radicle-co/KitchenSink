@@ -156,16 +156,15 @@ describe('ed25519Jwk', () => {
         expect(stored['kid']).toBe(await calculateJwkThumbprint({ kty: 'OKP', crv: 'Ed25519', x: stored['x'] ?? '' }));
     });
 
-    it.each([
-        ['another key’s public part', { x: 'other' }],
-        ['another key’s kid', { kid: 'other' }],
-        ['another algorithm', { alg: 'RS256' }],
-    ])('refuses a stored key with %s', async (_label, change) => {
+    it.each<[string, (foreign: Record<string, string>) => Record<string, string | undefined>]>([
+        ['another key’s public part', (foreign) => ({ x: foreign['x'] })],
+        ['another key’s kid', (foreign) => ({ kid: foreign['kid'] })],
+        ['another algorithm', () => ({ alg: 'RS256' })],
+    ])('refuses a stored key with %s', async (_label, patchFrom) => {
         const foreign = JSON.parse(await storedJwk()) as Record<string, string>;
         const stored = JSON.parse(await storedJwk()) as Record<string, string>;
-        const patch = 'x' in change ? { x: foreign['x'] } : 'kid' in change ? { kid: foreign['kid'] } : change;
 
-        await expect(ed25519JwkKind.read(JSON.stringify({ ...stored, ...patch }))).resolves.toStrictEqual({
+        await expect(ed25519JwkKind.read(JSON.stringify({ ...stored, ...patchFrom(foreign) }))).resolves.toStrictEqual({
             state: 'unusable',
         });
     });

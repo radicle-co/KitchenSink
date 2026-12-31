@@ -7,8 +7,9 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { fitLine, fitRow } from '../fitLine.js';
+import { boxRoomAt, fitLine, fitRow, lineFaceOf } from '../fitLine.js';
 import { hangingThresholdStyle, lineSegments } from '../webLineFit.js';
+import { softHyphenate } from '../softHyphenate.js';
 import { wordWidthEm } from '../wordWidth.js';
 
 const SHY = '\u00ad';
@@ -32,7 +33,7 @@ describe('fitLine, the cooking page roles', () => {
     it('measures the step in Manrope, not in the Regular table', () => {
         const width = wordWidthEm('temperature', 'manropeSemibold') * 28;
 
-        expect(width).toBeGreaterThan(wordWidthEm('temperature') * 28);
+        expect(width).toBeGreaterThan(wordWidthEm('temperature', 'interRegular') * 28);
         expect(fitLine('temperature', width, 'stepText', 1).text).toBe('temperature');
         expect(fitLine('temperature', width - 0.01, 'stepText', 1).text).toContain(SHY);
     });
@@ -54,11 +55,11 @@ describe('fitLine, the cooking page roles', () => {
 });
 
 describe('the web pieces in the step face', () => {
-    const between = (wordWidthEm('temperature') + wordWidthEm('temperature', 'manropeSemibold')) / 2;
+    const between = (wordWidthEm('temperature', 'interRegular') + wordWidthEm('temperature', 'manropeSemibold')) / 2;
 
     it('sets apart a word that is too wide only in the face it is drawn in', () => {
-        expect(lineSegments('temperature', between).map(({ wide }) => wide)).toEqual([false]);
-        expect(lineSegments('temperature', between, 'manropeSemibold').map(({ wide }) => wide)).toEqual([true]);
+        expect(lineSegments('temperature', between, 'readingBody').map(({ wide }) => wide)).toEqual([false]);
+        expect(lineSegments('temperature', between, 'stepText').map(({ wide }) => wide)).toEqual([true]);
     });
 
     it('grows the hanging threshold by the step face’s width of the widest word', () => {
@@ -68,5 +69,43 @@ describe('the web pieces in the step face', () => {
         expect(hangingThresholdStyle(word, 'stepText')).toEqual({
             fontSize: `${String(Math.ceil(rem * 1000) / 1000)}rem`,
         });
+    });
+});
+
+describe('the face and the cap, inside the fit', () => {
+    // "ture-" fits this room in Inter Regular and not in Manrope SemiBold, so only the step's own face splits it.
+    const ture = (wordWidthEm('ture-', 'interRegular') + wordWidthEm('ture-', 'manropeSemibold')) / 2;
+
+    it('splits a pattern piece that is too wide only in the face it is drawn in', () => {
+        expect(softHyphenate('temperature', ture, 'manropeSemibold')).toContain(`tu${SHY}re`);
+        expect(softHyphenate('temperature', ture, 'interRegular')).not.toContain(`tu${SHY}re`);
+        expect(lineSegments('temperature', ture, 'stepText')[0]?.text).toContain(`tu${SHY}re`);
+    });
+
+    // Android's join of the pieces of a long part measures in the same face: "fahrtsge" fills half a 9 em row in Inter.
+    it('joins the pieces of a long part in the face it is drawn in', () => {
+        const word = 'Donaudampfschifffahrtsgesellschaftskapitänsmützenhalterung';
+
+        expect(softHyphenate(word, 9, 'manropeSemibold')).toContain(`fahrts${SHY}ge`);
+        expect(softHyphenate(word, 9, 'interRegular')).toContain(`fahrtsge`);
+    });
+
+    it('keeps a hanging indent by the width in the step face', () => {
+        const word = 'Schwarzwälderkirschtorte';
+        const column = wordWidthEm(word, 'manropeSemibold') * 28;
+        const row = column + boxRoomAt('stepText', 1, 8);
+
+        expect(fitRow(word, row + 0.01, 'stepText', 1, 8).hanging).toBe(true);
+        expect(fitRow(word, row - 0.01, 'stepText', 1, 8).hanging).toBe(false);
+    });
+
+    it.each(['body', 'meta'] as const)('measures a %s line in Inter Regular', (role) => {
+        expect(lineFaceOf(role)).toBe('interRegular');
+    });
+
+    it('grows the step no further than 200% text', () => {
+        const width = wordWidthEm('temperature', 'manropeSemibold') * 56;
+
+        expect(fitLine('temperature', width, 'stepText', 3).text).toBe('temperature');
     });
 });

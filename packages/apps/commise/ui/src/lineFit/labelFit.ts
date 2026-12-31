@@ -4,13 +4,9 @@
  *
  * @pattern Specification — one pure rule: the first candidate that fits
  */
-import { wordWidthEm, type TableFace } from './wordWidth.js';
+import { wordWidthEm, type LabelFace } from './wordWidth.js';
 
-/**
- * The faces a text is measured in: a name in Manrope, a button or a control in Inter SemiBold, and `interRegular` for
- * body text whose lines are counted.
- */
-export type LabelFace = TableFace;
+export type { LabelFace };
 
 /** A label's forms from the longest to the shortest, already in the reader's language. */
 export type Labels = readonly [string, ...string[]];

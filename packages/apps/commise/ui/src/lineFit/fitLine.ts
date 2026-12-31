@@ -13,7 +13,7 @@ import { grownScale } from '../text/scaledType.js';
 import { typeRole } from '../tokens/typography.js';
 import { AFTER_DASH, BREAKS, SOFT_HYPHEN, ZERO_WIDTH_SPACE } from './breaks.js';
 import { softHyphenate } from './softHyphenate.js';
-import { widestWordEm, wordWidthEm, type TableFace } from './wordWidth.js';
+import { widestWordEm, wordWidthEm, type LabelFace } from './wordWidth.js';
 
 export { ZERO_WIDTH_SPACE };
 
@@ -21,7 +21,7 @@ export { ZERO_WIDTH_SPACE };
 export type LineRole = 'readingLarge' | 'readingBody' | 'stepText' | 'body' | 'meta';
 
 /** The face a role's words are measured in: the display roles are Manrope, the reading roles Inter Regular. */
-export const lineFaceOf = (role: LineRole): TableFace =>
+export const lineFaceOf = (role: LineRole): LabelFace =>
     typeRole[role].face === 'display' ? 'manropeSemibold' : 'interRegular';
 
 /** The fewest em of its own size the column beside the box holds before the row gives up its hanging indent. */

@@ -9,9 +9,12 @@ import { describe, expect, it } from 'vitest';
 import { measureTextWidth } from '../../testing/measureText.js';
 import { bodyFontFace } from '../../tokens/scale.js';
 import { renderLineWidthsModule } from '../lineWidthsSource.js';
-import { wordWidthEm } from '../wordWidth.js';
+import { wordWidthEm as emIn } from '../wordWidth.js';
 
 const face = bodyFontFace.normal;
+
+/** A width in the face of the reading lines, which every row here is set in. */
+const wordWidthEm = (word: string): number => emIn(word, 'interRegular');
 
 describe('wordWidthEm', () => {
     // Neither is drawn: a soft hyphen until a line breaks on it, and a byte order mark never.

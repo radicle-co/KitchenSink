@@ -4,12 +4,14 @@
  * the font file.
  *
  * The kerning is what opentype.js reads from the face, which is less than a browser applies (it skips the face's
- * extension lookups). The missed pairs tighten a line, so the table errs wide.
+ * extension lookups). Some missed pairs tighten a line and some widen it, so `wordWidth` adds a reserve to the SemiBold
+ * widths.
  */
 import type { Font } from 'opentype.js';
 
 import { loadFont, type LoadedFace } from '../testing/measureText.js';
 import { bodyFontFace, displayFontFace } from '../tokens/scale.js';
+import type { WidthTable } from './wordWidth.js';
 
 /** Latin with its accents, and the punctuation and fractions a recipe step uses. */
 const CODE_POINTS: readonly (readonly [from: number, to: number])[] = [
@@ -30,26 +32,17 @@ const DIGIT = /\d/u;
 /** Two ASCII characters. */
 const ASCII_PAIR = /^[ -~]{2}$/u;
 
-/** One face's widths and kerning pairs, in its own units. */
-interface FaceTable {
-    readonly unitsPerEm: number;
-    readonly chars: string;
-    readonly advances: readonly number[];
-    readonly kernPairs: string;
-    readonly kerns: readonly number[];
-}
-
 /**
  * One face's table. A `label` table differs in two ways:
  *
  *  - Every digit takes one width, the wider of the face's tabular figure and its widest proportional one, and no pair
  *    beside a digit kerns: a countdown keeps still, and a figure never measures short.
  *  - A pair that tightens is kept between ASCII characters only. The rest are thousands of accented copies, and leaving
- *    one out errs wide, so the table stays small and a label never measures short.
+ *    one out errs wide, so the table stays small.
  *
  * @sideEffect Reads the face's font file on its first use.
  */
-function tableOf(face: LoadedFace, label: boolean): FaceTable {
+function tableOf(face: LoadedFace, label: boolean): WidthTable {
     const font = loadFont(face);
     const unit = font.unitsPerEm;
     const width = (text: string, kerning: boolean): number => font.getAdvanceWidth(text, unit, { kerning });

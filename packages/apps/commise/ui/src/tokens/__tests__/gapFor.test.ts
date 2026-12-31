@@ -14,6 +14,7 @@ const ROLES: readonly GapRole[] = ['within', 'between', 'section'];
 describe('gapFor', () => {
     // [line height, within, between, section], typed from spec section 4.
     it.each([
+        [12, 8, 16, 24],
         [20, 8, 16, 24],
         [36, 12, 20, 28],
         [72, 20, 36, 56],

@@ -137,7 +137,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
     // Last opened, first closed: the rows go while the pool is still open.
-    for (const close of closers.reverse()) {
+    for (const close of [...closers].reverse()) {
         await close();
     }
 

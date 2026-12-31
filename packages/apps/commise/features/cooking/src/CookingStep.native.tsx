@@ -4,18 +4,23 @@
  * focus line, the "Then" lines, and, once every line is ticked, Up next (the next step's first line at the focus size,
  * then its other lines), in that reading order. The preview of the next step is not here: it is pinned in the foot.
  *
- * Which line is the focus and which are ticked is decided by the screen from cooking-core's line ticks; this leaf draws
+ * Which line is the focus and which are ticked is decided by the screen from cooking-core's line ticks; it draws
  * what it is handed and reports presses. The track is decoration: the place in the top bar says the same thing, so it is
  * hidden from assistive tech. Up next is read-only text, never a control.
+ *
+ * It also fits Up next's read-only text to the row width it reads from the device (CL-651).
  */
 import { Button } from '@commise/ui/button';
+import { androidHyphenation, fitLine } from '@commise/ui/line-fit';
 import { Text } from '@commise/ui/text';
 import type { FC } from 'react';
 import { styled, XStack, YStack } from 'tamagui';
 
+import { STEP_GUTTER } from './cookingLayout.js';
 import { CookingLineRow } from './CookingLineRow.native.js';
 import type { CookingStepProps } from './cookingViewProps.js';
-import { FOCUS_LINE_TYPE } from './focusLineType.js';
+import { LINE_TYPE } from './focusLineType.js';
+import { useCookingLineFit } from './useCookingLineFit.native.js';
 
 /** Where a step sits against the current one. */
 type SegmentState = 'done' | 'now' | 'later';
@@ -66,60 +71,88 @@ export const CookingStep: FC<NativeCookingStepProps> = ({
     children,
     focusRequested = false,
     onFocusHandled,
-}) => (
-    <YStack role="region" aria-label={label} collapsable={false} gap="$4" paddingHorizontal="$4" paddingVertical="$3">
-        <XStack testID="cooking-step-track" aria-hidden gap="$1">
-            {Array.from({ length: track.total }, (_, index) => (
-                <Segment key={index} state={segmentState(index + 1, track.position)} />
-            ))}
-        </XStack>
-        {ticked === undefined ? null : (
-            <YStack gap="$2">
-                <XStack alignItems="center" gap="$2" flexWrap="wrap">
-                    <Text typeRole="meta" color="$inkMuted">
-                        {ticked.summary}
-                    </Text>
-                    <Button variant="ghost" size="md" expanded={ticked.expanded} onPress={ticked.show.onPress}>
-                        {ticked.show.label}
-                    </Button>
-                </XStack>
-                {ticked.expanded
-                    ? ticked.lines.map((line) => <CookingLineRow key={line.key} line={line} emphasis="other" />)
-                    : null}
-            </YStack>
-        )}
-        {lineOf === undefined ? null : (
-            <Text typeRole="meta" color="$inkMuted">
-                {lineOf}
-            </Text>
-        )}
-        {focus === undefined ? null : (
-            <CookingLineRow
-                line={focus}
-                emphasis="focus"
-                focusRequested={focusRequested}
-                onFocusHandled={onFocusHandled}
-            />
-        )}
-        {then.map((line) => (
-            <CookingLineRow key={line.key} line={line} emphasis="other" />
-        ))}
-        {children}
-        {upNext === undefined ? null : (
-            <YStack gap="$2" paddingTop="$2">
-                <Text typeRole="label" color="$actionText">
-                    {upNext.overline}
-                </Text>
-                <Text typeRole={FOCUS_LINE_TYPE.nativeTypeRole} color="$ink">
-                    {upNext.lead}
-                </Text>
-                {upNext.rest.map((text, index) => (
-                    // The next step's later lines in order; their index is their identity within Up next.
-                    <Text key={`${String(index)}:${text}`} typeRole="readingBody" color="$ink">
-                        {text}
-                    </Text>
+}) => {
+    const { rowWidth, textScale } = useCookingLineFit();
+    const fit = (text: string, emphasis: 'focus' | 'other') =>
+        fitLine(text, rowWidth, LINE_TYPE[emphasis].nativeTypeRole, textScale);
+
+    const lead = upNext === undefined ? undefined : fit(upNext.lead, 'focus');
+
+    return (
+        <YStack
+            role="region"
+            aria-label={label}
+            collapsable={false}
+            gap="$4"
+            paddingHorizontal={STEP_GUTTER.token}
+            paddingVertical="$3"
+        >
+            <XStack testID="cooking-step-track" aria-hidden gap="$1">
+                {Array.from({ length: track.total }, (_, index) => (
+                    <Segment key={index} state={segmentState(index + 1, track.position)} />
                 ))}
-            </YStack>
-        )}
-    </YStack>
-);
+            </XStack>
+            {ticked === undefined ? null : (
+                <YStack gap="$2">
+                    <XStack alignItems="center" gap="$2" flexWrap="wrap">
+                        <Text typeRole="meta" color="$inkMuted">
+                            {ticked.summary}
+                        </Text>
+                        <Button variant="ghost" size="md" expanded={ticked.expanded} onPress={ticked.show.onPress}>
+                            {ticked.show.label}
+                        </Button>
+                    </XStack>
+                    {ticked.expanded
+                        ? ticked.lines.map((line) => <CookingLineRow key={line.key} line={line} emphasis="other" />)
+                        : null}
+                </YStack>
+            )}
+            {lineOf === undefined ? null : (
+                <Text typeRole="meta" color="$inkMuted">
+                    {lineOf}
+                </Text>
+            )}
+            {focus === undefined ? null : (
+                <CookingLineRow
+                    line={focus}
+                    emphasis="focus"
+                    focusRequested={focusRequested}
+                    onFocusHandled={onFocusHandled}
+                />
+            )}
+            {then.map((line) => (
+                <CookingLineRow key={line.key} line={line} emphasis="other" />
+            ))}
+            {children}
+            {upNext === undefined || lead === undefined ? null : (
+                <YStack gap="$2" paddingTop="$2">
+                    <Text typeRole="label" color="$actionText">
+                        {upNext.overline}
+                    </Text>
+                    <Text
+                        typeRole={lead.typeRole}
+                        color="$ink"
+                        android_hyphenationFrequency={androidHyphenation(lead.text)}
+                    >
+                        {lead.text}
+                    </Text>
+                    {upNext.rest.map((text, index) => {
+                        const fitted = fit(text, 'other');
+
+                        return (
+                            // The next step's later lines in order; their index is their identity within Up next.
+                            <Text
+                                key={`${String(index)}:${text}`}
+                                typeRole={fitted.typeRole}
+                                color="$ink"
+                                android_hyphenationFrequency={androidHyphenation(fitted.text)}
+                            >
+                                {fitted.text}
+                            </Text>
+                        );
+                    })}
+                </YStack>
+            )}
+        </YStack>
+    );
+};

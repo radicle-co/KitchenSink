@@ -5,7 +5,7 @@
         "cross-platform-props-diverge": 34,
         "missing-component-doc": 161,
         "missing-module-doc": 24,
-        "platform-singleton": 124,
+        "platform-singleton": 127,
         "ref-api": 26,
         "undeclared-kind": 176,
         "undocumented-prop": 257
@@ -6852,14 +6852,43 @@
             ]
         },
         {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresCooking/CookingLineRowHanging",
+            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRowHanging.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresCooking/CookingLineRowInline",
+            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRowInline.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresCooking/CookingLineText",
+            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineText.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "web"
+            ]
+        },
+        {
             "rule": "undocumented-prop",
             "severity": "gap",
-            "component": "featuresCooking/CookingLineRow",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx",
+            "component": "featuresCooking/CookingLineText",
+            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineText.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
-                "focusRequested",
-                "onFocusHandled"
+                "text"
             ]
         },
         {

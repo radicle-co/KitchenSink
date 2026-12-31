@@ -13,7 +13,11 @@ import { bodyFontFace, displayFontFace } from '../../tokens/scale.js';
 import { firstThatFits, labelWidth, type LabelFace, type Labels } from '../labelFit.js';
 import { wordWidthEm } from '../wordWidth.js';
 
-const FONT_FILES = { manropeSemibold: displayFontFace.semibold, interSemibold: bodyFontFace.semibold } as const;
+const FONT_FILES = {
+    manropeSemibold: displayFontFace.semibold,
+    interSemibold: bodyFontFace.semibold,
+    interRegular: bodyFontFace.normal,
+} as const;
 const FACES = Object.keys(FONT_FILES) as LabelFace[];
 
 describe('labelWidth', () => {

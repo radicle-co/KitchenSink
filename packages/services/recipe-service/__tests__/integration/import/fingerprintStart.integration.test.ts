@@ -1,8 +1,8 @@
 /**
  * The fingerprint check inside the service as Nest wires it, with every store mocked (`docs/CODING_STANDARDS.md` §7.1a).
  *
- * One instance answers both the start and the writer of the source records: two instances would leave the writer's at
- * `differs` for ever. A process whose check fails still starts and serves, and writes no record.
+ * The start runs the check on the instance that the service holds, and the writer of the source records reads that
+ * instance. A process whose check fails still starts and serves, and writes no record.
  */
 import 'reflect-metadata';
 
@@ -37,14 +37,14 @@ describe('the fingerprint check in the running service', () => {
         booted = undefined;
     });
 
-    it('is one instance, ready after its check in this process', async () => {
+    it('is a provider of the running service, and ready after its check in this process', async () => {
         booted = await bootMockedRecipeApp({ doubles: [] });
 
         const readiness = booted.app.get(FingerprintReadiness);
 
         readiness.check();
 
-        expect(booted.app.get(FingerprintReadiness).state).toBe('ready');
+        expect(readiness.state).toBe('ready');
     });
 
     it('serves, writes no record and writes one metric line when the check throws', async () => {

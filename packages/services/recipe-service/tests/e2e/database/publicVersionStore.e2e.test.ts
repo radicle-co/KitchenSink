@@ -77,20 +77,24 @@ describe('the repositories of source records and writing jobs', () => {
         });
     });
 
-    it('takes the higher id of two records of one evidence row with one time', async () => {
+    it('takes the highest id of the records of one evidence row with one time', async () => {
         const evidenceId = randomUUID();
-        const ids = await withTransaction(db, async (tx) => [
-            await records.insert(tx, makeRecord(evidenceId)),
-            await records.insert(tx, makeRecord(evidenceId)),
-        ]);
-        const higher = ids
-            .flatMap((outcome) => (outcome.kind === 'stored' ? [outcome.id] : []))
-            .sort((left, right) => left.localeCompare(right))
-            .at(1);
+        // Eight rows, so that a read without the tie break does not give the highest id by chance half the time.
+        const ids = await withTransaction(db, async (tx) => {
+            const inserted: string[] = [];
+
+            for (let index = 0; index < 8; index += 1) {
+                const outcome = await records.insert(tx, makeRecord(evidenceId));
+
+                inserted.push(...(outcome.kind === 'stored' ? [outcome.id] : []));
+            }
+
+            return inserted;
+        });
         const latest = await records.findLatestByEvidence(evidenceId);
 
-        expect(higher).toBeDefined();
-        expect(latest?.id).toBe(higher);
+        expect(ids).toHaveLength(8);
+        expect(latest?.id).toBe(ids.sort((left, right) => left.localeCompare(right)).at(-1));
     });
 
     it('gives a job to the cook who owns it, and to no other cook', async () => {

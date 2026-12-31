@@ -2,13 +2,15 @@
  * With several tabs open, one plays the alarm (KTD9a, decision 0232). Each "tab" is one wrapper over its own inner
  * sound, and all share one lock manager.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { makeFakeLockManager } from '../../__fixtures__/fakeLockManager.js';
 import { createOneTabAlarmSound } from '../oneTabAlarmSound.js';
 
 interface TabOptions {
     readonly visible?: boolean;
+    /** Whether the page was in view at least once since it loaded. A visible one was. */
+    readonly seen?: boolean;
     /** Whether the browser says a person has touched this page. */
     readonly activated?: boolean;
     /** Whether each `play` of this tab is refused. */
@@ -21,13 +23,24 @@ function browser() {
     const locks = makeFakeLockManager();
 
     const tab = (options: TabOptions = {}) => {
-        const page = { visible: options.visible ?? true, activated: options.activated ?? false };
-        const state = { playing: false, looping: false, plays: 0, refuses: options.refuses ?? false };
+        const visible = options.visible ?? true;
+        const page = { visible, seen: options.seen ?? visible, activated: options.activated ?? false };
+        const state = {
+            primeFails: false,
+            playing: false,
+            looping: false,
+            plays: 0,
+            refuses: options.refuses ?? false,
+        };
         const onFailure = vi.fn();
         const sound = createOneTabAlarmSound({
             soundOf: (report, onRefused) => ({
                 // As the element does: a refused ring keeps its loop set, and the next prime starts it.
                 prime: () => {
+                    if (state.primeFails) {
+                        report(new Error('the file is missing'), { alarmSound: 'prime' });
+                    }
+
                     state.playing ||= state.looping && !state.refuses;
                 },
                 play: () => {
@@ -180,6 +193,132 @@ describe('one tab plays (KTD9a)', () => {
     });
 });
 
+describe('a page that was seen and is hidden now, never tapped', () => {
+    it('sounds when it is alone (mutant: only a tapped tab may wait)', async () => {
+        const a = browser().tab({ visible: false, seen: true });
+
+        a.sound.play();
+        await settle();
+
+        expect(a.state.playing).toBe(true);
+    });
+
+    it('waits, and never steals from the tab that sounds', async () => {
+        const { tab, locks } = browser();
+        const sounding = tab({ visible: false, activated: true });
+        const seen = tab({ visible: false, seen: true });
+        sounding.sound.play();
+        await settle();
+
+        seen.sound.play();
+        await settle();
+
+        expect([sounding.state.playing, seen.state.plays, locks.waitingCount()]).toEqual([true, 0, 1]);
+    });
+});
+
+/** Locks that answer only when the test says so, to put a browser's events in an order the stand-in does not. */
+function heldBackLocks() {
+    const calls: { steal: boolean; grant: () => void; reject: () => void }[] = [];
+    const locks = {
+        request: (_name: string, options: { readonly steal?: boolean }, callback: () => unknown) =>
+            new Promise((_resolve, reject) => {
+                calls.push({
+                    steal: options.steal === true,
+                    grant: () => void callback(),
+                    reject: () => reject(new DOMException('broken', 'AbortError')),
+                });
+            }),
+    };
+    const inner = { prime: vi.fn(), play: vi.fn(), stop: vi.fn() };
+    const sound = createOneTabAlarmSound({
+        soundOf: () => inner,
+        onFailure: vi.fn(),
+        locks,
+        lockName: 'alarm',
+        page: () => ({ visible: true, seen: true, activated: true }),
+    });
+
+    return { calls, inner, sound };
+}
+
+describe('a steal that is stolen before it ran', () => {
+    it('never plays when its callback comes late, and waits instead (mutant: two tabs sound)', async () => {
+        const { calls, inner, sound } = heldBackLocks();
+        sound.play();
+
+        calls[0]?.reject();
+        await settle();
+        calls[0]?.grant();
+
+        expect(inner.play).not.toHaveBeenCalled();
+        expect(calls.map((call) => call.steal)).toEqual([true, false]);
+    });
+
+    it('waits also when its callback never comes (mutant: the steal stays pending for ever)', async () => {
+        const { calls, inner, sound } = heldBackLocks();
+        sound.play();
+
+        calls[0]?.reject();
+        await settle();
+        calls[1]?.grant();
+
+        expect(inner.play).toHaveBeenCalledTimes(1);
+    });
+
+    it('is still pending after the late callback of an earlier ring (mutant: one flag for both steals)', () => {
+        const { calls, sound } = heldBackLocks();
+        sound.play();
+        sound.stop();
+        sound.play();
+
+        calls[0]?.grant();
+        sound.play();
+
+        expect(calls).toHaveLength(2);
+    });
+});
+
+describe('the browser page', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    const view = (state: 'visible' | 'hidden') => {
+        vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
+        document.dispatchEvent(new Event('visibilitychange'));
+    };
+
+    const ringIn = (before: () => void) => {
+        const request = vi.fn(() => new Promise<never>(() => undefined));
+        view('hidden');
+        const sound = createOneTabAlarmSound({
+            soundOf: () => ({ prime: vi.fn(), play: vi.fn(), stop: vi.fn() }),
+            onFailure: vi.fn(),
+            locks: { request },
+            lockName: 'alarm',
+        });
+
+        before();
+        sound.play();
+
+        return request;
+    };
+
+    it('remembers that it was in view once', () => {
+        const request = ringIn(() => {
+            view('visible');
+            view('hidden');
+        });
+
+        expect(request).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not ask from a page that was never in view', () => {
+        expect(ringIn(() => undefined)).not.toHaveBeenCalled();
+    });
+});
+
 describe('a refused play', () => {
     it('gives the lock back, so the next tab sounds (mutant: the refused tab keeps it)', async () => {
         const [a, b] = hiddenPair(browser().tab, { refuses: true });
@@ -218,6 +357,17 @@ describe('a refused play', () => {
         expect([a.state.playing, b.state.playing]).toEqual([false, true]);
     });
 
+    it("reports the ring's failure after a tap's failure (mutant: the tap uses up the report)", async () => {
+        const a = browser().tab({ activated: true, refuses: true });
+        a.state.primeFails = true;
+
+        a.sound.prime();
+        a.sound.play();
+        await settle();
+
+        expect(a.onFailure).toHaveBeenCalledTimes(2);
+    });
+
     it('is reported once for each ring', async () => {
         const { tab } = browser();
         const a = tab({ activated: true, refuses: true });
@@ -247,7 +397,7 @@ describe('a browser that gives no lock', () => {
             onFailure,
             locks: { request },
             lockName: 'alarm',
-            page: () => ({ visible: true, activated: true }),
+            page: () => ({ visible: true, seen: true, activated: true }),
         });
 
         sound.play();

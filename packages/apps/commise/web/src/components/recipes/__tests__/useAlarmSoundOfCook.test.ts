@@ -15,7 +15,11 @@ describe('useAlarmSoundOfCook', () => {
     it("asks for the cook's alarm lock when a timer rings (mutant: no lock, or one name for every cook)", () => {
         const request = vi.fn(() => Promise.resolve());
         vi.stubGlobal('navigator', { locks: { request } });
-        const { result } = renderHook(() => useAlarmSoundOfCook('user_1'));
+        // As Clerk answers: nothing yet, then the cook.
+        const { result, rerender } = renderHook(({ cook }: { cook?: string }) => useAlarmSoundOfCook(cook), {
+            initialProps: {},
+        });
+        rerender({ cook: 'user_1' });
 
         result.current.play();
 
@@ -23,7 +27,7 @@ describe('useAlarmSoundOfCook', () => {
     });
 
     it('keeps one sound while the cook stays, so the one a tap unlocked is the one that rings', () => {
-        const { result, rerender } = renderHook(({ cook }) => useAlarmSoundOfCook(cook), {
+        const { result, rerender } = renderHook(({ cook }: { cook?: string }) => useAlarmSoundOfCook(cook), {
             initialProps: { cook: 'user_1' },
         });
         const first = result.current;

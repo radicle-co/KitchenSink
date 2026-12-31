@@ -14,6 +14,8 @@ export interface AlarmPage {
     readonly visible: boolean;
     /** A person has touched this page (`navigator.userActivation`). */
     readonly activated: boolean;
+    /** It was in view at least once since it loaded. */
+    readonly seen: boolean;
 }
 
 /** The one call of `navigator.locks` the wrapper makes. */
@@ -37,10 +39,22 @@ export interface OneTabAlarmSoundOptions {
     readonly page?: () => AlarmPage;
 }
 
-const browserPage = (): AlarmPage => ({
-    visible: document.visibilityState === 'visible',
-    activated: navigator.userActivation?.hasBeenActive === true,
-});
+/** Reads the browser's page, and remembers from now on whether it was ever in view. */
+function watchBrowserPage(): () => AlarmPage {
+    // The server builds the sound too, and it never asks.
+    if (typeof document === 'undefined') {
+        return () => ({ visible: false, activated: false, seen: false });
+    }
+
+    const inView = (): boolean => document.visibilityState === 'visible';
+    let seen = inView();
+
+    document.addEventListener('visibilitychange', () => {
+        seen ||= inView();
+    });
+
+    return () => ({ visible: inView(), activated: navigator.userActivation?.hasBeenActive === true, seen });
+}
 
 const isAbort = (error: unknown): boolean => error instanceof DOMException && error.name === 'AbortError';
 
@@ -56,11 +70,13 @@ export function createOneTabAlarmSound({
     onFailure,
     locks,
     lockName,
-    page = browserPage,
+    page,
 }: OneTabAlarmSoundOptions): AlarmSound {
     if (locks === undefined) {
         return soundOf(onFailure, () => undefined);
     }
+
+    const readPage = page ?? watchBrowserPage();
 
     let ringing = false;
     /** Goes up when a ring ends, so a grant that arrives afterwards is given back. */
@@ -97,6 +113,8 @@ export function createOneTabAlarmSound({
         const asked = ring;
         const controller = steal ? undefined : new AbortController();
         let held: (() => void) | undefined;
+        /** Set once the browser rejected this request: a callback that still comes must not play. */
+        let dead = false;
 
         if (controller === undefined) {
             stealing = true;
@@ -104,12 +122,21 @@ export function createOneTabAlarmSound({
             waiting = controller;
         }
 
-        const hold = (): Promise<void> | undefined => {
+        /** This request is no longer on its way. A flag or a wait of a later ring stays. */
+        const settled = (): void => {
             if (controller === undefined) {
-                stealing = false;
+                stealing &&= asked !== ring;
             } else if (waiting === controller) {
                 waiting = undefined;
             }
+        };
+
+        const hold = (): Promise<void> | undefined => {
+            if (dead || controller?.signal.aborted === true) {
+                return undefined;
+            }
+
+            settled();
 
             if (!ringing || asked !== ring || release !== undefined) {
                 return undefined;
@@ -125,26 +152,39 @@ export function createOneTabAlarmSound({
         manager
             .request(lockName, controller === undefined ? { steal: true } : { signal: controller.signal }, hold)
             .catch((error: unknown) => {
+                // This tab's own cancel.
+                if (controller?.signal.aborted === true) {
+                    return;
+                }
+
+                dead = true;
+                settled();
+
                 if (!isAbort(error)) {
                     // The browser gives no lock: this tab plays for itself, as one without Web Locks does.
-                    stealing = false;
-                    waiting = undefined;
                     report(error, { alarmSound: 'lock' });
 
                     if (ringing && asked === ring) {
                         inner.play();
                     }
-                } else if (held !== undefined && release === held) {
-                    // Another tab took the lock from this one: stop, and wait for it to come free.
+
+                    return;
+                }
+
+                // Another tab took the lock from this one, before or after it ran: stop, and wait for it.
+                if (held !== undefined && release === held) {
                     letGo();
+                }
+
+                if (ringing && asked === ring && release === undefined && !stealing && waiting === undefined) {
                     request(manager, false);
                 }
             });
     }
 
-    /** Asks as far as this tab may: a touched tab in view takes the lock, a tab that might sound waits for it. */
+    /** Asks as far as this tab may: a touched tab in view takes the lock, one that was seen or touched waits. */
     const ask = (manager: AlarmLocks): void => {
-        const { visible, activated } = page();
+        const { visible, activated, seen } = readPage();
         const tapped = primed || activated;
 
         if (release !== undefined || stealing) {
@@ -155,7 +195,7 @@ export function createOneTabAlarmSound({
             waiting?.abort();
             waiting = undefined;
             request(manager, true);
-        } else if (waiting === undefined && (visible || tapped)) {
+        } else if (waiting === undefined && (visible || seen || tapped)) {
             request(manager, false);
         }
     };
@@ -170,6 +210,8 @@ export function createOneTabAlarmSound({
             }
         },
         play: () => {
+            // A new ring has its own report, whatever a tap before it reported.
+            reported &&= ringing;
             ringing = true;
 
             if (release === undefined) {
@@ -181,7 +223,6 @@ export function createOneTabAlarmSound({
         stop: () => {
             ringing = false;
             ring += 1;
-            reported = false;
             stealing = false;
             waiting?.abort();
             waiting = undefined;

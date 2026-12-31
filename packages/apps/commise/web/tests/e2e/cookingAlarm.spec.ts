@@ -207,6 +207,36 @@ const sounding = (page: Page): Promise<boolean> =>
 
 const soundingOf = (pages: readonly Page[]): Promise<boolean[]> => Promise.all(pages.map(sounding));
 
+/** The silence at the start of the alarm file (`scripts/generateAlarmSound.ts`). */
+const SILENT_LEAD_SECONDS = 0.15;
+
+/** From now on, keeps the furthest point this tab's alarm reached. */
+const recordHeard = (page: Page): Promise<void> =>
+    page.evaluate(() => {
+        const made: unknown = Reflect.get(window, '__alarmAudio');
+        const note = (audio: HTMLAudioElement): void => {
+            Object.assign(window, {
+                __heard: Math.max(Number(Reflect.get(window, '__heard') ?? 0), audio.currentTime),
+            });
+        };
+
+        for (const audio of Array.isArray(made) ? made : []) {
+            if (audio instanceof HTMLAudioElement) {
+                audio.addEventListener('timeupdate', () => note(audio));
+            }
+        }
+
+        // An element built after this call is heard through `pause`, which every stop goes through.
+        // eslint-disable-next-line @typescript-eslint/unbound-method
+        const pause = HTMLMediaElement.prototype.pause;
+        HTMLMediaElement.prototype.pause = function recordingPause(this: HTMLAudioElement) {
+            note(this);
+            pause.call(this);
+        };
+    });
+
+const heardSeconds = (page: Page): Promise<number> => page.evaluate(() => Number(Reflect.get(window, '__heard') ?? 0));
+
 /** What the screen shows while a timer rings. One place, so a new alarm surface changes one line. */
 const ringSurface = (page: Page): Locator => page.getByRole('alertdialog');
 
@@ -658,6 +688,25 @@ test.describe('the alarm with two tabs', () => {
         await player.close();
 
         await expect.poll(() => sounding(silent)).toBe(true);
+    });
+
+    test('Stop in the tab that plays ends the ring in both, with no sound from the other', async ({ page }) => {
+        const viewerId = await openCooking(page);
+        const other = await openCookingTab(page, viewerId);
+        await page.clock.fastForward(21 * MINUTE_MS);
+        await expect.poll(async () => (await soundingOf([page, other])).filter(Boolean).length).toBe(1);
+        const [firstSounds] = await soundingOf([page, other]);
+        const [player, silent] = firstSounds ? [page, other] : [other, page];
+        await recordHeard(silent);
+
+        await ringSurface(player)
+            .getByRole('button', { name: /^Stop alarm/u })
+            .click();
+
+        await expect(ringSurface(silent)).toBeHidden();
+        await expect.poll(() => soundingOf([player, silent])).toEqual([false, false]);
+        // The file starts with silence: the other tab may be given the lock for an instant, but nothing is heard.
+        expect(await heardSeconds(silent)).toBeLessThan(SILENT_LEAD_SECONDS);
     });
 
     test('a tab whose play is refused hands the sound to the other', async ({ page }) => {

@@ -348,7 +348,7 @@ describe('useCookingTimerDock: Cancel and Undo', () => {
         const spy = vi.spyOn(made.store, 'getSnapshot').mockImplementation(() => {
             const state = read();
 
-            if (state !== from && running?.kind === 'running') {
+            if (state !== from && running.kind === 'running') {
                 from = state;
                 withOther = { ...state, undo: [{ ...running, id: 'other' }, ...state.undo] };
             }

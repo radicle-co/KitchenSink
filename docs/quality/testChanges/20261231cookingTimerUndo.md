@@ -56,7 +56,7 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/timerSt
 - coverage: this file. Red with a reread on a refusal only, and with a refused restore that gives back the whole list.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/useCookingTimerDock.test.tsx` blob=8c618712273aa86d9c0bca6deee8ff9dc6334198
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/useCookingTimerDock.test.tsx` blob=ba68a764d9078ea7812e5f4282ed70ba1a402593
 
 - kind: assertionEdit
 - reason: the dock reads the Undo of the timer it cancelled, out of a list.
@@ -126,7 +126,7 @@ TEST-CHANGE: `packages/shared/cooking/src/__tests__/timer.property.test.ts` blob
 - coverage: this file, which also proves that it reaches two Undos. Red with a start that drops every Undo.
 - reviewer: qse
 
-TEST-CHANGE: `packages/shared/cooking/src/__tests__/timer.test.ts` blob=8f6663eb11f115534651ab8bea7307b4eb0d51b3
+TEST-CHANGE: `packages/shared/cooking/src/__tests__/timer.test.ts` blob=44fef08f8f649834b6ce6343a598693f438f2b44
 
 - kind: assertionEdit
 - reason: each cancelled timer keeps its own Undo, so "a second cancel replaces it" is now "both are held"; limit rows type `limit: 1`.

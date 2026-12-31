@@ -6,11 +6,11 @@
     "coverage": {
         "components": 121,
         "implementations": 188,
-        "props": 1785,
+        "props": 1787,
         "documentedComponents": 121,
         "implementationsWithModuleDoc": 188,
         "implementationsWithComponentDoc": 174,
-        "documentedProps": 1388,
+        "documentedProps": 1390,
         "implementationsWithKind": 157,
         "componentsWithPatternTag": 120,
         "crossPlatformComponents": 67
@@ -7845,6 +7845,15 @@
                     "exportKind": "named",
                     "props": [
                         {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "One column of `ScrollerArea`s that together hold all the content: an edge outside every area draws nothing, and\nthe cover of a half line spans the whole width.",
+                            "declaredIn": "packages/apps/commise/ui/src/fadingScroller/props.ts"
+                        },
+                        {
                             "name": "label",
                             "type": "string",
                             "typeDetail": null,
@@ -7884,6 +7893,15 @@
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
+                        {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "One column of `ScrollerArea`s that together hold all the content: an edge outside every area draws nothing, and\nthe cover of a half line spans the whole width.",
+                            "declaredIn": "packages/apps/commise/ui/src/fadingScroller/props.ts"
+                        },
                         {
                             "name": "label",
                             "type": "string",

@@ -3,9 +3,10 @@
  * (`Range.getClientRects`, one rect per inline box), in content coordinates, and the box of each
  * area (`getBoundingClientRect`).
  */
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { FOCUS_RING_CLASS } from '../../focusRing/focusRingClass.js';
 import { stubBoundingRects } from '../../testing/boundingRects.js';
 import { reportResize } from '../../testing/resizeObserver.js';
 import { FadingScroller } from '../FadingScroller.js';
@@ -24,6 +25,7 @@ let restoreRects: () => void;
 
 /** The two areas: the first ends at 150 of the content. */
 const AREA_BOXES: Readonly<Record<string, readonly [number, number]>> = { paper: [0, 150], paperRaised: [150, 300] };
+let areaBoxes = AREA_BOXES;
 const originals = {
     clientHeight: Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight'),
     scrollHeight: Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight'),
@@ -32,6 +34,7 @@ const originals = {
 };
 
 beforeEach(() => {
+    areaBoxes = AREA_BOXES;
     box = { viewport: 100, content: 300, scrollTop: 0, rects: {} };
     Object.defineProperty(Element.prototype, 'clientHeight', { configurable: true, get: () => box.viewport });
     Object.defineProperty(Element.prototype, 'scrollHeight', { configurable: true, get: () => box.content });
@@ -45,7 +48,7 @@ beforeEach(() => {
     };
 
     restoreRects = stubBoundingRects((element) => {
-        const found = AREA_BOXES[element.getAttribute('data-ground') ?? ''];
+        const found = areaBoxes[element.getAttribute('data-ground') ?? ''];
 
         return found && { width: 10, top: found[0] - box.scrollTop, height: found[1] - found[0] };
     });
@@ -131,11 +134,11 @@ describe('FadingScroller (web)', () => {
         const { container } = mount();
 
         scrollTo(container, 40);
-        expect(groundOf(container, 'bottom')).toContain('--color-paper');
+        expect(groundOf(container, 'bottom')).toBe('linear-gradient(to top, var(--color-paper), transparent)');
 
         scrollTo(container, 100);
-        expect(groundOf(container, 'top')).toContain('--color-paper');
-        expect(groundOf(container, 'bottom')).toContain('--color-paper-raised');
+        expect(groundOf(container, 'top')).toBe('linear-gradient(to bottom, var(--color-paper), transparent)');
+        expect(groundOf(container, 'bottom')).toBe('linear-gradient(to top, var(--color-paper-raised), transparent)');
     });
 
     it('lies over the content without taking its taps', () => {
@@ -169,6 +172,20 @@ describe('FadingScroller (web)', () => {
         expect(fade?.style.bottom).toBe('10px');
     });
 
+    it('fades over 12 px after a covered line, so the last whole line stays easy to read', () => {
+        const { container } = mount();
+        const fadeClasses = () => edgeOf(container, 'bottom')?.firstElementChild?.classList;
+
+        // jsdom lays nothing out: the class is the length.
+        expect(fadeClasses()?.contains('h-[max(28px,1.25rem)]')).toBe(true);
+
+        box.rects = { 'Simmer ': [[90, 120]] };
+        act(() => reportResize());
+
+        expect(fadeClasses()?.contains('h-[12px]')).toBe(true);
+        expect(fadeClasses()?.contains('h-[max(28px,1.25rem)]')).toBe(false);
+    });
+
     it('reads the two inline boxes of one line as one line', () => {
         // Alone the second box shows 6 of 24 px; with the first it is one line of 30 px that shows 16: shown.
         box.rects = { 'Simmer ': [[84, 108]], '5 min': [[90, 114]] };
@@ -197,11 +214,69 @@ describe('FadingScroller (web)', () => {
         expect(coverOf(container, 'bottom')).toBe('10px');
     });
 
+    it('measures the lines in the content while it is scrolled', () => {
+        box.rects = { 'Simmer ': [[90, 120]] };
+        const { container } = mount();
+
+        scrollTo(container, 110);
+        act(() => reportResize());
+
+        expect(coverOf(container, 'top')).toBe('10px');
+    });
+
+    it('measures again when a text changes and no size does', async () => {
+        box.rects = { Simmer: [[40, 70]], Drain: [[90, 120]] };
+        const view = (text: string) => (
+            <FadingScroller label="Step">
+                <ScrollerArea ground="paper">
+                    <p>{text}</p>
+                </ScrollerArea>
+            </FadingScroller>
+        );
+        const { container, rerender } = render(view('Simmer'));
+
+        rerender(view('Drain'));
+
+        await waitFor(() => expect(coverOf(container, 'bottom')).toBe('10px'));
+    });
+
     it('paints the ground of an area with the role', () => {
         const { container } = mount();
 
         expect(container.querySelector<HTMLElement>('[data-ground="paper"]')?.style.backgroundColor).toBe(
             'var(--color-paper)',
         );
+    });
+
+    it('draws the ring for its own focus only, never for a control inside it', () => {
+        const { container } = mount();
+
+        // `offset` is `focus-visible:`, the element itself; a ring on the box would answer to the button too.
+        expect(scrollerOf(container).className).toContain(FOCUS_RING_CLASS.offset);
+        expect(container.firstElementChild?.className).not.toContain('ring');
+    });
+
+    it('keeps a control the browser scrolls to clear of the fade', () => {
+        const { container } = mount();
+
+        // jsdom scrolls nothing: the class is the fact, and the browser case is the consumer's Playwright.
+        expect(scrollerOf(container).classList.contains('scroll-py-[max(28px,1.25rem)]')).toBe(true);
+    });
+
+    it('takes the new colour when an area changes its ground', async () => {
+        const view = (ground: 'paper' | 'paperRaised') => (
+            <FadingScroller label="Step">
+                <ScrollerArea ground={ground}>
+                    <p>Simmer</p>
+                </ScrollerArea>
+            </FadingScroller>
+        );
+        // One area, at the same box in either colour: only the ground changes.
+        areaBoxes = { paper: [0, 300], paperRaised: [0, 300] };
+        const { container, rerender } = render(view('paper'));
+
+        rerender(view('paperRaised'));
+
+        await waitFor(() => expect(groundOf(container, 'bottom')).toContain('--color-paper-raised'));
     });
 });

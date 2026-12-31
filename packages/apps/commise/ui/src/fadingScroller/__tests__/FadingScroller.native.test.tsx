@@ -7,7 +7,7 @@
  */
 import { act, cleanup, screen } from '@testing-library/react';
 import { formatRgb } from 'culori';
-import type { ComponentProps } from 'react';
+import { useEffect, useState, type ComponentProps, type FC } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { stubBoundingRects } from '../../testing/boundingRects.js';
@@ -20,6 +20,7 @@ import {
 import { role, roleDark } from '../../tokens/colors.js';
 import { FadingScroller } from '../FadingScroller.native.js';
 import { ScrollerArea } from '../ScrollerArea.native.js';
+import { ScrollerHostContext, type ScrollerHost } from '../scrollerHostContext.native.js';
 import { ScrollerText } from '../ScrollerText.native.js';
 
 interface Line {
@@ -30,6 +31,7 @@ interface Line {
 type TextLayoutHandler = (event: { nativeEvent: { lines: readonly Line[] } }) => void;
 
 const textLayouts = new Map<string, TextLayoutHandler | undefined>();
+const ownLayouts = new Map<string, (() => void) | undefined>();
 
 /** A view's place in the content, by its text: [top, height]. */
 let places: Record<string, readonly [number, number]> = {};
@@ -43,11 +45,13 @@ vi.mock('../../text/Text.native.js', async (importOriginal) => {
         ...actual,
         Text: ({
             onTextLayout,
+            onLayout,
             ref,
             children,
             ...props
-        }: ComponentProps<typeof actual.Text> & { onTextLayout?: TextLayoutHandler }) => {
+        }: ComponentProps<typeof actual.Text> & { onTextLayout?: TextLayoutHandler; onLayout?: () => void }) => {
             textLayouts.set(String(children), onTextLayout);
+            ownLayouts.set(String(children), onLayout);
 
             return (
                 <actual.Text {...props} ref={ref}>
@@ -96,18 +100,32 @@ afterEach(() => {
     Reflect.deleteProperty(HTMLElement.prototype, 'measureLayout');
 });
 
-async function mount(scheme: 'light' | 'dark' = 'light') {
-    const result = renderWithTamagui(
+/** Takes the second area, or only its text, out of the tree. */
+let removeSecond: (what: 'text' | 'area') => void = () => undefined;
+
+const Page: FC = () => {
+    const [gone, setGone] = useState<'text' | 'area' | null>(null);
+
+    useEffect(() => {
+        removeSecond = setGone;
+    }, []);
+
+    return (
         <FadingScroller label="Step">
             <ScrollerArea ground="paper">
                 <ScrollerText>Simmer the sauce</ScrollerText>
             </ScrollerArea>
-            <ScrollerArea ground="paperRaised">
-                <ScrollerText>Then drain</ScrollerText>
-            </ScrollerArea>
-        </FadingScroller>,
-        scheme,
+            {gone === 'area' ? null : (
+                <ScrollerArea ground="paperRaised">
+                    {gone === 'text' ? null : <ScrollerText>Then drain</ScrollerText>}
+                </ScrollerArea>
+            )}
+        </FadingScroller>
     );
+};
+
+async function mount(scheme: 'light' | 'dark' = 'light') {
+    const result = renderWithTamagui(<Page />, scheme);
 
     await act(async () => undefined);
 
@@ -206,6 +224,76 @@ describe('FadingScroller (native)', () => {
         expect([coverHeight(container, 0), coverHeight(container, 1)]).toEqual(['10px', '10px']);
     });
 
+    it('places the lines again when a text moves while it is scrolled', async () => {
+        const { container } = await mount();
+        await layText('Simmer the sauce', [{ y: 60, height: 30 }]);
+        await layText('Then drain', [{ y: 20, height: 30 }]);
+        await scrollTo(container, 80);
+
+        places = { 'Simmer the sauce': [3, 150], 'Then drain': [155, 150] };
+        await act(async () => ownLayouts.forEach((layout) => layout?.()));
+
+        // The first line is now 63..93 and shows 13 px; the second is 175..205 and shows 5.
+        expect([coverHeight(container, 0), coverHeight(container, 1)]).toEqual(['13px', '5px']);
+    });
+
+    it('measures an area again when only the content’s height changes', async () => {
+        const setArea = vi.fn();
+        const host: ScrollerHost = {
+            scroller: { getNativeScrollRef: () => null, scrollTo: () => undefined },
+            contentHeight: 300,
+            setLines: vi.fn(),
+            setArea,
+        };
+        let grow: (height: number) => void = () => undefined;
+
+        const Host: FC = () => {
+            const [height, setHeight] = useState(300);
+
+            useEffect(() => {
+                grow = setHeight;
+            }, []);
+
+            return (
+                <ScrollerHostContext value={{ ...host, contentHeight: height }}>
+                    <ScrollerArea ground="paper">
+                        <ScrollerText>Simmer the sauce</ScrollerText>
+                    </ScrollerArea>
+                </ScrollerHostContext>
+            );
+        };
+
+        renderWithTamagui(<Host />, 'light');
+        await act(async () => undefined);
+
+        places = { 'Simmer the sauce': [40, 150] };
+        await act(async () => grow(340));
+
+        expect(setArea).toHaveBeenLastCalledWith(expect.any(String), { top: 40, bottom: 190, ground: 'paper' });
+    });
+
+    it('forgets the lines of a text that goes', async () => {
+        places = { 'Simmer the sauce': [0, 150], 'Then drain': [70, 30] };
+        const { container } = await mount();
+        await layText('Then drain', [{ y: 20, height: 30 }]);
+        expect(coverHeight(container, 0)).toBe('10px');
+
+        await act(async () => removeSecond('text'));
+
+        expect(coverHeight(container, 0)).toBe('0px');
+    });
+
+    it('forgets an area that goes', async () => {
+        const { container } = await mount();
+        await scrollTo(container, 100);
+        expect(edges(container)).toHaveLength(2);
+
+        await act(async () => removeSecond('area'));
+
+        // Nothing lies under the bottom edge any more.
+        expect(edges(container)).toHaveLength(1);
+    });
+
     it('starts the fade where the cover ends, so that no hard line shows', async () => {
         const { container } = await mount();
 
@@ -214,6 +302,17 @@ describe('FadingScroller (native)', () => {
 
         expect(coverHeight(container, 0)).toBe('15px');
         expect(resolvedStyle(layersOf(container, 0).fade, 'bottom')).toBe('15px');
+    });
+
+    it('fades over 12 px after a covered line, so the last whole line stays easy to read, and over 28 else', async () => {
+        const { container } = await mount();
+        const fadeLength = () => resolvedStyle(layersOf(container, 0).fade, 'height');
+
+        await layText('Simmer the sauce', [{ y: 60, height: 30 }]);
+        expect(fadeLength()).toBe('28px');
+
+        await layText('Simmer the sauce', [{ y: 85, height: 40 }]);
+        expect(fadeLength()).toBe('12px');
     });
 
     it('has no edge while the content fits', async () => {

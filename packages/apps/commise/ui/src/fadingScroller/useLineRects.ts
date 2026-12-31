@@ -122,7 +122,12 @@ export function useLineRects(): LineRects {
 
         resize?.observe(scroller);
         resize?.observe(content);
-        mutation.observe(content, { childList: true, characterData: true, subtree: true });
+        mutation.observe(content, {
+            attributeFilter: ['data-ground'],
+            childList: true,
+            characterData: true,
+            subtree: true,
+        });
 
         return () => {
             scroller.removeEventListener('scroll', place);

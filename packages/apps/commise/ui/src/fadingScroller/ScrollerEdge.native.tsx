@@ -9,8 +9,11 @@ import { useTextScale } from '../text/useTextScale.native.js';
 import { GroundView } from './GroundView.native.js';
 import type { ScrollerEdgeProps } from './ScrollerEdge.js';
 
-/** The fade's length (spec section 4): 28, or 1.25rem at the cook's text size if that is more. */
-const fadeHeight = (textScale: number): number => Math.max(28, 20 * textScale);
+/**
+ * The fade's length (spec sections 4 and 15): 28, or 1.25rem at the cook's text size if that is more; 12 after a covered
+ * line, or the last whole line turns pale.
+ */
+const fadeHeight = (textScale: number, cover: number): number => (cover > 0 ? 12 : Math.max(28, 20 * textScale));
 
 /**
  * Presentational: props → JSX.
@@ -20,7 +23,7 @@ const fadeHeight = (textScale: number): number => Math.max(28, 20 * textScale);
  * @componentKind render
  */
 export const ScrollerEdge: FC<ScrollerEdgeProps> = ({ side, edge }) => {
-    const fade = fadeHeight(useTextScale());
+    const fade = fadeHeight(useTextScale(), edge.cover);
     const at = side === 'top' ? { top: 0 } : { bottom: 0 };
 
     return (

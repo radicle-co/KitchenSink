@@ -113,9 +113,7 @@ describe('publicVersionJobResponseSchema', () => {
     });
 
     it('refuses a ready job whose output has no ingredient lines', () => {
-        const { ingredients: _ingredients, ...output } = READY.output;
-
-        expect(ready({ output })).toBe(false);
+        expect(ready({ output: { ...READY.output, ingredients: undefined } })).toBe(false);
     });
 
     it('takes a ready job with no copy of the cook, and one with a line that is null', () => {
@@ -185,7 +183,7 @@ describe('the requests', () => {
     });
 
     it('refuses a publish without the shown version', () => {
-        const { shownVersion: _shownVersion, ...without } = PUBLISH;
+        const without = { ...PUBLISH, shownVersion: undefined };
 
         expect(publishPublicVersionRequestSchema.safeParse(PUBLISH).success).toBe(true);
         expect(publishPublicVersionRequestSchema.safeParse(without).success).toBe(false);

@@ -10,7 +10,7 @@ import {
     type CatalogFoodResolutionStatus,
     type LineResolutionStatus,
 } from './foodResolutionStatus.js';
-import { PUBLIC_VERSION_JOB_STATES } from './publicVersion/jobExpiry.js';
+import { PUBLIC_VERSION_JOB_STATES } from './publicVersion/jobStates.js';
 import { unresolvedFoodReasonSchema, type UnresolvedFoodReasonCode } from './unresolvedFood.js';
 
 const idSchema = z.string().min(1);

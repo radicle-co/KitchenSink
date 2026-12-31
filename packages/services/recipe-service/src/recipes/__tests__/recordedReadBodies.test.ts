@@ -69,29 +69,28 @@ describe('the bodies recorded before the public-version fields', () => {
     it('the import view', async () => {
         const builder = new ImportViewBuilder(
             {
-                countsByStage: async () => ({ total: 2, received: 1, parsing: 0, matched: 0, saved: 1, refused: 0 }),
-                verdictFingerprint: async () => ({ count: 0, latest: null }),
-                countUnsavedPrivate: async () => 0,
+                countsByStage: () =>
+                    Promise.resolve({ total: 2, received: 1, parsing: 0, matched: 0, saved: 1, refused: 0 }),
+                verdictFingerprint: () => Promise.resolve({ count: 0, latest: null }),
+                countUnsavedPrivate: () => Promise.resolve(0),
             },
             {
-                findPage: async () => [
-                    makeListedItem({
-                        ordinal: 0,
-                        title: 'Soup',
-                        stage: 'saved',
-                        statementKind: 'authored',
-                        recipeId: RECIPE_ID,
-                        savedAt: AT,
-                    }),
-                    makeListedItem({ ordinal: 1, title: 'Stew' }),
-                ],
+                findPage: () =>
+                    Promise.resolve([
+                        makeListedItem({
+                            ordinal: 0,
+                            title: 'Soup',
+                            stage: 'saved',
+                            statementKind: 'authored',
+                            recipeId: RECIPE_ID,
+                            savedAt: AT,
+                        }),
+                        makeListedItem({ ordinal: 1, title: 'Stew' }),
+                    ]),
             },
             {
-                stateOf: (async () => ({
-                    limit: 1000,
-                    used: 7,
-                    resetsAt: null,
-                })) satisfies ImportAllowanceDal['stateOf'],
+                stateOf: (() =>
+                    Promise.resolve({ limit: 1000, used: 7, resetsAt: null })) satisfies ImportAllowanceDal['stateOf'],
             },
             FAKE_DATABASE,
             UNLIMITED_PRIVATE_SLOTS,

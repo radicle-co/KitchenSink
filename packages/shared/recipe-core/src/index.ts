@@ -321,4 +321,14 @@ export {
 } from './parsing/parseJobText.js';
 export type { ParseJobLineRefusal } from './parsing/parseJobText.js';
 
-export { PUBLIC_VERSION_JOB_REFUSALS, PUBLIC_VERSION_JOB_STATES } from './publicVersion/jobExpiry.js';
+export {
+    PUBLIC_VERSION_JOB_PATHS,
+    PUBLIC_VERSION_JOB_REFUSALS,
+    PUBLIC_VERSION_JOB_STATES,
+    PUBLIC_VERSION_LIVE_JOB_STATES,
+} from './publicVersion/jobStates.js';
+export type {
+    PublicVersionJobPath,
+    PublicVersionJobRefusal,
+    PublicVersionJobState,
+} from './publicVersion/jobStates.js';

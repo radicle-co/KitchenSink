@@ -144,6 +144,9 @@ export function classifySource(facts: SourceFacts, lists: SourceLists, covers: L
     };
 }
 
+/** The UTC calendar day of an instant, `YYYY-MM-DD`. */
+const dayOf = (instant: number): string => new Date(instant).toISOString().slice(0, 10);
+
 /** A date that can be read: a real calendar day that is not after today. Anything else counts as not read. */
 const readDay = (day: string | null | undefined, today: string): string | undefined => {
     const parsed = z.iso.date().safeParse(day);
@@ -158,7 +161,7 @@ function holdEndOf(start: string): string {
     const month = from.getUTCMonth() + PAID_CONTENT_HOLD_MONTHS;
     const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
 
-    return new Date(Date.UTC(year, month, Math.min(from.getUTCDate(), lastDay))).toISOString().slice(0, 10);
+    return dayOf(Date.UTC(year, month, Math.min(from.getUTCDate(), lastDay)));
 }
 
 /**
@@ -186,7 +189,7 @@ export function paidPublicEligibility(
             return { kind: 'refused', reason: 'paidSignature' };
         }
 
-        const today = new Date(clock.now()).toISOString().slice(0, 10);
+        const today = dayOf(clock.now());
         const start = readDay(facts.publishedOn, today) ?? readDay(facts.firstImportedOn, today) ?? today;
         const holdEndsOn = holdEndOf(start);
 

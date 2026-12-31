@@ -9,9 +9,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { useCookingRoom } from '../useCookingRoom.native.js';
 
+const screen = vi.hoisted(() => ({ width: 844 }));
 vi.mock('react-native', async (importOriginal) => ({
     ...(await importOriginal<typeof import('react-native')>()),
-    useWindowDimensions: () => ({ width: 844, height: 390, scale: 3, fontScale: 3.1 }),
+    useWindowDimensions: () => ({ width: screen.width, height: 390, scale: 3, fontScale: 3.1 }),
 }));
 vi.mock('react-native-safe-area-context', () => ({
     useSafeAreaInsets: () => ({ top: 10, right: 40, bottom: 20, left: 50 }),
@@ -27,6 +28,25 @@ describe('useCookingRoom (native)', () => {
         text.scale = drawn;
 
         expect(renderHook(() => useCookingRoom()).result.current).toEqual({ width: 754, height: 360, scale });
+    });
+
+    it('gives a new room when the window turns, and when the text size changes', () => {
+        screen.width = 844;
+        text.scale = 1;
+        const { result, rerender } = renderHook(() => useCookingRoom());
+
+        screen.width = 900;
+        rerender();
+
+        const turned = result.current;
+
+        expect(turned).toEqual({ width: 810, height: 360, scale: 1 });
+
+        text.scale = 1.5;
+        rerender();
+
+        expect(result.current).toEqual({ ...turned, scale: 1.5 });
+        screen.width = 844;
     });
 
     it('keeps the same object until a value changes', () => {

@@ -67,6 +67,14 @@ describe('useCookingRoom', () => {
         expect(result.current).not.toEqual(first);
     });
 
+    it('reads 1 from an engine that computes no text size', () => {
+        vi.spyOn(window, 'getComputedStyle').mockReturnValue({ fontSize: '' } as CSSStyleDeclaration);
+        resizeTo(500, 700);
+
+        expect(renderHook(() => useCookingRoom()).result.current).toEqual({ width: 500, height: 700, scale: 1 });
+        vi.mocked(window.getComputedStyle).mockRestore();
+    });
+
     it('draws the smallest room on the server, whatever the window', () => {
         resizeTo(1280, 800);
         const Probe = () => <p>{JSON.stringify(useCookingRoom())}</p>;

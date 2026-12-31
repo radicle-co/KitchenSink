@@ -71,6 +71,10 @@ describe('labelWidth', () => {
     it('leaves the Regular table of the cooking lines as it was, digits proportional', () => {
         expect(wordWidthEm('1', 'interRegular')).toBeLessThan(wordWidthEm('0', 'interRegular'));
     });
+
+    it.each(FACES)('gives an empty text no width in %s, and no reserve', (face) => {
+        expect(labelWidth('', face, 16)).toBe(0);
+    });
 });
 
 describe('firstThatFits', () => {

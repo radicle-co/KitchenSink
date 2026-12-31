@@ -27,10 +27,11 @@ import type { PressScaleWidth } from '../pressScale/props.js';
  * label with no surface at rest and its glyph in `actionText`, for an action that must stay available without a
  * surface of its own: Try again (`componentFixes.md` §1) and "Keep … as written"
  * (`docs/design/uiRefreshWorkshop5/redesignCanvas/ingredientMatching.md`). It has no fill on purpose: a tonal fill marks
- * a chip (`componentFixes.md` §4);
+ * a chip (`componentFixes.md` §4); `soft` is a `chipFill` pill and `raised` a `backFill` one with a small shadow, both
+ * with an `onActionSoft` label, for a control that stands on the page beside its `primary`;
  * `destructive` is a danger label, filled with `danger` only in its `confirm` tone.
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'quiet' | 'destructive';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'quiet' | 'soft' | 'raised' | 'destructive';
 
 /** The sizes (§1.6): 52, 44 and 36 visual px. `sm` keeps a 44 px hit area (48 dp on Android). */
 export type ButtonSize = 'lg' | 'md' | 'sm';
@@ -168,9 +169,9 @@ interface DestructiveButton extends ButtonCommon {
     readonly glyphTone?: never;
 }
 
-/** A ghost or quiet button: the text-like tiers, whose glyph is optional. */
+/** A ghost, quiet, soft or raised button: the tiers whose glyph is optional. */
 interface TextButton extends ButtonCommon {
-    readonly variant: 'ghost' | 'quiet';
+    readonly variant: 'ghost' | 'quiet' | 'soft' | 'raised';
     /** The meaning the button's glyph draws, if it has one. */
     readonly icon?: IconName;
     /** Secondary only: ghost is already all `actionText`, and quiet's glyph always is. */

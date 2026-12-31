@@ -418,6 +418,30 @@ describe('the surfaceMuted press fill keeps every pressable label readable (SC 1
     });
 });
 
+// The cooking page's two filled tiers of the soft action colour. Mutation lens: swap their fills, take the shadow off
+// `raised`, or pick a label under 4.5:1 in either theme, and a row fails.
+describe('buttonSurfaceClass — the soft and raised tiers', () => {
+    it.each([
+        ['soft', 'bg-chip-fill', 'chipFill'],
+        ['raised', 'bg-back-fill', 'backFill'],
+    ] as const)('%s wears its own fill and the soft action label, readable in both themes', (variant, fill, name) => {
+        const tokens = tokensOf(buttonSurfaceClass(variant));
+
+        expect(tokens).toEqual(expect.arrayContaining([fill, 'text-on-action-soft']));
+        expect(tokens).toEqual(expect.arrayContaining(PRESS_FILL_CLASS.pointer.split(' ')));
+
+        for (const theme of [role, roleDark]) {
+            expect(wcagContrast(theme.onActionSoft, theme[name])).toBeGreaterThanOrEqual(AA_TEXT);
+            expect(wcagContrast(theme.onActionSoft, theme.surfaceMuted)).toBeGreaterThanOrEqual(AA_TEXT);
+        }
+    });
+
+    it('casts a shadow only where it is raised', () => {
+        expect(tokensOf(buttonSurfaceClass('raised'))).toContain('shadow-sm');
+        expect(tokensOf(buttonSurfaceClass('soft'))).not.toContain('shadow-sm');
+    });
+});
+
 describe('buttonToggleSurfaceClass — a switch that wears the secondary button (`componentFixes` issue 6)', () => {
     it('is the secondary surface exactly while unselected, at every size', () => {
         for (const size of SIZES) {

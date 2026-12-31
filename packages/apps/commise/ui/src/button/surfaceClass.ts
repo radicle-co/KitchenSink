@@ -117,6 +117,8 @@ const SURFACE: Readonly<Record<ButtonSurface, string>> = {
     secondary: 'border border-line-control bg-paper text-ink',
     ghost: 'text-action-text',
     quiet: 'text-ink',
+    soft: 'bg-chip-fill text-on-action-soft',
+    raised: 'bg-back-fill text-on-action-soft shadow-sm',
     destructiveInline: 'border border-line-control bg-paper text-danger-text',
     destructiveConfirm: 'bg-danger text-on-action shadow-sm hover:bg-danger-pressed active:bg-danger-pressed',
 };
@@ -126,7 +128,14 @@ const SURFACE: Readonly<Record<ButtonSurface, string>> = {
  * (`PRESS_FILL_CLASS.pointer`, or `.paperPointer` for a tier that paints paper, `componentFixes.md` §10, §10c: ink laid
  * over that surface's fill, so it shows on paper, on a sheet and on a muted card alike). A filled tier presses by darkening instead and has no entry here.
  */
-const NEUTRAL_PRESS: ReadonlySet<ButtonSurface> = new Set(['secondary', 'ghost', 'quiet', 'destructiveInline']);
+const NEUTRAL_PRESS: ReadonlySet<ButtonSurface> = new Set([
+    'secondary',
+    'ghost',
+    'quiet',
+    'soft',
+    'raised',
+    'destructiveInline',
+]);
 
 /** A tier's surface classes with its press fill. Pure. */
 function surfaceClassOf(key: ButtonSurface): string {

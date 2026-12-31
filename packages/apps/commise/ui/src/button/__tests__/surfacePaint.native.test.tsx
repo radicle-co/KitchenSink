@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { SURFACE_TONES } from '../../surfaceTone/surfaceTone.js';
 import { themeFor } from '../../theme/themeFor.js';
+import { nativeTokens } from '../../tokens/native.js';
 import { BUTTON_PILL_LAYOUT, buttonSurfacePaint, buttonToggleSurfacePaint, pressWash } from '../surfacePaint.native.js';
 
 describe.each(['light', 'dark'] as const)('native button paint (%s)', (scheme) => {
@@ -72,6 +73,24 @@ describe.each(['light', 'dark'] as const)('native button paint (%s)', (scheme) =
 });
 
 // Parity item 4: the press fill is ONE rule (`pressWash`) that Button and the toggle both read.
+describe.each(['light', 'dark'] as const)('the soft and raised tiers (%s)', (scheme) => {
+    const theme = themeFor(scheme);
+
+    it('wear their own fill at rest, only raised with a shadow', () => {
+        const soft = buttonSurfacePaint(theme, 'soft', 'paper');
+        const raised = buttonSurfacePaint(theme, 'raised', 'paper');
+
+        expect(soft.backgroundColor).toBe(theme.colors.chipFill);
+        expect(raised.backgroundColor).toBe(theme.colors.backFill);
+        expect(soft.elevation).toBeUndefined();
+        expect(raised.elevation).toBe(nativeTokens.elevation.sm.elevation);
+    });
+
+    it.each(['soft', 'raised'] as const)('%s presses to the press of the surface it sits on', (surface) => {
+        expect(buttonSurfacePaint(theme, surface, 'paper', true).backgroundColor).toBe(theme.press.paper);
+    });
+});
+
 describe.each(['light', 'dark'] as const)('the native press fill (%s)', (scheme) => {
     const theme = themeFor(scheme);
 

@@ -66,6 +66,8 @@ const GLYPH: Readonly<Record<ButtonSurface, Role>> = {
     secondary: 'ink',
     ghost: 'actionText',
     quiet: 'actionText',
+    soft: 'onActionSoft',
+    raised: 'onActionSoft',
     destructiveInline: 'dangerText',
     destructiveConfirm: 'onAction',
 };

@@ -25,6 +25,24 @@ const STEPS = [
 const KEY = 'cook.v2.user_1';
 
 /** The stored cooking entry of `rec_1`, as a later reload would read it. */
+/** A stored record with one session of `rec_1` on the step at `index`, last touched at `lastTouch`. */
+const serializedAt = (index: number, lastTouch: string): string =>
+    JSON.stringify({
+        v: 2,
+        rev: 1,
+        entries: {
+            rec_1: {
+                kind: 'cooking',
+                step: { index, digest: stepDigest('Serve it hot.') },
+                marks: [],
+                lineTicks: [],
+                ticks: [],
+                lastTouch,
+            },
+        },
+        timers: [],
+    });
+
 const entryOf = (data: Map<string, string>): { readonly lineTicks: readonly unknown[] } | undefined =>
     (
         JSON.parse(data.get(KEY) ?? '{}') as {
@@ -33,12 +51,18 @@ const entryOf = (data: Map<string, string>): { readonly lineTicks: readonly unkn
     ).entries?.['rec_1'];
 
 /** One mount of the hook over the REAL kept store; `data` is the storage a later mount reads again. */
-const mount = async (steps = STEPS, data = new Map<string, string>(), recipeId = 'rec_1') => {
-    const { kept, wrapper } = await makeKeptSession(data);
+const mount = async (
+    steps = STEPS,
+    data = new Map<string, string>(),
+    recipeId = 'rec_1',
+    faults?: Parameters<typeof makeKeptSession>[1],
+) => {
+    const { kept, wrapper } = await makeKeptSession(data, faults);
     const view = renderHook((props: { steps: typeof STEPS }) => useCookingSession({ recipeId, steps: props.steps }), {
         initialProps: { steps },
         wrapper,
     });
+    await waitFor(() => expect(view.result.current.loading).toBe(false));
 
     return { ...view, kept, data };
 };
@@ -99,22 +123,6 @@ describe('useCookingSession — walking the steps', () => {
         expect(result.current.place.position).toBe(1);
         expect(result.current.tickedCount).toBe(0);
         expect(result.current.isTicked(0)).toBe(false);
-    });
-});
-
-describe('useCookingSession — Back after Done', () => {
-    it('steps back to the previous step, and the session stays complete because every step was finished', async () => {
-        const { result } = await mount();
-        await act(async () => result.current.next());
-        await act(async () => result.current.next());
-        await act(async () => result.current.next());
-        expect(result.current.status).toBe('complete');
-        expect(result.current.place.position).toBe(3);
-
-        await act(async () => result.current.back());
-
-        expect(result.current.place.position).toBe(2);
-        expect(result.current.status).toBe('complete');
     });
 });
 
@@ -277,10 +285,10 @@ describe('useCookingSession with the real copy — the Back and Next the cook re
 });
 
 describe('useCookingSession — the cook comes back (CK-008)', () => {
-    it('writes nothing for a cook who only opens the screen', async () => {
+    it('starts the session at step 1 when cooking mode opens', async () => {
         const { data } = await mount();
 
-        expect(data.size).toBe(0);
+        expect(entryOf(data)).toMatchObject({ kind: 'cooking', step: { index: 0 } });
     });
 
     it('opens at the same step with the same lines ticked over the same storage', async () => {
@@ -354,5 +362,111 @@ describe('useCookingSession — the cook comes back (CK-008)', () => {
         });
 
         expect(result.current.place.position).toBe(3);
+    });
+});
+
+describe('useCookingSession — the start', () => {
+    it('is loading until the start has answered, so a session older than a day never flashes its old step', async () => {
+        const data = new Map([[KEY, serializedAt(2, new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString())]]);
+        const { wrapper } = await makeKeptSession(data);
+        const seen: { loading: boolean; position: number }[] = [];
+        renderHook(
+            () => {
+                const session = useCookingSession({ recipeId: 'rec_1', steps: STEPS });
+                seen.push({ loading: session.loading, position: session.place.position });
+            },
+            { wrapper },
+        );
+
+        await waitFor(() => expect(seen.at(-1)?.loading).toBe(false));
+
+        expect(seen[0]?.loading).toBe(true);
+        expect(seen.filter((render) => !render.loading).map((render) => render.position)).toEqual(
+            seen.filter((render) => !render.loading).map(() => 1),
+        );
+    });
+
+    it('writes nothing on a tap after another screen ended the session, and keeps the last step shown', async () => {
+        const { result, kept, data } = await mount();
+        await act(async () => result.current.next());
+        await act(async () => {
+            await kept.dispatch({ type: 'endSession', recipeId: 'rec_1' });
+        });
+
+        const stored = data.get(KEY);
+
+        await act(async () => result.current.next());
+        await act(async () => result.current.tick(0));
+        await act(async () => result.current.back());
+
+        expect(entryOf(data)).toBeUndefined();
+        expect(data.get(KEY)).toBe(stored);
+        expect(result.current.place.position).toBe(2);
+    });
+
+    it.each([
+        ['there are no Web Locks', { locks: false }],
+        ['storage refuses the write', { writes: false }],
+    ])('still moves when %s', async (_name, faults) => {
+        const { result } = await mount(STEPS, new Map(), 'rec_1', faults);
+
+        await act(async () => result.current.next());
+
+        expect(result.current.place.position).toBe(2);
+    });
+});
+
+describe('useCookingSession — on Done', () => {
+    it('changes nothing on back() or next(): the status stays complete and the storage identical', async () => {
+        const { result, data } = await mount();
+        await act(async () => result.current.next());
+        await act(async () => result.current.next());
+        await act(async () => result.current.next());
+        const stored = data.get(KEY);
+
+        await act(async () => result.current.back());
+        await act(async () => result.current.next());
+
+        expect(result.current.status).toBe('complete');
+        expect(data.get(KEY)).toBe(stored);
+    });
+});
+
+describe('useCookingSession — opening (0003-qse S1, S2, S5)', () => {
+    const DAY = 24 * 60 * 60 * 1000;
+
+    it.each([
+        ['idle for 24 h less a millisecond opens the kept step', DAY - 1, 3],
+        ['idle for exactly 24 h opens step 1', DAY, 1],
+    ])('a session %s', async (_name, idle, position) => {
+        vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-06-02T12:00:00.000Z') });
+        const data = new Map([[KEY, serializedAt(2, new Date(Date.now() - idle).toISOString())]]);
+
+        const { result } = await mount(STEPS, data);
+
+        expect(result.current.place.position).toBe(position);
+        vi.useRealTimers();
+    });
+
+    it('writes one entry at step 1, and opening again writes nothing and shows the kept step', async () => {
+        const first = await mount();
+        expect(Object.keys(JSON.parse(first.data.get(KEY) ?? '{}').entries)).toEqual(['rec_1']);
+        first.unmount();
+        const stored = first.data.get(KEY);
+
+        const { result } = await mount(STEPS, first.data);
+
+        expect(first.data.get(KEY)).toBe(stored);
+        expect(result.current.place.position).toBe(1);
+    });
+
+    it('counts a tap made before the start has answered', async () => {
+        const { wrapper } = await makeKeptSession();
+        const { result } = renderHook(() => useCookingSession({ recipeId: 'rec_1', steps: STEPS }), { wrapper });
+        expect(result.current.loading).toBe(true);
+
+        await act(async () => result.current.next());
+
+        await waitFor(() => expect(result.current.place.position).toBe(2));
     });
 });

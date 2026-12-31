@@ -7,14 +7,18 @@ import { makeKeptStore } from './makeKeptStore.js';
  * A signed-in kept store and the provider a cooking hook or screen reads it from.
  *
  * @param data - The storage to start from; pass an earlier store's map to stand in for a reload.
+ * @param faults - As `makeKeptStore` takes them.
  * @returns The store, its storage and the provider.
  */
-export async function makeKeptSession(data?: Map<string, string>): Promise<{
+export async function makeKeptSession(
+    data?: Map<string, string>,
+    faults?: Parameters<typeof makeKeptStore>[1],
+): Promise<{
     readonly kept: KeptSessionStore;
     readonly data: Map<string, string>;
     readonly wrapper: FC<{ readonly children: ReactNode }>;
 }> {
-    const store = makeKeptStore(data);
+    const store = makeKeptStore(data, faults);
     await store.kept.scope('user_1');
 
     return {

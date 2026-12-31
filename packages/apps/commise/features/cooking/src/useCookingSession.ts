@@ -4,8 +4,9 @@
  * @module useCookingSession — the cook's one session, as a hook the web and native screens share.
  *
  * The hook holds NO rule: the steps and their lines, the ticks and the focus come from cooking-core, and where the
- * cook is comes from the kept record (ADR-0094), so a reload opens at the same step with the same lines ticked. The
- * session is made by the cook's first move or tick, never by opening the screen. The recipe is read ONCE: the steps are
+ * cook is comes from the kept record (ADR-0094), so a reload opens at the same step with the same lines ticked.
+ * Opening cooking mode starts the session, or joins the kept one; every later command over an ended session does
+ * nothing, so a stale tab cannot bring it back. The recipe is read ONCE: the steps are
  * split when the screen opens, so a background refetch cannot change the steps or lines under the cook. The screen-on
  * hold is `useCookingKeepAwake`'s.
  *
@@ -29,8 +30,8 @@ import {
     type SessionStatus,
     type StepPlace,
 } from '@kitchensink/cooking-core';
-import { useKeptSession, type KeptCommand } from '@commise/features-recipes/session';
-import { useEffect, useState } from 'react';
+import { useKeptSession } from '@commise/features-recipes/session';
+import { useCallback, useEffect, useState } from 'react';
 
 /** The recipe's steps as the hook reads them: the recipe's own step number and text. */
 type RecipeSteps = Parameters<typeof cookingStepsOf>[0];
@@ -45,6 +46,8 @@ export interface UseCookingSessionInput {
 
 /** What the hook hands a screen. */
 export interface UseCookingSessionResult {
+    /** True until the kept session has answered the start, so no screen draws a step it may not be on. */
+    readonly loading: boolean;
     /** The steps the cook walks: only steps with text, each split into lines. */
     readonly steps: readonly CookingStep[];
     /** The current step. */
@@ -106,12 +109,21 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
     const { recipeId } = input;
     const { kept, doc } = useKeptSession();
     const [{ steps, digests }] = useState(() => open(input.steps));
-    // Finish removes the kept entry, so Done, and Back from it, live only as long as the screen.
-    const [done, setDone] = useState<{ readonly stepIndex: number } | null>(null);
+    // Finish removes the kept entry, so Done lives only as long as the screen.
+    const [done, setDone] = useState(false);
+    const [started, setStarted] = useState(false);
     const stored = doc?.entries[recipeId];
-    const entry = stored?.kind === 'cooking' ? stored : undefined;
+    const live = stored?.kind === 'cooking' ? stored : undefined;
+    // Another tab may end the session: this one keeps showing where it was.
+    const [shown, setShown] = useState(live);
+
+    if (live !== undefined && live !== shown) {
+        setShown(live);
+    }
+
+    const entry = live ?? shown;
     const saved = entry === undefined ? 0 : (matchStep(entry.step, digests) ?? 0);
-    const stepIndex = done?.stepIndex ?? saved;
+    const stepIndex = saved;
     const step = steps[stepIndex];
     // Only the ticks whose step still reads the same; `stored` keeps the reference an untick names.
     const lineTicks = (entry?.lineTicks ?? []).flatMap((tick) => {
@@ -122,26 +134,29 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
     const ticks: LineTicks = { ticked: lineTicks };
     const lineCount = step.lines.length;
     const focusLine = focusLineIndex(ticks, stepIndex, steps);
-    const status: SessionStatus = done !== null ? 'complete' : entry === undefined ? 'idle' : 'cooking';
+    const untouched = stepIndex === 0 && (entry?.marks.length ?? 0) === 0;
+    const status: SessionStatus = done ? 'complete' : untouched ? 'idle' : 'cooking';
+    const ready = doc !== undefined;
 
-    // The owner may have changed the recipe since the record was written: move its positions onto today's steps.
+    const start = useCallback(
+        () => kept.dispatch({ type: 'startSession', recipeId, step: { index: 0, digest: digests[0] } }),
+        [kept, recipeId, digests],
+    );
+
+    // Opening cooking mode starts or joins the session: a day-old one is pruned first, and the rebind moves its
+    // positions onto today's steps, which the owner may have changed. Each is a no-op when there is nothing to do.
     useEffect(() => {
-        void kept.dispatch({ type: 'rebind', recipeId, stepDigests: digests });
-    }, [kept, recipeId, digests]);
-
-    /** Writes one cook action, starting the session first if this is the cook's first (a start over one joins it). */
-    const act = (at: number, command?: KeptCommand): void => {
-        if (entry === undefined) {
-            void kept.dispatch({ type: 'startSession', recipeId, step: { index: at, digest: digests[at] } });
+        if (!ready) {
+            return;
         }
 
-        if (command !== undefined) {
-            void kept.dispatch(command);
-        }
-    };
-
-    const moveTo = (index: number): void =>
-        act(index, { type: 'setStep', recipeId, step: { index, digest: digests[index] } });
+        void kept.dispatch({ type: 'prune' });
+        void start();
+        void kept
+            .dispatch({ type: 'rebind', recipeId, stepDigests: digests })
+            .catch(() => undefined)
+            .then(() => setStarted(true));
+    }, [kept, recipeId, digests, ready, start]);
 
     const setTick = (lineIndex: number, ticked: boolean): void => {
         // The record takes any line number, so a line this step has not got stops here.
@@ -149,47 +164,47 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
             return;
         }
 
-        act(stepIndex, {
-            type: 'tickLine',
-            recipeId,
-            line: { stepIndex, stepDigest: digests[stepIndex], lineIndex },
-            ticked,
-        });
+        const line = { stepIndex, stepDigest: digests[stepIndex], lineIndex };
+        void kept.dispatch({ type: 'tickLine', recipeId, line, ticked });
     };
 
     const isTicked = (lineIndex: number): boolean => isLineTicked(ticks, { stepIndex, lineIndex });
-
     const tick = (lineIndex: number): void => setTick(lineIndex, true);
     const untick = (lineIndex: number): void => setTick(lineIndex, false);
 
     const next = (): void => {
-        if (done !== null) {
+        if (done) {
             return;
         }
 
         if (stepIndex === steps.length - 1) {
             void kept.dispatch({ type: 'finish', recipeId });
-            setDone({ stepIndex });
+            setDone(true);
 
             return;
         }
 
-        moveTo(stepIndex + 1);
+        void kept.dispatch({
+            type: 'advanceStep',
+            recipeId,
+            from: { index: stepIndex, digest: digests[stepIndex] },
+            to: { index: stepIndex + 1, digest: digests[stepIndex + 1] },
+        });
     };
 
     const back = (): void => {
-        const previous = Math.max(stepIndex - 1, 0);
-
-        if (done === null) {
-            moveTo(previous);
-        } else {
-            setDone({ stepIndex: previous });
-        }
+        const index = Math.max(stepIndex - 1, 0);
+        void kept.dispatch({ type: 'setStep', recipeId, step: { index, digest: digests[index] } });
     };
 
-    const cookAgain = (): void => setDone(null);
+    const cookAgain = (): void => {
+        setDone(false);
+        setShown(undefined);
+        void start();
+    };
 
     return {
+        loading: !started || !ready,
         steps,
         step,
         place: stepPlace(stepIndex, steps),

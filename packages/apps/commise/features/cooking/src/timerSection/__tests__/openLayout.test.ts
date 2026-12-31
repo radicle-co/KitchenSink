@@ -89,6 +89,14 @@ describe('openLayout, the fullest done row as measured (spec 17, D176)', () => {
         expect(open(600, 600, 1, 200, { buttons: 'under' }).maxHeight).toBe(476);
     });
 
+    it('counts the bell, 48 high, above the buttons under a lower name', () => {
+        expect(open(600, 500, 1, 44, { buttons: 'under' }).maxHeight).toBe(348);
+    });
+
+    it('counts the fade under a lone sideways row of two lines', () => {
+        expect(open(667, 375, 1.5, 66, { rows: 1, doneWordsLines: 2 }).step).toBe('hidden');
+    });
+
     it('ends at the last row when that is at most 13 px further', () => {
         // Two lines and the fade would end at 376; the only row ends at 360.
         expect(open(320, 568, 1, 132, { rows: 1, doneWordsLines: 2 }).maxHeight).toBe(380 - 20);
@@ -298,6 +306,10 @@ describe('doneRowForm, one form for every done row (D197)', () => {
 
     it('puts them under every row when one name has a word that does not fit', () => {
         expect(at(taken(1) + word + 1, ['Rice', 'chicken stockpot']).buttons).toBe('under');
+    });
+
+    it('asks whether each word fits, not the whole name', () => {
+        expect(form(375, 667, 1).buttons).toBe('beside');
     });
 
     it('gives a short label a button of its least width', () => {

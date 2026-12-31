@@ -90,6 +90,10 @@ const LABEL_PAD_PX = 12;
 /** Between two buttons of the question, in a row or a column. */
 const BUTTON_GAP_PX = 8;
 
+/** How wide a button is for its label. */
+const labelledWidth = (label: string, scale: number): number =>
+    labelWidth(label, 'interSemibold', fontPx('cardTitle', scale)) + 2 * LABEL_PAD_PX;
+
 /**
  * The height of what stands under the open section (D190). The question's buttons stand in one row; Back loses its
  * arrow before a second row, so the arrow decides no height. Then Back takes a row of its own, and when the other two
@@ -106,10 +110,8 @@ export function footHeightOf(input: FootInput): number {
     }
 
     const { width, question } = input;
-    const buttonWidth = (text: string): number =>
-        labelWidth(text, 'interSemibold', fontPx('cardTitle', scale)) + 2 * LABEL_PAD_PX;
-    const answers = buttonWidth(question.stop) + BUTTON_GAP_PX + buttonWidth(question.keep);
-    const rows = buttonWidth(question.back) + BUTTON_GAP_PX + answers <= width ? 1 : answers <= width ? 2 : 3;
+    const answers = labelledWidth(question.stop, scale) + BUTTON_GAP_PX + labelledWidth(question.keep, scale);
+    const rows = labelledWidth(question.back, scale) + BUTTON_GAP_PX + answers <= width ? 1 : answers <= width ? 2 : 3;
     const words = lineCount(question.words, 'interSemibold', fontPx('cardTitle', scale), width) * 24 * scale;
 
     return words + 8 + rows * footButton(scale) + (rows - 1) * BUTTON_GAP_PX;
@@ -151,8 +153,7 @@ export function doneRowForm(
     { room, width }: { readonly room: CookingRoom; readonly width: number },
 ): DoneRowForm {
     const { scale } = room;
-    const pill = (label: string): number =>
-        Math.max(button(scale), labelWidth(label, 'interSemibold', fontPx('cardTitle', scale)) + 2 * LABEL_PAD_PX);
+    const pill = (label: string): number => Math.max(button(scale), labelledWidth(label, scale));
     const beside = width - BELL_PX - pill(add) - pill(stop) - ROW_GAPS_PX;
     const wordFits = (word: string): boolean => labelWidth(word, 'interSemibold', fontPx('cardTitle', scale)) <= beside;
     const under =
@@ -205,7 +206,7 @@ function wordsTop(
     }
 
     return buttons === 'under'
-        ? 12 + nameHeight + 4 + button(scale) + 4 + 8
+        ? 12 + Math.max(48, nameHeight) + 4 + button(scale) + 4 + 8
         : 12 + Math.max(nameHeight, button(scale)) + 8;
 }
 

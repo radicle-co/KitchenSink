@@ -1,4 +1,5 @@
 import { labelWidth } from '@commise/ui/label-fit';
+import { gapFor } from '@commise/ui/tokens/gapFor';
 import { describe, expect, it } from 'vitest';
 
 import { barFit } from '../barFit.js';
@@ -102,5 +103,129 @@ describe('barFit, the done and ringing bar (spec 7, R50)', () => {
         });
 
         expect(barFit(two, { width: 288, scale: 1 })).toMatchObject({ name: 'none', count: 'words' });
+    });
+});
+
+// The widths below are added from the font's widths and the sizes of spec 4 and 8, so each case stands on a boundary.
+const figure = (text: string) => labelWidth(text, 'manropeSemibold', 28);
+const small = (text: string, size = 16) => labelWidth(text, 'interSemibold', size);
+const nameAt = (text: string, size = 18) => labelWidth(text, 'manropeSemibold', size);
+const gap = gapFor('between', 36);
+const countWords = small('2 timers', 14);
+const countClock = 14 + 8 + small('2', 14);
+const HAIR = 0.01;
+
+describe('barFit on the boundary of each form, counting', () => {
+    const time = figure('3:12');
+    const line = time + gap + nameAt('Water') + gap;
+
+    it.each([
+        [line + countWords, { count: 'words', name: 'inline' }],
+        [line + countWords - HAIR, { count: 'clock', name: 'inline' }],
+        [line + countClock, { count: 'clock', name: 'inline' }],
+        [line + countClock - HAIR, { count: 'words', name: 'ownRow' }],
+        [time + gap + countWords, { count: 'words', name: 'ownRow' }],
+        [time + gap + countWords - HAIR, { count: 'clock', name: 'ownRow' }],
+        [time + gap + countClock - HAIR, { count: 'none', name: 'ownRow' }],
+    ])('at %f px', (width, form) => {
+        expect(barFit(counting(), { width, scale: 1 })).toMatchObject(form);
+    });
+
+    it('counts the word "paused" beside the time', () => {
+        const paused = counting({ pausedWord: 'paused' });
+        const whole = line + gap + small('paused') + countWords;
+
+        expect(barFit(paused, { width: whole, scale: 1 })).toMatchObject({ count: 'words', name: 'inline' });
+        expect(barFit(paused, { width: whole - HAIR, scale: 1 })).toMatchObject({ count: 'clock' });
+    });
+
+    it('keeps one timer beside its time while it fits', () => {
+        const one = counting({ count: undefined });
+        const whole = time + gap + nameAt('Water');
+
+        expect(barFit(one, { width: whole, scale: 1 })).toMatchObject({ count: 'none', name: 'inline' });
+        expect(barFit(one, { width: whole - HAIR, scale: 1 })).toMatchObject({ count: 'none', name: 'ownRow' });
+    });
+
+    it('puts "Step 3" beside the time, with the clock, when it fits there', () => {
+        const long = counting({ name: [LONG, 'Step\u00a03'] });
+        const step = time + gap + nameAt('Step\u00a03');
+
+        expect(barFit(long, { width: step + gap + countClock, scale: 1 })).toMatchObject({
+            count: 'clock',
+            name: 'step',
+        });
+        expect(barFit(long, { width: step, scale: 1 })).toMatchObject({ count: 'none', name: 'step' });
+        expect(barFit(long, { width: step - HAIR, scale: 1 })).toMatchObject({ name: 'none' });
+    });
+
+    it.each([
+        [1.4, 'ownRow'],
+        [1.5, 'none'],
+        [3, 'none'],
+    ])('at scale %s a name that does not fit beside is %s', (scale, name) => {
+        const roast = counting({ name: ['Roast the chicken', 'Step\u00a02'] });
+        // Room for the name on a row of its own, not beside the time.
+        const width = nameAt('Roast the chicken', 18 * scale) + 4;
+
+        expect(barFit(roast, { width, scale }).name).toBe(name);
+    });
+});
+
+describe('barFit on the boundary of each form, done and ringing', () => {
+    const done = () => gap / 2 + small('done');
+    // 48 px of bell and 12 px of gap stand beside the name and the action.
+    const bar = (room: number) => ({ width: room + 60, scale: 1 });
+
+    it.each([
+        [208, 16],
+        [209, 28],
+    ])('at a bar of %i px sets the name at %i px (the narrow page ends at 240)', (width, size) => {
+        const name = 'Roast the big chicken';
+        const fitted = barFit(waiting('done', { names: [[name, 'Step\u00a02']] }), { width, scale: 1 });
+
+        expect(fitted.name).toBe(nameAt(name, size) + done() <= width - 60 ? 'inline' : 'step');
+    });
+
+    it('takes "Step 2" for a name that is a hair too wide', () => {
+        const room = nameAt('Caramelised onions', 28) + done();
+        const long = waiting('done', { names: [['Caramelised onions', 'Step\u00a02']] });
+
+        expect(barFit(long, bar(room)).name).toBe('inline');
+        expect(barFit(long, bar(room - HAIR)).name).toBe('step');
+    });
+
+    it('steps the count of a done bar down from words to the clock to nothing', () => {
+        const two = waiting('done', { count: { n: 2, words: '2 timers' } });
+        const name = nameAt('Roast', 28) + done() + gap;
+
+        expect(barFit(two, bar(name + countWords)).count).toBe('words');
+        expect(barFit(two, bar(name + countWords - HAIR)).count).toBe('clock');
+        expect(barFit(two, bar(name + countClock - HAIR)).count).toBe('none');
+    });
+
+    it('holds "2 min ago" and the action on a line only while both fit', () => {
+        const open = small('Tap to open');
+        const both = small('2 min ago. Tap to open');
+
+        expect(barFit(waiting('done'), bar(both))).toMatchObject({ ago: true, action: 'inline' });
+        expect(barFit(waiting('done'), bar(both - HAIR))).toMatchObject({ ago: false, action: 'inline' });
+        expect(barFit(waiting('done'), bar(open))).toMatchObject({ action: 'inline' });
+        expect(barFit(waiting('done'), bar(open - HAIR))).toMatchObject({ action: 'ownRow' });
+    });
+
+    it('shortens the action of a ringing bar, then gives it a row, and never says "ago"', () => {
+        const ringing = waiting('ringing');
+
+        expect(barFit(ringing, bar(small('Tap to silence')))).toMatchObject({ action: 'inline', ago: false });
+        expect(barFit(ringing, bar(small('Silence') + HAIR)).action).toBe('short');
+        expect(barFit(ringing, bar(small('Silence') - HAIR)).action).toBe('ownRow');
+    });
+
+    it('says "done." before the action for two timers', () => {
+        const two = waiting('ringing', { names: [['Roast'], ['Water']] });
+
+        expect(barFit(two, bar(small('done. Tap to silence'))).action).toBe('inline');
+        expect(barFit(two, bar(small('done. Tap to silence') - HAIR)).action).toBe('short');
     });
 });

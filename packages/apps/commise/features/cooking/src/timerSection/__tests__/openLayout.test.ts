@@ -121,3 +121,110 @@ describe('the heights of a done row', () => {
         expect(doneWordsLinesOf(words, { width: 600, scale: 1 })).toBe(2);
     });
 });
+
+const inter = (text: string, size = 16) => labelWidth(text, 'interSemibold', size);
+const HAIR = 0.01;
+
+/** A tall page of this width, with no done row. */
+const tall = (width: number, scale: number, height = 1200) =>
+    open(width, height, scale, 0, { doneWordsLines: 0 }).height;
+
+describe('openLayout on its thresholds (spec 17)', () => {
+    it('is a narrow page up to 240 px per unit of text scale', () => {
+        expect(tall(480, 2)).toBe(1200 - 80 - 36 - 216);
+        expect(tall(481, 2)).toBe(1200 - 212);
+    });
+
+    it.each([
+        [640, 416, 'withActions'],
+        [639, 416, 'ownRow'],
+        [640, 417, 'ownRow'],
+        [831, 390, 'withActions'],
+        [832, 390, 'ownRow'],
+    ])('at %ix%i the heading is %s', (width, height, heading) => {
+        expect(open(width, height, 1, 44).heading).toBe(heading);
+    });
+
+    it('gives a sideways page from 640 px a top row of 60, so the section may take the rest', () => {
+        expect(open(640, 375, 1, 44).height).toBe(375 - (60 + 20 + 36 + 4));
+    });
+
+    it.each([
+        [344, 'shown'],
+        [343, 'hidden'],
+    ])('sideways, %i px high, the step is %s when one line of words must fit under a row of 100', (height, step) => {
+        expect(open(640, height, 1, 100).step).toBe(step);
+    });
+
+    it.each([
+        [320, 'shown'],
+        [319, 'hidden'],
+    ])('sideways with no done row, %i px high, the step is %s', (height, step) => {
+        expect(open(640, height, 1, 100, { doneWordsLines: 0 }).step).toBe(step);
+    });
+
+    it.each([
+        [352, 460],
+        [353, 516],
+    ])('at %i px and 200%% the words start where the row of that width puts them', (width, expected) => {
+        expect(open(width, 700, 2, 200).height).toBe(expected);
+    });
+
+    it('puts the buttons under the name up to 240 px per unit of text scale', () => {
+        const short = (width: number) => open(width, 720, 2, 200, { rows: 3 }).height;
+
+        expect(short(480)).toBe(720 - 184);
+        expect(short(481)).toBe(720 - 192);
+    });
+
+    it('does not end at a lone row that is far below two lines', () => {
+        expect(open(320, 568, 1, 132, { rows: 1, doneWordsLines: 4 }).height).toBe(376);
+        expect(open(320, 568, 1, 132, { rows: 1, doneWordsLines: 3 }).height).toBe(384);
+        expect(open(320, 568, 1, 132, { rows: 2, doneWordsLines: 3 }).height).toBe(376);
+    });
+});
+
+describe('footHeightOf on its thresholds (D190)', () => {
+    const question = { words: 'Stop?', stop: 'Stop it', keep: 'Keep it', back: 'Back' };
+    const labels = (scale: number) =>
+        inter('Back', 16 * scale) + inter('Stop it', 16 * scale) + inter('Keep it', 16 * scale);
+    const oneRow = (scale: number) => 24 * scale + 8 + Math.max(52, 24 * scale + 16);
+    const twoRows = (scale: number) => oneRow(scale) + Math.max(52, 24 * scale + 16) + 8;
+
+    it.each([
+        [241, 1, 112],
+        [240, 1, 84],
+        [481, 2, 112],
+        [480, 2, 84],
+    ])('at a page of %i px and scale %s pads the three labels by %i', (pageWidth, scale, paddings) => {
+        const width = labels(scale) + paddings + 16;
+
+        expect(footHeightOf({ scale, width, pageWidth, question })).toBe(oneRow(scale));
+        expect(footHeightOf({ scale, width: width - HAIR, pageWidth, question })).toBe(twoRows(scale));
+    });
+});
+
+describe('how the lines of a done row are counted', () => {
+    const count = (lines: readonly string[], width: number) =>
+        doneWordsLinesOf({ lines, range: undefined }, { width, scale: 1 });
+    const body = (text: string) => labelWidth(text, 'interRegular', 16);
+
+    it('wraps a word only when it and its space pass the width, sentences joined by a space', () => {
+        const width = body('Stir') + body(' ') + body('well');
+
+        expect(count(['Stir', 'well'], width)).toBe(1);
+        expect(count(['Stir', 'well'], width - HAIR)).toBe(2);
+    });
+
+    it('gives a first word wider than the row one line, not two', () => {
+        expect(count(['Stir'], 1)).toBe(1);
+    });
+
+    it('counts nothing for no words', () => {
+        expect(count([], 300)).toBe(0);
+    });
+
+    it('grows the name row with the text', () => {
+        expect(doneNameHeight('Water', { width: 600, scale: 2 })).toBe(88);
+    });
+});

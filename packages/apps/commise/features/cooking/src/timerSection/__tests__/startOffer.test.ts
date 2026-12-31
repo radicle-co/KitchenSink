@@ -24,6 +24,10 @@ describe('startOffer (R46, R47, R56)', () => {
         expect(offer({ timerSeconds: undefined })).toEqual({ kind: 'none' });
     });
 
+    it('is nothing for a stored time of 0', () => {
+        expect(offer({ timerSeconds: 0 })).toEqual({ kind: 'none' });
+    });
+
     it('stands under the line that holds the time (AE6)', () => {
         expect(offer()).toEqual({
             kind: 'start',

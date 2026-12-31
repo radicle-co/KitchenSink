@@ -96,6 +96,28 @@ describe('the closed timer section', () => {
     });
 });
 
+describe('what the closed bar says aloud', () => {
+    it('says how long ago the done timers ended, or "Just now"', () => {
+        expect(bar([makeEndedAway({ label: { kind: 'typed', text: 'Roast' } })]).spoken).toBe(
+            'Timers. Roast done, 2 min ago. Open.',
+        );
+        expect(bar([makeEndedAway({ label: { kind: 'typed', text: 'Roast' }, endedAt: NOW - 1000 })]).spoken).toBe(
+            'Timers. Roast done, Just now. Open.',
+        );
+    });
+
+    it('says a paused lead is paused, and counts no paused timer as running', () => {
+        const paused = makePaused({ id: 'p', label: { kind: 'typed', text: 'Rice' } });
+
+        expect(bar([paused]).spoken).toBe('Timers. Rice, paused, 3 minutes 12 seconds left. Open.');
+        expect(bar([water, paused]).spoken).toBe('Timers. Water, 3 minutes 12 seconds left. Open.');
+    });
+
+    it('is nothing when only an Undo is held and the section is closed', () => {
+        expect(view([], { state: { timers: [], undo: [water] } })).toEqual({ kind: 'none' });
+    });
+});
+
 describe('the open timer section', () => {
     const open = (timers: ActiveTimer[], undo: SectionViewInput['state']['undo'] = []) =>
         view(timers, { open: true, state: { timers, undo } });

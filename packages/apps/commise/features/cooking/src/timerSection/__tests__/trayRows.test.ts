@@ -32,6 +32,20 @@ describe('the order of the rows (R20, KTD10)', () => {
     });
 });
 
+describe('what a row says aloud', () => {
+    it.each([
+        [
+            'paused',
+            { timers: [makePaused({ label: typed('Rice') })], undo: [] },
+            'Rice, paused, 3 minutes 12 seconds left, step\u00a01',
+        ],
+        ['done', { timers: [done], undo: [] }, 'Garlic timer done, step\u00a01'],
+        ['cancelled', { timers: [], undo: [water] }, 'Water timer cancelled, step\u00a01'],
+    ])('for a %s row', (_, state, spoken) => {
+        expect(rows({ state })[0]?.spoken).toBe(spoken);
+    });
+});
+
 describe('what a row says', () => {
     it('gives a running row its time, share and step', () => {
         expect(rows({ state: { timers: [water], undo: [] } })[0]).toMatchObject({

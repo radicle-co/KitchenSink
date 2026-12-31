@@ -206,7 +206,11 @@ function servedRoutes(booted: BootedRecipeApp): string[] {
         }
 
         const bases = [Reflect.getMetadata(PATH_METADATA, metatype)].flat().map(String);
-        const prototype: object = metatype.prototype;
+        const prototype: unknown = metatype.prototype;
+
+        if (typeof prototype !== 'object' || prototype === null) {
+            return [];
+        }
 
         return Object.getOwnPropertyNames(prototype).flatMap((name) => {
             const handler: unknown = Object.getOwnPropertyDescriptor(prototype, name)?.value;
@@ -228,7 +232,7 @@ function servedRoutes(booted: BootedRecipeApp): string[] {
                 .map((base) => {
                     const path = `/${base}/${suffix}`.replace(/\/+/gu, '/').replace(/\/$/u, '');
 
-                    return `${String(RequestMethod[method])} ${path}`;
+                    return `${RequestMethod[method]} ${path}`;
                 });
         });
     });
@@ -375,7 +379,9 @@ describe('notKeepableReason: the owner is told on their own list, and nowhere el
     });
 
     it('has a line for every route the app serves', () => {
-        expect(servedRoutes(booted).sort()).toStrictEqual([LIST_ROUTE, ...Object.keys(ROUTES)].sort());
+        const byName = (left: string, right: string): number => left.localeCompare(right);
+
+        expect(servedRoutes(booted).sort(byName)).toStrictEqual([LIST_ROUTE, ...Object.keys(ROUTES)].sort(byName));
     });
 
     it('no route but the list says the word, called as the owner of a recipe that has one (AE12)', async () => {
@@ -405,8 +411,10 @@ describe('notKeepableReason: the owner is told on their own list, and nowhere el
 
             expect(text, route).not.toContain('notKeepableReason');
 
+            // A refusal would pass the line above without proving anything, so every call must succeed.
+            expect(status, `${route}: ${text}`).toBeLessThan(300);
+
             if (check.answersTheRecipe) {
-                expect(status, `${route}: ${text}`).toBeLessThan(300);
                 expect(text, route).toContain(TOKEN);
             }
         }

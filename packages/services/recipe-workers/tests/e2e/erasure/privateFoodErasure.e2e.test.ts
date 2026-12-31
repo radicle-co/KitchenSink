@@ -20,6 +20,7 @@
  * food_lookup_id` is `ON DELETE RESTRICT`, so a binding delete that ran before the recipe deletes would be
  * REFUSED rather than silently doing the wrong thing.
  */
+import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -75,11 +76,7 @@ describe("erasure's private-food step — bindings (R20)", () => {
 
     /** One private-food binding of `ownerId`, under this suite's food id prefix. */
     function insertBinding(ownerId: string): Promise<string> {
-        return insertPrivateFoodBinding(
-            db,
-            ownerId,
-            FOOD_ID_PREFIX + Math.random().toString(36).slice(2, 10).toUpperCase().padEnd(18, '0'),
-        );
+        return insertPrivateFoodBinding(db, ownerId, `${FOOD_ID_PREFIX}${randomUUID()}`);
     }
 
     /** Insert a recipe for `ownerId` whose line references `foodLookupId`, and return the recipe id. */

@@ -292,6 +292,12 @@ describe('erasure of a recipe held from readers (ADR-0105)', () => {
         ["a private one of the cook's own", null, () => insertRecipe(mine)],
         ["a private draft of the cook's own", null, () => insertRecipe({ ...mine, status: 'draft' })],
         ['a public one with a statement owed (AE11)', null, () => insertRecipe({ held: false, pasted: true })],
+        [
+            'a public draft with a statement owed',
+            'statementMissing',
+            () => insertRecipe({ held: false, status: 'draft', pasted: true }),
+        ],
+        ['a public draft nothing holds', null, () => insertRecipe({ held: false, status: 'draft' })],
     ];
 
     it.each(kinds)('%s: the database says %s, and the erasure does that', async (_name, word, seed) => {

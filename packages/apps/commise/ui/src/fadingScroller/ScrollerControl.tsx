@@ -11,6 +11,6 @@ import type { ScrollerControlProps } from './props.js';
  *
  * @pattern Template — a named box around the host's control
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const ScrollerControl: FC<ScrollerControlProps> = ({ children }) => <div data-control="">{children}</div>;

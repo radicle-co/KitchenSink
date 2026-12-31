@@ -17,7 +17,7 @@ const TITLE_ID = 'cooking-end-title';
 /**
  * The end view.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const CookingEnd: FC<CookingEndProps> = ({ title, enjoy, screenNote }) => {
     // The title is a focus target: the store asks for it when a Cancel or Stop takes the last timer off this view.

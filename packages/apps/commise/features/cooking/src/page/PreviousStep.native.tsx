@@ -1,5 +1,7 @@
 /**
  * @module page/PreviousStep (native) — the step before, small and ticked, above the current step (desktop widths).
+ *
+ * @pattern Policy — `pageLayout` gives the margin of a recipe by its step count
  */
 import { fillTemplate } from '@commise/i18n';
 import { useMessages } from '@commise/i18n/react';

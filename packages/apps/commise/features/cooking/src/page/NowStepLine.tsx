@@ -17,7 +17,7 @@ const ROW_BESIDE_BOX_PX = 320 - 2 * 16 - 20 - 40;
 /**
  * A tickable line.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const NowStepLine: FC<NowStepLineProps> = ({ line, stepCount, onToggle }) => (
     <button

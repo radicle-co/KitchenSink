@@ -9,7 +9,7 @@ import { StepWords } from './StepWords.js';
 /**
  * The words of a one-line step.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const NowStepText: FC<NowStepTextProps> = ({ line }) => (
     <p className="break-words font-display text-step-text text-ink">

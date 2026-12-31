@@ -19,7 +19,7 @@ const GROUND: Readonly<Record<CookingDockProps['ground'], string>> = {
 /**
  * The dock.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const CookingDock: FC<CookingDockProps> = ({ ground, children }) => {
     const footRef = useFootRef();

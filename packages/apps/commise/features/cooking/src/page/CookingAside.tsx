@@ -13,7 +13,7 @@ import type { CookingScrollProps } from './pageProps.js';
 /**
  * The column.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const CookingAside: FC<CookingScrollProps> = ({ label, children }) => {
     const slotRef = useSlotRef();

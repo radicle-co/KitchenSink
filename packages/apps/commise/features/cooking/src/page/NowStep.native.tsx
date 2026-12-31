@@ -1,6 +1,8 @@
 /**
  * @module page/NowStep (native) — the current step: its number in the margin where the room has one, then the words its
  * parent nests.
+ *
+ * @pattern Policy — `pageLayout` gives the margin of a recipe by its step count
  */
 import { Text } from '@commise/ui/text';
 import type { FC } from 'react';

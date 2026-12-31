@@ -18,7 +18,6 @@ import { asPrincipal } from '../../support/asPrincipal.js';
 import { deleteBindingsMatching } from '../../support/bindingCleanup.js';
 import { bearerFor, startFoodFake, type FoodFake } from '../../support/foodFake.js';
 import { insertRow } from '../../support/insertRow.js';
-import { insertSourceRecord } from '../../support/insertSourceRecord.js';
 import { ensureFoodLookup, insertIngredientLine } from '../../support/lineChain.js';
 import { recipeDb } from '../../support/roleDb.js';
 
@@ -39,6 +38,7 @@ const PASTED = {
     prepTimeMinutes: 5,
     cookTimeMinutes: 20,
     totalTimeMinutes: 25,
+    cuisine: 'Italian',
     visibility: 'private',
     contentPasted: true,
     ingredients: [{ ingredientId: FLOUR_ID, quantity: { kind: 'exact', value: 2 }, unit: 'cup' }],
@@ -272,7 +272,10 @@ describe('notKeepableReason: the owner is told on their own list, and nowhere el
     }
 
     async function listed(): Promise<Map<string, ListedRecipe>> {
-        const { text } = await send('GET', '/api/v1/recipes?pageSize=100');
+        const { status, text } = await send('GET', '/api/v1/recipes?pageSize=100');
+
+        expect(status, text).toBe(200);
+
         const page = paginatedResponseSchema(recipeSchema).parse(JSON.parse(text));
 
         return new Map(page.data.map((recipe) => [recipe.id, recipe]));
@@ -305,20 +308,8 @@ describe('notKeepableReason: the owner is told on their own list, and nowhere el
         return row.id;
     }
 
-    /** A Commise-written public version of the cook, held for its wording or not (migration 0112). */
-    async function seedVersion(wordingHold: boolean): Promise<string> {
-        const record = await insertSourceRecord(pool);
-
-        return seed({
-            visibility: 'public',
-            origin: 'commiseWritten',
-            source_record_id: record.id,
-            source_page_key: record.page_key,
-            public_credit: 'free',
-            wording_hold: wordingHold,
-        });
-    }
-
+    // No `tooClose` row: only a Commise-written version can carry the wording hold, and this release's list cannot read one.
+    // The worker's LOCAL e2e (`heldErasure.e2e.test.ts`) proves that word against the database.
     it('lists each recipe with the word the database gives for it, and none where it gives none (AE11)', async () => {
         const privateFood = await seed();
         await insertIngredientLine(pool, {
@@ -335,8 +326,6 @@ describe('notKeepableReason: the owner is told on their own list, and nowhere el
         const expected: Readonly<Record<string, string | undefined>> = {
             [privateFood]: 'privateFood',
             [await seed({ statement_kind: 'fromPerson' })]: 'fromPerson',
-            [await seedVersion(true)]: 'tooClose',
-            [await seedVersion(false)]: undefined,
             [await seed({ source_correction_hold: true })]: 'source',
             [await seed({ content_pasted_at: new Date() })]: 'statementMissing',
             [await seed()]: undefined,

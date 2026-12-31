@@ -157,7 +157,11 @@ const IMPORT_VIEW = {
 /** One item, in no stage yet; a row names the stage it is in. */
 const COUNTS = { total: 1, received: 0, parsing: 0, matched: 0, saved: 0, refused: 0 };
 
+/** The one line a create and a restore hand to the store. */
+const WRITTEN_LINES = [{ foodLookupId: BASIL.lookupId, quantity: { kind: 'exact', value: 1 }, unit: 'unit' }];
+
 let app: AnswersApp;
+let readsBefore: number;
 
 beforeAll(async () => {
     app = await bootAnswersApp();
@@ -169,6 +173,10 @@ afterAll(async () => {
 
 beforeEach(() => {
     vi.clearAllMocks();
+    // Clearing keeps what a row told these two to answer.
+    findVersion.mockReset();
+    createJob.mockReset();
+    readsBefore = sourceRecordReads();
 });
 
 describe('the counter of source record reads', () => {
@@ -182,12 +190,6 @@ describe('the counter of source record reads', () => {
 });
 
 describe('writes and reads of an ordinary recipe', () => {
-    let readsBefore: number;
-
-    beforeEach(() => {
-        readsBefore = sourceRecordReads();
-    });
-
     const createBody = (title: string, instruction: string) => ({
         title,
         servings: 4,
@@ -218,7 +220,11 @@ describe('writes and reads of an ordinary recipe', () => {
                 steps: [{ stepNumber: 1, instruction }],
             },
         });
-        expect(createRecipe.mock.calls[0]?.[0]).toMatchObject({ title, steps: [{ instruction }] });
+        expect(createRecipe.mock.calls[0]?.[0]).toMatchObject({
+            title,
+            steps: [{ instruction }],
+            ingredients: WRITTEN_LINES,
+        });
         expect(sourceRecordReads()).toBe(readsBefore);
     });
 
@@ -257,6 +263,7 @@ describe('writes and reads of an ordinary recipe', () => {
         expect(updateRecipe.mock.calls[0]?.[1]).toMatchObject({
             title: SIGNED_TITLE,
             steps: [{ instruction: SIGNED_STEP }],
+            ingredients: WRITTEN_LINES,
         });
         expect(sourceRecordReads()).toBe(readsBefore);
     });
@@ -388,13 +395,13 @@ describe('a bulk file import', () => {
                 ],
             },
         });
+        expect(sourceRecordReads()).toBe(readsBefore);
     });
 
     it('saves a matched, paid item as a private recipe and takes no further unit', async () => {
         items.findSaveCandidates.mockResolvedValue([makeItem(matched)]);
         items.findPage.mockResolvedValue([makeListedItem({ ...matched, stage: 'saved', recipeId: RECIPE_ID })]);
         imports.countsByStage.mockResolvedValue({ ...COUNTS, saved: 1 });
-        const readsBefore = sourceRecordReads();
 
         const answer = await app.send('POST', `/import/${IMPORT_ID}/advance`);
 
@@ -421,6 +428,13 @@ describe('a bulk file import', () => {
         expect(createRecipe.mock.calls[0]?.[0]).toMatchObject({
             title: SIGNED_TITLE,
             visibility: 'private',
+            status: 'published',
+            sourceType: 'imported_public',
+            statementKind: 'source',
+            sourceKind: 'public_web',
+            sourceUrl: 'https://example.com/recipes/soup',
+            sourceAttribution: 'example.com',
+            ingredients: [{ foodLookupId: BASIL.lookupId, quantity: { kind: 'exact', value: 2 }, unit: 'cup' }],
             steps: [{ instruction: SIGNED_STEP }],
         });
         expect(items.claimSave).toHaveBeenCalledOnce();
@@ -440,6 +454,7 @@ describe('a pasted ingredient list', () => {
                 kind: 'created',
                 record: makeParseJobRecord({
                     status: 'running',
+                    expiresAt: new Date('2026-10-26T10:00:00.000Z'),
                     lines: pasted.map(({ sourceLine }, lineIndex) =>
                         makeParseJobLine({
                             lineIndex,
@@ -462,7 +477,7 @@ describe('a pasted ingredient list', () => {
                 id: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d',
                 status: 'running',
                 createdAt: '2026-10-25T10:00:00.000Z',
-                expiresAt: expect.any(String),
+                expiresAt: '2026-10-26T10:00:00.000Z',
                 lines: [
                     {
                         lineIndex: 0,
@@ -481,6 +496,7 @@ describe('a pasted ingredient list', () => {
                 ],
             },
         });
+        expect(createJob).toHaveBeenCalledOnce();
         expect(createJob.mock.calls[0]?.[0]).toBe(COOK);
         expect(createJob.mock.calls[0]?.[3]).toEqual({
             kind: 'charge',
@@ -489,5 +505,7 @@ describe('a pasted ingredient list', () => {
             isPremium: false,
             principalKind: 'real',
         });
+        expect(allowance.admit).not.toHaveBeenCalled();
+        expect(sourceRecordReads()).toBe(readsBefore);
     });
 });

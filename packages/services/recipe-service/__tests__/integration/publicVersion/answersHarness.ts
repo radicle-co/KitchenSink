@@ -62,6 +62,7 @@ export function sourceRecordReads(): number {
     return statements.filter((text) => SOURCE_RECORD_READ.test(text)).length;
 }
 
+/** @sideEffect Records the statement. */
 function refuse(query: string | { readonly text: string }): Promise<never> {
     statements.push(typeof query === 'string' ? query : query.text);
 
@@ -85,7 +86,11 @@ function aggregateOf(recipe: RecipeRow, instructions: readonly string[]): Recipe
     };
 }
 
-/** Put a recipe in the store, as the row a test starts from. */
+/**
+ * Put a recipe in the store, as the row a test starts from.
+ *
+ * @sideEffect Replaces the stored recipe.
+ */
 export function store(row: Partial<RecipeRow>, instruction: string): void {
     stored = aggregateOf(makeRecipeRow({ ...row, id: RECIPE_ID, ownerId: COOK }), [instruction]);
 }
@@ -190,10 +195,19 @@ interface Answer {
 }
 
 export interface AnswersApp {
-    /** Send one request as a cook and read the whole answer. */
+    /**
+     * Send one request as a cook and read the whole answer.
+     *
+     * @sideEffect Calls the app over HTTP.
+     */
     readonly send: (method: string, path: string, body?: unknown, as?: string) => Promise<Answer>;
-    /** Read the source record table once through the app's own database handle, which the transaction also hands out. */
+    /**
+     * Read the source record table once through the app's own database handle, which the transaction also hands out.
+     *
+     * @sideEffect Sends a statement to the database double.
+     */
     readonly plantSourceRecordRead: () => Promise<unknown>;
+    /** @sideEffect Stops the app and the food fake. */
     readonly close: () => Promise<void>;
 }
 

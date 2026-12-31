@@ -1,0 +1,126 @@
+/**
+ * The page layout helper against trees whose boxes are worked out by hand: the real Yoga engine, the real faces, and the
+ * styles as React Native Web and Tamagui declare them. A helper that ignores a style answers a wrong height without a
+ * failure, so each case holds one style that moves a box.
+ */
+import { cleanup, screen } from '@testing-library/react';
+import { View } from 'react-native';
+import { View as TamaguiView } from 'tamagui';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { Text } from '../../text/Text.native.js';
+import { bodyFontFace } from '../../tokens/scale.js';
+import { measureTextWidth } from '../measureText.js';
+import { renderWithTamagui } from '../tamaguiTesting.native.js';
+import { layOutPage } from '../yogaPageLayout.js';
+
+afterEach(cleanup);
+
+/** The body role at the default text size. */
+const BODY = { fontSize: 16, lineHeight: 24 } as const;
+/** A width that holds `words` on one line, and no more. */
+const widthOf = (words: string): number => Math.ceil(measureTextWidth(words, bodyFontFace.normal, BODY.fontSize)) + 1;
+
+const render = (tree: React.ReactElement): void => {
+    renderWithTamagui(<View testID="root">{tree}</View>, 'light');
+};
+
+const layOut = (width: number, height?: number): ((id: string) => ReturnType<ReturnType<typeof layOutPage>>) => {
+    const boxOf = layOutPage(screen.getByTestId('root'), { width, height });
+
+    return (id) => boxOf(screen.getByTestId(id));
+};
+
+describe('layOutPage', () => {
+    it('gives a wrapped text one leading for each line, and puts what follows below it', () => {
+        render(
+            <>
+                <Text testID="first">mmmm mmmm mmmm</Text>
+                <Text testID="second">mmmm</Text>
+            </>,
+        );
+        const box = layOut(widthOf('mmmm'));
+
+        expect(box('first').height).toBe(3 * BODY.lineHeight);
+        expect(box('second').top).toBe(3 * BODY.lineHeight);
+    });
+
+    it('breaks a word at a soft hyphen, where the hyphen it shows still fits', () => {
+        render(<Text testID="word">{'mmmm\u00admmmm'}</Text>);
+
+        expect(layOut(widthOf('mmmm-'))('word').height).toBe(2 * BODY.lineHeight);
+        expect(layOut(widthOf('mmmmmmmm'))('word').height).toBe(BODY.lineHeight);
+    });
+
+    it('breaks a word that is wider than the box, as React Native does', () => {
+        render(<Text testID="word">mmmmmmmmmmmm</Text>);
+
+        expect(layOut(widthOf('mmmm'))('word').height).toBe(3 * BODY.lineHeight);
+    });
+
+    it('counts padding, a Tamagui gap and Tamagui margins', () => {
+        render(
+            <TamaguiView testID="column" paddingVertical={10} gap={8}>
+                <TamaguiView testID="first" height={20} marginVertical={4} />
+                <TamaguiView testID="second" height={20} marginHorizontal={5} />
+            </TamaguiView>,
+        );
+        const box = layOut(100);
+
+        expect(box('first').top).toBe(14);
+        expect(box('second')).toEqual({ left: 5, top: 46, width: 90, height: 20 });
+        expect(box('column').height).toBe(76);
+    });
+
+    it.each([
+        ['Tamagui', <TamaguiView key="t" testID="rest" flex={1} />],
+        ['React Native', <View key="r" testID="rest" style={{ flex: 1 }} />],
+    ])('gives the %s `flex: 1` box the height that is left', (_, rest) => {
+        render(
+            <View style={{ height: 200 }}>
+                <View style={{ height: 50 }} />
+                {rest}
+            </View>,
+        );
+
+        expect(layOut(100)('rest')).toEqual({ left: 0, top: 50, width: 100, height: 150 });
+    });
+
+    it('takes no room for an absolute box, and places it by its edges', () => {
+        render(
+            <View style={{ height: 100 }}>
+                <View testID="over" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 30 }} />
+                <View testID="under" style={{ height: 10 }} />
+            </View>,
+        );
+        const box = layOut(100);
+
+        expect(box('over')).toEqual({ left: 0, top: 70, width: 100, height: 30 });
+        expect(box('under').top).toBe(0);
+    });
+
+    it('lays out to the height it is given', () => {
+        render(<View testID="rest" style={{ flex: 1 }} />);
+
+        expect(layOut(100, 300)('root').height).toBe(300);
+    });
+
+    it('refuses a text whose face it cannot read, rather than assume one', () => {
+        render(<div>loose words</div>);
+
+        expect(() => layOut(100)).toThrow(/cannot read the text "loose words"/u);
+    });
+
+    it('refuses a style it cannot model', () => {
+        render(<View style={{ alignItems: 'baseline' }} />);
+
+        expect(() => layOut(100)).toThrow(/cannot model alignItems/u);
+    });
+
+    it('refuses an element that is not in the tree it laid out', () => {
+        render(<View />);
+        const boxOf = layOutPage(screen.getByTestId('root'), { width: 100 });
+
+        expect(() => boxOf(document.body)).toThrow(/not in the tree/u);
+    });
+});

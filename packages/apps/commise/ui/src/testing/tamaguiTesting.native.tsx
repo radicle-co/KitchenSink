@@ -40,6 +40,12 @@ const SHORTHAND_OF: Readonly<Record<string, string>> = {
     'padding-right': 'padding-inline',
     'padding-top': 'padding-block',
     'padding-bottom': 'padding-block',
+    'margin-left': 'margin-inline',
+    'margin-right': 'margin-inline',
+    'margin-top': 'margin-block',
+    'margin-bottom': 'margin-block',
+    'column-gap': 'gap',
+    'row-gap': 'gap',
 };
 
 function declaredNames(property: StyleProperty): readonly string[] {

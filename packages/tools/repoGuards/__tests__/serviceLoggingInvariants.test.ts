@@ -458,9 +458,6 @@ function unadoptedNestServices(services: readonly DiscoveredService[]): readonly
         );
 }
 
-/** The options of a start that clean a report. */
-const REPORT_HOOKS: ReadonlySet<string> = new Set(['beforeSend', 'beforeSendTransaction']);
-
 /**
  * L7 — every TypeScript start of the tracker cleans both kinds of report: `beforeSend` for errors and
  * `beforeSendTransaction` for transactions. The second is asked of every start, with or without a sample rate in
@@ -469,7 +466,7 @@ const REPORT_HOOKS: ReadonlySet<string> = new Set(['beforeSend', 'beforeSendTran
  * Its subjects are found by the import and the call, so a start in a new file is covered without being named.
  *
  * @param source - One production file.
- * @returns One finding per missing or different hook.
+ * @returns One finding per way a start can leave a report uncleaned.
  */
 function uncleanedStarts(source: SourceFile): readonly string[] {
     return sentryStarts(source).flatMap((start) => {
@@ -492,7 +489,7 @@ function uncleanedStarts(source: SourceFile): readonly string[] {
             findings.push(`${source.file}: beforeSendTransaction is not scrubEvent`);
         }
 
-        if (spreadsOverHooks(options)) {
+        if (spreadsOverHooks(options, [errorHook, transactionHook])) {
             findings.push(`${source.file}: a spread after a report hook can replace it`);
         }
 
@@ -519,14 +516,9 @@ function sentryStarts(source: SourceFile): readonly ts.CallExpression[] {
     return calls;
 }
 
-/** Whether a spread stands after a report hook, where it can replace the hook. Pure. */
-function spreadsOverHooks(options: ts.ObjectLiteralExpression): boolean {
-    const firstHook = options.properties.findIndex(
-        (property) =>
-            (ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property)) &&
-            (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) &&
-            REPORT_HOOKS.has(property.name.text),
-    );
+/** Whether a spread stands after one of the report hooks, where it can replace the hook. Pure. */
+function spreadsOverHooks(options: ts.ObjectLiteralExpression, hooks: readonly (ts.Expression | undefined)[]): boolean {
+    const firstHook = options.properties.findIndex((property) => hooks.some((hook) => hook?.parent === property));
 
     return firstHook >= 0 && options.properties.slice(firstHook).some((property) => ts.isSpreadAssignment(property));
 }

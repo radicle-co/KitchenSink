@@ -24,6 +24,7 @@ import { recipeDb } from '../../support/roleDb.js';
 import { PUBLIC_CONFIRMATION_AS_SHOWN } from '../../../src/__fixtures__/index.js';
 import { createRecipeDrizzle } from '../../../src/database/client.js';
 import { recipePhotos } from '../../../src/database/schema/photos.js';
+import { RecipeMediaKeysDal } from '../../../src/media/recipeMediaKeys.dal.js';
 import { PhotosDal } from '../../../src/photos/dal/photos.dal.js';
 import {
     PhotosService,
@@ -113,7 +114,7 @@ async function folder(recipeId: string): Promise<string[]> {
     const listed = await s3.send(
         new ListObjectsV2Command({
             Bucket: process.env['S3_BUCKET_PHOTOS'] ?? 'commise-photos',
-            Prefix: recipePhotoKeyPrefix(OWNER, recipeId),
+            Prefix: recipePhotoKeyPrefix(await booted.app.get(RecipeMediaKeysDal).findByRecipe(recipeId)),
         }),
     );
 
@@ -260,6 +261,7 @@ describe('two calls for one upload, one of them failing', () => {
             { mediaCdnUrl: 'https://media.example.com', thumbnailMaxPx: 400, thumbnailQuality: 80 },
             booted.app.get(RecipesService),
             booted.app.get(PHOTOS_CDN),
+            booted.app.get(RecipeMediaKeysDal),
         );
     }
 

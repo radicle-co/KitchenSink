@@ -100,8 +100,9 @@ describe('recipeQueries (P5 repository read seam)', () => {
         expect(
             options.getNextPageParam({ data: [], total: 0, page: 2, pageSize: 20, hasMore: false }, [], 1, []),
         ).toBeUndefined();
-        await options.queryFn?.({ pageParam: 3 } as never);
-        expect(listRecipes).toHaveBeenCalledExactlyOnceWith({ ...params, page: 3 });
+        const { signal } = new AbortController();
+        await options.queryFn?.({ pageParam: 3, signal } as never);
+        expect(listRecipes).toHaveBeenCalledExactlyOnceWith({ ...params, page: 3 }, { signal });
     });
 
     it('pins versions() to a 60s policy — a recipe rarely gains a new version', () => {

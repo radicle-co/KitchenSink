@@ -29,6 +29,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import {
     accounts,
+    ageAssurances,
     eraseIdentityRow,
     lifecycleEvents,
     profiles,
@@ -148,6 +149,26 @@ describe('eraseIdentityRow (integration — real Postgres)', () => {
 
         expect(await db.select().from(settings).where(eq(settings.userId, targetId))).toHaveLength(0);
         expect(await db.select().from(settings).where(eq(settings.userId, bystanderId))).toHaveLength(1);
+    });
+
+    it('deletes ONLY the target’s age record — personal data goes, a bystander keeps theirs (ADR-0116)', async () => {
+        const targetId = await seedCompleteUser();
+        const bystanderId = await seedCompleteUser();
+        const record = { basis: 'self_attested', floorMet: 16, wordingVersion: 'ageConfirm.v1', locale: 'de' } as const;
+
+        await db.insert(ageAssurances).values([
+            { userId: targetId, ...record },
+            { userId: bystanderId, ...record },
+        ]);
+
+        await eraseIdentityRow(
+            db,
+            { userId: targetId, triggerSource: 'admin', actor: 'clerk-webhook', providerDeletedAt: null },
+            new Date(),
+        );
+
+        expect(await db.select().from(ageAssurances).where(eq(ageAssurances.userId, targetId))).toHaveLength(0);
+        expect(await db.select().from(ageAssurances).where(eq(ageAssurances.userId, bystanderId))).toHaveLength(1);
     });
 
     it('appends exactly ONE R8 audit row, carrying the caller’s trigger source and actor', async () => {

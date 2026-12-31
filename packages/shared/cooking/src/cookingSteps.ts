@@ -1,6 +1,6 @@
 import type { RecipeStep } from '@kitchensink/recipe-core';
+import { hasStepText } from '@kitchensink/recipe-core/step-text';
 
-import { hasStepText } from './cookability.js';
 import { InvalidStepIndexError, InvalidTotalStepsError } from './errors.js';
 import { splitStepLines } from './stepLines.js';
 

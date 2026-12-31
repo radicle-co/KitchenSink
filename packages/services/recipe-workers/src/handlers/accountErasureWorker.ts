@@ -795,9 +795,11 @@ export const eraseRowsForJob = async (db: NodePgDatabase, ownerId: string, jobId
  *     the same pseudonym, `username` NULL; the handle-sync upsert refuses any row with `erased_at` set.
  *     ⛔ FIRST on purpose: handle-sync locks `author_handles` then `recipes`, so erasure takes them in the same
  *     order and the two transactions cannot deadlock. `COALESCE` keeps the first `erased_at` on a replay.
- * 12. **The daily import allowance ledger (004 FR-022, migration 0058)** — DELETED by `user_id`, last in the transaction.
+ * 12. **The daily import allowance ledger (004 FR-022, migration 0058)** — DELETED by `user_id`.
  *     It holds an opaque id, a channel and a unit count, and records when a person last pasted; nothing needs it once
  *     they are gone. Events also expire on their own after 24 h.
+ * 18. **Public-version writing jobs (migration 0111)**: DELETED by `user_id`, after the recipes and the imports, in the
+ *     lock order of a job's writers (its holder, then the job). The source records hold no cook's id and stay.
  *
  * ## ONE RULE FOR HANDLES — steps 7 and 10, and what step 7 deliberately costs
  *
@@ -1109,6 +1111,10 @@ export const eraseRecipeRows = async (
         //     survive the import without pointing at a snapshot that no longer exists.
         await tx.execute(sql`DELETE FROM recipe_imports WHERE user_id = ${ownerId}`);
 
+        // 18. Public-version writing jobs (0111). After the recipes and the imports: a job's writers lock its holder (one
+        //     of those) before the job, and the other order can deadlock against them.
+        await tx.execute(sql`DELETE FROM public_version_jobs WHERE user_id = ${ownerId}`);
+
         return { removedRecipeIds };
     });
 };
@@ -1158,6 +1164,8 @@ export const eraseRecipeRows = async (
  *  8b. **The daily import allowance ledger** (004 FR-022, 0058) — DELETED by `user_id`. It outlives a run by up to
  *     24 h, so without this a reset principal (the k6 pool, a deployed fixture user) is refused `429
  *     IMPORT_QUOTA_EXCEEDED` on a repeat run within the day.
+ *  8d. **Public-version writing jobs** (0111): DELETED by `user_id`, after the recipes and the imports, in the lock
+ *     order of a job's writers (its holder, then the job).
  *  9. **The two correction tiers** (0021 `ingredient_resolution_mappings`, 0029 `ingredient_parse_corrections`) —
  *     hard-deleted by `user_id` under the 2026-09-13 owner ruling amending ADR-0027 for a principal the claim AND the
  *     registry both name. (Erasure still does NOT sweep these tables.) Both carry three `NO ACTION` self-FKs, so the
@@ -1278,6 +1286,9 @@ export const purgeTestPrincipalRows = async (
         // 8c. Bulk recipe imports (ADR-0072). The same ONE delete as the erasure sweep: items and snapshot lines go by
         //     cascade. A principal reset mid-import must not wake to a half-finished import it never started.
         await tx.execute(sql`DELETE FROM recipe_imports WHERE user_id = ${ownerId}`);
+
+        // 8d. Public-version writing jobs, after their holders (the recipes and the imports), as in the erasure.
+        await tx.execute(sql`DELETE FROM public_version_jobs WHERE user_id = ${ownerId}`);
 
         // 9. The correction tiers: null successor pointers into the doomed set, then delete the set.
         await tx.execute(sql`

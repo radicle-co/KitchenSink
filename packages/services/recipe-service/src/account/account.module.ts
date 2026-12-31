@@ -34,7 +34,13 @@ import { TestResetService } from './testReset.service.js';
 import { TestResetController } from './testReset.controller.js';
 import { ServicePrincipalErasureMetrics } from './erasureMetrics.js';
 import { AccountExportDal } from './dal/export.dal.js';
-import { AccountExportService, ACCOUNT_EXPORT_CONFIG, type AccountExportConfig } from './export.service.js';
+import {
+    AccountExportService,
+    ACCOUNT_EXPORT_CONFIG,
+    PHOTO_DOWNLOADS,
+    type AccountExportConfig,
+} from './export.service.js';
+import { photoStorageFromConfig } from '../photos/photos.storage.js';
 import { createSqsErasureQueue, ERASURE_QUEUE, type ErasureQueuePort } from './erasure.queue.js';
 
 @Module({
@@ -86,6 +92,8 @@ import { createSqsErasureQueue, ERASURE_QUEUE, type ErasureQueuePort } from './e
                 mediaCdnUrl: config.getOrThrow<string>('MEDIA_CDN_URL'),
             }),
         },
+        // The export signs its own addresses, with its own adapter, so this module needs no `PhotosModule`.
+        { provide: PHOTO_DOWNLOADS, inject: [ConfigService], useFactory: photoStorageFromConfig },
         AccountExportService,
     ],
     exports: [ErasureService, ErasureJobsDal, TestResetJobsDal],

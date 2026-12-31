@@ -6,7 +6,9 @@
  * `erase` copy via `useMessages`; the app containers consume the `close` copy for the `@commise/ui`
  * `ConfirmDialog`. The `en` set is required; adding a locale is another key.
  */
-import type { LocalizedMessages } from '@commise/i18n';
+import type { LocalizedMessages, PluralText } from '@commise/i18n';
+
+import type { ErasureDeletedReason } from '../erasure.js';
 
 /** Copy for account CLOSURE — the RECOVERABLE action (identity ban + tombstone; data retained). */
 export interface AccountCloseMessages {
@@ -50,10 +52,18 @@ export interface AccountEraseMessages {
     readonly donateHelp: string;
     /** Shown when the owner has no owner-only recipes to offer for donation. */
     readonly donateEmpty: string;
-    /** Heading of the list of recipes the erasure deletes because they hold a private food. */
-    readonly privateFoodsHeading: string;
-    /** Why those recipes cannot be shared. */
-    readonly privateFoodsHelp: string;
+    /** Heading of the list of recipes the erasure deletes whatever is chosen. */
+    readonly deletedHeading: string;
+    /** How many recipes that list holds. */
+    readonly deletedCount: PluralText;
+    /** For each reason, the sentence over its group. */
+    readonly deletedReason: Record<ErasureDeletedReason, PluralText>;
+    /** How far a long read is (contains `{loaded}` and `{total}`). */
+    readonly recipesLoadedCount: string;
+    /** Why the confirm action waits while the phrase is already right. */
+    readonly confirmWaits: string;
+    /** Spoken only, when that wait ends with the recipes read. */
+    readonly recipesReady: string;
     /** Accessible label for the "loading your recipes" status. */
     readonly recipesLoadingLabel: string;
     /** Shown when the recipe list failed to load — erasure still proceeds; nothing is published (B17). */
@@ -70,6 +80,10 @@ export interface AccountEraseMessages {
     readonly busyLabel: string;
     /** Error shown when starting the erasure fails, so it never silently stops (B17). */
     readonly error: string;
+    /** Error shown when a try fails after the recipe step was accepted. */
+    readonly errorUnfinished: string;
+    /** Why the choice of recipes can no longer be changed. */
+    readonly donateLocked: string;
     /**
      * Alert under the row when the erasure WAS accepted (202) and only the sign-out failed (B17). It never invites a
      * retry of the erasure, which would be a lie: the only outstanding action is leaving the session. Both apps render
@@ -120,8 +134,24 @@ export const accountDangerMessages: LocalizedMessages<AccountDangerMessages> = {
                 'Recipes you choose here become public and are permanently unremovable by you once your ' +
                 'account is erased. Everything you don’t choose is deleted.',
             donateEmpty: 'You have no private recipes to publish. Everything will be deleted.',
-            privateFoodsHeading: 'These will be deleted',
-            privateFoodsHelp: 'They use foods only you can see, so they can’t be shared.',
+            deletedHeading: 'These will be deleted',
+            deletedCount: {
+                one: '{count} recipe can’t be kept as it is.',
+                other: '{count} recipes can’t be kept as they are.',
+            },
+            deletedReason: {
+                hidden: {
+                    one: 'It’s hidden, so only you can see it. A hidden recipe can’t be kept.',
+                    other: 'These are hidden, so only you can see them. A hidden recipe can’t be kept.',
+                },
+                privateFood: {
+                    one: 'It uses foods only you can see, so it can’t be shared.',
+                    other: 'They use foods only you can see, so they can’t be shared.',
+                },
+            },
+            recipesLoadedCount: '{loaded} of {total}',
+            confirmWaits: 'You can erase your data once your recipes have loaded.',
+            recipesReady: 'Your recipes have loaded. You can erase your data now.',
             recipesLoadingLabel: 'Loading your recipes',
             recipesError:
                 'We couldn’t load your recipes, so none are listed to keep. You can still erase your data — ' +
@@ -132,6 +162,8 @@ export const accountDangerMessages: LocalizedMessages<AccountDangerMessages> = {
             cancel: 'Cancel',
             busyLabel: 'Erasing…',
             error: 'We couldn’t start erasing your data. Try again.',
+            errorUnfinished: 'We couldn’t finish erasing your data. Try again.',
+            donateLocked: 'This part of your request is already sent, so you can’t change it.',
             signOutFailed:
                 'Your data is being erased, but we couldn’t sign you out. Sign out to finish leaving this account.',
         },

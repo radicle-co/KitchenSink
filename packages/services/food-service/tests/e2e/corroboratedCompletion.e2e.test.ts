@@ -42,7 +42,6 @@ function principalFor(token: string): {
     permissions: string[];
     roles: readonly Role[];
     testPrincipal: boolean;
-    publishAgeMet: boolean;
 } {
     if (token === 'user') {
         return {
@@ -52,7 +51,6 @@ function principalFor(token: string): {
             permissions: [],
             roles: [],
             testPrincipal: false,
-            publishAgeMet: false,
         };
     }
 

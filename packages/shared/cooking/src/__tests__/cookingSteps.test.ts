@@ -1,8 +1,9 @@
+import { hasStepText } from '@kitchensink/recipe-core/step-text';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { GOLDEN_CORPUS_STEPS } from '../__fixtures__/stepLinesGolden.js';
-import { countCookableSteps, hasStepText } from '../cookability.js';
+import { countCookableSteps } from '../cookability.js';
 import { cookingStepsOf } from '../cookingSteps.js';
 import { splitStepLines } from '../stepLines.js';
 import { stepPlace } from '../place.js';
@@ -74,6 +75,16 @@ describe('cookingStepsOf', () => {
 
         expect(cookingStepsOf(texts.map((t, index) => step(index + 1, t)))).toHaveLength(countCookableSteps(texts));
         expect(countCookableSteps(texts)).toBe(GOLDEN_CORPUS_STEPS.length);
+    });
+
+    it('walks the steps with text, as 008-FR-033a reads white space', () => {
+        const texts = ['Mix.', '', '   ', '\n\t', '\ufeff', '\u00a0', '\u0085', '\u200b', 'Bake.'];
+
+        // Literal numbers: `cookingStepsOf` calls the rule itself, so an expectation computed with it could not fail.
+        // 'Mix.' (1), U+0085 (7), U+200B (8) and 'Bake.' (9) count.
+        expect(cookingStepsOf(texts.map((t, index) => step(index + 1, t))).map(({ stepNumber }) => stepNumber)).toEqual(
+            [1, 7, 8, 9],
+        );
     });
 
     /**

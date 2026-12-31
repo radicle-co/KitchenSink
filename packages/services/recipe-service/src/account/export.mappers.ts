@@ -3,12 +3,13 @@
  *
  * Every function here is a pure transformation from a persisted row to its `AccountExport` fragment:
  * `timestamptz` values normalized to ISO-8601 strings, nulls carried through explicitly (a portability
- * document declares every field), and photo object keys resolved to CDN URLs. The impure assembly (the
+ * document declares every field), and the object keys of photo copies resolved to CDN URLs. The impure assembly (the
  * DB reads) lives in `AccountExportService`; these are the composable, exhaustively-testable core.
  */
 import { decodeOrigin } from '@kitchensink/recipe-core/recipe-state';
 
 import { resolveCdnUrl } from '../photos/photoView.js';
+import type { PhotoDownload } from '../photos/photos.service.js';
 import type { CollectionRow, RecipeCollectionRow } from '../database/schema/collections.js';
 import type { RecipeRatingRow } from '../database/schema/ratings.js';
 import type { RecipePhotoRow } from '../database/schema/photos.js';
@@ -123,18 +124,21 @@ export function mapRating(row: RecipeRatingRow): RatingExport {
 }
 
 /**
- * Map a `recipe_photos` row to its export shape, resolving both the full-size and thumbnail CDN URLs
- * against `mediaCdnUrl`. The bytes are never included — only keys and their resolved URLs. Pure.
+ * Map a `recipe_photos` row to its export shape: the private address of the upload, and the CDN URL of each copy it
+ * has. The bytes are never included. Pure.
  *
  * @param row - The photo row.
- * @param mediaCdnUrl - The CDN base URL used to resolve object keys to URLs.
+ * @param mediaCdnUrl - The CDN base URL used to resolve the copies' keys to URLs.
+ * @param original - The private address of the upload.
  */
-export function mapPhoto(row: RecipePhotoRow, mediaCdnUrl: string): PhotoExport {
+export function mapPhoto(row: RecipePhotoRow, mediaCdnUrl: string, original: PhotoDownload): PhotoExport {
     return {
         id: row.id,
         recipeId: row.recipeId,
         key: row.s3Key,
-        url: resolveCdnUrl(mediaCdnUrl, row.s3Key),
+        originalUrl: original.url,
+        originalUrlExpiresAt: original.expiresAt,
+        largeUrl: row.largeKey === null ? null : resolveCdnUrl(mediaCdnUrl, row.largeKey),
         thumbnailKey: row.thumbnailKey,
         thumbnailUrl: row.thumbnailKey === null ? null : resolveCdnUrl(mediaCdnUrl, row.thumbnailKey),
         contentType: row.contentType,

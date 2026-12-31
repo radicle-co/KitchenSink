@@ -794,7 +794,7 @@ describe('RecipesService.findReadableRecipe / findOwnedRecipe', () => {
 });
 
 describe('RecipesService.getById — cover thumbnail (FOLLOW-UP-CR-001-A)', () => {
-    /** A service whose embedded PhotosDal returns the given photo rows (cover comes from the first). */
+    /** A service whose embedded PhotosDal returns the given photo rows (cover comes from the first that has a copy). */
     function serviceWithPhotos(dal: RecipesDal, photoRows: Parameters<typeof makeRecipePhotoRow>[0][]): RecipesService {
         const photosDal = {
             findByRecipe: vi.fn().mockResolvedValue(photoRows.map((r) => makeRecipePhotoRow(r))),
@@ -807,28 +807,31 @@ describe('RecipesService.getById — cover thumbnail (FOLLOW-UP-CR-001-A)', () =
         });
     }
 
-    it("serves the cover from the first photo's THUMBNAIL, while the gallery keeps the full-size original", async () => {
+    it("serves the cover from the first photo's small copy, and the gallery its large copy", async () => {
         const dal = fakeRecipesDal({ findById: vi.fn().mockResolvedValue(publishable({ visibility: 'public' })) });
         const s3Key = 'recipes/01JOWNER/r-1/photos/p1';
         const thumbnailKey = `${s3Key}.thumb.jpg`;
-        const service = serviceWithPhotos(dal, [{ s3Key, thumbnailKey, sortOrder: 0 }]);
+        const largeKey = `${s3Key}.large.jpg`;
+        const service = serviceWithPhotos(dal, [{ s3Key, thumbnailKey, largeKey, sortOrder: 0 }]);
 
         const response = await service.getById({ viewerId: OTHER, id: 'r-1', caller: undefined, budget: 'read' });
 
-        // The cover is the thumbnail — a mutation that served `s3Key` (the original) fails here.
         expect(response.coverPhotoUrl).toBe(`${RECIPE_PHOTOS_CDN}/${thumbnailKey}`);
-        // ...but the embedded gallery photo is still the full-size original.
-        expect(response.photos?.[0]?.url).toBe(`${RECIPE_PHOTOS_CDN}/${s3Key}`);
+        expect(response.photos?.map((photo) => photo.url)).toEqual([`${RECIPE_PHOTOS_CDN}/${largeKey}`]);
     });
 
-    it('falls back to the original for a cover photo that has no thumbnail (pre-feature / degraded)', async () => {
+    it('leaves out a photo with no copy, from the gallery and from the cover', async () => {
         const dal = fakeRecipesDal({ findById: vi.fn().mockResolvedValue(publishable({ visibility: 'public' })) });
-        const s3Key = 'recipes/01JOWNER/r-1/photos/p1';
-        const service = serviceWithPhotos(dal, [{ s3Key, thumbnailKey: null, sortOrder: 0 }]);
+        const shownKey = 'recipes/01JOWNER/r-1/photos/p2';
+        const service = serviceWithPhotos(dal, [
+            { s3Key: 'recipes/01JOWNER/r-1/photos/p1', thumbnailKey: null, largeKey: null, sortOrder: 0 },
+            { s3Key: shownKey, thumbnailKey: `${shownKey}.thumb.jpg`, sortOrder: 1 },
+        ]);
 
         const response = await service.getById({ viewerId: OTHER, id: 'r-1', caller: undefined, budget: 'read' });
 
-        expect(response.coverPhotoUrl).toBe(`${RECIPE_PHOTOS_CDN}/${s3Key}`);
+        expect(response.coverPhotoUrl).toBe(`${RECIPE_PHOTOS_CDN}/${shownKey}.thumb.jpg`);
+        expect(response.photos?.map((photo) => photo.url)).toEqual([`${RECIPE_PHOTOS_CDN}/${shownKey}.large.jpg`]);
     });
 });
 

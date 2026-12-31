@@ -331,17 +331,22 @@ export type RatingExport = z.infer<typeof ratingExportSchema>;
 /**
  * Metadata (never the bytes) for one photo attached to an owner's recipe (a `recipe_photos` row).
  *
- * Both the object KEY and its resolved CDN URL are included; the image bytes are not. A consumer exercising
- * portability fetches the URLs itself, which keeps the document a JSON document.
+ * The uploaded file is reached by a private address that works for one hour at most; a new export gives a new one.
+ * Each copy has a lasting address. A consumer exercising portability fetches them itself, which keeps the document
+ * a JSON document.
  */
 export const photoExportSchema = z
     .object({
         id: exportIdSchema,
         recipeId: exportIdSchema,
-        /** The full-size object's S3 key. */
+        /** The uploaded file's S3 key. */
         key: z.string().min(1),
-        /** The resolved CDN URL of the full-size object. */
-        url: z.url(),
+        /** The private address that opens the uploaded file. */
+        originalUrl: z.url(),
+        /** When `originalUrl` stops working. */
+        originalUrlExpiresAt: exportTimestampSchema,
+        /** The large copy's resolved CDN URL, or `null` when the photo has none. */
+        largeUrl: z.url().nullable(),
         /** The cover-thumbnail rendition's S3 key, or `null` when the photo has none. */
         thumbnailKey: z.string().min(1).nullable(),
         /** The thumbnail rendition's resolved CDN URL, or `null` when there is none. */

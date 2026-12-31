@@ -1,10 +1,4 @@
-import {
-    ForbiddenException,
-    Inject,
-    Injectable,
-    InternalServerErrorException,
-    NotFoundException,
-} from '@nestjs/common';
+import { Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import * as Sentry from '@sentry/nestjs';
 import type { UserId } from '../types/index.js';
 import { AccountDAO, UserDAO } from '@kitchensink/identity-db';
@@ -12,6 +6,7 @@ import type { AccountRow, UserRow } from '@kitchensink/identity-db';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { DrizzleProvider } from '../database/database.module.js';
+import { inactiveAccountRefusal } from './domain/accountRefusal.js';
 
 export interface ResolvedUser {
     readonly user: UserRow;
@@ -40,7 +35,7 @@ export class ResolveUserService {
         // `tombstoned` (closed — recoverable only via admin reactivation), `erased` (gone). The account
         // exists (R1: the row is never hard-deleted) but must not be usable.
         if (user.status !== 'active') {
-            throw new ForbiddenException(user.status === 'suspended' ? 'User is suspended' : 'Account is closed');
+            throw inactiveAccountRefusal(user.status, 'User is suspended');
         }
 
         const account = await this.accountDao.findByUserId(sub as UserId);

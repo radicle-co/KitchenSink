@@ -11,7 +11,7 @@
 # CLICKING a link, so that part of a row is yours to keep honest.
 #
 # `*` rows below are specs whose navigation the guard cannot read (a path held in a variable).
-accountDangerZone.spec.ts	/, /profile, /sign-in/[[...sign-in]]
+accountDangerZone.spec.ts	/, /profile, /recipes, /sign-in/[[...sign-in]]
 addIngredientLoop.spec.ts	/, /recipes/[id], /recipes/[id]/edit, /recipes/new, /sign-in/[[...sign-in]]
 ambiguityReview.spec.ts	/, /recipes/[id], /recipes/[id]/edit, /sign-in/[[...sign-in]]
 authPages.spec.ts	/sign-in/[[...sign-in]], /sign-up/[[...sign-up]]

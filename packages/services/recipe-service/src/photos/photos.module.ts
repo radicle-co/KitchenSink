@@ -15,13 +15,13 @@ import {
     type PhotosConfig,
 } from './photos.service.js';
 import { PhotosDal } from './dal/photos.dal.js';
-import { createS3PhotoStorage } from './photos.storage.js';
+import { photoStorageFromConfig } from './photos.storage.js';
 import { createCloudFrontInvalidation } from './cdnInvalidation.js';
 
 /**
  * Photos module (recipe photos vertical). Owns the presign → upload → confirm → delete flow and the
  * `recipe_photos` metadata rows. Wires the {@link PhotosDal} over the global Drizzle client, the S3
- * storage port ({@link createS3PhotoStorage} — the real `S3Client` + presigner, adapted to
+ * storage port ({@link photoStorageFromConfig} — the real `S3Client` + presigner, adapted to
  * `PhotoStoragePort`), the CDN-invalidation port ({@link createCloudFrontInvalidation} — real
  * `CloudFrontClient`, or a no-op when `MEDIA_DISTRIBUTION_ID` is unset; HAZ-051/067/039), the
  * CloudFront base config, the {@link PhotosService}, and the {@link PhotosController} REST surface.
@@ -40,14 +40,7 @@ import { createCloudFrontInvalidation } from './cdnInvalidation.js';
         {
             provide: PHOTOS_STORAGE,
             inject: [ConfigService],
-            useFactory: (config: ConfigService) =>
-                createS3PhotoStorage({
-                    bucket: config.getOrThrow<string>('S3_BUCKET_PHOTOS'),
-                    region: config.get<string>('AWS_REGION') ?? DEFAULT_AWS_REGION,
-                    endpoint: config.get<string>('S3_ENDPOINT'),
-                    forcePathStyle: config.get<boolean>('S3_FORCE_PATH_STYLE') ?? false,
-                    presignExpirySeconds: config.get<number>('PRESIGNED_URL_EXPIRY_SECONDS') ?? 900,
-                }),
+            useFactory: photoStorageFromConfig,
         },
         {
             provide: PHOTOS_CONFIG,

@@ -1,14 +1,14 @@
 {
     "schemaVersion": 2,
     "counts": {
-        "boolean-prop-selects-subtree": 9,
-        "cross-platform-props-diverge": 33,
-        "missing-component-doc": 162,
+        "boolean-prop-selects-subtree": 8,
+        "cross-platform-props-diverge": 34,
+        "missing-component-doc": 161,
         "missing-module-doc": 24,
         "platform-singleton": 124,
         "ref-api": 26,
-        "undeclared-kind": 177,
-        "undocumented-prop": 247
+        "undeclared-kind": 176,
+        "undocumented-prop": 257
     },
     "findings": [
         {
@@ -129,16 +129,6 @@
             "message": "props carry no JSDoc description",
             "evidence": [
                 "ref"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "designSystem/checkBoxGlyph/CheckBoxGlyph",
-            "sourcePath": "packages/apps/commise/ui/src/checkBoxGlyph/CheckBoxGlyph.native.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `CheckBoxGlyph` in packages/apps/commise/ui/src/checkBoxGlyph/CheckBoxGlyph.native.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/ui/src/checkBoxGlyph/CheckBoxGlyph.native.tsx#CheckBoxGlyph"
             ]
         },
         {
@@ -6479,21 +6469,61 @@
             ]
         },
         {
-            "rule": "boolean-prop-selects-subtree",
-            "severity": "review",
-            "component": "featuresAccount/danger/AccountEraseDialog",
-            "sourcePath": "packages/apps/commise/features/account/src/danger/AccountEraseDialog.tsx",
-            "message": "a boolean prop selects between two rendered subtrees — behaviour switch, or display derivation?",
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseChoiceBox",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseChoiceBox.native.tsx",
+            "message": "props carry no JSDoc description",
             "evidence": [
-                "recipesError",
-                "recipesLoading"
+                "surface"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseChoiceBox",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseChoiceBox.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "surface"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseChoicePanel",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseChoicePanel.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "surface"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseChoicePanel",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseChoicePanel.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "surface"
+            ]
+        },
+        {
+            "rule": "cross-platform-props-diverge",
+            "severity": "review",
+            "component": "featuresAccount/danger/EraseConfirmWait",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseConfirmWait.tsx",
+            "message": "the web and native leaves declare different prop names",
+            "evidence": [
+                "web: line spoken",
+                "native: spoken"
             ]
         },
         {
             "rule": "platform-singleton",
             "severity": "review",
-            "component": "featuresAccount/danger/ErasePrivateFoodsNotice",
-            "sourcePath": "packages/apps/commise/features/account/src/danger/ErasePrivateFoodsNotice.native.tsx",
+            "component": "featuresAccount/danger/EraseConfirmWaitLine",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseConfirmWaitLine.native.tsx",
             "message": "a package that ships to both platforms has only one leaf of this component",
             "evidence": [
                 "native"
@@ -6502,11 +6532,73 @@
         {
             "rule": "undocumented-prop",
             "severity": "gap",
-            "component": "featuresAccount/danger/ErasePrivateFoodsNotice",
-            "sourcePath": "packages/apps/commise/features/account/src/danger/ErasePrivateFoodsNotice.native.tsx",
+            "component": "featuresAccount/danger/EraseConfirmWaitLine",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseConfirmWaitLine.native.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
-                "recipes"
+                "line"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseDeletedRecipes",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseDeletedRecipes.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "groups"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseDeletedRecipes",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseDeletedRecipes.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "groups"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseLockedLine",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseLockedLine.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "line"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseLockedLine",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseLockedLine.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "line"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseRecipesWait",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseRecipesWait.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "loaded",
+                "total"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseRecipesWait",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseRecipesWait.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "loaded",
+                "total"
             ]
         },
         {
@@ -7776,14 +7868,6 @@
             "severity": "gap",
             "component": "web/components/app/ShellBackToTop",
             "sourcePath": "packages/apps/commise/web/src/components/app/ShellBackToTop.tsx",
-            "message": "the component declaration has no JSDoc summary",
-            "evidence": []
-        },
-        {
-            "rule": "missing-component-doc",
-            "severity": "gap",
-            "component": "web/components/auth/AccountEraseForm",
-            "sourcePath": "packages/apps/commise/web/src/components/auth/AccountEraseForm.tsx",
             "message": "the component declaration has no JSDoc summary",
             "evidence": []
         },

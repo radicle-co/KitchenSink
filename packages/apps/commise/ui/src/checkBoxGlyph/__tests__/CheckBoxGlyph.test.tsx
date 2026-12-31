@@ -142,3 +142,21 @@ describe('CheckBoxGlyph (web)', () => {
         expect(check).toContain('motion-reduce:transition-none');
     });
 });
+
+describe('CheckBoxGlyph (web) — disabled', () => {
+    it('checked and disabled: the muted ink fill with the check in paper, never the action colour', () => {
+        const { container } = render(<CheckBoxGlyph checked disabled />);
+        const { className } = boxIn(container);
+
+        expect(className).toContain('bg-ink-muted');
+        expect(className).toContain('border-ink-muted');
+        expect(className).toContain('text-paper');
+        expect(className).not.toContain('bg-action');
+    });
+
+    it('unchecked and disabled keeps the control outline and no fill', () => {
+        const { container } = render(<CheckBoxGlyph checked={false} disabled />);
+
+        expect(boxIn(container).className).toBe(boxIn(render(<CheckBoxGlyph checked={false} />).container).className);
+    });
+});

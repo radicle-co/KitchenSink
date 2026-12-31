@@ -15,6 +15,7 @@
 import { sideInsetOf } from '@commise/test-utils';
 import { createElement } from 'react';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // Its leaves draw through the design system's Tamagui `Text` (ADR-0080), so the tree renders in its provider.
 import { render, renderWithTamagui, resolvedColour } from '@commise/ui/testing/tamagui';
 import { nativeTokens } from '@commise/ui/native';
@@ -72,7 +73,7 @@ vi.mock('@kitchensink/food-service-client/hooks', () => ({
 vi.mock('../../src/hooks/useProfileServiceClient.js', () => ({ useProfileServiceClient: () => ({}) }));
 vi.mock('@kitchensink/recipe-service-client/hooks', () => ({
     useRecipeServiceClient: () => ({ emitAnalyticsEvents: async () => undefined }),
-    useAllOwnerRecipes: () => ({ recipes: [], isLoading: false, isError: false, isComplete: true }),
+    useAllOwnerRecipes: () => ({ state: 'complete', recipes: [] }),
     useRequestAccountErasure: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
 }));
 
@@ -160,17 +161,19 @@ const failed = { data: undefined, isError: true, refetch } as unknown as Profile
 /** Render the page where the app does: under the snackbar host. */
 function renderProfile(onOpenDataSources = vi.fn(), onOpenYourFoods = vi.fn()) {
     render(
-        <SnackbarHost>
-            <ScrollHost>
-                {(bind) => (
-                    <ProfileScreen
-                        scrollBind={bind}
-                        onOpenDataSources={onOpenDataSources}
-                        onOpenYourFoods={onOpenYourFoods}
-                    />
-                )}
-            </ScrollHost>
-        </SnackbarHost>,
+        <QueryClientProvider client={new QueryClient()}>
+            <SnackbarHost>
+                <ScrollHost>
+                    {(bind) => (
+                        <ProfileScreen
+                            scrollBind={bind}
+                            onOpenDataSources={onOpenDataSources}
+                            onOpenYourFoods={onOpenYourFoods}
+                        />
+                    )}
+                </ScrollHost>
+            </SnackbarHost>
+        </QueryClientProvider>,
     );
 }
 
@@ -596,13 +599,15 @@ describe('ProfileScreen — the photo failure’s type and colour', () => {
     const renderFailedPhoto = (scheme: 'light' | 'dark'): HTMLElement => {
         setMutation({ isError: true });
         renderWithTamagui(
-            <SnackbarHost>
-                <ScrollHost>
-                    {(bind) => (
-                        <ProfileScreen scrollBind={bind} onOpenDataSources={vi.fn()} onOpenYourFoods={vi.fn()} />
-                    )}
-                </ScrollHost>
-            </SnackbarHost>,
+            <QueryClientProvider client={new QueryClient()}>
+                <SnackbarHost>
+                    <ScrollHost>
+                        {(bind) => (
+                            <ProfileScreen scrollBind={bind} onOpenDataSources={vi.fn()} onOpenYourFoods={vi.fn()} />
+                        )}
+                    </ScrollHost>
+                </SnackbarHost>
+            </QueryClientProvider>,
             scheme,
         );
 

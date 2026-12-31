@@ -14,7 +14,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RecipeSourceKind, RecipeSourceType } from '@kitchensink/recipe-core';
 
-import { evaluateSourceCorrection, type StoredSource } from '../sourceCorrectionPolicy.js';
+import { evaluateSourceCorrection, restatesStored, type StoredSource } from '../sourceCorrectionPolicy.js';
 
 /** Order two keys by their text, so a comparison of two sorted key lists does not depend on the default sort. */
 const byText = (a: string, b: string): number => a.localeCompare(b);
@@ -778,5 +778,16 @@ describe('evaluateSourceCorrection — a confirmed answer', () => {
             evaluateSourceCorrection({ statement: { ...STATEMENT, citation: `${LINK}#ingredients` }, stored: web })
                 .kind,
         ).toBe('unchanged');
+    });
+});
+
+describe('restatesStored — the comparison of two links is not the page key', () => {
+    const tracked = `${LINK}?utm_source=mail`;
+
+    it.each([
+        ['the tracking parameter is removed', LINK, tracked],
+        ['the tracking parameter is added', tracked, LINK],
+    ])('is another link when %s, so a cook’s clean-up of the link is saved', (_label, citation, sourceUrl) => {
+        expect(restatesStored({ ...STATEMENT, citation }, stored({ ...WEB_COPY, sourceUrl }))).toBe(false);
     });
 });

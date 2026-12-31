@@ -39,6 +39,7 @@ import {
     adminUserIdParamSchema,
     adminUserListItemSchema,
 } from '../src/admin/admin.schema.js';
+import { ageAssuranceSchema, recordAgeAssuranceRequestSchema } from '../src/ageAssurance/ageAssurance.schema.js';
 import { healthStatusSchema } from '../src/health/health.schema.js';
 import { patchUserSettingsRequestSchema, userSettingsSchema } from '../src/settings/settings.schema.js';
 
@@ -52,6 +53,8 @@ const components = {
     DeleteUserMeResponse: deleteUserMeResponseSchema,
     UserSettings: userSettingsSchema,
     PatchUserSettingsRequest: patchUserSettingsRequestSchema,
+    AgeAssurance: ageAssuranceSchema,
+    RecordAgeAssuranceRequest: recordAgeAssuranceRequestSchema,
     AvatarPresignResponse: avatarPresignResponseSchema,
     AdminUserListItem: adminUserListItemSchema,
     AdminListUsersResponse: adminListUsersResponseSchema,
@@ -260,6 +263,43 @@ const identityOpenApiSpec: OpenApiSpec<typeof components> = {
                 responses: {
                     '204': { description: 'Every setting is back to never chosen.' },
                     '401': unauthorized,
+                },
+            },
+        },
+        '/api/v1/users/me/age-assurance': {
+            get: {
+                operationId: 'getAgeAssurance',
+                summary: 'Read the age floor on record for the signed-in viewer',
+                description:
+                    'The floor on record, or `null` with none; the reader decides what a floor allows. The account’s ' +
+                    'status is read from the database. Served only under `/api/v1/` (ADR-0116).',
+                responses: {
+                    '200': { description: 'The floor on record.', schema: 'AgeAssurance' },
+                    '401': unauthorized,
+                    '403': {
+                        description:
+                            'The account is closed (`Account is closed`) or suspended, as the database has it.',
+                        schema: 'ApiError',
+                    },
+                },
+            },
+            post: {
+                operationId: 'recordAgeAssurance',
+                summary: 'Record that the viewer confirmed the age limit',
+                description:
+                    'Keeps one record for each account; the first record stays, and a second call also answers `204`. ' +
+                    'No birth date and no age is sent. An UNKNOWN FIELD IS A `400` (ADR-0116).',
+                requestBody: { description: 'What the viewer confirmed.', schema: 'RecordAgeAssuranceRequest' },
+                responses: {
+                    '204': { description: 'The confirmation is on record.' },
+                    '400': { description: 'A value or a field this route does not take.', schema: 'ApiError' },
+                    '401': unauthorized,
+                    '403': {
+                        description:
+                            'The account is closed (`Account is closed`) or suspended, as the database has it. ' +
+                            'Nothing was written.',
+                        schema: 'ApiError',
+                    },
                 },
             },
         },

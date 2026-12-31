@@ -216,7 +216,7 @@ describe('account export HTTP (integration)', () => {
         const { body } = await fetchExport();
 
         expect(body.photos.map((photo) => photo.recipeId)).toEqual([RECIPE_A_PUBLIC]);
-        expect(body.photos[0]?.url).toContain(`recipes/${OWNER_A}/photos/a.jpg`);
+        expect(body.photos[0]?.originalUrl).toContain(`recipes/${OWNER_A}/photos/a.jpg`);
 
         expect(body.versions.map((version) => version.recipeId)).toEqual([RECIPE_A_PUBLIC]);
         expect(body.versions.every((version) => version.createdBy === OWNER_A)).toBe(true);

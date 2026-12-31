@@ -45,6 +45,8 @@ vi.mock('@commise/ui/dialog-frame', async (importOriginal) => {
     };
 });
 
+import { said, seenLine } from '../__fixtures__/alerts.js';
+import { makeCancel, makeConfirm, makeFailure } from '../__fixtures__/index.js';
 import { AccountEraseDialog } from '../AccountEraseDialog.native.js';
 import type { AccountEraseDialogProps } from '../model.js';
 
@@ -67,15 +69,18 @@ afterEach(() => {
 
 const baseProps = (overrides: Partial<AccountEraseDialogProps> = {}): AccountEraseDialogProps => ({
     open: true,
-    donatableRecipes: [],
-    selectedRecipeIds: [],
-    onToggleRecipe: vi.fn(),
+    children: null,
+    confirm: makeConfirm({ disabled: false }),
+    cancel: makeCancel(),
+    alert: { line: '', occurrence: 0 },
+    announcement: '',
     phrase: PHRASE,
     onPhraseChange: vi.fn(),
-    onConfirm: vi.fn(),
-    onCancel: vi.fn(),
     ...overrides,
 });
+
+/** The two buttons of the dialog under test, at rest again after a press. Set by {@link show}. */
+let settled: () => Partial<AccountEraseDialogProps>;
 
 /**
  * Render the dialog and hand back a way to change its props, as its caller does while an erase runs. A press on Erase
@@ -85,16 +90,27 @@ const baseProps = (overrides: Partial<AccountEraseDialogProps> = {}): AccountEra
  * cannot occur there today.
  */
 function show(overrides: Partial<AccountEraseDialogProps> = {}): (next: Partial<AccountEraseDialogProps>) => void {
-    let current: Partial<AccountEraseDialogProps> = {
-        ...overrides,
-        onConfirm: () => {
-            change({ submitting: true });
-        },
-    };
+    const buttons = (busy: boolean): Partial<AccountEraseDialogProps> => ({
+        confirm: makeConfirm({
+            disabled: false,
+            busy,
+            onPress: () => {
+                change(buttons(true));
+            },
+        }),
+        cancel: makeCancel({ disabled: busy }),
+    });
+    settled = () => buttons(false);
+    let current: Partial<AccountEraseDialogProps> = { ...buttons(false), ...overrides };
     const { rerender } = render(<AccountEraseDialog {...baseProps(current)} />);
 
     const change = (next: Partial<AccountEraseDialogProps>): void => {
-        current = { ...current, ...next };
+        // The waiting line and the failure are the caller's to state on each change.
+        const kept = { ...current };
+        delete kept.waitLine;
+        delete kept.errorLine;
+        delete kept.alert;
+        current = { ...kept, ...next };
         rerender(<AccountEraseDialog {...baseProps(current)} />);
     };
 
@@ -103,7 +119,17 @@ function show(overrides: Partial<AccountEraseDialogProps> = {}): (next: Partial<
 
 const erase = (): HTMLElement => screen.getByRole('button', { name: 'Erase my data' });
 const cancel = (): HTMLElement => screen.getByRole('button', { name: 'Cancel' });
-const alertLine = (): HTMLElement => screen.getByRole('alert');
+
+const alertLine = (): HTMLElement => {
+    const line = seenLine();
+
+    if (line === undefined) {
+        throw new Error('no failure line');
+    }
+
+    return line;
+};
+
 const footerBox = (): HTMLElement => screen.getByTestId('dialogFooter');
 const nearestRequests = (): number => spy.revealer.mock.calls.filter(([request]) => request.kind === 'nearest').length;
 
@@ -137,7 +163,7 @@ const reportErrorLine = (): void => {
 
 describe('the erase dialog’s answer lines sit at the end of the content', () => {
     it('draws the busy line under the phrase field, in the scroller, and not in the footer', () => {
-        show({ submitting: true });
+        show({ confirm: makeConfirm({ disabled: false, busy: true }), cancel: makeCancel({ disabled: true }) });
 
         const field = screen.getByLabelText('Confirmation phrase');
         const line = screen.getByText('Erasing…');
@@ -148,12 +174,12 @@ describe('the erase dialog’s answer lines sit at the end of the content', () =
         expect(line.closest('[data-scroll-region]')).not.toBeNull();
     });
 
-    it('draws the error under the phrase field, in the scroller, as an alert, and not in the footer', () => {
-        show({ submitError: true });
+    it('draws the error under the phrase field, in the scroller, spoken as an alert, and not in the footer', () => {
+        show(makeFailure(ERROR));
 
         const field = screen.getByLabelText('Confirmation phrase');
 
-        expect(within(alertLine()).getByText(ERROR)).toBeTruthy();
+        expect(said()).toEqual([ERROR]);
         expect(field.compareDocumentPosition(alertLine()) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
             Node.DOCUMENT_POSITION_FOLLOWING,
         );
@@ -161,9 +187,9 @@ describe('the erase dialog’s answer lines sit at the end of the content', () =
     });
 
     it('F9: the footer holds the two buttons and nothing else, with or without an error', () => {
-        show({ submitError: true });
+        show(makeFailure(ERROR));
 
-        expect(within(footerBox()).queryByRole('alert')).toBeNull();
+        expect(within(footerBox()).queryByText(ERROR)).toBeNull();
         expect(within(footerBox()).getByRole('button', { name: 'Cancel' })).toBeTruthy();
         expect(within(footerBox()).getByRole('button', { name: 'Erase my data' })).toBeTruthy();
     });
@@ -171,7 +197,7 @@ describe('the erase dialog’s answer lines sit at the end of the content', () =
 
 describe('the error line shows itself only after a press in this opening was refused', () => {
     it('stays at the title when the dialog opens with an error already there', () => {
-        show({ submitError: true });
+        show(makeFailure(ERROR));
         reportErrorLine();
 
         expect(nearestRequests()).toBe(0);
@@ -185,7 +211,7 @@ describe('the error line shows itself only after a press in this opening was ref
 
         expect(nearestRequests()).toBe(0);
 
-        change({ submitting: false, submitError: true });
+        change({ ...settled(), ...makeFailure(ERROR) });
 
         expect(nearestRequests()).toBe(0);
 
@@ -201,21 +227,21 @@ describe('the error line shows itself only after a press in this opening was ref
         const change = show();
 
         fireEvent.click(erase());
-        change({ submitting: false, submitError: true });
+        change({ ...settled(), ...makeFailure(ERROR) });
 
         expect(alertLine()).toBeTruthy();
         expect(nearestRequests()).toBe(0);
     });
 
     it('retrying from an old error asks once, after the second refusal is shown', () => {
-        const change = show({ submitError: true });
+        const change = show(makeFailure(ERROR));
 
         fireEvent.click(erase());
         reportAround(screen.getByText('Erasing…'));
 
         expect(nearestRequests()).toBe(0);
 
-        change({ submitting: false, submitError: true });
+        change({ ...settled(), ...makeFailure(ERROR) });
         reportErrorLine();
 
         expect(nearestRequests()).toBe(1);
@@ -225,10 +251,10 @@ describe('the error line shows itself only after a press in this opening was ref
         const change = show();
 
         fireEvent.click(erase());
-        change({ submitting: false, submitError: true });
+        change({ ...settled(), ...makeFailure(ERROR) });
         reportErrorLine();
         change({ open: false });
-        change({ open: true, submitError: true });
+        change({ open: true, ...makeFailure(ERROR) });
         reportErrorLine();
 
         expect(nearestRequests()).toBe(1);
@@ -240,7 +266,7 @@ describe('a footer that moves around the error line', () => {
         const change = show();
 
         fireEvent.click(erase());
-        change({ submitting: false, submitError: true });
+        change({ ...settled(), ...makeFailure(ERROR) });
         reportErrorLine();
         const line = alertLine();
 
@@ -259,5 +285,59 @@ describe('a footer that moves around the error line', () => {
 
         expect(region?.getAttribute('data-scroll-region')).toBe('handled');
         expect(cancel().closest('[data-scroll-region]')).toBe(region);
+    });
+});
+
+/**
+ * The waiting line stands in the footer, above the buttons, and the words are spoken by one region in the content: the
+ * footer mounts again when it moves into the scroller, and Android does not speak a region that mounts with its text.
+ */
+describe('the erase dialog’s waiting line', () => {
+    const WAIT = 'You can erase your data once your recipes have loaded.';
+    const READY = 'Your recipes have loaded. You can erase your data now.';
+
+    const spoken = (): HTMLElement => {
+        const region = document.body.querySelector<HTMLElement>('[aria-live="polite"]');
+
+        if (region === null) {
+            throw new Error('no spoken region');
+        }
+
+        return region;
+    };
+
+    it('stands in the footer, before the buttons, only while the confirm action waits', () => {
+        const change = show({ waitLine: WAIT, confirm: makeConfirm() });
+        const line = within(footerBox()).getByText(WAIT);
+
+        expect(line.compareDocumentPosition(cancel()) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+
+        change({ announcement: READY });
+
+        expect(within(footerBox()).queryByText(WAIT)).toBeNull();
+    });
+
+    it('is spoken by the same node before and after the footer moves, and the phrase field keeps its node', () => {
+        const change = show();
+        const region = spoken();
+        const field = screen.getByLabelText('Confirmation phrase');
+
+        change({ waitLine: WAIT, confirm: makeConfirm() });
+        layOut({ card: 126, content: 300, footer: 152 });
+
+        expect(erase().closest('[data-scroll-region]')).not.toBeNull();
+        expect(spoken()).toBe(region);
+        expect(region.textContent).toBe(WAIT);
+        expect(footerBox().contains(region)).toBe(false);
+
+        change({ announcement: READY });
+        layOut({ card: 600, content: 300, footer: 100 });
+
+        expect(erase().closest('[data-scroll-region]')).toBeNull();
+        expect(spoken()).toBe(region);
+        expect(region.textContent).toBe(READY);
+        expect(screen.getByLabelText('Confirmation phrase')).toBe(field);
     });
 });

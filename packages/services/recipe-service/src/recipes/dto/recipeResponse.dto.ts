@@ -157,9 +157,9 @@ export interface RecipeResponse {
      */
     usesPremiumCapability: boolean;
     /**
-     * Absolute CDN URL of the cover photo (FR-001c) — lowest sort_order, deterministic tiebreak. Present
-     * on list (resolved via a cover LATERAL, no N+1) and on detail (the first of `photos`). ABSENT when
-     * the recipe has no photos. NOTE: full-size original until FOLLOW-UP-CR-001-A lands (no thumbnails).
+     * Absolute CDN URL of the cover photo (FR-001c): the small copy of the first photo, by sort order, that has
+     * one. Present on list (resolved via a cover LATERAL, no N+1) and on detail. ABSENT when the recipe has no
+     * photo to show.
      */
     coverPhotoUrl?: string;
     /** Whether any line is bound to a private food - the cook's own list only (ADR-0029 section 4). */

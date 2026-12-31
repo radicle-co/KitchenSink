@@ -157,6 +157,22 @@ describe('verifyClerkToken', () => {
     });
 
     it.each([
+        ['absent', {}],
+        ['null', { public_metadata: null }],
+        ['a string', { public_metadata: 'scopes' }],
+    ])('verifies the token and grants nothing when public_metadata is %s', async (_label, extra) => {
+        mockVerify.mockResolvedValue({ sub: 'user_1', azp: 'https://app.example.com', ...extra } as never);
+
+        expect(await verifyClerkToken('tok', CONFIG)).toMatchObject({
+            sub: 'user_1',
+            scopes: [],
+            roles: [],
+            permissions: [],
+            testPrincipal: false,
+        });
+    });
+
+    it.each([
         ['absent public_metadata', {}],
         ['a truthy NON-boolean ("true")', { public_metadata: { testPrincipal: 'true' } }],
         ['a truthy NON-boolean (1)', { public_metadata: { testPrincipal: 1 } }],
@@ -170,26 +186,6 @@ describe('verifyClerkToken', () => {
         mockVerify.mockResolvedValue({ sub: 'user_1', azp: 'https://app.example.com', ...extra } as never);
 
         expect((await verifyClerkToken('tok', CONFIG)).testPrincipal).toBe(false);
-    });
-
-    it('reads the publishing age limit as met from public_metadata.ageFloorMet (003B-FR-016)', async () => {
-        mockVerify.mockResolvedValue({
-            sub: 'user_1',
-            azp: 'https://app.example.com',
-            public_metadata: { ageFloorMet: 16 },
-        } as never);
-
-        expect((await verifyClerkToken('tok', CONFIG)).publishAgeMet).toBe(true);
-    });
-
-    it.each([
-        ['absent public_metadata', {}],
-        ['a null public_metadata', { public_metadata: null }],
-        ['a string public_metadata', { public_metadata: 'ageFloorMet' }],
-    ])('verifies the token and reads the age limit as not met for %s', async (_label, extra) => {
-        mockVerify.mockResolvedValue({ sub: 'user_1', azp: 'https://app.example.com', ...extra } as never);
-
-        expect((await verifyClerkToken('tok', CONFIG)).publishAgeMet).toBe(false);
     });
 
     /**

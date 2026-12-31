@@ -53,7 +53,6 @@ function principalFor(token: string): {
     permissions: string[];
     roles: readonly Role[];
     testPrincipal: boolean;
-    publishAgeMet: boolean;
 } {
     switch (token) {
         case 'pool':
@@ -64,7 +63,6 @@ function principalFor(token: string): {
                 permissions: [],
                 roles: [],
                 testPrincipal: true,
-                publishAgeMet: false,
             };
         case 'poolUnsynced':
             return {
@@ -73,7 +71,6 @@ function principalFor(token: string): {
                 permissions: [],
                 roles: [],
                 testPrincipal: true,
-                publishAgeMet: false,
             };
         case 'poolService':
             return {
@@ -83,7 +80,6 @@ function principalFor(token: string): {
                 permissions: [],
                 roles: [],
                 testPrincipal: true,
-                publishAgeMet: false,
             };
         case 'real':
             return {
@@ -93,7 +89,6 @@ function principalFor(token: string): {
                 permissions: [],
                 roles: [],
                 testPrincipal: false,
-                publishAgeMet: false,
             };
         case 'm2m':
             return {
@@ -102,7 +97,6 @@ function principalFor(token: string): {
                 permissions: [],
                 roles: [],
                 testPrincipal: false,
-                publishAgeMet: false,
             };
         default:
             throw new ClerkVerificationError();

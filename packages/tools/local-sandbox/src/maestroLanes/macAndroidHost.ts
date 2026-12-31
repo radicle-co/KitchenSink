@@ -17,6 +17,7 @@ import { tunnelsFromManifest, type Tunnel } from './iosLane.js';
 import type { LaneSpec, RunContext } from './laneTypes.js';
 import type { LocalSettings } from './localSettings.js';
 import { helperInstallScript, maestroJarOf } from './maestroLocaleHelper.js';
+import { slotPlanOf } from './slotPlan.js';
 import { HOST_PORT_VARIABLES, type HostPorts } from './stackFacts.js';
 import { createMacShotLister, macShotFolder } from './shotFiles.js';
 import { MacSession, macPathsOf, remote, type MacShell } from './macSession.js';
@@ -45,7 +46,7 @@ export interface MacAndroidHostOptions {
 }
 
 export function createMacAndroidHost(options: MacAndroidHostOptions): AndroidHost {
-    const session = new MacSession(options);
+    const session = new MacSession({ ...options, slot: slotPlanOf('android') });
     const { macRecipePort } = options.settings;
     const { name: avd, config: avdConfig } = options.avd;
     // Set before the AVD is made, so a half-made one is deleted too.
@@ -89,7 +90,7 @@ export function createMacAndroidHost(options: MacAndroidHostOptions): AndroidHos
             await session.androidLaneHost('ensure-avd', avd, image, ...avdConfig);
 
             localApk = apk;
-            const staged = macPathsOf().androidApp(key);
+            const staged = macPathsOf(slotPlanOf('android')).androidApp(key);
             remoteApk = `${session.paths.androidApp(key)}/app.apk`;
             await session.ssh(remote('mkdir', '-p', staged));
             await options.shell.run('scp', ['-F', session.sshConfig, apk, `${session.host}:${staged}/app.apk`]);
@@ -106,6 +107,8 @@ export function createMacAndroidHost(options: MacAndroidHostOptions): AndroidHos
         },
         adb,
         boot: async (lane: LaneSpec) => {
+            // Maestro keeps its driver state in this folder; iOS makes its own at boot too.
+            await session.ssh(remote('mkdir', '-p', session.paths.laneHome(lane.index)));
             await session.androidLaneHost('boot', avd, consolePort(lane.device));
         },
         install: async (lane: LaneSpec) => {

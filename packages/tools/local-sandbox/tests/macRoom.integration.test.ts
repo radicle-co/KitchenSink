@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createIosShell } from '../src/maestroLanes/iosShell.js';
 import { readMacRoom } from '../src/maestroLanes/macRoom.js';
 import { MacSession } from '../src/maestroLanes/macSession.js';
+import { slotPlanOf } from '../src/maestroLanes/slotPlan.js';
 
 const dirs: string[] = [];
 
@@ -35,7 +36,12 @@ function session(ssh: string): MacSession {
 
     vi.stubEnv('PATH', `${bin}:${process.env['PATH'] ?? ''}`);
 
-    return new MacSession({ env: { LOCAL_MAESTRO_IOS_HOST: 'mac' }, repoRoot: bin, shell: createIosShell() });
+    return new MacSession({
+        env: { LOCAL_MAESTRO_IOS_HOST: 'mac' },
+        repoRoot: bin,
+        shell: createIosShell(),
+        slot: slotPlanOf('ios'),
+    });
 }
 
 const FACTS = [

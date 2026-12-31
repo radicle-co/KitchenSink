@@ -12,7 +12,7 @@ vi.mock('node:os', async (importOriginal) => {
 });
 
 import { ANDROID_LANE_COST, createAndroidAdapter } from '../androidAdapter.js';
-import { ANDROID_LANE_SERIALS } from '../androidSerials.js';
+import { ANDROID_LANE_SERIALS } from '../slotPlan.js';
 import type { CommandPort, LaneSpec } from '../laneTypes.js';
 import { openTextSizeSession } from '../textSizeGuard.js';
 

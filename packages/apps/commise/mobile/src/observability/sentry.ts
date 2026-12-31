@@ -53,7 +53,8 @@ export const scrubText = (text: string): string => scrubbers.scrubText(text);
 export const scrubAttributes = <T>(value: T): T => scrubbers.scrubAttributes(value);
 
 /**
- * `beforeSend` hook: scrub user-data-bearing parts of an event, preserving the opaque user id.
+ * `beforeSend` and `beforeSendTransaction` hook: scrub user-data-bearing parts of a report, preserving the opaque
+ * user id.
  *
  * @param event - The Sentry event about to be sent.
  * @returns The same event, scrubbed. @sideEffect Mutates the event it is given.
@@ -135,6 +136,7 @@ export const initSentry = (): boolean => {
         // "undefined".
         ...(release === undefined ? {} : { release }),
         beforeSend: scrubEvent,
+        beforeSendTransaction: scrubEvent,
         beforeSendLog: scrubLog,
     });
 

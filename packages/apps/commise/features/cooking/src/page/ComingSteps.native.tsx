@@ -13,7 +13,7 @@ import type { FC } from 'react';
 import { YStack } from 'tamagui';
 
 import { useCookingRoom } from '../room/useCookingRoom.native.js';
-import { pageLayout, textWidths } from './pageLayout.js';
+import { pageEdges, pageLayout, textWidths } from './pageLayout.js';
 import { pageMessages } from './pageMessages.js';
 import type { ComingStepsProps } from './pageProps.js';
 import type { ComingStepView } from './pageView.js';
@@ -62,10 +62,11 @@ const Block: FC<BlockProps> = ({ step, heading, typeRole }) => {
 export const ComingSteps: FC<ComingStepsProps> = ({ coming: { next, later, afterOnPhone }, lastWords }) => {
     const copy = useMessages(pageMessages);
     const room = useCookingRoom();
-    const { showsStepNumber, comingFlowsOn } = pageLayout(room);
+    const { comingFlowsOn } = pageLayout(room);
+    const { start, end } = pageEdges(room).coming;
 
     return (
-        <YStack gap="$4" paddingEnd="$4" paddingStart={showsStepNumber ? '$7' : '$4'} paddingTop="$5">
+        <YStack gap="$4" paddingStart={start} paddingEnd={end} paddingTop="$5">
             {next === undefined ? null : <Block step={next} heading={copy.thenStep} typeRole="body" />}
             {comingFlowsOn
                 ? later.map((step, index) => (

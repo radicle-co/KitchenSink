@@ -13,12 +13,15 @@ import { Platform } from 'react-native';
 import { XStack } from 'tamagui';
 
 import { useCookingRoom } from '../room/useCookingRoom.native.js';
-import { textWidths } from './pageLayout.js';
+import { pageEdges, textWidths } from './pageLayout.js';
 import type { NowStepLineProps } from './pageProps.js';
 import { StepWords } from './StepWords.native.js';
 
-/** The space between the box and the words, as a token and in points. */
-const GAP = { token: '$2', px: 8 } as const;
+/** The box's column, which the gap takes out of the pull into the number's margin. */
+const BOX_COLUMN = 24;
+
+/** The least space between the box and the words. */
+const LEAST_GAP = 8;
 
 /**
  * A tickable line.
@@ -30,7 +33,9 @@ const GAP = { token: '$2', px: 8 } as const;
 export const NowStepLine: FC<NowStepLineProps> = ({ line: { text, time, current, ticked }, onToggle }) => {
     const room = useCookingRoom();
     const role = current ? 'stepText' : 'body';
-    const fitted = fitRow(text, textWidths(room).now, role, room.scale, GAP.px);
+    const { pull } = pageEdges(room);
+    const gap = Math.max(LEAST_GAP, pull - BOX_COLUMN);
+    const fitted = fitRow(text, textWidths(room).now + pull, role, room.scale, gap);
 
     return (
         <PressScale
@@ -40,19 +45,17 @@ export const NowStepLine: FC<NowStepLineProps> = ({ line: { text, time, current,
             width="fill"
             onPress={onToggle}
         >
-            <XStack minHeight={touchFloor()} gap={GAP.token} alignItems="flex-start" paddingVertical="$2">
+            <XStack minHeight={touchFloor()} gap={gap} marginStart={-pull} alignItems="flex-start" paddingVertical="$2">
                 {fitted.hanging ? <CheckBoxGlyph checked={ticked} textRole={fitted.typeRole} /> : null}
                 <ScrollerText
                     typeRole={fitted.typeRole}
-                    color={ticked ? '$inkMuted' : '$ink'}
+                    color={ticked || !current ? '$inkMuted' : '$ink'}
                     flex={1}
                     android_hyphenationFrequency={androidHyphenation(fitted.text)}
                 >
                     {/* iOS takes the line height from the first character; Android loses its hyphens with one. */}
                     {!fitted.hanging && Platform.OS === 'ios' ? ZERO_WIDTH_SPACE : null}
-                    {fitted.hanging ? null : (
-                        <XStack width={boxRoomAt(fitted.typeRole, room.scale, GAP.px)} height={1} />
-                    )}
+                    {fitted.hanging ? null : <XStack width={boxRoomAt(fitted.typeRole, room.scale, gap)} height={1} />}
                     <StepWords text={text} drawn={fitted.text} time={time} typeRole={fitted.typeRole} />
                 </ScrollerText>
                 {fitted.hanging ? null : (

@@ -58,6 +58,17 @@ describe('NowStepLine', () => {
         expect(onToggle).toHaveBeenCalledTimes(1);
     });
 
+    it('is muted while it is not current', () => {
+        render(<NowStepLine line={{ ...LINE, current: false }} onToggle={vi.fn()} />);
+        render(
+            <NowStepLine line={{ text: 'Now.', ticked: false, current: true, time: undefined }} onToggle={vi.fn()} />,
+        );
+
+        expect(resolvedStyle(screen.getByText('5 min').parentElement!, 'color')).not.toBe(
+            resolvedStyle(screen.getByText('Now.'), 'color'),
+        );
+    });
+
     it('is body sized when it is not current, and keeps its words in a narrow room', () => {
         viewport.width = 160;
         render(
@@ -81,6 +92,22 @@ describe('NowStep', () => {
         );
 
         expect(screen.getByRole('region', { name: 'Step 4 of 6' }).textContent).toBe('4words');
+    });
+
+    it('draws no number where it is handed none, as for a step of several lines', () => {
+        render(<NowStep label="Step 4 of 6">words</NowStep>);
+
+        expect(screen.getByRole('region').textContent).toBe('words');
+    });
+
+    it('pads as the picture does from the edge of the page', () => {
+        render(
+            <NowStep label="Step 4 of 6" number={4}>
+                words
+            </NowStep>,
+        );
+
+        expect(resolvedStyle(screen.getByRole('region'), 'paddingInlineStart')).toBe('48px');
     });
 
     it('draws no number where the room has none', () => {

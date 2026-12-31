@@ -3,7 +3,7 @@
  * stored ones only; the current step's time is found in the cook's own words.
  *
  * Mutation lens: read a coming time from the words, drop the started gate on the phone's second step, keep a line
- * current after all are ticked, or give a one-line step a tick, and a row fails.
+ * current after all are ticked, and a row fails.
  */
 import { cookingStepsOf, stepPlace } from '@kitchensink/cooking-core';
 import { describe, expect, it } from 'vitest';

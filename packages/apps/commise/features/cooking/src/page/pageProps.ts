@@ -13,7 +13,8 @@ export interface StepWordsProps {
 export interface NowStepProps {
     /** The region's name: the place. */
     readonly label: string;
-    readonly number: number;
+    /** Absent for a step of several lines: its tick boxes stand in the number's margin. */
+    readonly number?: number;
     readonly children: ReactNode;
 }
 

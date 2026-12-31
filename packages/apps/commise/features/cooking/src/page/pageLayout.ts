@@ -29,18 +29,39 @@ const EDGES = { phone: 2 * 16, tablet: 2 * 24 } as const;
 
 const EM = 16;
 
-/** The step's own pads in px: the number's margin, or the plain side, and the end. */
-const PADS = { numbered: 48, plain: 16, end: 16 } as const;
-
-/** The step before stands in both edges' pads, after its tick and the gap. */
-const PREVIOUS_REST = 2 * 32 + 16 + 16;
-
 /** The widths, in px, that a phone's words are fitted to. */
 export interface TextWidths {
     readonly now: number;
     readonly coming: number;
-    readonly previous: number;
 }
+
+/** A block's pads from the edges of its own column, in px. */
+export interface Pads {
+    readonly start: number;
+    readonly end: number;
+}
+
+/** What the parts of the page pad by, in px (mockups r7-page-final). */
+export interface PageEdges {
+    readonly now: Pads;
+    readonly coming: Pads;
+    /** How far a tick row starts before the words of a one-line step, so its words start where theirs do. */
+    readonly pull: number;
+}
+
+const PADS = {
+    phone: { number: 48, plain: 16, end: 16 },
+    tablet: { start: 40, end: 0 },
+    desktop: { start: 80, end: 32 },
+    now: { start: 56, end: 24 },
+    coming: { start: 24, end: 24 },
+} as const;
+
+const PULL = { phone: 32, tablet: 40, desktop: 48 } as const;
+
+/** The desktop's recipe column, and the share of a sideways page that the coming steps take. */
+const DESKTOP_COLUMN = 704;
+const COMING_SHARE = 0.38;
 
 /**
  * The same rules for the web, as media queries: the server knows no window. A `rem` in a media query is the browser's
@@ -49,7 +70,17 @@ export interface TextWidths {
  */
 export const PAGE_CLASS = {
     /** Hides the step number. */
-    noNumber: 'max-[15rem]:hidden [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:hidden',
+    noNumber:
+        '[@media(max-width:15rem)]:hidden [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:hidden',
+    /** The current step's own pads. */
+    now: 'pe-4 ps-12 [@media(max-width:15rem)]:ps-4 [@media(min-width:640px)_and_(min-height:416.02px)]:pe-0 [@media(min-width:640px)_and_(min-height:416.02px)]:ps-10 [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:pe-6 [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:ps-14 min-[1024px]:min-[62rem]:pe-8! min-[1024px]:min-[62rem]:ps-20!',
+    /** The coming steps' pads. */
+    coming: 'pe-4 ps-12 [@media(max-width:15rem)]:ps-4 [@media(min-width:640px)_and_(min-height:416.02px)]:pe-0 [@media(min-width:640px)_and_(min-height:416.02px)]:ps-10 [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:px-6 min-[1024px]:min-[62rem]:pe-8! min-[1024px]:min-[62rem]:ps-20!',
+    /** Where the step's number stands. */
+    number: 'start-4 [@media(min-width:640px)_and_(min-height:416.02px)]:start-0 [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:start-6 min-[1024px]:min-[62rem]:start-8!',
+    /** A tick row: it starts in the number's margin, and its gap takes what the box leaves. */
+    tickRow:
+        '-ms-8 gap-2 [@media(max-width:15rem)]:ms-0 [@media(min-width:640px)_and_(min-height:416.02px)]:-ms-10 [@media(min-width:640px)_and_(min-height:416.02px)]:gap-4 min-[1024px]:min-[62rem]:-ms-12! min-[1024px]:min-[62rem]:gap-6!',
     /** The block of later steps: hidden until the coming steps flow on. */
     flows: 'hidden [@media(min-width:640px)_and_(min-height:416.02px)]:block min-[1024px]:min-[62rem]:block',
     /** The phone's second coming step: hidden where they flow on. */
@@ -95,15 +126,49 @@ export function pageLayout({ width, height, scale }: CookingRoom): PageLayout {
 }
 
 /**
+ * The pads for a room. A phone's count from the edge of the page, a tablet's from the edge of its column.
+ *
+ * @param room - The window less its safe areas, and the cook's text size.
+ * @returns What each block pads by. Pure.
+ */
+export function pageEdges(room: CookingRoom): PageEdges {
+    const { showsStepNumber, comingBeside, comingFlowsOn, hasAside } = pageLayout(room);
+    const { phone, tablet, desktop } = PADS;
+
+    if (comingBeside) {
+        return { now: PADS.now, coming: PADS.coming, pull: PULL.phone };
+    }
+
+    const numbered = { start: showsStepNumber ? phone.number : phone.plain, end: phone.end };
+    const pads = hasAside ? desktop : comingFlowsOn ? tablet : numbered;
+    const pull = hasAside ? PULL.desktop : comingFlowsOn ? PULL.tablet : PULL.phone;
+
+    return { now: pads, coming: pads, pull: showsStepNumber ? pull : 0 };
+}
+
+/**
  * The widths for a room.
  *
  * @param room - The window less its safe areas, and the cook's text size.
  * @returns What each block of words has. Pure.
  */
 export function textWidths(room: CookingRoom): TextWidths {
-    const { sectionWidth, showsStepNumber, comingBeside } = pageLayout(room);
-    const pads = (showsStepNumber ? PADS.numbered : PADS.plain) + PADS.end;
-    const now = sectionWidth - pads;
+    const { comingBeside, comingFlowsOn, hasAside } = pageLayout(room);
+    const { now, coming } = pageEdges(room);
+    const inside = (column: number, pads: Pads): number => column - pads.start - pads.end;
 
-    return { now, coming: comingBeside ? SIDEWAYS_REST - pads : now, previous: sectionWidth - PREVIOUS_REST };
+    if (comingBeside) {
+        return {
+            now: inside(Math.floor(room.width * (1 - COMING_SHARE)), now),
+            coming: inside(Math.floor(room.width * COMING_SHARE), coming),
+        };
+    }
+
+    const column = hasAside
+        ? DESKTOP_COLUMN
+        : comingFlowsOn
+          ? Math.min(COLUMN.max, room.width - EDGES.tablet)
+          : room.width;
+
+    return { now: inside(column, now), coming: inside(column, coming) };
 }

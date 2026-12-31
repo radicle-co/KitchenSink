@@ -7,8 +7,12 @@ import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
 import { PRESS_FILL_CLASS } from '@commise/ui/surface-tone';
 import type { FC } from 'react';
 
+import { PAGE_CLASS } from './pageLayout.js';
 import type { NowStepLineProps } from './pageProps.js';
 import { StepWords } from './StepWords.js';
+
+/** The narrowest row beside the box: a 320 px page less its sides, a classic scrollbar, and the box at 200% text. */
+const ROW_BESIDE_BOX_PX = 320 - 2 * 16 - 20 - 40;
 
 /**
  * A tickable line.
@@ -22,13 +26,18 @@ export const NowStepLine: FC<NowStepLineProps> = ({ line, onToggle }) => (
         aria-checked={line.ticked}
         aria-label={line.text}
         onClick={onToggle}
-        className={`flex min-h-12 w-full items-start gap-2 rounded-md text-start ${PRESS_FILL_CLASS.pointer} ${FOCUS_RING_CLASS.inset}`}
+        className={`flex min-h-12 items-start rounded-md text-start ${PAGE_CLASS.tickRow} ${PRESS_FILL_CLASS.pointer} ${FOCUS_RING_CLASS.inset}`}
     >
         <CheckBoxGlyph checked={line.ticked} textRole={line.current ? 'stepText' : 'body'} />
         <span
-            className={`min-w-0 flex-1 break-words ${line.current ? 'font-display text-step-text' : 'font-body text-body'} ${line.ticked ? 'text-ink-muted' : 'text-ink'}`}
+            className={`min-w-0 flex-1 break-words ${line.current ? 'font-display text-step-text' : 'font-body text-body'} ${line.ticked || !line.current ? 'text-ink-muted' : 'text-ink'}`}
         >
-            <StepWords text={line.text} time={line.time} typeRole={line.current ? 'stepText' : 'body'} />
+            <StepWords
+                text={line.text}
+                time={line.time}
+                typeRole={line.current ? 'stepText' : 'body'}
+                rowPx={ROW_BESIDE_BOX_PX}
+            />
         </span>
     </button>
 );

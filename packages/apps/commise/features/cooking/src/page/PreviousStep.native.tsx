@@ -18,10 +18,10 @@ import type { PreviousStepProps } from './pageProps.js';
  */
 export const PreviousStep: FC<PreviousStepProps> = ({ step }) => {
     const room = useCookingRoom();
-    const width = textWidths(room).previous;
+    const width = textWidths(room).now;
 
     return (
-        <XStack gap="$4" paddingHorizontal="$6">
+        <XStack gap="$6" paddingHorizontal="$6">
             <Icon name="check" size={16} tone="inkMuted" />
             <YStack flex={1}>
                 {step.lines.map((line, index) => {

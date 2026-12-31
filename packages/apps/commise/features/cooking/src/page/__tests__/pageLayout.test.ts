@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { PAGE_CLASS, pageLayout } from '../pageLayout.js';
-import { textWidths } from '../pageLayout.js';
+import { pageEdges, textWidths } from '../pageLayout.js';
 
 const at = (width: number, height: number, scale = 1) => pageLayout({ width, height, scale });
 
@@ -49,7 +49,7 @@ describe('pageLayout', () => {
     });
 
     it('writes the same numbers into the web classes', () => {
-        expect(PAGE_CLASS.noNumber).toContain('max-[15rem]:hidden');
+        expect(PAGE_CLASS.noNumber).toContain('[@media(max-width:15rem)]:hidden');
         expect(PAGE_CLASS.noNumber).toContain('(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)');
 
         for (const rule of [PAGE_CLASS.flows, PAGE_CLASS.phoneOnly]) {
@@ -88,23 +88,44 @@ describe('pageLayout', () => {
     });
 });
 
+// The widths are the approved pictures' own (mockups r7-page-final, boxes.json).
 describe('textWidths', () => {
     const widths = (width: number, height: number, scale = 1) => textWidths({ width, height, scale });
 
-    it('takes the number margin and the end pad off the section', () => {
-        // 390 - 2 x 16 = 358, less 48 and 16.
-        expect(widths(390, 844)).toMatchObject({ now: 294, coming: 294 });
+    it.each([
+        ['a phone', 390, 844, 1, 326],
+        ['a phone with no room for the number', 320, 568, 2, 288],
+        ['a tablet upright', 820, 1180, 1, 600],
+        ['a desktop', 1280, 800, 1, 592],
+    ] as const)('gives %s the picture’s width for the step and the coming steps', (_name, width, height, scale, px) => {
+        expect(widths(width, height, scale)).toEqual({ now: px, coming: px });
     });
 
-    it('keeps only the side pads where the number goes', () => {
-        expect(widths(320, 568, 2)).toMatchObject({ now: 288 - 32 });
+    it.each([
+        [844, 390, 443, 272],
+        [667, 375, 333, 205],
+    ] as const)('splits a %i by %i sideways page into two columns', (width, height, now, coming) => {
+        expect(widths(width, height)).toEqual({ now, coming });
     });
 
-    it('gives the coming column its own width where it stands beside the step', () => {
-        expect(widths(844, 390)).toMatchObject({ now: 844 - 420 - 64, coming: 420 - 64 });
+    it('keeps one column sideways where the coming steps do not stand beside', () => {
+        expect(widths(844, 390, 2)).toEqual({ now: 812, coming: 812 });
+    });
+});
+
+describe('pageEdges', () => {
+    const edges = (width: number, height: number, scale = 1) => pageEdges({ width, height, scale });
+
+    it.each([
+        ['a phone', 390, 844, 1, { start: 48, end: 16 }, 32],
+        ['a phone with no room for the number', 320, 568, 2, { start: 16, end: 16 }, 0],
+        ['a tablet upright', 820, 1180, 1, { start: 40, end: 0 }, 40],
+        ['a desktop', 1280, 800, 1, { start: 80, end: 32 }, 48],
+    ] as const)('gives %s its pads and the pull of a tick row', (_name, width, height, scale, pads, pull) => {
+        expect(edges(width, height, scale)).toEqual({ now: pads, coming: pads, pull });
     });
 
-    it('takes both pads, the tick and its gap off the step before', () => {
-        expect(widths(1280, 800)).toMatchObject({ previous: 640 - 96 });
+    it('pads the two sideways columns apart', () => {
+        expect(edges(844, 390)).toEqual({ now: { start: 56, end: 24 }, coming: { start: 24, end: 24 }, pull: 32 });
     });
 });

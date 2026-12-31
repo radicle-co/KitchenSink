@@ -41,7 +41,7 @@ export const ComingSteps: FC<ComingStepsProps> = ({ coming: { next, later, after
     const copy = useMessages(pageMessages);
 
     return (
-        <div className="flex flex-col gap-4 pe-4 ps-12 pt-6 max-[15rem]:ps-4">
+        <div className={`flex flex-col gap-4 pt-6 ${PAGE_CLASS.coming}`}>
             {next === undefined ? null : <Block step={next} heading={copy.thenStep} typeRole="body" />}
             {later.length === 0 ? null : (
                 <div className={PAGE_CLASS.flows}>

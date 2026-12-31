@@ -7,7 +7,7 @@ import type { FC } from 'react';
 import { XStack, YStack } from 'tamagui';
 
 import { useCookingRoom } from '../room/useCookingRoom.native.js';
-import { pageLayout } from './pageLayout.js';
+import { pageEdges, pageLayout } from './pageLayout.js';
 import type { NowStepProps } from './pageProps.js';
 
 /**
@@ -16,18 +16,13 @@ import type { NowStepProps } from './pageProps.js';
  * @componentKind orchestration
  */
 export const NowStep: FC<NowStepProps> = ({ label, number, children }) => {
-    const { showsStepNumber } = pageLayout(useCookingRoom());
+    const room = useCookingRoom();
+    const { start, end } = pageEdges(room).now;
+    const numbered = number !== undefined && pageLayout(room).showsStepNumber;
 
     return (
-        <YStack
-            role="region"
-            aria-label={label}
-            collapsable={false}
-            gap="$2"
-            paddingEnd="$4"
-            paddingStart={showsStepNumber ? '$7' : '$4'}
-        >
-            {showsStepNumber ? (
+        <YStack role="region" aria-label={label} collapsable={false} gap="$2" paddingStart={start} paddingEnd={end}>
+            {numbered ? (
                 <XStack aria-hidden position="absolute" top={0} start="$4">
                     <Text typeRole="stepText" color="$actionText">
                         {number}

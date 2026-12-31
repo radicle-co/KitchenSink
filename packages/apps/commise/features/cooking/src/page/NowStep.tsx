@@ -13,13 +13,15 @@ import type { NowStepProps } from './pageProps.js';
  * @componentKind render
  */
 export const NowStep: FC<NowStepProps> = ({ label, number, children }) => (
-    <section aria-label={label} className="relative flex flex-col gap-2 pe-4 ps-12 max-[15rem]:ps-4">
-        <span
-            aria-hidden="true"
-            className={`absolute start-4 top-0 font-display text-step-text text-action-text ${PAGE_CLASS.noNumber}`}
-        >
-            {number}
-        </span>
+    <section aria-label={label} className={`relative flex flex-col gap-2 ${PAGE_CLASS.now}`}>
+        {number === undefined ? null : (
+            <span
+                aria-hidden="true"
+                className={`absolute top-0 font-display text-step-text text-action-text ${PAGE_CLASS.number} ${PAGE_CLASS.noNumber}`}
+            >
+                {number}
+            </span>
+        )}
         {children}
     </section>
 );

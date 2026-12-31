@@ -9,7 +9,7 @@ import { View as TamaguiView } from 'tamagui';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { Text } from '../../text/Text.native.js';
-import { bodyFontFace } from '../../tokens/scale.js';
+import { bodyFontFace, displayFontFace } from '../../tokens/scale.js';
 import { measureTextWidth } from '../measureText.js';
 import { glyphStub } from '../lucideNativeGlyph.native.js';
 import { renderWithTamagui } from '../tamaguiTesting.native.js';
@@ -255,5 +255,194 @@ describe('layOutPage', () => {
         screen.getByTestId('late').classList.add('_f-123');
 
         expect(() => layOut(100)).toThrow(/flex/u);
+    });
+
+    it('reads padding and margin that a token sets on all sides', () => {
+        render(
+            <>
+                <TamaguiView testID="padded" padding="$4">
+                    <View style={{ height: 10 }} />
+                </TamaguiView>
+                <TamaguiView testID="spaced" margin="$4" height={10} />
+            </>,
+        );
+        const box = layOut(100);
+
+        expect(box('padded').height).toBe(42);
+        expect(box('spaced')).toEqual({ left: 16, top: 58, width: 68, height: 10 });
+    });
+
+    it.each(['paddingStart', 'paddingEnd', 'marginStart', 'marginEnd', 'start', 'end'])(
+        'refuses the logical edge %s, which it does not model',
+        (property) => {
+            render(<TamaguiView {...{ [property]: 4 }} />);
+
+            expect(() => layOut(200)).toThrow(/cannot model/u);
+        },
+    );
+
+    it.each([
+        ['a zero-width space', 'mm mm\u200bmm', 'mm mm'],
+        ['a typed hyphen', 'mm mm-mm', 'mm mm-'],
+        ['a dash', 'mm mm\u2013mm', 'mm mm\u2013'],
+    ])('wraps at %s', (_, words, firstLine) => {
+        render(
+            <Text testID="words" alignSelf="flex-start">
+                {words}
+            </Text>,
+        );
+
+        expect(layOut(widthOf(firstLine))('words').width).toBeGreaterThan(widthOf(firstLine) - 2);
+    });
+
+    it('takes the width of the hyphen it draws', () => {
+        render(
+            <Text testID="words" alignSelf="flex-start">
+                {'mm mm\u00adm'}
+            </Text>,
+        );
+
+        expect(layOut(widthOf('mm mm'))('words').width).toBeLessThanOrEqual(widthOf('mmm'));
+    });
+
+    it('ends a line at a newline', () => {
+        render(<Text testID="words">{'mm\nmm'}</Text>);
+
+        expect(layOut(200)('words').height).toBe(2 * BODY.lineHeight);
+    });
+
+    it.each([
+        ['fontSize', '20px'],
+        ['fontFamily', displayFontFace.semibold],
+    ] as const)('refuses a nested text that differs only in %s', (property, value) => {
+        render(
+            <Text>
+                a<Text testID="inner">b</Text>
+            </Text>,
+        );
+        screen.getByTestId('inner').style[property] = value;
+
+        expect(() => layOut(200)).toThrow(/nested text/u);
+    });
+
+    it.each([
+        ['alignContent', 'center'],
+        ['letterSpacing', '1px'],
+        ['textTransform', 'uppercase'],
+        ['boxSizing', 'content-box'],
+    ] as const)('refuses a style it does not model: %s', (property, value) => {
+        render(<View testID="styled" />);
+        screen.getByTestId('styled').style[property] = value;
+
+        expect(() => layOut(200)).toThrow(new RegExp(`cannot model ${property}`, 'u'));
+    });
+
+    it.each([
+        ['letterSpacing', '1px'],
+        ['textTransform', 'uppercase'],
+    ] as const)('refuses a nested text with %s', (property, value) => {
+        render(
+            <Text>
+                a<Text testID="inner">b</Text>
+            </Text>,
+        );
+        screen.getByTestId('inner').style[property] = value;
+
+        expect(() => layOut(200)).toThrow(new RegExp(`cannot model ${property}`, 'u'));
+    });
+
+    it('refuses an svg, which it would otherwise leave out', () => {
+        render(
+            <View>
+                <svg />
+            </View>,
+        );
+
+        expect(() => layOut(200)).toThrow(/svg/u);
+    });
+
+    it('refuses an absolute child of a static box', () => {
+        render(
+            <View testID="parent">
+                <View style={{ position: 'absolute', height: 10 }} />
+            </View>,
+        );
+        screen.getByTestId('parent').style.position = 'static';
+
+        expect(() => layOut(200)).toThrow(/static/u);
+    });
+
+    it.each([
+        ['its own flexGrow', <TamaguiView key="g" flex={1} flexGrow={2} />],
+        ['a negative flex', <TamaguiView key="n" flex={-1} />],
+    ])('refuses a flex with %s', (_, tree) => {
+        render(tree);
+
+        expect(() => layOut(200)).toThrow(/cannot model (?:the )?flex/u);
+    });
+
+    it('shares the height by the flex numbers', () => {
+        render(
+            <View style={{ height: 90 }}>
+                <TamaguiView testID="two" flex={2} />
+                <TamaguiView testID="one" flex={1} />
+            </View>,
+        );
+        const box = layOut(100);
+
+        expect([box('two').height, box('one').height]).toEqual([60, 30]);
+    });
+
+    it('places a box by alignSelf, alignItems and justifyContent', () => {
+        render(
+            <>
+                <View testID="self" style={{ alignSelf: 'flex-end', width: 20, height: 10 }} />
+                <View style={{ height: 100, alignItems: 'center', justifyContent: 'center' }}>
+                    <View testID="centred" style={{ width: 20, height: 20 }} />
+                </View>
+            </>,
+        );
+        const box = layOut(100);
+
+        expect(box('self').left).toBe(80);
+        expect(box('centred')).toEqual({ left: 40, top: 50, width: 20, height: 20 });
+    });
+
+    it('counts a border and a column gap', () => {
+        render(
+            <View style={{ borderWidth: 3, flexDirection: 'row', columnGap: 8 }}>
+                <View style={{ width: 20, height: 10 }} />
+                <View testID="second" style={{ width: 20, height: 10 }} />
+            </View>,
+        );
+
+        expect(layOut(100)('second')).toEqual({ left: 31, top: 3, width: 20, height: 10 });
+    });
+
+    it('leaves out a hidden box, and puts the children of a box-less wrapper in its place', () => {
+        render(
+            <View style={{ flexDirection: 'row' }}>
+                <View style={{ display: 'none', width: 50 }} />
+                <View testID="wrapper">
+                    <View testID="first" style={{ width: 20 }} />
+                    <View testID="second" style={{ width: 20 }} />
+                </View>
+            </View>,
+        );
+        screen.getByTestId('wrapper').style.display = 'contents';
+        const box = layOut(100);
+
+        expect([box('first').left, box('second').left]).toEqual([0, 20]);
+    });
+
+    it('shrinks a box that a style lets shrink', () => {
+        render(
+            <View style={{ flexDirection: 'row' }}>
+                <View testID="first" style={{ width: 80, flexShrink: 1 }} />
+                <View style={{ width: 80, flexShrink: 1 }} />
+            </View>,
+        );
+
+        expect(layOut(100)('first').width).toBe(50);
     });
 });

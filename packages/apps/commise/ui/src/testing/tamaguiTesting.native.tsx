@@ -31,14 +31,15 @@ const VARIABLE = /^var\(--([\w-]+)\)$/u;
  * Every Tamagui flex-family class seen on its way into a sheet, with its `flex` number when it declares the shorthand.
  * Tamagui writes that as `flex: n 0 0`, and jsdom drops the rule's body for its unitless basis, so no sheet holds it.
  */
-export const tamaguiFlexRules = new Map<string, number | undefined>();
+const tamaguiFlexRules = new Map<string, number | undefined>();
 
 // @sideEffect Wraps `insertRule` once, when a test imports this module.
 const insertRule = CSSStyleSheet.prototype.insertRule;
 
 CSSStyleSheet.prototype.insertRule = function record(this: CSSStyleSheet, rule: string, index?: number): number {
     const name = /^\.(_f-\d+)/u.exec(rule)?.[1];
-    const flex = /\{\s*flex:\s*([\d.]+)/u.exec(rule)?.[1];
+    // Tamagui writes a negative `flex` as `0 auto`, and `flex: 0` as `0 0 auto`.
+    const flex = /\{\s*flex:\s*0 auto\b/u.test(rule) ? '-1' : /\{\s*flex:\s*([\d.]+)/u.exec(rule)?.[1];
 
     if (name !== undefined) {
         tamaguiFlexRules.set(name, flex === undefined ? tamaguiFlexRules.get(name) : Number(flex));
@@ -47,32 +48,54 @@ CSSStyleSheet.prototype.insertRule = function record(this: CSSStyleSheet, rule: 
     return insertRule.call(this, rule, index);
 };
 
-/** The shorthand that also sets a longhand, for the longhands Tamagui writes as a shorthand. */
-const SHORTHAND_OF: Readonly<Record<string, string>> = {
-    'border-top-color': 'border-color',
-    'border-top-width': 'border-width',
-    'border-bottom-width': 'border-width',
-    'border-top-left-radius': 'border-radius',
-    'border-top-right-radius': 'border-radius',
-    'border-bottom-left-radius': 'border-radius',
-    'border-bottom-right-radius': 'border-radius',
-    'padding-left': 'padding-inline',
-    'padding-right': 'padding-inline',
-    'padding-top': 'padding-block',
-    'padding-bottom': 'padding-block',
-    'margin-left': 'margin-inline',
-    'margin-right': 'margin-inline',
-    'margin-top': 'margin-block',
-    'margin-bottom': 'margin-block',
-    'column-gap': 'gap',
-    'row-gap': 'gap',
+/**
+ * The `flex` number Tamagui declares on an element, or `undefined` when it declares none.
+ *
+ * @param element - The element.
+ * @returns The number.
+ * @throws Error for a flex class whose rule was never seen.
+ */
+export function tamaguiFlexOf(element: Element): number | undefined {
+    let flex: number | undefined;
+
+    for (const name of element.classList) {
+        if (/^_f-\d+$/u.test(name)) {
+            if (!tamaguiFlexRules.has(name)) {
+                throw new Error(`Cannot read the flex of class ${name}: its rule was not seen.`);
+            }
+
+            flex ??= tamaguiFlexRules.get(name);
+        }
+    }
+
+    return flex;
+}
+
+/** The shorthands that also set a longhand, for the longhands Tamagui writes as a shorthand. */
+const SHORTHAND_OF: Readonly<Record<string, readonly string[]>> = {
+    'border-top-color': ['border-color'],
+    'border-top-width': ['border-width'],
+    'border-bottom-width': ['border-width'],
+    'border-top-left-radius': ['border-radius'],
+    'border-top-right-radius': ['border-radius'],
+    'border-bottom-left-radius': ['border-radius'],
+    'border-bottom-right-radius': ['border-radius'],
+    'padding-left': ['padding', 'padding-inline'],
+    'padding-right': ['padding', 'padding-inline'],
+    'padding-top': ['padding', 'padding-block'],
+    'padding-bottom': ['padding', 'padding-block'],
+    'margin-left': ['margin', 'margin-inline'],
+    'margin-right': ['margin', 'margin-inline'],
+    'margin-top': ['margin', 'margin-block'],
+    'margin-bottom': ['margin', 'margin-block'],
+    'column-gap': ['gap'],
+    'row-gap': ['gap'],
 };
 
 function declaredNames(property: StyleProperty): readonly string[] {
     const longhand = property.replace(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`);
-    const shorthand = SHORTHAND_OF[longhand];
 
-    return shorthand === undefined ? [longhand] : [shorthand, longhand];
+    return [...(SHORTHAND_OF[longhand] ?? []), longhand];
 }
 
 /**
@@ -293,6 +316,7 @@ export function resolvedStyle(element: Element, property: StyleProperty): string
         // React Native draws no edge it is not given; jsdom answers its own default width for an undeclared border.
         // It also shrinks no box unless a style says so, where jsdom answers CSS's default of 1.
         (property === 'flexShrink' ? '0' : undefined) ??
+        (property === 'boxSizing' ? 'border-box' : undefined) ??
         (/^border\w*Width$/u.test(property) ? '0px' : undefined) ??
         (typeof computed === 'string' ? computed : '');
 

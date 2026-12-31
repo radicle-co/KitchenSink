@@ -8,11 +8,13 @@
  * vendors in `node_modules/react-native/ReactCommon/yoga`. React Native's default conformance turns every erratum on
  * (`YogaLayoutableShadowNode::resolveErrata` answers `YGErrataAll`), so the config does the same. The npm build and the
  * vendored build can still differ in a detail, and line breaking here is greedy, so a device run stays the authority.
+ * A wrapped text has the width of its widest line, as on iOS; Android answers the whole width it was given.
  */
 import Yoga, { type Node as YogaNode } from 'yoga-layout';
 
+import { BREAKS, ZERO_WIDTH_SPACE } from '../lineFit/breaks.js';
 import { asLoadedFace, measureTextWidth, type LoadedFace } from './measureText.js';
-import { resolvedStyle, tamaguiFlexRules, type StyleProperty } from './tamaguiTesting.native.js';
+import { resolvedStyle, tamaguiFlexOf, type StyleProperty } from './tamaguiTesting.native.js';
 
 /** A laid-out box, in points, from the top left of the root. */
 export interface LaidOutBox {
@@ -67,23 +69,6 @@ function lengthOf(property: string, value: string): number | `${number}%` | 'aut
     return value.endsWith('%') ? `${numberOf(property, value.slice(0, -1), 0)}%` : numberOf(property, value, 0);
 }
 
-/** The `flex` number Tamagui declares on an element, or `undefined`. A flex class whose rule was not seen is refused. */
-function tamaguiFlexOf(element: HTMLElement): number | undefined {
-    let flex: number | undefined;
-
-    for (const name of element.classList) {
-        if (/^_f-\d+$/u.test(name)) {
-            if (!tamaguiFlexRules.has(name)) {
-                throw new Error(`yogaPageLayout cannot model the flex of class ${name}: its rule was not seen.`);
-            }
-
-            flex ??= tamaguiFlexRules.get(name);
-        }
-    }
-
-    return flex;
-}
-
 const ALIGN = {
     center: Yoga.ALIGN_CENTER,
     'flex-start': Yoga.ALIGN_FLEX_START,
@@ -92,6 +77,21 @@ const ALIGN = {
     '': Yoga.ALIGN_STRETCH,
 } as const;
 
+/** The styles that move a box or a word and that this helper does not model, with the values that change nothing. */
+const NEUTRAL: readonly (readonly [StyleProperty, readonly string[]])[] = [
+    ['alignContent', ['', 'normal', 'flex-start']],
+    ['letterSpacing', ['', 'normal', '0px']],
+    ['textTransform', ['', 'none']],
+    ['boxSizing', ['', 'border-box']],
+    ['paddingInlineStart', ['', '0', '0px']],
+    ['paddingInlineEnd', ['', '0', '0px']],
+    ['marginInlineStart', ['', '0', '0px']],
+    ['marginInlineEnd', ['', '0', '0px']],
+    ['insetInlineStart', ['', 'auto']],
+    ['insetInlineEnd', ['', 'auto']],
+    ['inset', ['', 'auto']],
+];
+
 /** Refuses the styles that change a layout in a way this helper does not model. */
 function refuseUnmodelled(element: HTMLElement): void {
     const computed = getComputedStyle(element);
@@ -99,6 +99,14 @@ function refuseUnmodelled(element: HTMLElement): void {
 
     if (clamp !== '' || computed.textOverflow === 'ellipsis') {
         throw new Error(`yogaPageLayout cannot model a line clamp: ${JSON.stringify(element.textContent)}.`);
+    }
+
+    for (const [property, neutral] of NEUTRAL) {
+        const value = resolvedStyle(element, property);
+
+        if (!neutral.includes(value)) {
+            throw new Error(`yogaPageLayout cannot model ${property}=${JSON.stringify(value)}.`);
+        }
     }
 
     const position = resolvedStyle(element, 'position');
@@ -182,6 +190,10 @@ export function applyStyle(node: YogaNode, element: HTMLElement): void {
         node.setFlexGrow(numberOf('flexGrow', read('flexGrow'), 0));
         node.setFlexShrink(numberOf('flexShrink', read('flexShrink'), 0));
     } else {
+        if (flex < 0 || !['', '0'].includes(read('flexGrow'))) {
+            throw new Error(`yogaPageLayout cannot model the flex ${flex} with flexGrow=${read('flexGrow')}.`);
+        }
+
         node.setFlex(flex);
     }
 
@@ -268,8 +280,18 @@ function breakParagraph(
         line = '';
     };
 
-    for (const word of paragraph.split(' ')) {
-        let gap = line === '' ? '' : ' ';
+    // The capture leaves what separates two words at the odd places; a zero-width space separates them too.
+    const words = paragraph.split(BREAKS).flatMap((part, at, parts) =>
+        at % 2 === 1
+            ? []
+            : part.split(ZERO_WIDTH_SPACE).map((word, within) => ({
+                  word,
+                  space: within === 0 ? (parts[at - 1] ?? '') : '',
+              })),
+    );
+
+    for (const { word, space } of words) {
+        let gap = line === '' ? '' : space;
 
         // A piece ends where the word may break. The hyphen is drawn only when the line does break there.
         const pieces = word.split(SOFT_HYPHEN);
@@ -338,6 +360,10 @@ function fontOf(element: HTMLElement): { face: LoadedFace; fontSize: number; lea
 
 /** The element's boxes: a `display: contents` wrapper has none, so its children stand in its place. */
 function boxesOf(element: Element): readonly HTMLElement[] {
+    if (element instanceof SVGElement) {
+        throw new Error('yogaPageLayout cannot model an svg, which has no box here.');
+    }
+
     if (!(element instanceof HTMLElement) || resolvedStyle(element, 'display') === 'none') {
         return [];
     }
@@ -358,6 +384,8 @@ function refuseInText(element: HTMLElement, font: { face: LoadedFace; fontSize: 
                 `yogaPageLayout cannot model a box inside the text ${JSON.stringify(element.textContent)}.`,
             );
         }
+
+        refuseUnmodelled(child);
 
         const inner = fontOf(child);
 
@@ -411,6 +439,13 @@ export function layOutPage(root: HTMLElement, size: PageSize): (element: Element
             node.setMeasureFunc(textMeasure(element));
         } else {
             [...element.children].flatMap(boxesOf).forEach((child, index) => {
+                if (
+                    resolvedStyle(element, 'position') === 'static' &&
+                    resolvedStyle(child, 'position') === 'absolute'
+                ) {
+                    throw new Error('yogaPageLayout cannot model an absolute child of a static box.');
+                }
+
                 node.insertChild(build(child, element), index);
             });
         }

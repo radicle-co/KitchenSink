@@ -33,6 +33,11 @@ export interface SigningKeyProvisionerProps {
     readonly handler: string;
     readonly functionDescription: string;
     readonly roleDescription: string;
+    /**
+     * Creates the provisioner function under the stack. The stack's own file says `new lambda.Function`, because the
+     * declared-infrastructure manifest reads each stack's functions from that file.
+     */
+    readonly createFunction: (functionProps: lambda.FunctionProps) => lambda.Function;
 }
 
 /** The parts a generation's secret and custom resource attach to. */
@@ -86,7 +91,7 @@ export function signingKeyProvisioner(stack: Stack, props: SigningKeyProvisioner
 
     provisionerLogGroup.grantWrite(role);
 
-    const provisioner = new lambda.Function(stack, 'SigningKeyProvisioner', {
+    const provisioner = props.createFunction({
         description: props.functionDescription,
         role,
         runtime: NODE_LAMBDA_RUNTIME,

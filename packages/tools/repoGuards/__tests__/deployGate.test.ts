@@ -806,6 +806,7 @@ describe('deploy_gate_stacks_for — a probe never has to write down what an app
             'kitchensink-global-sandbox',
             'kitchensink-messaging-sandbox',
             'kitchensink-network-sandbox',
+            'kitchensink-public-reader-key-sandbox',
             'kitchensink-remote-search-shared-sandbox',
             'kitchensink-sandbox-scheduler-sandbox',
             'kitchensink-service-logs-sandbox',

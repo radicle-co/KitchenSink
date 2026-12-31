@@ -79,6 +79,7 @@ export class RemoteSearchSharedStack extends Stack {
             functionDescription: `Provisions the remote search CloudFront signing key (${stage}), ADR-0055`,
             roleDescription:
                 'Writes the remote search CloudFront signing private key into its secret, and reads it back.',
+            createFunction: (functionProps) => new lambda.Function(this, 'SigningKeyProvisioner', functionProps),
         });
 
         const generations: PublishedGeneration[] = SIGNING_KEY_GENERATIONS.map((generation) => {

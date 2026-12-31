@@ -83,6 +83,7 @@ export class PublicReaderKeyStack extends Stack {
             handler: 'publicReaderSigningKey/handler.handler',
             functionDescription: `Provisions the public-reader signing key (${stage}), 003A`,
             roleDescription: 'Writes the public-reader signing private key into its secret, and reads it back.',
+            createFunction: (functionProps) => new lambda.Function(this, 'SigningKeyProvisioner', functionProps),
         });
 
         const generations = keys.trusted.map((generation) => {

@@ -743,7 +743,7 @@ export const apiConfigSchema = baseConfigSchema
     .merge(ingredientVerificationConfigSchema)
     .merge(parseJobConfigSchema)
     .merge(testPrincipalContainmentConfigSchema)
-    .merge(pasteImportConfigSchema)
+    .extend(pasteImportConfigSchema.shape)
     // The DB connection is an either/or (URL vs discrete IAM parts), so it is intersected in rather
     // than merged — a union is not a ZodObject and cannot be `.merge()`d.
     .and(databaseConnectionSchema)

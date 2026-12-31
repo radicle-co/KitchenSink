@@ -44,7 +44,8 @@ const WAIT_MS = 20_000;
 let booted: BootedRecipeApp;
 let pool: pg.Pool;
 let food: FoodFake;
-let savedMode: string | undefined;
+/** What `beforeAll` opened, so a failed boot still closes the rest. */
+const closers: (() => Promise<unknown>)[] = [];
 
 const recipe = {
     title: `${SCOPE} pancakes`,
@@ -120,31 +121,27 @@ async function cleanUp(): Promise<void> {
 }
 
 beforeAll(async () => {
-    savedMode = process.env['IMPORT_PASTE_MODE'];
-    process.env['IMPORT_PASTE_MODE'] = 'open';
+    vi.stubEnv('IMPORT_PASTE_MODE', 'open');
     food = await startFoodFake();
+    closers.push(() => food.close());
     food.foods.set(FLOUR, { name: 'Wheat flour', status: 'RESOLVED' });
     process.env['FOOD_SERVICE_URL'] = food.origin;
 
     booted = await bootRecipeApp({ databaseUrl: roleDb.appUrl, devAuthUserId: COOK });
+    closers.push(() => booted.close());
     pool = new pg.Pool({ connectionString: roleDb.appUrl, max: 4 });
+    closers.push(() => pool.end());
+    closers.push(cleanUp);
     await cleanUp();
 });
 
 afterAll(async () => {
-    if (pool !== undefined) {
-        await cleanUp();
-        await pool.end();
+    // Last opened, first closed: the rows go while the pool is still open.
+    for (const close of closers.reverse()) {
+        await close();
     }
 
-    await booted?.close();
-    await food?.close();
-
-    if (savedMode === undefined) {
-        delete process.env['IMPORT_PASTE_MODE'];
-    } else {
-        process.env['IMPORT_PASTE_MODE'] = savedMode;
-    }
+    vi.unstubAllEnvs();
 });
 
 describe('a paste import against a real database (LOCAL e2e)', () => {
@@ -200,9 +197,19 @@ describe('a paste import against a real database (LOCAL e2e)', () => {
                 COOK,
             ]);
             const first = call('POST', '', pasteBody(id));
-            await vi.waitFor(async () => expect(await lockWaiters()).toBe(1), { timeout: WAIT_MS });
+            await vi.waitFor(
+                async () => {
+                    expect(await lockWaiters()).toBe(1);
+                },
+                { timeout: WAIT_MS },
+            );
             const next = call('POST', '', second(id));
-            await vi.waitFor(async () => expect(await lockWaiters()).toBe(2), { timeout: WAIT_MS });
+            await vi.waitFor(
+                async () => {
+                    expect(await lockWaiters()).toBe(2);
+                },
+                { timeout: WAIT_MS },
+            );
             expect(await headerCount(id)).toBe(0);
             await holder.query('COMMIT');
 
@@ -219,6 +226,7 @@ describe('a paste import against a real database (LOCAL e2e)', () => {
     // T218 moves a paste's charge to the save: it edits this case.
     it('⛔ sent, matched and saved, spends exactly ONE unit', async () => {
         const id = crypto.randomUUID();
+
         const units = async (): Promise<number> => {
             const { rows } = await pool.query<{ units: number }>(
                 `SELECT coalesce(sum(units), 0)::int AS units FROM import_allowance_events WHERE user_id = $1`,

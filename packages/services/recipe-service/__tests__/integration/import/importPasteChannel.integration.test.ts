@@ -15,7 +15,7 @@
  */
 import 'reflect-metadata';
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PASTE_IMPORT_SCOPE } from '@kitchensink/recipe-core';
 import { recipeApiErrorSchema } from '@kitchensink/schema-recipe';
@@ -33,7 +33,8 @@ const COOK = '01JIMPORTPASTECOOK0000001';
 const AZP = 'https://recipes.example.com';
 const BASE = '/api/v1/import';
 const keypair = generateClerkKeypair();
-const savedEnv: Record<string, string | undefined> = {};
+/** What `beforeAll` opened, so a failed boot still closes the rest. */
+const closers: (() => Promise<unknown>)[] = [];
 
 interface Statement {
     readonly op: 'begin' | 'commit' | 'rollback' | 'insert' | 'select' | 'update' | 'delete' | 'execute';
@@ -161,30 +162,23 @@ let closed: BootedServiceApp;
 let granted: BootedServiceApp;
 
 beforeAll(async () => {
-    for (const key of ['CLERK_JWT_KEY', 'CLERK_AUTHORIZED_PARTIES', 'RECIPE_DEV_AUTH_USER_ID', 'IMPORT_PASTE_MODE']) {
-        savedEnv[key] = process.env[key];
-    }
-
-    delete process.env['RECIPE_DEV_AUTH_USER_ID'];
-    delete process.env['IMPORT_PASTE_MODE'];
-    process.env['CLERK_JWT_KEY'] = keypair.publicKeyPem;
-    process.env['CLERK_AUTHORIZED_PARTIES'] = AZP;
+    vi.stubEnv('RECIPE_DEV_AUTH_USER_ID', undefined);
+    vi.stubEnv('IMPORT_PASTE_MODE', undefined);
+    vi.stubEnv('CLERK_JWT_KEY', keypair.publicKeyPem);
+    vi.stubEnv('CLERK_AUTHORIZED_PARTIES', AZP);
 
     closed = await bootMockedRecipeApp({ doubles });
+    closers.push(() => closed.close());
     granted = await bootMockedRecipeApp({ doubles: [...doubles, { provide: IMPORT_PASTE_MODE, useValue: 'granted' }] });
+    closers.push(() => granted.close());
 });
 
 afterAll(async () => {
-    await closed?.close();
-    await granted?.close();
-
-    for (const [key, value] of Object.entries(savedEnv)) {
-        if (value === undefined) {
-            delete process.env[key];
-        } else {
-            process.env[key] = value;
-        }
+    for (const close of closers) {
+        await close();
     }
+
+    vi.unstubAllEnvs();
 });
 
 beforeEach(() => {

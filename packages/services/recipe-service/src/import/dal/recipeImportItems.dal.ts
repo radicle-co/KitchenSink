@@ -225,6 +225,23 @@ function addsPayloadBytes(decision: ItemUpsertDecision): boolean {
     }
 }
 
+/** The answer for the first item a request may not write, or `undefined`. Pure. */
+function firstRefusal(
+    decisions: readonly { readonly input: UpsertItemInput; readonly decision: ItemUpsertDecision }[],
+): UpsertOutcome | undefined {
+    for (const { input, decision } of decisions) {
+        if (decision.kind === 'locked') {
+            return { kind: 'locked', ordinal: input.ordinal, stage: decision.stage };
+        }
+
+        if (decision.kind === 'saved') {
+            return { kind: 'saved', ordinal: input.ordinal };
+        }
+    }
+
+    return undefined;
+}
+
 export class RecipeImportItemsDal {
     public constructor(
         private readonly db: RecipeDrizzle,
@@ -311,14 +328,10 @@ export class RecipeImportItemsDal {
                 };
             });
 
-            for (const { input, decision } of decisions) {
-                if (decision.kind === 'locked') {
-                    return { kind: 'locked', ordinal: input.ordinal, stage: decision.stage };
-                }
+            const refused = firstRefusal(decisions);
 
-                if (decision.kind === 'saved') {
-                    return { kind: 'saved', ordinal: input.ordinal };
-                }
+            if (refused !== undefined) {
+                return refused;
             }
 
             // ⛔ Bound what a cook may leave UNPAID (the routes are public). Under the cook's allowance lock, so two chunks in two
@@ -329,64 +342,7 @@ export class RecipeImportItemsDal {
             const unpaidBefore = cook === undefined ? 0 : await this.measureUnpaid(tx, cook);
 
             for (const { input, decision } of decisions) {
-                const patch = choicesColumnsOf(input);
-
-                if (decision.kind === 'insert') {
-                    await tx.insert(recipeImportItems).values({
-                        importId,
-                        ordinal: input.ordinal,
-                        channel: channel ?? 'bulk',
-                        title: input.recipe.title,
-                        payload: input.recipe,
-                        refusal: importRefusalOf({
-                            ingredientLineCount: input.recipe.ingredientLines.length,
-                            stepCount: input.recipe.steps.length,
-                        }),
-                        ...patch,
-                    });
-                } else if (decision.kind === 'replace' || decision.kind === 'reopen') {
-                    if (decision.kind === 'reopen') {
-                        // The snapshot was made from the recipe being replaced: it goes, and the new recipe is parsed again.
-                        await tx
-                            .delete(recipeImportLines)
-                            .where(
-                                and(
-                                    eq(recipeImportLines.importId, importId),
-                                    eq(recipeImportLines.ordinal, input.ordinal),
-                                ),
-                            );
-                    }
-
-                    await tx
-                        .update(recipeImportItems)
-                        .set({
-                            title: input.recipe.title,
-                            payload: input.recipe,
-                            // A fixed recipe clears the refusal; an emptied one sets it (a `received` item that already paid keeps its unit: no job was made from the old text).
-                            refusal: importRefusalOf({
-                                ingredientLineCount: input.recipe.ingredientLines.length,
-                                stepCount: input.recipe.steps.length,
-                            }),
-                            ...patch,
-                            ...BUMP_DECISION_REV,
-                            // A new recipe needs a new parse job. The job id is derived from the generation, and a paid item
-                            // can hold a job created just before a crash and never attached, made from the OLD text.
-                            parseGeneration: sql`${recipeImportItems.parseGeneration} + 1`,
-                            // A reopened item starts again from `received`: no match, no job, and its unit is spent again by the next advance.
-                            ...(decision.kind === 'reopen' ? REOPENED : {}),
-                            updatedAt: sql`now()`,
-                        })
-                        .where(
-                            and(eq(recipeImportItems.importId, importId), eq(recipeImportItems.ordinal, input.ordinal)),
-                        );
-                } else if (Object.keys(patch).length > 0 && !isNoopPatch(byOrdinal.get(input.ordinal), patch)) {
-                    await tx
-                        .update(recipeImportItems)
-                        .set({ ...patch, ...BUMP_DECISION_REV, updatedAt: sql`now()` })
-                        .where(
-                            and(eq(recipeImportItems.importId, importId), eq(recipeImportItems.ordinal, input.ordinal)),
-                        );
-                }
+                await this.writeDecision(tx, importId, input, decision, byOrdinal.get(input.ordinal), channel);
             }
 
             // A request that SHRINKS or keeps what the cook holds is never refused, so a cook over the cap can still fix an item.
@@ -403,6 +359,74 @@ export class RecipeImportItemsDal {
 
             return { kind: 'ok' };
         });
+    }
+
+    /** Write what was decided for one item. @sideEffect Writes the item, and drops a reopened item's lines. */
+    private async writeDecision(
+        tx: RecipeTx,
+        importId: string,
+        input: UpsertItemInput,
+        decision: ItemUpsertDecision,
+        held: ImportItem | undefined,
+        channel: ImportItemChannel | undefined,
+    ): Promise<void> {
+        const patch = choicesColumnsOf(input);
+
+        if (decision.kind === 'insert') {
+            await tx.insert(recipeImportItems).values({
+                importId,
+                ordinal: input.ordinal,
+                channel: channel ?? 'bulk',
+                title: input.recipe.title,
+                payload: input.recipe,
+                refusal: importRefusalOf({
+                    ingredientLineCount: input.recipe.ingredientLines.length,
+                    stepCount: input.recipe.steps.length,
+                }),
+                ...patch,
+            });
+
+            return;
+        }
+
+        if (decision.kind === 'replace' || decision.kind === 'reopen') {
+            if (decision.kind === 'reopen') {
+                // The snapshot was made from the recipe being replaced: it goes, and the new recipe is parsed again.
+                await tx
+                    .delete(recipeImportLines)
+                    .where(and(eq(recipeImportLines.importId, importId), eq(recipeImportLines.ordinal, input.ordinal)));
+            }
+
+            await tx
+                .update(recipeImportItems)
+                .set({
+                    title: input.recipe.title,
+                    payload: input.recipe,
+                    // A fixed recipe clears the refusal; an emptied one sets it (a `received` item that already paid keeps its unit: no job was made from the old text).
+                    refusal: importRefusalOf({
+                        ingredientLineCount: input.recipe.ingredientLines.length,
+                        stepCount: input.recipe.steps.length,
+                    }),
+                    ...patch,
+                    ...BUMP_DECISION_REV,
+                    // A new recipe needs a new parse job. The job id is derived from the generation, and a paid item
+                    // can hold a job created just before a crash and never attached, made from the OLD text.
+                    parseGeneration: sql`${recipeImportItems.parseGeneration} + 1`,
+                    // A reopened item starts again from `received`: no match, no job, and its unit is spent again by the next advance.
+                    ...(decision.kind === 'reopen' ? REOPENED : {}),
+                    updatedAt: sql`now()`,
+                })
+                .where(and(eq(recipeImportItems.importId, importId), eq(recipeImportItems.ordinal, input.ordinal)));
+
+            return;
+        }
+
+        if (Object.keys(patch).length > 0 && !isNoopPatch(held, patch)) {
+            await tx
+                .update(recipeImportItems)
+                .set({ ...patch, ...BUMP_DECISION_REV, updatedAt: sql`now()` })
+                .where(and(eq(recipeImportItems.importId, importId), eq(recipeImportItems.ordinal, input.ordinal)));
+        }
     }
 
     /**

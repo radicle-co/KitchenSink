@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+
+import { makeEndedAway, makePaused, makeRunning, NOW } from '../__fixtures__/makeSectionTimers.js';
+import { makeViewInput } from '../__fixtures__/makeViewInput.js';
+import { trayRows } from '../trayRows.js';
+import type { TrayRowsInput } from '../trayRows.js';
+
+const typed = (text: string) => ({ kind: 'typed', text }) as const;
+const rows = (overrides: Partial<TrayRowsInput>) => trayRows(makeViewInput(overrides));
+const roast = makeRunning({ id: 'roast', label: typed('Roast'), endsAt: NOW + 1_100_000 });
+const water = makeRunning({ id: 'water', label: typed('Water'), endsAt: NOW + 192_000 });
+const done = makeEndedAway({ id: 'done', label: typed('Garlic') });
+
+describe('the order of the rows (R20, KTD10)', () => {
+    it('puts done first, then the next to ring', () => {
+        expect(rows({ state: { timers: [roast, water, done], undo: [] } }).map((row) => row.id)).toEqual([
+            'done',
+            'water',
+            'roast',
+        ]);
+    });
+
+    it('keeps the order it opened with, a cancelled row in its place and a new timer last', () => {
+        const late = makeRunning({ id: 'new', endsAt: NOW + 5000 });
+        const result = rows({ state: { timers: [roast, late], undo: [water] }, order: ['water', 'roast'] });
+
+        expect(result.map((row) => [row.id, row.kind])).toEqual([
+            ['water', 'cancelled'],
+            ['roast', 'running'],
+            ['new', 'running'],
+        ]);
+    });
+});
+
+describe('what a row says', () => {
+    it('gives a running row its time, share and step', () => {
+        expect(rows({ state: { timers: [water], undo: [] } })[0]).toMatchObject({
+            time: '3:12',
+            fraction: 0.32,
+            place: { kind: 'step', label: 'Step\u00a01', step: 1 },
+            spoken: 'Water, 3 minutes 12 seconds left, step\u00a01',
+        });
+    });
+
+    it('says "Paused, step 3" (R18)', () => {
+        const paused = makePaused({ stepIndex: 2, label: typed('Water') });
+
+        expect(rows({ state: { timers: [paused], undo: [] } })[0]).toMatchObject({
+            place: { label: 'Paused, step\u00a03' },
+        });
+    });
+
+    it('says only "Paused" when the name is "Step 3", and never the step twice', () => {
+        const origin = { kind: 'offer', lineIndex: null } as const;
+        const paused = makePaused({ id: 'p', stepIndex: 2, origin });
+        const running = makeRunning({ id: 'r', stepIndex: 2, origin, ordinal: 2 });
+        const [first, second] = rows({ state: { timers: [running, paused], undo: [] } });
+
+        expect(first).toMatchObject({ name: 'Step\u00a03', place: { label: undefined, step: 3 } });
+        expect(first?.spoken).toBe('Step\u00a03, 3 minutes 12 seconds left');
+        expect(second).toMatchObject({ place: { label: 'Paused' } });
+    });
+
+    it('names another recipe, and keeps the word "Paused" there (spec 17)', () => {
+        const paused = makePaused({ recipeId: 'r2' });
+
+        expect(rows({ state: { timers: [paused], undo: [] } })[0]).toMatchObject({
+            place: { kind: 'recipe', label: 'Paused, Apple crumble', recipeId: 'r2' },
+        });
+    });
+
+    it('says "Another recipe", with no words of the step, when the recipe cannot be read (R32)', () => {
+        const gone = makeEndedAway({ recipeId: 'gone', stepIndex: 2 });
+
+        expect(rows({ state: { timers: [gone], undo: [] } })[0]).toMatchObject({
+            name: 'Step\u00a03',
+            place: { label: 'Another recipe' },
+            words: { lines: [], range: undefined },
+        });
+    });
+
+    it.each([
+        [30_000, 'Done just now'],
+        [120_000, 'Done 2 min ago'],
+        [3_900_000, 'Done 1 h 05 min ago'],
+    ])('says how long ago a done timer ended: %i ms', (elapsed, ago) => {
+        const timer = makeEndedAway({ endedAt: NOW - elapsed });
+
+        expect(rows({ state: { timers: [timer], undo: [] } })[0]).toMatchObject({ kind: 'done', ago });
+    });
+
+    it('says the limit only on the row whose Undo was refused', () => {
+        const result = rows({ state: { timers: [], undo: [water, roast] }, refused: new Set(['roast']) });
+
+        expect(result.map((row) => row.kind === 'cancelled' && row.refusal)).toEqual([
+            undefined,
+            expect.stringContaining('then tap Undo.'),
+        ]);
+    });
+});

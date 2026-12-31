@@ -55,6 +55,7 @@ export function initObservability(env: NodeJS.ProcessEnv = process.env): boolean
         enableLogs: true,
         sendDefaultPii: false,
         beforeSend: scrubEvent,
+        beforeSendTransaction: scrubEvent,
         beforeSendLog: scrubLog,
     });
 

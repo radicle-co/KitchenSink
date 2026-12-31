@@ -35,7 +35,7 @@ const ID_ONLY = new Set([
     'rds-db',
     'route53',
     'tag',
-    // Its one Allow holds a whole name, and the star after it stands for an id.
+    // Each of its Allows holds a whole name, and the star after it stands for an id.
     'wafv2',
     'xray',
 ]);

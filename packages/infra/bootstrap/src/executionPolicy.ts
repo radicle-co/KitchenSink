@@ -359,8 +359,9 @@ const deny = (
  *   `executionPolicyScoping.test.ts` with the reason, and stated here so that no reader mistakes them for scoped:
  *   S3 buckets (tagged after creation), EventBridge Scheduler schedules, SSM parameters and Secrets Manager secrets
  *   (explicit names carry the stage), CloudWatch alarms and dashboards, IAM instance profiles, CloudFront policies,
- *   key groups, public keys, key-value stores and functions (id-addressed), Application Auto Scaling (any ECS
- *   service's desired count), the API Gateway account settings and tags, log deliveries, and Lambda event source mappings.
+ *   key groups, public keys and key-value stores (id-addressed), CloudFront functions (name-scoped only), Application
+ *   Auto Scaling (any ECS service's desired count), the API Gateway account settings and tags, log deliveries, and
+ *   Lambda event source mappings.
  *   `RegisterTaskDefinition` takes no resource at all: it can add a NEW revision to any family.
  */
 function stageGrants(qualifier: 'ksnonprod' | 'ksprod'): Grant[] {
@@ -1162,7 +1163,7 @@ function stageGrants(qualifier: 'ksnonprod' | 'ksprod'): Grant[] {
                 ...stageFunctions,
             ],
         ),
-        // Every deploy changes a tag (the commit), and may send only that one, so the request has no tier tag to show.
+        // A tag update may send only the changed tags, so the request need not carry the tier tag.
         allow(
             'edge',
             'MediaFunctionTags',

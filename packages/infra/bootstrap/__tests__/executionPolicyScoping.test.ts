@@ -99,7 +99,7 @@ const NAMED_RESIDUALS: Readonly<Record<string, string>> = {
     IamPassRoleToEc2:
         "EC2 evaluates an instance profile's PassRole with no role tags in its context; scoped to the tier's own role names, passed to EC2 only",
     CloudFrontPolicies:
-        'cache, origin-request, response-headers policies, access controls, key-value stores and functions are addressed by id and cannot be tagged',
+        'cache, origin-request, response-headers policies, access controls and key-value stores are addressed by id and cannot be tagged; functions are scoped by name, not by the tier tag',
     CloudFrontKeyMaterial:
         'key groups and public keys have no resource type in the Service Authorization Reference, so their actions authorize on "*" only',
     AppAutoScaling: 'Application Auto Scaling takes no resource-level scope; limited to ECS service desired count',
@@ -307,12 +307,10 @@ describe.each(stageQualifiers)('executionPolicy(%s) — deploy-time reads', (qua
     });
 });
 
-/** The one media network function of a tier. */
 const mediaFunction = (stage: string): string => `arn:aws:cloudfront::${ACCOUNT}:function/kitchensink-media-${stage}`;
 
 const STAGE_OF = { [QUALIFIERS.nonprod]: 'sandbox', [QUALIFIERS.prod]: 'prod' } as const;
 
-/** Names beside a tier's media function that no grant may reach. */
 const notItsMediaFunction = (qualifier: (typeof stageQualifiers)[number]): readonly string[] => [
     mediaFunction(qualifier === QUALIFIERS.prod ? 'sandbox' : 'prod'),
     mediaFunction('other'),
@@ -342,7 +340,6 @@ describe.each(stageQualifiers)('executionPolicy(%s) — the media function', (qu
         }
     });
 
-    // A later deploy sends only the changed tags, so the request need not carry the tier tag.
     it.each(['cloudfront:TagResource', 'cloudfront:UntagResource'])(
         'can %s on its own media function once that carries the tier tag, and in no other case',
         (action) => {
@@ -371,7 +368,6 @@ const WEB_ACL_ACTIONS = [
     'UpdateWebACL',
 ] as const;
 
-/** The condition of every Allow that covers the action on the public read's list. */
 const listConditions = (action: string): ReadonlyArray<Statement['Condition']> =>
     statements(QUALIFIERS.prod)
         .filter((statement) => statement.Effect === 'Allow' && covers(statement, action, PUBLIC_READ_LIST))

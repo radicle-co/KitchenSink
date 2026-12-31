@@ -6,7 +6,7 @@
 import { hyphenateSync } from 'hyphen/en-us';
 
 import { AFTER_INNER_DASH, SOFT_HYPHEN, ZERO_WIDTH_SPACE } from './breaks.js';
-import { wordWidthEm } from './wordWidth.js';
+import { wordWidthEm, type TableFace } from './wordWidth.js';
 
 /**
  * One letter as a reader sees it: with its combining marks and skin tone, a whole flag, or a joined emoji. Not
@@ -28,7 +28,7 @@ const LONGEST_PART = 44;
  * A part too long for Android, with neighbouring pieces joined left to right while the joined piece and its hyphen fill
  * at most half the row, which leaves room for Android's rounding. It joins existing points only. Pure.
  */
-function joinPieces(part: string, maxEm: number): string {
+function joinPieces(part: string, maxEm: number, face: TableFace): string {
     if (part.length <= LONGEST_PART) {
         return part;
     }
@@ -38,7 +38,7 @@ function joinPieces(part: string, maxEm: number): string {
         .reduce<string[]>((joined, piece) => {
             const last = joined.at(-1);
 
-            return last !== undefined && wordWidthEm(`${last}${piece}-`) <= maxEm / 2
+            return last !== undefined && wordWidthEm(`${last}${piece}-`, face) <= maxEm / 2
                 ? [...joined.slice(0, -1), `${last}${piece}`]
                 : [...joined, piece];
         }, [])
@@ -70,22 +70,23 @@ const BESIDE_AMOUNT = new RegExp(`(?<=[\\p{N}\\p{Pd}])${SOFT_HYPHEN}|${SOFT_HYPH
  *
  * @param word - One word, with any punctuation attached to it.
  * @param maxEm - The widest a piece may be, its hyphen included, in em of the size it is set at.
+ * @param face - The face the word is drawn in.
  * @returns The word, unchanged but for the break points.
  */
-export function softHyphenate(word: string, maxEm: number): string {
+export function softHyphenate(word: string, maxEm: number, face: TableFace = 'interRegular'): string {
     return word
         .split(TYPED_BREAKS)
         .map((part) =>
-            wordWidthEm(part) <= maxEm
+            wordWidthEm(part, face) <= maxEm
                 ? part
                 : hyphenateSync(part, { hyphenChar: SOFT_HYPHEN })
                       .split(SOFT_HYPHEN)
-                      .map((piece) => (wordWidthEm(`${piece}-`) > maxEm ? betweenLetters(piece) : piece))
+                      .map((piece) => (wordWidthEm(`${piece}-`, face) > maxEm ? betweenLetters(piece) : piece))
                       .join(SOFT_HYPHEN),
         )
         .join(ZERO_WIDTH_SPACE)
         .replaceAll(BESIDE_AMOUNT, '')
         .split(ZERO_WIDTH_SPACE)
-        .map((part) => joinPieces(part, maxEm))
+        .map((part) => joinPieces(part, maxEm, face))
         .join(ZERO_WIDTH_SPACE);
 }

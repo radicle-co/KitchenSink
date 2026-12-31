@@ -8,9 +8,9 @@
 import { pxToRemUnit } from '../tokens/emit.js';
 import { typeRole } from '../tokens/typography.js';
 import { BREAKS } from './breaks.js';
-import { HANGING_INDENT_MIN_EM, type LineRole } from './fitLine.js';
+import { HANGING_INDENT_MIN_EM, lineFaceOf, type LineRole } from './fitLine.js';
 import { softHyphenate } from './softHyphenate.js';
-import { widestWordEm, wordWidthEm } from './wordWidth.js';
+import { widestWordEm, wordWidthEm, type TableFace } from './wordWidth.js';
 
 /** A piece of a line: plain text, or one word that may have to break. */
 export interface LineSegment {
@@ -29,9 +29,10 @@ export const readingBodyEms = (widthPx: number, textScale: number): number =>
  *
  * @param text - The line.
  * @param wideEm - The widest word, in em, that the narrowest row the caller draws always holds.
+ * @param face - The face the line is drawn in.
  * @returns The segments in order; joined and without break points they are the line.
  */
-export function lineSegments(text: string, wideEm: number): readonly LineSegment[] {
+export function lineSegments(text: string, wideEm: number, face: TableFace = 'interRegular'): readonly LineSegment[] {
     let start = 0;
 
     return text.split(BREAKS).reduce<LineSegment[]>((segments, word) => {
@@ -39,8 +40,8 @@ export function lineSegments(text: string, wideEm: number): readonly LineSegment
         const at = start;
         start += word.length;
 
-        if (wordWidthEm(word) > wideEm) {
-            return [...segments, { text: softHyphenate(word, wideEm), wide: true, start: at }];
+        if (wordWidthEm(word, face) > wideEm) {
+            return [...segments, { text: softHyphenate(word, wideEm, face), wide: true, start: at }];
         }
 
         return last === undefined || last.wide
@@ -58,7 +59,7 @@ export function lineSegments(text: string, wideEm: number): readonly LineSegment
  * @returns The size, or nothing when the class's own size already holds every word.
  */
 export function hangingThresholdStyle(text: string, role: LineRole): { readonly fontSize: string } | undefined {
-    const widestEm = widestWordEm(text);
+    const widestEm = widestWordEm(text, lineFaceOf(role));
 
     if (widestEm <= HANGING_INDENT_MIN_EM) {
         return undefined;

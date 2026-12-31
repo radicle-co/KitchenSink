@@ -92,7 +92,7 @@ export const TextArea: FC<TextAreaProps> = ({
     useFocusRequest(focusRequested, () => node.current?.focus(), onFocusRequestHandled);
     // Whether the field has focus: the reveal host holds it in view while it does (§16.3).
     const [focused, setFocused] = useState(false);
-    useFocusReveal(node, focused);
+    const typed = useFocusReveal(node, focused);
     useFieldTargetReveal(id, node);
 
     return (
@@ -107,6 +107,7 @@ export const TextArea: FC<TextAreaProps> = ({
             multiline
             value={value}
             onChangeText={onChangeText}
+            onChange={typed}
             onContentSizeChange={(event) =>
                 setContent(textContentHeight(event.nativeEvent.contentSize.height, Platform.OS))
             }

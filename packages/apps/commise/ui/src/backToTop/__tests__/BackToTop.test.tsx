@@ -47,6 +47,7 @@ describe('BackToTop (web)', () => {
         renderButton();
 
         expect(screen.queryByRole('button', { name: 'Back to top' })).toBeNull();
+        expect(document.querySelector('[data-foot-float]')).toBeNull();
     });
 
     it('stays absent while scrolling DOWN past four screens', async () => {
@@ -66,6 +67,8 @@ describe('BackToTop (web)', () => {
         await scroll(4000);
 
         const button = await screen.findByRole('button', { name: 'Back to top' });
+        // #642: the page reserves the floating room only while this marker is in it.
+        expect(button.closest('[data-foot-float]')).not.toBeNull();
         fireEvent.click(button);
 
         expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });

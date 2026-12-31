@@ -105,7 +105,7 @@ export interface BottomSheetPanelProps extends Pick<
  * leave the host "list open", which blocks every later focus. A `focus` without the footer as its `end` is the
  * keyboard-up fix's job. Handover to that fix: it changes the `focus` case to answer with the footer as `end`, composes
  * its footer-end revealer inside this one, keeps `Keyboard.dismiss` on `target` only, and rewrites the panel test's
- * `focus` row.
+ * `focus` row. If its scroller reports the cook's scroll, it answers `typed` too, with its `typed` row.
  *
  * @sideEffect Puts the keyboard away on a `target` request.
  * @param host - The scroll region's revealer.
@@ -120,6 +120,7 @@ const answeredOnly =
 
                 return host(request);
             case 'focus':
+            case 'typed':
             case 'list':
             case 'arrival':
             case 'start':

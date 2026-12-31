@@ -1,25 +1,17 @@
 /** `buildFactsSheet`: the facts of each step of a recipe. */
 import { describe, expect, it } from 'vitest';
 
+import { makeOutputLanguage } from '../__fixtures__/makeOutputLanguage.js';
 import { digitTimesOf } from '../digitTimes.js';
 import { buildFactsSheet, type FactsSheet } from '../factsSheet.js';
-import { parseOutputLanguage, type OutputLanguage } from '../outputLanguage.js';
-
-function languageOf(tag: string): OutputLanguage {
-    const language = parseOutputLanguage(tag);
-
-    if (language === undefined) {
-        throw new Error('not a language tag');
-    }
-
-    return language;
-}
 
 const sheetOf = (steps: readonly string[], ingredientNames: readonly string[] = [], tag = 'en'): FactsSheet =>
-    buildFactsSheet({ language: languageOf(tag), ingredientNames, steps }, digitTimesOf);
+    buildFactsSheet({ language: makeOutputLanguage(tag), ingredientNames, steps }, digitTimesOf);
+
+type FactName = 'amounts' | 'temperatures' | 'times' | 'ingredients';
 
 /** The values of one step, without the text each came from. */
-const factsOf = (step: string, names: readonly string[] = []): unknown => {
+const factsOf = (step: string, names: readonly string[] = []): Record<FactName, unknown> => {
     const facts = sheetOf([step], names).steps[0];
 
     return {
@@ -30,7 +22,7 @@ const factsOf = (step: string, names: readonly string[] = []): unknown => {
     };
 };
 
-const facts = (given: Partial<Record<'amounts' | 'temperatures' | 'times' | 'ingredients', unknown[]>>): unknown => ({
+const facts = (given: Partial<Record<FactName, unknown[]>>): Record<FactName, unknown> => ({
     amounts: [],
     temperatures: [],
     times: [],
@@ -96,7 +88,7 @@ describe('buildFactsSheet', () => {
     ])('ties an amount to the name straight after it: %s', (step, amounts) => {
         const names = ['flour', 'eggs', 'butter'];
 
-        expect((factsOf(step, names) as { amounts: unknown }).amounts).toEqual(amounts);
+        expect(factsOf(step, names).amounts).toEqual(amounts);
     });
 
     it('ties nothing and refuses nothing for a step with several amounts', () => {
@@ -154,7 +146,10 @@ describe('buildFactsSheet', () => {
     });
 
     it('takes a time reader', () => {
-        const none = buildFactsSheet({ language: languageOf('en'), ingredientNames: [], steps: ['25 min'] }, () => []);
+        const none = buildFactsSheet(
+            { language: makeOutputLanguage('en'), ingredientNames: [], steps: ['25 min'] },
+            () => [],
+        );
 
         expect(none.steps[0]?.times).toEqual([]);
         expect(none.steps[0]?.amounts.map((amount) => amount.unit)).toEqual(['min']);
@@ -192,6 +187,9 @@ describe('buildFactsSheet', () => {
         ['180 °\u0421', '180 °C', '180 °F'],
         ['0 °C', '0°C', '0 °F'],
         ['2\u200b5 min', '25 min', '2 5 min'],
+        ['200\u3396', '200ml', '200\u338f'],
+        ['180°\u00a0C', '180 °C', '180°'],
+        ['180°\u00a0C', '180° C', '180°\nC'],
     ])('reads %s as %s and not as %s', (one, equal, other) => {
         expect([same(one, equal), same(one, other)]).toEqual([true, false]);
     });
@@ -211,6 +209,16 @@ describe('buildFactsSheet', () => {
 
         expect(performance.now() - start).toBeLessThan(2_000);
         expect([sheet.steps[0]?.amounts.length, sheet.steps[0]?.times.length]).toEqual([40_000, 40_000]);
+    });
+
+    it('puts no scale on a bare degree sign before a Cyrillic word', () => {
+        expect(factsOf('180° Смешать')).toEqual(facts({ temperatures: [[180, 180, null]] }));
+    });
+
+    it('takes each written piece from the reading copy', () => {
+        const step = sheetOf(['See http://example.com/a/very/long/link then bake ２５ min']).steps[0];
+
+        expect(step?.times[0]?.written).toBe('25 min');
     });
 
     // Known limits, pinned: a unit word is not read, and a C or F without a degree sign under 50 is no unit.

@@ -223,13 +223,38 @@ describe('digitMeasuresOf: minus signs', () => {
         ['freeze at -18 °C', one(-18, '℃')],
         ['- 2 eggs', one(2)],
         ['T-18', one(18)],
-        ['-1.000 g', one(kept('-1.000'), 'g')],
-        ['−1.000 g', one(kept('-1.000'), 'g')],
+        ['−1.000 °C', one(kept('-1.000'), '℃')],
+        ['‐18 °C', one(-18, '℃')],
+        ['at ‑18 °C', one(-18, '℃')],
+        ['在-18℃冷冻', one(-18, '℃')],
+        ['-18', one(-18)],
+        ['-250 g flour', one(250, 'g')],
+        ['-1.000 g', one(kept('1.000'), 'g')],
+        ['小麦粉-200g', one(200, 'g')],
+        ['Bake –25 min', one(25, 'min')],
         ['-2–4 °C', [[-2, 4, '℃']]],
         ['180 °C -200 °C', [...one(180, '℃'), ...one(200, '℃')]],
         ['180 °C-200 °C', [...one(180, '℃'), ...one(200, '℃')]],
         ['2 eggs at -18 °C', [...one(2), ...one(-18, '℃')]],
     ])('%s', (text, measures) => {
+        expect(read(text)).toEqual(measures);
+    });
+});
+
+describe('digitMeasuresOf: points, commas and lines', () => {
+    it.each([
+        ['1 (.25 ounce) package', [...one(1), ...one(0.25, 'oz')]],
+        ['(.5 cup)', one(0.5)],
+        ['[,5]', one(0.5)],
+        ['~.5', one(0.5)],
+        ['—.5', one(0.5)],
+        ['Fig.5', one(5)],
+        ['1,000,000 g', one(kept('1,000,000'), 'g')],
+        ['Serves 4\n- 2 eggs', [...one(4), ...one(2)]],
+        ['2–\n3', [...one(2), ...one(3)]],
+        ['Serves 2\n1/2 cup', [...one(2), ...one(0.5)]],
+        ['25\nmin', one(25)],
+    ])('%j', (text, measures) => {
         expect(read(text)).toEqual(measures);
     });
 });
@@ -256,6 +281,9 @@ describe('digitMeasuresOf: long input stays linear', () => {
         ['dashes', '1-'.repeat(50_000)],
         ['groups', '1 000'.repeat(20_000)],
     ])('reads 100,000 characters of %s', (_label, text) => {
+        const start = performance.now();
+
         expect(digitMeasuresOf(text).length).toBeGreaterThan(0);
+        expect(performance.now() - start).toBeLessThan(1_000);
     });
 });

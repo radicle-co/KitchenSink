@@ -52,16 +52,31 @@ describe('digitTimesOf', () => {
                 [120, 120],
             ],
         ],
+        [
+            '1 h 30 min 20 min',
+            [
+                [5400, 5400],
+                [1200, 1200],
+            ],
+        ],
     ])('%s', (text, times) => {
         expect(read(text)).toEqual(times);
     });
 
-    it.each(['25 minutes', '25 minutos', '25分', '２５分', 'ten minutes', '1.500 min', '20/30 min', '0 min', '100 g'])(
-        '%s gives no time',
-        (text) => {
-            expect(read(text)).toEqual([]);
-        },
-    );
+    it.each([
+        '25 minutes',
+        '25 minutos',
+        '25分',
+        '２５分',
+        'ten minutes',
+        '1.500 min',
+        '20/30 min',
+        '0 min',
+        '100 g',
+        '30–20/30 min',
+    ])('%s gives no time', (text) => {
+        expect(read(text)).toEqual([]);
+    });
 
     it('gives the place of a joined time', () => {
         const [time] = digitTimesOf('Bake 1 h 30 min.');

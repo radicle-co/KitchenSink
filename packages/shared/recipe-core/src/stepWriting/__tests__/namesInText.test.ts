@@ -1,21 +1,11 @@
 /** `nameFinder`: where the names of a recipe's ingredient lines stand in a text. */
 import { describe, expect, it } from 'vitest';
 
+import { makeOutputLanguage } from '../__fixtures__/makeOutputLanguage.js';
 import { nameFinder } from '../namesInText.js';
-import { parseOutputLanguage, type OutputLanguage } from '../outputLanguage.js';
-
-function languageOf(tag: string): OutputLanguage {
-    const language = parseOutputLanguage(tag);
-
-    if (language === undefined) {
-        throw new Error('not a language tag');
-    }
-
-    return language;
-}
 
 const found = (names: readonly string[], text: string, tag = 'en'): string[] =>
-    nameFinder(names, languageOf(tag))(text).map((hit) => hit.name);
+    nameFinder(names, makeOutputLanguage(tag))(text).map((hit) => hit.name);
 
 describe('nameFinder', () => {
     it('takes the longer of two names and each occurrence', () => {
@@ -29,7 +19,7 @@ describe('nameFinder', () => {
     });
 
     it('answers the place of each name and the spelling of the list', () => {
-        expect(nameFinder(['Flour'], languageOf('en'))('Sift flour.')).toEqual([{ at: 5, name: 'Flour' }]);
+        expect(nameFinder(['Flour'], makeOutputLanguage('en'))('Sift flour.')).toEqual([{ at: 5, name: 'Flour' }]);
     });
 
     it.each([
@@ -40,6 +30,18 @@ describe('nameFinder', () => {
             ['peanut butter'],
         ],
         ['a name the list writes with a space after it', ['flour '], 'Add flour into the bowl.', ['flour ']],
+        ['a Han name after a Han letter', ['面粉'], '加入100g面粉', ['面粉']],
+        ['a Han name after a unit', ['塩'], '100g塩を加える', ['塩']],
+        ['a Thai name after a Thai letter', ['เกลือ'], 'ใส่เกลือ', ['เกลือ']],
+        ['a Khmer name after a Khmer letter', ['អំបិល'], 'ដាក់អំបិល', ['អំបិល']],
+        ['a name beside a Han letter', ['oil'], '塩oil塩', ['oil']],
+        ['a name beside Hiragana', ['oil'], 'をoil', ['oil']],
+        ['a name beside Katakana', ['oil'], 'ヲoil', ['oil']],
+        ['a name beside Thai', ['oil'], 'กoil', ['oil']],
+        ['a name beside Lao', ['oil'], 'ກoil', ['oil']],
+        ['a name beside Khmer', ['oil'], 'កoil', ['oil']],
+        ['a name beside Myanmar', ['oil'], 'ကoil', ['oil']],
+        ['a name the list has with a hidden character', ['fl\u200bour'], 'Add flour.', ['fl\u200bour']],
         ['a name in Spanish', ['az\u00facar'], 'Añade az\u00facar.', ['az\u00facar']],
         ['no name inside a word', ['oil'], 'Bring to a boil', []],
         ['no name before the rest of a word', ['salt'], 'salted', []],
@@ -65,12 +67,14 @@ describe('nameFinder', () => {
     });
 
     it('keeps places when a lower case would be longer', () => {
-        expect(nameFinder(['oil'], languageOf('en'))('\u0130 oil')).toEqual([{ at: 2, name: 'oil' }]);
+        expect(nameFinder(['oil'], makeOutputLanguage('en'))('\u0130 oil')).toEqual([{ at: 2, name: 'oil' }]);
     });
 
     it.each([
         ['a Thai mark after it', ['ไข'], 'ไข\u0e48'],
-        ['a mark before it', ['ก'], '\u0e48ก'],
+        ['a mark before it', ['oil'], '\u0301oil'],
+        ['the rest of a word of a script with spaces', ['नम'], 'नमक'],
+        ['a Thai mark that makes another word', ['ไข'], 'ไข่'],
     ])('finds no name with %s', (_label, names, text) => {
         expect(found(names, text)).toEqual([]);
     });

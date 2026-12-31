@@ -106,8 +106,13 @@ export function useCookingSessionScreen({
         text: '',
     });
 
-    if (!session.loading && spoken.at !== at) {
-        setSpoken(spoken.at === undefined ? { at, moves: 0, text: '' } : { at, moves: spoken.moves + 1, text: placed });
+    const moved = !session.loading && spoken.at !== at;
+    // Read by this render, not the next: the focus recovery must see the move and the leaving of Done together.
+    let words = spoken;
+
+    if (moved) {
+        words = spoken.at === undefined ? { at, moves: 0, text: '' } : { at, moves: spoken.moves + 1, text: placed };
+        setSpoken(words);
         setOpenTickedStep(null);
     }
 
@@ -121,8 +126,8 @@ export function useCookingSessionScreen({
         nav: navOf({ place: where, everyLineTicked: session.everyLineTicked, copy: copy.nav }),
         step,
         ...(preview === undefined ? {} : { preview }),
-        announcement: spoken.text,
-        moves: spoken.moves,
+        announcement: words.text,
+        moves: words.moves,
         goForward: session.next,
         goBack: () => {
             if (where.previous === null) {

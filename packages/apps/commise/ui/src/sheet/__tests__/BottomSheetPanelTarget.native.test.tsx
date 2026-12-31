@@ -192,7 +192,7 @@ describe('BottomSheetPanel — a field the screen named', () => {
             act(() => {
                 seam.spacer?.({
                     nativeEvent: { layout: { x: 0, y: 600, width: 360, height: 1000 } },
-                } as LayoutChangeEvent);
+                });
             });
 
             expect(seam.scrolls).toEqual([{ y }]);

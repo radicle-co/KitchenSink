@@ -143,6 +143,10 @@ describe('digitMeasuresOf: unit symbols', () => {
         expect(read(text)).toEqual([[expect.any(Number), expect.any(Number), null]]);
     });
 
+    it('takes no unit from a letter that only folds to one', () => {
+        expect(digitMeasuresOf('30 ſ')).toEqual([{ at: 0, length: 2, low: 30, high: 30, unit: null }]);
+    });
+
     it('reads a bare degree before a word that starts with C', () => {
         expect(read('180° Cook')).toEqual(one(180, '°'));
     });

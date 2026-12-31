@@ -267,6 +267,12 @@ describe('buildFactsSheet', () => {
         expect(step?.times.at(0)?.written).toBe('25 min');
     });
 
+    it('lists a name as often as the step has it', () => {
+        const sheet = sheetOf(['Melt the butter, then brush with butter.'], ['butter']);
+
+        expect(sheet.steps.at(0)?.ingredients).toEqual(['butter', 'butter']);
+    });
+
     it('reads the gap after a name once, however many amounts follow it', () => {
         const step = `塩${'分'.repeat(50_000)}${'1 '.repeat(20_000)}`;
         const start = performance.now();

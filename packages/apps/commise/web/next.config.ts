@@ -24,6 +24,8 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../
 
 const nextConfig: NextConfig = {
     reactStrictMode: true,
+    // The head is written before the body for every sender: the shared cache key has no user agent.
+    htmlLimitedBots: /.*/,
     typedRoutes: true,
 
     /**
@@ -50,6 +52,13 @@ const nextConfig: NextConfig = {
         {
             source: '/:path*',
             headers: [{ key: 'Referrer-Policy', value: 'strict-origin' }],
+        },
+        {
+            source: '/:locale/recipe/:path*',
+            headers: [
+                { key: 'Vercel-CDN-Cache-Control', value: 's-maxage=60, stale-while-revalidate=240' },
+                { key: 'X-Robots-Tag', value: 'noindex' },
+            ],
         },
     ],
     // These workspace packages ship TypeScript source (not pre-built JS), so Next must transpile them

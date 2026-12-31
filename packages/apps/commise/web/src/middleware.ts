@@ -1,7 +1,8 @@
 import { clerkMiddleware } from '@clerk/nextjs/server';
-import { NextResponse } from 'next/server';
+import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server';
 
 import { localeFromPathname, localeRedirectPath, negotiateLocale } from '@/lib/i18n';
+import { publicRecipeTrial } from '@/lib/publicRecipeTrial';
 import { notARecipeRewrite } from '@/lib/recipeRouteId';
 
 // ⚠️ DELIBERATE — this middleware negotiates + redirects the LOCALE (Next.js App Router i18n: `/{locale}/…`), and
@@ -15,7 +16,7 @@ import { notARecipeRewrite } from '@/lib/recipeRouteId';
 // Next STRIPS the build-time basePath from `nextUrl.pathname` before middleware runs, so the locale check
 // operates on the un-prefixed path (works in both subdomain and legacy path-routed serving). See
 // docs/architecture/decisions/0001-sandbox-front-end-addressing.md.
-export default clerkMiddleware((_auth, req) => {
+const appMiddleware = clerkMiddleware((_auth, req) => {
     const { pathname } = req.nextUrl;
 
     // API/tRPC are not locale-namespaced — never locale-redirect them (would 404 the route handler).
@@ -69,6 +70,10 @@ export default clerkMiddleware((_auth, req) => {
     return NextResponse.rewrite(url);
 });
 
+export default function middleware(req: NextRequest, event: NextFetchEvent) {
+    return publicRecipeTrial(req) ?? appMiddleware(req, event);
+}
+
 export const config = {
     // Root-anchored. Next.js compiles `config.matcher` into the middleware manifest and AUTO-PREPENDS the
     // build-time `basePath`, so under a legacy path-routed preview (basePath=/pr-{N}) these patterns match
@@ -82,6 +87,8 @@ export const config = {
     // (`/images/…`), never under `/public/`, so a prefix cannot name them and a locale redirect broke every image.
     matcher: [
         '/',
+        '/recipe/:path*',
+        '/:locale/recipe/:path*',
         '/((?!_next/static|_next/image|_vercel/|sitemap.xml|robots.txt|sentry-tunnel|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest|wav)).*)',
         '/(api|trpc)(.*)',
     ],

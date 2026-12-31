@@ -206,6 +206,14 @@ export type {
     ServiceErasureJwtClaims,
     ServiceErasureTokenClaims,
 } from './serviceErasureToken.js';
+export {
+    PUBLIC_READER_TOKEN_ALG,
+    PUBLIC_READER_TOKEN_AUDIENCE,
+    PUBLIC_READER_TOKEN_ISSUER,
+    PUBLIC_READER_TOKEN_SUBJECT,
+    buildPublicReaderClaims,
+} from './publicReaderToken.js';
+export type { PublicReaderClaims } from './publicReaderToken.js';
 export { cdnPrefixInvalidationPath, cdnPathForKey } from './cdnInvalidation.js';
 export type { CdnInvalidationPort } from './cdnInvalidation.js';
 export {

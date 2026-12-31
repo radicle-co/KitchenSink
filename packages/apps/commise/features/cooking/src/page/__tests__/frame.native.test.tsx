@@ -46,7 +46,7 @@ describe('CookingReading (native)', () => {
 describe('CookingAside (native)', () => {
     it('is a named column around its children', () => {
         render(
-            <CookingAside label="Ingredients">
+            <CookingAside label="Ingredients" scrollerLabel="Ingredient list">
                 <Text>flour</Text>
             </CookingAside>,
         );

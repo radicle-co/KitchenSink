@@ -4,16 +4,10 @@
  *
  * @pattern Policy — one pure rule for both platforms
  */
-import type { CookingRoom } from '../room/cookingRoom.js';
-
-/** The page is sideways at this width or wider and this height or lower, in px at every text size. */
-export const SIDEWAYS_QUERY = { minWidth: 640, maxHeight: 416 } as const;
-
-/** The ingredients column needs both widths: in px, and in em of the cook's text (16 px at the default). */
-export const ASIDE_QUERY = { minWidth: 1024, minEm: 62 } as const;
+import { hasAsideColumn, isSideways, type CookingRoom } from '../room/cookingRoom.js';
 
 /** Sideways, the coming steps stand beside the step, and the step number shows, from this many em of the text. */
-export const BESIDE_MIN_EM = 40;
+const BESIDE_MIN_EM = 40;
 
 /**
  * A page no wider than this many em of the text has no room for the step number. A recipe with ten steps or more needs
@@ -150,8 +144,9 @@ export interface PageLayout {
  * @returns What stands where. Pure.
  */
 export function pageLayout({ width, height, scale }: CookingRoom, stepCount = 1): PageLayout {
-    const hasAside = width >= ASIDE_QUERY.minWidth && width >= ASIDE_QUERY.minEm * EM * scale;
-    const sideways = !hasAside && width >= SIDEWAYS_QUERY.minWidth && height <= SIDEWAYS_QUERY.maxHeight;
+    const room = { width, height, scale };
+    const hasAside = hasAsideColumn(room);
+    const sideways = isSideways(room);
     const wideForText = width >= BESIDE_MIN_EM * EM * scale;
     const comingFlowsOn = !sideways && width >= COLUMN.from;
     const column = Math.min(COLUMN.max, width - (comingFlowsOn ? EDGES.tablet : EDGES.phone));

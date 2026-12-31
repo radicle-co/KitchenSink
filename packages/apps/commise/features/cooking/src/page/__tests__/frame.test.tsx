@@ -64,10 +64,10 @@ describe('a scroller that overflows', () => {
         ],
         [
             'the column',
-            <CookingAside key="aside" label="Ingredients">
+            <CookingAside key="aside" label="Ingredients" scrollerLabel="Ingredient list">
                 flour
             </CookingAside>,
-            'Ingredients',
+            'Ingredient list',
         ],
     ])('is named as a region: %s', (_name, part, label) => {
         overflow();
@@ -79,7 +79,11 @@ describe('a scroller that overflows', () => {
 
 describe('CookingAside', () => {
     it('is a named column, hidden below a desktop, that the snackbar host can measure', () => {
-        render(<CookingAside label="Ingredients">flour</CookingAside>);
+        render(
+            <CookingAside label="Ingredients" scrollerLabel="Ingredient list">
+                flour
+            </CookingAside>,
+        );
         const aside = screen.getByRole('complementary', { name: 'Ingredients' });
 
         expect(aside.textContent).toBe('flour');

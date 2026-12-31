@@ -66,3 +66,8 @@ export interface CookingScrollProps {
     readonly label: string;
     readonly children: ReactNode;
 }
+
+/** The side column: the landmark takes `label`, and the scroller in it another name, so no name is read twice. */
+export interface CookingAsideProps extends CookingScrollProps {
+    readonly scrollerLabel: string;
+}

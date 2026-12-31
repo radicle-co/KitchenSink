@@ -12,6 +12,8 @@ import type { CookingScrollProps } from './pageProps.js';
 /**
  * The reading area.
  *
+ * `label` names the scroller. `NowStep` already says "Step 4 of 6", so give this one the region's name ("Step").
+ *
  * @componentKind render
  */
 export const CookingReading: FC<CookingScrollProps> = ({ label, children }) => (

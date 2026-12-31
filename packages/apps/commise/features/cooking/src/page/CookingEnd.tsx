@@ -12,8 +12,6 @@ import { COOKING_DONE_TITLE_FOCUS_ID } from '../cookingFocusIds.js';
 import type { CookingEndProps } from './dockProps.js';
 import { PAGE_CLASS } from './pageLayout.js';
 
-const TITLE_ID = 'cooking-end-title';
-
 /**
  * The end view.
  *
@@ -22,7 +20,7 @@ const TITLE_ID = 'cooking-end-title';
 export const CookingEnd: FC<CookingEndProps> = ({ title, enjoy, screenNote }) => {
     // The title is a focus target: the store asks for it when a Cancel or Stop takes the last timer off this view.
     const focusHandlers = useFocusTarget(COOKING_DONE_TITLE_FOCUS_ID, () => {
-        const heading = document.getElementById(TITLE_ID);
+        const heading = document.getElementById(COOKING_DONE_TITLE_FOCUS_ID);
 
         heading?.focus();
 
@@ -30,9 +28,9 @@ export const CookingEnd: FC<CookingEndProps> = ({ title, enjoy, screenNote }) =>
     });
 
     return (
-        <section aria-labelledby={TITLE_ID} className={`flex flex-col gap-[12px] ${PAGE_CLASS.end}`}>
+        <section aria-labelledby={COOKING_DONE_TITLE_FOCUS_ID} className={`flex flex-col gap-[12px] ${PAGE_CLASS.end}`}>
             <h1
-                id={TITLE_ID}
+                id={COOKING_DONE_TITLE_FOCUS_ID}
                 tabIndex={-1}
                 className={`${LARGE_TITLE_CLASS} focus:outline-none`}
                 onFocus={focusHandlers.onFocus}

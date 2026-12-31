@@ -40,6 +40,10 @@ describe('CookingEnd', () => {
             store.request(COOKING_DONE_TITLE_FOCUS_ID);
         });
 
-        expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'All done' }));
+        const heading = screen.getByRole('heading', { level: 1, name: 'All done' });
+
+        expect(document.activeElement).toBe(heading);
+        // The screen finds the title by this id.
+        expect(heading.id).toBe(COOKING_DONE_TITLE_FOCUS_ID);
     });
 });

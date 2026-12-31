@@ -6,14 +6,16 @@ import { FadingScroller, ScrollerArea } from '@commise/ui/fading-scroller';
 import type { FC } from 'react';
 import { YStack } from 'tamagui';
 
-import type { CookingScrollProps } from './pageProps.js';
+import type { CookingAsideProps } from './pageProps.js';
 
 /**
  * The column.
  *
+ * @pattern Composite — the landmark, its scroller and the reading ground
+ *
  * @componentKind orchestration
  */
-export const CookingAside: FC<CookingScrollProps> = ({ label, children }) => (
+export const CookingAside: FC<CookingAsideProps> = ({ label, scrollerLabel, children }) => (
     <YStack
         role="complementary"
         aria-label={label}
@@ -23,7 +25,7 @@ export const CookingAside: FC<CookingScrollProps> = ({ label, children }) => (
         borderLeftWidth={1}
         borderColor="$lineRule"
     >
-        <FadingScroller label={label}>
+        <FadingScroller label={scrollerLabel}>
             <ScrollerArea ground="readingGround">{children}</ScrollerArea>
         </FadingScroller>
     </YStack>

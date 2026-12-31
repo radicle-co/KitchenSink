@@ -17,10 +17,13 @@ import { REPO_ROOT, isRecord, parseFlow } from './maestroFlowYaml.js';
 
 const FLOW = 'packages/apps/commise/mobile/.maestro/cooking/cookingModeFlow.yaml';
 
-/** Every `^…$` text in a parsed flow. A wildcard or a partial selector could match any line, so it proves none. Pure. */
+/**
+ * Every `^…$` text in a parsed flow. A wildcard or a partial selector could match any line, so it proves none, and a
+ * `${…}` one is filled in by Maestro. Pure.
+ */
 function* anchored(value: unknown): Generator<string> {
     if (typeof value === 'string') {
-        if (value.startsWith('^') && value.endsWith('$')) {
+        if (value.startsWith('^') && value.endsWith('$') && !value.includes('.*') && !value.includes('${')) {
             yield value;
         }
     } else if (Array.isArray(value)) {
@@ -47,5 +50,13 @@ describe('the cooking-mode flow reads the seeded first step', () => {
 
     it.each(lines.map((line, index) => [index + 1, line]))('and matches line %i by its whole words', (_, line) => {
         expect(selectors.some((selector) => new RegExp(selector, 'u').test(line))).toBe(true);
+    });
+});
+
+describe('the selectors that count', () => {
+    it('are the anchored ones that can fail to match a line', () => {
+        expect([...anchored(['^One line\\.$', '^.*$', '^Rub .*$', '^${E2E_RECIPE_COOKING}$', 'Rub'])]).toEqual([
+            '^One line\\.$',
+        ]);
     });
 });

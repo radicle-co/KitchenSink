@@ -27,6 +27,26 @@ export type StyleProperty = Extract<keyof CSSStyleDeclaration, string>;
 
 const VARIABLE = /^var\(--([\w-]+)\)$/u;
 
+/**
+ * Every Tamagui flex-family class seen on its way into a sheet, with its `flex` number when it declares the shorthand.
+ * Tamagui writes that as `flex: n 0 0`, and jsdom drops the rule's body for its unitless basis, so no sheet holds it.
+ */
+export const tamaguiFlexRules = new Map<string, number | undefined>();
+
+// @sideEffect Wraps `insertRule` once, when a test imports this module.
+const insertRule = CSSStyleSheet.prototype.insertRule;
+
+CSSStyleSheet.prototype.insertRule = function record(this: CSSStyleSheet, rule: string, index?: number): number {
+    const name = /^\.(_f-\d+)/u.exec(rule)?.[1];
+    const flex = /\{\s*flex:\s*([\d.]+)/u.exec(rule)?.[1];
+
+    if (name !== undefined) {
+        tamaguiFlexRules.set(name, flex === undefined ? tamaguiFlexRules.get(name) : Number(flex));
+    }
+
+    return insertRule.call(this, rule, index);
+};
+
 /** The shorthand that also sets a longhand, for the longhands Tamagui writes as a shorthand. */
 const SHORTHAND_OF: Readonly<Record<string, string>> = {
     'border-top-color': 'border-color',
@@ -271,6 +291,8 @@ export function resolvedStyle(element: Element, property: StyleProperty): string
         declaredInline(element, property) ??
         declaredOnClasses(element, property) ??
         // React Native draws no edge it is not given; jsdom answers its own default width for an undeclared border.
+        // It also shrinks no box unless a style says so, where jsdom answers CSS's default of 1.
+        (property === 'flexShrink' ? '0' : undefined) ??
         (/^border\w*Width$/u.test(property) ? '0px' : undefined) ??
         (typeof computed === 'string' ? computed : '');
 

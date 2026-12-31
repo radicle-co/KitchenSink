@@ -12,7 +12,7 @@
 import Yoga, { type Node as YogaNode } from 'yoga-layout';
 
 import { asLoadedFace, measureTextWidth, type LoadedFace } from './measureText.js';
-import { resolvedStyle, type StyleProperty } from './tamaguiTesting.native.js';
+import { resolvedStyle, tamaguiFlexRules, type StyleProperty } from './tamaguiTesting.native.js';
 
 /** A laid-out box, in points, from the top left of the root. */
 export interface LaidOutBox {
@@ -47,13 +47,11 @@ function numberOf(property: string, value: string, unset: number): number {
         return unset;
     }
 
-    const number = Number.parseFloat(value);
-
-    if (Number.isNaN(number)) {
+    if (!/^-?(?:\d+|\d*\.\d+)(?:px)?$/u.test(value)) {
         throw new Error(`yogaPageLayout cannot model ${property}=${JSON.stringify(value)}.`);
     }
 
-    return number;
+    return Number.parseFloat(value);
 }
 
 /** Reads a length: points, a percentage string, `'auto'`, or `undefined` when nothing is set. */
@@ -66,36 +64,24 @@ function lengthOf(property: string, value: string): number | `${number}%` | 'aut
         return 'auto';
     }
 
-    const number = numberOf(property, value, 0);
-
-    return value.endsWith('%') ? `${number}%` : number;
+    return value.endsWith('%') ? `${numberOf(property, value.slice(0, -1), 0)}%` : numberOf(property, value, 0);
 }
 
-/** The `flex` number of each Tamagui flex class, by class name. */
-const tamaguiFlex = new Map<string, number>();
+/** The `flex` number Tamagui declares on an element, or `undefined`. A flex class whose rule was not seen is refused. */
+function tamaguiFlexOf(element: HTMLElement): number | undefined {
+    let flex: number | undefined;
 
-// Tamagui writes `flex: n 0 0`, and jsdom drops that rule's body for its unitless basis. So the number is read from the
-// rule on its way into the sheet. @sideEffect Wraps `insertRule` once, when a test imports this module.
-const insertRule = CSSStyleSheet.prototype.insertRule;
+    for (const name of element.classList) {
+        if (/^_f-\d+$/u.test(name)) {
+            if (!tamaguiFlexRules.has(name)) {
+                throw new Error(`yogaPageLayout cannot model the flex of class ${name}: its rule was not seen.`);
+            }
 
-CSSStyleSheet.prototype.insertRule = function record(this: CSSStyleSheet, rule: string, index?: number): number {
-    const [, name, flex] = /^\.(_f-\d+)[^{]*\{\s*flex:\s*([\d.]+)/u.exec(rule) ?? [];
-
-    if (name !== undefined) {
-        tamaguiFlex.set(name, Number(flex));
+            flex ??= tamaguiFlexRules.get(name);
+        }
     }
 
-    return insertRule.call(this, rule, index);
-};
-
-/**
- * The `flex` number Tamagui declares on an element, or `undefined`. `_f-` marks the whole flex family, so only a class
- * whose `flex:` rule was recorded counts; direction, wrap, grow and basis are read as they stand.
- */
-function tamaguiFlexOf(element: HTMLElement): number | undefined {
-    const name = [...element.classList].find((each) => tamaguiFlex.has(each));
-
-    return name === undefined ? undefined : tamaguiFlex.get(name);
+    return flex;
 }
 
 const ALIGN = {
@@ -105,6 +91,43 @@ const ALIGN = {
     normal: Yoga.ALIGN_STRETCH,
     '': Yoga.ALIGN_STRETCH,
 } as const;
+
+/** Refuses the styles that change a layout in a way this helper does not model. */
+function refuseUnmodelled(element: HTMLElement): void {
+    const computed = getComputedStyle(element);
+    const clamp = computed.getPropertyValue('-webkit-line-clamp');
+
+    if (clamp !== '' || computed.textOverflow === 'ellipsis') {
+        throw new Error(`yogaPageLayout cannot model a line clamp: ${JSON.stringify(element.textContent)}.`);
+    }
+
+    const position = resolvedStyle(element, 'position');
+
+    if (position === 'fixed' || position === 'sticky') {
+        throw new Error(`yogaPageLayout cannot model position=${JSON.stringify(position)}.`);
+    }
+
+    const flowOnly = position === 'absolute' ? [] : (['left', 'right', 'top', 'bottom'] as const);
+
+    for (const property of [...flowOnly, 'aspectRatio' as const]) {
+        const value = resolvedStyle(element, property);
+
+        if (value !== '' && value !== 'auto') {
+            throw new Error(`yogaPageLayout cannot model ${property}=${JSON.stringify(value)}.`);
+        }
+    }
+}
+
+/** How an element clips: a scroller's content is measured with no limit, as React Native measures it. */
+function overflowOf(element: HTMLElement): Parameters<YogaNode['setOverflow']>[0] {
+    const values = [resolvedStyle(element, 'overflowX'), resolvedStyle(element, 'overflowY')];
+
+    if (values.some((value) => value === 'auto' || value === 'scroll')) {
+        return Yoga.OVERFLOW_SCROLL;
+    }
+
+    return values.includes('hidden') ? Yoga.OVERFLOW_HIDDEN : Yoga.OVERFLOW_VISIBLE;
+}
 
 /** Applies the flex style an element declares to a node. */
 export function applyStyle(node: YogaNode, element: HTMLElement): void {
@@ -118,6 +141,8 @@ export function applyStyle(node: YogaNode, element: HTMLElement): void {
         return value === 'auto' ? undefined : value;
     };
 
+    refuseUnmodelled(element);
+    node.setOverflow(overflowOf(element));
     node.setFlexDirection(
         supported('flexDirection', read('flexDirection'), {
             row: Yoga.FLEX_DIRECTION_ROW,
@@ -155,7 +180,7 @@ export function applyStyle(node: YogaNode, element: HTMLElement): void {
 
     if (flex === undefined) {
         node.setFlexGrow(numberOf('flexGrow', read('flexGrow'), 0));
-        node.setFlexShrink(numberOf('flexShrink', read('flexShrink'), 1));
+        node.setFlexShrink(numberOf('flexShrink', read('flexShrink'), 0));
     } else {
         node.setFlex(flex);
     }
@@ -311,12 +336,43 @@ function fontOf(element: HTMLElement): { face: LoadedFace; fontSize: number; lea
     }
 }
 
-/**
- * A text's measure: its words break as a paragraph does, in the face, size and leading the element is drawn in. A text
- * nested in it is measured in the outer text's font, which is all the pages here need.
- */
+/** The element's boxes: a `display: contents` wrapper has none, so its children stand in its place. */
+function boxesOf(element: Element): readonly HTMLElement[] {
+    if (!(element instanceof HTMLElement) || resolvedStyle(element, 'display') === 'none') {
+        return [];
+    }
+
+    return resolvedStyle(element, 'display') === 'contents' ? [...element.children].flatMap(boxesOf) : [element];
+}
+
+/** Whether an element is drawn as a text: a design-system or React Native text, or loose words of its own. */
+const drawsText = (element: HTMLElement): boolean =>
+    [...element.classList].some((name) => name === 'is_Text' || name.startsWith('css-text')) ||
+    [...element.childNodes].some((child) => child instanceof Text && child.textContent !== '');
+
+/** Refuses what a text holds that its own measure would get wrong: a box, or words in another face or size. */
+function refuseInText(element: HTMLElement, font: { face: LoadedFace; fontSize: number }): void {
+    for (const child of [...element.children].flatMap(boxesOf)) {
+        if (!drawsText(child)) {
+            throw new Error(
+                `yogaPageLayout cannot model a box inside the text ${JSON.stringify(element.textContent)}.`,
+            );
+        }
+
+        const inner = fontOf(child);
+
+        if (inner.face !== font.face || inner.fontSize !== font.fontSize) {
+            throw new Error(`yogaPageLayout cannot model a nested text ${JSON.stringify(child.textContent)}.`);
+        }
+
+        refuseInText(child, font);
+    }
+}
+
+/** A text's measure: its words break as a paragraph does, in the face, size and leading the element is drawn in. */
 function textMeasure(element: HTMLElement): Parameters<YogaNode['setMeasureFunc']>[0] {
     const { face, fontSize, leading } = fontOf(element);
+    refuseInText(element, { face, fontSize });
     const paragraphs = (element.textContent ?? '').split('\n');
     const widthOf = (words: string): number => measureTextWidth(words, face, fontSize);
 
@@ -329,19 +385,6 @@ function textMeasure(element: HTMLElement): Parameters<YogaNode['setMeasureFunc'
             height: broken.reduce((sum, { lines }) => sum + lines, 0) * leading,
         };
     };
-}
-
-/** Whether an element draws words of its own, which makes it one text. */
-const drawsText = (element: HTMLElement): boolean =>
-    [...element.childNodes].some((child) => child instanceof Text && (child.textContent ?? '') !== '');
-
-/** The element's boxes: a `display: contents` wrapper has none, so its children stand in its place. */
-function boxesOf(element: Element): readonly HTMLElement[] {
-    if (!(element instanceof HTMLElement) || resolvedStyle(element, 'display') === 'none') {
-        return [];
-    }
-
-    return resolvedStyle(element, 'display') === 'contents' ? [...element.children].flatMap(boxesOf) : [element];
 }
 
 /**

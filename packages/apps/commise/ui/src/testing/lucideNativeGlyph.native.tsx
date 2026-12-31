@@ -30,6 +30,8 @@ interface GlyphStubProps {
  */
 export const LucideGlyphStub: FC<GlyphStubProps & { readonly glyph: string }> = ({ glyph, color, size, fill }) => (
     <MarkedView
+        // A glyph takes the room of its size, 24 by default as Lucide's does, so a layout test sees it.
+        style={{ width: size ?? 24, height: size ?? 24 }}
         dataSet={{
             commiseStub: 'icon',
             iconName: glyph,

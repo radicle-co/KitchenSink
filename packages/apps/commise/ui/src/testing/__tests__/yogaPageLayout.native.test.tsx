@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Text } from '../../text/Text.native.js';
 import { bodyFontFace } from '../../tokens/scale.js';
 import { measureTextWidth } from '../measureText.js';
+import { glyphStub } from '../lucideNativeGlyph.native.js';
 import { renderWithTamagui } from '../tamaguiTesting.native.js';
 import { layOutPage } from '../yogaPageLayout.js';
 
@@ -136,5 +137,123 @@ describe('layOutPage', () => {
         const boxOf = layOutPage(screen.getByTestId('root'), { width: 100 });
 
         expect(() => boxOf(document.body)).toThrow(/not in the tree/u);
+    });
+
+    it('does not shrink a text that no style lets shrink, as React Native does not', () => {
+        render(
+            <View style={{ height: 100 }}>
+                <Text>mmmm mmmm mmmm</Text>
+                <Text>mmmm mmmm mmmm</Text>
+                <View testID="dock" style={{ height: 40 }} />
+            </View>,
+        );
+
+        expect(layOut(widthOf('mmmm'))('dock').top).toBe(6 * BODY.lineHeight);
+    });
+
+    it('keeps a long text its width beside a fixed box in a row', () => {
+        const width = widthOf('mmmm');
+        render(
+            <View style={{ flexDirection: 'row' }}>
+                <Text>mmmm mmmm</Text>
+                <View testID="fixed" style={{ width: 40 }} />
+            </View>,
+        );
+
+        expect(layOut(width)('fixed').left).toBeGreaterThan(width - 40);
+    });
+
+    it('gives an icon the room of its size', () => {
+        const Glyph = glyphStub('house');
+        render(
+            <View style={{ flexDirection: 'row' }}>
+                <Glyph size={20} />
+                <Text testID="label">mmmm</Text>
+            </View>,
+        );
+
+        expect(layOut(200)('label').left).toBe(20);
+    });
+
+    it('lays a text that holds only nested texts out as one paragraph', () => {
+        render(
+            <Text testID="outer">
+                <Text>mm</Text>
+                <Text> mm</Text>
+            </Text>,
+        );
+
+        // The width holds one of the words, so a paragraph takes two lines; boxes side by side would take one.
+        expect(layOut(widthOf('mm'))('outer').height).toBe(2 * BODY.lineHeight);
+    });
+
+    it.each([
+        [
+            'a box inside a text',
+            <Text key="b">
+                a<View />
+            </Text>,
+            /box inside the text/u,
+        ],
+        [
+            'a nested text of another size',
+            <Text key="n">
+                a<Text typeRole="label">b</Text>
+            </Text>,
+            /nested text/u,
+        ],
+        [
+            'a one-line clamp',
+            <Text key="c" numberOfLines={1}>
+                a
+            </Text>,
+            /line clamp/u,
+        ],
+        [
+            'a two-line clamp',
+            <Text key="d" numberOfLines={2}>
+                a
+            </Text>,
+            /line clamp/u,
+        ],
+    ])('refuses %s', (_, tree, error) => {
+        render(tree);
+
+        expect(() => layOut(200)).toThrow(error);
+    });
+
+    // Set on the element, because React Native's style types admit none of these strings.
+    it.each([
+        ['paddingTop', '10%'],
+        ['paddingLeft', '2rem'],
+        ['width', '2rem'],
+        ['position', 'fixed'],
+        ['top', '5px'],
+        ['aspectRatio', '2'],
+    ] as const)('refuses a style it cannot model: %s %s', (property, value) => {
+        render(<View testID="styled" />);
+        screen.getByTestId('styled').style[property] = value;
+
+        expect(() => layOut(200)).toThrow(new RegExp(`cannot model ${property}`, 'u'));
+    });
+
+    it('gives the content of a scroller all the height it wants', () => {
+        render(
+            <View style={{ height: 50, overflow: 'scroll' }}>
+                <View testID="content" style={{ flexDirection: 'column', flexWrap: 'wrap' }}>
+                    <View style={{ height: 40 }} />
+                    <View style={{ height: 40 }} />
+                </View>
+            </View>,
+        );
+
+        expect(layOut(100)('content').height).toBe(80);
+    });
+
+    it('refuses a Tamagui flex class whose rule it never saw', () => {
+        render(<View testID="late" />);
+        screen.getByTestId('late').classList.add('_f-123');
+
+        expect(() => layOut(100)).toThrow(/flex/u);
     });
 });

@@ -43,6 +43,52 @@ export interface PublicVersionJobStanding {
 }
 
 /**
+ * @param state - A job's state.
+ * @returns What that state becomes when its time is over, and how long that time is; `undefined` when it never expires.
+ */
+export function expiryRuleOf(
+    state: PublicVersionJobState,
+): { next: PublicVersionJobState; windowMs: number } | undefined {
+    switch (state) {
+        case 'pending':
+        case 'writing':
+            return { next: 'failed', windowMs: JOB_WRITING_WINDOW_MS };
+        case 'ready':
+        case 'checkRefused':
+        case 'failed':
+            return { next: 'cancelled', windowMs: JOB_RESTING_WINDOW_MS };
+        case 'budgetSpent':
+        case 'cancelled':
+        case 'published':
+            return undefined;
+    }
+}
+
+/**
+ * Whether a job has ended for good: then its text goes and it gets an end time.
+ *
+ * @param state - The job's state.
+ * @param holderAttempts - The attempts the holder has used, or `undefined` when the job has no holder.
+ * @returns True for `published`, `cancelled` and `budgetSpent`, and for `failed` and `checkRefused` with no attempt
+ *   left. A `ready` job is never final.
+ */
+export function isFinalJob(state: PublicVersionJobState, holderAttempts: number | undefined): boolean {
+    switch (state) {
+        case 'published':
+        case 'cancelled':
+        case 'budgetSpent':
+            return true;
+        case 'failed':
+        case 'checkRefused':
+            return holderAttempts === MAX_PUBLIC_ATTEMPTS;
+        case 'pending':
+        case 'writing':
+        case 'ready':
+            return false;
+    }
+}
+
+/**
  * Where a job stands at `now`, from its stored state and the time that state began. Pure. Reads, writes and the sweep
  * are to share it.
  *
@@ -64,22 +110,31 @@ export function expiredJobState(
     stateChangedAt: Date,
     now: Date,
 ): PublicVersionJobStanding {
-    const after = (window: number, next: PublicVersionJobState): PublicVersionJobStanding =>
-        now.getTime() - stateChangedAt.getTime() > window
-            ? { state: next, stateChangedAt: new Date(stateChangedAt.getTime() + window) }
-            : { state, stateChangedAt };
+    const rule = expiryRuleOf(state);
 
-    switch (state) {
-        case 'pending':
-        case 'writing':
-            return after(JOB_WRITING_WINDOW_MS, 'failed');
-        case 'ready':
-        case 'checkRefused':
-        case 'failed':
-            return after(JOB_RESTING_WINDOW_MS, 'cancelled');
-        case 'budgetSpent':
-        case 'cancelled':
-        case 'published':
-            return { state, stateChangedAt };
-    }
+    return rule !== undefined && now.getTime() - stateChangedAt.getTime() > rule.windowMs
+        ? { state: rule.next, stateChangedAt: new Date(stateChangedAt.getTime() + rule.windowMs) }
+        : { state, stateChangedAt };
+}
+
+/**
+ * What an expiry writes beside the new state.
+ *
+ * @param from - The state that expired.
+ * @param to - The state it becomes.
+ * @param holderAttempts - The attempts the holder has used, or `undefined` when the job has no holder.
+ * @returns The holder's attempts afterwards (an expiry from `pending` uses one), and whether the job ends for good: then
+ *   its text goes and it gets an end time.
+ */
+export function expiryWrite(
+    from: PublicVersionJobState,
+    to: PublicVersionJobState,
+    holderAttempts: number | undefined,
+): { attempts: number | undefined; isFinal: boolean } {
+    const attempts =
+        from === 'pending' && holderAttempts !== undefined
+            ? Math.min(holderAttempts + 1, MAX_PUBLIC_ATTEMPTS)
+            : holderAttempts;
+
+    return { attempts, isFinal: isFinalJob(to, attempts) };
 }

@@ -3,8 +3,8 @@
  * page closed for other cooks, or a cook's text for longer than promised. The rule is recipe-core's `expiredJobState`,
  * the same one reads are to use; what a write owes is `specs/003B-public-rewrite/data-model.md`, "State transitions".
  *
- * DESIGN PATTERN: **Retention sweep** on the band drain's 15-minute tick, one **Unit of Work** for each job, and a pure
- * policy ({@link expiryWrite}) for what that unit writes.
+ * DESIGN PATTERN: **Retention sweep** on the band drain's 15-minute tick, one **Unit of Work** for each job, and
+ * recipe-core's pure policy `expiryWrite` for what that unit writes.
  *
  * ## One tick
  *
@@ -24,9 +24,9 @@
 import pg from 'pg';
 
 import {
-    MAX_PUBLIC_ATTEMPTS,
     PUBLIC_VERSION_JOB_STATES,
     expiredJobState,
+    expiryWrite,
     type PublicVersionJobPath,
     type PublicVersionJobState,
 } from '@kitchensink/recipe-core/public-version/job-expiry';
@@ -73,28 +73,6 @@ export interface ExpiredJob {
     readonly private_recipe_id: string | null;
     /** How long past its bound the job is. */
     readonly overdue_seconds: number;
-}
-
-/**
- * What an expiry writes beside the new state.
- *
- * @param from - The state that expired.
- * @param to - The state it becomes.
- * @param holderAttempts - The attempts the holder has used, or `undefined` when the job has no holder.
- * @returns The holder's attempts afterwards (an expiry from `pending` uses one), and whether the job ends for good: then
- *   its text goes and it gets an end time.
- */
-export function expiryWrite(
-    from: PublicVersionJobState,
-    to: PublicVersionJobState,
-    holderAttempts: number | undefined,
-): { attempts: number | undefined; isFinal: boolean } {
-    const attempts =
-        from === 'pending' && holderAttempts !== undefined
-            ? Math.min(holderAttempts + 1, MAX_PUBLIC_ATTEMPTS)
-            : holderAttempts;
-
-    return { attempts, isFinal: to === 'cancelled' || attempts === MAX_PUBLIC_ATTEMPTS };
 }
 
 /** The step's one failure. Its message is fixed, and it carries counts and kinds only. */

@@ -9,6 +9,7 @@ import {
     PUBLIC_VERSION_JOB_STATES,
     PUBLIC_VERSION_LIVE_JOB_STATES,
     expiredJobState,
+    expiryWrite,
     type PublicVersionJobState,
 } from '../jobExpiry.js';
 
@@ -75,5 +76,23 @@ describe('expiredJobState', () => {
             state,
             stateChangedAt: changedAt,
         });
+    });
+});
+
+describe('expiryWrite', () => {
+    it.each<[PublicVersionJobState, PublicVersionJobState, number | undefined, number | undefined, boolean]>([
+        ['pending', 'failed', 0, 1, false],
+        ['pending', 'failed', 1, 2, false],
+        ['pending', 'failed', 2, 3, true],
+        ['pending', 'failed', 3, 3, true],
+        ['writing', 'failed', 1, 1, false],
+        ['writing', 'failed', 3, 3, true],
+        ['pending', 'failed', undefined, undefined, false],
+        ['writing', 'failed', undefined, undefined, false],
+        ['ready', 'cancelled', 1, 1, true],
+        ['checkRefused', 'cancelled', 1, 1, true],
+        ['failed', 'cancelled', undefined, undefined, true],
+    ])('%s to %s with %s attempts: %s attempts, final %s', (from, to, held, attempts, isFinal) => {
+        expect(expiryWrite(from, to, held)).toStrictEqual({ attempts, isFinal });
     });
 });

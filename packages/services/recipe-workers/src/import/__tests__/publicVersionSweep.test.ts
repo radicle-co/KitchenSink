@@ -10,12 +10,9 @@ import { inspect } from 'node:util';
 import pg from 'pg';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { PublicVersionJobState } from '@kitchensink/recipe-core/public-version/job-expiry';
-
 import { logger } from '../../common/logger.js';
 import type { EmfMetric } from '../../common/metrics.js';
 import {
-    expiryWrite,
     isPublicVersionSweepError,
     readExpiredJobs,
     runPublicVersionSweep,
@@ -111,24 +108,6 @@ function sweepPool(jobs: readonly ExpiredJob[], options: Options = {}) {
 function deps(pool: ReturnType<typeof sweepPool>['pool'], emit: (metric: EmfMetric) => void = () => undefined) {
     return { pool, stage: 'pr-1', emit };
 }
-
-describe('expiryWrite', () => {
-    it.each<[PublicVersionJobState, PublicVersionJobState, number | undefined, number | undefined, boolean]>([
-        ['pending', 'failed', 0, 1, false],
-        ['pending', 'failed', 1, 2, false],
-        ['pending', 'failed', 2, 3, true],
-        ['pending', 'failed', 3, 3, true],
-        ['writing', 'failed', 1, 1, false],
-        ['writing', 'failed', 3, 3, true],
-        ['pending', 'failed', undefined, undefined, false],
-        ['writing', 'failed', undefined, undefined, false],
-        ['ready', 'cancelled', 1, 1, true],
-        ['checkRefused', 'cancelled', 1, 1, true],
-        ['failed', 'cancelled', undefined, undefined, true],
-    ])('%s to %s with %s attempts: %s attempts, final %s', (from, to, held, attempts, isFinal) => {
-        expect(expiryWrite(from, to, held)).toStrictEqual({ attempts, isFinal });
-    });
-});
 
 describe('readExpiredJobs', () => {
     it('⛔ takes the states, their windows and the limit as parameters, and repeats none of them in its text', async () => {

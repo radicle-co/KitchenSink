@@ -49,17 +49,16 @@ const boundaryAt = (doc: ReturnType<typeof docWith>, nowMs: number): number => {
 
 describe('Home cards over a parsed kept record', () => {
     it('draws the session’s card at the step the record names', () => {
-        const [session] = homeSessionsOf(docWith(), iso(T0));
-        const card =
-            session &&
+        const cards = homeSessionsOf(docWith(), iso(T0)).map((session) =>
             homeCardOf({
                 entry: session.entry,
                 read: { kind: 'ready', recipe, viewerIsOwner: false },
                 parked: false,
                 online: true,
-            });
+            }),
+        );
 
-        expect(card).toEqual({ kind: 'full', stepNumber: 2, stepCount: 2 });
+        expect(cards).toEqual([{ kind: 'full', stepNumber: 2, stepCount: 2 }]);
     });
 
     it('changes the shown minutes at the boundary, down to done, and not 1 ms before', () => {

@@ -14,10 +14,10 @@
  * drain PAUSES and the backlog simply waits for the next period. Nothing is lost — undrained rows are
  * re-read every tick.
  *
- * ⚠️ THIS IS ALSO THE MAINTENANCE TICK. Its 15-minute schedule hosts, after the drain: the parse-job TTL sweep, the stall gauge,
- * and the bulk import purge (ADR-0072 §9). A sweep that needs a schedule belongs here rather than in a Lambda of its own, which
- * would be a new NAT consumer (ADR-0004) and a new rule ADR-0060 and ADR-0061 would govern. The three share one 60-second
- * timeout, so each keeps to a budget of its own.
+ * ⚠️ THIS IS ALSO THE MAINTENANCE TICK. Its 15-minute schedule hosts sweeps that run after the drain (their order is in
+ * the job retention paragraph of `specs/003B-public-rewrite/data-model.md`). A sweep that needs a schedule belongs here
+ * rather than in a Lambda of its own, which would be a new NAT consumer (ADR-0004) and a new rule ADR-0060 and ADR-0061
+ * would govern. The drain and the sweeps share one 60-second timeout, so each keeps to a budget of its own.
  *
  * ⚠️ Send-then-mark, per skip: a crash between the two redelivers (re-sends) that one message, and the
  * gate's content-keyed verdict store makes the duplicate a cheap no-op upsert — the safe direction. The
@@ -37,6 +37,8 @@ import { isSpendGated } from '../common/verificationSpend.js';
 import { emitMetric, type EmfMetric } from '../common/metrics.js';
 import { expireParseJobs, oldestRunningParseJobAgeSeconds, type ExpiryQueryable } from '../parsing/parseJobExpiry.js';
 import { runImportPurge, type ImportPurgePool } from '../import/importPurge.js';
+import { deleteFinishedPublicVersionJobs } from '../import/jobRetention.js';
+import { runPublicVersionSweep } from '../import/publicVersionSweep.js';
 import { PARSE_METRIC_NAMESPACE } from '../parsing/crfInvoke.js';
 import {
     createSsmSettingsLoader,
@@ -387,7 +389,8 @@ export async function publishParseStallGauge(deps: {
 }
 
 /**
- * The sweeps the drain's tick also hosts, in order: the parse-job TTL sweep, the stall gauge, then the bulk import purge.
+ * The sweeps the drain's tick also hosts. Their order is in the job retention paragraph of
+ * `specs/003B-public-rewrite/data-model.md`.
  *
  * Plan U9: the TTL sweep rides this tick (see `parseJobExpiry.ts` for why it is not its own Lambda). Pure SQL, no spend,
  * so it runs outside the drain's headroom budget. The gauge reads AFTER the sweep, deliberately: the sweep has just retired
@@ -399,7 +402,8 @@ export async function publishParseStallGauge(deps: {
  * sweep that throws must not also keep user content past its retention bound.
  *
  * @param deps - The recipe pool, this deploy's stage, and the metric sink.
- * @sideEffect Updates and deletes parse-job rows, writes EMF lines, and deletes idle bulk imports.
+ * @sideEffect Updates and deletes parse-job rows, ends expired public version jobs, deletes ended ones and idle bulk
+ *   imports, and writes EMF and log lines.
  */
 export async function runMaintenanceSweeps(deps: {
     readonly pool: ImportPurgePool;
@@ -407,7 +411,13 @@ export async function runMaintenanceSweeps(deps: {
     readonly emit: (metric: EmfMetric) => void;
 }): Promise<void> {
     await runEveryStep(
-        [() => expireParseJobs(deps.pool), () => publishParseStallGauge(deps), () => runImportPurge(deps)],
+        [
+            () => expireParseJobs(deps.pool),
+            () => publishParseStallGauge(deps),
+            () => runPublicVersionSweep(deps),
+            () => deleteFinishedPublicVersionJobs(deps.pool),
+            () => runImportPurge(deps),
+        ],
         'more than one maintenance sweep failed',
     );
 }

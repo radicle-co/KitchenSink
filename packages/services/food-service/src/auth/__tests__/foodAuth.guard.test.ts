@@ -110,7 +110,6 @@ describe('FoodAuthGuard', () => {
             permissions: [],
             roles: [],
             testPrincipal: false,
-            publishAgeMet: false,
         });
         const req = {
             ...makeReq({ authorization: 'Bearer good' }),
@@ -135,7 +134,6 @@ describe('FoodAuthGuard', () => {
             permissions: [],
             roles: [],
             testPrincipal: false,
-            publishAgeMet: false,
         });
         const guard = new FoodAuthGuard();
         const req = makeReq({ authorization: 'Bearer good' });
@@ -162,7 +160,6 @@ describe('FoodAuthGuard', () => {
             permissions: [],
             roles: [],
             testPrincipal: true,
-            publishAgeMet: false,
         });
         const guard = new FoodAuthGuard();
         const req = makeReq({ authorization: 'Bearer pool' });
@@ -179,7 +176,6 @@ describe('FoodAuthGuard', () => {
             permissions: [],
             roles: [],
             testPrincipal: false,
-            publishAgeMet: false,
         });
         const guard = new FoodAuthGuard();
         const req = makeReq({ authorization: 'Bearer real', 'x-test-principal': 'true' });
@@ -198,7 +194,6 @@ describe('FoodAuthGuard', () => {
             permissions: [],
             roles: [],
             testPrincipal: false,
-            publishAgeMet: false,
         });
         const guard = new FoodAuthGuard();
         const req = makeReq({ authorization: 'Bearer good' });
@@ -216,7 +211,6 @@ describe('FoodAuthGuard', () => {
             permissions: [],
             roles: [],
             testPrincipal: false,
-            publishAgeMet: false,
         });
         const guard = new FoodAuthGuard();
         const req = makeReq({
@@ -246,7 +240,6 @@ describe('FoodAuthGuard', () => {
                 permissions: [],
                 roles: [],
                 testPrincipal: false,
-                publishAgeMet: false,
             };
         });
         const guard = new FoodAuthGuard();
@@ -266,7 +259,6 @@ describe('FoodAuthGuard', () => {
             permissions: [],
             roles: [],
             testPrincipal: false,
-            publishAgeMet: false,
         });
         const guard = new FoodAuthGuard();
         const req = makeReq({ authorization: 'Bearer m2m' });
@@ -291,7 +283,7 @@ describe('FoodAuthGuard', () => {
             mockVerify.mockImplementation(async (_token, config) => {
                 captured = (config as { authorizedPartyPattern?: RegExp }).authorizedPartyPattern;
 
-                return { sub: 'u', scopes: [], permissions: [], roles: [], testPrincipal: false, publishAgeMet: false };
+                return { sub: 'u', scopes: [], permissions: [], roles: [], testPrincipal: false };
             });
             await new FoodAuthGuard().use(makeReq({ authorization: 'Bearer good' }), {} as Response, vi.fn() as never);
 

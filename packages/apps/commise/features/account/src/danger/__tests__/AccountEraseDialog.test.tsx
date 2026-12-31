@@ -26,6 +26,7 @@ import {
 } from '@commise/ui/testing/window-snackbar';
 
 import { accountDangerMessages } from '../messages.js';
+import { said, seenLine } from '../__fixtures__/alerts.js';
 import { AccountEraseDialog } from '../AccountEraseDialog.js';
 import { EraseDeletedRecipes } from '../EraseDeletedRecipes.js';
 import { EraseDonateList } from '../EraseDonateList.js';
@@ -33,20 +34,22 @@ import { EraseDonateSection } from '../EraseDonateSection.js';
 import { EraseRecipesFailed } from '../EraseRecipesFailed.js';
 import { EraseRecipesWait } from '../EraseRecipesWait.js';
 import type { AccountEraseDialogProps, DonatableRecipe } from '../model.js';
-import { makeDonatableRecipe } from '../__fixtures__/index.js';
+import { makeCancel, makeConfirm, makeDonatableRecipe, makeFailure } from '../__fixtures__/index.js';
 
 const WAIT = 'You can erase your data once your recipes have loaded.';
 const READY = 'Your recipes have loaded. You can erase your data now.';
 const PHRASE = 'ERASE MY DATA';
+
+const ERROR = accountDangerMessages.en.erase.error;
 
 afterEach(cleanup);
 
 const noop = () => undefined;
 
 /** The choice to keep recipes public, as a host nests it. */
-const donate = (recipes: readonly DonatableRecipe[]) => (
+const donate = (recipes: readonly DonatableRecipe[], held = false) => (
     <EraseDonateSection>
-        <EraseDonateList recipes={recipes} selectedRecipeIds={[]} onToggleRecipe={noop} />
+        <EraseDonateList recipes={recipes} selectedRecipeIds={[]} onToggleRecipe={noop} disabled={held} />
     </EraseDonateSection>
 );
 
@@ -54,12 +57,12 @@ function renderDialog(overrides: Partial<AccountEraseDialogProps> = {}): Account
     const props: AccountEraseDialogProps = {
         open: true,
         children: null,
-        disabled: true,
+        confirm: makeConfirm(),
+        cancel: makeCancel(),
+        alert: { line: '', occurrence: 0 },
         announcement: '',
         phrase: '',
         onPhraseChange: noop,
-        onConfirm: noop,
-        onCancel: noop,
         ...overrides,
     };
     render(<AccountEraseDialog {...props} />);
@@ -113,13 +116,13 @@ describe('AccountEraseDialog (web) — donate election', () => {
 
 describe('AccountEraseDialog (web) — phrase gate', () => {
     it('disables confirm while the flow does not allow it, whatever is typed', () => {
-        renderDialog({ phrase: PHRASE, disabled: true });
+        renderDialog({ phrase: PHRASE, confirm: makeConfirm() });
 
         expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Erase my data' }).disabled).toBe(true);
     });
 
     it('enables confirm once the flow allows it', () => {
-        renderDialog({ phrase: PHRASE, disabled: false });
+        renderDialog({ phrase: PHRASE, confirm: makeConfirm({ disabled: false }) });
 
         expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Erase my data' }).disabled).toBe(false);
     });
@@ -138,7 +141,7 @@ describe('AccountEraseDialog (web) — confirm / cancel', () => {
     it('confirms erasure when the gate is satisfied', async () => {
         const user = userEvent.setup();
         const onConfirm = vi.fn();
-        renderDialog({ phrase: PHRASE, disabled: false, onConfirm });
+        renderDialog({ phrase: PHRASE, confirm: makeConfirm({ disabled: false, onPress: onConfirm }) });
 
         await user.click(screen.getByRole('button', { name: 'Erase my data' }));
 
@@ -148,7 +151,7 @@ describe('AccountEraseDialog (web) — confirm / cancel', () => {
     it('does not confirm while the phrase gate is unsatisfied', async () => {
         const user = userEvent.setup();
         const onConfirm = vi.fn();
-        renderDialog({ phrase: '', onConfirm });
+        renderDialog({ phrase: '', confirm: makeConfirm({ onPress: onConfirm }) });
 
         await user.click(screen.getByRole('button', { name: 'Erase my data' }));
 
@@ -167,7 +170,7 @@ describe('AccountEraseDialog (web) — confirm / cancel', () => {
     it('cancels via the Cancel control', async () => {
         const user = userEvent.setup();
         const onCancel = vi.fn();
-        renderDialog({ onCancel });
+        renderDialog({ cancel: makeCancel({ onPress: onCancel }) });
 
         await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
@@ -177,7 +180,7 @@ describe('AccountEraseDialog (web) — confirm / cancel', () => {
     it('cancels on Escape (Radix dismiss maps to onCancel)', async () => {
         const user = userEvent.setup();
         const onCancel = vi.fn();
-        renderDialog({ onCancel });
+        renderDialog({ cancel: makeCancel({ onPress: onCancel }) });
 
         await user.keyboard('{Escape}');
 
@@ -191,7 +194,11 @@ describe('AccountEraseDialog (web) — confirm / cancel', () => {
     it('⛔ neither Cancel nor Escape dismisses while erasing', async () => {
         const user = userEvent.setup();
         const onCancel = vi.fn();
-        renderDialog({ phrase: PHRASE, submitting: true, onCancel });
+        renderDialog({
+            phrase: PHRASE,
+            confirm: makeConfirm({ busy: true }),
+            cancel: makeCancel({ disabled: true, onPress: onCancel }),
+        });
 
         await user.click(screen.getByRole('button', { name: 'Cancel' }));
         await user.keyboard('{Escape}');
@@ -209,7 +216,7 @@ describe('AccountEraseDialog (web) — submitting / error (B17: no silent stop)'
     it('marks confirm busy and blocked while erasing, even with a valid phrase, and a press does nothing', async () => {
         const user = userEvent.setup();
         const onConfirm = vi.fn();
-        renderDialog({ phrase: PHRASE, submitting: true, onConfirm });
+        renderDialog({ phrase: PHRASE, confirm: makeConfirm({ busy: true, onPress: onConfirm }) });
 
         const confirm = screen.getByRole<HTMLButtonElement>('button', { name: 'Erase my data' });
         expect(confirm.getAttribute('aria-disabled')).toBe('true');
@@ -221,25 +228,40 @@ describe('AccountEraseDialog (web) — submitting / error (B17: no silent stop)'
         expect(onConfirm).not.toHaveBeenCalled();
     });
 
-    it('surfaces the failure copy when the erasure request fails', () => {
-        renderDialog({ phrase: PHRASE, submitError: true });
+    it('shows the failure it is given, and speaks it', () => {
+        renderDialog({ phrase: PHRASE, ...makeFailure(ERROR) });
 
-        expect(screen.getByRole('alert')).toHaveProperty(
-            'textContent',
-            'We couldn’t start erasing your data. Try again.',
-        );
+        expect(seenLine()).toBeDefined();
+        expect(said()).toEqual([ERROR]);
     });
 
-    it('does not show the error while a submit is still in flight', () => {
-        renderDialog({ phrase: PHRASE, submitError: true, submitting: true });
-
-        expect(screen.queryByRole('alert')).toBeNull();
-    });
-
-    it('shows no error when nothing has failed', () => {
+    it('shows and says no failure when it is given none', () => {
         renderDialog({ phrase: PHRASE });
 
-        expect(screen.queryByRole('alert')).toBeNull();
+        expect(seenLine()).toBeUndefined();
+        expect(said()).toEqual([]);
+    });
+
+    it('shows a failure that it must not speak: the dialog was opened after it', () => {
+        renderDialog({ phrase: PHRASE, errorLine: ERROR });
+
+        expect(seenLine()).toBeDefined();
+        expect(said()).toEqual([]);
+    });
+
+    it('lets the cook leave while a request is busy, when Cancel is allowed', async () => {
+        const user = userEvent.setup();
+        const onCancel = vi.fn();
+        renderDialog({
+            phrase: PHRASE,
+            confirm: makeConfirm({ busy: true }),
+            cancel: makeCancel({ onPress: onCancel }),
+        });
+        const cancel = screen.getByRole('button', { name: 'Cancel' });
+
+        await user.click(cancel);
+
+        expect(onCancel).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -288,7 +310,7 @@ describe('AccountEraseDialog (web) — the shared dialog frame and type roles (W
     it('uses no pre-overhaul type token anywhere in the dialog', () => {
         renderDialog({
             children: donate([makeDonatableRecipe({ id: 'a', title: 'Ramen' })]),
-            submitError: true,
+            ...makeFailure(ERROR),
         });
 
         const dirty = Array.from(screen.getByRole('dialog').querySelectorAll('[class]')).filter((node) =>
@@ -463,15 +485,15 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
     });
 
     it('puts the busy line in the foot', () => {
-        renderDialog({ phrase: PHRASE, submitting: true });
+        renderDialog({ phrase: PHRASE, confirm: makeConfirm({ busy: true }), cancel: makeCancel({ disabled: true }) });
 
         expect(foot().contains(screen.getByText('Erasing…'))).toBe(true);
     });
 
     it('puts the error in the foot', () => {
-        renderDialog({ phrase: PHRASE, submitError: true });
+        renderDialog({ phrase: PHRASE, ...makeFailure(ERROR) });
 
-        expect(foot().contains(screen.getByRole('alert'))).toBe(true);
+        expect(foot().contains(seenLine() ?? null)).toBe(true);
     });
 
     it('scrolls the foot with the body when the buttons are taller than half the dialog, as the same last item', () => {
@@ -506,12 +528,12 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
         const base: AccountEraseDialogProps = {
             open: true,
             children: null,
-            disabled: false,
+            confirm: makeConfirm({ disabled: false }),
+            cancel: makeCancel(),
+            alert: { line: '', occurrence: 0 },
             announcement: '',
             phrase: PHRASE,
             onPhraseChange: noop,
-            onConfirm: noop,
-            onCancel: noop,
         };
         layout({ frame: 264, buttons: 132, whole: 132 });
         const { rerender } = render(<AccountEraseDialog {...base} />);
@@ -520,13 +542,14 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
 
         // The refused press adds the error line: the whole foot is now 180, over half of 264, the buttons still 132.
         layout({ frame: 264, buttons: 132, whole: 180 });
-        rerender(<AccountEraseDialog {...base} submitError />);
+        rerender(<AccountEraseDialog {...base} {...makeFailure(ERROR)} />);
         report();
 
         const measured = screen.getByRole('button', { name: 'Cancel' }).closest('[data-dialog-actions]')
             ?.parentElement?.parentElement;
 
-        expect(measured?.contains(screen.getByRole('alert'))).toBe(false);
+        expect(seenLine()).toBeDefined();
+        expect(measured?.contains(seenLine() ?? null)).toBe(false);
         expect(foot().className).toContain('sticky');
     });
 
@@ -560,6 +583,27 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
         expect(growFootWhileFocused(field, 600)).toEqual([field()]);
     });
 
+    it.each([
+        ['free', false],
+        ['held', true],
+    ])('scrolls nothing when a %s row, not the phrase field, has focus', (_kind, held) => {
+        const row = (): HTMLElement => screen.getByRole('checkbox', { name: 'Ramen' });
+        layout({ frame: 600, buttons: 132, whole: 132 });
+        renderDialog({
+            phrase: PHRASE,
+            children: donate([makeDonatableRecipe({ id: 'a', title: 'Ramen' })], held),
+            announcement: READY,
+        });
+        report();
+        row().focus();
+        scrolled.mockClear();
+
+        layout({ frame: 600, buttons: 132, whole: 180 });
+        report();
+
+        expect(scrolled.mock.contexts).toEqual([]);
+    });
+
     it('scrolls nothing when a foot button has focus', () => {
         expect(growFootWhileFocused(() => screen.getByRole('button', { name: 'Cancel' }), 600)).toEqual([]);
     });
@@ -572,12 +616,12 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
         const base: AccountEraseDialogProps = {
             open: true,
             children: <EraseRecipesWait loaded={0} />,
-            disabled: true,
+            confirm: makeConfirm(),
+            cancel: makeCancel(),
+            alert: { line: '', occurrence: 0 },
             announcement: '',
             phrase: PHRASE,
             onPhraseChange: noop,
-            onConfirm: noop,
-            onCancel: noop,
         };
         layout({ frame: 264, buttons: 100, measured: 200, whole: 200 });
         const { rerender } = render(<AccountEraseDialog {...base} waitLine={WAIT} />);
@@ -616,12 +660,12 @@ describe('AccountEraseDialog (web) — offers the snackbar an outlet', () => {
                 <AccountEraseDialog
                     open={open}
                     children={null}
-                    disabled
+                    confirm={makeConfirm()}
+                    cancel={makeCancel()}
+                    alert={{ line: '', occurrence: 0 }}
                     announcement=""
                     phrase=""
                     onPhraseChange={noop}
-                    onConfirm={noop}
-                    onCancel={noop}
                 />
             </SnackbarHost>
         );
@@ -731,12 +775,12 @@ describe('AccountEraseDialog (web) — waiting for the recipes', () => {
         const props: AccountEraseDialogProps = {
             open: true,
             children: null,
-            disabled: true,
+            confirm: makeConfirm(),
+            cancel: makeCancel(),
+            alert: { line: '', occurrence: 0 },
             announcement: '',
             phrase: '',
             onPhraseChange: noop,
-            onConfirm: noop,
-            onCancel: noop,
         };
         const { rerender } = render(<AccountEraseDialog {...props} />);
         const regions = Array.from(screen.getByRole('dialog').querySelectorAll('[aria-live], [role="status"]'));
@@ -826,5 +870,50 @@ describe('AccountEraseDialog (web) — the deleted groups', () => {
             screen.getByText('These are hidden, so only you can see them. A hidden recipe can’t be kept.'),
         ).toBeTruthy();
         expect(screen.getByText('It uses foods only you can see, so it can’t be shared.')).toBeTruthy();
+    });
+});
+
+describe('AccountEraseDialog (web) — a second failure in the same words', () => {
+    it('puts the words into the other region, so they are said again', () => {
+        const props: AccountEraseDialogProps = {
+            open: true,
+            children: null,
+            confirm: makeConfirm(),
+            cancel: makeCancel(),
+            alert: { line: ERROR, occurrence: 1 },
+            announcement: '',
+            phrase: PHRASE,
+            onPhraseChange: noop,
+        };
+        const regionOf = (): number => screen.getAllByRole('alert').findIndex((node) => node.textContent === ERROR);
+        const { rerender } = render(<AccountEraseDialog {...props} />);
+        const first = regionOf();
+
+        rerender(<AccountEraseDialog {...props} alert={{ line: ERROR, occurrence: 2 }} />);
+
+        expect(regionOf()).not.toBe(first);
+        expect(regionOf()).toBeGreaterThanOrEqual(0);
+    });
+});
+
+describe('AccountEraseDialog (web) — a held row when the try fails', () => {
+    it('keeps the focus on the row', () => {
+        const props: AccountEraseDialogProps = {
+            open: true,
+            children: donate([makeDonatableRecipe({ id: 'a', title: 'Ramen' })], true),
+            confirm: makeConfirm(),
+            cancel: makeCancel(),
+            alert: { line: '', occurrence: 0 },
+            announcement: '',
+            phrase: PHRASE,
+            onPhraseChange: noop,
+        };
+        const { rerender } = render(<AccountEraseDialog {...props} />);
+        const row = screen.getByRole('checkbox', { name: 'Ramen' });
+        row.focus();
+
+        rerender(<AccountEraseDialog {...props} {...makeFailure(ERROR)} />);
+
+        expect(document.activeElement).toBe(row);
     });
 });

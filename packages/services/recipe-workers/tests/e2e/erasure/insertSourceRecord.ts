@@ -4,15 +4,18 @@ import { sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 /**
- * Inserts one valid source record. It can never be deleted, so each call makes its own page key.
+ * Inserts one valid source record. It can never be deleted, so a call without a page key makes its own.
  *
  * @param db - The connection to write on.
+ * @param pageKey - The page it was read from.
  * @returns The record's id and page key.
  * @throws {Error} when the insert returns no row.
  * @sideEffect Writes one row that stays.
  */
-export async function insertSourceRecord(db: NodePgDatabase): Promise<{ id: string; pageKey: string }> {
-    const pageKey = `https://example.org/${randomUUID()}`;
+export async function insertSourceRecord(
+    db: NodePgDatabase,
+    pageKey = `https://example.org/${randomUUID()}`,
+): Promise<{ id: string; pageKey: string }> {
     const { rows } = await db.execute<{ id: string }>(sql`
         INSERT INTO recipe_source_records (source_key, source_class, classification, classification_inputs,
             fingerprint_format, fingerprint_key_version, step_shingles, title_shingles, title_hash, page_key)

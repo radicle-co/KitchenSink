@@ -23,13 +23,14 @@ import { rgb, systemScheme } from '@commise/ui/testing/system-color-scheme';
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
 import { AccountEraseDialog } from '../AccountEraseDialog.native.js';
 import { accountDangerMessages } from '../messages.js';
+import { said, seenLine } from '../__fixtures__/alerts.js';
 import { EraseDeletedRecipes } from '../EraseDeletedRecipes.native.js';
 import { EraseDonateList } from '../EraseDonateList.native.js';
 import { EraseDonateSection } from '../EraseDonateSection.native.js';
 import { EraseRecipesFailed } from '../EraseRecipesFailed.native.js';
 import { EraseRecipesWait } from '../EraseRecipesWait.native.js';
 import type { AccountEraseDialogProps, DonatableRecipe } from '../model.js';
-import { makeDonatableRecipe } from '../__fixtures__/index.js';
+import { makeCancel, makeConfirm, makeDonatableRecipe, makeFailure } from '../__fixtures__/index.js';
 import { render, renderWithTamagui, resolvedColour } from '@commise/ui/testing/tamagui';
 
 const PHRASE = 'ERASE MY DATA';
@@ -65,6 +66,8 @@ vi.mock('react-native', async (importOriginal) => {
     });
 });
 
+const ERROR = accountDangerMessages.en.erase.error;
+
 afterEach(() => {
     cleanup();
     systemScheme.current = null;
@@ -83,12 +86,12 @@ function renderDialog(overrides: Partial<AccountEraseDialogProps> = {}): Account
     const props: AccountEraseDialogProps = {
         open: true,
         children: null,
-        disabled: true,
+        confirm: makeConfirm(),
+        cancel: makeCancel(),
+        alert: { line: '', occurrence: 0 },
         announcement: '',
         phrase: '',
         onPhraseChange: noop,
-        onConfirm: noop,
-        onCancel: noop,
         ...overrides,
     };
     render(<AccountEraseDialog {...props} />);
@@ -141,13 +144,13 @@ describe('AccountEraseDialog (native) — donate election', () => {
 
 describe('AccountEraseDialog (native) — phrase gate', () => {
     it('disables confirm while the flow does not allow it, whatever is typed', () => {
-        renderDialog({ phrase: PHRASE, disabled: true });
+        renderDialog({ phrase: PHRASE, confirm: makeConfirm() });
 
         expect(screen.getByRole('button', { name: 'Erase my data' }).getAttribute('aria-disabled')).toBe('true');
     });
 
     it('enables confirm once the flow allows it', () => {
-        renderDialog({ phrase: PHRASE, disabled: false });
+        renderDialog({ phrase: PHRASE, confirm: makeConfirm({ disabled: false }) });
 
         expect(screen.getByRole('button', { name: 'Erase my data' }).getAttribute('aria-disabled')).not.toBe('true');
     });
@@ -175,7 +178,7 @@ describe('AccountEraseDialog (native) — phrase gate', () => {
 describe('AccountEraseDialog (native) — confirm / cancel', () => {
     it('confirms erasure when the gate is satisfied', () => {
         const onConfirm = vi.fn();
-        renderDialog({ phrase: PHRASE, disabled: false, onConfirm });
+        renderDialog({ phrase: PHRASE, confirm: makeConfirm({ disabled: false, onPress: onConfirm }) });
 
         fireEvent.click(screen.getByRole('button', { name: 'Erase my data' }));
 
@@ -184,7 +187,7 @@ describe('AccountEraseDialog (native) — confirm / cancel', () => {
 
     it('does not confirm while the phrase gate is unsatisfied', () => {
         const onConfirm = vi.fn();
-        renderDialog({ phrase: '', onConfirm });
+        renderDialog({ phrase: '', confirm: makeConfirm({ onPress: onConfirm }) });
 
         fireEvent.click(screen.getByRole('button', { name: 'Erase my data' }));
 
@@ -193,7 +196,7 @@ describe('AccountEraseDialog (native) — confirm / cancel', () => {
 
     it('cancels via the Cancel control', () => {
         const onCancel = vi.fn();
-        renderDialog({ onCancel });
+        renderDialog({ cancel: makeCancel({ onPress: onCancel }) });
 
         fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
@@ -206,7 +209,11 @@ describe('AccountEraseDialog (native) — confirm / cancel', () => {
      */
     it('⛔ Cancel does not dismiss while erasing', () => {
         const onCancel = vi.fn();
-        renderDialog({ phrase: PHRASE, submitting: true, onCancel });
+        renderDialog({
+            phrase: PHRASE,
+            confirm: makeConfirm({ busy: true }),
+            cancel: makeCancel({ disabled: true, onPress: onCancel }),
+        });
 
         fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
@@ -216,7 +223,7 @@ describe('AccountEraseDialog (native) — confirm / cancel', () => {
 
     it('cancels once on a close request', () => {
         const onCancel = vi.fn();
-        renderDialog({ onCancel });
+        renderDialog({ cancel: makeCancel({ onPress: onCancel }) });
 
         act(() => {
             windowProps.last?.onRequestClose?.(MODAL_CLOSE_EVENT);
@@ -227,7 +234,11 @@ describe('AccountEraseDialog (native) — confirm / cancel', () => {
 
     it('⛔ a close request does not dismiss while erasing', () => {
         const onCancel = vi.fn();
-        renderDialog({ phrase: PHRASE, submitting: true, onCancel });
+        renderDialog({
+            phrase: PHRASE,
+            confirm: makeConfirm({ busy: true }),
+            cancel: makeCancel({ disabled: true, onPress: onCancel }),
+        });
 
         act(() => {
             windowProps.last?.onRequestClose?.(MODAL_CLOSE_EVENT);
@@ -240,29 +251,46 @@ describe('AccountEraseDialog (native) — confirm / cancel', () => {
 
 describe('AccountEraseDialog (native) — submitting / error (B17: no silent stop)', () => {
     it('marks confirm busy and disabled while erasing, even with a valid phrase', () => {
-        renderDialog({ phrase: PHRASE, submitting: true });
+        renderDialog({ phrase: PHRASE, confirm: makeConfirm({ busy: true }), cancel: makeCancel({ disabled: true }) });
 
         const confirm = screen.getByRole('button', { name: 'Erase my data' });
         expect(confirm.getAttribute('aria-disabled')).toBe('true');
         expect(screen.getByText('Erasing…')).toBeTruthy();
     });
 
-    it('surfaces the failure copy when the erasure request fails', () => {
-        renderDialog({ phrase: PHRASE, submitError: true });
+    it('shows the failure it is given, and speaks it', () => {
+        renderDialog({ phrase: PHRASE, ...makeFailure(ERROR) });
 
-        expect(screen.getByText('We couldn’t start erasing your data. Try again.')).toBeTruthy();
+        expect(seenLine()).toBeDefined();
+        expect(said()).toEqual([ERROR]);
     });
 
-    it('does not show the error while a submit is still in flight', () => {
-        renderDialog({ phrase: PHRASE, submitError: true, submitting: true });
-
-        expect(screen.queryByText(/couldn’t start erasing/i)).toBeNull();
-    });
-
-    it('shows no error when nothing has failed', () => {
+    it('shows and says no failure when it is given none', () => {
         renderDialog({ phrase: PHRASE });
 
-        expect(screen.queryByText(/couldn’t start erasing/i)).toBeNull();
+        expect(seenLine()).toBeUndefined();
+        expect(said()).toEqual([]);
+    });
+
+    it('shows a failure that it must not speak: the dialog was opened after it', () => {
+        renderDialog({ phrase: PHRASE, errorLine: ERROR });
+
+        expect(seenLine()).toBeDefined();
+        expect(said()).toEqual([]);
+    });
+
+    it('lets the cook leave while a request is busy, when Cancel is allowed', () => {
+        const onCancel = vi.fn();
+        renderDialog({
+            phrase: PHRASE,
+            confirm: makeConfirm({ busy: true }),
+            cancel: makeCancel({ onPress: onCancel }),
+        });
+        const cancel = screen.getByRole('button', { name: 'Cancel' });
+
+        fireEvent.click(cancel);
+
+        expect(onCancel).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -336,16 +364,41 @@ describe('AccountEraseDialog (native) — the pinned footer', () => {
  * ConfirmDialog's is, and the error is an alert. Both sit at the end of the content, in the scroller.
  */
 describe('AccountEraseDialog (native) — the answer lines are announced', () => {
-    it('says the busy line politely', () => {
-        renderDialog({ phrase: PHRASE, submitting: true });
+    /** Press Erase and let the caller become busy, as one opening of the dialog does. */
+    const pressThenBusy = (): void => {
+        const props: AccountEraseDialogProps = {
+            open: true,
+            children: null,
+            confirm: makeConfirm({ disabled: false }),
+            cancel: makeCancel(),
+            alert: { line: '', occurrence: 0 },
+            announcement: '',
+            phrase: PHRASE,
+            onPhraseChange: noop,
+        };
+        const { rerender } = render(<AccountEraseDialog {...props} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Erase my data' }));
+        rerender(<AccountEraseDialog {...props} confirm={makeConfirm({ busy: true })} />);
+    };
+
+    it('says the busy line politely after a press', () => {
+        pressThenBusy();
 
         expect(screen.getByText('Erasing…').closest('[aria-live]')?.getAttribute('aria-live')).toBe('polite');
     });
 
-    it('says the error as an alert', () => {
-        renderDialog({ phrase: PHRASE, submitError: true });
+    // A region that mounts with its text speaks at the opening on iOS.
+    it('does not speak the busy line of a dialog that opens while a request runs', () => {
+        renderDialog({ phrase: PHRASE, confirm: makeConfirm({ busy: true }), cancel: makeCancel({ disabled: true }) });
 
-        expect(within(screen.getByRole('alert')).getByText(accountDangerMessages.en.erase.error)).toBeTruthy();
+        expect(screen.getByText('Erasing…').closest('[aria-live]')).toBeNull();
+    });
+
+    it('says the error as an alert', () => {
+        renderDialog({ phrase: PHRASE, ...makeFailure(ERROR) });
+
+        expect(said()).toEqual([ERROR]);
     });
 });
 
@@ -409,13 +462,13 @@ describe.each(['light', 'dark'] as const satisfies readonly NonNullable<ColorSch
             systemScheme.current = scheme;
             renderDialog({
                 children: donate([makeDonatableRecipe({ id: 'r1', title: 'Soup' })]),
-                submitError: true,
+                ...makeFailure(ERROR),
             });
 
             // The title and the error are the house Text, which paints colour through a theme variable, so both are
             // resolved.
             expect(resolvedColour(screen.getByText('Soup'), 'color')).toBe(rgb(colours.ink));
-            expect(resolvedColour(screen.getByText(e.error), 'color')).toBe(rgb(colours.dangerText));
+            expect(resolvedColour(seenLine() ?? document.body, 'color')).toBe(rgb(colours.dangerText));
         });
     },
 );
@@ -482,12 +535,12 @@ describeNativeFooter({
             <AccountEraseDialog
                 open
                 children={null}
-                disabled
+                confirm={makeConfirm()}
+                cancel={makeCancel()}
+                alert={{ line: '', occurrence: 0 }}
                 announcement=""
                 phrase="ERASE MY DATA"
                 onPhraseChange={noop}
-                onConfirm={noop}
-                onCancel={noop}
             />,
             'light',
             textScale,
@@ -540,26 +593,26 @@ describe('AccountEraseDialog (native) — waiting for the recipes', () => {
         );
     });
 
-    it('holds one spoken region, empty, before there is anything to say, and speaks into it', () => {
+    it('holds its spoken regions, the failure first, empty, before there is anything to say, and speaks into it', () => {
         const props: AccountEraseDialogProps = {
             open: true,
             children: null,
-            disabled: true,
+            confirm: makeConfirm(),
+            cancel: makeCancel(),
+            alert: { line: '', occurrence: 0 },
             announcement: '',
             phrase: '',
             onPhraseChange: noop,
-            onConfirm: noop,
-            onCancel: noop,
         };
         const { rerender } = render(<AccountEraseDialog {...props} />);
         const regions = Array.from(document.body.querySelectorAll('[aria-live], [role="status"]'));
-        expect(regions.map((node) => node.textContent)).toEqual(['']);
+        expect(regions.map((node) => node.textContent)).toEqual(['', '', '']);
 
         rerender(<AccountEraseDialog {...props} waitLine={WAIT} />);
-        expect(regions.map((node) => node.textContent)).toEqual([WAIT]);
+        expect(regions.map((node) => node.textContent)).toEqual(['', '', WAIT]);
 
         rerender(<AccountEraseDialog {...props} announcement={READY} />);
-        expect(regions.map((node) => node.textContent)).toEqual([READY]);
+        expect(regions.map((node) => node.textContent)).toEqual(['', '', READY]);
     });
 
     it('says nothing while there is no wait', () => {

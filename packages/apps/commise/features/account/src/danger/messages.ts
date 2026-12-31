@@ -80,6 +80,10 @@ export interface AccountEraseMessages {
     readonly busyLabel: string;
     /** Error shown when starting the erasure fails, so it never silently stops (B17). */
     readonly error: string;
+    /** Error shown when a try fails after the recipe step was accepted. */
+    readonly errorUnfinished: string;
+    /** Why the choice of recipes can no longer be changed. */
+    readonly donateLocked: string;
     /**
      * Alert under the row when the erasure WAS accepted (202) and only the sign-out failed (B17). It never invites a
      * retry of the erasure, which would be a lie: the only outstanding action is leaving the session. Both apps render
@@ -158,6 +162,8 @@ export const accountDangerMessages: LocalizedMessages<AccountDangerMessages> = {
             cancel: 'Cancel',
             busyLabel: 'Erasing…',
             error: 'We couldn’t start erasing your data. Try again.',
+            errorUnfinished: 'We couldn’t finish erasing your data. Try again.',
+            donateLocked: 'This part of your request is already sent, so you can’t change it.',
             signOutFailed:
                 'Your data is being erased, but we couldn’t sign you out. Sign out to finish leaving this account.',
         },

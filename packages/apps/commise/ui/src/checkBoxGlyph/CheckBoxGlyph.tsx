@@ -34,9 +34,16 @@ import {
  *
  * @componentKind render
  */
-export const CheckBoxGlyph: FC<CheckBoxGlyphProps> = ({ checked, textRole = DEFAULT_CHECK_BOX_TEXT_ROLE }) => {
+export const CheckBoxGlyph: FC<CheckBoxGlyphProps> = ({
+    checked,
+    disabled = false,
+    textRole = DEFAULT_CHECK_BOX_TEXT_ROLE,
+}) => {
     const side = checkBoxSideOf(textRole);
     const { lineHeight } = typeRole[textRole];
+    const checkedLook = disabled
+        ? 'border-ink-muted bg-ink-muted text-paper'
+        : 'border-action bg-action text-on-action';
 
     return (
         <span className="flex shrink-0 items-center" style={{ height: rem(lineHeight) }}>
@@ -48,7 +55,7 @@ export const CheckBoxGlyph: FC<CheckBoxGlyphProps> = ({ checked, textRole = DEFA
                     borderRadius: GLYPH_CORNER_PERCENT,
                 }}
                 className={`flex shrink-0 items-center justify-center border ${
-                    checked ? 'border-action bg-action text-on-action' : 'border-line-control bg-transparent'
+                    checked ? checkedLook : 'border-line-control bg-transparent'
                 }`}
             >
                 <span

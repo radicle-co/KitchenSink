@@ -3,7 +3,8 @@
  * `CookingScreen` only once the recipe has steps to cook. The model is `useCookingSessionScreen`'s, shared with web; this
  * screen draws it and adds only what is native's own: the three window facts it is handed (narrow, short, width), the
  * step swipe, the polite announcement of a step change and screen-reader focus on Done's title (inside `CookingDone`).
- * The read-level states are `CookingScreen`'s, so the read always wins over the session.
+ * The read-level states are `CookingScreen`'s, so the read always wins over the session; until the kept
+ * session answers, this screen draws the same loading frame.
  *
  * @pattern Mediator — the session model, the swipe rule and the render components meet here, so no render component knows another
  * @pattern Inversion of Control — the screen provides the focus-request store the dock hook made to its controls, so
@@ -34,7 +35,7 @@ import { CookingScaleNote } from './ingredients/CookingScaleNote.native.js';
 import { panelForBand, useCookingIngredientsPanel } from './ingredients/useCookingIngredientsPanel.js';
 import { cookingMessages } from './messages.js';
 import { loadingFrame } from './cookingLoadingFrame.native.js';
-import { useLoadingPhase } from './loadingPhase.js';
+import { framePhase, useLoadingPhase } from './loadingPhase.js';
 import { timerDockRows } from './timer/timerDockRows.js';
 import { useHoldingTimer } from './timer/useHoldingTimer.js';
 import { stepSwipeResponderOf } from './stepSwipeResponder.native.js';
@@ -103,7 +104,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
 
     // Nothing is drawn of a step the cook may not be on until the kept session has answered.
     if (loading) {
-        const phase = loadingPhaseNow === 'slow' ? 'label' : loadingPhaseNow;
+        const phase = framePhase(loadingPhaseNow);
 
         return loadingFrame({ copy, phase, narrow, onLeave });
     }

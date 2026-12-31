@@ -126,6 +126,26 @@ describe('useCookingSessionScreen over the real session, copy and wake lock', ()
         expect(view.result.current.announcement).toBe('Step 2 of 3. Stir until golden.');
     });
 
+    it('opens on the kept step with no move counted and nothing announced', async () => {
+        const data = new Map<string, string>();
+        const first = renderHook(() => useCookingSessionScreen({ recipe: RECIPE, onLeave: vi.fn() }), {
+            wrapper: makeWrapper(makeKeptStore(data).kept),
+        });
+        await settle();
+        await settle(() => first.result.current.goForward());
+        await settle(() => first.result.current.goForward());
+        first.unmount();
+
+        const { result } = renderHook(() => useCookingSessionScreen({ recipe: RECIPE, onLeave: vi.fn() }), {
+            wrapper: makeWrapper(makeKeptStore(data).kept),
+        });
+        await settle();
+
+        expect(result.current.place).toMatch(/^Step\s3\sof\s3$/u);
+        expect(result.current.moves).toBe(0);
+        expect(result.current.announcement).toBe('');
+    });
+
     it('announces a move once, and a tick afterwards changes nothing it says', async () => {
         const { result } = await mount();
 

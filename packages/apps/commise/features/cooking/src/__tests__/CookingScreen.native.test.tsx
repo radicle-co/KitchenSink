@@ -12,6 +12,7 @@
  */
 import { nativeTokens } from '@commise/ui/native';
 import { render } from '@commise/ui/testing/tamagui';
+import { KeptSessionContext } from '@commise/features-recipes/session';
 import { RecipeStatus } from '@kitchensink/recipe-core';
 import { fillTemplate, resolveMessages } from '@commise/i18n';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
@@ -22,6 +23,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commonMessages } from '@commise/features-core/common';
 
 import { settle } from '../__fixtures__/settleKept.js';
+import { makeKeptStore } from '../__fixtures__/makeKeptStore.js';
 import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
 import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.native.js';
 import { CookingScreen } from '../CookingScreen.native.js';
@@ -121,7 +123,10 @@ const back = () => nav().getByRole('button', { name: /^Back to /u });
 const fill = (button: HTMLElement) => getComputedStyle(pillOf(button)).backgroundColor;
 // The filled tier paints a different surface from the quiet pair; Back is always quiet, so it is the reference.
 const isFilled = (button: HTMLElement) => fill(button) !== fill(back());
-const press = (name: string | RegExp) => user.click(screen.getByRole('button', { name }));
+const press = async (name: string | RegExp) => {
+    await user.click(screen.getByRole('button', { name }));
+    await settle();
+};
 const tick = (text: string) => user.click(screen.getByRole('checkbox', { name: text }));
 const isDisabled = (button: HTMLElement) => button.getAttribute('aria-disabled') === 'true';
 
@@ -1354,5 +1359,24 @@ describe('CookingScreen: leaving with a timer', () => {
         } finally {
             back.restore();
         }
+    });
+});
+
+describe('CookingScreen (native): the kept session has not answered', () => {
+    it('shows the busy frame and no step, never a step the cook may not be on', async () => {
+        const { kept } = makeKeptStore(new Map(), { gate: () => new Promise(() => undefined) });
+        void kept.scope('user_test');
+        const read = ready();
+
+        render(
+            <KeptSessionContext value={kept}>
+                <CookingScreen read={read} recipeId="r1" onLeave={vi.fn()} onEdit={vi.fn()} onHome={vi.fn()} />
+            </KeptSessionContext>,
+            { wrapper: Marks },
+        );
+        await settle();
+
+        expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
+        expect(screen.queryByText(/of 6/u)).toBeNull();
     });
 });

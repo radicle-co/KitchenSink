@@ -9,6 +9,7 @@ import { makeKeptStore } from './makeKeptStore.js';
  * @param data - The storage to start from; pass an earlier store's map to stand in for a reload.
  * @param faults - As `makeKeptStore` takes them.
  * @returns The store, its storage and the provider.
+ * @sideEffect Writes to the storage map as the store's commands land.
  */
 export async function makeKeptSession(
     data?: Map<string, string>,

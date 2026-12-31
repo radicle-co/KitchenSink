@@ -5,7 +5,8 @@
  * `CookingScreen` only once the recipe has steps to cook, so the session never opens on an empty recipe. The model is
  * `useCookingSessionScreen`'s; this screen draws it and adds the web's own behaviour: the ← / → keys, the swipe, the
  * polite announcement of a step change, and moving focus to Done's title. The read-level states (loading, error, gone, no
- * steps) are `CookingScreen`'s, so the read always wins over the session.
+ * steps) are `CookingScreen`'s, so the read always wins over the session; until the kept session answers, this screen
+ * draws the same loading frame.
  *
  * @pattern Mediator — the session model, the web's key and swipe adapters and the render components meet here, so no render component knows another
  * @pattern Inversion of Control — the screen provides the focus-request store the dock hook made to its controls, so
@@ -34,7 +35,7 @@ import { CookingScaleNote } from './ingredients/CookingScaleNote.js';
 import { useCookingIngredientsPanel } from './ingredients/useCookingIngredientsPanel.js';
 import { cookingMessages } from './messages.js';
 import { loadingFrame } from './cookingLoadingFrame.js';
-import { useLoadingPhase } from './loadingPhase.js';
+import { framePhase, useLoadingPhase } from './loadingPhase.js';
 import { timerDockRows } from './timer/timerDockRows.js';
 import { useHoldingTimer } from './timer/useHoldingTimer.js';
 import type { CookingRecipe } from './cookingViewProps.js';
@@ -123,7 +124,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
 
     // Nothing is drawn of a step the cook may not be on until the kept session has answered.
     if (loading) {
-        const phase = loadingPhaseNow === 'slow' ? 'label' : loadingPhaseNow;
+        const phase = framePhase(loadingPhaseNow);
 
         return loadingFrame({ copy, phase, onLeave });
     }

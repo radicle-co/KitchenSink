@@ -1,7 +1,7 @@
 import { createKeptSessionStore, type KeptPort, type KeptSessionStore } from '@commise/features-recipes/session';
 
 /**
- * The real kept store over an in-memory port, for a test that mounts the timer provider.
+ * The real kept store over an in-memory port, for a test that mounts a cooking screen, hook or the timer provider.
  *
  * @param data - The storage to start from; pass an earlier store's map to stand in for a reload.
  * @param faults - `locks: false` stands in for a browser without Web Locks, `writes: false` for a full storage, `gate` for a

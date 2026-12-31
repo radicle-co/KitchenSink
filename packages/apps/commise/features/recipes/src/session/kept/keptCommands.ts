@@ -38,7 +38,15 @@ export type KeptCommand =
     | { readonly type: 'resetSession'; readonly recipeId: string; readonly step: StepMark }
     | { readonly type: 'setStep'; readonly recipeId: string; readonly step: StepMark }
     /** Next: moves to `to` and marks `from`, only while the session is still on `from`, in one write. */
-    | { readonly type: 'advanceStep'; readonly recipeId: string; readonly from: StepMark; readonly to: StepMark }
+    | {
+          readonly type: 'advanceStep';
+          readonly recipeId: string;
+          /** The stored step the screen drew from: the command does nothing once the record has left it. */
+          readonly from: StepMark;
+          /** The step the cook left, on the recipe the screen holds. */
+          readonly mark: StepMark;
+          readonly to: StepMark;
+      }
     | { readonly type: 'tickLine'; readonly recipeId: string; readonly line: LineTickRef; readonly ticked: boolean }
     /** Keeps the recipe's timers (ADR-0094 section 2). */
     | { readonly type: 'finish'; readonly recipeId: string }
@@ -342,11 +350,11 @@ export function applyKeptCommand(doc: KeptDocument, command: KeptCommand, now: s
             return onCooking(doc, command.recipeId, (e) => ({ ...e, step: command.step, lastTouch: now }));
         case 'advanceStep':
             return onCooking(doc, command.recipeId, (e) =>
-                e.step.index === command.from.index
+                e.step.index === command.from.index && e.step.digest === command.from.digest
                     ? {
                           ...e,
                           step: command.to,
-                          marks: [...e.marks.filter((mark) => mark.index !== command.from.index), command.from],
+                          marks: [...e.marks.filter((mark) => mark.index !== command.mark.index), command.mark],
                           lastTouch: now,
                       }
                     : undefined,

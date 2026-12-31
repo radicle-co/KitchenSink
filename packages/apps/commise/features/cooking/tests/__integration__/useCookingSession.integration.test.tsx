@@ -1,9 +1,11 @@
+import { KeptSessionContext } from '@commise/features-recipes/session';
 import { resolveMessages } from '@commise/i18n';
 import { InvalidTotalStepsError, stepDigest } from '@kitchensink/cooking-core';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { settle } from '../../src/__fixtures__/settleKept.js';
+import { makeKeptStore } from '../../src/__fixtures__/makeKeptStore.js';
 import { makeKeptSession } from '../../src/__fixtures__/makeKeptSession.js';
 import { navOf } from '../../src/cookingCopy.js';
 import { cookingMessages } from '../../src/messages.js';
@@ -369,6 +371,108 @@ describe('useCookingSession — the cook comes back (CK-008)', () => {
 });
 
 describe('useCookingSession — the start', () => {
+    it('keeps a tick on one of two steps with the same words, on that step only and through a reopen', async () => {
+        const twins = [
+            { stepNumber: 1, instruction: 'Stir well.' },
+            { stepNumber: 2, instruction: 'Stir well.' },
+        ];
+        const first = await mount(twins);
+
+        await settle(() => first.result.current.tick(0));
+        expect(first.result.current.isTicked(0)).toBe(true);
+        await settle(() => first.result.current.next());
+        expect(first.result.current.isTicked(0)).toBe(false);
+        first.unmount();
+
+        const { result } = await mount(twins, first.data);
+        await settle(() => result.current.back());
+
+        expect(result.current.isTicked(0)).toBe(true);
+    });
+
+    it('moves on after the words of the open step changed and the recipe was opened again', async () => {
+        const first = await mount();
+        await settle(() => first.result.current.next());
+        first.unmount();
+        const reworded = STEPS.map((step) => (step.stepNumber === 2 ? { ...step, instruction: 'Stir well.' } : step));
+
+        const { result } = await mount(reworded, first.data);
+        await settle(() => result.current.next());
+
+        expect(result.current.place.position).toBe(3);
+    });
+
+    it('unticks and moves on in a tab that still has the old recipe, after another tab moved the step', async () => {
+        const old = await mount();
+        await settle(() => old.result.current.next());
+        await settle(() => old.result.current.tick(0));
+        const added = [{ stepNumber: 0, instruction: 'Wash your hands.' }, ...STEPS];
+        await mount(added, old.data);
+        await act(() => old.kept.reread());
+        expect(old.result.current.isTicked(0)).toBe(true);
+
+        await settle(() => old.result.current.untick(0));
+
+        expect(entryOf(old.data)?.lineTicks).toEqual([]);
+        await settle(() => old.result.current.next());
+        expect(old.result.current.place.position).toBe(3);
+    });
+
+    it('starts over from step 1 when Cook it again is pressed before Finish has been written', async () => {
+        let open: (() => void) | undefined;
+        let held: Promise<void> | undefined;
+        const { kept, data } = makeKeptStore(new Map(), { gate: () => held ?? Promise.resolve() });
+        await kept.scope('user_1');
+        const { result } = renderHook(() => useCookingSession({ recipeId: 'rec_1', steps: STEPS }), {
+            wrapper: ({ children }) => <KeptSessionContext value={kept}>{children}</KeptSessionContext>,
+        });
+        await settle();
+        await settle(() => result.current.next());
+        await settle(() => result.current.next());
+        held = new Promise((resolve) => {
+            open = resolve;
+        });
+
+        await settle(() => result.current.next());
+        await settle(() => result.current.cookAgain());
+        expect(result.current.status).toBe('complete');
+        await settle(() => open?.());
+
+        expect(result.current.status).not.toBe('complete');
+        expect(result.current.place.position).toBe(1);
+        expect(entryOf(data)).toBeDefined();
+
+        // A Finish queued behind the new start would delete the new session: the next walk ends only that one.
+        for (let press = 0; press < 3; press++) {
+            await settle(() => result.current.next());
+        }
+
+        expect(result.current.status).toBe('complete');
+        expect(entryOf(data)).toBeUndefined();
+    });
+
+    it('is not complete until Next is pressed on the last step again, after a Back from it', async () => {
+        const { result } = await mount();
+        await settle(() => result.current.next());
+        await settle(() => result.current.next());
+        await settle(() => result.current.back());
+        await settle(() => result.current.next());
+
+        expect(result.current.status).not.toBe('complete');
+
+        await settle(() => result.current.next());
+        expect(result.current.status).toBe('complete');
+    });
+
+    it('walks a recipe with one step: not complete at the open, complete after one Next', async () => {
+        const { result } = await mount([{ stepNumber: 1, instruction: 'Simmer the soup.' }]);
+
+        expect(result.current.status).not.toBe('complete');
+
+        await settle(() => result.current.next());
+        expect(result.current.status).toBe('complete');
+    });
+
     it('never draws the last cook’s step to the next cook on this device', async () => {
         const { kept, wrapper } = await makeKeptSession();
         const seen: { loading: boolean; position: number }[] = [];

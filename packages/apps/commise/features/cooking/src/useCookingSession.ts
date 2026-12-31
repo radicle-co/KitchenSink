@@ -127,14 +127,14 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
     }
 
     const entry = live ?? shown;
-    const saved = entry === undefined ? 0 : (matchStep(entry.step, digests) ?? 0);
-    const stepIndex = saved;
+    const stepIndex = entry === undefined ? 0 : (matchStep(entry.step, digests) ?? 0);
     const step = steps[stepIndex];
-    // Only the ticks whose step still reads the same; `stored` keeps the reference an untick names.
-    const lineTicks = (entry?.lineTicks ?? []).flatMap((tick) => {
-        const at = matchStepStrict({ index: tick.stepIndex, digest: tick.stepDigest }, digests);
+    // Only the ticks whose step still reads the same. `stored` is the record's own reference, which an untick names:
+    // another tab may hold the recipe after an edit, where the same step has another index.
+    const lineTicks = (entry?.lineTicks ?? []).flatMap((stored) => {
+        const at = matchStepStrict({ index: stored.stepIndex, digest: stored.stepDigest }, digests);
 
-        return at === undefined ? [] : [{ stepIndex: at, lineIndex: tick.lineIndex }];
+        return at === undefined ? [] : [{ stepIndex: at, lineIndex: stored.lineIndex, stored }];
     });
     const ticks: LineTicks = { ticked: lineTicks };
     const lineCount = step.lines.length;
@@ -156,10 +156,7 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
 
         void kept.dispatch({ type: 'prune' });
         void start();
-        void kept
-            .dispatch({ type: 'rebind', recipeId, stepDigests: digests })
-            .catch(() => undefined)
-            .then(() => setStarted(true));
+        void kept.dispatch({ type: 'rebind', recipeId, stepDigests: digests }).finally(() => setStarted(true));
     }, [kept, recipeId, digests, ready, start]);
 
     const setTick = (lineIndex: number, ticked: boolean): void => {
@@ -168,7 +165,9 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
             return;
         }
 
-        const line = { stepIndex, stepDigest: digests[stepIndex], lineIndex };
+        const drawn = lineTicks.find((tick) => tick.stepIndex === stepIndex && tick.lineIndex === lineIndex);
+        const here = { stepIndex, stepDigest: digests[stepIndex], lineIndex };
+        const line = ticked ? here : (drawn?.stored ?? here);
         void kept.dispatch({ type: 'tickLine', recipeId, line, ticked });
     };
 
@@ -191,7 +190,8 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
         void kept.dispatch({
             type: 'advanceStep',
             recipeId,
-            from: { index: stepIndex, digest: digests[stepIndex] },
+            from: entry?.step ?? { index: 0, digest: digests[0] },
+            mark: { index: stepIndex, digest: digests[stepIndex] },
             to: { index: stepIndex + 1, digest: digests[stepIndex + 1] },
         });
     };
@@ -202,9 +202,10 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
     };
 
     const cookAgain = (): void => {
-        setDone(false);
         setShown(undefined);
-        void start();
+        // Finish may still be on its way to storage, so Done stays until the new session is written: the old entry's
+        // step is never drawn.
+        void start().finally(() => setDone(false));
     };
 
     return {

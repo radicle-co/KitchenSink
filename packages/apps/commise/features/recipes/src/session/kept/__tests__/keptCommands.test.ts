@@ -42,7 +42,7 @@ describe('absent-entry rule (ADR-0094 section 6)', () => {
             line: { stepIndex: 0, stepDigest: STEPS[0] ?? '', lineIndex: 0 },
             ticked: true,
         },
-        { type: 'advanceStep', recipeId: 'r1', from: step(0), to: step(1) },
+        { type: 'advanceStep', recipeId: 'r1', from: step(0), mark: step(0), to: step(1) },
         { type: 'finish', recipeId: 'r1' },
     ])('$type on a recipe with no cooking entry changes nothing (mutant: applied to a stale copy)', (command) => {
         expect(run(doc, command)).toEqual({ kind: 'unchanged' });
@@ -380,7 +380,7 @@ describe('prune', () => {
 
 describe('advanceStep (Next): the step and its mark in one write', () => {
     const doc = makeDoc({ entries: { r1: makeCooking({ step: step(1), marks: [step(0)] }) } });
-    const next: KeptCommand = { type: 'advanceStep', recipeId: 'r1', from: step(1), to: step(2) };
+    const next: KeptCommand = { type: 'advanceStep', recipeId: 'r1', from: step(1), mark: step(1), to: step(2) };
 
     it('moves to the next step, marks the one left, and touches the entry', () => {
         const after = applied(run(doc, next));
@@ -390,6 +390,16 @@ describe('advanceStep (Next): the step and its mark in one write', () => {
 
     it('does nothing when the session has left the step it was drawn for (mutant: no precondition)', () => {
         expect(run(applied(run(doc, next)), next)).toEqual({ kind: 'unchanged' });
+    });
+
+    it('does nothing when the stored step has other words than the one it was drawn from', () => {
+        expect(run(doc, { ...next, from: { ...step(1), digest: step(3).digest } })).toEqual({ kind: 'unchanged' });
+    });
+
+    it('records the mark it is given, which need not be the stored step', () => {
+        const after = applied(run(doc, { ...next, mark: step(3) }));
+
+        expect(after.entries['r1']).toMatchObject({ step: step(2), marks: [step(0), step(3)] });
     });
 
     it('marks a step once when the cook passes it again', () => {

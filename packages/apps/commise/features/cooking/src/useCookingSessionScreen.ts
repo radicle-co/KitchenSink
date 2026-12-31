@@ -100,7 +100,8 @@ export function useCookingSessionScreen({
     // A move is a change of the step shown (or into Done), because the kept record answers after the press. The words are
     // fixed AT the move: a tick changes the focus line, and a tick is not a move. State replaced during render when the
     // step changes is the documented way to keep a value from the render it changed in.
-    const at = `${where.position}:${finished}`;
+    // Done is one place: the step stored under it may change while Cook it again is being written.
+    const at = finished ? 'done' : `${where.position}`;
     const [spoken, setSpoken] = useState<{ readonly at?: string; readonly moves: number; readonly text: string }>({
         moves: 0,
         text: '',

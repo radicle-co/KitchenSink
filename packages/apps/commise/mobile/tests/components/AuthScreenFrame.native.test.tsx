@@ -18,7 +18,7 @@
  *
  * ⚠️ The on-device proof is the Maestro sign-in flow, which taps Sign in with the keyboard up.
  */
-import { resizeObserver as observer } from '@commise/ui/testing/resize-observer';
+import { reportResize, resizeObserver as observer } from '@commise/ui/testing/resize-observer';
 import { nativeTokens } from '@commise/ui/native';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { createElement, type ComponentProps, type JSX } from 'react';
@@ -385,7 +385,7 @@ describe('AuthScreenFrame — the field reveal', () => {
         const scrollTall = (height: number): void => {
             Object.defineProperty(scroll, 'offsetHeight', { value: height, configurable: true });
             act(() => {
-                observer.callback?.([{ target: scroll } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+                reportResize([scroll]);
             });
             act(() => {
                 vi.runOnlyPendingTimers();
@@ -408,7 +408,9 @@ describe('AuthScreenFrame — the field reveal', () => {
         });
 
         if (tapped) {
-            act(() => state.onScrollToTop?.());
+            act(() => {
+                state.onScrollToTop?.();
+            });
         }
 
         // The field now ends 328 dp down, and an error line under the fields takes 50 dp from the scroll.

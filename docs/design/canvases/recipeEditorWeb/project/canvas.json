@@ -1092,8 +1092,29 @@
       "x": 1360,
       "y": 38879,
       "w": 390,
-      "h": 5863,
+      "h": 5843,
       "title": "Recipe editor, a word that can’t go public (web, 390)"
+    },
+    "RecipeEditorEditRefusedLargeTextWeb390.dc.html": {
+      "x": 0,
+      "y": 45222,
+      "w": 390,
+      "h": 4563,
+      "title": "Recipe editor, a change that can’t go public (web, 390, largest text)"
+    },
+    "RecipeEditorEditRefusedWeb1280.dc.html": {
+      "x": 470,
+      "y": 45222,
+      "w": 1280,
+      "h": 3976,
+      "title": "Recipe editor, a change that can’t go public (web, 1280)"
+    },
+    "RecipeEditorEditRefusedWeb390.dc.html": {
+      "x": 1830,
+      "y": 45222,
+      "w": 390,
+      "h": 4636,
+      "title": "Recipe editor, a change that can’t go public (web, 390)"
     }
   },
   "order": [
@@ -1251,7 +1272,10 @@
     "RecipeEditorHeldSaveWeb390.dc.html",
     "RecipeEditorHeldSaveLargeTextWeb390.dc.html",
     "RecipeEditorWordRefusedWeb1280.dc.html",
-    "RecipeEditorWordRefusedWeb390.dc.html"
+    "RecipeEditorWordRefusedWeb390.dc.html",
+    "RecipeEditorEditRefusedLargeTextWeb390.dc.html",
+    "RecipeEditorEditRefusedWeb1280.dc.html",
+    "RecipeEditorEditRefusedWeb390.dc.html"
   ],
   "notes": {
     "row0": {
@@ -1307,6 +1331,13 @@
       "x": 0,
       "y": 38619,
       "text": "Recipe editor, a word that can’t go public: web, 1280 and 390",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "rowEditRefused": {
+      "x": 0,
+      "y": 44962,
+      "text": "Recipe editor, a change that can’t go public: web, 1280 and 390",
       "kind": "title1",
       "maxW": 2400
     }

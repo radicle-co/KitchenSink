@@ -87,7 +87,8 @@ export interface ScrubbableEvent {
     extra?: Record<string, unknown>;
     contexts?: Record<string, unknown>;
     tags?: Record<string, unknown>;
-    request?: { data?: unknown };
+    request?: { data?: unknown; headers?: Record<string, unknown>; cookies?: unknown };
+    spans?: Array<{ data?: Record<string, unknown> }>;
     user?: { id?: string | number } & Record<string, unknown>;
 }
 
@@ -228,6 +229,18 @@ export function createScrubbers(pseudonymize?: (raw: string) => string): Scrubbe
 
         if (event.request?.data) {
             event.request.data = scrubAttributes(event.request.data);
+        }
+
+        if (event.request?.headers) {
+            event.request.headers = scrubAttributes(event.request.headers);
+        }
+
+        delete event.request?.cookies;
+
+        for (const span of event.spans ?? []) {
+            if (span.data) {
+                span.data = scrubAttributes(span.data);
+            }
         }
 
         if (event.user) {

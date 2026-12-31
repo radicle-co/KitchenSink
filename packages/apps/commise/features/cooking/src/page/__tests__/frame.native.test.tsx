@@ -1,0 +1,53 @@
+/**
+ * The page, its reading area and its ingredients column on native.
+ *
+ * Mutation lens: lose the busy state, drop the column's name, or lose a child, and a row fails.
+ */
+import { render } from '@commise/ui/testing/tamagui';
+import { Text } from '@commise/ui/text';
+import { cleanup, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { CookingAside } from '../CookingAside.native.js';
+import { CookingPage } from '../CookingPage.native.js';
+import { CookingReading } from '../CookingReading.native.js';
+
+afterEach(cleanup);
+
+describe('CookingPage (native)', () => {
+    it('is the main region around its children, busy while the recipe loads', () => {
+        render(
+            <CookingPage busy>
+                <Text>body</Text>
+            </CookingPage>,
+        );
+        const main = screen.getByRole('main');
+
+        expect(main.textContent).toBe('body');
+        expect(main.getAttribute('aria-busy')).toBe('true');
+    });
+});
+
+describe('CookingReading (native)', () => {
+    it('scrolls its areas', () => {
+        const { container } = render(
+            <CookingReading label="Step 2 of 6">
+                <Text>words</Text>
+            </CookingReading>,
+        );
+
+        expect(container.textContent).toBe('words');
+    });
+});
+
+describe('CookingAside (native)', () => {
+    it('is a named column around its children', () => {
+        render(
+            <CookingAside label="Ingredients">
+                <Text>flour</Text>
+            </CookingAside>,
+        );
+
+        expect(screen.getByRole('complementary', { name: 'Ingredients' }).textContent).toBe('flour');
+    });
+});

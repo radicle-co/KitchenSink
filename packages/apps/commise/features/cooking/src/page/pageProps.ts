@@ -38,3 +38,16 @@ export interface ComingStepsProps {
     readonly coming: ComingView;
     readonly lastWords?: string | undefined;
 }
+
+export interface CookingPageProps {
+    /** Whether the recipe is still loading. */
+    readonly busy?: boolean;
+    readonly children: ReactNode;
+}
+
+/** A scroller of the page: the recipe's words, or the ingredients column. */
+export interface CookingScrollProps {
+    /** The scroller's name. */
+    readonly label: string;
+    readonly children: ReactNode;
+}

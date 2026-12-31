@@ -214,6 +214,7 @@ const SILENT_LEAD_SECONDS = 0.15;
 const recordHeard = (page: Page): Promise<void> =>
     page.evaluate(() => {
         const made: unknown = Reflect.get(window, '__alarmAudio');
+
         const note = (audio: HTMLAudioElement): void => {
             Object.assign(window, {
                 __heard: Math.max(Number(Reflect.get(window, '__heard') ?? 0), audio.currentTime),
@@ -222,13 +223,16 @@ const recordHeard = (page: Page): Promise<void> =>
 
         for (const audio of Array.isArray(made) ? made : []) {
             if (audio instanceof HTMLAudioElement) {
-                audio.addEventListener('timeupdate', () => note(audio));
+                audio.addEventListener('timeupdate', () => {
+                    note(audio);
+                });
             }
         }
 
         // An element built after this call is heard through `pause`, which every stop goes through.
         // eslint-disable-next-line @typescript-eslint/unbound-method
         const pause = HTMLMediaElement.prototype.pause;
+
         HTMLMediaElement.prototype.pause = function recordingPause(this: HTMLAudioElement) {
             note(this);
             pause.call(this);

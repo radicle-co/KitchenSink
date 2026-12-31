@@ -51,7 +51,9 @@ describe('webKeptPort.joinPresence', () => {
         const mine = await webKeptPort.joinPresence('cook.v2.alive.A');
         other.leave();
         mine.leave();
-        await vi.waitFor(() => expect(held).toEqual([]));
+        await vi.waitFor(() => {
+            expect(held).toEqual([]);
+        });
 
         expect(mine.heldElsewhere).toBe(false);
     });

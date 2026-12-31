@@ -22,12 +22,23 @@ export function makeFakeLockManager() {
             return;
         }
 
-        const [request] = waiting.splice(index, 1);
-
-        if (request !== undefined) {
+        for (const request of waiting.splice(index, 1)) {
             holders.set(name, request);
             request.grant();
         }
+    };
+
+    /** Runs a granted callback, then gives the lock on, unless it was stolen meanwhile. */
+    const hold = async (self: Request, callback: () => unknown): Promise<unknown> => {
+        await Promise.resolve();
+        const value = await callback();
+
+        if (holders.get(self.name) === self) {
+            holders.delete(self.name);
+            next(self.name);
+        }
+
+        return value;
     };
 
     const request = (
@@ -44,16 +55,7 @@ export function makeFakeLockManager() {
                 name,
                 fail: reject,
                 grant: () => {
-                    void Promise.resolve()
-                        .then(callback)
-                        .then((value) => {
-                            if (holders.get(name) === self) {
-                                holders.delete(name);
-                                next(name);
-                            }
-
-                            return resolve(value);
-                        }, reject);
+                    void hold(self, callback).then(resolve, reject);
                 },
             };
 

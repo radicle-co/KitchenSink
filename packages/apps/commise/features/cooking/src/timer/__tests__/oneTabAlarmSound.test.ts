@@ -226,7 +226,9 @@ function heldBackLocks() {
                 calls.push({
                     steal: options.steal === true,
                     grant: () => void callback(),
-                    reject: () => reject(new DOMException('broken', 'AbortError')),
+                    reject: () => {
+                        reject(new DOMException('broken', 'AbortError'));
+                    },
                 });
             }),
     };
@@ -244,7 +246,14 @@ function heldBackLocks() {
         page: () => ({ visible: true, seen: true, activated: true }),
     });
 
-    return { calls, inner, sound, refuse: () => refuse() };
+    return {
+        calls,
+        inner,
+        sound,
+        refuse: () => {
+            refuse();
+        },
+    };
 }
 
 describe('a steal that is stolen before it ran', () => {
@@ -335,7 +344,11 @@ describe('the browser page', () => {
     });
 
     it('counts a page that loaded in view and was then left (mutant: only a later return counts)', () => {
-        expect(ringIn(() => view('hidden'), 'visible')).toHaveBeenCalledTimes(1);
+        expect(
+            ringIn(() => {
+                view('hidden');
+            }, 'visible'),
+        ).toHaveBeenCalledTimes(1);
     });
 
     it('does not ask from a page that was never in view', () => {

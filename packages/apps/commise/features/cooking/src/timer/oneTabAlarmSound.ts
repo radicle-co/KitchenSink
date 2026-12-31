@@ -53,7 +53,11 @@ function watchBrowserPage(): () => AlarmPage {
         seen ||= inView();
     });
 
-    return () => ({ visible: inView(), activated: navigator.userActivation?.hasBeenActive === true, seen });
+    return () => ({
+        visible: inView(),
+        activated: 'userActivation' in navigator && navigator.userActivation.hasBeenActive,
+        seen,
+    });
 }
 
 const isAbort = (error: unknown): boolean => error instanceof DOMException && error.name === 'AbortError';
@@ -99,7 +103,9 @@ export function createOneTabAlarmSound({
     const inner: AlarmSound = soundOf(
         report,
         // A tab that cannot sound must not hold the lock. It asks again only at the next `prime` or `play`.
-        () => letGo(),
+        () => {
+            letGo();
+        },
     );
 
     /** Silences this tab, then gives the lock back. The inner stop also keeps a later `prime` from starting the ring. */

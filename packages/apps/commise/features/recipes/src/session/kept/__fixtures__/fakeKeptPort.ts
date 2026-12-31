@@ -57,7 +57,18 @@ export function makeFakePort(initial: Record<string, string> = {}) {
         },
     };
 
-    return { port, data, calls, state, presence, fire: () => listeners.forEach((l) => l()) };
+    return {
+        port,
+        data,
+        calls,
+        state,
+        presence,
+        fire: () => {
+            listeners.forEach((l) => {
+                l();
+            });
+        },
+    };
 }
 
 /** Real exclusion semantics: one serial queue per lock name, shared by every store given this runner. */

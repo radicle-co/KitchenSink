@@ -26,7 +26,9 @@ function makeBrowser() {
         read: (key) => Promise.resolve(data.get(key) ?? null),
         write: (key, value) => {
             data.set(key, value);
-            listeners.forEach((listener) => listener());
+            listeners.forEach((listener) => {
+                listener();
+            });
 
             return Promise.resolve({ ok: true });
         },

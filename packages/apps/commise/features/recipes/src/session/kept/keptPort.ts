@@ -25,7 +25,7 @@ export interface KeptPresence {
     /** Whether another open tab already held the name when this one joined. */
     readonly heldElsewhere: boolean;
     /** Gives the place up. Closing the tab does the same. */
-    leave(): void;
+    readonly leave: () => void;
 }
 
 /** The port the kept session store needs: the key/value store, and who else has the app open. */

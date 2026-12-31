@@ -9,10 +9,30 @@
  *
  * @pattern Adapter — `localStorage` and the DOM's three change events behind the store's `KeptPort`.
  */
-import { createKeptSessionStore, KEPT_KEY_PREFIX, type KeptSessionPort } from '@commise/features-recipes/session';
+import {
+    createKeptSessionStore,
+    KEPT_KEY_PREFIX,
+    type KeptPresence,
+    type KeptSessionPort,
+} from '@commise/features-recipes/session';
 
 import { browserLocks } from '@/components/recipes/browserLocks';
 import { reportErrorToSentry } from '@/lib/sentryErrorReporter';
+
+/** Holds `name` shared until `leave`, and answers once it is held. */
+const takePlace = (name: string, heldElsewhere: boolean): Promise<KeptPresence> =>
+    new Promise((resolve, reject) => {
+        navigator.locks
+            .request(
+                name,
+                { mode: 'shared' },
+                () =>
+                    new Promise<void>((_resolve) => {
+                        resolve({ heldElsewhere, leave: _resolve });
+                    }),
+            )
+            .catch(reject);
+    });
 
 /** The port over `window.localStorage`. A write the browser refuses (quota, private mode) is an outcome, not a throw. */
 export const webKeptPort: KeptSessionPort = {
@@ -41,15 +61,7 @@ export const webKeptPort: KeptSessionPort = {
         const { held = [] } = await navigator.locks.query();
         const heldElsewhere = held.some((lock) => lock.name === name);
 
-        return new Promise((resolve, reject) => {
-            navigator.locks
-                .request(
-                    name,
-                    { mode: 'shared' },
-                    () => new Promise<void>((leave) => resolve({ heldElsewhere, leave: () => leave() })),
-                )
-                .catch(reject);
-        });
+        return takePlace(name, heldElsewhere);
     },
     subscribeExternal: (onChange) => {
         const onStorage = (event: StorageEvent): void => {

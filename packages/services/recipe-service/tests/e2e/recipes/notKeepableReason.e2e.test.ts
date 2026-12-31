@@ -206,7 +206,7 @@ function servedRoutes(booted: BootedRecipeApp): string[] {
         }
 
         const bases = [Reflect.getMetadata(PATH_METADATA, metatype)].flat().map(String);
-        const prototype: object = metatype.prototype as object;
+        const prototype: object = metatype.prototype;
 
         return Object.getOwnPropertyNames(prototype).flatMap((name) => {
             const handler: unknown = Object.getOwnPropertyDescriptor(prototype, name)?.value;

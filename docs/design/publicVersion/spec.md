@@ -308,7 +308,7 @@ visibility area's render component and the button. The client never computes an 
 - **Write it again.** Calls the retry route, which starts a new attempt of the same job (up to 3). Returns to P7.
 - **Publish.** `POST …/publish` with the edited title and steps. A `403 ageConfirmNeeded` answer opens P10 (X7).
   `422 flags` shows the flags group. `422 tooSimilar` shows B8 blocked. `503 checkUnavailable` shows B8 check unavailable, with Publish enabled to try again and the private exit.
-  `409 privateCopyChanged` (Both) shows the flags group's rewrite action with `flag.fix` (no new string).
+  `409 privateCopyChanged` (Both) shows `review.copyChanged` (at 3 attempts `review.copyChangedFinal`) with the flags group's rewrite action.
 - **Keep it just for me / `Don’t publish` / Cancel import.** For everyone, with a free slot: saves the private copy through keepPrivate, ends the job and spends the paste’s one unit. With no free slot the screen never offers it, and shows the no-slot set (§6.7). The `403 PRIVATE_SLOTS_FULL` answer can only happen in a race, when the last slot fills after the screen rendered. The screen then swaps to the no-slot set in place. Both: Stop, Back, `review.notNowBoth`, `failed.done` and the blocked and final exits call cancel, the job ends, the copy stays and the cook lands on P6.
 - **Discard.** `review.discard`, on the public path only, and the wording of Stop there. It is a secondary control, never primary. Calls cancel with no confirm (or, with no job yet, the existing import delete, `DELETE /api/v1/import/{importId}`), and cancel deletes the import: nothing is saved and nothing is spent. My recipes then announces `discard.done` ("Import discarded.") as a polite status snackbar, on both platforms (WCAG 4.1.3). Always an explicit action, never the label of a private exit. The 24-hour expiry ends the job but not the import: it stays in To review in My recipes as an ordinary unfinished import (§6.11).
 - **Allowance refused at save.** When the allowance refuses the unit as any save ends the paste (Save my copy, Save and write, keepPrivate or Publish), nothing is saved, the screen shows `allowanceRefused.line`, and the cook keeps the review as it was and can discard.
@@ -324,15 +324,15 @@ Every state names its copy and key. Keys are under `importMessages.choice.*` unl
 
 ### 6.1 Choice (B1)
 
-| State                                                                 | Shown                                                                           | Keys                                                                                                                                                           |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nothing chosen (Free)                                                 | Title, explain, three rows with Free hints, credit, link. Button "Continue"     | `title`, `explain`, `private.label`, `private.hint`, `public.label`, `public.hint`, `both.label`, `both.hint`, `creditNote`, `creditLink`, `button.none` (new) |
-| For everyone, credit free                                             | Row selected, preview with both credit lines, button "Write the public version" | `creditPreview.label` (new), `credit.written`, `credit.basedOn`, `button.public`                                                                               |
-| For everyone, credit paid (a paid page, or an unknown paywall signal) | Preview with `credit.written` only                                              | as above, no `credit.basedOn`                                                                                                                                  |
-| Both (Pro)                                                            | Pro hints, button "Save and write"                                              | `private.hintPro`, `both.hintPro`, `button.both`                                                                                                               |
-| Continue with nothing chosen                                          | Group outlined in `danger`, alert under it, focus to the heading                | `pickOne`                                                                                                                                                      |
-| Offline while choosing                                                | Alert above the group, choice kept                                              | reuse `importMessages.paste.review.offline`                                                                                                                    |
-| The offer changed                                                     | Area re-rendered, line above it, nothing selected                               | `offerChanged.line` (new)                                                                                                                                      |
+| State                                                                 | Shown                                                                             | Keys                                                                                                                                                                 |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nothing chosen (Free)                                                 | Title, explainImport, three rows with Free hints, credit, link. Button "Continue" | `title`, `explainImport`, `private.label`, `private.hint`, `public.label`, `public.hint`, `both.label`, `both.hint`, `creditNote`, `creditLink`, `button.none` (new) |
+| For everyone, credit free                                             | Row selected, preview with both credit lines, button "Write the public version"   | `creditPreview.label` (new), `credit.written`, `credit.basedOn`, `button.public`                                                                                     |
+| For everyone, credit paid (a paid page, or an unknown paywall signal) | Preview with `credit.written` only                                                | as above, no `credit.basedOn`                                                                                                                                        |
+| Both (Pro)                                                            | Pro hints, button "Save and write"                                                | `private.hintPro`, `both.hintPro`, `button.both`                                                                                                                     |
+| Continue with nothing chosen                                          | Group outlined in `danger`, alert under it, focus to the heading                  | `pickOne`                                                                                                                                                            |
+| Offline while choosing                                                | Alert above the group, choice kept                                                | reuse `importMessages.paste.review.offline`                                                                                                                          |
+| The offer changed                                                     | Area re-rendered, line above it, nothing selected                                 | `offerChanged.line` (new)                                                                                                                                            |
 
 ### 6.2 privateOnly (B2)
 
@@ -352,12 +352,12 @@ Slot line on Free: `private.hint`. Pro: none.
 
 ### 6.3 publicExists (B3)
 
-| State     | Key                      | Copy                                                | Action                                                                |
-| --------- | ------------------------ | --------------------------------------------------- | --------------------------------------------------------------------- |
-| published | `publicExists.published` | `There’s already a public version of this recipe.`  | `publicExists.link` (new, §7.2)                                       |
-| writing   | `publicExists.writing`   | "A public version of this recipe is being written." | none                                                                  |
-| inReview  | `publicExists.inReview`  | `A public version of this recipe is being checked.` | none                                                                  |
-| no slot   | the state's line         | the link, when published                            | no "Save my copy", no dead end, and `review.discard` as the only exit |
+| State     | Key                      | Copy                                                                                 | Action                                                                |
+| --------- | ------------------------ | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| published | `publicExists.published` | `There’s already a public version of this recipe.`                                   | `publicExists.link` (new, §7.2)                                       |
+| writing   | `publicExists.writing`   | "A public version of this recipe is being written."                                  | none                                                                  |
+| inReview  | `publicExists.inReview`  | `There’s already a public version of this recipe, but it can’t be opened right now.` | none                                                                  |
+| no slot   | the state's line         | the link, when published                                                             | no "Save my copy", no dead end, and `review.discard` as the only exit |
 
 ### 6.4 publicOnly (B4)
 
@@ -699,8 +699,8 @@ None of our own. Pushes, the dialog and the sheet use the platform's transitions
 - **The offer changes between read and press.** `409 offerChanged` (B8).
 - **Another device publishes first.** `409 publicExists`: the area re-renders as `publicExists.published`.
 - **Retry at 3 attempts.** `409 attemptsUsed`: the client refetches the job and re-renders from its state and attempts. The public path's private exit (`review.notNow`) calls the keepPrivate route, and with no free slot shows the no-slot set (`review.discard`, which calls cancel). At 3 attempts the screens hide `wizard.retry` and `flag.rewrite` and show `blocked.bodyFinal` or `blocked.bodyFinalBoth` where blocked, and the failed Final variants where failed: `failed.titleFinal` with `failed.bodyFinal` and `review.notNow` on the public path, `failed.bodyFinalBoth` and `failed.done` on the Both path (B8).
-- **The private copy changes during writing (Both).** `409 privateCopyChanged` at Publish: `flag.fix` with "Write it
-  again".
+- **The private copy changes during writing (Both).** `409 privateCopyChanged` at Publish: `review.copyChanged` with "Write it
+  again" (at 3 attempts `review.copyChangedFinal`, with no "Write it again").
 - **Under 16 learned at the age question.** "Not now" publishes nothing. The cook can still keep a private copy from P8
   (`review.notNow`; on the Both path the copy is already saved).
 - **App killed during writing.** The job carries on. For everyone: the import waits under "To review in My recipes" and reopens by §6.11. Both: your copy is in My recipes, and its page shows the public version's progress (`yourImports.publicWriting` or `yourImports.publicReady`, which opens P7 or P8). After the job's 24-hour expiry the later route's "Share a public version" stays. The line sits in the P6 credit block (§3.5).

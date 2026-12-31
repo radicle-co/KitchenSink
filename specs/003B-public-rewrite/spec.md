@@ -407,7 +407,7 @@ confirmation, make it public, and read it signed out. Revoke it as staff and rea
   is a resting state while fewer than 3 attempts are used: "Try again" calls the retry route and makes a third
   attempt. After the third attempt a refusal is final. A resting `checkRefused` expires to `cancelled` after 24
   hours. A job that ends `failed` (FR-082) rests the same way: "Try again" while fewer than 3 attempts are used, then
-  `cancelled` after 24 hours, and final at 3 attempts. On the public-only path the private exits (`button.private`, or `review.notNow` at 3 attempts) call the keepPrivate route of the contract, and a discard (`review.discard`) calls cancel. On the Both path `failed.done` calls cancel, which is accepted from
+  `cancelled` after 24 hours, and final at 3 attempts. On the public-only path the private exits (`review.notNow`) call the keepPrivate route of the contract, and a discard (`review.discard`) calls cancel. On the Both path `failed.done` calls cancel, which is accepted from
   `checkRefused`, `failed` and `budgetSpent` (the data-model's transition list). A retry spends no allowance unit. Attempts are counted by a holder chosen by the job's `path`: the import item for `public`, the private recipe for `both` and `later`, 3 in
   total (C-7), so reopening an import and starting a new job does not reset them, and editing the private copy never does. Every save of an item into a private recipe copies the item's count into the recipe's. Start on an item whose 3 attempts are
   used, and that has no live job with the same choice, answers `409 attemptsUsed` before any save (a Both Start saves nothing), and a later-route Start at the recipe's 3 answers it after the live-job return. The client shows the failed screen's Final variant, whose private exit runs the paste's ordinary Save recipe (which cancels the item's live or resting job in its own transaction). A job whose holder is gone (its copy was deleted) counts nothing and cannot be retried. At 3 attempts the client
@@ -542,9 +542,9 @@ confirmation, make it public, and read it signed out. Revoke it as staff and rea
 - **FR-053**: Every save of cook-typed public text MUST refuse the raw text, before any fold or other normalisation,
   when it contains a bidirectional control: U+202A to U+202E, U+2066 to U+2069, U+200E, U+200F or U+061C. This covers
   the cook's own rewrite of door two ("Adapted by you", FR-015), an edit under FR-050 or FR-052, and a title. The save
-  is refused with `blocked.body` (`blocked.bodyBoth` on the Both path). A reversed step wrapped in U+202E is refused.
+  is refused with the `refusedWord.*` words. A reversed step wrapped in U+202E is refused.
   Cook-typed public text may be in any language. The save also refuses any WORD that mixes Unicode scripts, such as a
-  Latin word with one Cyrillic letter, with `blocked.body` (`blocked.bodyBoth` on the Both path). A word mixes scripts when its UTS #39 resolved script set
+  Latin word with one Cyrillic letter, with the `refusedWord.*` words. A word mixes scripts when its UTS #39 resolved script set
   is empty, using augmented script sets: Han with Hiragana and Katakana, Han with Hangul, and Han with Bopomofo each
   count as one script, and Common and Inherited characters (digits, symbols) are ignored. A word in one script passes,
   so "Bibimbap (비빔밥)", "食べる", "350°F" and "½" are accepted. The bidi check comes first, on the raw text. Then default-ignorable code points (soft hyphen, zero-width space and

@@ -18,6 +18,8 @@ import { type ChoiceMessages, choiceMessages } from './choiceMessages.js';
  * A matched LINE's words — Search for a food, the prompts, Change, "your choice", the late review note — are not here:
  * they are the neutral matched-line copy (`ingredientMatching/messages.ts`), which the editor's paste flow reads too.
  *
+ * `choice` is the copy of the public version, from `./choiceMessages.ts` and `docs/design/publicVersion/spec.md`.
+ *
  * ⚠️ Every accessible name that differs from its control's visible words STARTS with those words (WCAG 2.5.3, label in
  * name), and names its line, because a list shows several controls with the same words at once.
  */

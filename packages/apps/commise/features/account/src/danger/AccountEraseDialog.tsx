@@ -92,9 +92,9 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     const onCloseAutoFocus = useReturnFocusOnClose(open);
 
     // The line at the button makes the foot grow and can cover the focused field, and a foot that pins again when that
-    // line goes can too. The trigger is the measured height, not the line: the scroll padding that keeps the field clear
-    // is that height, measured after the draw. Nothing else grows the foot while a field in the body has focus, and the
-    // first measurement at opening must not scroll past the title.
+    // line goes can too. The trigger is the measured height, not the line: the scroll padding that keeps the field
+    // clear is that height, measured after the draw. Nothing else grows the foot while a field in the body has focus,
+    // and the first measurement at opening must not scroll past the title.
     useEffect(() => {
         const scroller = foot?.parentElement;
         const focused = document.activeElement;

@@ -29,6 +29,8 @@ if (sentryDsn) {
         tracesSampleRate: Number(process.env['SENTRY_TRACES_SAMPLE_RATE'] ?? '0'),
         enableLogs: true,
         sendDefaultPii: false,
+        // A report carries no request body.
+        integrations: [Sentry.httpIntegration({ maxIncomingRequestBodySize: 'none' })],
         beforeSend: scrubEvent,
         beforeSendTransaction: scrubEvent,
         beforeSendLog: scrubLog,

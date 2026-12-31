@@ -12,11 +12,24 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import { PUBLIC_CONFIRMATION_AS_SHOWN } from '../../../src/__fixtures__/index.js';
 import {
+    IMPORT_ID,
+    makeHeader,
+    makeItem,
+    makeLine,
+    makeListedItem,
+} from '../../../src/import/__fixtures__/importFixtures.js';
+import { makeParseJobLine, makeParseJobRecord } from '../../../src/recipes/__fixtures__/parseJobMatches.fixture.js';
+import {
+    allowance,
     BASIL,
     bootAnswersApp,
     COOK,
+    createJob,
     createRecipe,
     findVersion,
+    imports,
+    items,
+    lines,
     RECIPE_ID,
     setVisibility,
     sourceRecordReads,
@@ -126,6 +139,19 @@ const STORED = {
     currentVersion: 1,
     firstPublishedAt: '2026-01-01T00:00:00.000Z',
     steps: [{ stepNumber: 1, instruction: SIGNED_STEP }],
+};
+
+/** The import's own view, before its items and counts. */
+const IMPORT_VIEW = {
+    id: '66666666-6666-4666-8666-000000000001',
+    matchMode: 'keepAsWritten',
+    visibility: 'private',
+    cursorOrdinal: 0,
+    reviewClosed: false,
+    expectedTotal: 3,
+    allowance: { limit: 1000, used: 3, resetsAt: '2026-10-27T12:00:00.000Z' },
+    pause: null,
+    nextAfter: null,
 };
 
 let app: AnswersApp;
@@ -282,5 +308,191 @@ describe('writes and reads of an ordinary recipe', () => {
         }
 
         expect(sourceRecordReads()).toBe(readsBefore);
+    });
+});
+
+describe('a bulk file import', () => {
+    const file = {
+        title: SIGNED_TITLE,
+        cuisine: 'French',
+        servings: 4,
+        prepTimeMinutes: 10,
+        cookTimeMinutes: 20,
+        ingredientLines: ['2 cups whole milk'],
+        steps: [{ instruction: SIGNED_STEP }],
+    };
+    const header = makeHeader({ userId: COOK, visibility: 'private' });
+    const matched = {
+        stage: 'matched',
+        payload: file,
+        title: SIGNED_TITLE,
+        statementKind: 'source',
+        sourceKind: 'book',
+        citation: 'Joy of Cooking, p. 12',
+        allowanceSpentAt: new Date('2026-10-26T12:00:00.000Z'),
+        matchedAt: new Date('2026-10-26T12:00:00.000Z'),
+    } as const;
+
+    beforeEach(() => {
+        for (const fn of [...Object.values(imports), ...Object.values(items), ...Object.values(lines)]) {
+            fn.mockReset();
+        }
+
+        imports.findHeader.mockResolvedValue(header);
+        imports.insertHeader.mockResolvedValue({ kind: 'created', header });
+        imports.countsByStage.mockResolvedValue({
+            total: 1,
+            received: 0,
+            parsing: 0,
+            matched: 1,
+            saved: 0,
+            refused: 0,
+        });
+        imports.verdictFingerprint.mockResolvedValue({ count: 0, latest: null });
+        imports.countUnsavedPrivate.mockResolvedValue(0);
+        items.upsertItems.mockResolvedValue({ kind: 'stored' });
+        items.findPage.mockResolvedValue([makeListedItem({ stage: 'received' })]);
+        items.payUnpaid.mockResolvedValue({ kind: 'nothing' });
+        items.findNeedingJob.mockResolvedValue([]);
+        items.findParsing.mockResolvedValue([]);
+        items.findSaveCandidates.mockResolvedValue([]);
+        lines.findForItem.mockResolvedValue([makeLine()]);
+        lines.findLinkedForItem.mockResolvedValue(new Map());
+        allowance.stateOf.mockResolvedValue({ limit: 1000, used: 3, resetsAt: '2026-10-27T12:00:00.000Z' });
+    });
+
+    it('takes the file', async () => {
+        imports.countsByStage.mockResolvedValue({
+            total: 1,
+            received: 1,
+            parsing: 0,
+            matched: 0,
+            saved: 0,
+            refused: 0,
+        });
+        const answer = await app.send('POST', '/import', {
+            id: IMPORT_ID,
+            expectedTotal: 3,
+            matchMode: 'keepAsWritten',
+            visibility: 'private',
+            items: [{ ordinal: 0, recipe: file }],
+        });
+
+        expect(answer).toMatchObject({
+            status: 201,
+            body: {
+                ...IMPORT_VIEW,
+                counts: { total: 1, received: 1, parsing: 0, matched: 0, saved: 0, refused: 0 },
+                items: [
+                    {
+                        ordinal: 0,
+                        title: 'Soup',
+                        stage: 'received',
+                        review: 'pending',
+                        statement: null,
+                        visibility: null,
+                        recipeId: null,
+                        issue: null,
+                    },
+                ],
+            },
+        });
+    });
+
+    it('saves a matched, paid item as a private recipe and takes no further unit', async () => {
+        items.findSaveCandidates.mockResolvedValue([makeItem(matched)]);
+        items.findPage.mockResolvedValue([makeListedItem({ ...matched, stage: 'saved', recipeId: RECIPE_ID })]);
+        imports.countsByStage.mockResolvedValue({
+            total: 1,
+            received: 0,
+            parsing: 0,
+            matched: 0,
+            saved: 1,
+            refused: 0,
+        });
+        const readsBefore = sourceRecordReads();
+
+        const answer = await app.send('POST', `/import/${IMPORT_ID}/advance`);
+
+        expect(answer).toMatchObject({
+            status: 200,
+            body: {
+                ...IMPORT_VIEW,
+                counts: { total: 1, received: 0, parsing: 0, matched: 0, saved: 1, refused: 0 },
+                items: [
+                    {
+                        ordinal: 0,
+                        title: SIGNED_TITLE,
+                        stage: 'saved',
+                        review: 'pending',
+                        statement: { kind: 'book', citation: 'Joy of Cooking, p. 12' },
+                        visibility: null,
+                        recipeId: RECIPE_ID,
+                        issue: null,
+                    },
+                ],
+            },
+        });
+        expect(createRecipe).toHaveBeenCalledOnce();
+        expect(createRecipe.mock.calls[0]?.[0]).toMatchObject({
+            title: SIGNED_TITLE,
+            visibility: 'private',
+            steps: [{ instruction: SIGNED_STEP }],
+        });
+        expect(items.claimSave).toHaveBeenCalledOnce();
+        expect(lines.setSavedKeys).toHaveBeenCalledOnce();
+        expect(items.countSaveFailure).not.toHaveBeenCalled();
+        expect(items.holdItem).not.toHaveBeenCalled();
+        expect(items.payUnpaid).toHaveBeenCalledOnce();
+        expect(allowance.admit).not.toHaveBeenCalled();
+        expect(sourceRecordReads()).toBe(readsBefore);
+    });
+});
+
+describe('a pasted ingredient list', () => {
+    it('starts a reading job and takes one unit for it', async () => {
+        createJob.mockResolvedValue({
+            kind: 'created',
+            record: makeParseJobRecord({
+                status: 'running',
+                lines: [
+                    makeParseJobLine({
+                        sourceLine: '2 cups flour',
+                        status: 'pending',
+                        proposal: null,
+                        llmAttempts: null,
+                        attempts: 0,
+                    }),
+                ],
+            }),
+        });
+
+        const answer = await app.send('POST', '/recipe-parse-jobs', { text: '2 cups flour\n1 tsp sa|t' });
+
+        expect(answer).toMatchObject({
+            status: 202,
+            body: {
+                id: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d',
+                status: 'running',
+                createdAt: '2026-10-25T10:00:00.000Z',
+                expiresAt: expect.any(String),
+                lines: [
+                    {
+                        lineIndex: 0,
+                        sourceLine: '2 cups flour',
+                        status: 'pending',
+                        proposal: null,
+                        progress: { phase: 'queued' },
+                    },
+                ],
+            },
+        });
+        expect(createJob.mock.calls[0]?.[3]).toEqual({
+            kind: 'charge',
+            channel: 'paste',
+            units: 1,
+            isPremium: false,
+            principalKind: 'real',
+        });
     });
 });

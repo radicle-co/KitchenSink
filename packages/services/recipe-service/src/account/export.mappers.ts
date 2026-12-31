@@ -45,7 +45,7 @@ function exportedSourceOf(origin: string): Pick<RecipeExport, 'sourceType' | 'so
         return { sourceType: ORIGIN_STORED_SOURCE.ORIGIN_COMMISE_WRITTEN.sourceType, sourceKind: null };
     }
 
-    const [source] = decodableRows([origin], decodeOrigin).read;
+    const source = decodableRows([origin], decodeOrigin).read.at(0);
 
     return source === undefined
         ? { sourceType: origin, sourceKind: null }

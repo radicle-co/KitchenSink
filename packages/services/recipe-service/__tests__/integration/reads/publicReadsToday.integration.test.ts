@@ -57,7 +57,9 @@ describe('the reads of ten ordinary recipes (integration: real pipeline, mocked 
     });
 
     it('answers the account export', async () => {
-        const { exportedAt: _exportedAt, ...body } = await bodyOf('/api/v1/account/export');
+        const body = await bodyOf('/api/v1/account/export');
+        // The one value that differs on each run.
+        Reflect.deleteProperty(body, 'exportedAt');
 
         expect(body).toMatchSnapshot();
     });

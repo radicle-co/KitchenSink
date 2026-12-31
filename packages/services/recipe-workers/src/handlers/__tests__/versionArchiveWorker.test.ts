@@ -1,3 +1,5 @@
+import { inspect } from 'node:util';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SQSEvent } from 'aws-lambda';
@@ -398,11 +400,27 @@ describe('handler', () => {
         expect(s3Send).not.toHaveBeenCalled();
     });
 
-    it('propagates an S3 put failure so SQS retries the record', async () => {
+    it('fails the record with the operation, the name and the status of a refused write, and no address', async () => {
         s3Send.mockReset();
-        s3Send.mockRejectedValueOnce(new Error('PutObject failed'));
+        s3Send.mockRejectedValueOnce(
+            Object.assign(new Error(`not allowed on ${archiveKey(1)}`), {
+                name: 'AccessDenied',
+                $metadata: { httpStatusCode: 403 },
+            }),
+        );
 
-        await expect(runHandler(makeArchiveEvent({ versionId: VERSION_1 }))).rejects.toThrow('PutObject failed');
+        const error: unknown = await runHandler(makeArchiveEvent({ versionId: VERSION_1 })).then(
+            () => undefined,
+            (reason: unknown) => reason,
+        );
+
+        expect(error).toMatchObject({
+            name: 'AccessDenied',
+            message: `version-archive-worker: S3 PutObject failed for recipe_versions row ${VERSION_1}: AccessDenied (403)`,
+        });
+        expect(inspect(error)).not.toContain(OWNER_KEY);
+        expect(inspect(error)).not.toContain(RECIPE_KEY);
+        expect(error).not.toHaveProperty('cause');
     });
 });
 
@@ -453,7 +471,7 @@ describe('handler — archive-before-prune (FR-007b-i)', () => {
 
         await expect(
             runHandler(makeArchiveEvent({ ownerId: OWNER, recipeId: RECIPE, versionId: VERSION_1, versionNumber: 1 })),
-        ).rejects.toThrow('S3 down');
+        ).rejects.toThrow('S3 PutObject failed');
 
         expect(order).not.toContain('prune');
         // Throwing (rather than swallowing) is what makes SQS redeliver and eventually DLQ the record.

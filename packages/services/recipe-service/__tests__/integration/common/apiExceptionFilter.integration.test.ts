@@ -24,6 +24,7 @@ vi.mock('@sentry/nestjs', () => ({ captureException: mockCaptureException }));
 
 import { recipeApiErrorSchema } from '../../../src/common/apiError.schema.js';
 import { ApiExceptionFilter } from '../../../src/common/filters/apiException.filter.js';
+import { ObjectStorageError } from '../../../src/common/objectStorage.error.js';
 
 /** The caller's text inside the rejected parameter, which must never come back to the caller. */
 const CALLER_TEXT = 'Weeknight dinners';
@@ -72,6 +73,12 @@ class ThrowingController {
         refusal.detail = `Failing row contains (${RECIPE_ID}, ${ADDRESS}).`;
 
         throw new DrizzleQueryError('insert into "recipe_photos" values ($1, $2)', [RECIPE_ID, ADDRESS], refusal);
+    }
+
+    /** A refusal by the object store, whose own text names the object. */
+    @Get('store')
+    public store(): string {
+        throw new ObjectStorageError('GetObject', new Error(`not allowed on ${ADDRESS}`));
     }
 
     /** A genuine bug, the positive control for the reporter spy. */
@@ -133,6 +140,21 @@ describe('ApiExceptionFilter — text PostgreSQL refuses (integration, database 
         expect(seen).not.toContain(ADDRESS);
         expect(seen).toContain('23514');
         expect(seen).toContain('recipe_photos_size_check');
+    });
+
+    it('logs, reports and answers a refusal by the object store without the address', async () => {
+        const logged = vi.spyOn(Logger.prototype, 'error');
+
+        const response = await fetch(`${baseUrl}/api/v1/probe/store`);
+        const seen = inspect([logged.mock.calls, mockCaptureException.mock.calls, await response.text()], {
+            depth: 10,
+        });
+        logged.mockRestore();
+
+        expect(response.status).toBe(HttpStatus.INTERNAL_SERVER_ERROR);
+        expect(mockCaptureException).toHaveBeenCalledTimes(1);
+        expect(seen).toContain('S3 GetObject failed');
+        expect(seen).not.toContain(ADDRESS);
     });
 
     it('reports the unclassified 500 to Sentry, so the spy above is known to be live', async () => {

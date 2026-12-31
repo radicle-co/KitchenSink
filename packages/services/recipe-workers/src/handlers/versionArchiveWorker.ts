@@ -12,6 +12,7 @@ import { isInvalidPayload, recordInvalidPayload } from '../common/invalidPayload
 import { initObservability, withObservability } from '../common/observability.js';
 import { logger } from '../common/logger.js';
 import { recipeVersionArchiveMessageSchema } from '../common/messages.schema.js';
+import { withoutS3Text } from '../common/s3Refusal.js';
 import type { RecipeVersionArchiveMessage } from '../common/messages.schema.js';
 
 /**
@@ -244,13 +245,20 @@ const processRecord = async (record: SQSRecord, archiveBucket: string): Promise<
         throw new Error(`version-archive-worker: no media keys for recipe_versions row ${message.versionId}`);
     }
 
-    await s3.send(
-        new PutObjectCommand({
-            Bucket: archiveBucket,
-            Key: versionArchiveKeyUnder(recipeMediaPrefix(mediaKeys), message.versionNumber),
-            ContentType: 'application/json',
-            Body: JSON.stringify(body),
-        }),
+    await withoutS3Text(
+        s3.send(
+            new PutObjectCommand({
+                Bucket: archiveBucket,
+                Key: versionArchiveKeyUnder(recipeMediaPrefix(mediaKeys), message.versionNumber),
+                ContentType: 'application/json',
+                Body: JSON.stringify(body),
+            }),
+        ),
+        (code, status) =>
+            new Error(
+                `version-archive-worker: S3 PutObject failed for recipe_versions row ${message.versionId}: ` +
+                    `${code} (${String(status ?? 'no status')})`,
+            ),
     );
 
     // Only now is the snapshot safe to drop from Postgres. A throw above leaves both the version row

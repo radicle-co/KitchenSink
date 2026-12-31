@@ -1,5 +1,6 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import type { FC, ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { TICK } from '../../../detail/__fixtures__/tickKeys.js';
@@ -43,6 +44,20 @@ describe('useKeptSession', () => {
 
         await act(() => kept.scope(null));
         expect(result.current.doc).toBeUndefined();
+    });
+
+    it('draws no record in a server render, even over a store that is ready', async () => {
+        const { kept, wrapper: Wrapper } = setup();
+        await act(() => kept.scope('A'));
+        const Probe: FC = () => <>{useKeptSession().doc === undefined ? 'no record' : 'a record'}</>;
+
+        const html = renderToString(
+            <Wrapper>
+                <Probe />
+            </Wrapper>,
+        );
+
+        expect(html).toBe('no record');
     });
 
     it('throws with no provider, where no session would ever clear what was written', () => {

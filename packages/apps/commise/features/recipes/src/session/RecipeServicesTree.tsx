@@ -77,9 +77,9 @@ export const RecipeServicesTree: FC<RecipeServicesTreeProps> = ({
     return (
         <RecipeServiceProvider client={clients.recipe}>
             <FoodServiceProvider client={clients.food} subject={cook}>
-                {/* Blueprint A13: the cook's checks and current step, kept for the cook who made them and removed at
-                    the end of their session — the ADR-0054 rule, applied to marks. */}
                 <KeptSessionContext.Provider value={kept}>
+                    {/* Blueprint A13: the cook's checks and current step, kept for the cook who made them and removed
+                        at the end of their session — the ADR-0054 rule, applied to marks. */}
                     <CookMarksProvider subject={cook}>{children}</CookMarksProvider>
                 </KeptSessionContext.Provider>
             </FoodServiceProvider>

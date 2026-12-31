@@ -16,5 +16,6 @@ Sentry.init({
     sendDefaultPii: false,
     tracesSampleRate: tracesSampleRateFor(DEPLOY_STAGE),
     beforeSend: scrubEvent,
+    beforeSendTransaction: scrubEvent,
     beforeSendLog: scrubLog,
 });

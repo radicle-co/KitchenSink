@@ -50,11 +50,18 @@ function read(request: unknown): PhoneAlert | undefined {
     return ourAlert.safeParse(request).data;
 }
 
+/** This phone's memory that its notification question was shown. It outlives the app's process. */
+export interface AlertsAsked {
+    wasShown(): Promise<boolean>;
+    markShown(): Promise<void>;
+}
+
 /**
  * @param channelName The name Android shows for the timer channel, in the cook's language.
+ * @param asked Needed on Android only, which answers the same before its question and after one refusal.
  * @sideEffect Every method talks to the phone.
  */
-export function createAlertPhone(channelName: () => string): AlertPhone {
+export function createAlertPhone(channelName: () => string, asked: AlertsAsked): AlertPhone {
     /** The taps already handed on: the library can give the tap that started the app twice. */
     const taken = new Set<string>();
 
@@ -63,14 +70,27 @@ export function createAlertPhone(channelName: () => string): AlertPhone {
         await setNotificationChannelAsync(CHANNEL_ID, { name: channelName(), importance: AndroidImportance.HIGH });
     }
 
+    /** A memory that cannot be read counts as shown, so the question never comes back after a no. */
+    async function shownBefore(): Promise<boolean> {
+        try {
+            return await asked.wasShown();
+        } catch {
+            return true;
+        }
+    }
+
     return {
         async permission() {
             const { status, granted, canAskAgain } = await getPermissionsAsync();
 
             if (status !== 'granted') {
                 // `granted` with another status is Android's app switch turned off, which no question can undo.
-                // Android 13 says "denied" before the first question, and still allows one after the first refusal.
-                return !granted && canAskAgain ? 'neverAsked' : 'off';
+                if (granted || !canAskAgain) {
+                    return 'off';
+                }
+
+                // Only the iPhone says "undetermined". Android says "denied" both before its question and after one no.
+                return status === 'undetermined' || !(await shownBefore()) ? 'neverAsked' : 'off';
             }
 
             const channel = await getNotificationChannelAsync(CHANNEL_ID);
@@ -80,6 +100,7 @@ export function createAlertPhone(channelName: () => string): AlertPhone {
         async ask() {
             await makeChannel();
             await requestPermissionsAsync();
+            await asked.markShown();
         },
         openSettings: () => Linking.openSettings(),
         async list() {

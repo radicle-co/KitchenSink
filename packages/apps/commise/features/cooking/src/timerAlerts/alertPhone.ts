@@ -5,10 +5,7 @@
  * @pattern Ports and Adapters — the port of the timer alerts
  */
 
-/**
- * `on` only when an alert can really show: the app's switch and, on Android, the timer channel. `neverAsked` means the
- * phone can still show its question, which on Android includes the time after one refusal.
- */
+/** `on` only when an alert can really show: the app's switch and, on Android, the timer channel. */
 export type AlertPermission = 'neverAsked' | 'on' | 'off';
 
 /** Which run of which timer an alert is about. */

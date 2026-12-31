@@ -8,5 +8,6 @@ export type { CookingScreenProps } from './cookingViewProps.js';
 export { createAlarmSound } from './timer/createAlarmSound.native.js';
 export { TimerProvider, type TimerProviderProps } from './timer/TimerProvider.js';
 export { useCookingTimers, type CookingTimers } from './timer/useCookingTimers.js';
+export type { AlertsAsked } from './timerAlerts/createAlertPhone.native.js';
 export { TimerAlertsContext } from './timerAlerts/timerAlertsContext.js';
 export { useTimerAlertsRow } from './timerAlerts/useTimerAlertsRow.native.js';

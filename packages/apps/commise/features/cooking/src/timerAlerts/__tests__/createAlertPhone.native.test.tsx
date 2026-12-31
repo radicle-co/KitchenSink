@@ -56,10 +56,23 @@ const STRANGE = request({ url: 'https://example.com' }, 'someone-else');
 const response = (of: unknown, date = 1) => ({ notification: { date, request: of } });
 const emit = (listeners: Set<Listener>, event: unknown) => listeners.forEach((listener) => listener(event));
 
-const phone = () => createAlertPhone(() => 'Timers');
+/** The phone's memory of its own question. It outlives an adapter, as the device's storage outlives the app. */
+let remembered = false;
+const asked = {
+    wasShown: vi.fn(async () => remembered),
+    markShown: vi.fn(async () => {
+        library.calls.push('remember');
+        remembered = true;
+    }),
+};
+
+const phone = () => createAlertPhone(() => 'Timers', asked);
+
+const ONE_NO_ON_ANDROID = { status: 'denied', granted: false, canAskAgain: true };
 
 beforeEach(() => {
     vi.clearAllMocks();
+    remembered = false;
     library.calls.length = 0;
     library.received.clear();
     library.responses.clear();
@@ -89,10 +102,37 @@ describe('createAlertPhone', () => {
         });
     });
 
-    it('makes the channel before the question, which Android 13 needs', async () => {
+    it('makes the channel before the question, and remembers the question after it came back', async () => {
         await phone().ask();
 
-        expect(library.calls).toEqual(['channel', 'ask']);
+        expect(library.calls).toEqual(['channel', 'ask', 'remember']);
+    });
+
+    it('reads "off" on Android after one no, also after a restart', async () => {
+        library.getPermissionsAsync.mockResolvedValue(ONE_NO_ON_ANDROID);
+        await phone().ask();
+
+        await expect(phone().permission()).resolves.toBe('off');
+    });
+
+    it('reads "off" when the memory cannot be read, so the question never comes back after a no', async () => {
+        library.getPermissionsAsync.mockResolvedValue(ONE_NO_ON_ANDROID);
+        asked.wasShown.mockRejectedValueOnce(new Error('storage'));
+
+        await expect(phone().permission()).resolves.toBe('off');
+    });
+
+    it('trusts the iPhone over the memory, which a restored backup can carry to a phone that was never asked', async () => {
+        remembered = true;
+        library.getPermissionsAsync.mockResolvedValue({ status: 'undetermined', granted: false, canAskAgain: true });
+
+        await expect(phone().permission()).resolves.toBe('neverAsked');
+    });
+
+    it('rejects when the question cannot be remembered', async () => {
+        asked.markShown.mockRejectedValueOnce(new Error('storage'));
+
+        await expect(phone().ask()).rejects.toThrow('storage');
     });
 
     it.each([

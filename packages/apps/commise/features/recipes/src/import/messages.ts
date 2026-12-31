@@ -1,4 +1,7 @@
 import { type LocalizedMessages, type PluralText } from '@commise/i18n';
+
+import { type ChoiceMessages, choiceMessages } from './choiceMessages.js';
+
 /**
  * @module @commise/features-recipes/import/messages — user-facing copy for bulk import's ingredient matching: the mode
  * choice, the review wizard, its states, Save and leave, the end summary and the lines to check
@@ -11,6 +14,8 @@ import { type LocalizedMessages, type PluralText } from '@commise/i18n';
  * `import.flagged.*`); `leave` is the spec's `import.wizard.leave.*`. The leaf names inside them are this module's own,
  * chosen for what each string does, and do NOT repeat the spec's (it names `import.mode.saveAsWritten.*`, this module
  * `mode.saveAsWrittenTitle`). The words are the boards'.
+ *
+ * `choice` holds the words of the public version (003B), declared in `./choiceMessages.ts`.
  *
  * A matched LINE's words — Search for a food, the prompts, Change, "your choice", the late review note — are not here:
  * they are the neutral matched-line copy (`ingredientMatching/messages.ts`), which the editor's paste flow reads too.
@@ -102,7 +107,11 @@ export interface ImportMessages {
         readonly confirm: string;
         /** The sheet's close control (house form "Close {thing}"). Closing keeps reviewing, and the name says so. */
         readonly close: string;
+        /** Said when the cook leaves a writing that goes on without them. */
+        readonly saved: string;
     };
+    /** The public version's words. */
+    readonly choice: ChoiceMessages;
     readonly summary: {
         readonly title: string;
         /** Contains `{source}`, `{when}` (already formatted by the host). */
@@ -222,7 +231,9 @@ export const importMessages: LocalizedMessages<ImportMessages> = {
             keep: 'Keep reviewing',
             confirm: 'Save and leave',
             close: 'Close and keep reviewing',
+            saved: 'Kept in To review in My recipes.',
         },
+        choice: choiceMessages.en,
         summary: {
             title: 'Your library is in',
             from: 'From {source}, {when}.',

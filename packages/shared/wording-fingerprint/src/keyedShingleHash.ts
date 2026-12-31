@@ -9,7 +9,7 @@ import { createHmac } from 'node:crypto';
 import type { KeyedHasher } from './wordShingles.js';
 
 /** One key of the keyring and its version. */
-interface VersionedKey {
+export interface VersionedKey {
     readonly keyVersion: number;
     readonly key: string;
 }

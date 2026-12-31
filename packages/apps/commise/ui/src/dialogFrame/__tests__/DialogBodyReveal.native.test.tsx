@@ -40,7 +40,8 @@ const seam = vi.hoisted(() => ({
     onLayout: undefined as
         ((event: { readonly nativeEvent: { readonly layout: { readonly height: number } } }) => void) | undefined,
     // The body's two events of the cook's own scroll, recorded the same way.
-    cookScroll: {} as Partial<Record<'onScrollBeginDrag' | 'onScrollToTop', () => void>>,
+    onScrollBeginDrag: undefined as (() => void) | undefined,
+    onScrollToTop: undefined as (() => void) | undefined,
 }));
 
 vi.mock('../../fieldReveal/measureField.native.js', async (importOriginal) => ({
@@ -71,7 +72,8 @@ vi.mock('tamagui', async (importOriginal) => {
         ) => {
             seam.onLayout = props.onLayout;
             seam.overflow = props.scrollToOverflowEnabled;
-            seam.cookScroll = { onScrollBeginDrag: props.onScrollBeginDrag, onScrollToTop: props.onScrollToTop };
+            seam.onScrollBeginDrag = props.onScrollBeginDrag;
+            seam.onScrollToTop = props.onScrollToTop;
 
             return createElement(Marked, props);
         },
@@ -88,7 +90,8 @@ beforeEach(() => {
     seam.scrolls = [];
     seam.onLayout = undefined;
     seam.overflow = undefined;
-    seam.cookScroll = {};
+    seam.onScrollBeginDrag = undefined;
+    seam.onScrollToTop = undefined;
 });
 
 afterEach(() => {
@@ -230,7 +233,7 @@ describe('DialogBody — the field reveal host', () => {
         seam.measures = [{ top: 280, height: 48, offset: 0 }];
         await focusField();
         await act(async () => {
-            seam.cookScroll[event]?.();
+            seam[event]?.();
             await Promise.resolve();
         });
     }

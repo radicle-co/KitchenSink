@@ -28,7 +28,7 @@
       "x": 940,
       "y": 13660,
       "w": 390,
-      "h": 3972,
+      "h": 6935,
       "title": "Recipe importing, public version exists (mobile, iPhone 390)"
     },
     "ImportPublicOnlyIphone390.dc.html": {
@@ -70,7 +70,7 @@
       "x": 3760,
       "y": 13660,
       "w": 390,
-      "h": 7807,
+      "h": 9158,
       "title": "Recipe importing, public version saved (mobile, iPhone 390)"
     },
     "ImportPublicAgeConfirmIphone390.dc.html": {
@@ -126,7 +126,7 @@
       "x": 2742,
       "y": 52394,
       "w": 834,
-      "h": 7894,
+      "h": 9225,
       "title": "Recipe importing, public version saved (mobile, iPad 834)"
     },
     "ImportPublicAgeConfirmIpad834.dc.html": {
@@ -989,6 +989,41 @@
       "w": 390,
       "h": 1029,
       "title": "Recipe importing, public version, lines we can’t read (mobile, iPhone 390)"
+    },
+    "ImportPublicEndedAndroid384.dc.html": {
+      "x": 1856,
+      "y": 32835,
+      "w": 384,
+      "h": 3183,
+      "title": "Recipe importing, public version, ended (mobile, Android 384)"
+    },
+    "ImportPublicEndedIphone390.dc.html": {
+      "x": 5170,
+      "y": 13660,
+      "w": 390,
+      "h": 3111,
+      "title": "Recipe importing, public version, ended (mobile, iPhone 390)"
+    },
+    "ImportPublicEndedLargeTextIphone390.dc.html": {
+      "x": 5640,
+      "y": 13660,
+      "w": 390,
+      "h": 2569,
+      "title": "Recipe importing, public version, ended (mobile, iPhone 390, largest text)"
+    },
+    "ImportPublicFoodsIphone390.dc.html": {
+      "x": 6110,
+      "y": 13660,
+      "w": 390,
+      "h": 2951,
+      "title": "Recipe importing, public version, a private food (mobile, iPhone 390)"
+    },
+    "ImportPublicFoodsLargeTextIphone390.dc.html": {
+      "x": 6580,
+      "y": 13660,
+      "w": 390,
+      "h": 1389,
+      "title": "Recipe importing, public version, a private food (mobile, iPhone 390, largest text)"
     }
   },
   "order": [
@@ -1131,7 +1166,12 @@
     "ImportPublicReviewStatesAndroid384.dc.html",
     "ImportPublicUnreadAndroid384.dc.html",
     "ImportPublicUnreadIpad834.dc.html",
-    "ImportPublicUnreadIphone390.dc.html"
+    "ImportPublicUnreadIphone390.dc.html",
+    "ImportPublicEndedAndroid384.dc.html",
+    "ImportPublicEndedIphone390.dc.html",
+    "ImportPublicEndedLargeTextIphone390.dc.html",
+    "ImportPublicFoodsIphone390.dc.html",
+    "ImportPublicFoodsLargeTextIphone390.dc.html"
   ],
   "notes": {
     "rowPublic0": {

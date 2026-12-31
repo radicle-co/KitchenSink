@@ -187,6 +187,8 @@ describe('pause and resume', () => {
         const paused = run([{ kind: 'pause', id: 't1', run: 1, nowMs: 80 * MINUTE }], started()).state;
 
         expect(timerOf(paused)).toMatchObject({ kind: 'paused', remainingMs: 10 * MINUTE });
+        // The instant of the pause is the reducer's, so the kept record does not read its own clock for it.
+        expect(timerOf(paused)).toHaveProperty('pausedAt', 80 * MINUTE);
         expect(timeLeftMs(timerOf(paused), 80 * MINUTE)).toBe(10 * MINUTE);
         expect(timeLeftMs(timerOf(paused), 200 * MINUTE)).toBe(10 * MINUTE);
     });

@@ -570,6 +570,7 @@ describe('useCookingTimerDock: qse round 1', () => {
                 stepDigest: stepDigestsOf(recipe.steps)[0] ?? '',
                 ordinal: 1,
                 remainingMs: 2 * MINUTE,
+                pausedAt: Date.now(),
             },
         ],
     });

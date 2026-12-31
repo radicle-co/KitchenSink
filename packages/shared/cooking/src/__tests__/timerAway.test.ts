@@ -41,6 +41,7 @@ const paused = (id: string, over: Partial<PausedTimer> = {}): PausedTimer => ({
     durationMs: 10 * MINUTE,
     kind: 'paused',
     remainingMs: 4 * MINUTE,
+    pausedAt: MINUTE,
     ...over,
 });
 const ringing = (id: string, endedAt: number): RingingTimer => ({

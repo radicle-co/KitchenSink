@@ -70,6 +70,7 @@ const paused = (stepIndex: number, overrides: Partial<TimerBase> = {}): HeldTime
     ...baseOf(stepIndex, overrides),
     kind: 'paused',
     remainingMs: 30_000 + nextId,
+    pausedAt: 1_000,
 });
 const ringing = (stepIndex: number): ActiveTimer => ({ ...baseOf(stepIndex), kind: 'ringing', endedAt: 500 + nextId });
 const endedAway = (stepIndex: number): ActiveTimer => ({

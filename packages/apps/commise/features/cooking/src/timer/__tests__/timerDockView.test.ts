@@ -69,7 +69,7 @@ describe('timerDockView', () => {
     });
 
     it('draws a paused timer with its kept time and the word Paused', () => {
-        const { rows } = viewOf({ timers: [{ ...base, kind: 'paused', remainingMs: 65_000 }] });
+        const { rows } = viewOf({ timers: [{ ...base, kind: 'paused', remainingMs: 65_000, pausedAt: NOW }] });
 
         expect(rows).toEqual([
             expect.objectContaining({
@@ -112,7 +112,7 @@ describe('timerDockView', () => {
         const rows = viewOf({
             timers: [
                 running({ label }),
-                { ...base, id: 't2', label, kind: 'paused', remainingMs: 60_000 },
+                { ...base, id: 't2', label, kind: 'paused', remainingMs: 60_000, pausedAt: NOW },
                 { ...base, id: 't3', label, kind: 'ringing', endedAt: NOW },
             ],
         }).rows;

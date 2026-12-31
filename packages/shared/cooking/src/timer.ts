@@ -70,10 +70,11 @@ export interface RunningTimer extends TimerBase {
     readonly endsAt: number;
 }
 
-/** Stopped with `remainingMs` left. */
+/** Stopped at `pausedAt` with `remainingMs` left. */
 export interface PausedTimer extends TimerBase {
     readonly kind: 'paused';
     readonly remainingMs: number;
+    readonly pausedAt: number;
 }
 
 /** Ended at `endedAt` and sounding until the cook stops it or adds time. */
@@ -532,6 +533,7 @@ function applyCommand(state: TimerState, command: Exclude<TimerCommand, { kind: 
                 ...baseOf(timer),
                 kind: 'paused',
                 remainingMs: Math.min(timer.durationMs, timer.endsAt - command.nowMs),
+                pausedAt: command.nowMs,
             };
 
             return quiet({ timers: withTimer(state, timer.id, paused), undo: state.undo });

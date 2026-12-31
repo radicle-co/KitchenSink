@@ -165,12 +165,11 @@ function onCooking(
 function storedTimers(
     doc: KeptDocument,
     result: ReturnType<typeof reduceTimer>,
-    nowMs: number,
     priors: readonly KeptTimer[] = doc.timers,
 ): readonly KeptTimer[] {
     const priorOf = new Map(priors.map((t) => [t.id, t]));
 
-    return result.state.timers.map((timer) => keptTimerOf(timer, priorOf.get(timer.id), nowMs));
+    return result.state.timers.map((timer) => keptTimerOf(timer, priorOf.get(timer.id)));
 }
 
 /**
@@ -205,9 +204,7 @@ function timerCommand(doc: KeptDocument, c: Extract<KeptCommand, { type: 'timer'
 
     const { result } = reduced;
 
-    return result.state.timers === state.timers
-        ? UNCHANGED
-        : applied(doc, { timers: storedTimers(doc, result, c.command.nowMs) });
+    return result.state.timers === state.timers ? UNCHANGED : applied(doc, { timers: storedTimers(doc, result) });
 }
 
 function restoreSession(
@@ -253,7 +250,7 @@ function restoreSession(
 
     return applied(doc, {
         entries: withEntry(doc, snapshot.recipeId, entry),
-        timers: storedTimers(doc, result, nowMs, [...doc.timers, ...snapshot.timers]),
+        timers: storedTimers(doc, result, [...doc.timers, ...snapshot.timers]),
     });
 }
 

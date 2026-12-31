@@ -371,16 +371,22 @@ function stageGrants(qualifier: 'ksnonprod' | 'ksprod'): Grant[] {
     const passServices = PASS_ROLE_SERVICES.filter(
         (service) => service !== EC2_PASS_ROLE_SERVICE && (!nonprod || service !== 'edgelambda.amazonaws.com'),
     );
-    // CloudFront Functions are named by CloudFormation from the CONSTRUCT path, so the stage is inside the name but
-    // not at its end (`us-east-1SandboxRouterprodRouterFunction...`). The tier Allow is therefore positive, and the
-    // other tier's Deny below is what separates `...Routerpr1...` from `...Routerprod...`.
-    const routerFunctions = nonprod
-        ? [
-              arn('cloudfront', 'function/*SandboxRouterpr*', false),
-              arn('cloudfront', 'function/*SandboxRoutersandbox*', false),
-              arn('cloudfront', 'function/kitchensink-sandox*', false),
-          ]
-        : [arn('cloudfront', 'function/*SandboxRouterprod*', false)];
+    const mediaFunction = arn('cloudfront', `function/kitchensink-media-${nonprod ? 'sandbox' : 'prod'}`, false);
+    // CloudFormation names a router function from the CONSTRUCT path, so the stage is inside the name but not at its
+    // end (`us-east-1SandboxRouterprodRouterFunction...`). The tier Allow is therefore positive, and the other tier's
+    // Deny below is what separates `...Routerpr1...` from `...Routerprod...`.
+    const stageFunctions = [
+        ...(nonprod
+            ? [
+                  arn('cloudfront', 'function/*SandboxRouterpr*', false),
+                  arn('cloudfront', 'function/*SandboxRoutersandbox*', false),
+                  arn('cloudfront', 'function/kitchensink-sandox*', false),
+              ]
+            : [arn('cloudfront', 'function/*SandboxRouterprod*', false)]),
+        mediaFunction,
+    ];
+    // The star stands for the id that AWS gives the list.
+    const publicReadList = arn('wafv2', 'global/webacl/kitchensink-public-read-prod/*');
 
     const grants: Grant[] = [
         // ---- compute ------------------------------------------------------------------------------------------
@@ -1153,9 +1159,45 @@ function stageGrants(qualifier: 'ksnonprod' | 'ksprod'): Grant[] {
                 arn('cloudfront', 'origin-request-policy/*', false),
                 arn('cloudfront', 'response-headers-policy/*', false),
                 arn('cloudfront', 'key-value-store/*', false),
-                ...routerFunctions,
+                ...stageFunctions,
             ],
         ),
+        // Every deploy changes a tag (the commit), and may send only that one, so the request has no tier tag to show.
+        allow(
+            'edge',
+            'MediaFunctionTags',
+            ['cloudfront:TagResource', 'cloudfront:UntagResource'],
+            [mediaFunction],
+            [],
+            own,
+        ),
+        ...(nonprod
+            ? []
+            : [
+                  ...createAllow(
+                      qualifier,
+                      'edge',
+                      'WebAclCreate',
+                      ['wafv2:CreateWebACL'],
+                      [publicReadList],
+                      ['AWS::WAFv2::WebACL'],
+                  ),
+                  ...ownAllow(
+                      'edge',
+                      'WebAclOwn',
+                      [
+                          'wafv2:DeleteWebACL',
+                          'wafv2:GetWebACL',
+                          'wafv2:ListTagsForResource',
+                          'wafv2:TagResource',
+                          'wafv2:UntagResource',
+                          'wafv2:UpdateWebACL',
+                      ],
+                      [publicReadList],
+                      [],
+                      own,
+                  ),
+              ]),
         // Key groups and public keys have NO resource type in the Service Authorization Reference: their actions
         // authorize only on `*`, so a `key-group/*` ARN would never match and a delete or update would be denied.
         allow(

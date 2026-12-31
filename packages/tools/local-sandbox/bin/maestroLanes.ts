@@ -779,7 +779,7 @@ async function main(argv: readonly string[]): Promise<number> {
 
     const selectionOf = (platform: LanePlatform) => selectionFor(request([platform]).selection, platform);
 
-    const macFacts = (slot: SlotPlan, signal: AbortSignal) =>
+    const macFacts = (slot: SlotPlan) => (signal: AbortSignal) =>
         new MacSession({ env: base, repoRoot: REPO_ROOT, shell: createIosShell(), slot }).facts(signal);
 
     const admit = (platforms: readonly LanePlatform[], slot: SlotPlan) =>
@@ -793,7 +793,7 @@ async function main(argv: readonly string[]): Promise<number> {
                     iosDevice: args.iosDevice,
                     readers: {
                         local: readRoom,
-                        mac: () => readMacRoom((signal) => macFacts(slot, signal), MAC_ROOM_TIMEOUT_MS, waiting.signal),
+                        mac: () => readMacRoom(macFacts(slot), MAC_ROOM_TIMEOUT_MS, waiting.signal),
                     },
                     sleep: roomSleep(waiting.signal),
                     maxWaitSeconds: roomWaitSeconds(args.wait),

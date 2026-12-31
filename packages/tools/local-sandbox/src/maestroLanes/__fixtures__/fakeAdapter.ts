@@ -51,15 +51,16 @@ export function makeFakeAdapter(
 
             return Promise.resolve();
         },
-        deviceFor: (index) => (platform === 'android' ? `emulator-${5554 + 2 * index}` : `ks-maestro-lane-${index}`),
+        deviceFor: (index) =>
+            platform === 'android' ? `emulator-${String(5554 + 2 * index)}` : `ks-maestro-lane-${String(index)}`,
         startDevice: (lane) => {
-            events.push(`startDevice ${lane.platform}-${lane.index}`);
+            events.push(`startDevice ${lane.platform}-${String(lane.index)}`);
 
             return Promise.resolve();
         },
         laneEnv: (lane) => ({ ANDROID_SERIAL: lane.device, MAESTRO_SKIP_INSTALL: '1' }),
         stopDevice: (lane) => {
-            events.push(`stopDevice ${lane.platform}-${lane.index}`);
+            events.push(`stopDevice ${lane.platform}-${String(lane.index)}`);
 
             return Promise.resolve();
         },

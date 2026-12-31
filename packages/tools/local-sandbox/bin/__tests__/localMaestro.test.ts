@@ -291,7 +291,10 @@ describe('local_maestro_load_clerk_keys — the one read of real AWS', () => {
             run(sandbox, 'local_maestro_load_clerk_keys');
 
             expect(readFileSync(witness, 'utf8')).toBe('');
-            expect(readdirSync(dir).sort()).toEqual(['clerkPublishableKey', 'clerkSecretKey']);
+            expect(readdirSync(dir).sort((a, b) => a.localeCompare(b))).toEqual([
+                'clerkPublishableKey',
+                'clerkSecretKey',
+            ]);
         },
     );
 

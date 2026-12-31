@@ -302,6 +302,16 @@ describe('FadingScroller (web)', () => {
         await waitFor(() => expect(coverOf(container, 'bottom')).toBe('10px'));
     });
 
+    it('measures again when only a style changes', async () => {
+        box.rects = { Flour: [[40, 70]] };
+        const { container, rerender } = render(inOneArea(<p style={{ marginTop: 0 }}>Flour</p>));
+
+        box.rects = { Flour: [[90, 120]] };
+        rerender(inOneArea(<p style={{ marginTop: 50 }}>Flour</p>));
+
+        await waitFor(() => expect(coverOf(container, 'bottom')).toBe('10px'));
+    });
+
     it('measures again when an element is added', async () => {
         box.rects = { Flour: [[90, 120]] };
         const { container, rerender } = render(inOneArea(null));

@@ -70,6 +70,8 @@ describe('digitMeasuresOf: numbers', () => {
         ['180/160', '180/160'],
         ['1 2/4', '1 2/4'],
         ['1-2/4', '1-2/4'],
+        ['1/1', '1/1'],
+        ['2/2', '2/2'],
     ])('%j stays as written', (text, asWritten) => {
         expect(read(text)).toEqual(one(kept(asWritten)));
     });
@@ -174,6 +176,15 @@ describe('digitMeasuresOf: ranges', () => {
         ['0–5 °C', [[kept('0'), 5, '℃']]],
         ['30–20/30 min', [[30, kept('20/30'), 'min']]],
         ['1-3/2', [[1, kept('3/2'), null]]],
+        ['1-2/2 cup', [[1, kept('2/2'), null]]],
+        ['2-1 1/2 cup', [[1.5, 2, null]]],
+        [
+            '5〜10 min',
+            [
+                [5, 5, null],
+                [10, 10, 'min'],
+            ],
+        ],
         ['1–1/2', [[0.5, 1, null]]],
         [
             '1-2-3',
@@ -236,6 +247,7 @@ describe('digitMeasuresOf: minus signs', () => {
         ['180 °C -200 °C', [...one(180, '℃'), ...one(200, '℃')]],
         ['180 °C-200 °C', [...one(180, '℃'), ...one(200, '℃')]],
         ['2 eggs at -18 °C', [...one(2), ...one(-18, '℃')]],
+        ['2 eggs, -3', [...one(2), ...one(-3)]],
     ])('%s', (text, measures) => {
         expect(read(text)).toEqual(measures);
     });

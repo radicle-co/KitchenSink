@@ -31,6 +31,9 @@ describe('digitTimesOf', () => {
         ['1–2 h 30 min', [[5400, 9000]]],
         ['1 h 30', [[3600, 3600]]],
         ['4.1 min', [[246, 246]]],
+        // Known limits, pinned: a decade is read as seconds, and a colon makes no time of hours and minutes.
+        ['1980s', [[1980, 1980]]],
+        ['1:30 h', [[108000, 108000]]],
         [
             '30 min 1 h',
             [
@@ -81,6 +84,7 @@ describe('digitTimesOf', () => {
         '0 min',
         '100 g',
         '30–20/30 min',
+        '1.000-2 h',
     ])('%s gives no time', (text) => {
         expect(read(text)).toEqual([]);
     });

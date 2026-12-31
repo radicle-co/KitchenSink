@@ -92,6 +92,7 @@ describe('nameFinder', () => {
 
     // Each is a known limit: the word takes an ending or an article that is written onto it.
     it.each([
+        ['English', ['egg'], '2 eggs'],
         ['Russian', ['соль'], 'Добавьте соли'],
         ['Korean', ['소금'], '소금을 넣는다'],
         ['Arabic', ['ملح'], 'أضف الملح'],

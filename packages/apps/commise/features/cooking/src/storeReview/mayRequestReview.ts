@@ -13,7 +13,7 @@ export interface ReviewPolicyInput {
     readonly record: StoreReviewEntry | undefined;
     /** The account's `createdAt`, an ISO 8601 instant. */
     readonly accountCreatedAt: string | undefined;
-    /** True when a paywall, offer or permission sheet already showed this app session (`anyShown()`). */
+    /** True when a paywall, offer or permission sheet already showed this app session. */
     readonly interrupted: boolean;
     /** Milliseconds until the soonest running timer is due, read at the mark; `undefined` when none runs. */
     readonly soonestRunningMs: number | undefined;

@@ -156,8 +156,8 @@ they cover; the arrows above show coverage order, not "wait until implemented".
 
 - [ ] **T-013** [P3] [US-007] Implement session persistence and 24h resume logic (IndexedDB / AsyncStorage) — `packages/shared/cooking/src/sessionPersistence.ts`
     - **Depends on**: T-002
-    - **Implements**: plan.md §8 Session Resume, FR-033, FR-035
-    - **Acceptance**: Session saved on pause/exit; restores step index and active timers. A session idle for less than 4 hours opens at its step with no question. From 4 hours, "Carry on from earlier?" comes first (FR-039). After 24 hours the session ends by itself (FR-040).
+    - **Implements**: FR-038 to FR-040, FR-033, FR-035
+    - **Acceptance**: Session saved on pause/exit; restores step index and active timers. A session idle for less than 4 hours opens at its step with no question. From 4 hours, the question of T-038 comes first (FR-039). After 24 hours the session ends by itself (FR-040).
 
 ---
 
@@ -301,7 +301,7 @@ they cover; the arrows above show coverage order, not "wait until implemented".
     - **Implements**: GR-015 §15-b.4, GR-017 §17-b.1, CODING_STANDARDS §14.1 (lockstep parity), §14.3
     - **Acceptance**: Neither app nor `@commise/ui` declares a recipe wire shape; both entry points consume the T-001 derived types and the T-022 parsed result, so the step/timer contract is described **once** for both platforms. Platform-specific files use the `.native.ts(x)` suffix (never `.mobile.*`). T-011 and T-012 ship in the **same release**. All user-facing copy — including the T-023 "timer too long" and T-022 "recipe could not be read" states — goes through the localization path, never a hard-coded literal.
     - **⚠️ Two stale paths corrected in this file**: T-011 named `packages/apps/commise/web/src/routes/cooking.tsx`, but `@commise/web` is a **Next.js App Router** app with **no `src/routes/`** directory — the route is `packages/apps/commise/web/src/app/[locale]/cooking/[recipeId]/page.tsx`. T-012's `packages/apps/commise/mobile/src/screens/CookingModeScreen.tsx` is correct (that directory exists).
-    - **Tests**: **vitest component tests for EVERY path/state on BOTH platforms** — entering, first/last step, populated, parse-failure refusal (T-022), timer idle/running/paused/completed/too-long (T-023), wake-lock unsupported, resume-prompt, start-fresh, voice-unsupported, ingredient panel open/closed — not a representative sample **AND** **Playwright** (`packages/apps/commise/web/tests/e2e/cookingMode.spec.ts`, `getByRole`/`getByLabel` only, no `data-testid`, no `waitForTimeout`) per happy-path story **AND** a **Maestro** flow (`packages/apps/commise/mobile/.maestro/cooking/*.yaml`) per story, matching the Playwright specs one-for-one.
+    - **Tests**: **vitest component tests for EVERY path/state on BOTH platforms** — entering, first/last step, populated, parse-failure refusal (T-022), timer idle/running/paused/completed/too-long (T-023), wake-lock unsupported, the question after 4 hours with both answers (T-038), voice-unsupported, ingredient panel open/closed — not a representative sample **AND** **Playwright** (`packages/apps/commise/web/tests/e2e/cookingMode.spec.ts`, `getByRole`/`getByLabel` only, no `data-testid`, no `waitForTimeout`) per happy-path story **AND** a **Maestro** flow (`packages/apps/commise/mobile/.maestro/cooking/*.yaml`) per story, matching the Playwright specs one-for-one.
 
 ---
 
@@ -321,7 +321,7 @@ Some tasks also wait for work on the kept session (ADR-0094) that is not in this
 
 - **KEPT-SCREEN**: the cooking screen, with its ticked lines, reads and writes the kept session.
 - **KEPT-MARKS**: the ingredient ticks, the step mark and the servings of the recipe page do the same.
-- **KEPT-TABS**: two open tabs share one kept session, and only one of them rings.
+- **KEPT-TABS**: two open tabs share one kept session, and only one of them plays the sound.
 
 Short names: `cooking` = `packages/apps/commise/features/cooking/src`, `ui` = `packages/apps/commise/ui/src`, `core` =
 `packages/shared/cooking/src`. A component name means the web file and the `.native.tsx` file.

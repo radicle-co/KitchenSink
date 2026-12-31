@@ -7,7 +7,15 @@ import { createHash } from 'node:crypto';
 import { literalOf, parseConfusables } from '@kitchensink/difference-check/parse-confusables';
 
 import { isInRanges } from '../codePointRanges.js';
-import { codePointsOf, DATA_PACKAGE, flatten, headerOf, type Range, type UnicodeData } from './renderTables.js';
+import {
+    codePointsOf,
+    DATA_PACKAGE,
+    flatten,
+    headerOf,
+    renderNumbers,
+    type Range,
+    type UnicodeData,
+} from './renderTables.js';
 
 /** A data line of `IdentifierType.txt`: `0041..005A    ; Recommended  # comment`. */
 const TYPE_LINE = /^([0-9A-F]+)(?:\.\.([0-9A-F]+))? *; ([A-Za-z_ ]+?) *#/;
@@ -58,23 +66,12 @@ function rangesOf(codePoints: readonly number[]): Range[] {
     return ranges;
 }
 
-function renderRanges(name: string, codePoints: readonly number[]): string {
-    const numbers = flatten(rangesOf(codePoints)).map((value) => `0x${value.toString(16)}`);
-    const lines: string[] = [];
-
-    for (let index = 0; index < numbers.length; index += 8) {
-        lines.push(`    ${numbers.slice(index, index + 8).join(', ')},`);
-    }
-
-    return [`export const ${name}: readonly number[] = [`, ...lines, '];', ''].join('\n');
-}
-
 /** The letters and decimal digits that the confusables file reads as one thing: each group of two or more. */
 function twinClassesOf(data: UnicodeData, confusables: Readonly<Record<string, string>>): string[] {
-    const writes = [flatten(data.letter), flatten(data.decimalNumber)];
+    const written = [flatten(data.letter), flatten(data.decimalNumber)];
     const isWritten = (character: string): boolean =>
         Array.from(character).length === 1 &&
-        writes.some((ranges) => isInRanges(ranges, character.codePointAt(0) ?? 0));
+        written.some((ranges) => isInRanges(ranges, character.codePointAt(0) ?? 0));
     const classes = new Map<string, Set<string>>();
 
     for (const [source, target] of Object.entries(confusables)) {
@@ -141,11 +138,11 @@ export function renderStandIns(data: UnicodeData, confusablesText: string, ident
             `${DATA_PACKAGE}, \`confusables.txt\` (SHA-256 ${sha256Of(confusablesText)}) and \`IdentifierType.txt\` (SHA-256 ${sha256Of(identifierTypeText)})`,
         ),
         '/** Latin letters of no living alphabet, such as small capitals. */',
-        renderRanges('STAND_IN_LETTERS', standInLetters),
+        renderNumbers('STAND_IN_LETTERS', flatten(rangesOf(standInLetters))),
         '/** Signs and punctuation marks that look like Latin letters A to Z. */',
-        renderRanges('STAND_IN_SIGNS', standInSigns),
+        renderNumbers('STAND_IN_SIGNS', flatten(rangesOf(standInSigns))),
         '/** Boxed and circled Latin letters, and the regional indicators. */',
-        renderRanges('BOXED_LATIN', boxed),
+        renderNumbers('BOXED_LATIN', flatten(rangesOf(boxed))),
         '/** Letters and digits that look alike, one string for each group. */',
         'export const TWIN_CLASSES: readonly string[] = [',
         ...twinClassesOf(data, confusables).map((members) => `    ${literalOf(members)},`),

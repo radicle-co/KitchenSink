@@ -37,7 +37,7 @@ export function flatten(ranges: readonly Range[]): number[] {
     return ranges.flatMap(([first, last]) => [first, last]);
 }
 
-function renderNumbers(name: string, numbers: readonly number[]): string {
+export function renderNumbers(name: string, numbers: readonly number[]): string {
     const lines: string[] = [];
 
     for (let index = 0; index < numbers.length; index += 8) {

@@ -53,8 +53,34 @@ function pronunciationsOf(text: string): WordSpan[] {
     );
 }
 
-function isWithin(spans: readonly WordSpan[], offset: number): boolean {
-    return spans.some(([start, end]) => offset >= start && offset < end);
+/** Each offset that the spans cover, so that one lookup costs the same in a long text. */
+function offsetsOf(spans: readonly WordSpan[]): ReadonlySet<number> {
+    return new Set(spans.flatMap(([start, end]) => Array.from({ length: end - start }, (_, index) => start + index)));
+}
+
+/**
+ * For each character, the value of the nearest one before it and after it that is not skipped. One pass for each side,
+ * so that a long run of signs costs no more than a text.
+ */
+function neighboursOf(
+    characters: readonly Character[],
+    skips: (character: Character) => boolean,
+): { before: string[]; after: string[] } {
+    const nearest = (ordered: readonly Character[]): string[] => {
+        let last = '';
+
+        return ordered.map((character) => {
+            const found = last;
+
+            if (!skips(character)) {
+                last = character.value;
+            }
+
+            return found;
+        });
+    };
+
+    return { before: nearest(characters), after: nearest([...characters].reverse()).reverse() };
 }
 
 /**
@@ -65,45 +91,38 @@ function isWithin(spans: readonly WordSpan[], offset: number): boolean {
  */
 export function lookAlikeSpan(text: string): WordSpan | undefined {
     const characters = charactersOf(text);
-    const flags = Array.from(text.matchAll(FLAG), (match): WordSpan => [match.index, match.index + match[0].length]);
-    const pronunciations = pronunciationsOf(text);
-    const isBoxed = ({ codePoint, offset }: Character): boolean => isBoxedLatin(codePoint) && !isWithin(flags, offset);
+    const flags = offsetsOf(
+        Array.from(text.matchAll(FLAG), (match): WordSpan => [match.index, match.index + match[0].length]),
+    );
+    const pronounced = offsetsOf(pronunciationsOf(text));
+    const isBoxed = ({ codePoint, offset }: Character): boolean => isBoxedLatin(codePoint) && !flags.has(offset);
     const isSign = (character: Character): boolean => isStandInSign(character.codePoint) || isBoxed(character);
     const isNarrow = ({ value }: Character): boolean => NARROW_BLANK.test(value);
     const isMark = ({ value }: Character): boolean => MARK.test(value);
-
-    /** The nearest character to one side that is not skipped. */
-    const neighbour = (from: number, step: -1 | 1, skips: (character: Character) => boolean): string => {
-        for (let index = from + step; index >= 0 && index < characters.length; index += step) {
-            const character = characters.at(index);
-
-            if (character !== undefined && !skips(character)) {
-                return character.value;
-            }
-        }
-
-        return '';
-    };
-
-    const besideSign = (index: number, step: -1 | 1): boolean =>
-        LATIN_LETTER.test(neighbour(index, step, (character) => isMark(character) || isSign(character)));
-    const besideBlank = (index: number, step: -1 | 1): boolean =>
-        LETTER.test(neighbour(index, step, (character) => isMark(character) || isNarrow(character)));
+    const besideSigns = neighboursOf(characters, (character) => isMark(character) || isSign(character));
+    const besideBlanks = neighboursOf(characters, (character) => isMark(character) || isNarrow(character));
 
     const standsIn = (character: Character, index: number): boolean => {
         if (isStandInLetter(character.codePoint)) {
-            return !isWithin(pronunciations, character.offset);
+            return !pronounced.has(character.offset);
         }
 
+        const isAfterLatin = LATIN_LETTER.test(besideSigns.before.at(index) ?? '');
+        const isBeforeLatin = LATIN_LETTER.test(besideSigns.after.at(index) ?? '');
+
         if (isStandInSign(character.codePoint)) {
-            return besideSign(index, -1) && besideSign(index, 1);
+            return isAfterLatin && isBeforeLatin;
         }
 
         if (isBoxed(character)) {
-            return besideSign(index, -1) || besideSign(index, 1);
+            return isAfterLatin || isBeforeLatin;
         }
 
-        return isNarrow(character) && besideBlank(index, -1) && besideBlank(index, 1);
+        return (
+            isNarrow(character) &&
+            LETTER.test(besideBlanks.before.at(index) ?? '') &&
+            LETTER.test(besideBlanks.after.at(index) ?? '')
+        );
     };
 
     const found = characters.findIndex(standsIn);

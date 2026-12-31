@@ -457,3 +457,21 @@ interface SessionResume {
 6. **Offline behavior** — cache recipe on entry, handle no-cache
 7. **Voice control (Phase 2)** — Web Speech API for web, native for RN
 8. **Multi-device sync (Phase 2)** — WebSocket for real-time step sync
+
+---
+
+## 11. Cooking page redesign (added 2026-12-31)
+
+The cooking screen becomes one calm page: the step that the cook does now in large text, the steps that come next under it, and one timer
+section above Back and Next step. Timers, ringing, the list of steps and the ingredients open in place. No sheet, dialog or full-screen alarm covers
+the page.
+
+The work goes in two kinds of pull request, so that the live screen changes in small steps and stays usable after each one.
+
+1. **Parts.** Pure rules and render components merge first, with tests for every state on web and native. No screen uses them yet.
+2. **Integration.** One pull request at a time puts parts on the live screen and deletes what they replace. The order is: page, timer section,
+   ringing, lists, coming back, timers of another recipe, movement.
+
+[tasks.md](tasks.md), section "Cooking page redesign", names each part, its exports, and the task and the file that will use it. Every rule that chooses a
+layout is a pure function over one value, `CookingRoom` (width, height and text scale). Components are composed through `children` only. The format of the
+kept timer record does not change.

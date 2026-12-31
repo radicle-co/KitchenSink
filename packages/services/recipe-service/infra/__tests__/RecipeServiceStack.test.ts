@@ -1574,11 +1574,8 @@ describe('the public-reader signing key (003A)', () => {
             expect.objectContaining({ Resource: { Ref: pointerId } }),
         );
 
-        for (const statement of secretStatements(template, 'RecipeApiTaskRole')) {
-            expect(JSON.stringify(statement)).not.toContain(pointerId);
-            expect(statement.Condition).toBeUndefined();
-            expect(JSON.stringify(statement.Resource)).not.toContain(':secret:*');
-        }
+        expect(secretStatements(template, 'RecipeTaskExecutionRole')).toHaveLength(2);
+        expect(secretStatements(template, 'RecipeApiTaskRole')).toStrictEqual([]);
     });
 
     it('starts the service only after the execution role may read the key', () => {

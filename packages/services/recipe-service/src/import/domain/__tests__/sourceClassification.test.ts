@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
     classifySource,
+    type ListCovers,
     type SourceClassification,
     type SourceFacts,
     type SourceLists,
@@ -18,8 +19,7 @@ const LISTS: SourceLists = {
 };
 
 /** A host is covered by itself and by a listed parent, so a test can tell the matcher from a plain set lookup. */
-const covers = (sites: ReadonlySet<string>, site: string): boolean =>
-    [...sites].some((listed) => site === listed || site.endsWith(`.${listed}`));
+const covers: ListCovers = (sites, site) => [...sites].some((listed) => site === listed || site.endsWith(`.${listed}`));
 
 /** A third-party page that was read, on which nothing is stated. */
 const NOTHING_STATED: Required<SourceFacts> = {

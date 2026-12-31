@@ -169,14 +169,14 @@ describe('the kept timer command', () => {
         expect(doc.timers[0]).toMatchObject({ stepIndex: 1, stepDigest: 's1:00000001', ordinal: 1 });
     });
 
-    it("does not touch the entries or other recipes' timers", () => {
+    it("touches only the session's last touch, and no other recipe's timers", () => {
         const stored = makeDoc({
             entries: { r1: makeCooking() },
             timers: [makeTimer({ recipeId: 'other', endsAt: iso(NOW + HOUR) })],
         });
         const doc = applied(run(stored, { type: 'timer', command: { ...START, limit: 5 }, undo: undefined }));
 
-        expect(doc.entries).toEqual(stored.entries);
+        expect(doc.entries).toEqual({ r1: makeCooking({ lastTouch: iso(NOW) }) });
         expect(doc.timers[0]).toEqual(stored.timers[0]);
     });
 });
@@ -240,5 +240,36 @@ describe('restoreSession, re-admitted through the reducer', () => {
         const back = applied(run(makeDoc(), { type: 'restoreSession', snapshot: snapshotOf([away]), limit: 10 }));
 
         expect(back.timers[0]).toEqual(away);
+    });
+});
+
+describe('a timer the cook touches keeps the session alive (S4a R5)', () => {
+    const touched = iso(T0);
+    const doc = makeDoc({ entries: { r1: makeCooking({ lastTouch: touched }) }, timers: [makeTimer()] });
+    const timer = doc.timers[0];
+    const lastTouch = (outcome: KeptOutcome): string | undefined => applied(outcome).entries['r1']?.lastTouch;
+
+    it.each(['pause', 'cancel'] as const)('%s stamps the entry', (kind) => {
+        const command = { kind, id: timer?.id ?? '', run: timer?.run ?? 0, nowMs: NOW };
+
+        expect(lastTouch(run(doc, { type: 'timer', command, undo: undefined }))).toBe(iso(NOW));
+    });
+
+    it('a start stamps the entry, and makes none for a recipe with no session', () => {
+        const command = { ...START, limit: 10 };
+
+        expect(lastTouch(run(doc, { type: 'timer', command, undo: undefined }))).toBe(iso(NOW));
+        expect(applied(run(makeDoc(), { type: 'timer', command, undo: undefined })).entries).toEqual({});
+    });
+
+    it('a ring is not the cook: it stamps nothing', () => {
+        const due = makeDoc({
+            entries: { r1: makeCooking({ lastTouch: touched }) },
+            timers: [makeTimer({ endsAt: iso(T0 + 1000) })],
+        });
+
+        expect(lastTouch(run(due, { type: 'timer', command: { kind: 'ring', nowMs: NOW }, undo: undefined }))).toBe(
+            touched,
+        );
     });
 });

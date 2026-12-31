@@ -472,6 +472,23 @@ The work goes in two kinds of pull request, so that the live screen changes in s
 2. **Integration.** One pull request at a time puts parts on the live screen and deletes what they replace. The order is: page, timer section,
    ringing, lists, coming back, timers of another recipe, movement.
 
-[tasks.md](tasks.md), section "Cooking page redesign", names each part, its exports, and the task and the file that will use it. Every rule that chooses a
-layout is a pure function over one value, `CookingRoom` (width, height and text scale). Components are composed through `children` only. The format of the
-kept timer record does not change.
+[tasks.md](tasks.md), section "Cooking page redesign", names each part, its exports, and the task and the file that will use it. Every rule that
+decides what fits is a pure function over one value, `CookingRoom` (width, height and text scale). On the web, gaps and the number of coming steps are
+CSS. Components are composed through `children` only. The format of the kept timer record does not change.
+
+**What this section replaces.** From T-032 on, it replaces the component tree and the pattern register of section 4. FR-038 to FR-040 replace the resume
+question of section 8.
+
+**Pattern register.**
+
+| Pattern                                                            | Where                                                                                         |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| Composite through `children`                                       | `CookingPage`, `CookingDock`, `TimerTray`                                                     |
+| State as a discriminated union with an exhaustive switch (Visitor) | the element factories over the results of `sectionView`, `trayRows`, `startOffer`, `pageView` |
+| Presentation Model (pure)                                          | `pageView`, `sectionView`, `trayRows`, `doneRow`                                              |
+| Specification (pure)                                               | `firstThatFits`, `headingFit`, `barFit`, `finishQuestionOf`                                   |
+| Command with the timer and its run                                 | `silence`, and the Undo of a cancelled timer                                                  |
+| Adapter                                                            | `useCookingRoom`, `useTrayPull`                                                               |
+| Mediator                                                           | `useTimerSection`, the one place where store, sound, focus and words meet                     |
+| Repository                                                         | `createCookingHintRecord`                                                                     |
+| Dependency Injection                                               | the names and words of other recipes, and the offline notice                                  |

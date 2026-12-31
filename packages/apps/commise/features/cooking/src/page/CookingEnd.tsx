@@ -10,6 +10,7 @@ import type { FC } from 'react';
 
 import { COOKING_DONE_TITLE_FOCUS_ID } from '../cookingFocusIds.js';
 import type { CookingEndProps } from './dockProps.js';
+import { PAGE_CLASS } from './pageLayout.js';
 
 const TITLE_ID = 'cooking-end-title';
 
@@ -29,7 +30,7 @@ export const CookingEnd: FC<CookingEndProps> = ({ title, enjoy, screenNote }) =>
     });
 
     return (
-        <section aria-labelledby={TITLE_ID} className="flex flex-col gap-[12px] px-[16px] py-[24px]">
+        <section aria-labelledby={TITLE_ID} className={`flex flex-col gap-[12px] ${PAGE_CLASS.end}`}>
             <h1
                 id={TITLE_ID}
                 tabIndex={-1}

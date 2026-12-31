@@ -74,8 +74,8 @@ const PADS = {
     beside: { start: 24, end: 24 },
 } as const;
 
-/** The desktop's recipe column, and the share of a sideways page that the coming steps take. */
-const DESKTOP_COLUMN = 704;
+/** The desktop's recipe column, pads included, and the share of a sideways page that the coming steps take. */
+export const RECIPE_COLUMN_PX = 704;
 const COMING_SHARE = 0.38;
 
 /**
@@ -98,6 +98,12 @@ export const PAGE_CLASS = {
         '-ms-[32px] gap-[8px] [@media(max-width:15rem)]:ms-0 [@media(min-width:640px)_and_(min-height:416.02px)]:-ms-[40px] [@media(min-width:640px)_and_(min-height:416.02px)]:gap-[16px] min-[1024px]:min-[62rem]:-ms-[48px]! min-[1024px]:min-[62rem]:gap-[24px]! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ms-0',
     /** The step before, on a desktop: its words start where the step's do. */
     previous: 'pe-[32px] ps-[80px]',
+    /** The header: its edges are the step's. On a desktop it stands in the recipe's column. */
+    header: 'px-[16px] pt-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(min-height:416.02px)]:pt-[24px] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pt-[12px] min-[1024px]:min-[62rem]:w-full min-[1024px]:min-[62rem]:max-w-[704px] min-[1024px]:min-[62rem]:px-[32px]! min-[1024px]:min-[62rem]:pt-[24px]!',
+    /** The dock: its direction and edges. */
+    dock: 'flex flex-col gap-[16px] p-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(max-height:416px)]:flex-row [@media(min-width:640px)_and_(max-height:416px)]:items-center [@media(min-width:640px)_and_(max-height:416px)]:gap-[32px] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pt-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pb-[12px] min-[1024px]:min-[62rem]:grid min-[1024px]:min-[62rem]:grid-cols-[640px_1fr] min-[1024px]:min-[62rem]:items-center min-[1024px]:min-[62rem]:gap-x-[64px] min-[1024px]:min-[62rem]:px-[32px]! min-[1024px]:min-[62rem]:py-[24px]!',
+    /** The end view's edges. */
+    end: 'px-[16px] py-[24px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] min-[1024px]:min-[62rem]:px-[32px]!',
     /** Hidden where the ingredients column stands. */
     phoneOnlyAside: 'min-[1024px]:min-[62rem]:hidden',
     /** The block of later steps: hidden until the coming steps flow on. */
@@ -188,6 +194,38 @@ export function pageEdges(room: CookingRoom, stepCount = 1): PageEdges {
     };
 }
 
+/** What the header and the dock pad by, in px (designer2, D192). The end view takes the header's sides. */
+export interface FrameEdges {
+    readonly header: { readonly top: number; readonly side: number };
+    readonly dock: { readonly top: number; readonly side: number; readonly bottom: number; readonly gap: number };
+}
+
+/**
+ * The frame's pads for a room, the native side of `PAGE_CLASS.header`, `.dock` and `.end`.
+ *
+ * @param room - The window less its safe areas, and the cook's text size.
+ * @returns What the header and the dock pad by. Pure.
+ */
+export function frameEdges(room: CookingRoom): FrameEdges {
+    const { hasAside, dockIsOneRow, comingFlowsOn } = pageLayout(room);
+
+    if (hasAside) {
+        return { header: { top: 24, side: 32 }, dock: { top: 24, side: 32, bottom: 24, gap: 64 } };
+    }
+
+    if (dockIsOneRow) {
+        return { header: { top: 12, side: 24 }, dock: { top: 24, side: 24, bottom: 12, gap: 32 } };
+    }
+
+    // A tablet's column stands in the middle, at least a tablet's side from each edge.
+    const side = comingFlowsOn ? Math.max(EDGES.tablet / 2, (room.width - COLUMN.max) / 2) : EDGES.phone / 2;
+
+    return {
+        header: { top: comingFlowsOn ? 24 : 16, side },
+        dock: { top: 16, side, bottom: 16, gap: 16 },
+    };
+}
+
 /**
  * The widths for a room.
  *
@@ -208,7 +246,7 @@ export function textWidths(room: CookingRoom, stepCount = 1): TextWidths {
     }
 
     const column = hasAside
-        ? DESKTOP_COLUMN
+        ? RECIPE_COLUMN_PX
         : comingFlowsOn
           ? Math.min(COLUMN.max, room.width - EDGES.tablet)
           : room.width;

@@ -12,7 +12,9 @@ import { View } from 'react-native';
 import { YStack } from 'tamagui';
 
 import { COOKING_DONE_TITLE_FOCUS_ID } from '../cookingFocusIds.js';
+import { useCookingRoom } from '../room/useCookingRoom.native.js';
 import type { CookingEndProps } from './dockProps.js';
+import { frameEdges } from './pageLayout.js';
 
 /**
  * The end view. Mounting it moves the screen reader onto its title.
@@ -21,6 +23,7 @@ import type { CookingEndProps } from './dockProps.js';
  */
 export const CookingEnd: FC<CookingEndProps> = ({ title, enjoy, screenNote }) => {
     const heading = useScreenReaderFocusOnMount<View>();
+    const { side } = frameEdges(useCookingRoom()).header;
 
     // Native reports no keyboard focus for a screen-reader move, so `take` says false.
     useFocusTarget(COOKING_DONE_TITLE_FOCUS_ID, () => {
@@ -35,7 +38,7 @@ export const CookingEnd: FC<CookingEndProps> = ({ title, enjoy, screenNote }) =>
             aria-label={title}
             collapsable={false}
             gap="$3"
-            paddingHorizontal="$4"
+            paddingHorizontal={side}
             paddingVertical="$5"
         >
             {/* The mount hook takes a host node, which a Tamagui Text's ref is not typed as. */}

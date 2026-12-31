@@ -11,7 +11,7 @@ import { XStack } from 'tamagui';
 import { useCookingRoom } from '../room/useCookingRoom.native.js';
 import { headingFit } from './headingFit.js';
 import type { CookingHeadingProps } from './headingProps.js';
-import { pageLayout } from './pageLayout.js';
+import { frameEdges, pageLayout, RECIPE_COLUMN_PX } from './pageLayout.js';
 
 export type { CookingHeadingProps } from './headingProps.js';
 
@@ -23,6 +23,7 @@ export type { CookingHeadingProps } from './headingProps.js';
 export const CookingHeading: FC<CookingHeadingProps> = ({ exit, place, ingredients }) => {
     const room = useCookingRoom();
     const { hasAside } = pageLayout(room);
+    const { top, side } = frameEdges(room).header;
     const listButton = hasAside ? undefined : ingredients;
     const fit =
         place === undefined
@@ -31,7 +32,14 @@ export const CookingHeading: FC<CookingHeadingProps> = ({ exit, place, ingredien
     const shown = fit === undefined ? 0 : (place?.labels.indexOf(fit.place) ?? 0);
 
     return (
-        <XStack justifyContent="space-between" gap="$2" paddingHorizontal="$4" paddingTop="$4">
+        <XStack
+            justifyContent="space-between"
+            gap="$2"
+            paddingHorizontal={side}
+            paddingTop={top}
+            width="100%"
+            maxWidth={hasAside ? RECIPE_COLUMN_PX : undefined}
+        >
             <Button variant="soft" size="lg" icon="x" accessibilityLabel={exit.name} onPress={exit.onPress}>
                 {hasAside ? exit.label : null}
             </Button>

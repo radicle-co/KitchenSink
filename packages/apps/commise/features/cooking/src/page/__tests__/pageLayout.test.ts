@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { PAGE_CLASS, pageClass, pageLayout } from '../pageLayout.js';
+import { frameEdges, PAGE_CLASS, pageClass, pageLayout } from '../pageLayout.js';
 import { pageEdges, textWidths } from '../pageLayout.js';
 
 const at = (width: number, height: number, scale = 1) => pageLayout({ width, height, scale });
@@ -201,5 +201,17 @@ describe('the margin of a recipe with ten steps or more', () => {
                 expect(value).not.toMatch(/(^|:| )-?(p[xyse]|m[se]|gap|start)-[1-9]/);
             }
         }
+    });
+});
+
+describe('frameEdges', () => {
+    it.each([
+        ['a phone', 390, 844, { top: 16, side: 16 }, { top: 16, side: 16, bottom: 16, gap: 16 }],
+        ['a tablet upright', 820, 1180, { top: 24, side: 90 }, { top: 16, side: 90, bottom: 16, gap: 16 }],
+        ['a narrow tablet', 660, 900, { top: 24, side: 24 }, { top: 16, side: 24, bottom: 16, gap: 16 }],
+        ['a phone sideways', 844, 390, { top: 12, side: 24 }, { top: 24, side: 24, bottom: 12, gap: 32 }],
+        ['a desktop', 1280, 800, { top: 24, side: 32 }, { top: 24, side: 32, bottom: 24, gap: 64 }],
+    ] as const)('pads the header and the dock of %s', (_name, width, height, header, dock) => {
+        expect(frameEdges({ width, height, scale: 1 })).toEqual({ header, dock });
     });
 });

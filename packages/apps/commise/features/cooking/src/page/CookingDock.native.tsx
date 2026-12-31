@@ -9,7 +9,7 @@ import { styled, YStack } from 'tamagui';
 
 import { useCookingRoom } from '../room/useCookingRoom.native.js';
 import type { CookingDockProps } from './dockProps.js';
-import { pageLayout } from './pageLayout.js';
+import { frameEdges, pageLayout } from './pageLayout.js';
 
 export type NativeCookingDockProps = CookingDockProps & {
     /** The measured foot: a native view has no ref for the snackbar host to read. */
@@ -18,8 +18,6 @@ export type NativeCookingDockProps = CookingDockProps & {
 
 const Ground = styled(YStack, {
     name: 'CookingDock',
-    gap: '$4',
-    padding: '$4',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     variants: {
@@ -37,10 +35,21 @@ const Ground = styled(YStack, {
  * @componentKind orchestration
  */
 export const CookingDock: FC<NativeCookingDockProps> = ({ ground, children, onLayout }) => {
-    const { dockIsOneRow } = pageLayout(useCookingRoom());
+    const room = useCookingRoom();
+    const { dockIsOneRow } = pageLayout(room);
+    const { top, side, bottom, gap } = frameEdges(room).dock;
 
     return (
-        <Ground testID="cooking-foot" ground={ground} oneRow={dockIsOneRow} onLayout={onLayout}>
+        <Ground
+            testID="cooking-foot"
+            ground={ground}
+            oneRow={dockIsOneRow}
+            onLayout={onLayout}
+            paddingTop={top}
+            paddingHorizontal={side}
+            paddingBottom={bottom}
+            gap={gap}
+        >
             {children}
         </Ground>
     );

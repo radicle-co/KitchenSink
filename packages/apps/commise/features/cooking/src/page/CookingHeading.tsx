@@ -33,7 +33,7 @@ export const CookingHeading: FC<CookingHeadingProps> = ({ exit, place, ingredien
     const shown = fit === undefined ? 0 : (place?.labels.indexOf(fit.place) ?? 0);
 
     return (
-        <header className="flex justify-between gap-[8px] px-[16px] pt-[16px]">
+        <header className={`flex justify-between gap-[8px] ${PAGE_CLASS.header}`}>
             <Button variant="soft" size="lg" icon="x" accessibilityLabel={exit.name} onPress={exit.onPress}>
                 {hasAside ? exit.label : null}
             </Button>

@@ -7,6 +7,7 @@
 import { labelWidth, type Labels } from '@commise/ui/label-fit';
 
 import type { CookingRoom } from '../room/cookingRoom.js';
+import { frameEdges, pageLayout, RECIPE_COLUMN_PX } from './pageLayout.js';
 
 /** The header's words. `ingredients` is absent where the list stands beside the page. */
 export interface HeadingWords {
@@ -20,8 +21,7 @@ export interface HeadingFit {
     readonly ingredientsWord: boolean;
 }
 
-/** The header's side edges, the gap between its buttons, and a button's own inline padding, in px at every text size. */
-const EDGE = 16;
+/** The gap between the header's buttons, and a button's own inline padding, in px at every text size. */
 const GAP = 8;
 const PADDING = 16;
 
@@ -41,9 +41,10 @@ const buttonWidth = (label: string, scale: number): number =>
  */
 export function headingFit({ room, words }: { readonly room: CookingRoom; readonly words: HeadingWords }): HeadingFit {
     const { place, ingredients } = words;
-    const { width, scale } = room;
+    const { scale } = room;
+    const width = pageLayout(room).hasAside ? Math.min(RECIPE_COLUMN_PX, room.width) : room.width;
     // Exit is a sign alone beside the other one or two buttons.
-    const taken = 2 * EDGE + floorAt(scale) + GAP * (ingredients === undefined ? 1 : 2);
+    const taken = 2 * frameEdges(room).header.side + floorAt(scale) + GAP * (ingredients === undefined ? 1 : 2);
     const short = place.at(-1) ?? place[0];
     const arrangements = [
         ...place.map((label) => ({ place: label, ingredientsWord: ingredients !== undefined })),

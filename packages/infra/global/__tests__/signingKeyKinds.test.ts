@@ -64,7 +64,7 @@ async function storedJwk(): Promise<string> {
 }
 
 const privatePem = (type: 'rsa' | 'ed25519'): string =>
-    (type === 'rsa' ? generateKeyPairSync('rsa', { modulusLength: 1_024 }) : generateKeyPairSync('ed25519')).privateKey
+    (type === 'rsa' ? generateKeyPairSync('rsa', { modulusLength: 3_072 }) : generateKeyPairSync('ed25519')).privateKey
         .export({ type: 'pkcs8', format: 'pem' })
         .toString();
 
@@ -144,7 +144,7 @@ describe('ed25519Jwk', () => {
         const stored = JSON.parse(value) as Record<string, string>;
         const published = JSON.parse(data.PublicJwk) as Record<string, string>;
 
-        expect(Object.keys(stored).sort()).toStrictEqual(['alg', 'crv', 'd', 'kid', 'kty', 'x']);
+        expect(new Set(Object.keys(stored))).toStrictEqual(new Set(['alg', 'crv', 'd', 'kid', 'kty', 'x']));
         expect(published).toStrictEqual({
             kty: 'OKP',
             crv: 'Ed25519',

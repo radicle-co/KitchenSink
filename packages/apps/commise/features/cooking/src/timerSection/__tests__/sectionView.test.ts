@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+
+import { makeEndedAway, makePaused, makeRinging, makeRunning, NOW } from '../__fixtures__/makeSectionTimers.js';
+import { makeViewInput } from '../__fixtures__/makeViewInput.js';
+import { sectionView } from '../sectionView.js';
+import type { SectionViewInput } from '../sectionView.js';
+import type { ActiveTimer } from '@kitchensink/cooking-core';
+
+const view = (timers: ActiveTimer[], overrides: Partial<SectionViewInput> = {}) =>
+    sectionView({ ...makeViewInput({ state: { timers, undo: [] } }), open: false, press: 'tap', ...overrides });
+
+const bar = (timers: ActiveTimer[], overrides: Partial<SectionViewInput> = {}) => {
+    const result = view(timers, overrides);
+
+    if (result.kind !== 'closed') {
+        throw new Error(`expected a closed section, got ${result.kind}`);
+    }
+
+    return result.bar;
+};
+
+const water = makeRunning({ id: 'w', label: { kind: 'typed', text: 'Water' }, endsAt: NOW + 192_000 });
+const roast = makeRunning({ id: 'r', label: { kind: 'typed', text: 'Roast' }, endsAt: NOW + 1_100_000 });
+
+describe('the closed timer section', () => {
+    it('is nothing without a timer (R10)', () => {
+        expect(view([])).toEqual({ kind: 'none' });
+    });
+
+    it('shows one timer without a count (R11, AE7)', () => {
+        expect(bar([roast])).toMatchObject({ kind: 'counting', time: '19 min', count: undefined });
+    });
+
+    it('shows the timer that rings next and the count (AE7)', () => {
+        expect(bar([roast, water])).toMatchObject({
+            time: '3:12',
+            name: ['Water', 'Step\u00a01'],
+            count: { n: 2, words: '2 timers' },
+            spoken: 'Timers. Water, 3 minutes 12 seconds left. 2 running. Open.',
+        });
+    });
+
+    it('lets a running timer lead over a paused one, however short (R11)', () => {
+        const paused = makePaused({ id: 'p', remainingMs: 1000 });
+
+        expect(bar([paused, roast])).toMatchObject({ time: '19 min', pausedWord: undefined });
+    });
+
+    it('leads with the timer paused last when all are paused', () => {
+        const first = makePaused({ id: 'a', remainingMs: 60_000, pausedAt: NOW - 5000 });
+        const last = makePaused({ id: 'b', remainingMs: 120_000, pausedAt: NOW - 1000 });
+
+        expect(bar([first, last])).toMatchObject({ time: '2:00', pausedWord: 'paused' });
+    });
+
+    it('gives a name of "Step n" no second form', () => {
+        const unnamed = makeRunning({ stepIndex: 2, origin: { kind: 'offer', lineIndex: null } });
+
+        expect(bar([unnamed])).toMatchObject({ name: ['Step\u00a03'] });
+    });
+
+    it('lets a silenced done timer lead over a running one, and keeps the count (AE42)', () => {
+        const done = makeEndedAway({ id: 'd', label: { kind: 'typed', text: 'Roast' } });
+
+        expect(bar([water, done])).toMatchObject({
+            kind: 'done',
+            names: [['Roast', 'Step\u00a01']],
+            ago: '2 min ago',
+            action: ['Tap to open'],
+            count: { n: 2, words: '2 timers' },
+        });
+    });
+
+    it('says "Just now" in the first minute', () => {
+        expect(bar([makeEndedAway({ endedAt: NOW - 59_000 })])).toMatchObject({ ago: 'Just now' });
+    });
+
+    it('rings while any done timer sounds, and names both (R26)', () => {
+        const garlic = makeRinging({ id: 'g', label: { kind: 'typed', text: 'Garlic' }, endedAt: NOW - 1000 });
+        const silenced = makeEndedAway({ id: 'w', label: { kind: 'typed', text: 'Water' }, endedAt: NOW - 90_000 });
+
+        expect(bar([garlic, silenced], { press: 'click' })).toMatchObject({
+            kind: 'ringing',
+            names: [
+                ['Water', 'Step\u00a01'],
+                ['Garlic', 'Step\u00a01'],
+            ],
+            doneWord: 'done',
+            action: ['Click to silence', 'Silence'],
+            spoken: 'Timers. Water, Garlic done. 2 timers. Silence and open.',
+        });
+    });
+
+    it('names the other recipe when its timer leads (R32)', () => {
+        expect(bar([makeRunning({ recipeId: 'r2' })])).toMatchObject({ recipe: 'Apple crumble' });
+    });
+});
+
+describe('the open timer section', () => {
+    const open = (timers: ActiveTimer[], undo: SectionViewInput['state']['undo'] = []) =>
+        view(timers, { open: true, state: { timers, undo } });
+
+    it('counts live timers in its heading', () => {
+        expect(open([water, roast])).toMatchObject({ kind: 'open', heading: '2 timers' });
+    });
+
+    it('says "No timers" when only an Undo is left (R21)', () => {
+        expect(open([], [water])).toMatchObject({ kind: 'open', heading: 'No timers' });
+    });
+
+    it('is nothing without a row', () => {
+        expect(open([])).toEqual({ kind: 'none' });
+    });
+});

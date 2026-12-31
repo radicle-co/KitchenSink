@@ -30,7 +30,8 @@ import { DialogActions } from '../dialogActions/DialogActions.native.js';
 import { DialogBody } from '../dialogFrame/DialogBody.native.js';
 import { DialogContent } from '../dialogFrame/DialogContent.native.js';
 import { DialogFooter } from '../dialogFrame/DialogFooter.native.js';
-import { FooterInBody, FooterPinned } from '../dialogFrame/DialogFooterPlace.native.js';
+import { DialogFooterInBody } from '../dialogFrame/DialogFooterInBody.native.js';
+import { DialogFooterPinned } from '../dialogFrame/DialogFooterPinned.native.js';
 import { DialogFrame } from '../dialogFrame/DialogFrame.native.js';
 import { LiveRegion } from '../liveRegion/LiveRegion.native.js';
 import { Text } from '../text/Text.native.js';
@@ -142,9 +143,9 @@ const Parts: FC<Omit<ConfirmDialogProps, 'open' | 'title'>> = (props) => {
                 <DialogContent>
                     <Copy {...props} />
                 </DialogContent>
-                <FooterInBody>{footer}</FooterInBody>
+                <DialogFooterInBody>{footer}</DialogFooterInBody>
             </DialogBody>
-            <FooterPinned>{footer}</FooterPinned>
+            <DialogFooterPinned>{footer}</DialogFooterPinned>
         </>
     );
 };

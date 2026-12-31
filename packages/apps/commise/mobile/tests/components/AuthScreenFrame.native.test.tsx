@@ -391,8 +391,11 @@ describe('AuthScreenFrame — the field reveal', () => {
                 vi.runOnlyPendingTimers();
             });
         };
+
         const field = screen.getByLabelText('Password');
+
         let fieldTop = 200;
+
         const measureLayout = vi.fn((_to: unknown, onSuccess: (x: number, y: number, w: number, h: number) => void) => {
             onSuccess(0, fieldTop, 300, 48);
         });

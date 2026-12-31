@@ -65,11 +65,12 @@ export function createAlertPhone(channelName: () => string): AlertPhone {
 
     return {
         async permission() {
-            const { granted, canAskAgain } = await getPermissionsAsync();
+            const { status, granted, canAskAgain } = await getPermissionsAsync();
 
-            if (!granted) {
-                // Android 13 reports "denied" before the first question too, so only this tells the two apart.
-                return canAskAgain ? 'neverAsked' : 'off';
+            if (status !== 'granted') {
+                // `granted` with another status is Android's app switch turned off, which no question can undo.
+                // Android 13 says "denied" before the first question, and still allows one after the first refusal.
+                return !granted && canAskAgain ? 'neverAsked' : 'off';
             }
 
             const channel = await getNotificationChannelAsync(CHANNEL_ID);

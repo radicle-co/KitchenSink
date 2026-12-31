@@ -67,7 +67,7 @@ beforeEach(() => {
     library.scheduleNotificationAsync.mockImplementation(async () => library.calls.push('schedule'));
     library.requestPermissionsAsync.mockImplementation(async () => library.calls.push('ask'));
     library.getNotificationChannelAsync.mockResolvedValue({ importance: 6 });
-    library.getPermissionsAsync.mockResolvedValue({ granted: true, canAskAgain: true });
+    library.getPermissionsAsync.mockResolvedValue({ status: 'granted', granted: true, canAskAgain: true });
     library.getLastNotificationResponse.mockReturnValue(null);
 });
 
@@ -96,11 +96,14 @@ describe('createAlertPhone', () => {
     });
 
     it.each([
-        ['allowed', { granted: true, canAskAgain: true }, { importance: 6 }, 'on'],
-        ['allowed, no channel yet and no channels at all', { granted: true, canAskAgain: true }, null, 'on'],
-        ['allowed, but the timer channel is blocked', { granted: true, canAskAgain: true }, { importance: 2 }, 'off'],
-        ['not allowed, the question can still show', { granted: false, canAskAgain: true }, null, 'neverAsked'],
-        ['refused', { granted: false, canAskAgain: false }, null, 'off'],
+        ['allowed', { status: 'granted', granted: true, canAskAgain: true }, { importance: 6 }, 'on'],
+        ['allowed, and iOS has no channels', { status: 'granted', granted: true, canAskAgain: true }, null, 'on'],
+        ['the channel is blocked', { status: 'granted', granted: true, canAskAgain: true }, { importance: 2 }, 'off'],
+        // Android 13 with the app's notification switch off: the permission stays granted.
+        ['the app switch is off', { status: 'denied', granted: true, canAskAgain: true }, null, 'off'],
+        ['never asked, iOS', { status: 'undetermined', granted: false, canAskAgain: true }, null, 'neverAsked'],
+        ['never asked, Android 13', { status: 'denied', granted: false, canAskAgain: true }, null, 'neverAsked'],
+        ['refused for good', { status: 'denied', granted: false, canAskAgain: false }, null, 'off'],
     ])('reads "%s"', async (_name, permissions, channel, expected) => {
         library.getPermissionsAsync.mockResolvedValue(permissions);
         library.getNotificationChannelAsync.mockResolvedValue(channel);

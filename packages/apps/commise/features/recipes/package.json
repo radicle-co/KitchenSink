@@ -15,6 +15,7 @@
         "./food-page": "./src/foodPage/index.ts",
         "./food-page/mobile": "./src/foodPage/mobileEntry.ts",
         "./session": "./src/session/index.ts",
+        "./testing/session": "./src/session/kept/__fixtures__/keptFixtures.ts",
         "./list": "./src/list/index.ts",
         "./discovery": "./src/discovery/index.ts",
         "./collections": "./src/collections/index.ts",

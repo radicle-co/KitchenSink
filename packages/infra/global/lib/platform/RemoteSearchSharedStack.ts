@@ -85,7 +85,7 @@ export class RemoteSearchSharedStack extends Stack {
         const generations: PublishedGeneration[] = SIGNING_KEY_GENERATIONS.map((generation) => {
             const { secret, provisioned } = signingKeyGeneration(this, provisioning, {
                 generation,
-                secretDescription: `Remote search CloudFront signing private key, generation ${generation} (${stage}). Read by food-service.`,
+                secretDescription: `Remote search CloudFront signing private key, generation ${String(generation)} (${stage}). Read by food-service.`,
                 resourceType: 'Custom::CloudFrontSigningKey',
             });
 

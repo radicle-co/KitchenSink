@@ -135,7 +135,7 @@ export function signingKeyGeneration(
 ): SigningKeyGeneration {
     // ⚠️ Its generated initial value is overwritten by the provisioner; nothing may change how it is
     // generated, because CloudFormation would then generate a new value over the stored key.
-    const secret = new secretsmanager.Secret(stack, `SigningKey${props.generation}Secret`, {
+    const secret = new secretsmanager.Secret(stack, `SigningKey${String(props.generation)}Secret`, {
         description: props.secretDescription,
         removalPolicy: RemovalPolicy.RETAIN,
     });
@@ -147,7 +147,7 @@ export function signingKeyGeneration(
         }),
     );
 
-    const provisioned = new CustomResource(stack, `SigningKey${props.generation}`, {
+    const provisioned = new CustomResource(stack, `SigningKey${String(props.generation)}`, {
         serviceToken: provisioner.provider.serviceToken,
         resourceType: props.resourceType,
         properties: { SecretArn: secret.secretArn },

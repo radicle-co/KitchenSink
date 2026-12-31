@@ -65,7 +65,7 @@ export class PublicReaderKeyStack extends Stack {
         const generations = keys.trusted.map((generation) => {
             const made = signingKeyGeneration(this, provisioning, {
                 generation,
-                secretDescription: `Public-reader signing private key, generation ${generation} (${stage}). Read by recipe-service.`,
+                secretDescription: `Public-reader signing private key, generation ${String(generation)} (${stage}). Read by recipe-service.`,
                 resourceType: 'Custom::PublicReaderSigningKey',
             });
 
@@ -86,7 +86,7 @@ export class PublicReaderKeyStack extends Stack {
 
         if (signing === undefined) {
             throw new Error(
-                `PublicReaderKeyStack: the signing generation ${keys.signing} is not in the trusted set ` +
+                `PublicReaderKeyStack: the signing generation ${String(keys.signing)} is not in the trusted set ` +
                     `[${keys.trusted.join(', ')}], so food-service would refuse every token.`,
             );
         }

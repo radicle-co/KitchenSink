@@ -1510,13 +1510,18 @@ describe('the public-reader signing key (003A)', () => {
 
     type Statement = { Action?: string | string[]; Resource?: unknown; Condition?: object };
 
+    interface Policy {
+        readonly Properties: {
+            readonly Roles: { Ref?: string }[];
+            readonly PolicyDocument: { Statement: Statement[] };
+        };
+    }
+
     /** The logical id and statements of each inline policy attached to the role whose logical id has this prefix. */
     function policiesOf(template: Template, rolePrefix: string): readonly [string, Statement[]][] {
-        return Object.entries(template.findResources('AWS::IAM::Policy'))
-            .filter(([, policy]) =>
-                (policy.Properties.Roles as { Ref?: string }[]).some((role) => role.Ref?.startsWith(rolePrefix)),
-            )
-            .map(([id, policy]) => [id, policy.Properties.PolicyDocument.Statement as Statement[]]);
+        return Object.entries(template.findResources('AWS::IAM::Policy') as Record<string, Policy>)
+            .filter(([, policy]) => policy.Properties.Roles.some((role) => role.Ref?.startsWith(rolePrefix)))
+            .map(([id, policy]) => [id, policy.Properties.PolicyDocument.Statement]);
     }
 
     const secretStatements = (template: Template, rolePrefix: string): readonly Statement[] =>
@@ -1551,17 +1556,12 @@ describe('the public-reader signing key (003A)', () => {
         const [pointerId] = Object.keys(
             template.findParameters('*', { Default: `/kitchensink/${baseStage}/public-reader/signing-key-secret-arn` }),
         );
-        const ofKey = secretStatements(template, 'RecipeTaskExecutionRole').filter(
-            (statement) =>
-                statement.Condition !== undefined || JSON.stringify(statement.Resource).includes(':secret:*'),
-        );
-
-        // CDK adds its own statement for the pointer's ARN; every other wide or conditional one is this grant.
-        expect(ofKey).toStrictEqual([
+        // Two statements: CDK's own one for the pointer's ARN, and this grant.
+        expect(secretStatements(template, 'RecipeTaskExecutionRole')).toStrictEqual([
             {
                 Action: 'secretsmanager:GetSecretValue',
                 Effect: 'Allow',
-                Resource: expect.anything(),
+                Resource: 'arn:aws:secretsmanager:us-east-1:123456789012:secret:*',
                 Condition: {
                     StringEquals: {
                         'secretsmanager:ResourceTag/kitchensink:key': 'public-reader-signing',
@@ -1569,23 +1569,23 @@ describe('the public-reader signing key (003A)', () => {
                     },
                 },
             },
+            {
+                Action: ['secretsmanager:GetSecretValue', 'secretsmanager:DescribeSecret'],
+                Effect: 'Allow',
+                Resource: { Ref: pointerId },
+            },
         ]);
-        expect(secretStatements(template, 'RecipeTaskExecutionRole')).toContainEqual(
-            expect.objectContaining({ Resource: { Ref: pointerId } }),
-        );
-
-        expect(secretStatements(template, 'RecipeTaskExecutionRole')).toHaveLength(2);
         expect(secretStatements(template, 'RecipeApiTaskRole')).toStrictEqual([]);
     });
 
     it('starts the service only after the execution role may read the key', () => {
         const template = synthTemplate('prod', 'prod');
         const [executionPolicy] = policiesOf(template, 'RecipeTaskExecutionRole').map(([id]) => id);
-        const services = Object.values(template.findResources('AWS::ECS::Service'));
+        const services = Object.values(
+            template.findResources('AWS::ECS::Service') as Record<string, { readonly DependsOn: string[] }>,
+        );
 
         expect(executionPolicy).toBeDefined();
-        expect(services.map((service) => service.DependsOn as string[])).toContainEqual(
-            expect.arrayContaining([executionPolicy]),
-        );
+        expect(services.flatMap((service) => service.DependsOn)).toContain(executionPolicy);
     });
 });

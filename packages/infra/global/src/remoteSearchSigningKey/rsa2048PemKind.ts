@@ -32,9 +32,9 @@ export const rsa2048PemKind: SigningKeyKind<RsaKeyData> = {
     refusal:
         'does not hold a usable RSA-2048 signing key. Restore it, or rotate by adding a signing key generation ' +
         '(RemoteSearchSharedStack); never replace the key food signs with in place.',
-    read: async (stored) => {
+    read: (stored) => {
         if (stored === undefined || !PEM_PRIVATE_KEY.test(stored)) {
-            return { state: 'absent' };
+            return Promise.resolve({ state: 'absent' });
         }
 
         try {
@@ -43,14 +43,17 @@ export const rsa2048PemKind: SigningKeyKind<RsaKeyData> = {
                 key.asymmetricKeyType === 'rsa' &&
                 key.asymmetricKeyDetails?.modulusLength === CLOUDFRONT_RSA_MODULUS_BITS;
 
-            return usable ? { state: 'usable', data: dataOf(key) } : { state: 'unusable' };
+            return Promise.resolve(usable ? { state: 'usable', data: dataOf(key) } : { state: 'unusable' });
         } catch {
-            return { state: 'unusable' };
+            return Promise.resolve({ state: 'unusable' });
         }
     },
-    generate: async () => {
+    generate: () => {
         const { privateKey } = generateKeyPairSync('rsa', { modulusLength: CLOUDFRONT_RSA_MODULUS_BITS });
 
-        return { value: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(), data: dataOf(privateKey) };
+        return Promise.resolve({
+            value: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+            data: dataOf(privateKey),
+        });
     },
 };

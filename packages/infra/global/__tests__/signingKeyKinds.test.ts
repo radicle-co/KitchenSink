@@ -153,7 +153,7 @@ describe('ed25519Jwk', () => {
             alg: 'EdDSA',
             use: 'sig',
         });
-        expect(stored['kid']).toBe(await calculateJwkThumbprint({ kty: 'OKP', crv: 'Ed25519', x: stored['x'] ?? '' }));
+        expect(stored['kid']).toBe(await calculateJwkThumbprint({ kty: 'OKP', crv: 'Ed25519', x: stored['x'] }));
     });
 
     it.each<[string, (foreign: Record<string, string>) => Record<string, string | undefined>]>([

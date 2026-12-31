@@ -1462,6 +1462,22 @@ describe('RecipesService.update', () => {
         expect(update.mock.calls[0]?.[1]).not.toHaveProperty('provenance');
     });
 
+    it.each([
+        ['the current version', 1],
+        ['a stale version', 2],
+    ])('answers 404 to an edit of an unknown origin at %s, and writes nothing', async (_case, currentVersion) => {
+        const stored = publishable({ currentVersion });
+        // The column is text: the word is put on after the factory, which decodes what it is given.
+        Object.assign(stored.recipe, { origin: 'noSuchOrigin' });
+        const update = vi.fn();
+        const dal = fakeRecipesDal({ findById: vi.fn().mockResolvedValue(stored), update });
+
+        const error = await catchError(newService(dal).update(principal(), 'r-1', patch, undefined));
+
+        expect(isRecipeDomainError(error) && error.code).toBe(RecipeErrorCode.RECIPE_NOT_FOUND);
+        expect(update).not.toHaveBeenCalled();
+    });
+
     it('records a version snapshot after a successful update', async () => {
         const versions = makeFakeVersionsService();
         const dal = fakeRecipesDal({

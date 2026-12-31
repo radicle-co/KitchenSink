@@ -17,5 +17,6 @@
         "test-utils/**/*.ts",
         "vitest.setup.native.ts"
     ],
-    "exclude": ["node_modules", "dist"]
+    // The `*.yoga.native.test.tsx` files read font files, so they check in tsconfig.fit.json.
+    "exclude": ["node_modules", "dist", "src/**/*.yoga.native.test.tsx"]
 }

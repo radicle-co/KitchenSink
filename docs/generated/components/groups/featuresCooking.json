@@ -4,15 +4,15 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 23,
-        "implementations": 42,
-        "props": 176,
-        "documentedComponents": 23,
-        "implementationsWithModuleDoc": 42,
-        "implementationsWithComponentDoc": 42,
-        "documentedProps": 155,
-        "implementationsWithKind": 42,
-        "componentsWithPatternTag": 11,
+        "components": 26,
+        "implementations": 45,
+        "props": 183,
+        "documentedComponents": 26,
+        "implementationsWithModuleDoc": 45,
+        "implementationsWithComponentDoc": 45,
+        "documentedProps": 163,
+        "implementationsWithKind": 45,
+        "componentsWithPatternTag": 13,
         "crossPlatformComponents": 20
     },
     "components": [
@@ -903,7 +903,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src",
             "patterns": [
-                "Adapter — the press handle wraps the platform's screen-reader focus event, an external system with no declarative form"
+                "Adapter — the press handle wraps the platform's screen-reader focus event, an external system with no declarative form\nStrategy — `fitRow` picks which layout the checkbox draws"
             ],
             "platforms": [
                 "web",
@@ -925,7 +925,7 @@
                             "text": "CookingLineRow — one line of a cooking step, as the web checkbox the cook ticks."
                         }
                     ],
-                    "description": "The web cooking line row.",
+                    "description": "The web cooking line row. The wrapper is the size container, set in the line's unstepped role (larger for a long\nword), so the hanging indent is kept only when the column beside the box holds 8 em and the line's widest word.\nOtherwise the box floats at the start of the first line and later lines run under it.\n\n`break-words` is the last resort on every line, for a word wider than estimated (text above 200%, the fallback font):\nan unmarked break is better than text past the edge.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -966,22 +966,22 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingLineRow — one line of a cooking step on native: the whole row is ONE checkbox, named by the\nline's own text, at least the platform touch floor tall, with the box drawn by the design system's glyph, which owns its slot and its size\nby the role of the line, so the box sits on the first line however the text wraps.\n\nThe press is the house `PressScale` with the checkbox role and its checked state, so a held row shrinks like every other\nhouse control and a screen reader says \"checked\" or \"not checked\". The row is not given a name: its text is the name,\nso stating it again would be a second stop saying the same thing.\n\nEach line is set in its `LINE_TYPE` entry.\n\nProps → JSX, apart from taking the screen-reader cursor when the screen asks (`focusRequested`).",
+                    "moduleDoc": "CookingLineRow — one line of a cooking step, as the native checkbox the cook ticks.\n\nIt fits the line to the row width it reads from the device (CL-651): the layout (hanging or inline box), the role, and\nwhere a word too wide may break. The checkbox stays the same node when the layout changes, so a screen reader on the\nrow keeps its place.\n\nThe press is the house `PressScale` with the checkbox role and its checked state, so a held row shrinks like every other\nhouse control and a screen reader says \"checked\" or \"not checked\". The row is named by the line's own text, because\nthe words it draws may carry break points and, in the inline layout, an empty view.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "CookingLineRow — one line of a cooking step on native: the whole row is ONE checkbox, named by the"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Adapter — the press handle wraps the platform's screen-reader focus event, an external system with no declarative form"
+                            "text": "CookingLineRow — one line of a cooking step, as the native checkbox the cook ticks."
                         }
                     ],
-                    "description": "The native cooking line row.",
+                    "description": "The native line row.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Adapter — the press handle wraps the platform's screen-reader focus event, an external system with no declarative form\nStrategy — `fitRow` picks which layout the checkbox draws"
+                        },
+                        {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -1005,7 +1005,7 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": "false",
-                            "description": "",
+                            "description": "The screen asks this row to take the screen-reader cursor.",
                             "declaredIn": null
                         },
                         {
@@ -1023,13 +1023,226 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "",
+                            "description": "Acknowledges the request, once taken.",
                             "declaredIn": null
                         }
                     ],
                     "usesRefApi": [
                         "useRef"
                     ],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/CookingLineRowHanging",
+            "name": "CookingLineRowHanging",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src",
+            "patterns": [
+                "Strategy — the hanging layout of a line"
+            ],
+            "platforms": [
+                "native"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingLineRowHanging",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRowHanging.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src",
+                    "moduleDoc": "CookingLineRowHanging — the layout of one native cooking line with a hanging indent: the box in its own column beside\nevery line of the words. It is at least the platform touch floor tall, and the design system's glyph draws the box,\nowning its slot and its size by the role of the line, so the box sits on the first line however the text wraps.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "CookingLineRowHanging — the layout of one native cooking line with a hanging indent: the box in its own column beside"
+                        }
+                    ],
+                    "description": "The native cooking line with a hanging indent.",
+                    "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Strategy — the hanging layout of a line"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "checked",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Whether the line is ticked: the box draws its check and the words mute.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/CookingLineRowHanging.native.tsx"
+                        },
+                        {
+                            "name": "drawnText",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The words as drawn, with their break points.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/CookingLineRowHanging.native.tsx"
+                        },
+                        {
+                            "name": "typeRole",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"readingLarge\"",
+                                "\"readingBody\""
+                            ],
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The role the words are drawn in, when the fit stepped it down.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/CookingLineRowHanging.native.tsx"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/CookingLineRowInline",
+            "name": "CookingLineRowInline",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src",
+            "patterns": [
+                "Strategy — the inline layout of a line, for a column too narrow to indent"
+            ],
+            "platforms": [
+                "native"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingLineRowInline",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRowInline.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src",
+                    "moduleDoc": "CookingLineRowInline — the layout of one native cooking line with no hanging indent, for a narrow column: the\nbox sits at the start of the first line, and later lines start at the row's edge. An empty inline view holds the box's\nplace, so a first word too wide to sit beside it moves to the next line.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "CookingLineRowInline — the layout of one native cooking line with no hanging indent, for a narrow column: the"
+                        }
+                    ],
+                    "description": "The native cooking line with the box inline.\n\nOrchestration because the design system's `Text` is handed an element child, the spacer.",
+                    "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Strategy — the inline layout of a line, for a column too narrow to indent"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "checked",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Whether the line is ticked: the box draws its check and the words mute.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/CookingLineRowHanging.native.tsx"
+                        },
+                        {
+                            "name": "drawnText",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The words as drawn, with their break points.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/CookingLineRowHanging.native.tsx"
+                        },
+                        {
+                            "name": "typeRole",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"readingLarge\"",
+                                "\"readingBody\""
+                            ],
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The role the words are drawn in, when the fit stepped it down.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/CookingLineRowHanging.native.tsx"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/CookingLineText",
+            "name": "CookingLineText",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src",
+            "patterns": [],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingLineText",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineText.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src",
+                    "moduleDoc": "CookingLineText — the words of a cooking line on web. A word that could be wider than its row is set apart\nwith its break points: it moves to the next line whole, and breaks only when it is wider than the line (CL-651).",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "CookingLineText — the words of a cooking line on web. A word that could be wider than its row is set apart"
+                        }
+                    ],
+                    "description": "The words of a line.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "text",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "render"
                 }
@@ -2086,7 +2299,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingStep.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingStep — a cooking step's body on native: a region named by the place, holding the step\ntrack, the collapsed record of ticked lines with Show, the \"Line n of N\" overline (absent for a one-line step), the\nfocus line, the \"Then\" lines, and, once every line is ticked, Up next (the next step's first line at the focus size,\nthen its other lines), in that reading order. The preview of the next step is not here: it is pinned in the foot.\n\nWhich line is the focus and which are ticked is decided by the screen from cooking-core's line ticks; this leaf draws\nwhat it is handed and reports presses. The track is decoration: the place in the top bar says the same thing, so it is\nhidden from assistive tech. Up next is read-only text, never a control.",
+                    "moduleDoc": "CookingStep — a cooking step's body on native: a region named by the place, holding the step\ntrack, the collapsed record of ticked lines with Show, the \"Line n of N\" overline (absent for a one-line step), the\nfocus line, the \"Then\" lines, and, once every line is ticked, Up next (the next step's first line at the focus size,\nthen its other lines), in that reading order. The preview of the next step is not here: it is pinned in the foot.\n\nWhich line is the focus and which are ticked is decided by the screen from cooking-core's line ticks; it draws\nwhat it is handed and reports presses. The track is decoration: the place in the top bar says the same thing, so it is\nhidden from assistive tech. Up next is read-only text, never a control.\n\nIt also fits Up next's read-only text to the row width it reads from the device (CL-651).",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -3209,7 +3422,7 @@
             "dir": "packages/apps/commise/features/cooking/src/timer",
             "patterns": [
                 "Composition root (Facade) over the timer store, which a hook reads through context",
-                "Observer — the store is read with `useSyncExternalStore` in `useCookingTimers`"
+                "Observer — the store is read with `useSyncExternalStore`, here for the screen-on hold and in `useCookingTimers`"
             ],
             "platforms": [
                 "web"
@@ -3223,11 +3436,11 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/timer/TimerProvider.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timer",
-                    "moduleDoc": "TimerProvider — makes the session's one timer store and ends it with the cook (S3a.U3, ADR-0094).\n\nMounted once, high in the app (web `RecipeProviders`, mobile `RecipeServiceGate`), fed Clerk's raw `userId`, so a\ntimer outlives every screen and every route and ends only with the cook who started it: a change from a cook to\nnobody or to another cook clears it, and Clerk's loading `undefined` changes nothing.\n\nIt renders only its children. What it constructs is the point: the store, its connection to the clock and the app\nfocus, and the rule that ends it. The alarm sound is built by the app root and handed down, so the one instance the\ncook's tap primes is the one that rings, across every exit from and return to cooking mode.",
+                    "moduleDoc": "TimerProvider — makes the session's one timer store and ends it with the cook (S3a.U3, ADR-0094), and holds\nthe screen on, on every page, while a timer counts down. A ringing timer holds it only in cooking mode (the screen's\nown hold): no other page can stop the alarm yet.\n\nMounted once, high in the app (web `RecipeProviders`, mobile `RecipeServiceGate`), fed Clerk's raw `userId`, so a\ntimer outlives every screen and every route and ends only with the cook who started it: a change from a cook to\nnobody or to another cook clears it, and Clerk's loading `undefined` changes nothing.\n\nIt renders only its children. What it constructs is the point: the store, its connection to the clock and the app\nfocus, the rule that ends it, and the screen-on hold (its own, beside the cooking screen's). The alarm sound is built\nby the app root and handed down, so the one instance the cook's tap primes is the one that rings, across every exit\nfrom and return to cooking mode.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "TimerProvider — makes the session's one timer store and ends it with the cook (S3a.U3, ADR-0094)."
+                            "text": "TimerProvider — makes the session's one timer store and ends it with the cook (S3a.U3, ADR-0094), and holds"
                         },
                         {
                             "name": "pattern",
@@ -3235,7 +3448,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Observer — the store is read with `useSyncExternalStore` in `useCookingTimers`"
+                            "text": "Observer — the store is read with `useSyncExternalStore`, here for the screen-on hold and in `useCookingTimers`"
                         }
                     ],
                     "description": "Provide the timer store to the subtree. It constructs the store and decides when it ends, and draws\nonly its children.",
@@ -3250,7 +3463,7 @@
                         },
                         {
                             "name": "sideEffect",
-                            "text": "Connects the store to the clock and the app focus while mounted, and tells it who is signed in."
+                            "text": "Connects the store to the clock and the app focus while mounted, tells it who is signed in, and holds\nand releases a screen-on lock."
                         },
                         {
                             "name": "componentKind",

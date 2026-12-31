@@ -180,7 +180,9 @@ describe('useAccountEraseFlow', () => {
         });
     });
 
-    it.each(['complete', 'failed'] as const)('says the wait ended when a waited-for read ends %s', (end) => {
+    const WARNING = 'Your recipes didn’t load. If you erase now, all your private recipes are deleted.';
+
+    it.each(['complete', 'failed'] as const)('tells the cook once that a waited-for read ended %s', (end) => {
         const { result, reads } = setup({ recipes: { state: 'loading', loaded: 0 } });
 
         act(() => {
@@ -191,9 +193,8 @@ describe('useAccountEraseFlow', () => {
 
         // A failed read is not announced here: the warning at the button is its own spoken line.
         expect(result.current.announcement).toBe(end === 'complete' ? accountDangerMessages.en.erase.recipesReady : '');
+        expect(result.current.waitLine).toBe(end === 'complete' ? undefined : WARNING);
     });
-
-    const WARNING = 'Your recipes didn’t load. If you erase now, all your private recipes are deleted.';
 
     it('warns at the button when the list failed before the phrase was typed, and the button works', async () => {
         const { result, steps } = setup({ recipes: { state: 'failed' } });

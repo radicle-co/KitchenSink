@@ -631,4 +631,10 @@ test('the erase dialog starts at its title, and Tab brings the first control int
         expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual((await footTopOf(dialog)) + 0.5);
         expect(box?.y ?? 0).toBeGreaterThanOrEqual(card?.y ?? 0);
     }).toPass({ timeout: 5000 });
+
+    // Back from the first control: the title is reached by code only, so it is no stop.
+    await page.keyboard.press('Shift+Tab');
+
+    await expect(recipe).not.toBeFocused();
+    await expect(title).not.toBeFocused();
 });

@@ -214,6 +214,25 @@ describe('useAccountEraseFlow — the lock from the press', () => {
     });
 });
 
+describe('useAccountEraseFlow — the warning after a choice was sent', () => {
+    it('says nothing of a new read that failed, during the first try and after the accepted step', async () => {
+        const cook = makeCook();
+        const first = cook.open();
+        first.tick('X');
+        await first.press();
+
+        const again = cook.open({ state: 'failed' });
+        act(() => {
+            again.flow().onPhraseChange(PHRASE);
+        });
+        expect(again.flow().waitLine).toBeUndefined();
+
+        await cook.failAtAccount();
+
+        expect(again.flow().waitLine).toBeUndefined();
+    });
+});
+
 describe('useAccountEraseFlow — one cook on a shared client', () => {
     it("opens another cook's dialog unlocked and with no tick", async () => {
         const cook = makeCook();

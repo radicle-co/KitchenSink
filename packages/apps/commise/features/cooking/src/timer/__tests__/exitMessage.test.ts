@@ -72,7 +72,7 @@ describe('exitMessageOf', () => {
     it('says a running timer keeps running, named by its typed label', () => {
         const state = stateOf('running', { label: { kind: 'typed', text: 'Rice' } });
 
-        expect(message(state)).toBe(fillTemplate(en.exit.timerRunningWeb, { label: 'Rice' }));
+        expect(message(state)).toBe('Your Rice timer keeps running. It rings only in cooking mode.');
     });
 
     it('says a paused timer is paused (mutant: the running text for every live timer)', () => {

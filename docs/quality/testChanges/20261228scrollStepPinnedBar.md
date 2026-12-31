@@ -16,7 +16,6 @@ TEST-CHANGE: `packages/apps/commise/mobile/.maestro/recipes/common/jumpToSection
 - reason: A tablet draws the section index open, with no "Sections. Current" bar. The phone assertion now runs only when
   the phone's index is on screen. On a tablet the step proves the jump another way: the section is selected inside
   "Recipe sections".
-- coverage: `preparationGroups` and `sourceStatement` passed on iPad portrait, iPhone and Android at a5846d293, and the
-  step has not changed since. A one-off flow with the old step on `main` at 291c76e8f failed on iPad at the phone's
-  index tap.
+- coverage: the flows that jump between sections, among them `preparationGroups` and `sourceStatement`, run on iPad,
+  iPhone and Android at the final head of this change, with an iPad run of the old step on `main` that fails.
 - reviewer: not reviewed yet

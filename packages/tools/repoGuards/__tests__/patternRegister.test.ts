@@ -465,7 +465,10 @@ const TRIGGER4_PENDING: readonly string[] = [
  * Components whose declared leaves mix the two kinds, so they cannot be pinned: the pin checks every declared leaf
  * of an id. The test below holds this list equal to the set computed from the catalogue.
  */
+// TEST-CHANGE (0019-P2): ScrollerArea joined. The web area only paints (render); the native one also measures itself
+// and reports its box to the scroller in an effect (orchestration).
 const MIXED_KIND_IDS: readonly string[] = [
+    'designSystem/fadingScroller/ScrollerArea',
     'designSystem/largeTitleHeader/CondensedTitleBar',
     'designSystem/sheet/Sheet',
     'featuresAccount/danger/AccountEraseDialog',

@@ -1,0 +1,207 @@
+/**
+ * The web `FadingScroller`. jsdom lays nothing out, so a test states the scroller's box and the rects of each text
+ * (`Range.getClientRects`, one rect per inline box), in content coordinates, and the box of each
+ * area (`getBoundingClientRect`).
+ */
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { stubBoundingRects } from '../../testing/boundingRects.js';
+import { reportResize } from '../../testing/resizeObserver.js';
+import { FadingScroller } from '../FadingScroller.js';
+import { ScrollerArea } from '../ScrollerArea.js';
+
+interface Box {
+    viewport: number;
+    content: number;
+    scrollTop: number;
+    /** Text → its inline boxes as [top, bottom] in the content. */
+    rects: Record<string, readonly (readonly [number, number])[]>;
+}
+
+let box: Box;
+let restoreRects: () => void;
+
+/** The two areas: the first ends at 150 of the content. */
+const AREA_BOXES: Readonly<Record<string, readonly [number, number]>> = { paper: [0, 150], paperRaised: [150, 300] };
+const originals = {
+    clientHeight: Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight'),
+    scrollHeight: Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight'),
+    scrollTop: Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop'),
+    rects: Range.prototype.getClientRects,
+};
+
+beforeEach(() => {
+    box = { viewport: 100, content: 300, scrollTop: 0, rects: {} };
+    Object.defineProperty(Element.prototype, 'clientHeight', { configurable: true, get: () => box.viewport });
+    Object.defineProperty(Element.prototype, 'scrollHeight', { configurable: true, get: () => box.content });
+    Object.defineProperty(Element.prototype, 'scrollTop', { configurable: true, get: () => box.scrollTop });
+
+    Range.prototype.getClientRects = function rects(this: Range) {
+        const found = box.rects[this.startContainer.textContent ?? ''] ?? [];
+        const list = found.map(([top, bottom]) => new DOMRect(0, top - box.scrollTop, 10, bottom - top));
+
+        return Object.assign(list, { item: (index: number) => list[index] ?? null });
+    };
+
+    restoreRects = stubBoundingRects((element) => {
+        const found = AREA_BOXES[element.getAttribute('data-ground') ?? ''];
+
+        return found && { width: 10, top: found[0] - box.scrollTop, height: found[1] - found[0] };
+    });
+});
+
+afterEach(() => {
+    cleanup();
+    restoreRects();
+    Range.prototype.getClientRects = originals.rects;
+
+    for (const name of ['clientHeight', 'scrollHeight', 'scrollTop'] as const) {
+        const original = originals[name];
+
+        if (original !== undefined) {
+            Object.defineProperty(Element.prototype, name, original);
+        }
+    }
+});
+
+function mount(onPress: () => void = () => undefined) {
+    return render(
+        <FadingScroller label="Step">
+            <ScrollerArea ground="paper">
+                <p>
+                    Simmer <span>5 min</span>
+                </p>
+                <button type="button" onClick={onPress}>
+                    Start
+                </button>
+            </ScrollerArea>
+            <ScrollerArea ground="paperRaised">
+                <p>Then drain</p>
+            </ScrollerArea>
+        </FadingScroller>,
+    );
+}
+
+const scrollerOf = (container: HTMLElement): HTMLElement =>
+    container.firstElementChild?.firstElementChild as HTMLElement;
+
+const edgeOf = (container: HTMLElement, side: 'top' | 'bottom'): HTMLElement | null =>
+    container.querySelector<HTMLElement>(`[data-edge="${side}"]`);
+
+const groundOf = (container: HTMLElement, side: 'top' | 'bottom'): string =>
+    edgeOf(container, side)?.querySelector<HTMLElement>(':scope > :first-child')?.style.backgroundImage ?? '';
+
+const coverOf = (container: HTMLElement, side: 'top' | 'bottom'): string =>
+    edgeOf(container, side)?.querySelector<HTMLElement>(':scope > :last-child')?.style.height ?? '';
+
+const scrollTo = (container: HTMLElement, top: number): void => {
+    box.scrollTop = top;
+    fireEvent.scroll(scrollerOf(container));
+};
+
+describe('FadingScroller (web)', () => {
+    it('has no fade and no tab stop while the content fits', () => {
+        box.content = 100;
+        const { container } = mount();
+
+        expect(container.querySelector('[data-edge]')).toBeNull();
+        expect(screen.queryByRole('region')).toBeNull();
+        expect(scrollerOf(container).hasAttribute('tabindex')).toBe(false);
+    });
+
+    it('is a named tab stop only while it overflows', () => {
+        mount();
+
+        expect(screen.getByRole('region', { name: 'Step' }).getAttribute('tabindex')).toBe('0');
+    });
+
+    it('fades only the bottom at rest and only the top at the end', () => {
+        const { container } = mount();
+
+        expect(edgeOf(container, 'top')).toBeNull();
+        expect(groundOf(container, 'bottom')).toBe('linear-gradient(to top, var(--color-paper), transparent)');
+
+        scrollTo(container, 200);
+        expect(edgeOf(container, 'bottom')).toBeNull();
+        expect(groundOf(container, 'top')).toBe('linear-gradient(to bottom, var(--color-paper-raised), transparent)');
+    });
+
+    it('takes each edge’s colour from the area under it, and follows a scroll', () => {
+        const { container } = mount();
+
+        scrollTo(container, 40);
+        expect(groundOf(container, 'bottom')).toContain('--color-paper');
+
+        scrollTo(container, 100);
+        expect(groundOf(container, 'top')).toContain('--color-paper');
+        expect(groundOf(container, 'bottom')).toContain('--color-paper-raised');
+    });
+
+    it('lies over the content without taking its taps', () => {
+        const press = vi.fn();
+        const { container } = mount(press);
+
+        // jsdom hit-tests nothing: the class is the fact, and the browser case is the consumer's Playwright.
+        expect(edgeOf(container, 'bottom')?.classList.contains('pointer-events-none')).toBe(true);
+        expect(edgeOf(container, 'bottom')?.getAttribute('aria-hidden')).toBe('true');
+        fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+        expect(press).toHaveBeenCalledOnce();
+    });
+
+    it('covers a line that shows less than half, at each edge', () => {
+        // At rest the second line shows 100 - 90 = 10 of its 30 px.
+        box.rects = { 'Simmer ': [[90, 120]] };
+        const { container } = mount();
+
+        expect(coverOf(container, 'bottom')).toBe('10px');
+
+        // Scrolled to 110 it shows 10 px at the top.
+        scrollTo(container, 110);
+        expect(coverOf(container, 'top')).toBe('10px');
+    });
+
+    it('starts the fade where the cover ends, so that no hard line shows', () => {
+        box.rects = { 'Simmer ': [[90, 120]] };
+        const { container } = mount();
+        const fade = edgeOf(container, 'bottom')?.querySelector<HTMLElement>(':scope > :first-child');
+
+        expect(fade?.style.bottom).toBe('10px');
+    });
+
+    it('reads the two inline boxes of one line as one line', () => {
+        // Alone the second box shows 6 of 24 px; with the first it is one line of 30 px that shows 16: shown.
+        box.rects = { 'Simmer ': [[84, 108]], '5 min': [[90, 114]] };
+        const { container } = mount();
+
+        expect(coverOf(container, 'bottom')).toBe('0px');
+    });
+
+    it('keeps two lines that overlap by a few px apart', () => {
+        // Glyph boxes are taller than a tight line: as one line (60..118) it would show 40 of 58 px and stay.
+        box.rects = { 'Simmer ': [[60, 92]], '5 min': [[88, 118]] };
+        const { container } = mount();
+
+        expect(coverOf(container, 'bottom')).toBe('12px');
+    });
+
+    it('measures the lines again when the text size changes', () => {
+        box.rects = { 'Simmer ': [[40, 70]] };
+        const { container } = mount();
+
+        expect(coverOf(container, 'bottom')).toBe('0px');
+
+        box.rects = { 'Simmer ': [[90, 150]] };
+        act(() => reportResize());
+
+        expect(coverOf(container, 'bottom')).toBe('10px');
+    });
+
+    it('paints the ground of an area with the role', () => {
+        const { container } = mount();
+
+        expect(container.querySelector<HTMLElement>('[data-ground="paper"]')?.style.backgroundColor).toBe(
+            'var(--color-paper)',
+        );
+    });
+});

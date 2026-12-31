@@ -95,12 +95,26 @@ export function store(row: Partial<RecipeRow>, instruction: string): void {
     stored = aggregateOf(makeRecipeRow({ ...row, id: RECIPE_ID, ownerId: COOK }), [instruction]);
 }
 
-export const createRecipe = vi.fn((input: CreateRecipeInput) => {
-    const { steps, ingredients: _lines, ...columns } = input;
+/** The members of a write that are not columns of the recipe row. */
+const NOT_COLUMNS: ReadonlySet<string> = new Set([
+    'expectedVersion',
+    'steps',
+    'ingredients',
+    'provenance',
+    'contentPasted',
+]);
 
+/** What a create or an edit writes to the row itself. An unset member leaves the row as it is. */
+function columnsOf(write: object): Partial<RecipeRow> {
+    return Object.fromEntries(
+        Object.entries(write).filter(([key, value]) => value !== undefined && !NOT_COLUMNS.has(key)),
+    );
+}
+
+export const createRecipe = vi.fn((input: CreateRecipeInput) => {
     stored = aggregateOf(
-        makeRecipeRow({ ...columns, id: RECIPE_ID }),
-        steps.map((step) => step.instruction),
+        makeRecipeRow({ ...columnsOf(input), id: RECIPE_ID }),
+        input.steps.map((step) => step.instruction),
     );
 
     return Promise.resolve(stored);
@@ -110,20 +124,13 @@ export const createRecipe = vi.fn((input: CreateRecipeInput) => {
 const FIRST_PUBLICATION = new Date('2026-01-01T00:00:00.000Z');
 
 export const updateRecipe = vi.fn((_id: string, patch: UpdateRecipeInput) => {
-    const {
-        expectedVersion: _from,
-        steps,
-        ingredients: _lines,
-        provenance,
-        contentPasted: _pasted,
-        ...columns
-    } = patch;
+    const { steps, provenance } = patch;
     const publishes = patch.status === 'published' && stored.recipe.firstPublishedAt === null;
 
     stored = aggregateOf(
         {
             ...stored.recipe,
-            ...Object.fromEntries(Object.entries(columns).filter(([, value]) => value !== undefined)),
+            ...columnsOf(patch),
             ...provenance,
             ...(publishes ? { firstPublishedAt: FIRST_PUBLICATION, sourceConfirmedAt: FIRST_PUBLICATION } : {}),
             currentVersion: stored.recipe.currentVersion + 1,

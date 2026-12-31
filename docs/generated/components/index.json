@@ -4,7 +4,7 @@
     "totals": {
         "components": 549,
         "implementations": 813,
-        "props": 4875,
+        "props": 4876,
         "documentedComponents": 546,
         "implementationsWithModuleDoc": 789,
         "implementationsWithComponentDoc": 652,
@@ -23,7 +23,7 @@
             "coverage": {
                 "components": 122,
                 "implementations": 190,
-                "props": 1789,
+                "props": 1790,
                 "documentedComponents": 122,
                 "implementationsWithModuleDoc": 190,
                 "implementationsWithComponentDoc": 176,

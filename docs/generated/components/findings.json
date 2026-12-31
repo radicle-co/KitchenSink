@@ -783,7 +783,8 @@
             "message": "props carry no JSDoc description",
             "evidence": [
                 "onLayout",
-                "onTextLayout"
+                "onTextLayout",
+                "ref"
             ]
         },
         {

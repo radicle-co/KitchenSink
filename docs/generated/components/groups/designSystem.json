@@ -6,7 +6,7 @@
     "coverage": {
         "components": 122,
         "implementations": 190,
-        "props": 1789,
+        "props": 1790,
         "documentedComponents": 122,
         "implementationsWithModuleDoc": 190,
         "implementationsWithComponentDoc": 176,
@@ -7730,7 +7730,7 @@
                             "text": "@commise/ui/fading-scroller — the web vertical scroller: an edge fades while more content lies past it, and"
                         }
                     ],
-                    "description": "Orchestration: follows the scroller and places its two edges.",
+                    "description": "Follows the scroller and places its two edges.",
                     "tags": [
                         {
                             "name": "pattern",
@@ -7779,7 +7779,7 @@
                             "text": "@commise/ui/fading-scroller — the native vertical scroller: an edge fades while more content lies past it,"
                         }
                     ],
-                    "description": "Orchestration: follows the scroller and places its two edges.",
+                    "description": "Follows the scroller and places its two edges.",
                     "tags": [
                         {
                             "name": "pattern",
@@ -9045,7 +9045,7 @@
                             "text": "@commise/ui/fading-scroller — an area of a `FadingScroller` with its own ground (web). It paints, and names its"
                         }
                     ],
-                    "description": "Presentational: props → JSX.",
+                    "description": "Props → JSX.",
                     "tags": [
                         {
                             "name": "pattern",
@@ -9089,7 +9089,7 @@
                             "text": "@commise/ui/fading-scroller — an area of a `FadingScroller` with its own ground (native). It paints, and"
                         }
                     ],
-                    "description": "Presentational: paints, and reports its box.",
+                    "description": "Paints, and reports its box.",
                     "tags": [
                         {
                             "name": "pattern",
@@ -9254,7 +9254,7 @@
                             "text": "@commise/ui/fading-scroller — one edge of the web scroller: a fade to the ground's colour, and over it the"
                         }
                     ],
-                    "description": "Presentational: props → JSX.",
+                    "description": "Props → JSX.",
                     "tags": [
                         {
                             "name": "pattern",
@@ -9306,7 +9306,7 @@
                             "text": "@commise/ui/fading-scroller — one edge of the native scroller: a fade to the ground's colour, and over it the"
                         }
                     ],
-                    "description": "Presentational: props → JSX.",
+                    "description": "Props → JSX.",
                     "tags": [
                         {
                             "name": "pattern",
@@ -9377,7 +9377,7 @@
                             "text": "@commise/ui/fading-scroller — the design-system `Text` that a `FadingScroller` can read the lines of. Outside"
                         }
                     ],
-                    "description": "Presentational: draws the text, and reports its lines.",
+                    "description": "Draws the text, and reports its lines.",
                     "tags": [
                         {
                             "name": "pattern",
@@ -9402,7 +9402,16 @@
                         },
                         {
                             "name": "onTextLayout",
-                            "type": "((event: NativeSyntheticEvent<TextLayoutEventData>) => void)",
+                            "type": "((event: TextLayoutEvent) => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        },
+                        {
+                            "name": "ref",
+                            "type": "Ref<Text>",
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,

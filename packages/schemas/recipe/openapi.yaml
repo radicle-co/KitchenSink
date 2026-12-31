@@ -6342,6 +6342,80 @@ components:
           type: boolean
         sourceCorrected:
           type: boolean
+        credit:
+          nullable: true
+          type: object
+          properties:
+            checker:
+              nullable: true
+              type: object
+              properties:
+                displayName:
+                  nullable: true
+                  type: string
+                  minLength: 1
+                username:
+                  nullable: true
+                  type: string
+                  minLength: 1
+              required:
+                - displayName
+                - username
+            basedOn:
+              nullable: true
+              type: object
+              properties:
+                domain:
+                  type: string
+                  minLength: 1
+                url:
+                  type: string
+                  format: uri
+              required:
+                - domain
+                - url
+          required:
+            - checker
+            - basedOn
+        sourceRecordId:
+          nullable: true
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        hasSourceRecord:
+          type: boolean
+        publicVersionJob:
+          nullable: true
+          type: object
+          properties:
+            jobId:
+              type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            state:
+              type: string
+              enum:
+                - pending
+                - writing
+                - ready
+                - checkRefused
+                - budgetSpent
+                - failed
+                - cancelled
+                - published
+                - unrecognised
+          required:
+            - jobId
+            - state
+        author:
+          type: object
+          properties:
+            kind:
+              type: string
+              enum:
+                - former
+          required:
+            - kind
         clonePrivateFoodLineCount:
           type: integer
           minimum: 0

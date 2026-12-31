@@ -4,16 +4,16 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 41,
-        "implementations": 75,
-        "props": 246,
-        "documentedComponents": 41,
-        "implementationsWithModuleDoc": 75,
-        "implementationsWithComponentDoc": 75,
-        "documentedProps": 226,
-        "implementationsWithKind": 75,
-        "componentsWithPatternTag": 23,
-        "crossPlatformComponents": 35
+        "components": 42,
+        "implementations": 77,
+        "props": 247,
+        "documentedComponents": 42,
+        "implementationsWithModuleDoc": 77,
+        "implementationsWithComponentDoc": 77,
+        "documentedProps": 225,
+        "implementationsWithKind": 77,
+        "componentsWithPatternTag": 24,
+        "crossPlatformComponents": 36
     },
     "components": [
         {
@@ -3558,7 +3558,9 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/page",
-            "patterns": [],
+            "patterns": [
+                "Composite — the landmark, its scroller and the reading ground"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -3582,6 +3584,10 @@
                     "description": "The column.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Composite — the landmark, its scroller and the reading ground"
+                        },
+                        {
                             "name": "componentKind",
                             "text": "orchestration"
                         }
@@ -3596,6 +3602,15 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The scroller's name.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "scrollerLabel",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
                         }
                     ],
@@ -3618,6 +3633,10 @@
                     "description": "The column.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Composite — the landmark, its scroller and the reading ground"
+                        },
+                        {
                             "name": "componentKind",
                             "text": "orchestration"
                         }
@@ -3633,11 +3652,90 @@
                             "defaultValue": null,
                             "description": "The scroller's name.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "scrollerLabel",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
                         }
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/CookingBody",
+            "name": "CookingBody",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingBody",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingBody.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingBody — the row of the page (web): the step, and what stands beside it sideways or on a desktop.\nBelow that it is a column. The media queries in `PAGE_CLASS.body` choose, because the server does not know the window.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingBody — the row of the page (web): the step, and what stands beside it sideways or on a desktop."
+                        }
+                    ],
+                    "description": "The reading row.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "CookingBody",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingBody.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingBody (native) — the row of the page: the step, and what stands beside it sideways or on a\ndesktop. Below that it is a column.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingBody (native) — the row of the page: the step, and what stands beside it sideways or on a"
+                        }
+                    ],
+                    "description": "The reading row.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
                 }
             ]
         },
@@ -3656,7 +3754,7 @@
                 "native"
             ],
             "crossPlatform": true,
-            "propsDiverge": true,
+            "propsDiverge": false,
             "documented": true,
             "implementations": [
                 {
@@ -3683,14 +3781,11 @@
                     "props": [
                         {
                             "name": "ground",
-                            "type": "enum",
-                            "typeDetail": [
-                                "\"paperRaised\"",
-                                "\"ringing\""
-                            ],
+                            "type": "\"paperRaised\"",
+                            "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "Amber while a timer rings and the section shares its row with the buttons; raised paper else.",
+                            "description": "The surface the dock is. A ringing timer adds its own tone with the timers section.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
                         }
                     ],
@@ -3726,24 +3821,12 @@
                     "props": [
                         {
                             "name": "ground",
-                            "type": "enum",
-                            "typeDetail": [
-                                "\"paperRaised\"",
-                                "\"ringing\""
-                            ],
+                            "type": "\"paperRaised\"",
+                            "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "Amber while a timer rings and the section shares its row with the buttons; raised paper else.",
+                            "description": "The surface the dock is. A ringing timer adds its own tone with the timers section.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
-                        },
-                        {
-                            "name": "onLayout",
-                            "type": "OnLayout",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": null,
-                            "description": "The measured foot: a native view has no ref for the snackbar host to read.",
-                            "declaredIn": null
                         }
                     ],
                     "usesRefApi": [],
@@ -4280,7 +4363,7 @@
                             "text": "Adapter — the house fading scroller as the page's reading area"
                         }
                     ],
-                    "description": "The reading area.",
+                    "description": "The reading area.\n\n`label` names the scroller. `NowStep` already says \"Step 4 of 6\", so give this one the region's name (\"Step\").",
                     "tags": [
                         {
                             "name": "componentKind",

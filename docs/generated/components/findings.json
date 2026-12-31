@@ -2,13 +2,13 @@
     "schemaVersion": 2,
     "counts": {
         "boolean-prop-selects-subtree": 8,
-        "cross-platform-props-diverge": 36,
+        "cross-platform-props-diverge": 35,
         "missing-component-doc": 161,
         "missing-module-doc": 24,
         "platform-singleton": 129,
         "ref-api": 26,
         "undeclared-kind": 176,
-        "undocumented-prop": 261
+        "undocumented-prop": 263
     },
     "findings": [
         {
@@ -7148,14 +7148,23 @@
             ]
         },
         {
-            "rule": "cross-platform-props-diverge",
-            "severity": "review",
-            "component": "featuresCooking/page/CookingDock",
-            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDock.tsx",
-            "message": "the web and native leaves declare different prop names",
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/page/CookingAside",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingAside.native.tsx",
+            "message": "props carry no JSDoc description",
             "evidence": [
-                "web: ground",
-                "native: ground onLayout"
+                "scrollerLabel"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/page/CookingAside",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingAside.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "scrollerLabel"
             ]
         },
         {

@@ -1,6 +1,6 @@
 /**
  * @module homeSessions — which open sessions Home's cards are for, and in what order. The order is taken on a visit
- * and held while Home is shown (R3): {@link reconcileOrder} only drops, appends and restores.
+ * and held while Home is shown (R3): {@link reconcileOrder} only appends new ids and hides ended ones.
  *
  * @pattern Selector — pure reads of the kept record
  */

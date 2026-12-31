@@ -1,0 +1,27 @@
+/**
+ * @module page/dockProps — what the dock, its buttons and the end view are handed, the same on web and native.
+ */
+import type { IconName } from '@commise/ui/icon';
+import type { ReactNode } from 'react';
+
+import type { CookingAction, CookingDoneProps } from '../cookingViewProps.js';
+
+export interface DockAction extends CookingAction {
+    readonly icon?: IconName;
+}
+
+export interface CookingDockActionsProps {
+    /** The quiet button, first: Back, or "Cook it again". */
+    readonly quiet: DockAction;
+    /** The button for the step forward, last, on the reach side. */
+    readonly primary: DockAction;
+    readonly disabled?: boolean;
+}
+
+export interface CookingDockProps {
+    /** Amber while a timer rings and the section shares its row with the buttons; raised paper else. */
+    readonly ground: 'paperRaised' | 'ringing';
+    readonly children: ReactNode;
+}
+
+export type CookingEndProps = CookingDoneProps;

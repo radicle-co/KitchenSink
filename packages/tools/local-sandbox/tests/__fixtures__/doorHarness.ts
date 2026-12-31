@@ -8,6 +8,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { currentBootId } from '../../src/maestroLanes/hostLock.js';
+
 const PACKAGE_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const HEAD = 'a'.repeat(40);
 const BASE = 'b'.repeat(40);
@@ -49,6 +51,8 @@ export interface DoorOptions {
     /** What `git rev-parse HEAD` answers after its first call, to move HEAD under a run. */
     readonly laterHead?: string;
     readonly env?: Readonly<Record<string, string>>;
+    /** A live holder of the shared host lock, as an earlier run of any slot leaves it. */
+    readonly heldLock?: boolean;
     /** Fields laid over the ready pull request, or `none` when the branch has no pull request. */
     readonly pr?: 'none' | Readonly<Record<string, unknown>>;
 }
@@ -66,6 +70,17 @@ export function runDoor(argv: readonly string[], options: DoorOptions = {}) {
 
     dirs.push(root);
     mkdirSync(bin);
+
+    if (options.heldLock === true) {
+        const shared = path.join(state, 'kitchensink', 'localMaestro');
+
+        mkdirSync(shared, { recursive: true });
+        // This test process is alive, so the door sees a live holder.
+        writeFileSync(
+            path.join(shared, 'maestroLanes.lock'),
+            `${String(process.pid)} ${currentBootId()} maestro:lanes\n`,
+        );
+    }
 
     const scripts: Readonly<Record<string, string>> = {
         gh:
@@ -144,6 +159,7 @@ export function runDoor(argv: readonly string[], options: DoorOptions = {}) {
         stderr: result.stderr,
         passRecordFolderMade: existsSync(path.join(state, 'kitchensink', 'e2eGreen')),
         stateFolderMade: existsSync(path.join(state, 'kitchensink', 'localMaestro')),
+        secondSlotFolderMade: existsSync(path.join(state, 'kitchensink', 'localMaestro.s2')),
         ledgerFiles: (): string[] =>
             readdirSync(ledgerRoot, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.jsonl')),
     };

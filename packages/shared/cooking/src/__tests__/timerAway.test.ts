@@ -60,7 +60,7 @@ const endedAway = (id: string, endedAt: number): EndedAwayTimer => ({
     kind: 'endedAway',
     endedAt,
 });
-const stateOf = (timers: readonly ActiveTimer[], undo?: TimerState['undo']): TimerState => ({
+const stateOf = (timers: readonly ActiveTimer[], ...undo: TimerState['undo']): TimerState => ({
     timers,
     undo,
 });
@@ -132,7 +132,7 @@ describe('settleAway', () => {
             nowMs: NOW,
         });
 
-        expect(result.state.undo).toBe(held);
+        expect(result.state.undo).toEqual([held]);
     });
 
     it('a running timer exactly at its end is ended', () => {
@@ -200,7 +200,7 @@ describe('readmit (a list comes back through the same admit step as restore)', (
         const added = result.state.timers.find((t) => t.id === 't1');
 
         expect(added?.ordinal).toBe(3);
-        expect(result.state.undo).toBe(held);
+        expect(result.state.undo).toEqual([held]);
     });
 
     it('keeps the number when it is free', () => {

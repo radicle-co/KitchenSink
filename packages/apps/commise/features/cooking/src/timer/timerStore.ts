@@ -106,6 +106,8 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
     const labels = new Map<string, TimerLabel>();
     /** Each (id, run) already told, or found ringing or ended-away by a reload. */
     const told = new Set<string>();
+    /** Goes up when the cook changes, so a refusal that arrives afterwards gives nothing back to the next one. */
+    let session = 0;
     /** Writes started and not yet answered: the record is not read back while one is. */
     let inFlight = 0;
     /** Whether the first ready record of this cook has been read: that read is the quiet one. */
@@ -131,7 +133,7 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
     }
 
     /** Reduces one command, publishes a changed state, re-arms, and tells each ended to its listeners. */
-    function apply(command: TimerCommand, quiet = false): TimerResult {
+    function apply(command: TimerCommand, quiet = false, dropped: readonly HeldTimer[] = []): TimerResult {
         const undoBefore = state.undo;
         const result = reduceTimer(state, command);
         const moved = result.state !== state;
@@ -157,7 +159,7 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
             }
 
             if (moved && command.kind !== 'discardUndo') {
-                persist(command, undoBefore);
+                persist(command, undoBefore, dropped);
             }
         }
 
@@ -174,14 +176,15 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
             return undefined;
         }
 
-        return {
-            timers: snapshot.doc.timers.map((timer) => {
-                const active = activeTimerOf(timer);
+        const timers = snapshot.doc.timers.map((timer) => {
+            const active = activeTimerOf(timer);
 
-                return { ...active, label: labels.get(active.id) };
-            }),
-            undo: state.undo,
-        };
+            return { ...active, label: labels.get(active.id) };
+        });
+        // The record wins: a timer it holds, say one that rang before this tab's cancel reached it, is not also held.
+        const ids = new Set(timers.map((timer) => timer.id));
+
+        return { timers, undo: state.undo.filter((held) => !ids.has(held.id)) };
     }
 
     /** Publishes `next` when it differs from what is held, and tells the listeners that the state changed. */
@@ -234,13 +237,24 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
         }
     }
 
+    /** After a refused start or restore: its timer leaves the list and the Undos it took are back, in one publish. */
+    function giveBack(id: string, taken: readonly HeldTimer[]): void {
+        const held = new Set(state.undo.map((timer) => timer.id));
+
+        publish({
+            timers: state.timers.filter((timer) => timer.id !== id),
+            undo: [...state.undo, ...taken.filter((timer) => !held.has(timer.id))],
+        });
+    }
+
     /** Writes one applied command through to the record, then reads the record back once nothing is in flight. */
-    function persist(command: TimerCommand, undo: HeldTimer | undefined): void {
+    function persist(command: TimerCommand, undo: readonly HeldTimer[], dropped: readonly HeldTimer[]): void {
         if (kept === undefined) {
             return;
         }
 
         inFlight += 1;
+        const sentIn = session;
 
         void (async (): Promise<void> => {
             try {
@@ -249,8 +263,11 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
                 if (outcome.kind === 'refused') {
                     // The record refused the command (it is full, or the length is past 24 h): this tab's copy was
                     // stale, so read the record as it is. The cook keeps the Undo, to free a slot and try again.
-                    if (command.kind === 'restore' && state.undo === undefined) {
-                        publish({ ...state, undo });
+                    if (sentIn === session && (command.kind === 'restore' || command.kind === 'start')) {
+                        giveBack(
+                            command.id,
+                            command.kind === 'start' ? dropped : undo.filter((timer) => timer.id === command.id),
+                        );
                     }
 
                     await kept.reread();
@@ -280,11 +297,12 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
             }
         }
 
-        if (state.undo !== undefined) {
-            apply({ kind: 'discardUndo', id: state.undo.id, nowMs }, true);
+        for (const held of state.undo) {
+            apply({ kind: 'discardUndo', id: held.id, nowMs }, true);
         }
 
         // The next cook's record is read as a reload: nothing of this one is told or remembered.
+        session += 1;
         labels.clear();
         told.clear();
         hydrated = false;
@@ -300,14 +318,22 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
         start(timer) {
             const id = mintTimerId();
 
-            // S3a holds one timer, so a held Undo goes when a new timer starts (S6.U1 deletes this line).
-            if (state.undo !== undefined) {
-                apply({ kind: 'discardUndo', id: state.undo.id, nowMs: Date.now() });
+            // Today's screen has room for one Undo, so a start drops them all (C2 removes this).
+            const dropped = state.undo;
+
+            for (const held of dropped) {
+                apply({ kind: 'discardUndo', id: held.id, nowMs: Date.now() });
             }
 
-            const result = apply({ kind: 'start', id, ...timer, limit: TIMER_LIMIT, nowMs: Date.now() });
+            const result = apply(
+                { kind: 'start', id, ...timer, limit: TIMER_LIMIT, nowMs: Date.now() },
+                false,
+                dropped,
+            );
 
             if (result.refused !== undefined) {
+                giveBack(id, dropped);
+
                 return undefined;
             }
 
@@ -320,7 +346,7 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
         command(call) {
             const nowMs = Date.now();
 
-            apply(call.kind === 'restore' ? { kind: 'restore', limit: TIMER_LIMIT, nowMs } : { ...call, nowMs });
+            apply(call.kind === 'restore' ? { ...call, limit: TIMER_LIMIT, nowMs } : { ...call, nowMs });
         },
         onEnded(listener) {
             ended.add(listener);

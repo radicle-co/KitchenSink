@@ -18,10 +18,8 @@ import { useTimerStore } from './useTimerStore.js';
 
 /** What a screen reads and calls. */
 export interface CookingTimers {
-    /** The list in the order the cook sees it, with the held Undo slot. */
+    /** The list in the order the cook sees it, with the held Undo slots. */
     readonly order: readonly TimerOrderEntry[];
-    /** The id of the held Undo timer, or `undefined`. */
-    readonly undoId: string | undefined;
     /** Ringing timers, in the order their alarms sound. */
     readonly alarmQueue: readonly RingingTimer[];
     readonly start: TimerStore['start'];
@@ -34,7 +32,7 @@ const serverSnapshot = (): TimerState => NO_TIMER;
 /**
  * The session's timers.
  *
- * @returns The list, the held Undo, the alarm queue and the two ways to change them. It changes only when the state does.
+ * @returns The list, the alarm queue and the two ways to change them. It changes only when the state does.
  * @throws {Error} When no `TimerProvider` is above.
  */
 export function useCookingTimers(): CookingTimers {
@@ -45,7 +43,6 @@ export function useCookingTimers(): CookingTimers {
     return useMemo(
         () => ({
             order: timerOrder(state),
-            undoId: state.undo?.id,
             alarmQueue: alarmQueue(state),
             start: store.start,
             command: store.command,

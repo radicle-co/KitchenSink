@@ -319,7 +319,7 @@ describe('useCookingTimerDock: Cancel and Undo', () => {
         const { real } = cancelled();
 
         expect(real.getSnapshot().timers).toEqual([]);
-        expect(real.getSnapshot().undo?.kind).toBe('running');
+        expect(real.getSnapshot().undo.map((timer) => timer.kind)).toEqual(['running']);
         expect(screen.getByText('Step 2 timer cancelled')).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
     });
@@ -343,7 +343,7 @@ describe('useCookingTimerDock: Cancel and Undo', () => {
             vi.advanceTimersByTime(60_000);
         });
 
-        expect(real.getSnapshot().undo).toBeUndefined();
+        expect(real.getSnapshot().undo).toEqual([]);
     });
 
     it('sends focus to the offer that comes back, never to Undo', () => {
@@ -454,7 +454,7 @@ describe('useCookingTimerDock: leaving', () => {
         press(cancelOf(dock().rows[0]));
         hook.unmount();
 
-        expect(real.getSnapshot().undo).toBeUndefined();
+        expect(real.getSnapshot().undo).toEqual([]);
     });
 });
 
@@ -551,7 +551,7 @@ describe('useCookingTimerDock: qse round 1', () => {
     } as const;
     /** A running timer on step 2 and a paused one on step 1: the shape a later release (more than one timer) allows. */
     const twoTimers = (): TimerState => ({
-        undo: undefined,
+        undo: [],
         timers: [
             {
                 ...timerBase,
@@ -658,7 +658,7 @@ describe('useCookingTimerDock: qse round 1', () => {
 
         expect(screen.queryByText('Step 2 timer cancelled')).toBeNull();
         expect(real.getSnapshot().timers).toHaveLength(1);
-        expect(real.getSnapshot().undo).toBeUndefined();
+        expect(real.getSnapshot().undo).toEqual([]);
     });
 
     it('names the timer whose Cancel was pressed, not the first one in the list', () => {

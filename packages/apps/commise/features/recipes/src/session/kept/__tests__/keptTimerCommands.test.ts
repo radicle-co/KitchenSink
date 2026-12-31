@@ -47,7 +47,7 @@ const START = {
 
 describe('the kept timer command', () => {
     it('starts a timer in the record: running, with the end, the origin and no label', () => {
-        const doc = applied(run(makeDoc(), { type: 'timer', command: { ...START, limit: 1 }, undo: undefined }));
+        const doc = applied(run(makeDoc(), { type: 'timer', command: { ...START, limit: 1 }, undo: [] }));
 
         expect(doc.rev).toBe(2);
         expect(doc.timers).toEqual([
@@ -70,14 +70,14 @@ describe('the kept timer command', () => {
     // first one stored is refused, and nothing is written for it.
     it('refuses a start at the limit, read from the document as re-read, and writes nothing', () => {
         const stored = makeDoc({ timers: [makeTimer({ id: timerId(1), endsAt: iso(NOW + HOUR) })] });
-        const outcome = run(stored, { type: 'timer', command: { ...START, limit: 1 }, undo: undefined });
+        const outcome = run(stored, { type: 'timer', command: { ...START, limit: 1 }, undo: [] });
 
         expect(outcome).toEqual({ kind: 'refused', reason: 'limit' });
     });
 
     it('allows a start up to the limit, and gives it the lowest free ordinal on its step', () => {
         const stored = makeDoc({ timers: [makeTimer({ id: timerId(1), endsAt: iso(NOW + HOUR) })] });
-        const doc = applied(run(stored, { type: 'timer', command: { ...START, limit: 2 }, undo: undefined }));
+        const doc = applied(run(stored, { type: 'timer', command: { ...START, limit: 2 }, undo: [] }));
 
         expect(doc.timers.map((t) => [t.id, t.ordinal])).toEqual([
             [timerId(1), 1],
@@ -92,7 +92,7 @@ describe('the kept timer command', () => {
             throw new Error('expected a paused timer');
         }
 
-        const doc = applied(run(makeDoc(), { type: 'timer', command: { ...START, limit: 5 }, undo: held }));
+        const doc = applied(run(makeDoc(), { type: 'timer', command: { ...START, limit: 5 }, undo: [held] }));
 
         expect(doc.timers[0]?.ordinal).toBe(2);
     });
@@ -103,7 +103,7 @@ describe('the kept timer command', () => {
             run(stored, {
                 type: 'timer',
                 command: { kind: 'pause', id: timerId(1), run: 1, nowMs: NOW },
-                undo: undefined,
+                undo: [],
             }),
         );
 
@@ -117,14 +117,14 @@ describe('the kept timer command', () => {
             run(stored, {
                 type: 'timer',
                 command: { kind: 'pause', id: timerId(1), run: 1, nowMs: NOW },
-                undo: undefined,
+                undo: [],
             }),
         ).toEqual({ kind: 'unchanged' });
     });
 
     it('settles first as the reducer does: a timer past its end is ringing in the record, with the event dropped', () => {
         const stored = makeDoc({ timers: [makeTimer({ endsAt: iso(NOW - 1000) })] });
-        const doc = applied(run(stored, { type: 'timer', command: { kind: 'ring', nowMs: NOW }, undo: undefined }));
+        const doc = applied(run(stored, { type: 'timer', command: { kind: 'ring', nowMs: NOW }, undo: [] }));
 
         expect(doc.timers[0]).toMatchObject({ state: 'ringing', endedAt: iso(NOW - 1000) });
     });
@@ -136,7 +136,7 @@ describe('the kept timer command', () => {
             run(stored, {
                 type: 'timer',
                 command: { kind: 'pause', id: timerId(2), run: 1, nowMs: NOW },
-                undo: undefined,
+                undo: [],
             }),
         );
 
@@ -147,9 +147,9 @@ describe('the kept timer command', () => {
     it('a rematch with no move for a timer keeps its step and ordinal (a recipe with no steps)', () => {
         const stored = makeDoc({ timers: [makeTimer({ stepIndex: 4, ordinal: 2 })] });
 
-        expect(
-            run(stored, { type: 'timer', command: { kind: 'rematch', moves: [], nowMs: NOW }, undo: undefined }),
-        ).toEqual({ kind: 'unchanged' });
+        expect(run(stored, { type: 'timer', command: { kind: 'rematch', moves: [], nowMs: NOW }, undo: [] })).toEqual({
+            kind: 'unchanged',
+        });
     });
 
     it('a rematch moves a timer to the step it matched, and keeps its digest and ordinal when free', () => {
@@ -162,7 +162,7 @@ describe('the kept timer command', () => {
                     moves: [{ id: timerId(1), stepIndex: 1, stepDigest: 's1:00000001' }],
                     nowMs: NOW,
                 },
-                undo: undefined,
+                undo: [],
             }),
         );
 
@@ -174,10 +174,56 @@ describe('the kept timer command', () => {
             entries: { r1: makeCooking() },
             timers: [makeTimer({ recipeId: 'other', endsAt: iso(NOW + HOUR) })],
         });
-        const doc = applied(run(stored, { type: 'timer', command: { ...START, limit: 5 }, undo: undefined }));
+        const doc = applied(run(stored, { type: 'timer', command: { ...START, limit: 5 }, undo: [] }));
 
         expect(doc.entries).toEqual(stored.entries);
         expect(doc.timers[0]).toEqual(stored.timers[0]);
+    });
+});
+
+describe('two Undos against the record, limit 10', () => {
+    const heldOf = (n: number) => {
+        const held = activeTimerOf(makePaused({ id: timerId(n), ordinal: n }));
+
+        if (held.kind !== 'paused') {
+            throw new Error('expected a paused timer');
+        }
+
+        return held;
+    };
+    const nine = makeDoc({
+        timers: Array.from({ length: 9 }, (_, i) =>
+            makeTimer({ id: timerId(i + 1), endsAt: iso(NOW + HOUR), ordinal: i + 1 }),
+        ),
+    });
+    const restore = (id: string) => ({ kind: 'restore', id, limit: 10, nowMs: NOW }) as const;
+
+    it('takes the first of two quick restores, refuses the second, and a start at ten', () => {
+        const first = applied(
+            run(nine, { type: 'timer', command: restore(timerId(11)), undo: [heldOf(11), heldOf(12)] }),
+        );
+
+        expect(first.timers.map((t) => t.id)).toEqual([...nine.timers.map((t) => t.id), timerId(11)]);
+        expect(run(first, { type: 'timer', command: restore(timerId(12)), undo: [heldOf(12)] })).toEqual({
+            kind: 'refused',
+            reason: 'limit',
+        });
+        expect(run(first, { type: 'timer', command: { ...START, id: timerId(13), limit: 10 }, undo: [] })).toEqual({
+            kind: 'refused',
+            reason: 'limit',
+        });
+    });
+
+    it('numbers a start 1 when the only holder of the step is the Undo of the same offer', () => {
+        const offered = activeTimerOf(makePaused({ id: timerId(5), origin: { kind: 'offer', lineIndex: 0 } }));
+
+        if (offered.kind !== 'paused') {
+            throw new Error('expected a paused timer');
+        }
+
+        const doc = applied(run(makeDoc(), { type: 'timer', command: { ...START, limit: 10 }, undo: [offered] }));
+
+        expect(doc.timers[0]?.ordinal).toBe(1);
     });
 });
 

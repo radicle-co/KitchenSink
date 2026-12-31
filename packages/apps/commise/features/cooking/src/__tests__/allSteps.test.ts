@@ -79,7 +79,7 @@ const endedAway = (stepIndex: number): ActiveTimer => ({
     endedAt: 500 + nextId,
 });
 
-const stateOf = (timers: readonly ActiveTimer[], undo?: HeldTimer): TimerState => ({ timers, undo });
+const stateOf = (timers: readonly ActiveTimer[], ...undo: readonly HeldTimer[]): TimerState => ({ timers, undo });
 
 const input = (overrides: Partial<AllStepsInput> = {}): AllStepsInput => ({
     steps: STEPS,

@@ -41,7 +41,7 @@ const running = (over: Partial<Extract<ActiveTimer, { kind: 'running' }>> = {}):
 
 const viewOf = (state: Partial<TimerState>, at = NOW) =>
     timerDockView({
-        order: timerOrder({ timers: [], undo: undefined, ...state }),
+        order: timerOrder({ timers: [], undo: [], ...state }),
         recipe,
         nowMs: at,
         copy,
@@ -137,7 +137,7 @@ describe('timerDockView', () => {
 
     it('draws no row for the held Undo slot, and still shows the offer', () => {
         const held = { ...base, kind: 'running', endsAt: NOW + 1000 } as const;
-        const view = viewOf({ timers: [], undo: held });
+        const view = viewOf({ timers: [], undo: [held] });
 
         expect(view).toEqual({ rows: [], offerShown: true });
     });

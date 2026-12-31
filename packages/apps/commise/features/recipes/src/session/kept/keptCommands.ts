@@ -49,7 +49,7 @@ export type KeptCommand =
      * owner (cooking-core) and the limit is read inside the lock. `undo` is the cook's held Undo, which the record does
      * not hold but whose number the reducer counts. The reducer's events are dropped: the caller tells the cook.
      */
-    | { readonly type: 'timer'; readonly command: TimerCommand; readonly undo: HeldTimer | undefined }
+    | { readonly type: 'timer'; readonly command: TimerCommand; readonly undo: readonly HeldTimer[] }
     /**
      * Moves a recipe's step, marks and line ticks onto the recipe's current steps (ADR-0094 section 9). Timers are not
      * moved here: the timer reducer moves them with its `rematch` command. Ingredient ticks are content keys, so they
@@ -223,7 +223,7 @@ function restoreSession(
     // The reducer applies the limit, the numbers and a timer that ended meanwhile; a refusal refuses the whole Undo,
     // entry included, so the cook never gets half of an End back.
     const reduced = reduceOrRefuse(
-        { timers: doc.timers.map(activeTimerOf), undo: undefined },
+        { timers: doc.timers.map(activeTimerOf), undo: [] },
         { kind: 'readmit', timers: snapshot.timers.map(activeTimerOf), limit: c.limit, nowMs },
     );
 

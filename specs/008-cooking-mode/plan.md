@@ -468,7 +468,7 @@ the page.
 
 The work goes in two kinds of pull request, so that the live screen changes in small steps and stays usable after each one.
 
-1. **Parts.** Pure rules and render components merge first, with tests for every state on web and native. No screen uses them yet.
+1. **Parts.** Pure rules and render components merge first, with tests for every state on web and native. No screen uses them yet. The timer engine is the exception: the live screen uses it already, so its pull request keeps today's behaviour.
 2. **Integration.** One pull request at a time puts parts on the live screen and deletes what they replace. The order is: page, timer section,
    ringing, lists, coming back, timers of another recipe, movement.
 

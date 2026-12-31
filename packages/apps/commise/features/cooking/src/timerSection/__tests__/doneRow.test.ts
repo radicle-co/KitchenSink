@@ -17,10 +17,11 @@ describe('the words of a done row (R25, R30)', () => {
         expect(words(['Heat the oven.', cue])).toEqual({ lines: [cue], range: undefined });
     });
 
-    it('takes whole lines from the start until they fill two lines', () => {
-        const lines = ['Stir.', 'Season it.', 'Roast for 35 to 40 min.'];
+    it('takes whole sentences until, read as one paragraph, they fill two lines', () => {
+        const lines = ['Preheat the oven.', 'Oil the tin.', 'Salt the bird.', 'Tie the legs.', 'Roast it.'];
 
-        expect(words(lines).lines).toEqual(['Stir.', 'Season it.']);
+        // The first two fill one line of 200 px between them, though each alone would count as a line.
+        expect(words(lines, 250).lines).toEqual(['Preheat the oven.', 'Oil the tin.', 'Salt the bird.']);
     });
 
     it('stops at one long line, which already fills two', () => {
@@ -30,7 +31,7 @@ describe('the words of a done row (R25, R30)', () => {
     });
 
     it('shows the range note when the words do not reach the timed line', () => {
-        expect(words(['Stir.', 'Season it.', 'Roast for 35 to 40 min.']).range).toBe(note);
+        expect(words(['Stir the sauce.', 'Season it well.', 'Roast for 35 to 40 min.'], 120).range).toBe(note);
     });
 
     it('shows no note when the words hold the timed line', () => {
@@ -51,7 +52,7 @@ describe('what a done row quotes only for a timer the step offered', () => {
                 origin: origin === 'offer' ? { kind: 'offer', lineIndex: null } : { kind: 'added' },
             }),
             step,
-            space: { width: 600, scale: 1 },
+            space: { width: 150, scale: 1 },
             copy,
             language,
         });

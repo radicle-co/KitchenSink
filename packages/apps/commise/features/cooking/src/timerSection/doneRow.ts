@@ -6,7 +6,6 @@
  * @pattern Presentation Model — every decision about the words of a done row is made here
  */
 import { fillTemplate } from '@commise/i18n';
-import { labelWidth } from '@commise/ui/label-fit';
 import { typeRole } from '@commise/ui/tokens/typography';
 import { sourceLineOf, stepCueLine } from '@kitchensink/cooking-core';
 import type { ActiveTimer, CatalogLanguage } from '@kitchensink/cooking-core';
@@ -14,10 +13,11 @@ import type { ActiveTimer, CatalogLanguage } from '@kitchensink/cooking-core';
 import type { CookingMessages } from '../messages.js';
 import { shownDuration } from '../timer/timerCopy.js';
 import type { TimerStep } from '../timer/timerCopy.js';
+import { lineCount } from './lineCount.js';
 
 /** The words under a done timer. */
 export interface DoneWords {
-    /** Whole sentences of the step, never cut. Empty when the step cannot be read. */
+    /** Whole sentences of the step, never cut, drawn as one paragraph joined with a space. Empty when unreadable. */
     readonly lines: readonly string[];
     readonly range: string | undefined;
 }
@@ -74,18 +74,14 @@ export function cueLineOf(
         : stepCueLine({ lines, timerSeconds, lineIndex: timer.origin.lineIndex, language });
 }
 
-/** The step's lines from the start until they fill {@link WORD_LINES} lines at this width. */
+/** The step's sentences from the start until, read as one paragraph, they fill {@link WORD_LINES} lines. */
 function firstLines(lines: readonly string[], { width, scale }: DoneRowSpace): readonly string[] {
     const fontPx = typeRole.body.size * scale;
-    let filled = 0;
+    const last = lines.findIndex(
+        (_, index) => lineCount(lines.slice(0, index + 1).join(' '), 'interRegular', fontPx, width) >= WORD_LINES,
+    );
 
-    // `ceil` of the width never counts more lines than word wrap draws, so the row never shows too few.
-    return lines.filter((line) => {
-        const before = filled;
-        filled += Math.max(1, Math.ceil(labelWidth(line, 'interRegular', fontPx) / width));
-
-        return before < WORD_LINES;
-    });
+    return last === -1 ? lines : lines.slice(0, last + 1);
 }
 
 /** The room of the words: the row's text column in px, and the cook's text size. */

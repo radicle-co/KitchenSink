@@ -26,8 +26,8 @@
  * last child, always. It is `sticky` at the bottom while the line at the button and the buttons are at most half of the
  * dialog, and scrolls with the body when they are taller, so at a low window the phrase field can still be brought
  * whole into view (`compactHeightLayout.md` §3.2). The rule does not read the error line, so a refused press never
- * unpins the foot. The scroller opts out of scroll anchoring: else the browser holds the buttons still when the error line appears
- * above them, and on a window about 150 px high the whole line is pushed out of view.
+ * unpins the foot. The scroller opts out of scroll anchoring: else the browser holds the buttons still when the error
+ * line appears above them, and on a window about 150 px high the whole line is pushed out of view.
  *
  * @pattern Adapter over `@radix-ui/react-dialog` for the modal semantics.
  * @pattern Compound Components — the host nests the parts of the election.
@@ -91,9 +91,9 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     const titleId = useId();
     const onCloseAutoFocus = useReturnFocusOnClose(open);
 
-    // The line at the button makes the foot grow and can cover the focused field, and a foot that pins again when
-    // that line goes can too. The trigger is the measured height, not the line: the scroll padding that keeps the field clear is
-    // that height, measured after the draw. Nothing else grows the foot while a field in the body has focus, and the
+    // The line at the button makes the foot grow and can cover the focused field, and a foot that pins again when that
+    // line goes can too. The trigger is the measured height, not the line: the scroll padding that keeps the field clear
+    // is that height, measured after the draw. Nothing else grows the foot while a field in the body has focus, and the
     // first measurement at opening must not scroll past the title.
     useEffect(() => {
         const scroller = foot?.parentElement;

@@ -209,13 +209,16 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
         void kept.dispatch({ type: 'setStep', recipeId, step: { index, digest: digests[index] } });
     };
 
-    const cookAgain = (): void => {
+    const restart = async (): Promise<void> => {
         // Finish may still be on its way to storage, so Done stays until the new session is written: the old entry's
         // step is never drawn. A start that fails leaves Done, where the cook can press again.
         // Finish removed the entry and its servings with it, so the start carries the count the cook chose.
-        void start(entry?.servings).then(() => {
-            setDone(false);
-        });
+        await start(entry?.servings);
+        setDone(false);
+    };
+
+    const cookAgain = (): void => {
+        void restart();
     };
 
     return {

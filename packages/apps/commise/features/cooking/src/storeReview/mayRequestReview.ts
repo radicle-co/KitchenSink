@@ -74,7 +74,7 @@ export function mayRequestReview(input: ReviewPolicyInput): boolean {
     }
 
     if (soonestRunningMs !== undefined) {
-        return Number.isFinite(soonestRunningMs) && soonestRunningMs > TIMER_BLOCK_MS;
+        return soonestRunningMs > TIMER_BLOCK_MS;
     }
 
     return true;

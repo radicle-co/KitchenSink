@@ -415,6 +415,37 @@ describe('dispatch', () => {
         expect(store.getSnapshot().status).toBe('ready');
     });
 
+    it('a clear while the sign-out waits still leaves no key (mutant: the clear drops the sign-out`s removal)', async () => {
+        const stored = serializeKeptDocument(makeDoc({ entries: { r1: makeCooking() } }));
+        const locks = makeFakeLocks();
+        const { store, data } = setup({}, locks);
+        let free: () => void = () => undefined;
+        await store.scope('A');
+        data.set(KEY_A, stored);
+        data.set(keptKeyFor('B'), stored);
+        const holding = locks(KEY_A, () => new Promise<void>((resolve) => (free = resolve)));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        const signingOut = store.scope(null);
+        const clearing = store.clear('A');
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        free();
+        await Promise.all([holding, signingOut, clearing]);
+
+        expect(data.size).toBe(0);
+        expect(store.getSnapshot().status).toBe('signedOut');
+    });
+
+    it('a clear after the sign-out leaves the store signed out (mutant: back to loading)', async () => {
+        const { store } = setup();
+        await store.scope('A');
+        await store.scope(null);
+
+        await store.clear('A');
+
+        expect(store.getSnapshot().status).toBe('signedOut');
+    });
+
     it('no locks: the snapshot changes, nothing is written, and warn is called once across two dispatches', async () => {
         const { store, calls, warn } = setup({}, null);
 

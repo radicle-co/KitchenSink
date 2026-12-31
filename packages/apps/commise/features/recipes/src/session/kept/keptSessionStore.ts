@@ -266,7 +266,11 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
 
     const clear = async (subject: string | undefined): Promise<void> => {
         // Clearing another cook (a switch of cook ends the old one's session) must not reset the cook now scoped.
-        if (subject === undefined || subject === state.subject || state.subject === undefined) {
+        // Once signed out, memory already holds nothing: a later clear only removes the key. Raising the generation here
+        // would cancel the removal of every key that a waiting sign-out still has to make (ADR-0094 section 5).
+        const current = subject === undefined || subject === state.subject || state.subject === undefined;
+
+        if (current && state.snapshot.status !== 'signedOut') {
             // Before the first scope, presses go on waiting for it.
             if (state.subject !== undefined || state.snapshot.status !== 'loading') {
                 hydrating = undefined;
@@ -341,7 +345,8 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
             hydrating = load;
         }
 
-        await load;
+        // The first load is awaited through the first promise, so its failure always has a listener.
+        await hydrating;
     };
 
     const dispatch = async (command: KeptCommand): Promise<KeptOutcome> => {

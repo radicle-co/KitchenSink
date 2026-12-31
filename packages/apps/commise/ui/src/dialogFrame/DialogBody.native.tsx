@@ -69,6 +69,8 @@ export const DialogBody: FC<DialogBodyProps> = ({ children }) => {
                 scrollToOverflowEnabled
                 flexGrow={0}
                 flexShrink={1}
+                onScrollBeginDrag={reveal.onCookScroll}
+                onScrollToTop={reveal.onCookScroll}
                 onLayout={reportViewport}
             >
                 <FieldRevealContext.Provider value={reveal.revealer}>{children}</FieldRevealContext.Provider>

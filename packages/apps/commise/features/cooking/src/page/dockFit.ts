@@ -7,7 +7,7 @@
 import { labelWidth } from '@commise/ui/label-fit';
 
 import type { CookingRoom } from '../room/cookingRoom.js';
-import { pageLayout } from './pageLayout.js';
+import { frameEdges, pageLayout } from './pageLayout.js';
 
 /** A button of the dock, as far as its width goes. */
 export interface DockButtonWords {
@@ -22,12 +22,9 @@ const GLYPH = 20;
 const GLYPH_GAP = 8;
 const GAP = 12;
 
-/** The dock's side edges, and the least room of the buttons where they share their row with the section. */
-const EDGE = 16;
-const ONE_ROW_PX = 320;
-
-/** What stands beside the buttons on a desktop: the recipe column, the gap and both sides. */
-const DESKTOP_REST = 640 + 64 + 2 * 32;
+/** The buttons' room where they share a sideways row with the section, and the recipe column of a desktop. */
+const SIDEWAYS_ROW_PX = 340;
+const RECIPE_PX = 640;
 
 /**
  * @param room - The window less its safe areas, and the cook's text size.
@@ -36,8 +33,9 @@ const DESKTOP_REST = 640 + 64 + 2 * 32;
  */
 export function dockShowsGlyphs(room: CookingRoom, buttons: readonly [DockButtonWords, DockButtonWords]): boolean {
     const { dockIsOneRow, hasAside } = pageLayout(room);
-    const oneRow = hasAside ? Math.min(ONE_ROW_PX, room.width - DESKTOP_REST) : ONE_ROW_PX;
-    const available = dockIsOneRow ? oneRow : room.width - 2 * EDGE;
+    const { side, gap } = frameEdges(room).dock;
+    const inside = room.width - 2 * side;
+    const available = hasAside ? inside - RECIPE_PX - gap : dockIsOneRow ? SIDEWAYS_ROW_PX : inside;
     const widthOf = ({ label, icon }: DockButtonWords): number =>
         2 * PADDING +
         labelWidth(label, 'interSemibold', LABEL * room.scale) +

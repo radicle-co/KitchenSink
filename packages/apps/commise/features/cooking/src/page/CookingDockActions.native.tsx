@@ -12,6 +12,7 @@ import { nameOf } from '../cookingCopy.js';
 import { COOKING_FORWARD_FOCUS_ID } from '../cookingFocusIds.js';
 import { useCookingRoom } from '../room/useCookingRoom.native.js';
 import { dockShowsGlyphs } from './dockFit.js';
+import { pageLayout } from './pageLayout.js';
 import type { CookingDockActionsProps } from './dockProps.js';
 
 /**
@@ -20,10 +21,13 @@ import type { CookingDockActionsProps } from './dockProps.js';
  * @componentKind orchestration
  */
 export const CookingDockActions: FC<CookingDockActionsProps> = ({ quiet, primary, disabled }) => {
-    const glyphs = dockShowsGlyphs(useCookingRoom(), [quiet, primary]);
+    const room = useCookingRoom();
+    const glyphs = dockShowsGlyphs(room, [quiet, primary]);
+    const { dockIsOneRow, hasAside } = pageLayout(room);
+    const sideways = dockIsOneRow && !hasAside;
 
     return (
-        <XStack gap="$3" flexWrap="wrap" minWidth={0}>
+        <XStack gap="$3" flexWrap="wrap" flexGrow={1} flexShrink={1} minWidth={sideways ? 340 : 0}>
             <Button
                 variant="raised"
                 size="lg"
@@ -34,7 +38,7 @@ export const CookingDockActions: FC<CookingDockActionsProps> = ({ quiet, primary
             >
                 {quiet.label}
             </Button>
-            <YStack flex={1}>
+            <YStack flexGrow={1} flexShrink={0}>
                 <Button
                     size="lg"
                     width="fill"

@@ -24,7 +24,9 @@ describe('dockShowsGlyphs', () => {
     });
 
     it('measures a one-row dock by the room of its buttons, not by the page', () => {
-        expect(at(2000, 900, 1.9)).toBe(false);
+        // Sideways the pair has 340; a wide desktop has what the recipe column leaves.
+        expect(at(844, 390, 1.9)).toBe(false);
+        expect(at(2000, 900, 1.9)).toBe(true);
     });
 
     it('gives a narrow desktop only what its second column has', () => {

@@ -39,6 +39,19 @@ describe('CookingDockActions', () => {
         expect(props.primary.onPress).toHaveBeenCalledTimes(1);
     });
 
+    // jsdom drops the `flex` shorthand, so each long name is read.
+    it('lets the pair shrink beside the section, and gives the forward button its words', () => {
+        render(<CookingDockActions {...pair()} />);
+        const next = screen.getByRole('button', { name: 'Next step' });
+        const box = next.parentElement!;
+
+        expect([resolvedStyle(box, 'flexGrow'), resolvedStyle(box, 'flexShrink')]).toEqual(['1', '0']);
+        expect([
+            resolvedStyle(box.parentElement!, 'flexGrow'),
+            resolvedStyle(box.parentElement!, 'flexShrink'),
+        ]).toEqual(['1', '1']);
+    });
+
     it('presses nothing while disabled', () => {
         const props = pair({ disabled: true });
         render(<CookingDockActions {...props} />);

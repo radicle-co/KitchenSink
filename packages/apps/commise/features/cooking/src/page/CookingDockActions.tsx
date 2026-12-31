@@ -24,7 +24,7 @@ export const CookingDockActions: FC<CookingDockActionsProps> = ({ quiet, primary
     const glyphs = dockShowsGlyphs(useCookingRoom(), [quiet, primary]);
 
     return (
-        <nav className="flex min-w-0 flex-wrap gap-[12px] min-[1024px]:min-[62rem]:col-start-2">
+        <nav className="flex min-w-0 flex-auto flex-wrap gap-[12px] [@media(min-width:640px)_and_(max-height:416px)]:min-w-[340px] min-[1024px]:min-[62rem]:col-start-2">
             <Button
                 variant="raised"
                 size="lg"

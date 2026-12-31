@@ -1,13 +1,5 @@
 import { resolveMessages } from '@commise/i18n';
-import {
-    NO_TIMER,
-    cookingStepsOf,
-    createLineTicks,
-    reduceTimer,
-    tickLine,
-    type TimerCommand,
-    type TimerState,
-} from '@kitchensink/cooking-core';
+import { NO_TIMER, cookingStepsOf, reduceTimer, type TimerCommand, type TimerState } from '@kitchensink/cooking-core';
 import { describe, expect, it } from 'vitest';
 
 import { allStepsRowCopyOf, allStepsRowsOf } from '../../src/allSteps.js';
@@ -59,10 +51,7 @@ const TICKED: readonly (readonly [number, number])[] = [
     [4, 0],
 ];
 
-const ticks = TICKED.reduce(
-    (state, [stepIndex, lineIndex]) => tickLine(state, { stepIndex, lineIndex }, STEPS),
-    createLineTicks(),
-);
+const ticks = { ticked: TICKED.map(([stepIndex, lineIndex]) => ({ stepIndex, lineIndex })) };
 
 describe('All steps over the real reducers', () => {
     it('reads Done, Done, Now, All lines ticked and 2 lines left, with a done and a paused timer on step 2', () => {
@@ -106,7 +95,7 @@ describe('All steps over the real reducers', () => {
             steps: gap,
             stepIndex: 0,
             marks: [],
-            lineTicks: createLineTicks(),
+            lineTicks: { ticked: [] },
             timers: NO_TIMER,
             recipeId: RECIPE,
         });

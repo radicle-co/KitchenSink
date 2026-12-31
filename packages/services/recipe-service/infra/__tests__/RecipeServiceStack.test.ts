@@ -1508,6 +1508,22 @@ describe('the hold-clear volume alarm (ADR-0106)', () => {
 describe('the public-reader signing key (003A)', () => {
     const conditionKey = 'secretsmanager:ResourceTag/kitchensink:base-stage';
 
+    type Statement = { Action?: string | string[]; Resource?: unknown; Condition?: object };
+
+    /** The logical id and statements of each inline policy attached to the role whose logical id has this prefix. */
+    function policiesOf(template: Template, rolePrefix: string): readonly [string, Statement[]][] {
+        return Object.entries(template.findResources('AWS::IAM::Policy'))
+            .filter(([, policy]) =>
+                (policy.Properties.Roles as { Ref?: string }[]).some((role) => role.Ref?.startsWith(rolePrefix)),
+            )
+            .map(([id, policy]) => [id, policy.Properties.PolicyDocument.Statement as Statement[]]);
+    }
+
+    const secretStatements = (template: Template, rolePrefix: string): readonly Statement[] =>
+        policiesOf(template, rolePrefix)
+            .flatMap(([, statements]) => statements)
+            .filter((statement) => [statement.Action].flat().some((action) => action?.startsWith('secretsmanager:')));
+
     it.each([
         ['prod', 'prod'],
         ['pr-73', 'sandbox'],
@@ -1531,17 +1547,48 @@ describe('the public-reader signing key (003A)', () => {
         ['prod', 'prod'],
         ['pr-73', 'sandbox'],
     ])('lets the %s execution role read the key by its tag, at the %s stage only', (stage, baseStage) => {
-        const statements = Object.values(synthTemplate(stage, baseStage).findResources('AWS::IAM::Policy')).flatMap(
-            (policy) => policy.Properties.PolicyDocument.Statement as { Condition?: { StringEquals?: object } }[],
+        const template = synthTemplate(stage, baseStage);
+        const [pointerId] = Object.keys(
+            template.findParameters('*', { Default: `/kitchensink/${baseStage}/public-reader/signing-key-secret-arn` }),
         );
-        const tagged = statements.filter((statement) =>
-            Object.hasOwn(statement.Condition?.StringEquals ?? {}, conditionKey),
+        const ofKey = secretStatements(template, 'RecipeTaskExecutionRole').filter(
+            (statement) =>
+                statement.Condition !== undefined || JSON.stringify(statement.Resource).includes(':secret:*'),
         );
 
-        expect(tagged).toHaveLength(1);
-        expect(tagged[0]?.Condition?.StringEquals).toStrictEqual({
-            'secretsmanager:ResourceTag/kitchensink:key': 'public-reader-signing',
-            [conditionKey]: baseStage,
-        });
+        // CDK adds its own statement for the pointer's ARN; every other wide or conditional one is this grant.
+        expect(ofKey).toStrictEqual([
+            {
+                Action: 'secretsmanager:GetSecretValue',
+                Effect: 'Allow',
+                Resource: expect.anything(),
+                Condition: {
+                    StringEquals: {
+                        'secretsmanager:ResourceTag/kitchensink:key': 'public-reader-signing',
+                        [conditionKey]: baseStage,
+                    },
+                },
+            },
+        ]);
+        expect(secretStatements(template, 'RecipeTaskExecutionRole')).toContainEqual(
+            expect.objectContaining({ Resource: { Ref: pointerId } }),
+        );
+
+        for (const statement of secretStatements(template, 'RecipeApiTaskRole')) {
+            expect(JSON.stringify(statement)).not.toContain(pointerId);
+            expect(statement.Condition).toBeUndefined();
+            expect(JSON.stringify(statement.Resource)).not.toContain(':secret:*');
+        }
+    });
+
+    it('starts the service only after the execution role may read the key', () => {
+        const template = synthTemplate('prod', 'prod');
+        const [executionPolicy] = policiesOf(template, 'RecipeTaskExecutionRole').map(([id]) => id);
+        const services = Object.values(template.findResources('AWS::ECS::Service'));
+
+        expect(executionPolicy).toBeDefined();
+        expect(services.map((service) => service.DependsOn as string[])).toContainEqual(
+            expect.arrayContaining([executionPolicy]),
+        );
     });
 });

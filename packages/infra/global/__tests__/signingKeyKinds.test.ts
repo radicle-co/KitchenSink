@@ -160,6 +160,7 @@ describe('ed25519Jwk', () => {
         ['another key’s public part', (foreign) => ({ x: foreign['x'] })],
         ['another key’s kid', (foreign) => ({ kid: foreign['kid'] })],
         ['another algorithm', () => ({ alg: 'RS256' })],
+        ['another key’s public part and its own kid', (foreign) => ({ x: foreign['x'], kid: foreign['kid'] })],
     ])('refuses a stored key with %s', async (_label, patchFrom) => {
         const foreign = JSON.parse(await storedJwk()) as Record<string, string>;
         const stored = JSON.parse(await storedJwk()) as Record<string, string>;

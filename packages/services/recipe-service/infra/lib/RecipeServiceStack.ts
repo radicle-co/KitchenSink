@@ -527,6 +527,9 @@ export class RecipeServiceStack extends Stack {
             circuitBreaker: { rollback: true },
         });
 
+        // ECS reads the signing secret with the execution role, so a task cannot start before that role's policy exists.
+        apiService.node.addDependency(taskExecutionRole);
+
         // ⛔ THE MIGRATION RUNNER AND ITS TRIGGER USED TO SIT HERE, and their absence is the decision.
         //
         // ADR-0022 put the schema apply inside this deploy because CloudFormation's `DependsOn` cannot leave

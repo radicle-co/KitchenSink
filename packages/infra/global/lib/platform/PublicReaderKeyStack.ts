@@ -45,7 +45,6 @@ export interface PublicReaderKeyStackProps extends StackProps {
  * The provisioner makes each generation's Ed25519 key inside AWS. The private JWK stays in that generation's retained
  * secret; only the public JWK set and the signing secret's ARN are published to SSM.
  *
- * @pattern Valet Key — the key pair recipe-service signs public-reader tokens with and food-service verifies
  * @implements specs/003A-signed-out-reading/contracts/publicReaderToken.md
  */
 export class PublicReaderKeyStack extends Stack {

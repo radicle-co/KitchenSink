@@ -181,7 +181,7 @@ upload row of the LOCAL e2e, a decision on per-preview database buckets, and a c
 
 ### U1: Token contracts, `PublicReaderKeyStack`, the signer
 
-- [x] T025 {U1} [P] Unit test: claims built and parsed, per `contracts/publicReaderToken.md`, in `RC/src/__tests__/publicReaderToken.test.ts` and `RS/src/publicRead/__tests__/publicReaderToken.signer.test.ts`.
+- [x] T025 {U1} [P] Unit test: claims built, per `contracts/publicReaderToken.md`, in `RC/src/__tests__/publicReaderToken.test.ts` and `RS/src/publicRead/__tests__/publicReaderToken.signer.test.ts`.
     - `kid` is the thumbprint of the JWK, `iat` is now, `exp` is `iat + 60`, and `sub` is the service's.
 - [x] T026 {U1} [P] Synth test: the secret is not in the template, the SSM outputs exist, and the provisioner is not in the VPC, in `IG/__tests__/PublicReaderKeyStack.test.ts`.
     - A pointer outside the trusted set is refused.

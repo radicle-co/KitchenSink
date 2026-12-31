@@ -35,9 +35,9 @@ import { makeRecipeDetail } from '../recipes/__fixtures__/recipeFixtures';
 /** The route under the providers the app root mounts: the cook's ticks, the session's timer and the snackbar host. */
 const { Wrapper: CookingProviders } = makeCookingWrapper();
 
-function CookingRouteWithMarks(): ReactNode {
+function CookingRouteWithMarks({ subject }: { readonly subject?: string }): ReactNode {
     return (
-        <CookingProviders>
+        <CookingProviders subject={subject}>
             <CookingRoute id="rec_1" />
         </CookingProviders>
     );
@@ -101,7 +101,9 @@ describe('CookingRoute: a failed server prefetch falls through to the browser re
         );
     }
 
-    it('ships the cooking screen in the server HTML when the prefetch succeeded, without reading', () => {
+    // The cook's kept step is on their device, so the server draws no step: the browser draws the kept one, from the
+    // prefetched recipe.
+    it('ships the cooking screen with no step in the server HTML, and the browser draws it without reading', async () => {
         const client = createFakeRecipeServiceClient();
         const read = vi.spyOn(client, 'getRecipeById');
         const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
@@ -112,8 +114,13 @@ describe('CookingRoute: a failed server prefetch falls through to the browser re
 
         const html = renderToString(page(client, queryClient));
 
-        expect(html).toMatch(/Step\s1\sof\s2/u);
-        expect(html).not.toContain('Step –');
+        expect(html).toContain('id="cooking-surface"');
+        expect(html).toContain('aria-busy="true"');
+        expect(html).not.toContain(STEP_TEXT);
+
+        render(page(client, queryClient));
+
+        expect(await screen.findByText(stepOf(1, 2))).toBeInTheDocument();
         expect(read).not.toHaveBeenCalled();
     });
 
@@ -312,8 +319,9 @@ describe('CookingRoute: a cook on a step is not moved by a later read', () => {
         const view = renderWithRecipeClient(<CookingRouteWithMarks />, client, { queryClient });
         await screen.findByText(stepOf(1, 4));
         await user.click(nextStep());
+        await screen.findByText(stepOf(2, 4));
         await user.click(nextStep());
-        expect(screen.getByText(stepOf(3, 4))).toBeInTheDocument();
+        expect(await screen.findByText(stepOf(3, 4))).toBeInTheDocument();
 
         return { user, client, read, queryClient, rerender: view.rerender };
     }
@@ -393,7 +401,7 @@ describe('CookingRoute: a cook on a step is not moved by a later read', () => {
         const { rerender } = await cookingOnStepThree();
         useAuthMock.mockReturnValue({ sessionClaims: { external_id: 'usr_other' } });
 
-        rerender(<CookingRouteWithMarks />);
+        rerender(<CookingRouteWithMarks subject="user_2" />);
 
         expect(await screen.findByText(stepOf(1, 4))).toBeInTheDocument();
     });
@@ -405,7 +413,7 @@ describe('CookingRoute: a cook on a step is not moved by a later read', () => {
         const { rerender } = await cookingOnStepThree();
         useUserProfileMock.mockReturnValue({ status: 'success', isLoading: false, data: { user: { id: 'usr_2' } } });
 
-        rerender(<CookingRouteWithMarks />);
+        rerender(<CookingRouteWithMarks subject="user_2" />);
 
         expect(await screen.findByText(stepOf(1, 4))).toBeInTheDocument();
     });
@@ -518,7 +526,8 @@ describe('CookingRoute: the offline notice', () => {
         });
         render(cooking(true));
 
-        const exit = await screen.findByRole('button', { name: 'Exit cooking mode' });
+        await screen.findByText(stepOf(1, 2));
+        const exit = screen.getByRole('button', { name: 'Exit cooking mode' });
         const notices = screen.getAllByText(OFFLINE);
 
         expect(notices).toHaveLength(1);

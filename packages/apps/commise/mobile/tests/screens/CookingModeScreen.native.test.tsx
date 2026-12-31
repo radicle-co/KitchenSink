@@ -46,8 +46,8 @@ const onEdit = vi.fn();
 const onHome = vi.fn();
 const { Wrapper: CookingProviders } = makeCookingWrapper();
 /** The screen under the providers the app root mounts: ticks, timer, snackbar host and hardware Back. */
-const screenOf = () => (
-    <CookingProviders>
+const screenOf = (subject?: string) => (
+    <CookingProviders subject={subject}>
         <CookingModeScreen recipeId="rec_1" routeKey="cook-route" onLeave={onLeave} onEdit={onEdit} onHome={onHome} />
     </CookingProviders>
 );
@@ -71,8 +71,9 @@ async function cookingOnStepThree() {
     const view = renderWithRecipeClient(screenOf(), client, { queryClient });
     await screen.findByText(stepOf(1, 4));
     fireEvent.click(nextStep());
+    await screen.findByText(stepOf(2, 4));
     fireEvent.click(nextStep());
-    expect(screen.getByText(stepOf(3, 4))).toBeTruthy();
+    expect(await screen.findByText(stepOf(3, 4))).toBeTruthy();
 
     return { client, read, queryClient, rerender: view.rerender };
 }
@@ -189,8 +190,9 @@ describe('CookingModeScreen: a cook on a step is not moved by a later read', () 
         expect(onEdit).not.toHaveBeenCalled();
 
         fireEvent.click(nextStep());
+        await screen.findByText(stepOf(4, 4));
         fireEvent.click(nextStep());
-        expect(screen.getByRole('heading', { name: 'All 4 steps done' })).toBeTruthy();
+        expect(await screen.findByRole('heading', { name: 'All 4 steps done' })).toBeTruthy();
     });
 
     it('never draws the loading frame while a background fetch is in flight', async () => {
@@ -268,7 +270,7 @@ describe('CookingModeScreen: a cook on a step is not moved by a later read', () 
         const { rerender } = await cookingOnStepThree();
         vi.mocked(useSessionClaims).mockReturnValue({ external_id: 'usr_other' });
 
-        rerender(screenOf());
+        rerender(screenOf('user_2'));
 
         expect(await screen.findByText(stepOf(1, 4))).toBeTruthy();
     });

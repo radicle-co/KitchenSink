@@ -13,6 +13,8 @@ const PAID: SourceFacts = { ...READ, payment: 'paid' };
 const ALLOWED: PaidPublicEligibility = { kind: 'allowed' };
 const UNKNOWN: PaidPublicEligibility = { kind: 'unknown' };
 const recent = (holdEndsOn: string): PaidPublicEligibility => ({ kind: 'refused', reason: 'paidRecent', holdEndsOn });
+/** Held, and no date says until when. */
+const UNDATED: PaidPublicEligibility = { kind: 'refused', reason: 'paidRecent' };
 
 const ROWS: readonly (readonly [string, SourceFacts, PaidPublicEligibility])[] = [
     ['every signal read, none stated', READ, ALLOWED],
@@ -37,14 +39,22 @@ const ROWS: readonly (readonly [string, SourceFacts, PaidPublicEligibility])[] =
         { ...PAID, publishedOn: '2026-12-01', firstImportedOn: '2025-01-15' },
         recent('2027-06-01'),
     ],
-    ['no date at all: today is the start', PAID, recent('2027-06-30')],
+    ['no date at all', PAID, UNDATED],
+    [
+        "today's page date wins over an old first import",
+        { ...PAID, publishedOn: TODAY, firstImportedOn: '2025-01-15' },
+        recent('2027-06-30'),
+    ],
+    ['a first import in the future is not read', { ...PAID, firstImportedOn: '2027-01-01' }, UNDATED],
+    ['a date that stands for no date is not read', { ...PAID, publishedOn: '1970-01-01' }, UNDATED],
+    ['the earliest date that is read', { ...PAID, publishedOn: '1990-01-01' }, ALLOWED],
     [
         'a date in the future is not read',
         { ...PAID, publishedOn: '2027-01-01', firstImportedOn: '2025-01-15' },
         ALLOWED,
     ],
-    ['a day that no month has is not read', { ...PAID, publishedOn: '2025-02-31' }, recent('2027-06-30')],
-    ['a date with a time is not read', { ...PAID, publishedOn: '2025-01-15T00:00:00Z' }, recent('2027-06-30')],
+    ['a day that no month has is not read', { ...PAID, publishedOn: '2025-02-31' }, UNDATED],
+    ['a date with a time is not read', { ...PAID, publishedOn: '2025-01-15T00:00:00Z' }, UNDATED],
 ];
 
 describe('paidPublicEligibility', () => {

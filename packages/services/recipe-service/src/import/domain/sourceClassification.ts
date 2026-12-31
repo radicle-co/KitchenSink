@@ -58,7 +58,8 @@ export type PaidPublicEligibility =
     | { readonly kind: 'allowed' }
     | { readonly kind: 'unknown' }
     | { readonly kind: 'refused'; readonly reason: 'publisherOptOut' | 'aiOptOut' | 'paidSignature' }
-    | { readonly kind: 'refused'; readonly reason: 'paidRecent'; readonly holdEndsOn: string };
+    /** `holdEndsOn` is there only when a date of the page is known. */
+    | { readonly kind: 'refused'; readonly reason: 'paidRecent'; readonly holdEndsOn?: string };
 
 /** The signals whose absence from a reading means that nobody knows whether the page may be named (FR-012b). */
 const hasUnreadSignal = (facts: SourceFacts): boolean =>
@@ -68,7 +69,9 @@ const isClearlyPaid = (facts: SourceFacts): boolean => facts.payment === 'paid' 
 
 /** A licence address without its scheme and final slash, in one case. */
 const licenceKey = (address: string): string => {
-    const bare = address.trim().toLowerCase().split('://').at(-1) ?? '';
+    const lower = address.trim().toLowerCase();
+    const scheme = ['https://', 'http://'].find((prefix) => lower.startsWith(prefix));
+    const bare = scheme === undefined ? lower : lower.slice(scheme.length);
 
     return bare.endsWith('/') ? bare.slice(0, -1) : bare;
 };
@@ -147,11 +150,14 @@ export function classifySource(facts: SourceFacts, lists: SourceLists, covers: L
 /** The UTC calendar day of an instant, `YYYY-MM-DD`. */
 const dayOf = (instant: number): string => new Date(instant).toISOString().slice(0, 10);
 
-/** A date that can be read: a real calendar day that is not after today. Anything else counts as not read. */
+/** Systems write an earlier day, such as the first day of 1970, where they hold no date. */
+const EARLIEST_PAGE_DAY = '1990-01-01';
+
+/** A date that can be read: a real calendar day from {@link EARLIEST_PAGE_DAY} to today. Anything else counts as not read. */
 const readDay = (day: string | null | undefined, today: string): string | undefined => {
     const parsed = z.iso.date().safeParse(day);
 
-    return parsed.success && parsed.data <= today ? parsed.data : undefined;
+    return parsed.success && parsed.data >= EARLIEST_PAGE_DAY && parsed.data <= today ? parsed.data : undefined;
 };
 
 /** The same day of the month, the hold's months later, or that month's last day. In UTC. */
@@ -166,11 +172,12 @@ function holdEndOf(start: string): string {
 
 /**
  * Whether a public version that Commise writes may be made of this page. A clearly read refusal wins over a signal that was
- * not read, and only a clearly paid page has a signature rule or a hold.
+ * not read, and only a clearly paid page has a signature rule or a hold. A source that is open and is published in the
+ * cook's own words does not ask this.
  *
  * @param facts - What is known of the source.
  * @param clock - Milliseconds since the epoch.
- * @returns `allowed`, `unknown`, or the first reason that refuses, with the day that ends a hold.
+ * @returns `allowed`, `unknown`, or the first reason that refuses, with the day that ends a hold when it is known.
  */
 export function paidPublicEligibility(
     facts: SourceFacts,
@@ -190,7 +197,12 @@ export function paidPublicEligibility(
         }
 
         const today = dayOf(clock.now());
-        const start = readDay(facts.publishedOn, today) ?? readDay(facts.firstImportedOn, today) ?? today;
+        const start = readDay(facts.publishedOn, today) ?? readDay(facts.firstImportedOn, today);
+
+        if (start === undefined) {
+            return { kind: 'refused', reason: 'paidRecent' };
+        }
+
         const holdEndsOn = holdEndOf(start);
 
         if (today < holdEndsOn) {

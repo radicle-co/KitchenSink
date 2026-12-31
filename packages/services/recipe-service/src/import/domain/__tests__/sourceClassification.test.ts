@@ -53,6 +53,17 @@ const ROWS: readonly (readonly [string, SourceFacts, SourceClassification])[] = 
     ['not a public-domain work', { curatorPublicDomain: false }, THIRD_PARTY],
     ['an honoured licence', { licence: `https://${BY}/` }, OPEN],
     ['an honoured licence with another scheme and no final slash', { licence: `http://${BY}` }, OPEN],
+    ['an honoured licence with capitals and spaces around it', { licence: ` HTTPS://${BY.toUpperCase()}/ ` }, OPEN],
+    [
+        'an honoured licence in the query of another address',
+        { licence: `https://plain.example/reuse?not=https://${BY}/` },
+        THIRD_PARTY,
+    ],
+    [
+        'CC BY-NC with an honoured licence after its hash',
+        { licence: `https://creativecommons.org/licenses/by-nc/4.0/#://${BY}/` },
+        THIRD_PARTY,
+    ],
     ['a licence that is not on the list', { licence: 'https://plain.example/terms' }, THIRD_PARTY],
     ['CC BY-NC, even from the list', { licence: 'https://creativecommons.org/licenses/by-nc/4.0/' }, THIRD_PARTY],
     ['CC BY-ND, even from the list', { licence: 'https://creativecommons.org/licenses/by-nd/4.0/' }, THIRD_PARTY],

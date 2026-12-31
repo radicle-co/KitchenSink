@@ -24,6 +24,9 @@ export const KEPT_KEY_PREFIX = 'cook.v2.';
  */
 export const keptKeyFor = (clerkUserId: string): string => `${KEPT_KEY_PREFIX}${clerkUserId}`;
 
+/** The name every open tab of one cook holds, so a tab that loads knows it is not alone (KTD9). */
+export const keptPresenceName = (clerkUserId: string): string => `${KEPT_KEY_PREFIX}alive.${clerkUserId}`;
+
 const isoInstant = z.iso.datetime({ offset: true });
 
 const stepRefSchema = z.strictObject({

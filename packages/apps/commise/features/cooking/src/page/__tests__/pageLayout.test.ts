@@ -117,15 +117,24 @@ describe('pageEdges', () => {
     const edges = (width: number, height: number, scale = 1) => pageEdges({ width, height, scale });
 
     it.each([
-        ['a phone', 390, 844, 1, { start: 48, end: 16 }, 32],
-        ['a phone with no room for the number', 320, 568, 2, { start: 16, end: 16 }, 0],
-        ['a tablet upright', 820, 1180, 1, { start: 40, end: 0 }, 40],
-        ['a desktop', 1280, 800, 1, { start: 80, end: 32 }, 48],
-    ] as const)('gives %s its pads and the pull of a tick row', (_name, width, height, scale, pads, pull) => {
-        expect(edges(width, height, scale)).toEqual({ now: pads, coming: pads, pull });
+        ['a phone', 390, 844, 1, { start: 48, end: 16 }, 32, undefined],
+        ['a phone with no room for the number', 320, 568, 2, { start: 16, end: 16 }, 0, undefined],
+        ['a tablet upright', 820, 1180, 1, { start: 40, end: 0 }, 40, 640],
+        ['a desktop', 1280, 800, 1, { start: 80, end: 32 }, 48, undefined],
+    ] as const)('gives %s its pads and the pull of a tick row', (_name, width, height, scale, pads, pull, column) => {
+        expect(edges(width, height, scale)).toEqual({ now: pads, coming: pads, pull, column });
     });
 
     it('pads the two sideways columns apart', () => {
         expect(edges(844, 390)).toEqual({ now: { start: 56, end: 24 }, coming: { start: 24, end: 24 }, pull: 32 });
+    });
+});
+
+describe('pageEdges: the column', () => {
+    it('centres a tablet’s column of at most 640 with 24 at each side, and no other width has one', () => {
+        expect(pageEdges({ width: 820, height: 1180, scale: 1 }).column).toBe(640);
+        expect(pageEdges({ width: 660, height: 900, scale: 1 }).column).toBe(612);
+        expect(pageEdges({ width: 390, height: 844, scale: 1 }).column).toBeUndefined();
+        expect(pageEdges({ width: 1280, height: 800, scale: 1 }).column).toBeUndefined();
     });
 });

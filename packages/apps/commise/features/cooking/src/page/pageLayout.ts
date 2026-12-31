@@ -45,6 +45,8 @@ export interface Pads {
 export interface PageEdges {
     readonly now: Pads;
     readonly coming: Pads;
+    /** The width of a tablet's centred column; no other room has one. */
+    readonly column?: number;
     /** How far a tick row starts before the words of a one-line step, so its words start where theirs do. */
     readonly pull: number;
 }
@@ -73,9 +75,9 @@ export const PAGE_CLASS = {
     noNumber:
         '[@media(max-width:15rem)]:hidden [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:hidden',
     /** The current step's own pads. */
-    now: 'pe-4 ps-12 [@media(max-width:15rem)]:ps-4 [@media(min-width:640px)_and_(min-height:416.02px)]:pe-0 [@media(min-width:640px)_and_(min-height:416.02px)]:ps-10 [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:pe-6 [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:ps-14 min-[1024px]:min-[62rem]:pe-8! min-[1024px]:min-[62rem]:ps-20!',
+    now: 'pe-4 ps-12 [@media(max-width:15rem)]:ps-4 [@media(min-width:640px)_and_(min-height:416.02px)]:pe-0 [@media(min-width:640px)_and_(min-height:416.02px)]:ps-10 [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:pe-6 [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:ps-14 min-[1024px]:min-[62rem]:pe-8! min-[1024px]:min-[62rem]:ps-20! [@media(min-width:640px)_and_(min-height:416.02px)]:mx-auto [@media(min-width:640px)_and_(min-height:416.02px)]:w-[min(640px,100%-48px)] min-[1024px]:min-[62rem]:mx-0! min-[1024px]:min-[62rem]:w-auto!',
     /** The coming steps' pads. */
-    coming: 'pe-4 ps-12 [@media(max-width:15rem)]:ps-4 [@media(min-width:640px)_and_(min-height:416.02px)]:pe-0 [@media(min-width:640px)_and_(min-height:416.02px)]:ps-10 [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:px-6 min-[1024px]:min-[62rem]:pe-8! min-[1024px]:min-[62rem]:ps-20!',
+    coming: 'pe-4 ps-12 [@media(max-width:15rem)]:ps-4 [@media(min-width:640px)_and_(min-height:416.02px)]:pe-0 [@media(min-width:640px)_and_(min-height:416.02px)]:ps-10 [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:px-6 min-[1024px]:min-[62rem]:pe-8! min-[1024px]:min-[62rem]:ps-20! [@media(min-width:640px)_and_(min-height:416.02px)]:mx-auto [@media(min-width:640px)_and_(min-height:416.02px)]:w-[min(640px,100%-48px)] min-[1024px]:min-[62rem]:mx-0! min-[1024px]:min-[62rem]:w-auto!',
     /** Where the step's number stands. */
     number: 'start-4 [@media(min-width:640px)_and_(min-height:416.02px)]:start-0 [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:start-6 min-[1024px]:min-[62rem]:start-8!',
     /** A tick row: it starts in the number's margin, and its gap takes what the box leaves. */
@@ -145,7 +147,9 @@ export function pageEdges(room: CookingRoom): PageEdges {
     const pads = hasAside ? desktop : comingFlowsOn ? tablet : numbered;
     const pull = hasAside ? PULL.desktop : comingFlowsOn ? PULL.tablet : PULL.phone;
 
-    return { now: pads, coming: pads, pull: showsStepNumber ? pull : 0 };
+    const column = comingFlowsOn && !hasAside ? Math.min(COLUMN.max, room.width - EDGES.tablet) : undefined;
+
+    return { now: pads, coming: pads, column, pull: showsStepNumber ? pull : 0 };
 }
 
 /**

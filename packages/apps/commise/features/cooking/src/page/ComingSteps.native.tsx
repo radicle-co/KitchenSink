@@ -63,10 +63,20 @@ export const ComingSteps: FC<ComingStepsProps> = ({ coming: { next, later, after
     const copy = useMessages(pageMessages);
     const room = useCookingRoom();
     const { comingFlowsOn } = pageLayout(room);
-    const { start, end } = pageEdges(room).coming;
+    const {
+        coming: { start, end },
+        column,
+    } = pageEdges(room);
 
     return (
-        <YStack gap="$4" paddingStart={start} paddingEnd={end} paddingTop="$5">
+        <YStack
+            gap="$4"
+            paddingStart={start}
+            paddingEnd={end}
+            paddingTop="$5"
+            width={column}
+            alignSelf={column === undefined ? undefined : 'center'}
+        >
             {next === undefined ? null : <Block step={next} heading={copy.thenStep} typeRole="body" />}
             {comingFlowsOn
                 ? later.map((step, index) => (

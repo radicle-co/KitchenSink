@@ -17,11 +17,23 @@ import type { NowStepProps } from './pageProps.js';
  */
 export const NowStep: FC<NowStepProps> = ({ label, number, children }) => {
     const room = useCookingRoom();
-    const { start, end } = pageEdges(room).now;
+    const {
+        now: { start, end },
+        column,
+    } = pageEdges(room);
     const numbered = number !== undefined && pageLayout(room).showsStepNumber;
 
     return (
-        <YStack role="region" aria-label={label} collapsable={false} gap="$2" paddingStart={start} paddingEnd={end}>
+        <YStack
+            role="region"
+            aria-label={label}
+            collapsable={false}
+            gap="$2"
+            paddingStart={start}
+            paddingEnd={end}
+            width={column}
+            alignSelf={column === undefined ? undefined : 'center'}
+        >
             {numbered ? (
                 <XStack aria-hidden position="absolute" top={0} start="$4">
                     <Text typeRole="stepText" color="$actionText">

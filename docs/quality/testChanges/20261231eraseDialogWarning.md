@@ -1,6 +1,6 @@
 # Test change: the erase dialog warns at the button when the recipes did not load, and starts at its title on the web
 
-TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/useAccountEraseFlow.test.tsx` blob=89744d0e3f79a4db72d73489080e9b9cd2ff5b49
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/useAccountEraseFlow.test.tsx` blob=6913ecfe10c1aeab86e99cf09f506099ce500d85
 
 - kind: assertionEdit
 - reason: a wait that ends without the recipes is no longer announced, because the warning at the button is its own

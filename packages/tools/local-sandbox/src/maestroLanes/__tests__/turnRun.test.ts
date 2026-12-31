@@ -6,7 +6,8 @@ import { appendLedger } from '@kitchensink/e2e-plan/appendLedger';
 import { parseLedger, type LedgerEvent } from '@kitchensink/e2e-plan/runLedger';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { DeviceAdapter, LanePlatform } from '../laneTypes.js';
+import { makeFakeAdapter } from '../__fixtures__/fakeAdapter.js';
+import type { LanePlatform } from '../laneTypes.js';
 import { LockWaitAbortedError } from '../lockWaitAbortedError.js';
 import { RoomWaitAbortedError } from '../roomWaitAbortedError.js';
 import { createRunRecorder } from '../runRecorder.js';
@@ -138,7 +139,7 @@ describe('turnDeps — what one turn takes from its slot', () => {
             adapterFor: (platform, slot) => {
                 slots.push(slot);
 
-                return { platform } as DeviceAdapter;
+                return makeFakeAdapter([], platform);
             },
             startServices: (serviceLog) => {
                 logs.push(serviceLog('parseWorker'));

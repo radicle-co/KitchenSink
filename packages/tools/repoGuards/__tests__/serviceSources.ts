@@ -212,16 +212,14 @@ export function visit(root: ts.Node, callback: (node: ts.Node) => void): void {
 /**
  * Parse one file.
  *
- * `ScriptKind.TSX` for a `.tsx` file, `ScriptKind.TS` for every other: the only non-TypeScript files any gate
- * parses are the `esbuild.mjs` bundler configs, which are plain ESM that the TypeScript parser reads without complaint.
+ * `ScriptKind.TS` regardless of extension: the only non-TypeScript files any gate parses are the `esbuild.mjs`
+ * bundler configs, which are plain ESM that the TypeScript parser reads without complaint.
  *
  * @param source - The file to parse.
  * @returns The parsed source file.
  */
 export function parse({ file, contents }: SourceFile): ts.SourceFile {
-    const kind = file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-
-    return ts.createSourceFile(file, contents, ts.ScriptTarget.Latest, /* setParentNodes */ false, kind);
+    return ts.createSourceFile(file, contents, ts.ScriptTarget.Latest, /* setParentNodes */ false, ts.ScriptKind.TS);
 }
 
 /**

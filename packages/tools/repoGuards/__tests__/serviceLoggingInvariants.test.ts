@@ -55,6 +55,7 @@ import {
     visit,
 } from './serviceSources.js';
 import { nestFactoryCreateCalls } from './nestFactoryCreateCalls.js';
+import { parseModule } from './appSources.js';
 
 /** The package whose adoption makes a service a subject of these gates. */
 const PACKAGE = '@kitchensink/service-logging';
@@ -490,18 +491,29 @@ function uncleanedStarts(source: SourceFile): readonly string[] {
 /** The calls of `init` from a `@sentry/*` package in a file, through a namespace or a named import. */
 function sentryStarts(source: SourceFile): readonly ts.CallExpression[] {
     const callees = new Set([...sentryNamespaces(source)].map((namespace) => `${namespace}.init`));
-    const tree = parse(source);
+    const tree = parseModule(source.file, source.contents);
     const calls: ts.CallExpression[] = [];
 
-    visit(tree, (node) => {
+    for (const statement of tree.statements) {
         if (
-            ts.isImportSpecifier(node) &&
-            (node.propertyName ?? node.name).text === 'init' &&
-            importsFromSentry(tree, node)
+            !ts.isImportDeclaration(statement) ||
+            !ts.isStringLiteral(statement.moduleSpecifier) ||
+            !statement.moduleSpecifier.text.startsWith('@sentry/')
         ) {
-            callees.add(node.name.text);
+            continue;
         }
-    });
+
+        const bindings = statement.importClause?.namedBindings;
+
+        if (bindings !== undefined && ts.isNamedImports(bindings)) {
+            for (const element of bindings.elements) {
+                if ((element.propertyName ?? element.name).text === 'init') {
+                    callees.add(element.name.text);
+                }
+            }
+        }
+    }
+
     visit(tree, (node) => {
         if (ts.isCallExpression(node) && callees.has(referenceText(node.expression) ?? '')) {
             calls.push(node);
@@ -509,19 +521,6 @@ function sentryStarts(source: SourceFile): readonly ts.CallExpression[] {
     });
 
     return calls;
-}
-
-/** Whether an import specifier belongs to an import of a `@sentry/*` package. */
-function importsFromSentry(tree: ts.SourceFile, specifier: ts.ImportSpecifier): boolean {
-    return tree.statements.some(
-        (statement) =>
-            ts.isImportDeclaration(statement) &&
-            ts.isStringLiteral(statement.moduleSpecifier) &&
-            statement.moduleSpecifier.text.startsWith('@sentry/') &&
-            statement.importClause?.namedBindings !== undefined &&
-            ts.isNamedImports(statement.importClause.namedBindings) &&
-            statement.importClause.namedBindings.elements.includes(specifier),
-    );
 }
 
 /**

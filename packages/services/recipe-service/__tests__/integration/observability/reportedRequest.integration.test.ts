@@ -4,7 +4,6 @@
  */
 import { randomUUID } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
 
 import * as Sentry from '@sentry/nestjs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -29,10 +28,14 @@ describe('the reports of a failed request', () => {
         });
         await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
 
-        const { port } = server.address() as AddressInfo;
+        const address = server.address();
 
-        // `theme` is a cookie name the SDK does not filter by itself.
-        await fetch(`http://127.0.0.1:${String(port)}/probe`, {
+        if (address === null || typeof address === 'string') {
+            throw new Error('the server has no port');
+        }
+
+        // A cookie name with no special meaning to the SDK.
+        await fetch(`http://127.0.0.1:${String(address.port)}/probe`, {
             headers: { authorization: `Bearer ${BEARER}`, cookie: `theme=${COOKIE}`, 'user-agent': AGENT },
         });
         await vi.waitFor(() => {

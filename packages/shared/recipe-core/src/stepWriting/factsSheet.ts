@@ -108,10 +108,14 @@ function tier(copy: string, found: readonly NameFound[]): (measure: DigitMeasure
             hit = found.at(passed);
         }
 
+        const owner = nearest;
+        // A name can own only the first amount after it: each later gap holds a digit. So it is asked once.
+        nearest = undefined;
+
         if (
-            nearest !== undefined &&
-            !tied.has(nearest) &&
-            OWN_AMOUNT_GAP.test(copy.slice(nearest.at + nearest.length, measure.at))
+            owner !== undefined &&
+            !tied.has(owner) &&
+            OWN_AMOUNT_GAP.test(copy.slice(owner.at + owner.length, measure.at))
         ) {
             return null;
         }

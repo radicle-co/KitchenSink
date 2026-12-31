@@ -114,11 +114,16 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
     const [started, setStarted] = useState(false);
     const stored = doc?.entries[recipeId];
     const live = stored?.kind === 'cooking' ? stored : undefined;
-    // Another tab may end the session: this one keeps showing where it was.
+    const ready = doc !== undefined;
+    // Another tab may end the session: this one keeps showing where it was. A record that stops being readable belongs
+    // to a cook who left, so what was shown goes with it.
     const [shown, setShown] = useState(live);
 
     if (live !== undefined && live !== shown) {
         setShown(live);
+    } else if (!ready && (shown !== undefined || started)) {
+        setShown(undefined);
+        setStarted(false);
     }
 
     const entry = live ?? shown;
@@ -136,7 +141,6 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
     const focusLine = focusLineIndex(ticks, stepIndex, steps);
     const untouched = stepIndex === 0 && (entry?.marks.length ?? 0) === 0;
     const status: SessionStatus = done ? 'complete' : untouched ? 'idle' : 'cooking';
-    const ready = doc !== undefined;
 
     const start = useCallback(
         () => kept.dispatch({ type: 'startSession', recipeId, step: { index: 0, digest: digests[0] } }),

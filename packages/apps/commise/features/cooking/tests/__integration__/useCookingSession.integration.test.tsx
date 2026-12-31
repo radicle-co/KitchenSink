@@ -3,6 +3,7 @@ import { InvalidTotalStepsError, stepDigest } from '@kitchensink/cooking-core';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { settle } from '../../src/__fixtures__/settleKept.js';
 import { makeKeptSession } from '../../src/__fixtures__/makeKeptSession.js';
 import { navOf } from '../../src/cookingCopy.js';
 import { cookingMessages } from '../../src/messages.js';
@@ -366,6 +367,29 @@ describe('useCookingSession — the cook comes back (CK-008)', () => {
 });
 
 describe('useCookingSession — the start', () => {
+    it('never draws the last cook’s step to the next cook on this device', async () => {
+        const { kept, wrapper } = await makeKeptSession();
+        const seen: { loading: boolean; position: number }[] = [];
+        const { result } = renderHook(
+            () => {
+                const session = useCookingSession({ recipeId: 'rec_1', steps: STEPS });
+                seen.push({ loading: session.loading, position: session.place.position });
+
+                return session;
+            },
+            { wrapper },
+        );
+        await settle();
+        await settle(() => result.current.next());
+        expect(result.current.place.position).toBe(2);
+        seen.length = 0;
+
+        await settle(() => kept.scope('user_2'));
+
+        expect(seen.filter((render) => !render.loading && render.position === 2)).toEqual([]);
+        expect(result.current.place.position).toBe(1);
+    });
+
     it('is loading until the start has answered, so a session older than a day never flashes its old step', async () => {
         const data = new Map([[KEY, serializedAt(2, new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString())]]);
         const { wrapper } = await makeKeptSession(data);

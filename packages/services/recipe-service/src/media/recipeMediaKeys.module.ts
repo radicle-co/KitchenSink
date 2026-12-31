@@ -7,4 +7,5 @@ import { RecipeMediaKeysDal } from './recipeMediaKeys.dal.js';
     providers: [RecipeMediaKeysDal],
     exports: [RecipeMediaKeysDal],
 })
+// eslint-disable-next-line @typescript-eslint/no-extraneous-class -- a Nest module is its decorator; the class is empty by design.
 export class RecipeMediaKeysModule {}

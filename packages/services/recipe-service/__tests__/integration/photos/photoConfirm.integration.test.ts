@@ -101,7 +101,7 @@ describe('asking for an upload address (integration: real pipeline, mocked depen
 
         expect(response.status).toBe(200);
         expect(await response.json()).toMatchObject({ key: signed });
-        expect(signed?.startsWith(`recipes/${OWNER_KEY}/${RECIPE_KEY}/photos/`)).toBe(true);
+        expect(signed.startsWith(`recipes/${OWNER_KEY}/${RECIPE_KEY}/photos/`)).toBe(true);
         expect(signed).not.toContain(COOK);
         expect(signed).not.toContain(RECIPE_ID);
     });

@@ -126,8 +126,8 @@ describe('version-archive drain (T133 integration)', () => {
             FROM recipes recipe JOIN owner_media_keys cook ON cook.owner_id = recipe.owner_id
             WHERE recipe.id = ${recipeId}
         `);
-        const ownerKey = keys.rows[0]!.owner_key;
-        const recipeKey = keys.rows[0]!.recipe_key;
+        const ownerKey = keys.rows[0].owner_key;
+        const recipeKey = keys.rows[0].recipe_key;
         expect(mediaKeys).toEqual({ ownerKey, recipeKey });
         const key = `recipes/${ownerKey}/${recipeKey}/versions/101.json`;
         await s3.send(

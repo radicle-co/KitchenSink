@@ -159,7 +159,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
             // alone dropped drizzle's wrapped Postgres error, which is why `renderThrowable` exists. A failed statement
             // goes as `reportableError` gives it, without causes, because its message and causes hold the values.
             // `@kitchensink/service-logging` renders and scrubs what it is given; the response carries none of it.
-            this.logger.error(`${route} -> ${status} ${body.code}: ${body.message}`, { error: reported });
+            this.logger.error(`${route} -> ${String(status)} ${body.code}: ${body.message}`, { error: reported });
         } else {
             // A 4xx (and the readiness 503's sibling cases) is expected control flow: visible at `warn` with the
             // code, so a log query can group failures without a stack per request.

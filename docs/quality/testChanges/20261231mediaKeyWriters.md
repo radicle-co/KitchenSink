@@ -21,21 +21,21 @@ TEST-CHANGE: `packages/services/recipe-service/tests/e2e/photos/upload.e2e.test.
 - coverage: this file. Red with the two keys swapped in recipeMediaPrefix (1 of 5).
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-workers/src/handlers/__tests__/versionArchiveWorker.test.ts` blob=698e430f33502fc0188fed70573b67cebf41b86a
+TEST-CHANGE: `packages/services/recipe-workers/src/handlers/__tests__/versionArchiveWorker.test.ts` blob=4879c50e25c45e5f786eb4153664cb58e9053976
 
 - kind: assertionEdit
 - reason: the address is built from the media keys and the loaded row; a refused write is expected without the client's text; the rows of the removed function snapshotObjectKey are gone.
 - coverage: this file, rows of the handler (address, no keys, version number of the row, refused write). The new rows were red before the change.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-workers/tests/e2e/archive/archive.e2e.test.ts` blob=b1e7ed8fa5ce024322bdf9abb65203d5e70b2344
+TEST-CHANGE: `packages/services/recipe-workers/tests/e2e/archive/archive.e2e.test.ts` blob=b48037606ffde05ad228cfcad029c89376266f01
 
 - kind: assertionEdit
 - reason: the expected address has the two media keys.
 - coverage: this file; tests/e2e/erasure/mediaKeyErasure.e2e.test.ts, the row of the real archive worker, red with the keys swapped.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-workers/tests/e2e/archive/archiveErasureGuard.e2e.test.ts` blob=1e8cd38e8b42fc16c6e71f9d8934ed39f5f9afb8
+TEST-CHANGE: `packages/services/recipe-workers/tests/e2e/archive/archiveErasureGuard.e2e.test.ts` blob=dec986d734f28134f746eb07a45086b3135ea4e0
 
 - kind: assertionEdit
 - reason: the address is spelled from the two keys; snapshotObjectKey is removed.

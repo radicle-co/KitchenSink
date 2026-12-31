@@ -1,6 +1,6 @@
 import { inspect } from 'node:util';
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 import type { SQSEvent } from 'aws-lambda';
 import type { SQL } from 'drizzle-orm';
@@ -304,12 +304,14 @@ describe('ownerErasureRequested', () => {
 });
 
 describe('handler', () => {
-    let dbExecute: ReturnType<typeof vi.fn>;
+    let dbExecute: Mock<(query: SQL) => Promise<{ rows: Array<Record<string, unknown>> }>>;
 
     beforeEach(() => {
         process.env['RECIPE_ARCHIVE_BUCKET'] = 'archive-bucket';
         process.env['STAGE'] = 'pr-91';
-        dbExecute = vi.fn().mockResolvedValue({ rows: [makeVersionRow()] });
+        dbExecute = vi
+            .fn<(query: SQL) => Promise<{ rows: Array<Record<string, unknown>> }>>()
+            .mockResolvedValue({ rows: [makeVersionRow()] });
         vi.mocked(getRecipeDbMock).mockReturnValue({ execute: dbExecute } as never);
         s3Send.mockResolvedValue({});
     });

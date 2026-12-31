@@ -281,15 +281,15 @@ async function expectFieldClearOfFoot(dialog: Locator, phrase: Locator): Promise
 }
 
 /**
- * Scroll the body by the wheel until the field is partly under the foot: the state in which a keyboard focus must
- * scroll it clear. A field wholly out of view is centred by the browser whatever the scroll padding, so only a partly
+ * Scroll the body by the wheel until a field or a row is partly under the foot: the state in which a keyboard focus must
+ * scroll it clear. One wholly out of view is centred by the browser whatever the scroll padding, so only a partly
  * covered one tells a scroller with scroll padding from one without.
  */
-async function scrollFieldPartlyUnderFoot(page: Page, dialog: Locator, phrase: Locator): Promise<void> {
+async function scrollPartlyUnderFoot(page: Page, dialog: Locator, target: Locator): Promise<void> {
     await dialog.hover();
 
     for (let step = 0; step < 100; step += 1) {
-        const field = await phrase.boundingBox();
+        const field = await target.boundingBox();
         const top = await footTopOf(dialog);
 
         if (field !== null && field.y < top && field.y + field.height > top + 2) {
@@ -299,7 +299,7 @@ async function scrollFieldPartlyUnderFoot(page: Page, dialog: Locator, phrase: L
         await page.mouse.wheel(0, 10);
     }
 
-    throw new Error('the field never lay partly under the foot');
+    throw new Error('the target never lay partly under the foot');
 }
 
 /**
@@ -380,7 +380,7 @@ for (const { name, width, height } of ERASE_WINDOWS) {
         // Back to the field from the buttons by keyboard: the browser scrolls it clear of the pinned foot by the
         // scroller's scroll padding (SC 2.4.11). Radix opens the dialog with the field focused, so a second `focus()`
         // on it would do nothing.
-        await scrollFieldPartlyUnderFoot(page, dialog, phrase);
+        await scrollPartlyUnderFoot(page, dialog, phrase);
         await cancel.focus();
         await page.keyboard.press('Shift+Tab');
         await expect(phrase).toBeFocused();
@@ -628,6 +628,8 @@ test('the erase dialog starts at its title, and Tab brings the first control int
     const title = dialog.getByRole('heading', { name: 'Erase my data' });
     await expect(title).toBeFocused();
     await expect(title).toBeInViewport({ ratio: 1 });
+    // Partly under the foot, where the browser's own focus scroll leaves a row unless the foot is allowed for.
+    await scrollPartlyUnderFoot(page, dialog, recipe);
 
     await page.keyboard.press('Tab');
 

@@ -10,12 +10,14 @@ TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/useAcc
   with the recipes read is still asserted.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialog.test.tsx` blob=e8c62215b7b7fcf4ab086c1a30d5aa6c1176e474
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialog.test.tsx` blob=09a47d444e21152b9d1cc42ed0722cb01339b7f1
 
 - kind: assertionEdit
 - reason: one row passed the list's failure text as the announcement, which the dialog is no longer given. It now
-  passes the waiting line and then the warning, and the same region says the warning. The other changed lines are new
-  rows.
+  passes the waiting line and then the warning, and the same region says the warning. One row said that nothing
+  scrolls while the foot is not pinned. It now says that the focused phrase field is brought into view, because a list
+  that fails grows the body above the field. The browser rows at 568 and 800 px failed without that scroll. The other
+  changed lines are new rows.
 - coverage: this file. The text in the list's place is still shown once and is in no spoken region.
 - reviewer: qse
 
@@ -26,10 +28,10 @@ TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/Accoun
 - coverage: this file.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/web/tests/e2e/accountDangerZone.spec.ts` blob=262ca8d60442917c8e12b0c3187097b922bef21b
+TEST-CHANGE: `packages/apps/commise/web/tests/e2e/accountDangerZone.spec.ts` blob=f521bd2a57fdbf4b9646e1d472de69630598c066
 
 - kind: fixtureEdit
 - reason: the helper that finds the foot's top also knows the warning line, and the helper that opens the dialog with
-  a held list can now fail that list. No earlier assertion changes. The other changed lines are two new rows.
+  a held list can now fail that list. No earlier assertion changes. The helper that scrolls a field partly under the foot is renamed, because the title row also uses it on a checkbox. The other changed lines are new rows.
 - coverage: this file. If the warning is not found, the foot's top is read from the buttons alone.
 - reviewer: qse

@@ -5,15 +5,15 @@
     "layer": "feature",
     "coverage": {
         "components": 42,
-        "implementations": 77,
-        "props": 247,
+        "implementations": 76,
+        "props": 246,
         "documentedComponents": 42,
-        "implementationsWithModuleDoc": 77,
-        "implementationsWithComponentDoc": 77,
-        "documentedProps": 225,
-        "implementationsWithKind": 77,
+        "implementationsWithModuleDoc": 76,
+        "implementationsWithComponentDoc": 76,
+        "documentedProps": 224,
+        "implementationsWithKind": 76,
         "componentsWithPatternTag": 24,
-        "crossPlatformComponents": 36
+        "crossPlatformComponents": 35
     },
     "components": [
         {
@@ -4340,10 +4340,9 @@
                 "Adapter — the house fading scroller as the page's reading area"
             ],
             "platforms": [
-                "web",
-                "native"
+                "web"
             ],
-            "crossPlatform": true,
+            "crossPlatform": false,
             "propsDiverge": false,
             "documented": true,
             "implementations": [
@@ -4364,46 +4363,6 @@
                         }
                     ],
                     "description": "The reading area.\n\n`label` names the scroller. `NowStep` already says \"Step 4 of 6\", so give this one the region's name (\"Step\").",
-                    "tags": [
-                        {
-                            "name": "componentKind",
-                            "text": "render"
-                        }
-                    ],
-                    "detectedBy": "react-docgen-typescript",
-                    "exportKind": "named",
-                    "props": [
-                        {
-                            "name": "label",
-                            "type": "string",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The scroller's name.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
-                        }
-                    ],
-                    "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
-                },
-                {
-                    "name": "CookingReading",
-                    "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingReading.native.tsx",
-                    "dir": "packages/apps/commise/features/cooking/src/page",
-                    "moduleDoc": "page/CookingReading — the part of the cooking page that scrolls (native). Its parent nests one\n`ScrollerArea` for each ground.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "page/CookingReading — the part of the cooking page that scrolls (native). Its parent nests one"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Adapter — the house fading scroller as the page's reading area"
-                        }
-                    ],
-                    "description": "The reading area.",
                     "tags": [
                         {
                             "name": "componentKind",

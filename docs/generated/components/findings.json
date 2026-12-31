@@ -5,7 +5,7 @@
         "cross-platform-props-diverge": 35,
         "missing-component-doc": 161,
         "missing-module-doc": 24,
-        "platform-singleton": 129,
+        "platform-singleton": 130,
         "ref-api": 26,
         "undeclared-kind": 176,
         "undocumented-prop": 263
@@ -7165,6 +7165,16 @@
             "message": "props carry no JSDoc description",
             "evidence": [
                 "scrollerLabel"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresCooking/page/CookingReading",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingReading.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "web"
             ]
         },
         {

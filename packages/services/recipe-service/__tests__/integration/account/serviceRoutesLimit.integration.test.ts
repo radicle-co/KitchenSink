@@ -52,7 +52,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-    await booted?.close();
+    await booted.close();
     vi.unstubAllEnvs();
 
     if (savedLimit === undefined) {

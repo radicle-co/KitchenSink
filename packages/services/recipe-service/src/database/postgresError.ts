@@ -33,7 +33,7 @@ export function reportableError(error: unknown): unknown {
     const chain = causeChainOf(error);
     const statement = chain.find((link) => link instanceof DrizzleQueryError);
     const refusal = chain.find((link) => link instanceof DatabaseError);
-    const [thrown] = chain;
+    const thrown = chain.at(0);
 
     if (thrown === undefined || (statement === undefined && refusal === undefined)) {
         return error;

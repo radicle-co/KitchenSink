@@ -138,7 +138,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
         const http = host.switchToHttp();
         const request = http.getRequest<Request | undefined>();
         // The query is left out: a search sends the cook's words there.
-        const [path = ''] = (request?.originalUrl ?? request?.url ?? '').split('?');
+        const path = (request?.originalUrl ?? request?.url ?? '').split('?', 1).join('');
         const route = `${request?.method ?? ''} ${path}`.trim();
         const { status, body } = resolve(exception);
 
@@ -155,11 +155,10 @@ export class ApiExceptionFilter implements ExceptionFilter {
             const reported = reportableError(exception);
             Sentry.captureException(reported);
 
-            // ⛔ THE THROWABLE WHOLE (a failed statement in its reportable form), not pre-rendered. A 5xx must log the full error INCLUDING its `cause`
-            // chain — `.stack` alone dropped drizzle's wrapped Postgres error, which is why `renderThrowable`
-            // exists — but rendering it HERE produced free text the sink had not made, and the sink scrubs
-            // what it renders. `@kitchensink/service-logging` owns both halves: it renders the cause chain
-            // and scrubs the result. The response still deliberately carries none of it.
+            // ⛔ THE THROWABLE WHOLE, not pre-rendered: any other error goes with its `cause` chain, because `.stack`
+            // alone dropped drizzle's wrapped Postgres error, which is why `renderThrowable` exists. A failed statement
+            // goes as `reportableError` gives it, without causes, because its message and causes hold the values.
+            // `@kitchensink/service-logging` renders and scrubs what it is given; the response carries none of it.
             this.logger.error(`${route} -> ${status} ${body.code}: ${body.message}`, { error: reported });
         } else {
             // A 4xx (and the readiness 503's sibling cases) is expected control flow: visible at `warn` with the

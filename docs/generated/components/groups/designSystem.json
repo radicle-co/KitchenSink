@@ -7850,7 +7850,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "One column of `ScrollerArea`s, one after the other and never inside each other, that together hold all the content: an edge outside every area draws nothing, and\nthe cover of a half line spans the whole width.",
+                            "description": "One column of `ScrollerArea`s, one after the other and never inside each other, that together hold all the\ncontent: an edge outside every area draws nothing, and the cover of a half line spans the whole width.",
                             "declaredIn": "packages/apps/commise/ui/src/fadingScroller/props.ts"
                         },
                         {
@@ -7899,7 +7899,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "One column of `ScrollerArea`s, one after the other and never inside each other, that together hold all the content: an edge outside every area draws nothing, and\nthe cover of a half line spans the whole width.",
+                            "description": "One column of `ScrollerArea`s, one after the other and never inside each other, that together hold all the\ncontent: an edge outside every area draws nothing, and the cover of a half line spans the whole width.",
                             "declaredIn": "packages/apps/commise/ui/src/fadingScroller/props.ts"
                         },
                         {
@@ -9188,7 +9188,7 @@
                             "text": "@commise/ui/fading-scroller — an area of a `FadingScroller` with its own ground (native). It paints, and"
                         }
                     ],
-                    "description": "Orchestration: paints, and reports its box.",
+                    "description": "Presentational: paints, and reports its box.",
                     "tags": [
                         {
                             "name": "pattern",
@@ -9196,7 +9196,7 @@
                         },
                         {
                             "name": "componentKind",
-                            "text": "orchestration"
+                            "text": "render"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -9217,7 +9217,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "orchestration"
+                    "kind": "render"
                 }
             ]
         },

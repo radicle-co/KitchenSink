@@ -1,7 +1,7 @@
 /**
  * @module @commise/ui/fading-scroller — where one view stands in its scroller's content. `onLayout` answers only for
- * the parent, so the view is measured against the scroll view (`measureField`), again after each layout of any area or text
- * in the scroller and each change of the content's height.
+ * the parent, so the view is measured against the scroll view (`measureField`), again after each layout of any area or
+ * text in the scroller and each change of the content's height.
  *
  * @pattern Adapter over React Native's layout measurement
  */

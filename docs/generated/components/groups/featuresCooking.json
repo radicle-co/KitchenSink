@@ -6,13 +6,13 @@
     "coverage": {
         "components": 41,
         "implementations": 75,
-        "props": 236,
+        "props": 246,
         "documentedComponents": 41,
         "implementationsWithModuleDoc": 75,
         "implementationsWithComponentDoc": 75,
-        "documentedProps": 216,
+        "documentedProps": 226,
         "implementationsWithKind": 75,
-        "componentsWithPatternTag": 21,
+        "componentsWithPatternTag": 23,
         "crossPlatformComponents": 35
     },
     "components": [
@@ -3476,6 +3476,15 @@
                             "defaultValue": null,
                             "description": "What closes the list at the end of the recipe.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "stepCount",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipe's steps.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -3525,6 +3534,15 @@
                             "defaultValue": null,
                             "description": "What closes the list at the end of the recipe.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "stepCount",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipe's steps.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -3565,7 +3583,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -3583,7 +3601,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "CookingAside",
@@ -3601,7 +3619,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -3619,7 +3637,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -3657,7 +3675,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -3678,7 +3696,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "CookingDock",
@@ -3789,7 +3807,7 @@
                         },
                         {
                             "name": "primary",
-                            "type": "DockAction",
+                            "type": "PrimaryDockAction",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
@@ -3847,7 +3865,7 @@
                         },
                         {
                             "name": "primary",
-                            "type": "DockAction",
+                            "type": "PrimaryDockAction",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
@@ -3904,7 +3922,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -3940,7 +3958,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "CookingEnd",
@@ -4335,7 +4353,9 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/page",
-            "patterns": [],
+            "patterns": [
+                "Policy — `pageLayout` gives the margin of a recipe by its step count"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -4354,51 +4374,10 @@
                         {
                             "name": "module",
                             "text": "page/NowStep — the current step on web: its number in the margin, then the words its parent nests. CSS takes"
-                        }
-                    ],
-                    "description": "The current step.",
-                    "tags": [
-                        {
-                            "name": "componentKind",
-                            "text": "render"
-                        }
-                    ],
-                    "detectedBy": "react-docgen-typescript",
-                    "exportKind": "named",
-                    "props": [
-                        {
-                            "name": "label",
-                            "type": "string",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The region's name: the place.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
                         },
                         {
-                            "name": "number",
-                            "type": "number",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": null,
-                            "description": "Absent for a step of several lines: its tick boxes stand in the number's margin.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
-                        }
-                    ],
-                    "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
-                },
-                {
-                    "name": "NowStep",
-                    "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/page/NowStep.native.tsx",
-                    "dir": "packages/apps/commise/features/cooking/src/page",
-                    "moduleDoc": "page/NowStep (native) — the current step: its number in the margin where the room has one, then the words its\nparent nests.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "page/NowStep (native) — the current step: its number in the margin where the room has one, then the words its"
+                            "name": "pattern",
+                            "text": "Policy — `pageLayout` gives the margin of a recipe by its step count"
                         }
                     ],
                     "description": "The current step.",
@@ -4427,6 +4406,73 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "Absent for a step of several lines: its tick boxes stand in the number's margin.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "stepCount",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipe's steps.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "NowStep",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/NowStep.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/NowStep (native) — the current step: its number in the margin where the room has one, then the words its\nparent nests.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/NowStep (native) — the current step: its number in the margin where the room has one, then the words its"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — `pageLayout` gives the margin of a recipe by its step count"
+                        }
+                    ],
+                    "description": "The current step.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The region's name: the place.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "number",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Absent for a step of several lines: its tick boxes stand in the number's margin.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "stepCount",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipe's steps.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
                         }
                     ],
@@ -4470,7 +4516,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4493,11 +4539,20 @@
                             "defaultValue": null,
                             "description": "Ticks or unticks the line.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "stepCount",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipe's steps.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
                         }
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "NowStepLine",
@@ -4542,6 +4597,15 @@
                             "defaultValue": null,
                             "description": "Ticks or unticks the line.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "stepCount",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipe's steps.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -4584,7 +4648,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4598,11 +4662,20 @@
                             "defaultValue": null,
                             "description": "The line of the current step.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "stepCount",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipe's steps.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
                         }
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "NowStepText",
@@ -4638,6 +4711,15 @@
                             "defaultValue": null,
                             "description": "The line of the current step.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "stepCount",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipe's steps.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -4653,7 +4735,9 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/page",
-            "patterns": [],
+            "patterns": [
+                "Policy — `pageLayout` gives the margin of a recipe by its step count"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -4672,45 +4756,13 @@
                         {
                             "name": "module",
                             "text": "page/PreviousStep — the step before, small and ticked, above the current step (desktop)."
-                        }
-                    ],
-                    "description": "The step before.",
-                    "tags": [
+                        },
                         {
-                            "name": "componentKind",
-                            "text": "render"
+                            "name": "pattern",
+                            "text": "Policy — `pageLayout` gives the margin of a recipe by its step count"
                         }
                     ],
-                    "detectedBy": "react-docgen-typescript",
-                    "exportKind": "named",
-                    "props": [
-                        {
-                            "name": "step",
-                            "type": "ComingStepView",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The step before the current one.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
-                        }
-                    ],
-                    "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
-                },
-                {
-                    "name": "PreviousStep",
-                    "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/page/PreviousStep.native.tsx",
-                    "dir": "packages/apps/commise/features/cooking/src/page",
-                    "moduleDoc": "page/PreviousStep (native) — the step before, small and ticked, above the current step (desktop widths).",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "page/PreviousStep (native) — the step before, small and ticked, above the current step (desktop widths)."
-                        }
-                    ],
-                    "description": "The step before.",
+                    "description": "The step before: its first line, so the current step leads (R1).",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -4727,6 +4779,64 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The step before the current one.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "stepCount",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipe's steps.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "PreviousStep",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/PreviousStep.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/PreviousStep (native) — the step before, small and ticked, above the current step (desktop widths).",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/PreviousStep (native) — the step before, small and ticked, above the current step (desktop widths)."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — `pageLayout` gives the margin of a recipe by its step count"
+                        }
+                    ],
+                    "description": "The step before: its first line, so the current step leads (R1).",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "step",
+                            "type": "ComingStepView",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The step before the current one.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "stepCount",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipe's steps.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
                         }
                     ],

@@ -359,9 +359,8 @@ const deny = (
  *   `executionPolicyScoping.test.ts` with the reason, and stated here so that no reader mistakes them for scoped:
  *   S3 buckets (tagged after creation), EventBridge Scheduler schedules, SSM parameters and Secrets Manager secrets
  *   (explicit names carry the stage), CloudWatch alarms and dashboards, IAM instance profiles, CloudFront policies,
- *   key groups, public keys and key-value stores (id-addressed), CloudFront functions (name-scoped only), Application
- *   Auto Scaling (any ECS service's desired count), the API Gateway account settings and tags, log deliveries, and
- *   Lambda event source mappings.
+ *   key groups, public keys, key-value stores and router functions (id-addressed), Application Auto Scaling (any ECS
+ *   service's desired count), the API Gateway account settings and tags, log deliveries, and Lambda event source mappings.
  *   `RegisterTaskDefinition` takes no resource at all: it can add a NEW revision to any family.
  */
 function stageGrants(qualifier: 'ksnonprod' | 'ksprod'): Grant[] {
@@ -373,19 +372,16 @@ function stageGrants(qualifier: 'ksnonprod' | 'ksprod'): Grant[] {
         (service) => service !== EC2_PASS_ROLE_SERVICE && (!nonprod || service !== 'edgelambda.amazonaws.com'),
     );
     const mediaFunction = arn('cloudfront', `function/kitchensink-media-${nonprod ? 'sandbox' : 'prod'}`, false);
-    // CloudFormation names a router function from the CONSTRUCT path, so the stage is inside the name but not at its
-    // end (`us-east-1SandboxRouterprodRouterFunction...`). The tier Allow is therefore positive, and the other tier's
-    // Deny below is what separates `...Routerpr1...` from `...Routerprod...`.
-    const stageFunctions = [
-        ...(nonprod
-            ? [
-                  arn('cloudfront', 'function/*SandboxRouterpr*', false),
-                  arn('cloudfront', 'function/*SandboxRoutersandbox*', false),
-                  arn('cloudfront', 'function/kitchensink-sandox*', false),
-              ]
-            : [arn('cloudfront', 'function/*SandboxRouterprod*', false)]),
-        mediaFunction,
-    ];
+    // CloudFront Functions are named by CloudFormation from the CONSTRUCT path, so the stage is inside the name but
+    // not at its end (`us-east-1SandboxRouterprodRouterFunction...`). The tier Allow is therefore positive, and the
+    // other tier's Deny below is what separates `...Routerpr1...` from `...Routerprod...`.
+    const routerFunctions = nonprod
+        ? [
+              arn('cloudfront', 'function/*SandboxRouterpr*', false),
+              arn('cloudfront', 'function/*SandboxRoutersandbox*', false),
+              arn('cloudfront', 'function/kitchensink-sandox*', false),
+          ]
+        : [arn('cloudfront', 'function/*SandboxRouterprod*', false)];
     // The star stands for the id that AWS gives the list.
     const publicReadList = arn('wafv2', 'global/webacl/kitchensink-public-read-prod/*');
 
@@ -1160,14 +1156,22 @@ function stageGrants(qualifier: 'ksnonprod' | 'ksprod'): Grant[] {
                 arn('cloudfront', 'origin-request-policy/*', false),
                 arn('cloudfront', 'response-headers-policy/*', false),
                 arn('cloudfront', 'key-value-store/*', false),
-                ...stageFunctions,
+                ...routerFunctions,
             ],
         ),
-        // A tag update may send only the changed tags, so the request need not carry the tier tag.
-        allow(
+        ...ownAllow(
             'edge',
-            'MediaFunctionTags',
-            ['cloudfront:TagResource', 'cloudfront:UntagResource'],
+            'MediaFunctionOwn',
+            [
+                'cloudfront:DeleteFunction',
+                'cloudfront:DescribeFunction',
+                'cloudfront:GetFunction',
+                'cloudfront:ListTagsForResource',
+                'cloudfront:PublishFunction',
+                'cloudfront:TagResource',
+                'cloudfront:UntagResource',
+                'cloudfront:UpdateFunction',
+            ],
             [mediaFunction],
             [],
             own,

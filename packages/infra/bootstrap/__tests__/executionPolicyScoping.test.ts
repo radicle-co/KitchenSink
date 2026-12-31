@@ -99,7 +99,7 @@ const NAMED_RESIDUALS: Readonly<Record<string, string>> = {
     IamPassRoleToEc2:
         "EC2 evaluates an instance profile's PassRole with no role tags in its context; scoped to the tier's own role names, passed to EC2 only",
     CloudFrontPolicies:
-        'cache, origin-request, response-headers policies and access controls are addressed by id and cannot be tagged; key-value stores and functions are not scoped by a tag here',
+        'cache, origin-request, response-headers policies and access controls are addressed by id and cannot be tagged; key-value stores and router functions are not scoped by a tag here',
     CloudFrontKeyMaterial:
         'key groups and public keys have no resource type in the Service Authorization Reference, so their actions authorize on "*" only',
     AppAutoScaling: 'Application Auto Scaling takes no resource-level scope; limited to ECS service desired count',
@@ -327,14 +327,31 @@ describe.each(stageQualifiers)('executionPolicy(%s) — the media function', (qu
     const ownTag = { [TAG_KEY]: tierTagValue(qualifier) };
     const otherTag = { [TAG_KEY]: tierTagValue(qualifier === QUALIFIERS.prod ? QUALIFIERS.nonprod : QUALIFIERS.prod) };
 
+    it.each(['cloudfront:PublishFunction', 'cloudfront:UpdateFunction', 'cloudfront:DeleteFunction'])(
+        'can %s on its own media function only while that carries the tier tag',
+        (action) => {
+            expect(evaluates(merged(qualifier), action, own, ownTag)).toBe(true);
+            expect(evaluates(merged(qualifier), action, own, otherTag)).toBe(false);
+            expect(evaluates(merged(qualifier), action, own)).toBe(false);
+
+            for (const name of notItsMediaFunction(qualifier)) {
+                expect(evaluates(merged(qualifier), action, name, ownTag), name).toBe(false);
+            }
+        },
+    );
+
+    // CloudFormation reads before it creates, when there is no tag to show.
+    it('can describe its own media function before that carries a tag', () => {
+        expect(evaluates(merged(qualifier), 'cloudfront:DescribeFunction', own)).toBe(true);
+    });
+
     it.each([
         'cloudfront:PublishFunction',
         'cloudfront:UpdateFunction',
-        'cloudfront:DescribeFunction',
         'cloudfront:DeleteFunction',
-    ])('can %s on its own media function and on no name beside it', (action) => {
-        expect(reachable(qualifier, action, own)).toBe(true);
-
+        'cloudfront:DescribeFunction',
+        'cloudfront:UntagResource',
+    ])('has no grant of %s on a name beside its media function', (action) => {
         for (const name of notItsMediaFunction(qualifier)) {
             expect(anyAllow(documents(qualifier), action, name), name).toBe(false);
         }

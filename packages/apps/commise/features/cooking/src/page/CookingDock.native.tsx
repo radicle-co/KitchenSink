@@ -4,6 +4,7 @@
  *
  * @pattern Policy — `pageLayout` says whether the dock is one row
  */
+import { shadows } from '@commise/ui/tokens/shadows';
 import { ToneScope } from '@commise/ui/tone-scope';
 import type { FC } from 'react';
 import { View } from 'react-native';
@@ -21,6 +22,9 @@ const Ground = styled(YStack, {
     name: 'CookingDock',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
+    borderTopWidth: 1,
+    borderTopColor: '$raisedEdge',
+    boxShadow: shadows.up,
     variants: {
         ground: {
             paperRaised: { backgroundColor: '$paperRaised' },

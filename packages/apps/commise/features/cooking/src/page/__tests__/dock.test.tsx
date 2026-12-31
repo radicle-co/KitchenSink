@@ -145,3 +145,13 @@ describe('CookingDock', () => {
         expect(container.querySelector(`#${COOKING_FOOT_ID}`)?.className).toContain('bg-paper-raised');
     });
 });
+
+describe('the dock’s edge', () => {
+    it('casts its shadow up, with the raised card’s line on top', () => {
+        const { container } = render(<CookingDock ground="paperRaised">x</CookingDock>);
+        const classes = container.querySelector(`#${COOKING_FOOT_ID}`)?.className.split(' ');
+
+        expect(classes).toEqual(expect.arrayContaining(['shadow-up', 'border-t', 'border-raised-edge']));
+        expect(classes).not.toContain('shadow-lg');
+    });
+});

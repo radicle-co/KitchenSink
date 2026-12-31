@@ -178,3 +178,13 @@ describe('CookingDock', () => {
         expect(screen.getByText('x')).toBeTruthy();
     });
 });
+
+describe('the dock’s edge (native)', () => {
+    it('casts its shadow up through boxShadow, with a 1 pt line on top', () => {
+        render(<CookingDock ground="paperRaised">x</CookingDock>);
+        const dock = screen.getByTestId('cooking-foot');
+
+        expect(resolvedStyle(dock, 'boxShadow' as never)).toContain('-8px 26px');
+        expect(resolvedStyle(dock, 'borderTopWidth')).toBe('1px');
+    });
+});

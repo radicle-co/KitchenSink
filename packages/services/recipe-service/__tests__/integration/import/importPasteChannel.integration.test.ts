@@ -39,13 +39,14 @@ interface Statement {
     readonly op: 'begin' | 'commit' | 'rollback' | 'insert' | 'select' | 'update' | 'delete' | 'execute';
     readonly table?: unknown;
     readonly values?: Record<string, unknown>;
-    /** Whether it was sent through a transaction's own handle, not the client. */
-    readonly inTransaction?: boolean;
+    /** The outermost transaction whose handle sent it; absent for the client itself. */
+    readonly transaction?: number;
 }
 
 const statements: Statement[] = [];
 let header: Record<string, unknown> | undefined;
 let held: Record<string, unknown>[] = [];
+let transactions = 0;
 
 /** A held item row as the database answers it, with the columns the insert leaves to their defaults. */
 function heldRow(values: Record<string, unknown>): Record<string, unknown> {
@@ -70,9 +71,27 @@ function answer(rows: unknown[]) {
     return Object.assign(Promise.resolve(rows), { for: () => Promise.resolve(rows) });
 }
 
+/** Store an inserted row, and answer as the insert does: awaited, or asked which rows it created. */
+function inserted(table: unknown, values: Record<string, unknown>) {
+    let created: unknown[] = [];
+
+    if (table === recipeImportItems) {
+        held.push(heldRow(values));
+    } else if (header === undefined) {
+        const now = new Date();
+        header = { ...values, cursorOrdinal: 0, reviewClosedAt: null, createdAt: now, updatedAt: now };
+        created = [{ id: values['id'] }];
+    }
+
+    return Object.assign(Promise.resolve(), {
+        onConflictDoNothing: () => ({ returning: () => Promise.resolve(created) }),
+    });
+}
+
 /** A stand-in for the client, or for a transaction's handle: each statement says which of the two sent it. */
-function handle(inTransaction: boolean) {
-    const record = (statement: Statement) => statements.push({ ...statement, inTransaction });
+function handle(transaction?: number) {
+    const record = (statement: Statement) =>
+        statements.push({ ...statement, ...(transaction === undefined ? {} : { transaction }) });
 
     return {
         select: (fields?: Record<string, unknown>) => ({
@@ -87,19 +106,8 @@ function handle(inTransaction: boolean) {
         insert: (table: unknown) => ({
             values: (values: Record<string, unknown>) => {
                 record({ op: 'insert', table, values });
-                let created: unknown[] = [];
 
-                if (table === recipeImportItems) {
-                    held.push(heldRow(values));
-                } else if (header === undefined) {
-                    const now = new Date();
-                    header = { ...values, cursorOrdinal: 0, reviewClosedAt: null, createdAt: now, updatedAt: now };
-                    created = [{ id: values['id'] }];
-                }
-
-                return Object.assign(Promise.resolve(), {
-                    onConflictDoNothing: () => ({ returning: () => Promise.resolve(created) }),
-                });
+                return inserted(table, values);
             },
         }),
         update: (table: unknown) => ({
@@ -128,7 +136,7 @@ function handle(inTransaction: boolean) {
             const before = { header, held: [...held] };
 
             try {
-                const result = await work(handle(true));
+                const result = await work(handle(transaction ?? ++transactions));
                 record({ op: 'commit' });
 
                 return result;
@@ -141,7 +149,7 @@ function handle(inTransaction: boolean) {
     };
 }
 
-const database = handle(false);
+const database = handle();
 
 const doubles = [
     { provide: DrizzleProvider, useValue: database },
@@ -183,6 +191,7 @@ beforeEach(() => {
     statements.length = 0;
     header = undefined;
     held = [];
+    transactions = 0;
 });
 
 interface Grants {
@@ -282,8 +291,8 @@ describe('a paste is one item, written with its header', () => {
         expect(statements[0]).toMatchObject({ op: 'begin' });
         expect(statements.at(-1)).toMatchObject({ op: 'commit' });
         expect(statements.filter(({ op }) => op === 'insert')).toMatchObject([
-            { table: recipeImports, inTransaction: true },
-            { table: recipeImportItems, inTransaction: true },
+            { table: recipeImports, transaction: 1 },
+            { table: recipeImportItems, transaction: 1 },
         ]);
     });
 
@@ -291,6 +300,17 @@ describe('a paste is one item, written with its header', () => {
         await call(granted, 'POST', '', bulk, GRANT);
 
         expect(statements[0]).toMatchObject({ op: 'insert', table: recipeImports });
+    });
+
+    it('a later request that stores the first item of a bulk import writes it as bulk', async () => {
+        await call(granted, 'POST', '', bulk, GRANT);
+        held = [];
+        statements.length = 0;
+
+        const { status } = await call(granted, 'PUT', `/${IMPORT_ID}/items`, { items: [item] });
+
+        expect(status).toBe(200);
+        expect(insertedItems().map((s) => s.values?.['channel'])).toEqual(['bulk']);
     });
 
     it.each([
@@ -327,7 +347,7 @@ describe('the channel is fixed at the create', () => {
         const { status } = await call(granted, 'POST', '', paste, GRANT);
 
         expect(status).toBe(201);
-        expect(insertedItems()).toEqual([]);
+        expect(statements.filter(({ op, table }) => op !== 'select' && table === recipeImportItems)).toEqual([]);
     });
 
     it.each([

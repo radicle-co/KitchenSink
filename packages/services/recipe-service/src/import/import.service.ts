@@ -14,7 +14,8 @@
  *     different choices, the channel included, are `IMPORT_ID_IN_USE`. The first chunk is stored by the same all-or-nothing
  *     upsert a later `PUT` uses.
  *  2a. **A paste is asked for before anything is written** (`pasteImportAllowed`), and its header and its one item are one
- *     transaction, so no header of a refused paste stays behind.
+ *     transaction, so no header of a refused paste stays behind. A bulk header that holds no item, sent again as a paste,
+ *     is taken as one.
  *  3. **An item that cannot change says why**: `IMPORT_ITEM_LOCKED` once it is past `received` (a paid parse was made from
  *     what it holds), `IMPORT_ITEM_ALREADY_SAVED` once it is saved. And an ordinal at or past `expectedTotal` is a 400: SQL
  *     cannot hold that rule (a CHECK cannot read another table), so it is here.

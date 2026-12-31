@@ -38,6 +38,8 @@ const roleDb = recipeDb();
 const SCOPE = 'e2e-import-paste';
 const COOK = '01JIMPORTPASTEE2E000000COOK';
 const FLOUR = `${SCOPE}-flour`;
+/** A request that reaches its lock late on a loaded machine is still waited for. */
+const WAIT_MS = 20_000;
 
 let booted: BootedRecipeApp;
 let pool: pg.Pool;
@@ -198,9 +200,10 @@ describe('a paste import against a real database (LOCAL e2e)', () => {
                 COOK,
             ]);
             const first = call('POST', '', pasteBody(id));
-            await vi.waitFor(async () => expect(await lockWaiters()).toBe(1));
+            await vi.waitFor(async () => expect(await lockWaiters()).toBe(1), { timeout: WAIT_MS });
             const next = call('POST', '', second(id));
-            await vi.waitFor(async () => expect(await lockWaiters()).toBe(2));
+            await vi.waitFor(async () => expect(await lockWaiters()).toBe(2), { timeout: WAIT_MS });
+            expect(await headerCount(id)).toBe(0);
             await holder.query('COMMIT');
 
             expect([(await first).status, (await next).status]).toEqual([201, status]);

@@ -426,6 +426,7 @@ describe('a start the record refuses', () => {
 
         return { device, one, held };
     };
+
     const start = (timers: TimerStore) =>
         timers.start({ ...STEP, stepIndex: 4, label: undefined, durationMs: MINUTE }) ?? '';
 

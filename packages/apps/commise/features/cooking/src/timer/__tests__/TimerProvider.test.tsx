@@ -94,7 +94,8 @@ describe('TimerProvider (web)', () => {
         );
         const container = document.createElement('div');
 
-        container.innerHTML = renderToString(tree);
+        container.append(...new DOMParser().parseFromString(renderToString(tree), 'text/html').body.childNodes);
+
         let root: Root | undefined;
 
         await act(async () => {

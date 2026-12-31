@@ -23,6 +23,7 @@ import { rolesFor } from '@commise/ui/testing/system-color-scheme';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { authBlockMessages } from '@commise/features-account';
+import { TimerAlertsContext } from '@commise/features-cooking/mobile';
 import { accountDangerMessages, useEraseAccount } from '@commise/features-account/danger';
 import { profileMessages } from '@commise/features-account/profile';
 import { role, roleDark } from '@commise/ui/colors';
@@ -268,6 +269,48 @@ describe('ProfileScreen — the one page (§9.1)', () => {
         renderProfile();
 
         expect(screen.getByRole('button', { name: 'Pick photo' }).getAttribute('data-initials')).toBe('EM');
+    });
+
+    it('puts Timer alerts first in Preferences, and its press goes to the phone', () => {
+        const press = vi.fn(() => Promise.resolve());
+
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <TimerAlertsContext
+                    value={{
+                        connect: () => () => undefined,
+                        getSnapshot: () => 'on',
+                        subscribe: () => () => undefined,
+                        press,
+                        tapped: () => undefined,
+                    }}
+                >
+                    <SnackbarHost>
+                        <ScrollHost>
+                            {(scrollBind) => (
+                                <ProfileScreen
+                                    scrollBind={scrollBind}
+                                    onOpenDataSources={vi.fn()}
+                                    onOpenYourFoods={vi.fn()}
+                                />
+                            )}
+                        </ScrollHost>
+                    </SnackbarHost>
+                </TimerAlertsContext>
+            </QueryClientProvider>,
+        );
+
+        const alertsRow = screen.getByRole('button', { name: 'Timer alerts' });
+
+        expect(alertsRow.textContent).toContain('On');
+        expect(
+            alertsRow.compareDocumentPosition(screen.getByRole('button', { name: t.dataSources })) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+
+        fireEvent.click(alertsRow);
+
+        expect(press).toHaveBeenCalledOnce();
     });
 
     it('holds Preferences with the data sources row, sign out, and the danger zone with both hints', () => {

@@ -32,6 +32,7 @@ import {
     profileMessages,
     useProfileScreen,
 } from '@commise/features-account/profile';
+import { useTimerAlertsRow } from '@commise/features-cooking/mobile';
 import { foodPageMessages } from '@commise/features-recipes/food-page';
 import { YourFoodsRow } from '@commise/features-recipes/food-page/mobile';
 import { useMessages } from '@commise/i18n/react';
@@ -74,6 +75,7 @@ export function ProfileScreen({ scrollBind, onOpenDataSources, onOpenYourFoods }
     const headingId = useId();
     const foodsT = useMessages(foodPageMessages);
     const ownFoods = useOwnFoods();
+    const alertsRow = useTimerAlertsRow();
     const query = useUserProfile();
     const { user: clerkUser } = useUser();
     // The name and the photo are two mutations, so a photo upload never reads as the name saving, and back.
@@ -133,6 +135,17 @@ export function ProfileScreen({ scrollBind, onOpenDataSources, onOpenYourFoods }
                         />
                     ) : null}
                     <ProfileGroup heading={t.preferences}>
+                        {alertsRow === undefined ? null : (
+                            <ProfileRow
+                                label={alertsRow.label}
+                                value={alertsRow.value}
+                                hint={alertsRow.hint}
+                                spokenHint={alertsRow.spokenHint}
+                                tone="ink"
+                                chevron
+                                onPress={alertsRow.onPress}
+                            />
+                        )}
                         <ProfileRow label={t.dataSources} tone="ink" chevron onPress={onOpenDataSources} />
                     </ProfileGroup>
                     <ProfileGroup label={foodsT.yourFoods.title}>

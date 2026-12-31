@@ -259,6 +259,17 @@ interface CookingAlertMessages {
     readonly stepDone: string;
     /** The text under the title (contains `{recipe}` and `{n}`). */
     readonly place: string;
+    /** The row in Profile. */
+    readonly row: {
+        readonly label: string;
+        readonly on: string;
+        readonly off: string;
+        /** The line under the row. The phone's quiet mode has another name on Android. */
+        readonly line: string;
+        readonly lineAndroid: string;
+        /** Spoken only, when the press opens the phone's settings. */
+        readonly opensSettings: string;
+    };
 }
 
 export interface CookingMessages {
@@ -415,6 +426,15 @@ export const cookingMessages: LocalizedMessages<CookingMessages> = {
             done: '{name} done',
             stepDone: 'Step\u00a0{n} timer done',
             place: '{recipe}, step\u00a0{n}',
+            row: {
+                label: 'Timer alerts',
+                on: 'On',
+                off: 'Off',
+                line: 'An alert when a timer ends and Commise is closed. You may not hear it on mute or in Focus.',
+                lineAndroid:
+                    'An alert when a timer ends and Commise is closed. You may not hear it on mute or Do Not Disturb.',
+                opensSettings: 'Opens Settings.',
+            },
         },
         addTimer: {
             hoursLabel: 'Hours',

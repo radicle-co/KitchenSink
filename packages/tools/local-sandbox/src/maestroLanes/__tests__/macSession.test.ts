@@ -415,7 +415,8 @@ describe('MacSession on two slots', () => {
     const opened = async (slot: SlotId) => {
         const rec = recorder();
         const session = make(rec.shell, undefined, [], 0, slot);
-        await session.open({ runId: `run-${slot}`, stateDir: `/s-${slot}`, repoRoot: '/repo' });
+        // One run id for both, so only the slot can keep their trees apart.
+        await session.open({ runId: 'localMaestro', stateDir: `/s-${slot}`, repoRoot: '/repo' });
         await session.syncFlows();
         const config = rec.files.get(`/s-${slot}/ssh.conf`) ?? '';
 
@@ -433,13 +434,31 @@ describe('MacSession on two slots', () => {
 
         expect(ios.controlPath).toMatch(/ksIosCm-%C/u);
         expect(android.controlPath).toMatch(/ksIosCm-s2-%C/u);
-        expect(android.synced).toBe('me@mac:ksIos/run/run-android/mobile/.maestro/');
+        expect(ios.synced).toBe('me@mac:ksIos/run/localMaestro/mobile/.maestro/');
+        expect(android.synced).toBe('me@mac:ksIos/run.s2/localMaestro/mobile/.maestro/');
         expect(android.scripts).toEqual([
             'me@mac:ksIos/lane.s2/laneHost.sh',
             'me@mac:ksIos/lane.s2/androidLaneHost.sh',
         ]);
         expect(android.laneHome).toBe('/Users/x/ksIos/lanes.s2/lane1');
         expect(ios.laneHome).toBe('/Users/x/ksIos/lanes/lane1');
+    });
+
+    it("runs every lane script command from the android slot's own folder", async () => {
+        const rec = recorder({
+            'laneHost.sh facts': 'ncpu 14\nmemsize 100\nloadavg { 1 1 1 }\nSystem-wide memory free percentage: 50%\n',
+        });
+        const session = make(rec.shell, undefined, [], 0, 'android');
+        await session.facts();
+        await session.open(run);
+        await session.laneHost('erase', 'x');
+        await session.androidLaneHost('reap');
+
+        const named = rec.calls.map((c) => c.args.join(' ')).filter((line) => line.includes('ksIos/lane'));
+
+        expect(named.filter((line) => line.includes('LaneHost.sh') || line.includes('laneHost.sh'))).not.toEqual([]);
+        expect(named.filter((line) => /ksIos\/lane\//u.test(line))).toEqual([]);
+        expect(named.every((line) => line.includes('ksIos/lane.s2'))).toBe(true);
     });
 });
 

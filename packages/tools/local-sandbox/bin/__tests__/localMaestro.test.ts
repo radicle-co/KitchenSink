@@ -277,33 +277,40 @@ describe('local_maestro_load_clerk_keys — the one read of real AWS', () => {
         expect(readFileSync(path.join(dir, 'clerkSecretKey'), 'utf8').trim()).toBe(FAKE_SECRET);
     });
 
-    it('writes each key by a rename, so a second run never reads a half-written file', () => {
-        // mutant: the key written straight onto its own name, which truncates it under a concurrent reader
-        const sandbox = makeSandbox();
-        const dir = path.join(sandbox.state, 'secrets');
-        const witness = path.join(sandbox.state, 'witness');
-        mkdirSync(dir, { recursive: true });
-        writeFileSync(path.join(dir, 'clerkSecretKey'), '');
-        linkSync(path.join(dir, 'clerkSecretKey'), witness);
+    it.each(['clerkSecretKey', 'clerkPublishableKey'])(
+        'writes %s by a rename, so a second run never reads a half-written file',
+        (file) => {
+            // mutant: the key written straight onto its own name, which truncates it under a concurrent reader
+            const sandbox = makeSandbox();
+            const dir = path.join(sandbox.state, 'secrets');
+            const witness = path.join(sandbox.state, 'witness');
+            mkdirSync(dir, { recursive: true });
+            writeFileSync(path.join(dir, file), '');
+            linkSync(path.join(dir, file), witness);
 
-        run(sandbox, 'local_maestro_load_clerk_keys');
+            run(sandbox, 'local_maestro_load_clerk_keys');
 
-        expect(readFileSync(witness, 'utf8')).toBe('');
-        expect(readdirSync(dir).sort()).toEqual(['clerkPublishableKey', 'clerkSecretKey']);
-    });
+            expect(readFileSync(witness, 'utf8')).toBe('');
+            expect(readdirSync(dir).sort()).toEqual(['clerkPublishableKey', 'clerkSecretKey']);
+        },
+    );
 
     it.each([
-        ['a rename fails', 'mv() { return 1; }'],
-        ['the second write fails', 'mkdir -p "$(local_maestro_state_dir)/secrets/.clerkPublishableKey.$$"'],
-    ])('fails and leaves no half-made key file when %s', (_label, sabotage) => {
-        // mutant: no clean-up on the failure path, which leaves the secret in a file named after a dead process
+        ['writing the secret key', `printf() { builtin printf "$@"; [ "$2" != '${FAKE_SECRET}' ]; }`],
+        ['writing the publishable key', `printf() { builtin printf "$@"; [ "$2" != '${FAKE_PUBLISHABLE}' ]; }`],
+        ['renaming the secret key', 'mv() { case "$3" in */clerkSecretKey) return 1 ;; esac; command mv "$@"; }'],
+        [
+            'renaming the publishable key',
+            'mv() { case "$3" in */clerkPublishableKey) return 1 ;; esac; command mv "$@"; }',
+        ],
+    ])('fails and leaves no half-made key file when %s fails', (_step, sabotage) => {
+        // mutant: no clean-up on the failure path, which leaves a key in a file named after a dead process
         const sandbox = makeSandbox();
 
         const result = run(sandbox, `${sabotage}; local_maestro_load_clerk_keys`);
 
         expect(result.status).not.toBe(0);
-        const left = readdirSync(path.join(sandbox.state, 'secrets'), { withFileTypes: true });
-        expect(left.filter((entry) => entry.isFile() && entry.name.startsWith('.'))).toEqual([]);
+        expect(readdirSync(path.join(sandbox.state, 'secrets')).filter((name) => name.startsWith('.'))).toEqual([]);
     });
 
     it('reads AWS once — a second load uses the files it wrote', () => {

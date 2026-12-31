@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { emptyUsage, recordSample, summarizeUsage } from '../laneUsage.js';
 import { androidLaneProcesses, iosLaneProcesses, parseMacCpuTime, parseMacPs, usageTargetOf } from '../macUsage.js';
+import { macPathsOf } from '../macSession.js';
+import { slotPlanOf } from '../slotPlan.js';
 
 describe('parseMacCpuTime', () => {
     it('reads minutes and seconds with centiseconds', () => {
@@ -84,6 +86,23 @@ describe('androidLaneProcesses', () => {
 
     it('does not take a port that only starts the same way', () => {
         expect(androidLaneProcesses(rows, { consolePort: '555', laneHome: '/nowhere' })).toEqual([]);
+    });
+});
+
+describe('the usage watcher on the android slot', () => {
+    const rows = parseMacPs(`
+ 8001  8001   1:00.00  900000 /Users/b/ksIos/jdk17/Contents/Home/bin/java -Duser.home=/Users/b/ksIos/lanes.s2/lane1 -jar maestro
+`);
+    /** What the watcher credits to lane 1 when it looks in `slot`'s lane HOME. */
+    const credited = (slot: 'ios' | 'android') =>
+        androidLaneProcesses(rows, {
+            consolePort: '5556',
+            laneHome: macPathsOf(slotPlanOf(slot), '/Users/b').laneHome(1),
+        }).map((row) => row.pid);
+
+    it('credits the Maestro JVM of an android lane only through the android slot', () => {
+        expect(credited('android')).toEqual([8001]);
+        expect(credited('ios')).toEqual([]);
     });
 });
 

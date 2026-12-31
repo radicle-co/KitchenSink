@@ -6,7 +6,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import { macPathsOf } from '../macSession.js';
-import { DRIVER_PORT_BASE, slotFilesOf, slotOfTurn, slotPlanOf } from '../slotPlan.js';
+import { DRIVER_PORT_BASE, sharedFilesOf, slotFilesOf, slotOfTurn, slotPlanOf } from '../slotPlan.js';
 
 /** Whether one path is the other, or holds it, by segment: `localMaestro` does not hold `localMaestro.s2`. */
 const overlap = (a: string, b: string): boolean => {
@@ -28,7 +28,7 @@ const pathsOf = (slot: 'ios' | 'android'): readonly string[] => {
         mac.androidLaneHostScript,
         mac.laneHome(1),
         path.dirname(mac.laneHome(1)),
-        mac.runTree(path.basename(files.stateDir)),
+        mac.runTree('localMaestro'),
     ];
 };
 
@@ -66,17 +66,23 @@ describe('slotPlanOf — the two slots of one machine', () => {
     });
 });
 
-describe('slotFilesOf — what is shared and what is per slot', () => {
-    it.each(['ios', 'android'] as const)(
-        'keeps the lock, its queue and the rerun history shared for slot %s',
-        (slot) => {
-            const files = slotFilesOf('/root', slot);
+describe('sharedFilesOf and slotFilesOf — what is shared and what is per slot', () => {
+    it('keeps the lock, its queue and the rerun history at one shared root', () => {
+        const shared = sharedFilesOf('/root');
 
-            expect(files.lockFile).toBe('/root/localMaestro/maestroLanes.lock');
-            expect(files.lockDir).toBe('/root/localMaestro/locks');
-            expect(files.rerunHistoryFile).toBe('/root/localMaestro/rerunHistory.json');
-        },
-    );
+        expect(shared.sharedDir).toBe('/root/localMaestro');
+        expect(shared.lockFile).toBe('/root/localMaestro/maestroLanes.lock');
+        expect(shared.lockDir).toBe('/root/localMaestro/locks');
+        expect(shared.rerunHistoryFile).toBe('/root/localMaestro/rerunHistory.json');
+    });
+
+    it('puts no shared path under the second slot', () => {
+        const { stateDir } = slotFilesOf('/root', 'android');
+
+        for (const file of Object.values(sharedFilesOf('/root'))) {
+            expect(overlap(file, stateDir), file).toBe(false);
+        }
+    });
 
     it('logs each slot services under its own state folder', () => {
         expect(slotFilesOf('/root', 'android').serviceLog('parseWorker')).toBe(
@@ -100,13 +106,19 @@ describe('the guard: per-slot values are written in slotPlan.ts only', () => {
     const root = path.join(import.meta.dirname, '../../..');
 
     /** Text and numbers a slot owns: a state folder, a second-slot Mac folder, a lane serial, a driver port base. */
+    const ownedSegment = /^(localMaestro(\.s\d)?|lanes?\.s\d|run\.s\d|ksIosCm(-.*)?)$/u;
+
     const slotValues = (file: string, source: string): string[] => {
         const found: string[] = [];
 
         const visit = (node: ts.Node): void => {
             if (
-                (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateTail(node)) &&
-                /^localMaestro(\.s\d)?$|lanes?[./]s\d|emulator-55(5[6-9]|[67]\d)|^ksIosCm/u.test(node.text)
+                (ts.isStringLiteralLike(node) ||
+                    ts.isTemplateHead(node) ||
+                    ts.isTemplateMiddle(node) ||
+                    ts.isTemplateTail(node)) &&
+                (node.text.split('/').some((segment) => ownedSegment.test(segment)) ||
+                    /emulator-55(5[6-9]|[67]\d)/u.test(node.text))
             ) {
                 found.push(`${file}: ${node.text}`);
             }
@@ -124,17 +136,24 @@ describe('the guard: per-slot values are written in slotPlan.ts only', () => {
     };
 
     it('finds each kind of value when one is planted', () => {
-        const planted =
-            "a('localMaestro'); b(`ksIos/lanes/s2/${k}`); c('emulator-5556'); d(7000); e('localMaestro.sh');";
+        const planted = [
+            "a('localMaestro'); b(`ksIos/lanes.s2/${k}`); c('emulator-5556'); d(7000); e('localMaestro.sh');",
+            'f(`${root}/localMaestro.s2`); g(`${root}/localMaestro/${name}`);',
+        ].join('\n');
 
-        expect(slotValues('planted.ts', planted)).toHaveLength(4);
+        expect(slotValues('planted.ts', planted)).toHaveLength(6);
     });
 
     it('finds none in the lane modules', () => {
-        const offenders = globSync(['src/maestroLanes/**/*.ts', 'bin/*.ts'], {
+        const modules = globSync(['src/maestroLanes/**/*.ts', 'bin/*.ts'], {
             cwd: root,
             ignore: ['**/__tests__/**', '**/__fixtures__/**'],
-        })
+        });
+
+        // A glob that finds nothing would pass.
+        expect(modules).toContain('bin/maestroLanes.ts');
+
+        const offenders = modules
             .filter((file) => file !== 'src/maestroLanes/slotPlan.ts')
             .flatMap((file) => slotValues(file, readFileSync(path.join(root, file), 'utf8')));
 

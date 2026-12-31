@@ -11,6 +11,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { IosAdapter, type IosShell } from '../iosAdapter.js';
+import { slotPlanOf } from '../slotPlan.js';
 import type { LaneSpec } from '../laneTypes.js';
 
 const HOSTILE = `a b'c;d"e $(touch pwned) \`x\``;
@@ -82,6 +83,7 @@ const adapter = (shell: IosShell): IosAdapter =>
         env: { LOCAL_MAESTRO_IOS_HOST: 'me@mac' },
         repoRoot: '/repo',
         hostPorts: { recipes: 3110, identity: 3111, food: 3112 },
+        slot: slotPlanOf('ios'),
     });
 
 /** The command string the adapter gave `ssh`: the last argument of every ssh call. */

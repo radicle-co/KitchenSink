@@ -3,6 +3,7 @@ import { setImmediate } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
 
 import { IosAdapter, type IosShell } from '../iosAdapter.js';
+import { slotPlanOf } from '../slotPlan.js';
 import type { IosDevice } from '../iosLane.js';
 
 const MANIFEST = [
@@ -88,6 +89,7 @@ const options = (
     env,
     repoRoot: '/repo',
     hostPorts,
+    slot: slotPlanOf('ios'),
 });
 
 describe('IosAdapter', () => {

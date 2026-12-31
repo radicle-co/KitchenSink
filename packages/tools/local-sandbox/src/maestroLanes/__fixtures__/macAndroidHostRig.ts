@@ -1,5 +1,6 @@
 import { androidAvdOf } from '../androidDevice.js';
 import type { AndroidHost } from '../androidHost.js';
+import { slotPlanOf } from '../slotPlan.js';
 import { createMacAndroidHost, type MacAndroidHostOptions } from '../macAndroidHost.js';
 import type { MacShell } from '../macSession.js';
 import type { LaneSpec, RunContext } from '../laneTypes.js';
@@ -124,6 +125,7 @@ export function makeMacAndroidRig(
         },
     };
     const host = createMacAndroidHost({
+        slot: slotPlanOf('android'),
         shell,
         env: { LOCAL_MAESTRO_IOS_HOST: 'me@mac', PATH: '/usr/bin' },
         repoRoot: '/repo',

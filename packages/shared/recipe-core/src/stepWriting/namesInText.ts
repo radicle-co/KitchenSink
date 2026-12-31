@@ -14,7 +14,7 @@ import type { OutputLanguage } from './outputLanguage.js';
 import { readingFormOf } from './readingCopy.js';
 
 /** A name of the list that stands in a text, at its place. */
-interface NameFound {
+export interface NameFound {
     readonly at: number;
     /** How much of the text the name takes there. */
     readonly length: number;

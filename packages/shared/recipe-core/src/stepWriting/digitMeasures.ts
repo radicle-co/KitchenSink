@@ -18,7 +18,7 @@ import { numericQuantity } from 'numeric-quantity';
 import { amountAt } from '../parsing/measureReader.js';
 import { escapeRegExp } from '../parsing/escapeRegExp.js';
 
-import { LINE_SPACE, NO_SPACE_SCRIPTS, SPACED_LETTER_OR_MARK } from './characterClasses.js';
+import { LINE_SPACE, NO_SPACE_WORD, SPACED_LETTER_OR_MARK } from './characterClasses.js';
 
 /** A number's value, or its own writing when it has two readings or no value. */
 export type FactNumber = number | { readonly asWritten: string };
@@ -256,7 +256,7 @@ function unitAt(text: string, from: number, beside: FactNumber): { unit: UnitSym
 const HYPHENATED = new RegExp(`${SPACED_LETTER_OR_MARK}$`, 'u');
 
 /** At most one space and then a word of a script without spaces, which is a unit that is not read ("5分钟"). */
-const UNIT_WORD = new RegExp(String.raw`^ ?(?:(?=[${NO_SPACE_SCRIPTS}])[\p{L}\p{M}])+$`, 'u');
+const UNIT_WORD = new RegExp(`^ ?${NO_SPACE_WORD}$`, 'u');
 
 /**
  * The place of a possible minus sign straight before the number at `at`, or `undefined`. A dash after a letter of a

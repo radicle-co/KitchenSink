@@ -3,12 +3,12 @@
  * written step can be held against its source. Each amount, temperature and time keeps the
  * piece of the step's reading copy it came from.
  *
- * An amount is tied to a name only when the name stands straight after it, "of" and "the" apart. An untied amount is
- * no fault: the sheet refuses nothing.
+ * An amount is tied to a name only when the name stands straight after it, "of" and "the" apart, and no name before it
+ * has it for its own. An untied amount is no fault: the sheet refuses nothing.
  *
  * @pattern Value Object
  */
-import { LINE_SPACE } from './characterClasses.js';
+import { LINE_SPACE, NO_SPACE_WORD } from './characterClasses.js';
 import {
     digitMeasuresOf,
     TEMPERATURE_SCALES,
@@ -17,7 +17,7 @@ import {
     type UnitSymbol,
 } from './digitMeasures.js';
 import type { DigitTime } from './digitTimes.js';
-import { nameFinder } from './namesInText.js';
+import { nameFinder, type NameFound } from './namesInText.js';
 import type { OutputLanguage } from './outputLanguage.js';
 import { readingCopyOf } from './readingCopy.js';
 
@@ -69,28 +69,63 @@ interface FactsSource {
 /** What may stand between an amount and the name it is tied to. */
 const TIE_GAP = new RegExp(`${LINE_SPACE}*(?:of${LINE_SPACE}+(?:the${LINE_SPACE}+)?)?`, 'iuy');
 
-/** Where the names of a step start, and where they end. */
-interface NamePlaces {
-    readonly startingAt: ReadonlyMap<number, string>;
-    readonly endingAt: ReadonlySet<number>;
-}
-
 /**
- * The name straight after `measure`, or null. A name straight before the amount may be its own, as Japanese writes it,
- * so that amount ties to nothing. Pure.
+ * What may stand between a name and an amount that is the name's own, as Japanese and Chinese write it ("塩大さじ1"):
+ * nothing, or a word of a script without spaces, with at most one space on each side.
  */
-function tiedName(copy: string, measure: DigitMeasure, names: NamePlaces): string | null {
-    const before = copy[measure.at - 1] === ' ' ? measure.at - 1 : measure.at;
+const OWN_AMOUNT_GAP = new RegExp(`^ ?(?:${NO_SPACE_WORD} ?)?$`, 'u');
 
-    if (names.endingAt.has(before)) {
-        return null;
-    }
-
+/** The name straight after `measure`, or `undefined`. Pure. */
+function nameAfter(
+    copy: string,
+    measure: DigitMeasure,
+    startingAt: ReadonlyMap<number, NameFound>,
+): NameFound | undefined {
     TIE_GAP.lastIndex = measure.at + measure.length;
     // The gap can be empty, so it always matches and leaves `lastIndex` at its end.
     TIE_GAP.test(copy);
 
-    return names.startingAt.get(TIE_GAP.lastIndex) ?? null;
+    return startingAt.get(TIE_GAP.lastIndex);
+}
+
+/**
+ * The name each amount ties to. An amount ties to the name straight after it, unless the nearest name before it has it
+ * for its own: a name already tied to the amount before has its amount. Asked once per amount, in reading order. Pure
+ * per step.
+ */
+function tier(copy: string, found: readonly NameFound[]): (measure: DigitMeasure) => string | null {
+    const startingAt = new Map(found.map((hit) => [hit.at, hit]));
+    const tied = new Set<NameFound>();
+    let passed = 0;
+    let nearest: NameFound | undefined;
+
+    return (measure) => {
+        let hit = found.at(passed);
+
+        while (hit !== undefined && hit.at + hit.length <= measure.at) {
+            nearest = hit;
+            passed += 1;
+            hit = found.at(passed);
+        }
+
+        if (
+            nearest !== undefined &&
+            !tied.has(nearest) &&
+            OWN_AMOUNT_GAP.test(copy.slice(nearest.at + nearest.length, measure.at))
+        ) {
+            return null;
+        }
+
+        const after = nameAfter(copy, measure, startingAt);
+
+        if (after === undefined) {
+            return null;
+        }
+
+        tied.add(after);
+
+        return after.name;
+    };
 }
 
 /**
@@ -112,10 +147,7 @@ export function buildFactsSheet(
         const written = ({ at, length }: { at: number; length: number }): string => copy.slice(at, at + length);
         const times = readTimes(copy);
         const found = findNames(copy);
-        const names: NamePlaces = {
-            startingAt: new Map(found.map((hit) => [hit.at, hit.name])),
-            endingAt: new Set(found.map((hit) => hit.at + hit.length)),
-        };
+        const tiedName = tier(copy, found);
         const amounts: AmountFact[] = [];
         const temperatures: TemperatureFact[] = [];
         // Times and measures are both in reading order, so one pass over the times is enough.
@@ -138,7 +170,7 @@ export function buildFactsSheet(
             const scale = TEMPERATURE_SCALES.get(unit);
 
             if (scale === undefined) {
-                const ingredient = tiedName(copy, measure, names);
+                const ingredient = tiedName(measure);
                 amounts.push({ low, high, unit, ingredient, written: written(measure) });
             } else {
                 temperatures.push({ low, high, scale, written: written(measure) });

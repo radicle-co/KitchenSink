@@ -9,7 +9,10 @@ import { navOf } from '../../src/cookingCopy.js';
 import { cookingMessages } from '../../src/messages.js';
 import { useCookingSession } from '../../src/useCookingSession.js';
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+});
 
 /**
  * The hook holds no rule: every case runs over cooking-core's REAL reducers, splitter and place
@@ -25,7 +28,6 @@ const STEPS = [
 
 const KEY = 'cook.v2.user_1';
 
-/** The stored cooking entry of `rec_1`, as a later reload would read it. */
 /** A stored record with one session of `rec_1` on the step at `index`, last touched at `lastTouch`. */
 const serializedAt = (index: number, lastTouch: string): string =>
     JSON.stringify({
@@ -390,26 +392,6 @@ describe('useCookingSession — the start', () => {
         expect(result.current.place.position).toBe(1);
     });
 
-    it('is loading until the start has answered, so a session older than a day never flashes its old step', async () => {
-        const data = new Map([[KEY, serializedAt(2, new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString())]]);
-        const { wrapper } = await makeKeptSession(data);
-        const seen: { loading: boolean; position: number }[] = [];
-        renderHook(
-            () => {
-                const session = useCookingSession({ recipeId: 'rec_1', steps: STEPS });
-                seen.push({ loading: session.loading, position: session.place.position });
-            },
-            { wrapper },
-        );
-
-        await waitFor(() => expect(seen.at(-1)?.loading).toBe(false));
-
-        expect(seen[0]?.loading).toBe(true);
-        expect(seen.filter((render) => !render.loading).map((render) => render.position)).toEqual(
-            seen.filter((render) => !render.loading).map(() => 1),
-        );
-    });
-
     it('writes nothing on a tap after another screen ended the session, and keeps the last step shown', async () => {
         const { result, kept, data } = await mount();
         await act(async () => result.current.next());
@@ -459,17 +441,30 @@ describe('useCookingSession — on Done', () => {
 describe('useCookingSession — opening (0003-qse S1, S2, S5)', () => {
     const DAY = 24 * 60 * 60 * 1000;
 
+    // The store is ready first and the day passes afterwards, as in an app left open: its own load prunes nothing here.
     it.each([
         ['idle for 24 h less a millisecond opens the kept step', DAY - 1, 3],
-        ['idle for exactly 24 h opens step 1', DAY, 1],
+        ['idle for exactly 24 h opens step 1 and never draws the old step', DAY, 1],
     ])('a session %s', async (_name, idle, position) => {
-        vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-06-02T12:00:00.000Z') });
-        const data = new Map([[KEY, serializedAt(2, new Date(Date.now() - idle).toISOString())]]);
+        const touched = new Date('2026-06-02T12:00:00.000Z');
+        vi.useFakeTimers({ toFake: ['Date'], now: touched });
+        const { wrapper } = await makeKeptSession(new Map([[KEY, serializedAt(2, touched.toISOString())]]));
+        vi.setSystemTime(touched.getTime() + idle);
+        const seen: { loading: boolean; position: number }[] = [];
 
-        const { result } = await mount(STEPS, data);
+        renderHook(
+            () => {
+                const session = useCookingSession({ recipeId: 'rec_1', steps: STEPS });
+                seen.push({ loading: session.loading, position: session.place.position });
+            },
+            { wrapper },
+        );
+        await settle();
 
-        expect(result.current.place.position).toBe(position);
-        vi.useRealTimers();
+        expect(seen[0]?.loading).toBe(true);
+        expect(new Set(seen.filter((render) => !render.loading).map((render) => render.position))).toEqual(
+            new Set([position]),
+        );
     });
 
     it('writes one entry at step 1, and opening again writes nothing and shows the kept step', async () => {

@@ -1,20 +1,37 @@
 // @vitest-environment jsdom
 /**
- * Tests for the session serving-scale store and its React binding.
+ * Tests for the serving-count binding over the kept session (0003 KTD10).
  *
- * The behaviours that matter, and that a naive `useState` implementation would fail: the count SURVIVES a
- * remount (a cook who doubles a recipe, opens a photo, and comes back must still be doubled — the same
- * justification `cookingProgress.ts` records), it is keyed PER RECIPE (recipe B never inherits recipe A's
- * doubling), and it always starts at the count the author created the recipe with.
+ * The behaviours that matter, and that a naive `useState` implementation would fail: the count survives a remount (a
+ * cook who doubles a recipe, opens a photo, and comes back must still be doubled), it is kept per recipe, it always
+ * starts at the count the author created the recipe with, and it is never outside the range the scaling rules allow.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, renderHook } from '@testing-library/react';
+import { act, cleanup, renderHook as renderBare } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { MAX_SCALED_SERVINGS, MIN_SCALED_SERVINGS } from '@kitchensink/recipe-core/scaling';
 
+import { makeMemoryKeptStore } from '../../__fixtures__/cookMarks.js';
+import { KeptSessionContext } from '../../session/kept/KeptSessionContext.js';
+import { makeDoc, makePage } from '../../session/kept/__fixtures__/keptFixtures.js';
+import type { KeptSessionStore } from '../../session/kept/keptSessionStore.js';
 import { getServings, resetServingScale, setServings, subscribe } from '../servingScale.js';
 import { useServingScale } from '../useServingScale.js';
 
-afterEach(resetServingScale);
+let kept: KeptSessionStore = makeMemoryKeptStore();
+
+afterEach(() => {
+    cleanup();
+    resetServingScale();
+    kept = makeMemoryKeptStore();
+});
+
+const wrapper = ({ children }: { readonly children: ReactNode }) => (
+    <KeptSessionContext.Provider value={kept}>{children}</KeptSessionContext.Provider>
+);
+
+const renderHook = <Result, Props>(hook: (props: Props) => Result, options?: { initialProps: Props }) =>
+    renderBare(hook, { ...options, wrapper });
 
 describe('servingScale store', () => {
     it('defaults to the recipe’s own serving count when nothing was chosen', () => {
@@ -114,5 +131,22 @@ describe('useServingScale', () => {
         act(() => a.result.current.setServings(6));
 
         expect(b.result.current.servings).toBe(6);
+    });
+
+    it('shows a count kept above the display cap only as far as the cap (mutant: no clamp on read)', () => {
+        kept = makeMemoryKeptStore(makeDoc({ entries: { rec_1: makePage({ servings: 10_000 }) } }));
+
+        const { result } = renderHook(() => useServingScale('rec_1', 4));
+
+        expect(result.current.servings).toBe(MAX_SCALED_SERVINGS);
+    });
+
+    it('lets a recipe authored above the display cap keep its own yield', () => {
+        const huge = MAX_SCALED_SERVINGS + 150;
+        const { result } = renderHook(() => useServingScale('rec_big', huge));
+
+        act(() => result.current.setServings(huge));
+
+        expect(result.current.servings).toBe(huge);
     });
 });

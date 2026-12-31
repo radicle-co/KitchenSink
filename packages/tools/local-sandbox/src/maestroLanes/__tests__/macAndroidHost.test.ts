@@ -64,6 +64,14 @@ describe('MacAndroidHost', () => {
         expect(tunnel).not.toContain('-R 3000:');
     });
 
+    it('makes the lane HOME of the android slot on the Mac before the lane uses it', async () => {
+        const { host, lines } = makeMacAndroidRig();
+        await host.prepare(run, APK_PATH, 'abc123');
+        await host.boot(lane);
+
+        expect(lines.some((l) => l.includes('mkdir -p /Users/x/ksIos/lanes.s2/lane1'))).toBe(true);
+    });
+
     it('puts the maestro and adb shims on the lane PATH', async () => {
         const { host, links } = makeMacAndroidRig();
         await host.prepare(run, APK_PATH, 'abc123');

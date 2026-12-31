@@ -7,8 +7,10 @@ import type { LocalizedMessages } from '@commise/i18n';
 export interface PageMessages {
     /** The place when "Step 2 of 6" does not fit (contains `{current}` and `{total}`). */
     readonly placeShort: string;
-    /** Next step when its full label does not fit. */
-    readonly nextShort: string;
+    /** The steps button's name while it shows the full place: it starts with the words on screen (WCAG 2.5.3). */
+    readonly placeName: string;
+    /** The steps button's name while it shows the short place. */
+    readonly placeShortName: string;
     /** The first coming step (contains `{n}`). */
     readonly thenStep: string;
     /** The second coming step (contains `{n}`). */
@@ -21,7 +23,8 @@ export interface PageMessages {
 export const pageMessages: LocalizedMessages<PageMessages> = {
     en: {
         placeShort: '{current} of {total}',
-        nextShort: 'Next',
+        placeName: 'Step\u00a0{current} of {total}, all steps',
+        placeShortName: '{current} of {total}, all steps',
         thenStep: 'Then step\u00a0{n}',
         afterThat: 'After that, step\u00a0{n}',
         laterStep: 'Step\u00a0{n}',

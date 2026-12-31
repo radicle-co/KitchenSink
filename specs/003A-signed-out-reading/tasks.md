@@ -160,23 +160,23 @@ region rule only in the slice that also changes the routing that reads its answe
 
 ### U15: Photo keys without ids (before U4 and the closure plan's U3b worker)
 
-U15 ships in two PRs. The first is done: the two media-key columns and their defaults, and cleaners and version reads
-that know both key forms. No writer uses the new form yet, so T018, T020, T021 and T023 stay open. The second PR still
-owes: writers of the media-key form (`photos.service.ts`, the version archive), the `confirm` containment check, the
-upload row of the LOCAL e2e, a decision on per-preview database buckets, and a check that saved removed ids have keys.
+U15 ships in two PRs. The first added the two media-key columns and their defaults, and cleaners and version reads that
+know both key forms. The second makes `photos.service.ts` and the version archive write the media-key form, pins the
+`confirm` containment check, and adds migration `0117`: every saved removed id has an entry in the job's key map.
+Previews that share buckets keep their objects when a preview's database is dropped.
 
-- [ ] T018 {U15} [P] Unit test in `RC/src/__tests__/recipeObjectKeys.test.ts`.
+- [x] T018 {U15} [P] Unit test in `RC/src/__tests__/recipeObjectKeys.test.ts`.
     - No key built for a seeded recipe contains its row id or owner id.
     - The `confirm` call refuses a key under another recipe's media key. Containment is pinned.
     - Every media key and object id made is a version 4 UUID, never v7.
 - [x] T019 {U15} [P] Synth test: `MediaResponseHeadersPolicy`'s `RemoveHeadersConfig.Items` is exactly `[{ Header: 'Last-Modified' }, { Header: 'x-amz-version-id' }]`, and the nosniff and `Cache-Control` assertions still hold, in the existing `IG/__tests__/mediaDelivery.test.ts`.
-- [ ] T020 {U15} [P] Integration test (mocked): presign answers under the recipe's media key, in the new `RS/__tests__/integration/recipes/photos.integration.test.ts`.
-- [ ] T021 {U15} [P] LOCAL e2e: the migrated `recipes.media_key` and `owner_media_keys` columns, `UNIQUE`, defaults that make version 4 UUIDs, no time column on `owner_media_keys`. After the `confirm` call, the upload is under the two media keys. The test reset and the orphan sweeper empty the owner media prefix, in `RS/tests/e2e/database/mediaKeys.e2e.test.ts`.
+- [x] T020 {U15} [P] Integration test (mocked): presign answers under the recipe's media key, in `RS/__tests__/integration/photos/photoConfirm.integration.test.ts`.
+- [x] T021 {U15} [P] LOCAL e2e: the migrated `recipes.media_key` and `owner_media_keys` columns, `UNIQUE`, defaults that make version 4 UUIDs, no time column on `owner_media_keys`. After the `confirm` call, the upload is under the two media keys (`RS/tests/e2e/photos/upload.e2e.test.ts`). The test reset and the orphan sweeper empty the owner media prefix, in `RS/tests/e2e/database/mediaKeys.e2e.test.ts`.
 - [x] T022 {U15} Write the migration for `recipes.media_key` and `owner_media_keys` in `RS/src/database/migrations/`, and the schema files.
     - Defaults use `gen_random_uuid()`. `owner_media_keys` has no time column.
     - Take the next free recipe-service number at the time you cut the PR.
     - 003B also starts at 0101, so the second PR to merge renumbers.
-- [ ] T023 {U15} Change `RC/src/recipeObjectKeys.ts` (`ownerMediaPrefix`, `recipeMediaPrefix` take the media keys) and the callers: `RS/src/photos/photos.service.ts:263` and `:284`, the version-archive key, `eraseRecipeObjects`, `eraseOwnerObjects`, `erasureOrphanSweeper` and `cdnOwnerPrefixInvalidationPath`. `RecipeWorkersStack.ts:62-70` is unchanged.
+- [x] T023 {U15} Change `RC/src/recipeObjectKeys.ts` (`ownerMediaPrefix`, `recipeMediaPrefix` take the media keys) and the callers: `RS/src/photos/photos.service.ts:263` and `:284`, the version-archive key, `eraseRecipeObjects`, `eraseOwnerObjects`, `erasureOrphanSweeper` and `cdnOwnerPrefixInvalidationPath`. `RecipeWorkersStack.ts:62-70` is unchanged.
 - [ ] T024 {U15} Change `IG/lib/platform/mediaDelivery.ts:117-125` (`removeHeaders`). It deploys through `packages/infra/global`'s own pipeline, to a stage before the U3b worker runs there.
 
 ### U1: Token contracts, `PublicReaderKeyStack`, the signer

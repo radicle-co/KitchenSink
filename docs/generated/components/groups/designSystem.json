@@ -4,16 +4,16 @@
     "packageName": "@commise/ui",
     "layer": "design-system",
     "coverage": {
-        "components": 116,
-        "implementations": 180,
-        "props": 1657,
-        "documentedComponents": 116,
-        "implementationsWithModuleDoc": 180,
-        "implementationsWithComponentDoc": 166,
-        "documentedProps": 1313,
-        "implementationsWithKind": 149,
-        "componentsWithPatternTag": 115,
-        "crossPlatformComponents": 64
+        "components": 120,
+        "implementations": 187,
+        "props": 1667,
+        "documentedComponents": 120,
+        "implementationsWithModuleDoc": 187,
+        "implementationsWithComponentDoc": 173,
+        "documentedProps": 1317,
+        "implementationsWithKind": 156,
+        "componentsWithPatternTag": 119,
+        "crossPlatformComponents": 67
     },
     "components": [
         {
@@ -7797,6 +7797,461 @@
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "designSystem/fadingScroller/FadingScroller",
+            "name": "FadingScroller",
+            "group": "designSystem",
+            "packageName": "@commise/ui",
+            "layer": "design-system",
+            "dir": "packages/apps/commise/ui/src/fadingScroller",
+            "patterns": [
+                "Template — a fading frame around the host's children"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "FadingScroller",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/ui/src/fadingScroller/FadingScroller.tsx",
+                    "dir": "packages/apps/commise/ui/src/fadingScroller",
+                    "moduleDoc": "@commise/ui/fading-scroller — the web vertical scroller: an edge fades while more content lies past it, and\nno line shows less than half. Both are layers over the content, in the colour of the area under that edge.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/fading-scroller — the web vertical scroller: an edge fades while more content lies past it, and"
+                        }
+                    ],
+                    "description": "Orchestration: follows the scroller and places its two edges.",
+                    "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Template — a fading frame around the host's children"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The name of the web tab stop.",
+                            "declaredIn": "packages/apps/commise/ui/src/fadingScroller/props.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "FadingScroller",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/ui/src/fadingScroller/FadingScroller.native.tsx",
+                    "dir": "packages/apps/commise/ui/src/fadingScroller",
+                    "moduleDoc": "@commise/ui/fading-scroller — the native vertical scroller: an edge fades while more content lies past it,\nand no line of a `ScrollerText` shows less than half. Both are layers over the content, in the colour of the\n`ScrollerArea` under that edge.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/fading-scroller — the native vertical scroller: an edge fades while more content lies past it,"
+                        }
+                    ],
+                    "description": "Orchestration: follows the scroller and places its two edges.",
+                    "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Template — a fading frame around the host's children"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The name of the web tab stop.",
+                            "declaredIn": "packages/apps/commise/ui/src/fadingScroller/props.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "designSystem/fadingScroller/ScrollerArea",
+            "name": "ScrollerArea",
+            "group": "designSystem",
+            "packageName": "@commise/ui",
+            "layer": "design-system",
+            "dir": "packages/apps/commise/ui/src/fadingScroller",
+            "patterns": [
+                "Observer — a subscriber that reports its box to the scroller",
+                "Template — a painted box around the host's children"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ScrollerArea",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/ui/src/fadingScroller/ScrollerArea.tsx",
+                    "dir": "packages/apps/commise/ui/src/fadingScroller",
+                    "moduleDoc": "@commise/ui/fading-scroller — an area of a `FadingScroller` with its own ground (web). It paints, and names its\nground on the element for the scroller to read.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/fading-scroller — an area of a `FadingScroller` with its own ground (web). It paints, and names its"
+                        }
+                    ],
+                    "description": "Presentational: props → JSX.",
+                    "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Template — a painted box around the host's children"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "ground",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"action\"",
+                                "\"canvas\"",
+                                "\"paper\"",
+                                "\"ink\"",
+                                "\"inkMuted\"",
+                                "\"lineControl\"",
+                                "\"lineDivider\"",
+                                "\"actionText\"",
+                                "\"selectedFill\"",
+                                "\"selectedEdge\"",
+                                "\"hereBar\"",
+                                "\"focusRing\"",
+                                "\"rating\"",
+                                "\"attention\"",
+                                "\"attentionTint\"",
+                                "\"accentTint\"",
+                                "\"danger\"",
+                                "\"dangerText\"",
+                                "\"paperRaised\"",
+                                "\"paperOverlay\"",
+                                "\"raisedEdge\"",
+                                "\"surfaceMuted\"",
+                                "\"inverse\"",
+                                "\"inverseInk\"",
+                                "\"inverseAction\"",
+                                "\"photoChip\"",
+                                "\"scrim\"",
+                                "\"onAction\"",
+                                "\"actionPressed\"",
+                                "\"dangerPressed\""
+                            ],
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The colour role of the ground under the area's content.",
+                            "declaredIn": "packages/apps/commise/ui/src/fadingScroller/props.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "ScrollerArea",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/ui/src/fadingScroller/ScrollerArea.native.tsx",
+                    "dir": "packages/apps/commise/ui/src/fadingScroller",
+                    "moduleDoc": "@commise/ui/fading-scroller — an area of a `FadingScroller` with its own ground (native). It paints, and\ntells the scroller where it stands, so that an edge over it takes its colour. Outside a scroller it only paints.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/fading-scroller — an area of a `FadingScroller` with its own ground (native). It paints, and"
+                        }
+                    ],
+                    "description": "Orchestration: paints, and reports its box.",
+                    "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Observer — a subscriber that reports its box to the scroller"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "ground",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"action\"",
+                                "\"canvas\"",
+                                "\"paper\"",
+                                "\"ink\"",
+                                "\"inkMuted\"",
+                                "\"lineControl\"",
+                                "\"lineDivider\"",
+                                "\"actionText\"",
+                                "\"selectedFill\"",
+                                "\"selectedEdge\"",
+                                "\"hereBar\"",
+                                "\"focusRing\"",
+                                "\"rating\"",
+                                "\"attention\"",
+                                "\"attentionTint\"",
+                                "\"accentTint\"",
+                                "\"danger\"",
+                                "\"dangerText\"",
+                                "\"paperRaised\"",
+                                "\"paperOverlay\"",
+                                "\"raisedEdge\"",
+                                "\"surfaceMuted\"",
+                                "\"inverse\"",
+                                "\"inverseInk\"",
+                                "\"inverseAction\"",
+                                "\"photoChip\"",
+                                "\"scrim\"",
+                                "\"onAction\"",
+                                "\"actionPressed\"",
+                                "\"dangerPressed\""
+                            ],
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The colour role of the ground under the area's content.",
+                            "declaredIn": "packages/apps/commise/ui/src/fadingScroller/props.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "designSystem/fadingScroller/ScrollerEdge",
+            "name": "ScrollerEdge",
+            "group": "designSystem",
+            "packageName": "@commise/ui",
+            "layer": "design-system",
+            "dir": "packages/apps/commise/ui/src/fadingScroller",
+            "patterns": [
+                "Template — two decorative layers from one edge's facts"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ScrollerEdge",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/ui/src/fadingScroller/ScrollerEdge.tsx",
+                    "dir": "packages/apps/commise/ui/src/fadingScroller",
+                    "moduleDoc": "@commise/ui/fading-scroller — one edge of the web scroller: a fade to the ground's colour, and over it the\nground itself where a line would show less than half. It lies over the content and takes no taps.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/fading-scroller — one edge of the web scroller: a fade to the ground's colour, and over it the"
+                        }
+                    ],
+                    "description": "Presentational: props → JSX.",
+                    "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Template — two decorative layers from one edge's facts"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "edge",
+                            "type": "Edge",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/ui/src/fadingScroller/ScrollerEdge.tsx"
+                        },
+                        {
+                            "name": "side",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"top\"",
+                                "\"bottom\""
+                            ],
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/ui/src/fadingScroller/ScrollerEdge.tsx"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "ScrollerEdge",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/ui/src/fadingScroller/ScrollerEdge.native.tsx",
+                    "dir": "packages/apps/commise/ui/src/fadingScroller",
+                    "moduleDoc": "@commise/ui/fading-scroller — one edge of the native scroller: a fade to the ground's colour, and over it the\nground itself where a line would show less than half. It lies over the content and takes no taps.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/fading-scroller — one edge of the native scroller: a fade to the ground's colour, and over it the"
+                        }
+                    ],
+                    "description": "Presentational: props → JSX.",
+                    "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Template — two decorative layers from one edge's facts"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "edge",
+                            "type": "Edge",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/ui/src/fadingScroller/ScrollerEdge.tsx"
+                        },
+                        {
+                            "name": "side",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"top\"",
+                                "\"bottom\""
+                            ],
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/ui/src/fadingScroller/ScrollerEdge.tsx"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "designSystem/fadingScroller/ScrollerText",
+            "name": "ScrollerText",
+            "group": "designSystem",
+            "packageName": "@commise/ui",
+            "layer": "design-system",
+            "dir": "packages/apps/commise/ui/src/fadingScroller",
+            "patterns": [
+                "Decorator — the design-system Text, reporting its lines"
+            ],
+            "platforms": [
+                "native"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ScrollerText",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/ui/src/fadingScroller/ScrollerText.native.tsx",
+                    "dir": "packages/apps/commise/ui/src/fadingScroller",
+                    "moduleDoc": "@commise/ui/fading-scroller — the design-system `Text` that a `FadingScroller` can read the lines of. Outside\na scroller it is a plain `Text`. Text of two styles is one `ScrollerText` with `Text` spans inside.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/fading-scroller — the design-system `Text` that a `FadingScroller` can read the lines of. Outside"
+                        }
+                    ],
+                    "description": "Orchestration: draws the text, and reports its lines.",
+                    "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Decorator — the design-system Text, reporting its lines"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "onLayout",
+                            "type": "((event: LayoutChangeEvent) => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        },
+                        {
+                            "name": "onTextLayout",
+                            "type": "((event: NativeSyntheticEvent<TextLayoutEventData>) => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
                 }
             ]
         },

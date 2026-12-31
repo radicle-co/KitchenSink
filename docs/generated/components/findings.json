@@ -5,10 +5,10 @@
         "cross-platform-props-diverge": 34,
         "missing-component-doc": 161,
         "missing-module-doc": 24,
-        "platform-singleton": 127,
+        "platform-singleton": 128,
         "ref-api": 26,
         "undeclared-kind": 176,
-        "undocumented-prop": 257
+        "undocumented-prop": 260
     },
     "findings": [
         {
@@ -675,6 +675,49 @@
                 "onTouchStartCapture",
                 "ref",
                 "target"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "designSystem/fadingScroller/ScrollerEdge",
+            "sourcePath": "packages/apps/commise/ui/src/fadingScroller/ScrollerEdge.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "edge",
+                "side"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "designSystem/fadingScroller/ScrollerEdge",
+            "sourcePath": "packages/apps/commise/ui/src/fadingScroller/ScrollerEdge.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "edge",
+                "side"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "designSystem/fadingScroller/ScrollerText",
+            "sourcePath": "packages/apps/commise/ui/src/fadingScroller/ScrollerText.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "designSystem/fadingScroller/ScrollerText",
+            "sourcePath": "packages/apps/commise/ui/src/fadingScroller/ScrollerText.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "onLayout",
+                "onTextLayout"
             ]
         },
         {

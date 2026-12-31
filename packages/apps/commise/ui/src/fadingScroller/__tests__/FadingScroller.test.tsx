@@ -3,12 +3,13 @@
  * (`Range.getClientRects`, one rect per inline box), in content coordinates, and the box of each
  * area (`getBoundingClientRect`).
  */
+import type { ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FOCUS_RING_CLASS } from '../../focusRing/focusRingClass.js';
 import { stubBoundingRects } from '../../testing/boundingRects.js';
-import { reportResize } from '../../testing/resizeObserver.js';
+import { reportResize, reportResizeOf, resizeObserver } from '../../testing/resizeObserver.js';
 import { FadingScroller } from '../FadingScroller.js';
 import { ScrollerArea } from '../ScrollerArea.js';
 
@@ -50,7 +51,12 @@ beforeEach(() => {
     restoreRects = stubBoundingRects((element) => {
         const found = areaBoxes[element.getAttribute('data-ground') ?? ''];
 
-        return found && { width: 10, top: found[0] - box.scrollTop, height: found[1] - found[0] };
+        if (found !== undefined) {
+            return { width: 10, top: found[0] - box.scrollTop, height: found[1] - found[0] };
+        }
+
+        // Every other element has a box of its own; Tailwind's `sr-only` draws one of 1 px.
+        return { width: 10, height: element.classList.contains('sr-only') ? 1 : 20 };
     });
 });
 
@@ -278,5 +284,103 @@ describe('FadingScroller (web)', () => {
         rerender(view('paperRaised'));
 
         await waitFor(() => expect(groundOf(container, 'bottom')).toContain('--color-paper-raised'));
+    });
+
+    const inOneArea = (content: ReactNode) => (
+        <FadingScroller label="Step">
+            <ScrollerArea ground="paper">{content}</ScrollerArea>
+        </FadingScroller>
+    );
+
+    it('measures again when a tick changes only classes', async () => {
+        box.rects = { Flour: [[40, 70]] };
+        const { container, rerender } = render(inOneArea(<p className="open">Flour</p>));
+
+        box.rects = { Flour: [[90, 120]] };
+        rerender(inOneArea(<p className="done">Flour</p>));
+
+        await waitFor(() => expect(coverOf(container, 'bottom')).toBe('10px'));
+    });
+
+    it('measures again when an element is added', async () => {
+        box.rects = { Flour: [[90, 120]] };
+        const { container, rerender } = render(inOneArea(null));
+
+        expect(coverOf(container, 'bottom')).toBe('0px');
+
+        rerender(inOneArea(<p>Flour</p>));
+
+        await waitFor(() => expect(coverOf(container, 'bottom')).toBe('10px'));
+    });
+
+    it.each([
+        ['the scroller’s', (container: HTMLElement) => scrollerOf(container)],
+        ['the content’s', (container: HTMLElement) => scrollerOf(container).firstElementChild as Element],
+    ])('measures again when %s size changes', (_name, target) => {
+        box.rects = { 'Simmer ': [[40, 70]] };
+        const { container } = mount();
+
+        box.rects = { 'Simmer ': [[90, 120]] };
+        act(() => reportResizeOf([target(container)]));
+
+        expect(coverOf(container, 'bottom')).toBe('10px');
+    });
+
+    it('stops watching when it goes', () => {
+        const { container, unmount } = mount();
+        const scroller = scrollerOf(container);
+        const content = scroller.firstElementChild as Element;
+        const removed = vi.spyOn(scroller, 'removeEventListener');
+
+        unmount();
+
+        expect([resizeObserver.observed.has(scroller), resizeObserver.observed.has(content)]).toEqual([false, false]);
+        expect(removed).toHaveBeenCalledWith('scroll', expect.any(Function));
+    });
+
+    it('positions the scroller, so that text for screen readers scrolls with it', () => {
+        const { container } = mount();
+
+        expect(scrollerOf(container).classList.contains('relative')).toBe(true);
+    });
+
+    it('does not count text for screen readers only as a line', () => {
+        box.rects = { Done: [[90, 120]] };
+        const { container } = render(inOneArea(<span className="sr-only">Done</span>));
+
+        expect(coverOf(container, 'bottom')).toBe('0px');
+    });
+
+    it('keeps the boxes of two blocks beside each other apart', () => {
+        // As one line (84..114) they would show 16 of 30 and stay. Apart, the second shows 10 of 24 and is covered,
+        // and then the first shows only 6 of 24 above the cover.
+        box.rects = { '12:00': [[84, 108]], Eggs: [[90, 114]] };
+        const { container } = render(
+            inOneArea(
+                <div>
+                    <div>12:00</div>
+                    <div>Eggs</div>
+                </div>,
+            ),
+        );
+
+        expect(coverOf(container, 'bottom')).toBe('16px');
+    });
+
+    it('ends a joined line at the lower of its two bottoms', () => {
+        // One line 80..130 shows 20 of 50. Ended at 101 it would show 20 of 21 and stay.
+        box.rects = { 'Simmer ': [[80, 130]], '5 min': [[85, 101]] };
+        const { container } = mount();
+
+        expect(coverOf(container, 'bottom')).toBe('20px');
+    });
+
+    it('starts the top fade where the top cover ends', () => {
+        box.rects = { 'Simmer ': [[90, 120]] };
+        const { container } = mount();
+
+        scrollTo(container, 110);
+
+        expect(edgeOf(container, 'top')?.querySelector<HTMLElement>(':scope > :first-child')?.style.top).toBe('10px');
     });
 });

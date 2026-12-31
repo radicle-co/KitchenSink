@@ -18,6 +18,7 @@ import {
     resolvedStyle,
 } from '../../testing/tamaguiTesting.native.js';
 import { role, roleDark } from '../../tokens/colors.js';
+import { TextScaleContext } from '../../text/textScaleContext.native.js';
 import { FadingScroller } from '../FadingScroller.native.js';
 import { ScrollerArea } from '../ScrollerArea.native.js';
 import { ScrollerHostContext, type ScrollerHost } from '../scrollerHostContext.native.js';
@@ -62,12 +63,17 @@ vi.mock('../../text/Text.native.js', async (importOriginal) => {
     };
 });
 
+/** While set, a measure's answer waits for it: the answer is from the moment of the call. */
+let held: Promise<void> | null = null;
+
 vi.mock('../../fieldReveal/measureField.native.js', () => ({
     revealScrollerOf: (node: object | null) => node,
-    measureField: (node: Element) => {
+    measureField: async (node: Element) => {
         const found = places[node.textContent ?? ''];
+        const answer = found ? { top: found[0] - offset, height: found[1], offset } : null;
+        await held;
 
-        return Promise.resolve(found ? { top: found[0] - offset, height: found[1], offset } : null);
+        return answer;
     },
 }));
 
@@ -75,6 +81,7 @@ let restoreRects: () => void;
 
 beforeEach(() => {
     textLayouts.clear();
+    held = null;
     offset = 0;
     contentHeight = 300;
     // The first area holds one text, the second starts at 150 and holds the other.
@@ -242,6 +249,8 @@ describe('FadingScroller (native)', () => {
         const host: ScrollerHost = {
             scroller: { getNativeScrollRef: () => null, scrollTo: () => undefined },
             contentHeight: 300,
+            layouts: 0,
+            remeasure: vi.fn(),
             setLines: vi.fn(),
             setArea,
         };
@@ -344,5 +353,65 @@ describe('FadingScroller (native)', () => {
         renderWithTamagui(<ScrollerText>Alone</ScrollerText>, 'light');
 
         expect(screen.getByText('Alone')).toBeTruthy();
+    });
+
+    it('measures every text again when any one of them lays out', async () => {
+        const { container } = await mount();
+        await layText('Then drain', [{ y: 20, height: 30 }]);
+        await scrollTo(container, 80);
+
+        places = { 'Simmer the sauce': [0, 150], 'Then drain': [155, 150] };
+        await act(async () => ownLayouts.get('Simmer the sauce')?.());
+
+        // The second text did not lay out: only its place in the scroller changed. Its line is 175..205.
+        expect(coverHeight(container, -1)).toBe('5px');
+    });
+
+    it('drops the answer of a measure that a later one replaced', async () => {
+        const { container } = await mount();
+        await layText('Simmer the sauce', [{ y: 85, height: 40 }]);
+        let release: () => void = () => undefined;
+        held = new Promise((resolve) => {
+            release = resolve;
+        });
+        places = { 'Simmer the sauce': [20, 150], 'Then drain': [150, 150] };
+        await act(async () => ownLayouts.get('Simmer the sauce')?.());
+
+        held = null;
+        places = { 'Simmer the sauce': [0, 150], 'Then drain': [150, 150] };
+        await act(async () => ownLayouts.get('Simmer the sauce')?.());
+        await act(async () => release());
+
+        expect(coverHeight(container, 0)).toBe('15px');
+    });
+
+    it('starts the top fade where the top cover ends, and runs it downward', async () => {
+        const { container } = await mount();
+        await layText('Simmer the sauce', [{ y: 60, height: 30 }]);
+        await scrollTo(container, 80);
+
+        expect(resolvedStyle(layersOf(container, 0).fade, 'top')).toBe('10px');
+        expect(fadeOf(container, 0)).toBe('linear-gradient(to bottom, var(--paper), transparent)');
+    });
+
+    it('lengthens the fade with the cook’s text size', async () => {
+        const { container } = renderWithTamagui(
+            <TextScaleContext.Provider textScale={2}>
+                <Page />
+            </TextScaleContext.Provider>,
+            'light',
+        );
+        await act(async () => undefined);
+
+        expect(resolvedStyle(layersOf(container, 0).fade, 'height')).toBe('40px');
+    });
+
+    it('still calls the caller’s layout handler of a text', () => {
+        const onLayout = vi.fn();
+        renderWithTamagui(<ScrollerText onLayout={onLayout}>Alone</ScrollerText>, 'light');
+
+        act(() => ownLayouts.get('Alone')?.());
+
+        expect(onLayout).toHaveBeenCalledOnce();
     });
 });

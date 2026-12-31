@@ -7,7 +7,7 @@ export type ScrollerGround = Extract<Role, 'paper' | 'paperRaised'>;
 
 export interface FadingScrollerProps {
     /**
-     * One column of `ScrollerArea`s that together hold all the content: an edge outside every area draws nothing, and
+     * One column of `ScrollerArea`s, one after the other and never inside each other, that together hold all the content: an edge outside every area draws nothing, and
      * the cover of a half line spans the whole width.
      */
     readonly children: ReactNode;

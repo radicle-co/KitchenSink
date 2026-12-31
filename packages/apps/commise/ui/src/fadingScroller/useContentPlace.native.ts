@@ -1,7 +1,7 @@
 /**
  * @module @commise/ui/fading-scroller — where one view stands in its scroller's content. `onLayout` answers only for
- * the parent, so the view is measured against the scroll view (`measureField`), again after each of its own layouts and
- * each change of the content's height.
+ * the parent, so the view is measured against the scroll view (`measureField`), again after each layout of any area or text
+ * in the scroller and each change of the content's height.
  *
  * @pattern Adapter over React Native's layout measurement
  */
@@ -34,12 +34,13 @@ export function useContentPlace(): ContentPlace {
     const host = useContext(ScrollerHostContext);
     const [node, setNode] = useState<RevealTarget | null>(null);
     const [place, setPlace] = useState<LineSpan | null>(null);
-    const [layouts, setLayouts] = useState(0);
     const scroller = host?.scroller ?? null;
     const contentHeight = host?.contentHeight;
+    const layouts = host?.layouts;
+    const remeasure = host?.remeasure;
 
     const attach = useCallback((element: unknown) => setNode(isMeasurable(element) ? element : null), []);
-    const onLayout = useCallback(() => setLayouts((count) => count + 1), []);
+    const onLayout = useCallback(() => remeasure?.(), [remeasure]);
 
     useEffect(() => {
         if (node === null || scroller === null) {

@@ -7850,7 +7850,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "One column of `ScrollerArea`s that together hold all the content: an edge outside every area draws nothing, and\nthe cover of a half line spans the whole width.",
+                            "description": "One column of `ScrollerArea`s, one after the other and never inside each other, that together hold all the content: an edge outside every area draws nothing, and\nthe cover of a half line spans the whole width.",
                             "declaredIn": "packages/apps/commise/ui/src/fadingScroller/props.ts"
                         },
                         {
@@ -7899,7 +7899,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "One column of `ScrollerArea`s that together hold all the content: an edge outside every area draws nothing, and\nthe cover of a half line spans the whole width.",
+                            "description": "One column of `ScrollerArea`s, one after the other and never inside each other, that together hold all the content: an edge outside every area draws nothing, and\nthe cover of a half line spans the whole width.",
                             "declaredIn": "packages/apps/commise/ui/src/fadingScroller/props.ts"
                         },
                         {
@@ -7926,7 +7926,7 @@
             "layer": "design-system",
             "dir": "packages/apps/commise/ui/src/fadingScroller",
             "patterns": [
-                "Registry — the token of each ground"
+                "Variant — the token of each ground"
             ],
             "platforms": [
                 "native"
@@ -7947,15 +7947,11 @@
                             "text": "@commise/ui/fading-scroller — a view painted in one of the scroller's grounds (native), by token. One table,"
                         }
                     ],
-                    "description": "Presentational: props → JSX.",
+                    "description": "The ground's token, one variant for each.",
                     "tags": [
                         {
                             "name": "pattern",
-                            "text": "Registry — the token of each ground"
-                        },
-                        {
-                            "name": "componentKind",
-                            "text": "render"
+                            "text": "Variant — the token of each ground"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -9371,14 +9367,14 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/fadingScroller/ScrollerText.native.tsx",
                     "dir": "packages/apps/commise/ui/src/fadingScroller",
-                    "moduleDoc": "@commise/ui/fading-scroller — the design-system `Text` that a `FadingScroller` can read the lines of. Outside\na scroller it is a plain `Text`. Text of two styles is one `ScrollerText` with `Text` spans inside.",
+                    "moduleDoc": "@commise/ui/fading-scroller — the design-system `Text` that a `FadingScroller` can read the lines of. Outside\na scroller it is a plain `Text`. Text of two styles is one `ScrollerText` with `Text` spans inside. It takes no\npadding of its own, because React Native gives the lines from inside the padding: the box around it takes it.",
                     "moduleTags": [
                         {
                             "name": "module",
                             "text": "@commise/ui/fading-scroller — the design-system `Text` that a `FadingScroller` can read the lines of. Outside"
                         }
                     ],
-                    "description": "Orchestration: draws the text, and reports its lines.",
+                    "description": "Presentational: draws the text, and reports its lines.",
                     "tags": [
                         {
                             "name": "pattern",
@@ -9386,7 +9382,7 @@
                         },
                         {
                             "name": "componentKind",
-                            "text": "orchestration"
+                            "text": "render"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -9413,7 +9409,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "orchestration"
+                    "kind": "render"
                 }
             ]
         },

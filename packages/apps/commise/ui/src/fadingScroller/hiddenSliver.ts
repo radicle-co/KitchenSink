@@ -17,11 +17,28 @@ export interface EdgeCover {
     readonly bottom: number;
 }
 
-/** The px of `line` that show at an edge it crosses, when they are less than half of it; else none. */
-function sliverOf(line: LineSpan, shown: number): number {
-    const height = line.bottom - line.top;
+/**
+ * The cover one edge needs. A cover moves the edge inward, where it can cut a line beside the covered one to less than
+ * half, so the sum repeats until nothing changes.
+ *
+ * @param lines - Each line as its distance past the edge, `[start, end]`, inward positive.
+ */
+function coverOf(lines: readonly (readonly [number, number])[]): number {
+    let cover = 0;
 
-    return shown > 0 && shown < height / 2 ? Math.ceil(shown) : 0;
+    for (;;) {
+        const next = lines.reduce((most, [start, end]) => {
+            const shown = end - cover;
+
+            return start < cover && shown > 0 && shown < (end - start) / 2 ? Math.max(most, Math.ceil(end)) : most;
+        }, cover);
+
+        if (next === cover) {
+            return cover;
+        }
+
+        cover = next;
+    }
 }
 
 /**
@@ -32,18 +49,8 @@ function sliverOf(line: LineSpan, shown: number): number {
  * @returns The px to cover at the top and at the bottom.
  */
 export function hiddenSliver(view: LineSpan, lines: readonly LineSpan[]): EdgeCover {
-    let top = 0;
-    let bottom = 0;
-
-    for (const line of lines) {
-        if (line.top < view.top) {
-            top = Math.max(top, sliverOf(line, line.bottom - view.top));
-        }
-
-        if (line.bottom > view.bottom) {
-            bottom = Math.max(bottom, sliverOf(line, view.bottom - line.top));
-        }
-    }
-
-    return { top, bottom };
+    return {
+        top: coverOf(lines.map(({ top, bottom }) => [top - view.top, bottom - view.top])),
+        bottom: coverOf(lines.map(({ top, bottom }) => [view.bottom - bottom, view.bottom - top])),
+    };
 }

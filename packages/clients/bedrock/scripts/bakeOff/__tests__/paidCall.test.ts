@@ -1,0 +1,212 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { describe, expect, it, vi } from 'vitest';
+
+import { createBedrockConverseClient, type ConverseTransport } from '../../../src/BedrockConverseClient.js';
+import { converseResponseWith } from '../../../src/__fixtures__/converseResponse.js';
+import { openStore } from '../answerStore.js';
+import { CALL_SETTINGS } from '../callSettings.js';
+import { CANDIDATES } from '../candidates.js';
+import { paidCall, worstCaseOf, type PaidRequest } from '../paidCall.js';
+import { openLedger } from '../spendLedger.js';
+import { makeFolder } from './testFolder.js';
+
+const NOVA_PRO = CANDIDATES.at(1) ?? expect.fail('no second candidate');
+/** 660 input tokens at 0.80 and 42 output tokens at 3.20 dollars a million. */
+const ANSWER_MICROS = 528 + 135;
+
+const request = (over: Partial<PaidRequest> = {}): PaidRequest => ({
+    candidate: NOVA_PRO,
+    systemPrompt: 'Rewrite the steps.'.repeat(60),
+    userMessage: 'Boil the water.',
+    templateDigest: 'template',
+    recipeId: 'e001',
+    attempt: 1,
+    settings: CALL_SETTINGS,
+    digests: { set: 's', written: 'w', cut: 'c', names: 'n' },
+    ...over,
+});
+const WORST = worstCaseOf(request());
+
+const answering = (body: unknown = converseResponseWith('Heat the water.')) =>
+    vi.fn<ConverseTransport>(() => Promise.resolve(body));
+const failing = (name: string) => () => Promise.reject(Object.assign(new Error('boom'), { name }));
+
+function setUp(send: ConverseTransport, limitMicros = 25_000_000, folder = makeFolder(), newLedger = true) {
+    const run = {
+        client: createBedrockConverseClient(send),
+        ledger: openLedger(folder, { newLedger, alreadySpentMicros: 0 }),
+        store: openStore(folder),
+        limitMicros,
+        loggingChecked: '2026-12-31',
+    };
+    const clock = { now: () => 1_000, sleep: vi.fn<(ms: number) => Promise<void>>(() => Promise.resolve()) };
+
+    return {
+        folder,
+        run,
+        clock,
+        call: (over: Partial<PaidRequest> = {}) => paidCall(run, request(over), clock),
+        spent: () => run.ledger.spentMicros(0),
+    };
+}
+
+describe('paidCall', () => {
+    it('has the reservation on the disk before the call goes out, then settles the real cost', async () => {
+        const folder = makeFolder();
+        let ledgerAtTheCall = '';
+        const { call, spent } = setUp(
+            () => {
+                ledgerAtTheCall = readFileSync(join(folder, 'ledger.jsonl'), 'utf8');
+
+                return Promise.resolve(converseResponseWith('Heat the water.'));
+            },
+            25_000_000,
+            folder,
+        );
+
+        const result = await call();
+
+        expect(ledgerAtTheCall).toContain(`"reserved"`);
+        expect(ledgerAtTheCall).not.toContain(`"settled"`);
+        expect(spent()).toBe(ANSWER_MICROS);
+        expect(result).toMatchObject({
+            kind: 'attempt',
+            attempt: {
+                answer: { kind: 'text', text: 'Heat the water.' },
+                micros: ANSWER_MICROS,
+                loggingChecked: '2026-12-31',
+                digests: { set: 's', written: 'w', cut: 'c', names: 'n' },
+            },
+        });
+    });
+
+    it('sends the settings, the tier among them', async () => {
+        const send = answering();
+
+        await setUp(send).call();
+
+        expect(send.mock.calls.at(0)?.at(0)).toMatchObject({
+            modelId: 'amazon.nova-pro-v1:0',
+            inferenceConfig: { temperature: 0.3, maxTokens: 4096 },
+            serviceTier: { type: 'default' },
+        });
+    });
+
+    it('calls only what is missing at a second start, and again for the one recipe whose prompt changed', async () => {
+        const first = answering();
+        const { folder, call } = setUp(first);
+
+        await call();
+        await call({ recipeId: 'e002' });
+
+        const second = answering();
+        const again = setUp(second, 25_000_000, folder, false);
+
+        await again.call();
+        await again.call({ recipeId: 'e002' });
+
+        expect(second).not.toHaveBeenCalled();
+
+        await again.call({ recipeId: 'e002', userMessage: 'Boil the salted water.' });
+
+        expect(second).toHaveBeenCalledTimes(1);
+        expect(again.spent()).toBe(3 * ANSWER_MICROS);
+    });
+
+    it.each([
+        ['under the limit', 1, 'attempt', 1],
+        ['exactly at the limit', 0, 'stopRun', 0],
+        ['over the limit', -1, 'stopRun', 0],
+    ])('with the worst case %s', async (_name, room, kind, calls) => {
+        const send = answering();
+        const result = await setUp(send, WORST + room).call();
+
+        expect(result.kind).toBe(kind);
+        expect(send).toHaveBeenCalledTimes(calls);
+    });
+
+    it.each(['AccessDeniedException', 'ValidationException'])(
+        'stops the model at once on %s, and gives the money back',
+        async (name) => {
+            const send = vi.fn<ConverseTransport>(failing(name));
+            const { call, spent, folder } = setUp(send);
+
+            await expect(call()).resolves.toEqual({ kind: 'stopModel', why: expect.stringContaining('Bedrock') });
+            expect(send).toHaveBeenCalledTimes(1);
+            expect(spent()).toBe(0);
+            expect(existsSync(join(folder, 'answers.jsonl'))).toBe(false);
+        },
+    );
+
+    it.each([
+        ['ThrottlingException', 0],
+        ['ServiceQuotaExceededException', 0],
+        ['ServiceUnavailableException', 5 * WORST],
+    ])('ends the run at the fifth %s in a row, with no attempt', async (name, money) => {
+        const send = vi.fn<ConverseTransport>(failing(name));
+        const { call, spent, clock, folder } = setUp(send);
+
+        await expect(call()).resolves.toEqual({ kind: 'stopRun', why: 'fiveRefusals' });
+        expect(send).toHaveBeenCalledTimes(5);
+        expect(spent()).toBe(money);
+        expect(existsSync(join(folder, 'answers.jsonl'))).toBe(false);
+        expect(clock.sleep.mock.calls).toEqual([[1_000], [2_000], [4_000], [8_000]]);
+    });
+
+    it('records the wait that the account caused, apart from the time of the call', async () => {
+        const send = answering().mockImplementationOnce(failing('ThrottlingException'));
+
+        await expect(setUp(send).call()).resolves.toMatchObject({
+            attempt: { waitedMilliseconds: 1_000, milliseconds: 0, attempt: 1 },
+        });
+    });
+
+    it('does not count an outage as the account’s wait', async () => {
+        const send = answering().mockImplementationOnce(failing('InternalServerException'));
+
+        await expect(setUp(send).call()).resolves.toMatchObject({ attempt: { waitedMilliseconds: 0 } });
+    });
+
+    it.each([['ModelTimeoutException'], ['TimeoutError'], ['SomethingNobodyListed']])(
+        'counts %s as an attempt, charged in full',
+        async (name) => {
+            const { call, spent } = setUp(failing(name));
+
+            await expect(call()).resolves.toMatchObject({
+                kind: 'attempt',
+                attempt: { answer: { kind: 'none' }, micros: WORST, inputTokens: null },
+            });
+            expect(spent()).toBe(WORST);
+        },
+    );
+
+    it('charges an answer without a token count in full', async () => {
+        const { call, spent } = setUp(answering(converseResponseWith('Heat.', { usage: undefined })));
+
+        await expect(call()).resolves.toMatchObject({ attempt: { answer: { kind: 'none' }, micros: WORST } });
+        expect(spent()).toBe(WORST);
+    });
+
+    it('keeps no text of an answer that did not end normally, and settles what it cost', async () => {
+        const { call, spent } = setUp(answering(converseResponseWith('Heat the', { stopReason: 'max_tokens' })));
+
+        await expect(call()).resolves.toMatchObject({
+            attempt: { answer: { kind: 'none', why: 'stopped: max_tokens' }, micros: ANSWER_MICROS },
+        });
+        expect(spent()).toBe(ANSWER_MICROS);
+    });
+
+    it('stops the run when more input was counted than was reserved, after it stored and settled', async () => {
+        const usage = { inputTokens: 100_000, outputTokens: 1, totalTokens: 100_001 };
+        const { call, spent } = setUp(answering(converseResponseWith('Heat.', { usage })));
+
+        await expect(call()).resolves.toMatchObject({
+            kind: 'stopRun',
+            why: 'inputBeyondBound',
+            attempt: { inputTokens: 100_000 },
+        });
+        expect(spent()).toBe(80_004);
+    });
+});

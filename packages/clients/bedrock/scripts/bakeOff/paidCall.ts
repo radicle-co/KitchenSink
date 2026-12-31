@@ -1,0 +1,210 @@
+/**
+ * One attempt of one recipe: the stored answer, or a call that is reserved, sent, stored and settled.
+ *
+ * @pattern Reserve-then-settle
+ */
+import { setTimeout } from 'node:timers/promises';
+
+import {
+    actualCostMicros,
+    inputTokenBound,
+    inputTokensBeyondBound,
+    worstCaseMicros,
+} from '@kitchensink/recipe-core/spend/spend-arithmetic';
+
+import type { ConverseOutcome, ConverseRequest } from '../../src/BedrockConverseClient.js';
+import {
+    isBedrockAccessDeniedError,
+    isBedrockInvalidRequestError,
+    isBedrockThrottledError,
+    isBedrockUnavailableError,
+} from '../../src/errors.js';
+import type { Attempt, AttemptKey } from './answerStore.js';
+import { settingsDigest, type CallSettings } from './callSettings.js';
+import type { Candidate } from './candidates.js';
+import { sha256Hex } from './digest.js';
+import type { Run } from './startRun.js';
+
+/** Calls that were no attempt, in a row for one recipe, before the run ends. */
+const MOST_REFUSALS = 5;
+const FIRST_WAIT_MS = 1_000;
+
+/** What one attempt asks. */
+export interface PaidRequest {
+    readonly candidate: Candidate;
+    readonly systemPrompt: string;
+    readonly userMessage: string;
+    readonly templateDigest: string;
+    readonly recipeId: string;
+    readonly attempt: number;
+    readonly settings: CallSettings;
+    readonly digests: Attempt['digests'];
+}
+
+/** What came of it. */
+export type CallResult =
+    | { readonly kind: 'attempt'; readonly attempt: Attempt }
+    | { readonly kind: 'stopModel'; readonly why: string }
+    | {
+          readonly kind: 'stopRun';
+          readonly why: 'money' | 'fiveRefusals' | 'inputBeyondBound';
+          readonly attempt?: Attempt;
+      };
+
+/** Time and waiting, so that a test needs neither. */
+export interface Clock {
+    now(): number;
+    sleep(milliseconds: number): Promise<void>;
+}
+
+const SYSTEM_CLOCK: Clock = {
+    now: () => Date.now(),
+    sleep: (milliseconds) => setTimeout(milliseconds),
+};
+
+type PaidRun = Pick<Run, 'client' | 'ledger' | 'store' | 'limitMicros' | 'loggingChecked'>;
+
+const boundOf = ({ systemPrompt, userMessage }: PaidRequest): number => inputTokenBound([systemPrompt, userMessage]);
+
+/** @returns The most this call can cost, in micro-dollars. Pure. */
+export function worstCaseOf(request: PaidRequest): number {
+    return worstCaseMicros(request.candidate.rate, boundOf(request), request.settings.maxOutputTokens);
+}
+
+/**
+ * What a failed call costs, by the CLASS of its error. ⛔ Never by `settlement`: it refunds calls that a model
+ * may have worked on. A class that is new falls into `attempt`, charged in full.
+ */
+function fateOf(error: unknown): 'refused' | 'throttled' | 'outage' | 'attempt' {
+    if (isBedrockThrottledError(error)) {
+        return 'throttled';
+    }
+
+    if (isBedrockAccessDeniedError(error) || isBedrockInvalidRequestError(error)) {
+        return 'refused';
+    }
+
+    return isBedrockUnavailableError(error) ? 'outage' : 'attempt';
+}
+
+const nameOf = (error: unknown): string => (error instanceof Error ? error.name : 'non-Error');
+
+function answerOf(outcome: ConverseOutcome): Attempt['answer'] {
+    if (outcome.stopReason !== undefined && outcome.stopReason !== 'end_turn') {
+        return { kind: 'none', why: `stopped: ${outcome.stopReason}` };
+    }
+
+    return outcome.kind === 'answered' ? { kind: 'text', text: outcome.text } : { kind: 'none', why: outcome.reason };
+}
+
+type Reply =
+    | { readonly kind: 'arrived'; readonly outcome: ConverseOutcome; readonly milliseconds: number }
+    | { readonly kind: 'failed'; readonly error: unknown; readonly milliseconds: number };
+
+async function send(run: PaidRun, request: PaidRequest, clock: Clock): Promise<Reply> {
+    const { systemPrompt, userMessage, settings, candidate } = request;
+    const asked: ConverseRequest = {
+        invocationId: candidate.invocationId,
+        systemPrompt,
+        userMessage,
+        maxOutputTokens: settings.maxOutputTokens,
+        temperature: settings.temperature,
+        serviceTier: settings.serviceTier,
+    };
+    const start = clock.now();
+
+    try {
+        const outcome = await run.client.converse(asked);
+
+        return { kind: 'arrived', outcome, milliseconds: clock.now() - start };
+    } catch (error) {
+        return { kind: 'failed', error, milliseconds: clock.now() - start };
+    }
+}
+
+/** What an attempt that reached the model cost, and how it is kept. */
+function record(run: PaidRun, request: PaidRequest, key: AttemptKey, reply: Reply, waited: number): Attempt {
+    const usage = reply.kind === 'arrived' ? reply.outcome.usage : undefined;
+
+    return {
+        ...key,
+        templateDigest: request.templateDigest,
+        answer: reply.kind === 'arrived' ? answerOf(reply.outcome) : { kind: 'none', why: nameOf(reply.error) },
+        inputTokens: usage?.inputTokens ?? null,
+        outputTokens: usage?.outputTokens ?? null,
+        micros: usage === undefined ? worstCaseOf(request) : actualCostMicros(request.candidate.rate, usage),
+        milliseconds: reply.milliseconds,
+        waitedMilliseconds: waited,
+        loggingChecked: run.loggingChecked,
+        digests: request.digests,
+    };
+}
+
+/** The answer is on the disk before the money is settled. */
+function keep(run: PaidRun, request: PaidRequest, reservation: string, attempt: Attempt, reply: Reply): CallResult {
+    run.store.add(attempt);
+    run.ledger.settle(reservation, attempt.micros);
+
+    const usage = reply.kind === 'arrived' ? reply.outcome.usage : undefined;
+
+    if (usage !== undefined && inputTokensBeyondBound(boundOf(request), usage) > 0) {
+        return { kind: 'stopRun', why: 'inputBeyondBound', attempt };
+    }
+
+    return { kind: 'attempt', attempt };
+}
+
+/**
+ * @returns The attempt, from the store when it is there; else what stops the model or the run.
+ * @sideEffect Calls Bedrock, waits, and writes the ledger and the store.
+ */
+export async function paidCall(run: PaidRun, request: PaidRequest, clock: Clock = SYSTEM_CLOCK): Promise<CallResult> {
+    const key: AttemptKey = {
+        model: request.candidate.invocationId,
+        promptDigest: sha256Hex(JSON.stringify([request.systemPrompt, request.userMessage])),
+        settingsDigest: settingsDigest(request.settings),
+        recipeId: request.recipeId,
+        attempt: request.attempt,
+    };
+    const stored = run.store.find(key);
+
+    if (stored !== undefined) {
+        return { kind: 'attempt', attempt: stored };
+    }
+
+    const worst = worstCaseOf(request);
+    let waited = 0;
+
+    for (let refusals = 1; refusals <= MOST_REFUSALS; refusals += 1) {
+        if (run.ledger.spentMicros(worst) + worst >= run.limitMicros) {
+            return { kind: 'stopRun', why: 'money' };
+        }
+
+        const reservation = run.ledger.reserve(worst);
+        const reply = await send(run, request, clock);
+        const fate = reply.kind === 'arrived' ? 'attempt' : fateOf(reply.error);
+
+        if (fate === 'attempt') {
+            return keep(run, request, reservation, record(run, request, key, reply, waited), reply);
+        }
+
+        if (fate === 'outage') {
+            run.ledger.settle(reservation, worst);
+        } else {
+            run.ledger.release(reservation);
+        }
+
+        if (fate === 'refused') {
+            return { kind: 'stopModel', why: reply.kind === 'failed' ? nameOf(reply.error) : fate };
+        }
+
+        if (refusals < MOST_REFUSALS) {
+            const wait = FIRST_WAIT_MS * 2 ** (refusals - 1);
+
+            await clock.sleep(wait);
+            waited += fate === 'throttled' ? wait : 0;
+        }
+    }
+
+    return { kind: 'stopRun', why: 'fiveRefusals' };
+}

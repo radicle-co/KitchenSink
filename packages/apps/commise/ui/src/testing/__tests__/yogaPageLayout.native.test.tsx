@@ -163,16 +163,19 @@ describe('layOutPage', () => {
         expect(layOut(width)('fixed').left).toBeGreaterThan(width - 40);
     });
 
-    it('gives an icon the room of its size', () => {
+    it.each([
+        ['the size it was given', 20, 20],
+        ["Lucide's size when given none", undefined, 24],
+    ])('gives an icon %s', (_, size, room) => {
         const Glyph = glyphStub('house');
         render(
             <View style={{ flexDirection: 'row' }}>
-                <Glyph size={20} />
+                <Glyph size={size} />
                 <Text testID="label">mmmm</Text>
             </View>,
         );
 
-        expect(layOut(200)('label').left).toBe(20);
+        expect(layOut(200)('label').left).toBe(room);
     });
 
     it('lays a text that holds only nested texts out as one paragraph', () => {

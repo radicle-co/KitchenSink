@@ -258,6 +258,16 @@ function applyInset(node: YogaNode, element: HTMLElement): void {
     }
 }
 
+/** An icon stand-in is an empty box, so it takes the room of the size it was drawn with, 24 as Lucide's default is. */
+function applyGlyph(node: YogaNode, element: HTMLElement): void {
+    if (element.dataset['commiseStub'] === 'icon') {
+        const size = Number(element.dataset['iconSize'] ?? 24);
+
+        node.setWidth(size);
+        node.setHeight(size);
+    }
+}
+
 /** The width and height a box declares, and their limits. */
 function applySizes(node: YogaNode, element: HTMLElement): void {
     const setters: readonly (readonly [StyleProperty, (value: Length) => void])[] = [
@@ -317,6 +327,7 @@ export function applyStyle(node: YogaNode, element: HTMLElement): void {
     applyEdges(node, element);
     applyInset(node, element);
     applySizes(node, element);
+    applyGlyph(node, element);
 }
 
 /**

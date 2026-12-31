@@ -324,3 +324,5 @@ export {
     splitParseJobLines,
 } from './parsing/parseJobText.js';
 export type { ParseJobLineRefusal } from './parsing/parseJobText.js';
+
+export { PUBLIC_VERSION_JOB_REFUSALS, PUBLIC_VERSION_JOB_STATES } from './publicVersion/jobExpiry.js';

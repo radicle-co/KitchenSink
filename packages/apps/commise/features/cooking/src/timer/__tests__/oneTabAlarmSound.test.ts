@@ -231,15 +231,20 @@ function heldBackLocks() {
             }),
     };
     const inner = { prime: vi.fn(), play: vi.fn(), stop: vi.fn() };
+    let refuse = (): void => undefined;
     const sound = createOneTabAlarmSound({
-        soundOf: () => inner,
+        soundOf: (_report, onRefused) => {
+            refuse = onRefused;
+
+            return inner;
+        },
         onFailure: vi.fn(),
         locks,
         lockName: 'alarm',
         page: () => ({ visible: true, seen: true, activated: true }),
     });
 
-    return { calls, inner, sound };
+    return { calls, inner, sound, refuse: () => refuse() };
 }
 
 describe('a steal that is stolen before it ran', () => {
@@ -279,6 +284,21 @@ describe('a steal that is stolen before it ran', () => {
     });
 });
 
+describe('a refused tab that another one then steals from', () => {
+    it('does not ask again in the same ring (mutant: it waits again and tries twice)', async () => {
+        const { calls, sound, refuse } = heldBackLocks();
+        sound.play();
+        calls[0]?.grant();
+
+        // The browser's steal lands before this tab's release does.
+        refuse();
+        calls[0]?.reject();
+        await settle();
+
+        expect(calls).toHaveLength(1);
+    });
+});
+
 describe('the browser page', () => {
     afterEach(() => {
         vi.restoreAllMocks();
@@ -289,9 +309,9 @@ describe('the browser page', () => {
         document.dispatchEvent(new Event('visibilitychange'));
     };
 
-    const ringIn = (before: () => void) => {
+    const ringIn = (before: () => void, loaded: 'visible' | 'hidden' = 'hidden') => {
         const request = vi.fn(() => new Promise<never>(() => undefined));
-        view('hidden');
+        view(loaded);
         const sound = createOneTabAlarmSound({
             soundOf: () => ({ prime: vi.fn(), play: vi.fn(), stop: vi.fn() }),
             onFailure: vi.fn(),
@@ -312,6 +332,10 @@ describe('the browser page', () => {
         });
 
         expect(request).toHaveBeenCalledTimes(1);
+    });
+
+    it('counts a page that loaded in view and was then left (mutant: only a later return counts)', () => {
+        expect(ringIn(() => view('hidden'), 'visible')).toHaveBeenCalledTimes(1);
     });
 
     it('does not ask from a page that was never in view', () => {

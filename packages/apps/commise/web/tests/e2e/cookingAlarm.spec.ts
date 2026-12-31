@@ -694,6 +694,9 @@ test.describe('the alarm with two tabs', () => {
         const viewerId = await openCooking(page);
         const other = await openCookingTab(page, viewerId);
         await page.clock.fastForward(21 * MINUTE_MS);
+        // Both ring before the player is read, so a second tab has had its chance to take the sound.
+        await expect(ringSurface(page)).toBeVisible();
+        await expect(ringSurface(other)).toBeVisible();
         await expect.poll(async () => (await soundingOf([page, other])).filter(Boolean).length).toBe(1);
         const [firstSounds] = await soundingOf([page, other]);
         const [player, silent] = firstSounds ? [page, other] : [other, page];

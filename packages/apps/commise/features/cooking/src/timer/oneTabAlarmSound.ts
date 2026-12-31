@@ -14,7 +14,7 @@ export interface AlarmPage {
     readonly visible: boolean;
     /** A person has touched this page (`navigator.userActivation`). */
     readonly activated: boolean;
-    /** It was in view at least once since it loaded. */
+    /** It was in view at least once since this sound was built. */
     readonly seen: boolean;
 }
 
@@ -171,8 +171,13 @@ export function createOneTabAlarmSound({
                     return;
                 }
 
+                // This request held the lock and let go itself (a refusal, a stop): it is not waited for again.
+                if (held !== undefined && release !== held) {
+                    return;
+                }
+
                 // Another tab took the lock from this one, before or after it ran: stop, and wait for it.
-                if (held !== undefined && release === held) {
+                if (held !== undefined) {
                     letGo();
                 }
 

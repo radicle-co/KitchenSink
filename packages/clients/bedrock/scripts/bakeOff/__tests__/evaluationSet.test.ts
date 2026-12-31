@@ -130,6 +130,12 @@ describe('readNames', () => {
         expect(() => readNames(folder, set)).toThrow('names.jsonl line 1');
     });
 
+    it('refuses one id twice', () => {
+        const { folder, set } = withNames(entry('e001', { name: 'water' }), entry('e001', { name: 'salt' }));
+
+        expect(() => readNames(folder, set)).toThrow(/e001 stands twice/);
+    });
+
     it('refuses names for a held recipe', () => {
         const { folder, set } = withNames(entry('e005', { name: 'water' }));
 

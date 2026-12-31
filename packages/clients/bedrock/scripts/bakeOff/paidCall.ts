@@ -23,6 +23,8 @@ import type { Attempt, AttemptKey } from './answerStore.js';
 import { settingsDigest, type CallSettings } from './callSettings.js';
 import type { Candidate } from './candidates.js';
 import { sha256Hex } from './digest.js';
+import { BakeOffRefusal } from './refusal.js';
+import { staysUnder } from './spendLedger.js';
 import type { Run } from './startRun.js';
 
 /** Calls that were no attempt, in a row for one recipe, before the run ends. */
@@ -63,7 +65,7 @@ const SYSTEM_CLOCK: Clock = {
     sleep: (milliseconds) => setTimeout(milliseconds),
 };
 
-type PaidRun = Pick<Run, 'client' | 'ledger' | 'store' | 'limitMicros' | 'loggingChecked'>;
+type PaidRun = Pick<Run, 'client' | 'ledger' | 'store' | 'limitMicros' | 'loggingChecked' | 'modelIds'>;
 
 const boundOf = ({ systemPrompt, userMessage }: PaidRequest): number => inputTokenBound([systemPrompt, userMessage]);
 
@@ -125,17 +127,33 @@ async function send(run: PaidRun, request: PaidRequest, clock: Clock): Promise<R
 
 const usageOf = (reply: Reply) => (reply.kind === 'arrived' ? reply.outcome.usage : undefined);
 
+/**
+ * The real cost, or the worst case when the count cannot be true: none at all, no input, or a text that took no
+ * output.
+ */
+function costOfReply(request: PaidRequest, usage: ReturnType<typeof usageOf>, answer: Attempt['answer']): number {
+    const input = (usage?.inputTokens ?? 0) + (usage?.cacheReadInputTokens ?? 0) + (usage?.cacheWriteInputTokens ?? 0);
+
+    if (usage === undefined || input === 0 || (answer.kind === 'text' && usage.outputTokens === 0)) {
+        return worstCaseOf(request);
+    }
+
+    return actualCostMicros(request.candidate.rate, usage);
+}
+
 /** What an attempt that reached the model cost, and how it is kept. */
 function record(run: PaidRun, request: PaidRequest, key: AttemptKey, reply: Reply, waited: number): Attempt {
     const usage = usageOf(reply);
+    const answer: Attempt['answer'] =
+        reply.kind === 'arrived' ? answerOf(reply.outcome) : { kind: 'none', why: nameOf(reply.error) };
 
     return {
         ...key,
         templateDigest: request.templateDigest,
-        answer: reply.kind === 'arrived' ? answerOf(reply.outcome) : { kind: 'none', why: nameOf(reply.error) },
+        answer,
         inputTokens: usage?.inputTokens ?? null,
         outputTokens: usage?.outputTokens ?? null,
-        micros: usage === undefined ? worstCaseOf(request) : actualCostMicros(request.candidate.rate, usage),
+        micros: costOfReply(request, usage, answer),
         milliseconds: reply.milliseconds,
         waitedMilliseconds: waited,
         loggingChecked: run.loggingChecked,
@@ -157,18 +175,27 @@ function keep(run: PaidRun, request: PaidRequest, reservation: string, attempt: 
     return { kind: 'attempt', attempt };
 }
 
-/**
- * @returns The attempt, from the store when it is there; else what stops the model or the run.
- * @sideEffect Calls Bedrock, waits, and writes the ledger and the store.
- */
-export async function paidCall(run: PaidRun, request: PaidRequest, clock: Clock = SYSTEM_CLOCK): Promise<CallResult> {
-    const key: AttemptKey = {
+/** @returns What a stored answer to this request is known by. Pure. */
+export function attemptKeyOf(request: PaidRequest): AttemptKey {
+    return {
         model: request.candidate.invocationId,
         promptDigest: sha256Hex(JSON.stringify([request.systemPrompt, request.userMessage])),
         settingsDigest: settingsDigest(request.settings),
         recipeId: request.recipeId,
         attempt: request.attempt,
     };
+}
+
+/**
+ * @returns The attempt, from the store when it is there; else what stops the model or the run.
+ * @sideEffect Calls Bedrock, waits, and writes the ledger and the store.
+ */
+export async function paidCall(run: PaidRun, request: PaidRequest, clock: Clock = SYSTEM_CLOCK): Promise<CallResult> {
+    if (!run.modelIds.includes(request.candidate.invocationId)) {
+        throw new BakeOffRefusal(`${request.candidate.invocationId} is not a model this run was started with`);
+    }
+
+    const key = attemptKeyOf(request);
     const stored = run.store.find(key);
 
     if (stored !== undefined) {
@@ -179,7 +206,7 @@ export async function paidCall(run: PaidRun, request: PaidRequest, clock: Clock 
     let waited = 0;
 
     for (let refusals = 1; refusals <= MOST_REFUSALS; refusals += 1) {
-        if (run.ledger.spentMicros(worst) + worst >= run.limitMicros) {
+        if (!staysUnder(run.ledger.spentMicros(worst), worst, run.limitMicros)) {
             return { kind: 'stopRun', why: 'money' };
         }
 

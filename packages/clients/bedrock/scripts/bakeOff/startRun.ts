@@ -25,8 +25,11 @@ const PROFILE = 'kitchensink-agent-bedrock';
  */
 const REGION = 'us-east-1';
 
-/** Each of these could win over the profile; the installed SDK reads the bearer key too. */
-const KEY_VARIABLES = ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_BEARER_TOKEN_BEDROCK'];
+/**
+ * The only `AWS_` variables a run takes. Any other one can change the account or send the prompts to another host: a
+ * key, a bearer token, an endpoint, a role, a credential or config file.
+ */
+const ALLOWED_AWS_VARIABLES = ['AWS_PROFILE', 'AWS_REGION', 'AWS_DEFAULT_REGION'];
 
 /** What a script was asked to do, as written on its command line. */
 export interface RunOptions {
@@ -45,6 +48,8 @@ export interface Run {
     readonly store: AnswerStore;
     readonly limitMicros: number;
     readonly loggingChecked: string;
+    /** The models that were checked: no other one is called. */
+    readonly modelIds: readonly string[];
     close(): void;
 }
 
@@ -53,10 +58,10 @@ function requireCredentials(env: Readonly<Record<string, string | undefined>>): 
         throw new BakeOffRefusal(`AWS_PROFILE must be ${PROFILE}`);
     }
 
-    const key = KEY_VARIABLES.find((name) => env[name] !== undefined);
+    const other = Object.keys(env).find((name) => name.startsWith('AWS_') && !ALLOWED_AWS_VARIABLES.includes(name));
 
-    if (key !== undefined) {
-        throw new BakeOffRefusal(`${key} stands in the environment and could win over the profile`);
+    if (other !== undefined) {
+        throw new BakeOffRefusal(`${other} stands in the environment; only the profile and the region may`);
     }
 }
 
@@ -72,6 +77,10 @@ function loggingCheckedOn(written: string | undefined): string {
 }
 
 function requireAllowedModels(modelIds: readonly string[]): void {
+    if (modelIds.length === 0) {
+        throw new BakeOffRefusal('a run names its models');
+    }
+
     const refused = modelIds.find(isRefusedModelId);
 
     if (refused !== undefined) {
@@ -115,6 +124,7 @@ export function startRun(
             store,
             limitMicros,
             loggingChecked,
+            modelIds: options.modelIds,
             close: release,
         };
     } catch (error) {

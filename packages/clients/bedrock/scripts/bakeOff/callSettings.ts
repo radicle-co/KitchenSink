@@ -2,12 +2,15 @@
 import type { ConverseRequest } from '../../src/BedrockConverseClient.js';
 import { sha256Hex } from './digest.js';
 
+/** Fixed, because the transport of a run is built with it: a request cannot ask for another one. */
+const REQUEST_TIMEOUT_MS = 60_000;
+
 /** What a call is sent with, beside the model and the prompt. */
 export interface CallSettings {
     /** Above 0 on purpose: at 0 a second attempt would mostly repeat the first. */
     readonly temperature: number;
     readonly maxOutputTokens: number;
-    readonly requestTimeoutMs: number;
+    readonly requestTimeoutMs: typeof REQUEST_TIMEOUT_MS;
     /** Named outright, so that an account setting cannot change the price. Left out for a model that refuses it. */
     readonly serviceTier?: ConverseRequest['serviceTier'];
 }
@@ -15,7 +18,7 @@ export interface CallSettings {
 export const CALL_SETTINGS = {
     temperature: 0.3,
     maxOutputTokens: 4096,
-    requestTimeoutMs: 60_000,
+    requestTimeoutMs: REQUEST_TIMEOUT_MS,
     serviceTier: 'default',
 } as const satisfies CallSettings;
 

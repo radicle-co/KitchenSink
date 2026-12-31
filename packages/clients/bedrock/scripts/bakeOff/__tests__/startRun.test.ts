@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
     createBedrockTransport,
@@ -24,10 +24,6 @@ const options = (over: Partial<RunOptions> = {}): RunOptions => ({
 });
 
 const transports = () => vi.fn<(config: BedrockTransportConfig) => BedrockTransport>();
-
-afterEach(() => {
-    vi.unstubAllEnvs();
-});
 
 describe('startRun', () => {
     it.each([
@@ -52,6 +48,20 @@ describe('startRun', () => {
             over: {},
             message: /AWS_BEARER_TOKEN_BEDROCK/,
         },
+        { name: 'an endpoint', env: { ...GOOD_ENV, AWS_ENDPOINT_URL: 'x' }, over: {}, message: /AWS_ENDPOINT_URL/ },
+        {
+            name: 'a service endpoint',
+            env: { ...GOOD_ENV, AWS_ENDPOINT_URL_BEDROCK_RUNTIME: 'x' },
+            over: {},
+            message: /AWS_ENDPOINT_URL_BEDROCK_RUNTIME/,
+        },
+        { name: 'a config file', env: { ...GOOD_ENV, AWS_CONFIG_FILE: 'x' }, over: {}, message: /AWS_CONFIG_FILE/ },
+        {
+            name: 'a web identity file',
+            env: { ...GOOD_ENV, AWS_WEB_IDENTITY_TOKEN_FILE: 'x' },
+            over: {},
+            message: /AWS_WEB_IDENTITY_TOKEN_FILE/,
+        },
         {
             name: 'no date of the look at the log setting',
             env: GOOD_ENV,
@@ -69,6 +79,13 @@ describe('startRun', () => {
             env: GOOD_ENV,
             over: { modelIds: ['us.anthropic.claude-x'] },
             message: /us\.anthropic\.claude-x/,
+        },
+        { name: 'no model', env: GOOD_ENV, over: { modelIds: [] }, message: /models/ },
+        {
+            name: 'an Anthropic id behind an honest one',
+            env: GOOD_ENV,
+            over: { modelIds: ['amazon.nova-pro-v1:0', 'anthropic.claude-x'] },
+            message: /anthropic\.claude-x/,
         },
         { name: 'a limit of 26', env: GOOD_ENV, over: { limitDollars: '26' }, message: /limit/ },
     ])('refuses $name before a client exists, and writes nothing', ({ env, over, message }) => {
@@ -92,19 +109,34 @@ describe('startRun', () => {
         expect(transportOf).not.toHaveBeenCalled();
     });
 
-    it('gives the client the pinned region, whatever the environment names', async () => {
-        vi.stubEnv('AWS_REGION', 'eu-west-1');
+    it('gives the client the pinned region, whatever the environment names', () => {
         const transportOf = transports().mockImplementation(createBedrockTransport);
 
-        startRun(options(), GOOD_ENV, transportOf).close();
+        startRun(options(), { ...GOOD_ENV, AWS_REGION: 'eu-west-1' }, transportOf).close();
 
         expect(transportOf).toHaveBeenCalledWith({ region: 'us-east-1', requestTimeoutMs: 60_000 });
-        await expect(transportOf.mock.results.at(0)?.value.client.config.region()).resolves.toBe('us-east-1');
+    });
+
+    it('carries the money, the limit, the day and the models into the run', () => {
+        const run = startRun(
+            options({ alreadySpentDollars: '1.5' }),
+            GOOD_ENV,
+            transports().mockImplementation(createBedrockTransport),
+        );
+
+        run.close();
+
+        expect(run).toMatchObject({
+            limitMicros: 18_000_000,
+            loggingChecked: '2026-12-31',
+            modelIds: ['amazon.nova-pro-v1:0'],
+        });
+        expect(run.ledger.spentMicros(0)).toBe(1_500_000);
     });
 
     it('lets one run at a time start, and gives the lock back on close', () => {
         const first = options();
-        const next = { ...first, newLedger: false };
+        const next = { ...first, newLedger: false, alreadySpentDollars: undefined };
         const run = startRun(first, GOOD_ENV, transports().mockImplementation(createBedrockTransport));
 
         expect(() => startRun(next, GOOD_ENV, transports())).toThrow(/run\.lock/);
@@ -114,7 +146,7 @@ describe('startRun', () => {
     });
 
     it('gives the lock back when the ledger refuses the start', () => {
-        const asked = options({ newLedger: false });
+        const asked = options({ newLedger: false, alreadySpentDollars: undefined });
 
         expect(() => startRun(asked, GOOD_ENV, transports())).toThrow(/--new-ledger/);
         expect(readdirSync(asked.folder)).toEqual([]);

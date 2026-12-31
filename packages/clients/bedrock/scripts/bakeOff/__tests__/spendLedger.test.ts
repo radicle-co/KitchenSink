@@ -1,4 +1,4 @@
-import { appendFileSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -55,6 +55,34 @@ describe('the money keeper', () => {
 
     it('refuses an amount that is not a number of dollars', () => {
         expect(() => parseDollars('ten')).toThrow(/dollar/);
+    });
+
+    it.each([
+        {
+            name: 'deleted',
+            damage: (path: string) => {
+                unlinkSync(path);
+            },
+        },
+        {
+            name: 'emptied',
+            damage: (path: string) => {
+                writeFileSync(path, '');
+            },
+        },
+    ])('never reads a ledger that is $name during a run as nothing spent', ({ damage }) => {
+        const { folder, ledger } = fresh();
+
+        ledger.settle(ledger.reserve(500), 500);
+        damage(ledgerFile(folder));
+
+        expect(() => ledger.spentMicros(0)).toThrow(/first line/);
+    });
+
+    it('refuses money already spent for a ledger that exists', () => {
+        const { folder } = fresh();
+
+        expect(() => openLedger(folder, { newLedger: false, alreadySpentMicros: 5 })).toThrow(/--already-spent/);
     });
 
     it('gives a new folder no money without the flag, and an old ledger no second start', () => {
@@ -146,6 +174,11 @@ describe('the money keeper', () => {
         expect(() => acquireRunLock(folder)).toThrow(String(process.pid));
 
         release();
-        acquireRunLock(folder)();
+        const next = acquireRunLock(folder);
+
+        release();
+
+        expect(() => acquireRunLock(folder)).toThrow(/run\.lock/);
+        next();
     });
 });

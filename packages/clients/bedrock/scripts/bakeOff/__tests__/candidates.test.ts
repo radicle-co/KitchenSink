@@ -29,6 +29,14 @@ describe('CANDIDATES', () => {
         });
     });
 
+    it.each([
+        { field: 'temperature', change: { temperature: 0.4 } },
+        { field: 'maxOutputTokens', change: { maxOutputTokens: 1 } },
+        { field: 'serviceTier', change: { serviceTier: 'flex' as const } },
+    ])('gives settings with another $field another digest', ({ change }) => {
+        expect(settingsDigest({ ...CALL_SETTINGS, ...change })).not.toBe(settingsDigest(CALL_SETTINGS));
+    });
+
     it('gives settings without the service tier another digest', () => {
         const { serviceTier, ...without } = CALL_SETTINGS;
 

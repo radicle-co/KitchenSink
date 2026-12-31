@@ -66,10 +66,10 @@ function spentIn({ rows, unread }: JsonLines<LedgerLine>, nextWorstCaseMicros: n
 export interface SpendLedger {
     /** Lines that did not read when the ledger was opened. */
     readonly tornLines: number;
-    spentMicros(nextWorstCaseMicros: number): number;
-    reserve(worstCaseMicros: number): string;
-    settle(id: string, actualMicros: number): void;
-    release(id: string): void;
+    spentMicros: (nextWorstCaseMicros: number) => number;
+    reserve: (worstCaseMicros: number) => string;
+    settle: (id: string, actualMicros: number) => void;
+    release: (id: string) => void;
 }
 
 /** How a run opens the ledger. */
@@ -105,16 +105,22 @@ export function openLedger(folder: string, start: LedgerStart): SpendLedger {
 
     if (!existsSync(path)) {
         create(path, folder, start);
-    } else if (start.newLedger) {
-        throw new BakeOffRefusal('there is a ledger here already');
+    } else if (start.newLedger || start.alreadySpentMicros !== undefined) {
+        throw new BakeOffRefusal('there is a ledger here already: no --new-ledger and no --already-spent');
     }
 
-    const read = () => readJsonLines(path, lineSchema);
+    // Checked at every read: a ledger that is gone or emptied during a run must not read as nothing spent.
+    const read = () => {
+        const lines = readJsonLines(path, lineSchema);
+
+        if (lines.rows.at(0)?.type !== 'opened' || lines.unread.includes(1)) {
+            throw new BakeOffRefusal('the first line of the ledger does not read');
+        }
+
+        return lines;
+    };
+
     const opened = read();
-
-    if (opened.rows.at(0)?.type !== 'opened' || opened.unread.includes(1)) {
-        throw new BakeOffRefusal('the first line of the ledger does not read');
-    }
 
     const add = (line: LedgerLine): void => {
         appendJsonLine(path, line);
@@ -159,6 +165,11 @@ export function parseLimit(text: string): number {
     return limit;
 }
 
+/** Whether a cost, added to what is spent, stays under the limit; reaching it does not. Pure. */
+export function staysUnder(spentMicros: number, costMicros: number, limitMicros: number): boolean {
+    return spentMicros + costMicros < limitMicros;
+}
+
 /**
  * Before the first paid call: may everything that is asked be paid for, if every call runs to its worst case?
  *
@@ -170,7 +181,7 @@ export function assertAffordable(ledger: SpendLedger, limitMicros: number, worst
     const total = worstCases.reduce((sum, amount) => sum + amount, 0);
     const spent = ledger.spentMicros(Math.max(0, ...worstCases));
 
-    if (spent + total >= limitMicros) {
+    if (!staysUnder(spent, total, limitMicros)) {
         throw new BakeOffRefusal(
             `micro-dollars: ${String(spent)} spent and ${String(total)} at worst do not stay under ${String(limitMicros)}`,
         );
@@ -201,7 +212,13 @@ export function acquireRunLock(folder: string): () => void {
         );
     }
 
+    let held = true;
+
+    // Once: a second call must not remove the lock that another run made since.
     return () => {
-        unlinkSync(path);
+        if (held) {
+            held = false;
+            unlinkSync(path);
+        }
     };
 }

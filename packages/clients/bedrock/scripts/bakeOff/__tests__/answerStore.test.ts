@@ -33,6 +33,16 @@ describe('the answer store', () => {
         expect(statSync(join(folder, 'answers.jsonl')).mode & 0o777).toBe(0o600);
     });
 
+    it('gives every attempt, those of an older prompt too', () => {
+        const store = openStore(makeFolder());
+        const older = { ...attempt, promptDigest: 'older' };
+
+        store.add(older);
+        store.add(attempt);
+
+        expect(store.all()).toEqual([older, attempt]);
+    });
+
     it('finds it again in the same run', () => {
         const store = openStore(makeFolder());
 

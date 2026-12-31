@@ -53,6 +53,8 @@ export interface AnswerStore {
     /** The numbers of the lines that did not read: a half line after a crash. */
     readonly unread: readonly number[];
     find(key: AttemptKey): Attempt | undefined;
+    /** Every attempt, those of an older prompt too: what is counted and packed. */
+    all(): readonly Attempt[];
     add(attempt: Attempt): void;
 }
 
@@ -65,6 +67,7 @@ export function openStore(folder: string): AnswerStore {
     return {
         unread,
         find: (key) => byKey.get(keyOf(key)),
+        all: () => [...byKey.values()],
         add(attempt) {
             // What the reader would refuse is never written: a line that does not read is paid for again.
             appendJsonLine(path, attemptSchema.parse(attempt));

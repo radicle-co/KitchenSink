@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
@@ -9,7 +9,7 @@ import { openStore } from '../answerStore.js';
 import { CALL_SETTINGS } from '../callSettings.js';
 import { CANDIDATES } from '../candidates.js';
 import { paidCall, worstCaseOf, type PaidRequest } from '../paidCall.js';
-import { openLedger } from '../spendLedger.js';
+import { assertAffordable, openLedger } from '../spendLedger.js';
 import { makeFolder } from './testFolder.js';
 
 const NOVA_PRO = CANDIDATES.at(1) ?? expect.fail('no second candidate');
@@ -40,10 +40,11 @@ const failing = (name: string) => () => Promise.reject(Object.assign(new Error('
 function setUp(send: ConverseTransport, { limitMicros = 25_000_000, folder = makeFolder(), newLedger = true } = {}) {
     const run = {
         client: createBedrockConverseClient(send),
-        ledger: openLedger(folder, { newLedger, alreadySpentMicros: 0 }),
+        ledger: openLedger(folder, { newLedger, alreadySpentMicros: newLedger ? 0 : undefined }),
         store: openStore(folder),
         limitMicros,
         loggingChecked: '2026-12-31',
+        modelIds: [NOVA_PRO.invocationId],
     };
     const clock = { now: () => 1_000, sleep: vi.fn<(ms: number) => Promise<void>>(() => Promise.resolve()) };
 
@@ -175,6 +176,56 @@ describe('paidCall', () => {
         expect(spent()).toBe(money);
         expect(existsSync(join(folder, 'answers.jsonl'))).toBe(false);
         expect(clock.sleep.mock.calls).toEqual([[1_000], [2_000], [4_000], [8_000]]);
+    });
+
+    it('calls no model that the run was not started with', async () => {
+        const send = answering();
+        const { call, spent } = setUp(send);
+
+        await expect(call({ candidate: CANDIDATES.at(0) ?? expect.fail('no candidate') })).rejects.toThrow(/started/);
+        expect(send).not.toHaveBeenCalled();
+        expect(spent()).toBe(0);
+    });
+
+    it('calls again when only the instructions changed', async () => {
+        const send = answering();
+        const { call } = setUp(send);
+
+        await call();
+        await call({ systemPrompt: 'Rewrite them.' });
+
+        expect(send).toHaveBeenCalledTimes(2);
+    });
+
+    it('asks the limit again before each new call', async () => {
+        const send = vi.fn<ConverseTransport>(failing('ServiceUnavailableException'));
+
+        await expect(setUp(send, { limitMicros: 2 * WORST + 1 }).call()).resolves.toEqual({
+            kind: 'stopRun',
+            why: 'money',
+        });
+        expect(send).toHaveBeenCalledTimes(2);
+    });
+
+    it('counts a torn reservation before a call and before a run', async () => {
+        const send = answering();
+        const { call, run, folder } = setUp(send, { limitMicros: 2 * WORST });
+
+        appendFileSync(join(folder, 'ledger.jsonl'), '{"type":"reser');
+
+        await expect(call()).resolves.toEqual({ kind: 'stopRun', why: 'money' });
+        expect(send).not.toHaveBeenCalled();
+        expect(() => assertAffordable(run.ledger, 2 * WORST, [WORST])).toThrow(/stay under/);
+    });
+
+    it.each([
+        { name: 'a text and no output token', usage: { inputTokens: 660, outputTokens: 0, totalTokens: 660 } },
+        { name: 'no input token at all', usage: { inputTokens: 0, outputTokens: 42, totalTokens: 42 } },
+    ])('charges the worst case for a count with $name', async ({ usage }) => {
+        const { call, spent } = setUp(answering(converseResponseWith('Heat.', { usage })));
+
+        await expect(call()).resolves.toMatchObject({ attempt: { micros: WORST } });
+        expect(spent()).toBe(WORST);
     });
 
     it('records the wait that the account caused, apart from the time of the call', async () => {

@@ -2,7 +2,8 @@
  * `@kitchensink/bedrock-client` — the Amazon Bedrock `Converse` boundary for the ingredient verification gate
  * (plan U11, ADR-0024).
  *
- * External-API client only: no database, no HTTP server, no prompt, no domain rule. Consumed by
+ * External-API client only: no database, no HTTP server, no prompt, no domain rule
+ * but one: `isRefusedModelId`, which ids may never be called. Consumed by
  * `@kitchensink/recipe-workers`, which holds the single Lambda execution role granted `bedrock:InvokeModel`
  * (ADR-0024 layer 4b) — recipe-service is deliberately NOT a caller and must not become one.
  *

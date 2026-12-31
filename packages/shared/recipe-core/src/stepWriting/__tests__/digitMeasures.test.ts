@@ -259,6 +259,29 @@ describe('digitMeasuresOf: points, commas and lines', () => {
     });
 });
 
+describe('digitMeasuresOf: a dash between two numbers with a unit word', () => {
+    it.each([
+        ['煮5分钟-10分钟', 5, 10],
+        ['煮5 分钟-10 分钟', 5, 10],
+        ['10分-15分煮る', 10, 15],
+        ['180度-200度烤', 180, 200],
+        ['卵2個-3個', 2, 3],
+        ['ต้ม 5นาที-10นาที', 5, 10],
+    ])('%s holds no negative number', (text, first, second) => {
+        expect(read(text)).toEqual([...one(first), ...one(second)]);
+    });
+
+    // The last two are known limits: a dash used as a colon, and a second number without a unit after a word.
+    it.each([
+        ['冷凍-18度', one(-18)],
+        ['预热-200℃', one(-200, '℃')],
+        ['5分钟后-18度', [...one(5), ...one(18)]],
+        ['5分钟后-18℃', [...one(5), ...one(-18, '℃')]],
+    ])('%s', (text, measures) => {
+        expect(read(text)).toEqual(measures);
+    });
+});
+
 describe('digitMeasuresOf: places', () => {
     it.each([
         ['Bake 25 min.', '25 min'],

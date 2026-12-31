@@ -20,10 +20,10 @@ const REFUSED = { code: INSUFFICIENT_PRIVILEGE, message: 'recipe_source_lists is
 describe('migration 0119 — the source lists', () => {
     let app: pg.Pool;
 
-    const add = (list: string, value: string): Promise<unknown> =>
-        roleDb.asOwner((client) =>
-            client.query('INSERT INTO recipe_source_lists (list, value) VALUES ($1, $2)', [list, value]),
-        );
+    const add = (list: string, value: string): Promise<void> =>
+        roleDb.asOwner(async (client) => {
+            await client.query('INSERT INTO recipe_source_lists (list, value) VALUES ($1, $2)', [list, value]);
+        });
 
     beforeAll(async () => {
         app = new pg.Pool({ connectionString: roleDb.appUrl, max: 2 });
@@ -41,7 +41,9 @@ describe('migration 0119 — the source lists', () => {
     });
 
     afterEach(async () => {
-        await roleDb.asOwner((client) => client.query('DELETE FROM recipe_source_lists'));
+        await roleDb.asOwner(async (client) => {
+            await client.query('DELETE FROM recipe_source_lists');
+        });
     });
 
     afterAll(async () => {
@@ -116,6 +118,6 @@ describe('migration 0119 — the source lists', () => {
     });
 
     it('takes a licence address as written', async () => {
-        await expect(add('honouredLicence', 'https://example.org/licences/by/4.0/')).resolves.toBeDefined();
+        await expect(add('honouredLicence', 'https://example.org/licences/by/4.0/')).resolves.toBeUndefined();
     });
 });

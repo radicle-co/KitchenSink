@@ -4,10 +4,12 @@
  *
  * ⚠️ The hand-authored SQL is the source of truth; its header carries the design.
  */
-import { inArray, sql } from 'drizzle-orm';
+import { inArray, notInArray, sql } from 'drizzle-orm';
 import { check, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
 
-const SOURCE_LISTS = ['paidSite', 'federalPublisher', 'honouredLicence'] as const;
+/** The lists whose values are websites, so they are held to the stored form of one. */
+const WEBSITE_LISTS = ['paidSite', 'federalPublisher'] as const;
+const SOURCE_LISTS = [...WEBSITE_LISTS, 'honouredLicence'] as const;
 
 export type SourceList = (typeof SOURCE_LISTS)[number];
 
@@ -23,7 +25,7 @@ export const recipeSourceLists = pgTable(
         check('recipe_source_lists_list_check', inArray(table.list, [...SOURCE_LISTS])),
         check(
             'recipe_source_lists_website_check',
-            sql`${table.list} NOT IN ('paidSite', 'federalPublisher') OR (${table.value} ~ '^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$' AND ${table.value} !~ '^www\\.')`,
+            sql`${notInArray(table.list, [...WEBSITE_LISTS])} OR (${table.value} ~ '^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$' AND ${table.value} !~ '^www\\.')`,
         ),
     ],
 );

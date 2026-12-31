@@ -15,12 +15,15 @@ import { recipeSourceLists, type SourceList } from '../../database/schema/recipe
  */
 export async function readSourceLists(db: RecipeDrizzle): Promise<Readonly<Record<SourceList, ReadonlySet<string>>>> {
     const rows = await db.select().from(recipeSourceLists);
-    const valuesOn = (list: SourceList): ReadonlySet<string> =>
-        new Set(rows.filter((row) => row.list === list).map((row) => row.value));
+    const lists: Record<SourceList, Set<string>> = {
+        paidSite: new Set(),
+        federalPublisher: new Set(),
+        honouredLicence: new Set(),
+    };
 
-    return Object.freeze({
-        paidSite: valuesOn('paidSite'),
-        federalPublisher: valuesOn('federalPublisher'),
-        honouredLicence: valuesOn('honouredLicence'),
-    });
+    for (const row of rows) {
+        lists[row.list].add(row.value);
+    }
+
+    return Object.freeze(lists);
 }

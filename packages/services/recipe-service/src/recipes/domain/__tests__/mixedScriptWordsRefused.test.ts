@@ -49,7 +49,7 @@ describe('unsafeWordOf, mixed scripts', () => {
         ['\u0665il', '\u0665il'],
         ['וBBQ', 'וBBQ'],
         ['ใส่oลง', 'ใส่oลง'],
-        ['5\u03bc of', '5\u03bc'],
+        ['\u06f1il', '\u06f1il'],
         ['\u03bcg of salt', '\u03bcg'],
         // Invisible signs are removed for the check; the word is the piece of the text as it was stored.
         ['add th\u00ad\u0435 pan', 'th\u00ad\u0435'],

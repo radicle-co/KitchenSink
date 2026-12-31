@@ -91,8 +91,7 @@ export const accountErasureJobs = pgTable(
         removedRecipeIds: jsonb('removed_recipe_ids').$type<string[]>(),
 
         // 0105 — `{ recipe id: recipe media key | null }` for the same removed set, written in the same statement.
-        // `null` means the recipe was removed before it had a key that this job could keep. 0117: every saved removed
-        // id has an entry.
+        // `null` means the recipe was removed before it had a key that this job could keep.
         removedMediaKeys: jsonb('removed_media_keys').$type<Record<string, string | null>>(),
 
         // ── R8 audit fields (CR-002 / U4a — migration 0018) ────────────────────────────────────────────

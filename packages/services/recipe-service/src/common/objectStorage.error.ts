@@ -1,3 +1,5 @@
+import { refusedCallFacts } from '@kitchensink/observability-scrubbers';
+
 /**
  * The failure the object-store adapters report for a refusal they do not read as an answer.
  *
@@ -16,8 +18,7 @@ export class ObjectStorageError extends Error {
      * @param fault - What the client threw.
      */
     public constructor(operation: string, fault: unknown) {
-        const s3ErrorName = fault instanceof Error ? fault.name : 'unknown error';
-        const status = statusOf(fault);
+        const { code: s3ErrorName, status } = refusedCallFacts(fault);
 
         super(`S3 ${operation} failed: ${s3ErrorName} (${String(status ?? 'no status')})`);
         this.name = 'ObjectStorageError';
@@ -31,17 +32,4 @@ export class ObjectStorageError extends Error {
 /** Type guard for {@link ObjectStorageError} instances. */
 export function isObjectStorageError(value: unknown): value is ObjectStorageError {
     return value instanceof ObjectStorageError;
-}
-
-/** The HTTP status an AWS SDK error carries, when it carries one. Pure. */
-function statusOf(fault: unknown): number | undefined {
-    const metadata: unknown =
-        typeof fault === 'object' && fault !== null && '$metadata' in fault ? fault.$metadata : undefined;
-
-    return typeof metadata === 'object' &&
-        metadata !== null &&
-        'httpStatusCode' in metadata &&
-        typeof metadata.httpStatusCode === 'number'
-        ? metadata.httpStatusCode
-        : undefined;
 }

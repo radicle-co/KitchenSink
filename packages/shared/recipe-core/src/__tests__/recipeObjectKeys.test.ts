@@ -240,6 +240,7 @@ describe('the GDPR containment invariant (verticals-8)', () => {
         for (const key of [original, recipePhotoThumbnailKey(original), recipePhotoLargeKey(original)]) {
             expect(key.startsWith(recipeMediaPrefix(KEYS))).toBe(true);
             expect(key.startsWith(ownerMediaPrefix(KEYS.ownerKey))).toBe(true);
+            expect(key.startsWith(ownerMediaPrefix(OTHER_KEY))).toBe(false);
         }
     });
 
@@ -247,11 +248,5 @@ describe('the GDPR containment invariant (verticals-8)', () => {
         const key = versionArchiveKeyUnder(recipeIdPrefix('owner-a', RECIPE), 1);
 
         expect(key.startsWith(ownerIdPrefix('owner-b'))).toBe(false);
-    });
-
-    it("does not place one owner's photo thumbnail under another owner's prefix", () => {
-        const thumbnail = recipePhotoThumbnailKey(photoKey());
-
-        expect(thumbnail.startsWith(ownerMediaPrefix(OTHER_KEY))).toBe(false);
     });
 });

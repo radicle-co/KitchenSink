@@ -249,7 +249,7 @@ const processRecord = async (record: SQSRecord, archiveBucket: string): Promise<
         s3.send(
             new PutObjectCommand({
                 Bucket: archiveBucket,
-                Key: versionArchiveKeyUnder(recipeMediaPrefix(mediaKeys), message.versionNumber),
+                Key: versionArchiveKeyUnder(recipeMediaPrefix(mediaKeys), body.versionNumber),
                 ContentType: 'application/json',
                 Body: JSON.stringify(body),
             }),

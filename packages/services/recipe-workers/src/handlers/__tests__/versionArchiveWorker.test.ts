@@ -133,7 +133,7 @@ function makeVersionRow(overrides: Record<string, unknown> = {}): Record<string,
     return {
         id: VERSION_1,
         recipe_id: RECIPE,
-        version_number: 3,
+        version_number: 1,
         snapshot: { version: 3, title: 'Soup', description: '', steps: [], ingredients: [] },
         base_version: 2,
         s3_key: null,
@@ -187,7 +187,7 @@ describe('loadVersionSnapshot', () => {
         expect(snapshot).toMatchObject({
             id: VERSION_1,
             recipeId: RECIPE,
-            versionNumber: 3,
+            versionNumber: 1,
             baseVersion: 2,
             createdBy: OWNER,
             changeSummary: 'tweaked salt',
@@ -330,7 +330,20 @@ describe('handler', () => {
         expect(dbExecute).not.toHaveBeenCalled();
     });
 
+    it('takes the version number of the address from the loaded row, not from the message', async () => {
+        dbExecute.mockResolvedValue({ rows: [makeVersionRow({ version_number: 7 })] });
+
+        await runHandler(makeArchiveEvent({ versionId: VERSION_1, versionNumber: 1 }));
+
+        expect(putInput(s3Send.mock.calls[0][0]).Key).toBe(archiveKey(7));
+    });
+
     it('writes a JSON snapshot to the deterministic key for each record', async () => {
+        dbExecute.mockImplementation((query: SQL) => {
+            const second = new PgDialect().sqlToQuery(query).params.includes(VERSION_2);
+
+            return Promise.resolve({ rows: [makeVersionRow({ version_number: second ? 2 : 1 })] });
+        });
         await runHandler(
             makeArchiveEvent(
                 { ownerId: OWNER, recipeId: RECIPE, versionId: VERSION_1, versionNumber: 1 },

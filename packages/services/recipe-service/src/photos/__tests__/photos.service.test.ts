@@ -242,6 +242,15 @@ describe('PhotosService.createUploadUrl', () => {
         );
     });
 
+    it('reads the media keys of the recipe in the request', async () => {
+        const keys = fakeMediaKeys();
+        service = new PhotosService(fakeDal(), storage, CONFIG, fakeRecipes(), fakeCdn(), keys);
+
+        await service.createUploadUrl(OWNER, RECIPE_ID, uploadRequest('image/jpeg'));
+
+        expect(keys.findByRecipe).toHaveBeenCalledWith(RECIPE_ID);
+    });
+
     it('names the object by the media keys of the recipe and its owner (never the client fileName)', async () => {
         const result = await service.createUploadUrl(OWNER, RECIPE_ID, {
             contentType: 'image/jpeg',
@@ -1046,8 +1055,9 @@ describe('PhotosService recipe-ownership authorization', () => {
             fakeMediaKeys(),
         );
 
-        await catchError(service.confirm(OTHER, RECIPE_ID, `recipes/${OTHER}/${RECIPE_ID}/photos/x`));
+        const error = await catchError(service.confirm(OTHER, RECIPE_ID, keyFor()));
 
+        expect(isRecipeDomainError(error)).toBe(true);
         expect(storage.readAtMost).not.toHaveBeenCalled();
         expect(create).not.toHaveBeenCalled();
     });

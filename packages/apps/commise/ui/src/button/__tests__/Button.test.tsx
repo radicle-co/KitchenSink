@@ -701,3 +701,15 @@ describe('Button (web) glyph follows its label', () => {
         expect(svg?.style.height).toBe('1.25rem');
     });
 });
+
+describe('Button (web) — a sign with no words', () => {
+    it('draws only its glyph, so no gap stands beside it', () => {
+        render(
+            <Button icon="plus" accessibilityLabel="Add">
+                {null}
+            </Button>,
+        );
+
+        expect(screen.getByRole('button', { name: 'Add' }).children).toHaveLength(1);
+    });
+});

@@ -104,7 +104,7 @@ export const Button: FC<ButtonProps> = (props) => {
                     className={width === 'fill' ? `${surface} w-full` : surface}
                 >
                     {iconPlacement === 'start' ? glyph : null}
-                    <span>{children}</span>
+                    {children === null ? null : <span>{children}</span>}
                     {iconPlacement === 'end' ? glyph : null}
                 </button>
             </PressScale>

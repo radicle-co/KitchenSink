@@ -55,7 +55,10 @@ export type ButtonGlyphTone = 'label' | 'action';
 
 /** What every tier shares. */
 interface ButtonCommon {
-    /** The visible label. Also the accessible name unless {@link accessibilityLabel} overrides it. */
+    /**
+     * The visible label. Also the accessible name unless {@link accessibilityLabel} overrides it. `null` shows the glyph
+     * alone, and then {@link accessibilityLabel} names the control.
+     */
     readonly children: ReactNode;
     /** The size. Defaults to `md`. */
     readonly size?: ButtonSize;

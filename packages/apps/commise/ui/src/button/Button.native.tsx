@@ -151,7 +151,7 @@ export const Button: FC<ButtonProps> = (props) => {
     const inner: ReactNode = (
         <>
             {iconPlacement === 'start' ? glyph : null}
-            <ButtonLabel surface={surface}>{children}</ButtonLabel>
+            {children === null ? null : <ButtonLabel surface={surface}>{children}</ButtonLabel>}
             {iconPlacement === 'end' ? glyph : null}
         </>
     );

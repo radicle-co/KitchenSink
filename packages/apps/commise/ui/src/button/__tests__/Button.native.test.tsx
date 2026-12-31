@@ -758,3 +758,16 @@ describe('Button (native) busy indicator follows its label', () => {
         expect([1, 1.5, 3].map(boxAt)).toEqual(['20px', '30px', '40px']);
     });
 });
+
+describe('Button (native) — a sign with no words', () => {
+    it('draws only its glyph, so no gap stands beside it', () => {
+        renderWithTamagui(
+            <Button icon="plus" accessibilityLabel="Add">
+                {null}
+            </Button>,
+            'light',
+        );
+
+        expect(pillOf(screen.getByRole('button', { name: 'Add' })).children).toHaveLength(1);
+    });
+});

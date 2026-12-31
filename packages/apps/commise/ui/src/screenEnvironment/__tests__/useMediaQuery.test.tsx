@@ -40,7 +40,9 @@ describe('useMediaQuery', () => {
 
         act(() => {
             state.matches = false;
-            listeners.forEach((listener) => listener());
+            listeners.forEach((listener) => {
+                listener();
+            });
         });
 
         expect(result.current).toBe(false);

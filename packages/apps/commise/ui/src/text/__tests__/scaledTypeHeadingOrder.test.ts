@@ -38,6 +38,6 @@ describe('scaledTypeSize — heading order at the cap', () => {
         const kept = new Set<string>(sizedRoles);
         const exempt = (Object.keys(typeRole) as (keyof typeof typeRole)[]).filter((role) => !kept.has(role));
 
-        expect(exempt.sort()).toEqual(['figureInline', 'readingLarge', 'stepText', 'timerFigure']);
+        expect(new Set(exempt)).toEqual(new Set(['figureInline', 'readingLarge', 'stepText', 'timerFigure']));
     });
 });

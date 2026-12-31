@@ -61,6 +61,12 @@ async function bootstrap(): Promise<void> {
         logger.warn(message);
     });
 
+    // Once, before the first request. It never throws, and a process that fails it stores no fingerprint. A dynamic
+    // import, as for the app module above: nothing of the app loads before the contract check.
+    const { FingerprintReadiness } = await import('./import/publicVersion/fingerprintReadiness.js');
+
+    app.get(FingerprintReadiness).check();
+
     await app.listen(process.env['PORT'] ?? 3000);
 }
 

@@ -48,4 +48,14 @@ describe('src/main.ts boot order', () => {
         expect(importAt).toBeGreaterThan(-1);
         expect(assertionAt).toBeLessThan(importAt);
     });
+
+    it('checks the fingerprints once the schema is checked, and before it listens', () => {
+        const schemaAt = codeOnly.indexOf('await verifyRecipeSchemaCurrent');
+        const checkAt = codeOnly.indexOf('app.get(FingerprintReadiness).check()');
+        const listenAt = codeOnly.indexOf('await app.listen');
+
+        expect(schemaAt).toBeGreaterThan(-1);
+        expect(checkAt).toBeGreaterThan(schemaAt);
+        expect(listenAt).toBeGreaterThan(checkAt);
+    });
 });

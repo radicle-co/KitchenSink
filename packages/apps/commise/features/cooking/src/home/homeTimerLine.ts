@@ -9,7 +9,23 @@ import type { KeptTimer } from '@commise/features-recipes/session';
 import { isWaitingForCook, NO_TIMER, timeLeftMs, timerOrder } from '@kitchensink/cooking-core';
 import type { ActiveTimer } from '@kitchensink/cooking-core';
 
-export const MINUTE_MS = 60_000;
+const MINUTE_MS = 60_000;
+
+/**
+ * The whole minutes a card shows for a time left, rounded up.
+ *
+ * @param msLeft - Time left, in ms.
+ * @returns Minutes. Pure.
+ */
+export const shownMinutesOf = (msLeft: number): number => Math.ceil(msLeft / MINUTE_MS);
+
+/**
+ * The inverse of {@link shownMinutesOf}: how long until the shown number next changes.
+ *
+ * @param msLeft - Time left, in ms. More than 0.
+ * @returns Ms until the time left shows one minute less. Pure.
+ */
+export const msUntilShownChange = (msLeft: number): number => msLeft - (shownMinutesOf(msLeft) - 1) * MINUTE_MS;
 
 /** What the line says. `label` is `undefined` until the recipe is read. */
 export type HomeTimerLine = { readonly more: number; readonly label: string | undefined } & (
@@ -59,6 +75,6 @@ export function homeTimerLineOf(
     return {
         ...shared,
         form: timer.kind === 'paused' ? 'paused' : 'left',
-        minutes: Math.ceil(timeLeftMs(timer, nowMs) / MINUTE_MS),
+        minutes: shownMinutesOf(timeLeftMs(timer, nowMs)),
     };
 }

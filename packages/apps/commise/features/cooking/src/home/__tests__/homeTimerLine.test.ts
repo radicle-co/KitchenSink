@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { T0, iso, makeEnded, makePaused, makeTimer, timerId } from '@commise/features-recipes/testing/session';
-import { homeTimerLineOf } from '../homeTimerLine.js';
+import { homeTimerLineOf, msUntilShownChange, shownMinutesOf } from '../homeTimerLine.js';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -55,5 +55,16 @@ describe('homeTimerLineOf (R2, AE11)', () => {
         const timers = [running(2, T0 + 2 * MINUTE), running(1, T0 + MINUTE)];
 
         expect(homeTimerLineOf(timers, 'r1', (timer) => `timer ${String(timer.ordinal)}`, T0)?.label).toBe('timer 1');
+    });
+});
+
+describe('shownMinutesOf and msUntilShownChange', () => {
+    it('agree at every second from 1 to 10 min: the number changes at that instant and not 1 ms before', () => {
+        for (let msLeft = 60 * SECOND; msLeft <= 10 * MINUTE; msLeft += SECOND) {
+            const atChange = msLeft - msUntilShownChange(msLeft);
+
+            expect(shownMinutesOf(atChange)).not.toBe(shownMinutesOf(msLeft));
+            expect(shownMinutesOf(atChange + 1)).toBe(shownMinutesOf(msLeft));
+        }
     });
 });

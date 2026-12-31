@@ -132,10 +132,10 @@ Keep the screen awake in cooking mode and preserve flow through interruptions/co
 
 ### Should Have
 
-| ID     | Story                                                                                                           | FR mapping                                               | Acceptance Criteria                                                                                                                                |
-| ------ | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| US-006 | As a cook, I can use voice commands for next/back/timer so that I can operate mode with fully occupied hands.   | [FR-033](../spec.md#fr-033), [FR-034](../spec.md#fr-034) | 1. Voice mode can be toggled on/off. 2. Supported commands execute reliably in controlled kitchen noise. 3. Failures provide clear retry feedback. |
-| US-007 | As a cook, I can recover an in-progress session after short interruption so that I can resume where I left off. | [FR-033](../spec.md#fr-033), [FR-035](../spec.md#fr-035) | 1. Resume prompt appears for recent sessions. 2. Step index and active timers restore correctly.                                                   |
+| ID     | Story                                                                                                           | FR mapping                                               | Acceptance Criteria                                                                                                                                                               |
+| ------ | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| US-006 | As a cook, I can use voice commands for next/back/timer so that I can operate mode with fully occupied hands.   | [FR-033](../spec.md#fr-033), [FR-034](../spec.md#fr-034) | 1. Voice mode can be toggled on/off. 2. Supported commands execute reliably in controlled kitchen noise. 3. Failures provide clear retry feedback.                                |
+| US-007 | As a cook, I can recover an in-progress session after short interruption so that I can resume where I left off. | [FR-033](../spec.md#fr-033), [FR-035](../spec.md#fr-035) | 1. Within 4 hours the session reopens at its step with no question; after that, "Carry on from earlier?" comes first (FR-039). 2. Step index and active timers restore correctly. |
 
 ---
 

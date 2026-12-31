@@ -56,10 +56,10 @@ A user selects a recipe and enters "Cooking Mode," which presents a step-by-step
 - **FR-034**: System MUST provide integrated countdown timers for recipe steps that include time durations.
     - _Added 2026-12-31, for the cooking redesign:_
         - The cook MUST be able to run several timers at once, up to ten. A step that has a time offers its timer unless that step's own timer exists.
-        - All timers stand in one **timer section** at the bottom of Cooking Mode. Closed, it shows the timer that rings next and how many there are. It opens in place and shows each timer with its name, its step, and its controls. It never covers the step's text or controls. One exception: on a phone held sideways at twice the text size, the step leaves the screen while the section is open.
+        - All timers stand in one **timer section** at the bottom of Cooking Mode. Closed, it shows the timer that rings next and how many there are. It opens in place and shows each timer with its name, its step, and its controls. It never covers the step's text or controls. It gives the step at least one whole line. Where that does not fit at large text, the step leaves the screen until the section closes.
         - The cook MUST be able to take back a cancelled timer in that timer's own row, until the section closes. It comes back with its first end time.
         - A timer that ends while Cooking Mode is on screen MUST NOT hide the step. The timer section changes to its ringing state, says in words which timer is done, and sounds until the cook acts. The first tap on it stops the sound and opens the section. The timer stays shown as done until the cook stops it or adds time.
-        - When the recipe can be read, a done timer shows the words of the step it belongs to, so the cook can judge the food. It always shows a way to that step.
+        - When the recipe can be read, a done timer shows the words of the step it belongs to, so the cook can judge the food. It also shows a way to that step, or to that recipe's page when the recipe cannot be read.
         - Finishing the recipe while its timers are not stopped MUST ask whether to stop or keep them.
 - **FR-034a** _(re-added 2026-11-13; worded for the owner's ruling of 2026-11-13 that steps show no amounts)_: Within Cooking Mode the cook MUST be able to change the servings, with the same choices as the recipe page's Servings control, and the ingredient list MUST show each amount exactly as the recipe page's ingredient list shows it for the same servings. A line with no amount ("salt to taste") stays as written. A recipe with no servings value cannot be scaled, and offers no servings control. Scaling MUST NOT change any timer or time in a step, and MUST NOT change the stored recipe. A step shows the recipe's own wording and numbers, and no amount from the ingredient list. While the servings differ from the recipe's own, Cooking Mode MUST tell the cook that the steps give amounts for the recipe's servings, with a control that opens the ingredient list.
     - _Note (2026-11-13):_ the owner accepted inline amounts in steps on 2026-10-23 (P1) and on 2026-11-13 ruled that this delivery ships without them, because matching ingredient names in step text showed wrong amounts (a test of that matching). Adding them later needs a stored step-to-ingredient link; nothing built here blocks it.
@@ -116,7 +116,8 @@ A cooking session is the open state of one cook: the recipe, the current step an
       elsewhere in the recipe shows no note, because the session does not store it.
 - **FR-040**: A session nobody touches ends by itself after 24 hours.
 - **FR-041**: A timer that ends while the app is closed MUST alert the cook with a phone notification, always. The
-  cook can turn timer alerts off in settings.
+  cook can turn timer alerts off in settings. The note of 2026-12-31 below says what holds for now for "always" and for
+  the switch.
     - _Amended 2026-10-29 (owner ruling, row T17):_ the alert is a **local alert scheduled on the phone**.
       _(Widened 2026-11-13: the local alert is a notification, or a system alarm such as iOS AlarmKit.)_
       The phone schedules it when
@@ -134,7 +135,7 @@ A cooking session is the open state of one cook: the recipe, the current step an
       "Another recipe", and no words of the step.
     - _Added 2026-12-31 (owner ruling):_ when timers show outside Cooking Mode, the timer section there is lower than in
       Cooking Mode, closed and open, running and done. From a timer there, the cook MUST be able to go back into Cooking
-      Mode, at that timer's recipe and step.
+      Mode, at that timer's recipe and step. When that recipe cannot be read, it opens the recipe's page, which says so.
 
 ### Non-Functional Requirements _(constitution-derived)_
 
@@ -158,7 +159,7 @@ Full bindings: [`plan.md` §3.0](./plan.md#30-contract-ownership-and-drift-gr-01
 mints NO new FR** (GR-003).
 
 ⚠️ **008 OWNS NO SERVICE**, so this section is the **client half almost in full.** 008 owns
-`packages/shared/cooking` (the shared core logic its plan §1 names — ⚠️ **it does not exist yet**) plus the
+`packages/shared/cooking` (the shared core logic its plan §1 names) plus the
 cooking-mode UI components on both platforms, and it **CONSUMES** 001's recipe service via
 `@kitchensink/recipe-service-client` → `@kitchensink/schema-recipe`. There is no 008 schema package and there must
 not be one: a schema package is per **SERVICE**.

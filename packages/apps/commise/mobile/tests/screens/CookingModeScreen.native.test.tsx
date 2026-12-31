@@ -46,8 +46,8 @@ const onEdit = vi.fn();
 const onHome = vi.fn();
 const { Wrapper: CookingProviders } = makeCookingWrapper();
 /** The screen under the providers the app root mounts: ticks, timer, snackbar host and hardware Back. */
-const screenOf = (subject?: string) => (
-    <CookingProviders subject={subject}>
+const screenOf = () => (
+    <CookingProviders>
         <CookingModeScreen recipeId="rec_1" routeKey="cook-route" onLeave={onLeave} onEdit={onEdit} onHome={onHome} />
     </CookingProviders>
 );
@@ -268,11 +268,17 @@ describe('CookingModeScreen: a cook on a step is not moved by a later read', () 
 
     it('ends the session when the cook changes', async () => {
         const { rerender } = await cookingOnStepThree();
+        fireEvent.click(nextStep());
+        await screen.findByText(stepOf(4, 4));
+        fireEvent.click(nextStep());
+        await screen.findByRole('heading', { name: 'All 4 steps done' });
         vi.mocked(useSessionClaims).mockReturnValue({ external_id: 'usr_other' });
 
-        rerender(screenOf('user_2'));
+        // The same kept store, and Finish removed its entry: only a screen built again shows step 1.
+        rerender(screenOf());
 
         expect(await screen.findByText(stepOf(1, 4))).toBeTruthy();
+        expect(screen.queryByRole('heading', { name: 'All 4 steps done' })).toBeNull();
     });
 });
 

@@ -56,6 +56,10 @@ describe('the import item view of an older app', () => {
         expect(item({ unreadLines }).unreadLines).toStrictEqual(unreadLines);
     });
 
+    it('takes a null job', () => {
+        expect(item({ publicVersionJob: null }).publicVersionJob).toBeNull();
+    });
+
     it('takes an item with no public-version field', () => {
         expect(item({})).toStrictEqual(ITEM);
     });

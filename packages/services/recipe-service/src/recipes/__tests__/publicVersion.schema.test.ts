@@ -235,7 +235,16 @@ describe('publicVersionRefusalSchema', () => {
         { code: 'ITEM_NOT_READY' },
         { code: 'ITEM_NOT_PASTE' },
         { code: 'IMPORT_AUTHORED_HAS_NO_CHOICE' },
-        { code: 'FACT_FLAGS', details: { flags: [{ kind: 'allergen', ingredient: 'peanut' }] } },
+        {
+            code: 'FACT_FLAGS',
+            details: {
+                flags: [
+                    { kind: 'step', line: 'Bake.' },
+                    { kind: 'allergen', ingredient: 'peanut' },
+                    { kind: 'factAdded', line: 'Rest it.' },
+                ],
+            },
+        },
         { code: 'TOO_SIMILAR' },
         { code: 'CHECK_UNAVAILABLE' },
         { code: 'PRIVATE_COPY_CHANGED' },
@@ -245,8 +254,18 @@ describe('publicVersionRefusalSchema', () => {
         { code: 'NOT_RETRYABLE' },
         { code: 'NOT_KEEPABLE' },
         { code: 'UNSAFE_CHARACTERS', details: { reason: 'direction', word: '', field: { kind: 'step', index: 0 } } },
+        { code: 'UNSAFE_CHARACTERS', details: { reason: 'lookAlike', word: 'a', field: { kind: 'title' } } },
+        { code: 'UNSAFE_CHARACTERS', details: { reason: 'mixedScripts', word: 'a', field: { kind: 'title' } } },
     ])('takes $code', ({ code, details }) => {
-        expect(refusal(code, details).success).toBe(true);
+        const answer = details === undefined ? { code, message: 'no' } : { code, message: 'no', details };
+
+        expect(publicVersionRefusalSchema.parse(answer)).toStrictEqual(answer);
+    });
+
+    it('refuses a step index of -1', () => {
+        const details = { reason: 'direction', word: '', field: { kind: 'step', index: -1 } };
+
+        expect(refusal('UNSAFE_CHARACTERS', details).success).toBe(false);
     });
 
     it('refuses a code without the extra values that it must carry', () => {
@@ -317,5 +336,58 @@ describe('what the requests refuse', () => {
         expect(startPublicVersionRequestSchema.safeParse(START).success).toBe(true);
         expect(startPublicVersionRequestSchema.safeParse({ ...START, choice: 'private' }).success).toBe(false);
         expect(startPublicVersionRequestSchema.safeParse({ ...START, leaveOut: [200] }).success).toBe(false);
+    });
+});
+
+describe('every word that an answer may carry', () => {
+    const privateReasons = [
+        'paidRecent',
+        'paidSignature',
+        'publisherOptOut',
+        'aiOptOut',
+        'budget',
+        'noSteps',
+        'noSourceAddress',
+        'languageUnsupported',
+        'languageUncertain',
+        'switchOff',
+    ];
+    const offers = [
+        ...privateReasons.map((reason) => ({ kind: 'privateOnly', reason })),
+        { kind: 'deadEnd', reason: 'paid' },
+        { kind: 'deadEnd', reason: 'noWrite' },
+        { kind: 'publicExists', status: 'published', recipeId: RECIPE_ID },
+        { kind: 'publicExists', status: 'writing', recipeId: null },
+        { kind: 'publicExists', status: 'inReview', recipeId: null },
+        { kind: 'choice', credit: 'free' },
+        { kind: 'publicOnly', credit: 'paid' },
+    ];
+
+    it.each(offers)('is kept in the offer: %o', (offer) => {
+        expect(publicVersionOfferViewSchema.parse(offer)).toStrictEqual(offer);
+    });
+
+    it.each(['factMissing', 'factAdded', 'tooSimilar', 'unreadable'])('keeps the refusal %s of a job', (refusal) => {
+        const job = { state: 'checkRefused', attempts: 1, refusal };
+
+        expect(publicVersionJobResponseSchema.parse(job)).toStrictEqual(job);
+    });
+
+    it('takes null servings and times', () => {
+        const output = {
+            ...READY.output,
+            servings: null,
+            prepTimeMinutes: null,
+            cookTimeMinutes: null,
+            totalTimeMinutes: null,
+        };
+
+        expect(ready({ output })).toBe(true);
+    });
+
+    it('takes the choice public at Start', () => {
+        const shownOffer = { kind: 'choice', credit: 'free' };
+
+        expect(startPublicVersionRequestSchema.safeParse({ choice: 'public', shownOffer }).success).toBe(true);
     });
 });

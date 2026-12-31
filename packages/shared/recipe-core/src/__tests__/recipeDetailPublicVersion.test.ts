@@ -57,6 +57,13 @@ describe('recipeDetailSchema, public-version fields', () => {
         expect(read(fields)).toMatchObject(fields);
     });
 
+    it.each([
+        { checker: { displayName: 'Ana', username: null }, basedOn: null },
+        { checker: null, basedOn: { domain: 'example.org', url: 'https://example.org/soup' } },
+    ])('takes a credit with one half null: %o', (credit) => {
+        expect(read({ credit }).credit).toStrictEqual(credit);
+    });
+
     it('adds nothing when no field is sent', () => {
         const keys = Object.keys(read({}));
 

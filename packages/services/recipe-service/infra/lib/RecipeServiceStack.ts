@@ -46,6 +46,10 @@ import { RECIPE_QUEUE_KINDS, recipeQueueArn, recipeQueueUrl } from '@kitchensink
 import { DATABASE_ROLES } from '@kitchensink/db-schema-guard';
 import { stageDimensions } from '@kitchensink/metric-dimensions';
 import {
+    FINGERPRINT_CHECK_FAILED_METRIC,
+    PUBLIC_VERSION_NAMESPACE,
+} from '@kitchensink/recipe-core/public-version/event-names';
+import {
     SOURCE_CORRECTED_METRIC,
     SOURCE_EVENT_NAMESPACE,
     SOURCE_HOLD_CLEARED_DAILY_THRESHOLD,
@@ -699,6 +703,25 @@ export class RecipeServiceStack extends Stack {
                 threshold: SOURCE_HOLD_CLEARED_DAILY_THRESHOLD,
                 evaluationPeriods: 1,
                 comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+                treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+            }).addAlarmAction(new cloudwatchActions.SnsAction(alarmTopic));
+
+            // A process writes this metric once, at its start, so one failure must fire it: greater than OR EQUAL. The same
+            // topic and Stage dimension as above.
+            new cloudwatch.Alarm(this, 'FingerprintCheckFailedAlarm', {
+                alarmName: `kitchensink-recipe-fingerprint-check-failed-${stage}`,
+                alarmDescription:
+                    'A recipe service process failed the fingerprint check at its start: a golden row or the Unicode version of its image differs (ADR-0115).',
+                metric: new cloudwatch.Metric({
+                    namespace: PUBLIC_VERSION_NAMESPACE,
+                    metricName: FINGERPRINT_CHECK_FAILED_METRIC,
+                    dimensionsMap: stageDimensions(stage),
+                    statistic: 'Sum',
+                    period: Duration.days(1),
+                }),
+                threshold: 1,
+                evaluationPeriods: 1,
+                comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
                 treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
             }).addAlarmAction(new cloudwatchActions.SnsAction(alarmTopic));
         }

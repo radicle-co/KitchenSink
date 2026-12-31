@@ -7,11 +7,11 @@
 import 'reflect-metadata';
 
 import type { BootedServiceApp } from '@kitchensink/service-test-harness';
+import { FINGERPRINT_CHECK_FAILED_METRIC } from '@kitchensink/recipe-core/public-version/event-names';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { makeFakeDrizzle } from '../../../src/__testing__/makeFakeDrizzle.js';
 import type { RecipeDrizzle } from '../../../src/database/client.js';
-import { FINGERPRINT_CHECK_FAILED_METRIC } from '../../../src/import/publicVersion/fingerprintCheckMetric.js';
 import { FingerprintReadiness } from '../../../src/import/publicVersion/fingerprintReadiness.js';
 import { SourceRecordsDal, type NewSourceRecord } from '../../../src/import/publicVersion/sourceRecords.dal.js';
 import { bootMockedRecipeApp } from '../../../tests/support/mockedRecipeApp.js';

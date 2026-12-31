@@ -1,8 +1,8 @@
 import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FINGERPRINT_CHECK_FAILED_METRIC } from '@kitchensink/recipe-core/public-version/event-names';
 import { goldenMismatches } from '@kitchensink/wording-fingerprint/golden-set';
 
-import { FINGERPRINT_CHECK_FAILED_METRIC } from '../fingerprintCheckMetric.js';
 import { FingerprintReadiness, type FingerprintProbe } from '../fingerprintReadiness.js';
 
 const matching: FingerprintProbe = { mismatches: () => [], unicodeVersion: '17.0' };

@@ -3,11 +3,14 @@
  * at start and keeps the answer. A process that answers `differs` stores no fingerprint.
  */
 import { Logger } from '@nestjs/common';
+import {
+    FINGERPRINT_CHECK_FAILED_METRIC,
+    PUBLIC_VERSION_NAMESPACE,
+} from '@kitchensink/recipe-core/public-version/event-names';
 import { goldenMismatches } from '@kitchensink/wording-fingerprint/golden-set';
 import { UNICODE_VERSION } from '@kitchensink/wording-fingerprint/unicode-version';
 
 import { buildStageCountMetricLine, resolveMetricStage } from '../../common/emfMetricLine.js';
-import { FINGERPRINT_CHECK_FAILED_METRIC, PUBLIC_VERSION_NAMESPACE } from './fingerprintCheckMetric.js';
 
 /**
  * `differs`: a golden row gives another result, or the check did not run or failed. `unicodeDiffers`: every row matches

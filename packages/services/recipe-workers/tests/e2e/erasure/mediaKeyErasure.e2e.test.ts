@@ -136,7 +136,7 @@ describe('both key forms — the real erasure handlers on the real schema', () =
 
     const oldPrefix = (recipe: SeededRecipe): string => recipeIdPrefix(recipe.ownerId, recipe.id);
     const newPrefix = (recipe: SeededRecipe): string =>
-        recipeMediaPrefix(parseMediaKey(recipe.ownerKey), parseMediaKey(recipe.mediaKey));
+        recipeMediaPrefix({ ownerKey: parseMediaKey(recipe.ownerKey), recipeKey: parseMediaKey(recipe.mediaKey) });
 
     /** The keys of one file in each bucket under each prefix, in `listKeys` order. */
     const keysUnder = (...prefixes: string[]): string[] =>

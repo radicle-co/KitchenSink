@@ -102,12 +102,14 @@ describe('the media-key form', () => {
     });
 
     it('spells the recipe prefix under its owner prefix', () => {
-        expect(recipeMediaPrefix(ownerKey, recipeKey)).toBe(`recipes/${ownerKey}/${recipeKey}/`);
-        expect(recipeMediaPrefix(ownerKey, recipeKey).startsWith(ownerMediaPrefix(ownerKey))).toBe(true);
+        expect(recipeMediaPrefix({ ownerKey, recipeKey })).toBe(
+            'recipes/6f1c2b7a-3d4e-4f5a-9b6c-7d8e9f0a1b2c/0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d/',
+        );
+        expect(recipeMediaPrefix({ ownerKey, recipeKey }).startsWith(ownerMediaPrefix(ownerKey))).toBe(true);
     });
 
     it('addresses an archived version the same way as the owner-id form', () => {
-        expect(versionArchiveKeyUnder(recipeMediaPrefix(ownerKey, recipeKey), 2)).toBe(
+        expect(versionArchiveKeyUnder(recipeMediaPrefix({ ownerKey, recipeKey }), 2)).toBe(
             `recipes/${ownerKey}/${recipeKey}/versions/2.json`,
         );
     });

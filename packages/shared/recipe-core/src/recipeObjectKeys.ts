@@ -38,13 +38,21 @@ export function ownerMediaPrefix(ownerKey: MediaKey): string {
 }
 
 /**
+ * The two media keys that name one recipe's objects. One object, so that the two cannot be passed in the wrong
+ * order.
+ */
+export interface RecipeMediaKeys {
+    readonly ownerKey: MediaKey;
+    readonly recipeKey: MediaKey;
+}
+
+/**
  * The media-key form of one recipe's prefix, `recipes/{owner media key}/{recipe media key}/`.
  *
- * @param ownerKey - The owner's media key.
- * @param recipeKey - The recipe's media key.
+ * @param keys - The owner's media key and the recipe's.
  * @returns The prefix. Pure.
  */
-export function recipeMediaPrefix(ownerKey: MediaKey, recipeKey: MediaKey): string {
+export function recipeMediaPrefix({ ownerKey, recipeKey }: RecipeMediaKeys): string {
     return `${ownerMediaPrefix(ownerKey)}${recipeKey}/`;
 }
 

@@ -27,6 +27,7 @@ export const FadingScroller: FC<FadingScrollerProps> = ({ children }) => {
             <ScrollView
                 ref={attach}
                 flex={1}
+                contentContainerStyle={{ flexGrow: 1 }}
                 scrollEventThrottle={16}
                 keyboardShouldPersistTaps="handled"
                 onLayout={onLayout}

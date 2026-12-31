@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { frameEdges, PAGE_CLASS, pageClass, pageLayout } from '../pageLayout.js';
+import { frameEdges, stepSpaceAbove, PAGE_CLASS, pageClass, pageLayout } from '../pageLayout.js';
 import { pageEdges, textWidths } from '../pageLayout.js';
 
 const at = (width: number, height: number, scale = 1) => pageLayout({ width, height, scale });
@@ -213,5 +213,16 @@ describe('frameEdges', () => {
         ['a desktop', 1280, 800, { top: 24, side: 32 }, { top: 24, side: 32, bottom: 24, gap: 64 }],
     ] as const)('pads the header and the dock of %s', (_name, width, height, header, dock) => {
         expect(frameEdges({ width, height, scale: 1 })).toEqual({ header, dock });
+    });
+});
+
+describe('stepSpaceAbove', () => {
+    it.each([
+        [0.85, 16],
+        [1, 20],
+        [1.5, 28],
+        [2, 36],
+    ])('at a text scale of %s is %i', (scale, space) => {
+        expect(stepSpaceAbove({ width: 390, height: 844, scale })).toBe(space);
     });
 });

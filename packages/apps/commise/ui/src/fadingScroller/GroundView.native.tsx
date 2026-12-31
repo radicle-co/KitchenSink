@@ -17,7 +17,8 @@ export const GroundView = styled(View, {
         ground: {
             paperRaised: { backgroundColor: '$paperRaised' },
             readingGround: { backgroundColor: '$readingGround' },
-            paperCalm: { backgroundColor: '$paperCalm' },
+            // It ends the content, so it reaches the bottom where the content is short.
+            paperCalm: { backgroundColor: '$paperCalm', flexGrow: 1 },
         } as const satisfies Record<ScrollerGround, object>,
     } as const,
 });

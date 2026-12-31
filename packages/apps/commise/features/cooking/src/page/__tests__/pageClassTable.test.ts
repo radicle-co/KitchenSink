@@ -148,3 +148,28 @@ describe('the web classes of the frame', () => {
         expect(pad(end, 's', window)).toBe(side);
     });
 });
+
+/** Window, then: the body's direction and the step column's width. */
+const BODY = [
+    ['a phone', 390, 844, 1, false, undefined],
+    ['a tablet upright', 820, 1180, 1, false, undefined],
+    ['a small phone sideways', 667, 375, 1, true, '62%'],
+    ['a small phone sideways at 150%', 667, 375, 1.5, false, undefined],
+    ['a phone sideways at 200%', 844, 390, 2, false, undefined],
+    ['a desktop', 1280, 800, 1, true, '704px'],
+    ['a desktop at 200%', 1280, 800, 2, false, undefined],
+] as const;
+
+describe('the web classes of the body', () => {
+    it.each(BODY)('lays out %s', (_name, width, height, scale, row, column) => {
+        const window = { width, height, scale };
+
+        expect(has(PAGE_CLASS.body, 'flex-row', window)).toBe(row);
+        expect(valueOf(PAGE_CLASS.body, '\\[&>:first-child\\]:w', window)).toBe(column);
+    });
+
+    it('leaves the space above the step that grows with the text, and grows a calm ground to the dock', () => {
+        expect(PAGE_CLASS.body).toContain('pt-[max(16px,round(up,1.125rem,4px))]');
+        expect(PAGE_CLASS.body).toContain('[&_[data-ground=paperCalm]:last-child]:grow');
+    });
+});

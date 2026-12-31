@@ -12,6 +12,8 @@ const slot = vi.hoisted(() => ({ ref: vi.fn() }));
 vi.mock('../../useSlotRef.js', () => ({ useSlotRef: () => slot.ref }));
 vi.mock('../../CookingNoticeSlot.js', () => ({ useCookingNotice: () => <p>Offline</p> }));
 
+import { PAGE_CLASS } from '../pageLayout.js';
+import { CookingBody } from '../CookingBody.js';
 import { CookingAside } from '../CookingAside.js';
 import { CookingPage } from '../CookingPage.js';
 import { CookingReading } from '../CookingReading.js';
@@ -90,5 +92,19 @@ describe('CookingAside', () => {
         expect(aside.className).toContain('hidden');
         expect(aside.querySelector('[data-ground="readingGround"]')).not.toBeNull();
         expect(slot.ref).toHaveBeenCalledWith(aside);
+    });
+});
+
+describe('CookingBody', () => {
+    it('is the row of the page around its children', () => {
+        const { container } = render(
+            <CookingBody>
+                <span>step</span>
+                <span>ingredients</span>
+            </CookingBody>,
+        );
+
+        expect(container.textContent).toBe('stepingredients');
+        expect(container.firstElementChild?.className).toBe(PAGE_CLASS.body);
     });
 });

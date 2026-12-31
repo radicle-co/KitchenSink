@@ -99,6 +99,7 @@ export const PAGE_CLASS = {
     /** The end view's edges. */
     end: 'px-[16px] py-[24px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] min-[1024px]:min-[62rem]:px-[32px]!',
     /** Hidden where the ingredients column stands. */
+    body: 'flex min-h-0 flex-1 flex-col [&>:first-child_[data-snackbar-region]>div]:pt-[max(16px,round(up,1.125rem,4px))] [&_[data-snackbar-region]>div]:flex [&_[data-snackbar-region]>div]:min-h-full [&_[data-snackbar-region]>div]:flex-col [&_[data-ground=paperCalm]:last-child]:grow [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:flex-row [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:[&>:first-child]:w-[62%] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:[&>:first-child]:flex-none min-[1024px]:min-[62rem]:flex-row min-[1024px]:min-[62rem]:[&>:first-child]:w-[704px]! min-[1024px]:min-[62rem]:[&>:first-child]:flex-none',
     phoneOnlyAside: 'min-[1024px]:min-[62rem]:hidden',
     /** The block of later steps: hidden until the coming steps flow on. */
     flows: 'hidden [@media(min-width:640px)_and_(min-height:416.02px)]:block min-[1024px]:min-[62rem]:block',
@@ -248,3 +249,6 @@ export function textWidths(room: CookingRoom, stepCount = 1): TextWidths {
 
     return { now: inside(column, now), coming: inside(column, coming) };
 }
+
+/** The space above the step: 18 px of the text's size, at least 16, rounded up to the 4 px grid. */
+export const stepSpaceAbove = ({ scale }: CookingRoom): number => Math.ceil(Math.max(16, 18 * scale) / 4) * 4;

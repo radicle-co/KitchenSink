@@ -206,6 +206,24 @@ describe('FadingScroller (native)', () => {
         expect(resolvedColour(layersOf(container, 0).cover, 'backgroundColor')).toBe(formatRgb(value));
     });
 
+    it('lets its content fill the frame, so a ground that ends the content reaches the bottom', () => {
+        const { container } = renderWithTamagui(
+            <FadingScroller label="Step">
+                <ScrollerArea ground="paperCalm">
+                    <ScrollerText typeRole="body">Coming</ScrollerText>
+                </ScrollerArea>
+            </FadingScroller>,
+            'light',
+        );
+        const scroll = [...container.querySelectorAll('div')].find(
+            (node) => getComputedStyle(node).overflowY === 'auto',
+        );
+        const content = scroll?.firstElementChild ?? document.body;
+
+        expect(resolvedStyle(content, 'flexGrow')).toBe('1');
+        expect(resolvedStyle(content.firstElementChild ?? document.body, 'flexGrow')).toBe('1');
+    });
+
     it('takes no taps at an edge', async () => {
         const { container } = await mount();
 

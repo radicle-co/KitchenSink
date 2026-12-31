@@ -35,7 +35,7 @@ TEST-CHANGE: `packages/apps/commise/features/recipes/src/detail/__tests__/useSer
 - coverage: the useServingScale rows in this file, with a new row for the clamp on write.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/recipes/src/detail/__tests__/useCookMarks.test.tsx` blob=aee5394f54a2927d499538cb67a2c2ca07130a91
+TEST-CHANGE: `packages/apps/commise/features/recipes/src/detail/__tests__/useCookMarks.test.tsx` blob=fb267f2dade09d733fc9a8928bb3f88dcc8ad2c7
 
 - kind: assertionEdit
 - reason: the hook reads the kept session; the sign-out row left the hook.

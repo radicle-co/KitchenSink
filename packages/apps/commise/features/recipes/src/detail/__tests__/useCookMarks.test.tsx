@@ -286,7 +286,7 @@ describe('useCookMarks', () => {
         expect(result.current.hasMarks).toBe(false);
     });
 
-    it('moves the session to a step tapped while the record loads (mutant: the hook chooses the page command)', async () => {
+    it('moves the session to a step tapped while the record loads (mutant: a tap while loading is dropped)', async () => {
         const entry = makeCooking({ step: { index: 0, digest: stepDigestsOf(STEPS)[0] ?? '' } });
         const fake = makeFakePort({
             [keptKeyFor('A')]: serializeKeptDocument(makeDoc({ entries: { rec_1: entry } })),

@@ -79,6 +79,7 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
     let hydrating: Promise<void> | undefined = new Promise<void>((resolve) => {
         release = resolve;
     });
+    let firstScope = true;
     let warnedNoLocks = false;
     let reportedWriteFailure = false;
     let reportedPortFailure = false;
@@ -298,10 +299,15 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
             set({ snapshot: { status: 'signedOut' } });
             hydrating = undefined;
             // A press that waited is dropped now, before another cook can be scoped.
+            firstScope = false;
             release();
+            const { generation } = state;
             await clearing;
-            set({ snapshot: { status: 'signedOut' } });
-            await removeKeys(undefined);
+
+            // A cook scoped while the removal waited for the lock keeps their record.
+            if (state.generation === generation) {
+                await removeKeys(undefined);
+            }
 
             return;
         }
@@ -324,9 +330,18 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
         lastRaw = undefined;
         set({ subject, generation, snapshot: { status: 'loading' } });
         // Assigned before the first await, so a dispatch made while the cook loads waits for it.
-        hydrating = removeKeys(keptKeyFor(subject)).then(() => hydrate(subject, generation));
-        release(hydrating);
-        await hydrating;
+        const load = removeKeys(keptKeyFor(subject)).then(() => hydrate(subject, generation));
+
+        if (firstScope) {
+            // Every press goes on waiting in ONE line, the first promise, so presses made before and during this
+            // first load are written in the order made.
+            firstScope = false;
+            release(load);
+        } else {
+            hydrating = load;
+        }
+
+        await load;
     };
 
     const dispatch = async (command: KeptCommand): Promise<KeptOutcome> => {

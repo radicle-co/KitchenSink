@@ -382,6 +382,39 @@ describe('dispatch', () => {
         expect(data.get(keptKeyFor('B')) ?? '').not.toContain(TICK.butter);
     });
 
+    it('presses before and after the first scope are written in the order pressed (mutant: two waiting lines)', async () => {
+        const { store, data } = setup();
+        const servings = (count: number) => ({ type: 'setServings', recipeId: 'r1', servings: count }) as const;
+
+        const early = store.dispatch(servings(5));
+        const scoped = store.scope('A');
+        const late = store.dispatch(servings(6));
+        await Promise.all([early, scoped, late]);
+
+        expect(data.get(KEY_A)).toContain('"servings":6');
+    });
+
+    it('a sign-out that waits for the lock leaves the next cook`s record (mutant: removes every key late)', async () => {
+        const stored = serializeKeptDocument(makeDoc({ entries: { r1: makeCooking() } }));
+        const locks = makeFakeLocks();
+        const { store, data } = setup({ [keptKeyFor('B')]: stored }, locks);
+        let free: () => void = () => undefined;
+        await store.scope('A');
+        data.set(keptKeyFor('B'), stored);
+        const holding = locks(KEY_A, () => new Promise<void>((resolve) => (free = resolve)));
+
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        const signingOut = store.scope(null);
+        const next = store.scope('B');
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        free();
+        await Promise.all([holding, signingOut, next]);
+
+        expect(data.has(keptKeyFor('B'))).toBe(true);
+        expect(store.getSnapshot().status).toBe('ready');
+    });
+
     it('no locks: the snapshot changes, nothing is written, and warn is called once across two dispatches', async () => {
         const { store, calls, warn } = setup({}, null);
 

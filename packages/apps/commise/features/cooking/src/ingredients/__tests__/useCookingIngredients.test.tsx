@@ -243,4 +243,21 @@ describe('useCookingIngredients', () => {
         expect([...data.values()].join()).toBe(after);
         expect(JSON.parse(data.get('cook.v2.user_test') ?? '{}')).not.toHaveProperty(['entries', id]);
     });
+
+    it('drops what it kept when the cook signs out (mutant: the last cook`s amounts stay)', async () => {
+        const id = nextId();
+        const here = makeKeptStore().kept;
+        await here.scope('user_test');
+        await here.dispatch({ type: 'startSession', recipeId: id, step: { index: 0, digest: 'a' } });
+        Wrapper = ({ children }) => <KeptSessionContext value={here}>{children}</KeptSessionContext>;
+        const { result } = mount(id);
+        await act(async () => result.current.cooking.setServings(6));
+        await act(async () => result.current.cooking.toggle(0));
+
+        await act(async () => here.scope(null));
+
+        const { view } = result.current.cooking;
+        expect(view.kind === 'list' ? view.servings : undefined).toBe(2);
+        expect(checkedOf(result)).toEqual([]);
+    });
 });

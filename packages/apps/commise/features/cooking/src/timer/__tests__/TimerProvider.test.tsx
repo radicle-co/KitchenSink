@@ -1,6 +1,8 @@
 /** The timer provider on web: the cases are shared with the native file (`timerProviderCases.tsx`). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
+import { hydrateRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 
 import { makeKeptStore } from '../../__fixtures__/makeKeptStore.js';
 import { NULL_ALARM_SOUND } from '../alarmSound.js';
@@ -79,5 +81,28 @@ describe('TimerProvider (web)', () => {
         });
 
         expect(locks.size).toBe(1);
+    });
+
+    it('asks for no wake lock when a server-rendered page hydrates with no timer', async () => {
+        const request = vi.spyOn(navigator.wakeLock, 'request');
+        const tree = (
+            <TimerProvider subject="A" kept={makeKeptStore().kept} sound={NULL_ALARM_SOUND}>
+                <p>page</p>
+            </TimerProvider>
+        );
+        const container = document.createElement('div');
+
+        container.innerHTML = renderToString(tree);
+        let root: Root | undefined;
+
+        await act(async () => {
+            root = hydrateRoot(container, tree);
+        });
+
+        expect(request).not.toHaveBeenCalled();
+
+        await act(async () => {
+            root?.unmount();
+        });
     });
 });

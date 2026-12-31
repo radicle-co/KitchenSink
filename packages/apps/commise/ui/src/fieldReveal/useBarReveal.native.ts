@@ -18,6 +18,7 @@
 import { useCallback, useEffect, useEffectEvent, useState, type RefObject } from 'react';
 
 import { needsClearance, type CoverRect } from '../snackbar/snackbarCover.js';
+import { LAYOUT_TOLERANCE_DP } from './fieldReveal.js';
 import type { RevealRequest } from './fieldRevealContext.js';
 import {
     measureCover,
@@ -173,7 +174,7 @@ export function useBarReveal({ bar, focus, scroller, height, contentHeight, anim
                   keep: 0,
               })
             : null;
-        const short = place !== null && contentHeight > 0 && place > contentHeight - height;
+        const short = place !== null && contentHeight > 0 && place > contentHeight - height + LAYOUT_TOLERANCE_DP;
 
         wait(request, short);
 
@@ -228,6 +229,9 @@ export function useBarReveal({ bar, focus, scroller, height, contentHeight, anim
         if (bar === null || view === null) {
             return;
         }
+
+        // The cook has scrolled: a move still waiting for room is not owed any more.
+        wait(request, false);
 
         const measure = await measureInScroller(request.field, view);
 

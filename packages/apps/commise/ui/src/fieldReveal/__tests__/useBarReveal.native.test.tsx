@@ -238,6 +238,17 @@ describe('a held control when the bar changes (item 10)', () => {
     });
 });
 
+describe('a typed field when the message appears', () => {
+    it('is moved above it', async () => {
+        const { ask, setBar } = await host(null);
+
+        await ask({ kind: 'focus', field: fieldAt(520) });
+        await setBar(BAR);
+
+        expect(seam.scrolls).toEqual([{ y: 560 + 8 - (500 - 12), animated: true }]);
+    });
+});
+
 describe('a held control the scroller itself hides', () => {
     it('is moved when a shorter scroller ends above it, though it is still above the bar', async () => {
         const { ask, result } = await host(BAR);
@@ -313,6 +324,30 @@ describe('the room a reveal needs', () => {
         await settle();
 
         expect(seam.scrolls).toEqual([{ y: 72, animated: true }]);
+    });
+
+    it('takes content that is a fraction of a dp short as enough', async () => {
+        const { ask, result } = await host(BAR);
+
+        act(() => result.current.onContentSizeChange(400, HEIGHT + 71.5));
+        await ask({ kind: 'clear', field: fieldAt(520) });
+
+        expect(seam.scrolls).toEqual([{ y: 72, animated: true }]);
+    });
+
+    it('is given up when the cook scrolls while the control waits', async () => {
+        const { ask, result } = await host(BAR);
+
+        act(() => result.current.onContentSizeChange(400, HEIGHT));
+        await ask({ kind: 'clear', field: fieldAt(520) });
+        seam.offset = -200;
+        act(() => result.current.onScrollSettled());
+        await settle();
+        act(() => result.current.onContentSizeChange(400, HEIGHT + 200));
+        await settle();
+
+        expect(seam.scrolls).toEqual([]);
+        expect(result.current.needsRoom).toBe(false);
     });
 });
 

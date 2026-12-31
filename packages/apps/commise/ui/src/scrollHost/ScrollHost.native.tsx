@@ -273,7 +273,11 @@ export const ScrollHost: FC<ScrollHostProps> = ({ sections = NO_SECTIONS, activa
             setHeld(undefined);
             scrollEnd.onCookScroll();
         },
-        onScrollToTop: scrollEnd.onCookScroll,
+        // It reports after the scroll, and no momentum end follows.
+        onScrollToTop: () => {
+            scrollEnd.onCookScroll();
+            scrollEnd.onScrollSettled();
+        },
         onScrollEndDrag: scrollEnd.onScrollSettled,
         onMomentumScrollEnd: () => {
             setHeld((hold) => (hold === undefined ? hold : { ...hold, settled: true }));

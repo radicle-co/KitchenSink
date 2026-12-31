@@ -19,8 +19,11 @@ vi.mock('../../fieldReveal/measureField.native.js', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../../fieldReveal/measureField.native.js')>()),
     measureScrollerFrame: () => Promise.resolve({ top: 0, bottom: seam.bottom, left: 0, right: 400 }),
     measureCover: (_scroller: object, bar: CoverRect | null) => Promise.resolve(coverOf(seam.bottom, bar)),
+    // The page's last control, which ends inside the clearance above the message.
+    measureInScroller: () =>
+        Promise.resolve({ top: 455, height: 40, offset: 0, rect: { top: 455, bottom: 495, left: 0, right: 100 } }),
 }));
-const onCookScroll = vi.hoisted(() => vi.fn());
+const { onCookScroll, onScrollSettled } = vi.hoisted(() => ({ onCookScroll: vi.fn(), onScrollSettled: vi.fn() }));
 
 // The real reveal host, with its cook-scroll handler recorded.
 vi.mock('../../fieldReveal/useFieldRevealHost.native.js', async (importOriginal) => {
@@ -31,6 +34,7 @@ vi.mock('../../fieldReveal/useFieldRevealHost.native.js', async (importOriginal)
         useFieldRevealHost: (ref: Parameters<typeof actual.useFieldRevealHost>[0]) => ({
             ...actual.useFieldRevealHost(ref),
             onCookScroll,
+            onScrollSettled,
         }),
     };
 });
@@ -181,6 +185,23 @@ describe('ScrollHost (native): the room for the snackbar', () => {
     });
 });
 
+describe('ScrollHost (native): a control that waits for room', () => {
+    it('is given it on a page that ends just above the message', async () => {
+        render(tree(BAR, true));
+        await layOut(600, 495);
+
+        expect(seen.room).toBe(0);
+
+        act(() => {
+            seen.revealer?.({ kind: 'clear', field: { measureLayout: () => undefined } });
+        });
+        await flush();
+        await flush();
+
+        expect(seen.room).toBe(112);
+    });
+});
+
 describe('ScrollHost (native): field reveals', () => {
     it('leaves them to the revealer above while its scroller has no end', async () => {
         above.mockClear();
@@ -239,4 +260,21 @@ describe('ScrollHost (native): the cook`s own scroll (#793)', () => {
 
         expect(onCookScroll).toHaveBeenCalledOnce();
     });
+});
+
+describe('ScrollHost (native): the end of the cook`s scroll', () => {
+    // The status-bar tap reports after its scroll, and no momentum end follows it.
+    it.each(['onScrollEndDrag', 'onMomentumScrollEnd', 'onScrollToTop'] as const)(
+        'reaches the reveal host: %s',
+        (event) => {
+            onScrollSettled.mockClear();
+            render(tree(null, true));
+
+            act(() => {
+                seen.bind?.[event]?.();
+            });
+
+            expect(onScrollSettled).toHaveBeenCalledOnce();
+        },
+    );
 });

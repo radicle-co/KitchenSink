@@ -19,13 +19,15 @@ import { SnackbarOutlet } from '../SnackbarOutlet.native.js';
 import { useSnackbar } from '../useSnackbar.js';
 
 let restore: () => void = () => undefined;
+let barHeight = 52;
 
 beforeEach(() => {
     vi.useFakeTimers();
+    barHeight = 52;
     // Only the view around the drawn bar has a size: the region, which spans the screen, stays empty.
     restore = stubBoundingRects((element) =>
         element.parentElement?.parentElement?.getAttribute('role') === 'status'
-            ? { width: 300, height: 52 }
+            ? { width: 300, height: barHeight }
             : undefined,
     );
 });
@@ -75,6 +77,12 @@ describe('SnackbarHost (native): the box of the bar it draws', () => {
         await layOut();
 
         expect(published()).toEqual({ top: 0, bottom: 52, left: 0, right: 300 });
+
+        // A longer text or a turned phone: the next layout report brings a new box.
+        barHeight = 80;
+        await layOut();
+
+        expect(published()).toEqual({ top: 0, bottom: 80, left: 0, right: 300 });
 
         rerender(tree(true));
         await layOut();

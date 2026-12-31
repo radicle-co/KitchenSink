@@ -4,7 +4,7 @@
  * `specs/003B-public-rewrite/contracts/publicVersion.api.md`.
  *
  * It sits in `src/recipes/` because a `*.schema.ts` may import only zod, the allowlisted leaf packages and a flat
- * `./x.schema.js` sibling, and `import.schema.ts` composes this file.
+ * `./x.schema.js` sibling.
  *
  * ## The rules this contract carries
  *
@@ -110,14 +110,23 @@ export type PublicVersionOffer = z.infer<typeof publicVersionOfferSchema>;
 /** The words of an offer, by the key that holds them. */
 const OFFER_WORDS = new Map<string, readonly string[]>([
     ['kind', publicVersionOfferSchema.options.map((option) => option.shape.kind.value)],
-    ['reason', [...PRIVATE_ONLY_REASONS, ...DEAD_END_REASONS]],
     ['status', PUBLIC_PAGE_STATUSES],
     ['credit', OFFER_CREDITS],
 ]);
 
+/** Whether an offer holds a word this contract does not know. Each kind has its own list of reasons. Pure. */
+const isNewOffer = (value: unknown): boolean => {
+    const isDeadEnd = typeof value === 'object' && value !== null && 'kind' in value && value.kind === 'deadEnd';
+
+    return holdsNewWord(
+        value,
+        new Map([...OFFER_WORDS, ['reason', isDeadEnd ? DEAD_END_REASONS : PRIVATE_ONLY_REASONS]]),
+    );
+};
+
 /** The offer as a view reads it: absent when a newer server's word is in it, so no choice is shown. */
 export const publicVersionOfferViewSchema = z
-    .preprocess((value) => (holdsNewWord(value, OFFER_WORDS) ? undefined : value), publicVersionOfferSchema.optional())
+    .preprocess((value) => (isNewOffer(value) ? undefined : value), publicVersionOfferSchema.optional())
     .optional();
 
 /** The offer of the later route. A private copy already holds its slot, so it has no `publicOnly` and no `deadEnd`. */

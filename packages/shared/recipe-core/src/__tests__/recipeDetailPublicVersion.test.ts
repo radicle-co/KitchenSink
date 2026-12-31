@@ -58,9 +58,11 @@ describe('recipeDetailSchema, public-version fields', () => {
     });
 
     it('adds nothing when no field is sent', () => {
-        expect(Object.keys(read({}))).not.toEqual(
-            expect.arrayContaining(['credit', 'sourceRecordId', 'hasSourceRecord', 'publicVersionJob', 'author']),
-        );
+        const keys = Object.keys(read({}));
+
+        for (const key of ['credit', 'sourceRecordId', 'hasSourceRecord', 'publicVersionJob', 'author']) {
+            expect(keys).not.toContain(key);
+        }
     });
 
     it('reads an unknown job state as unrecognised, and keeps the job', () => {

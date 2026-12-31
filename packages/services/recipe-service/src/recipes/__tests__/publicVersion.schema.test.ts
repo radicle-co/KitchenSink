@@ -82,6 +82,8 @@ describe('publicVersionOfferSchema', () => {
         { kind: 'later' },
         { kind: 'privateOnly', reason: 'under16' },
         { kind: 'deadEnd', reason: 'closed' },
+        { kind: 'deadEnd', reason: 'budget' },
+        { kind: 'privateOnly', reason: 'noWrite' },
         { kind: 'choice', credit: 'shared' },
         { kind: 'publicExists', status: 'retracted', recipeId: null },
     ])('reads as absent in a view when a word is new: %o', (offer) => {

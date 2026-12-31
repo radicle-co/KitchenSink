@@ -1,7 +1,7 @@
 /**
  * The bodies of the import view and of the recipe read, recorded before the public-version fields joined the contract
- * (003B-CT). The fields are optional and nothing fills them, so today's code still answers these bytes, and the published
- * schemas keep every key of them.
+ * (003B-CT). Each test compares what the service builds with the recorded body, and checks that the published schema
+ * keeps every key of it.
  */
 import { readFile } from 'node:fs/promises';
 

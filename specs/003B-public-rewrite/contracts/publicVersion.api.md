@@ -152,9 +152,9 @@ The client refuses it through the one refusal rule, `publicRefusalOf` (T405): `s
 
 ## Start a public version
 
-`POST /api/v1/import/{importId}/items/{ordinal}/public-version` with `{ choice: 'public' | 'both', shownOffer: ShownOffer }`.
+`POST /api/v1/import/{importId}/items/{ordinal}/public-version` with `{ choice: 'public' | 'both', shownOffer: ShownOffer, leaveOut?: number[] }`.
 `POST /api/v1/recipes/{recipeId}/public-version` for the later route (a private copy) with
-`{ shownOffer: { kind: 'choice', credit } }` and no `choice` field. Its job has `path = 'later'`, `private_recipe_id` set and
+`{ shownOffer: { kind: 'choice', credit }, leaveOut?: number[] }` and no `choice` field. Its job has `path = 'later'`, `private_recipe_id` set and
 no import item (the item pair NULL), builds its facts from the private copy and sets `private_digest`. A paid copy goes through the
 same paid-site rules. Start on the later route locks the recipe `FOR NO KEY UPDATE`, then returns the recipe's latest job (by `private_recipe_id`, a Both job included) with `202` and checks nothing else when that job is `pending`, `writing` or `ready`, so a second device of the same cook gets the same job (FR-034) and no row is inserted. When that job is resting (`checkRefused` or `failed` below 3 attempts), Start cancels it in the same transaction, clearing its text. It then answers `409 { code: 'attemptsUsed' }` when `recipes.public_attempts` is 3, checked after the live-job return.
 

@@ -23,6 +23,7 @@ export type {
     ConverseRequest,
     ConverseTransport,
 } from './BedrockConverseClient.js';
+export { isRefusedModelId } from './modelProvider.js';
 export { converseOutputSchema, firstTextIn, usageSchema } from './schemas.js';
 export type { BedrockTokenUsage } from './schemas.js';
 export {

@@ -151,7 +151,9 @@ describe('CookingDock', () => {
             reportResizeOf(resizeObserver.observed);
         });
         // react-native-web measures on a later tick.
-        await vi.waitFor(() => expect(report).toHaveBeenCalled());
+        await vi.waitFor(() => {
+            expect(report).toHaveBeenCalled();
+        });
         unmount();
         expect(report).toHaveBeenLastCalledWith(0);
     });

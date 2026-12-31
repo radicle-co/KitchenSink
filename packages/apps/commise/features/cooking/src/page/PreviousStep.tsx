@@ -28,7 +28,7 @@ export const PreviousStep: FC<PreviousStepProps> = ({ step, stepCount }) => {
             </span>
             <p className="break-words text-meta text-ink-muted">
                 <span className="sr-only">{fillTemplate(copy.laterStep, { n: step.number })}</span>{' '}
-                <StepWords text={step.lines[0] ?? ''} typeRole="meta" />
+                <StepWords text={step.lines.join(' ')} typeRole="meta" />
             </p>
         </div>
     );

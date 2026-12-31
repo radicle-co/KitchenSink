@@ -5,6 +5,10 @@
 **Status**: Draft
 **Source**: [product-spec.md](../product-spec.md), [spec.md](../../spec.md)
 
+> **Out of date since 2026-12-31.** `cook-step`, `cook-timer`, `cook-ingredients-panel` and `cook-completed` show the
+> design before the cooking redesign. [spec.md](../../spec.md) FR-032 to FR-034, FR-039 and FR-042 replace them where
+> they differ. Do not build from these four files.
+
 ---
 
 ## Index
@@ -21,9 +25,9 @@
 
 ## FR Reference Key
 
-- **FR-032**: Cooking Mode one-step-at-a-time large readable instructions
-- **FR-033**: Forward/backward navigation through steps
-- **FR-034**: Integrated countdown timers for timed steps
+- **FR-032**: The current step leads, with the coming steps below it
+- **FR-033**: Forward/backward navigation through steps, and a list of all steps
+- **FR-034**: Integrated countdown timers for timed steps, several at once, in one timer section
 - **FR-035**: Keep device screen active while cooking mode is engaged
 
 ---

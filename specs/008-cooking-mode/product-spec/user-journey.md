@@ -30,7 +30,7 @@ sequenceDiagram
     App->>API: GET /api/v1/recipes/{id} (already fetched by recipe detail)
     API-->>App: recipe with steps: RecipeStepView[] (incl. timerSeconds)
 
-    Note right of App: FR-032: one-step-at-a-time large text
+    Note right of App: FR-032: the current step in large text, the coming steps below it
     App->>U: Render Step 1 of N (large readable format)
 
     U->>App: Tap Next / swipe left

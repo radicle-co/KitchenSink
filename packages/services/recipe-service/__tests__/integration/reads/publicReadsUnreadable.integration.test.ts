@@ -49,10 +49,10 @@ afterEach(() => {
     errors.mockRestore();
 });
 
-/** Store these rows; the database counts them all unless a total says more. */
-function store(rows: readonly RecipeRow[], total = rows.length): void {
+/** Store these rows; the database counts them all. */
+function store(rows: readonly RecipeRow[]): void {
     stored.rows = rows;
-    stored.total = total;
+    stored.total = rows.length;
 }
 
 /** The body of a read that answered. @sideEffect One HTTP request. */

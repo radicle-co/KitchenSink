@@ -460,6 +460,41 @@ describe('a start the record refuses', () => {
         expect(one.timers.getSnapshot().undo.map((t) => t.id)).toEqual([held]);
     });
 
+    it('drops both Undos on a start, and a reload in a second tab holds none', async () => {
+        const { device, one, held } = await staleTab();
+        const refused = start(one.timers);
+
+        one.timers.command({ kind: 'cancel', id: refused, run: 1 });
+        await settle();
+        // Free the slot, so this tab's next start is taken.
+        const other = one.timers.getSnapshot().timers[0]?.id ?? '';
+        one.timers.command({ kind: 'cancel', id: other, run: 1 });
+        await settle();
+        expect(one.timers.getSnapshot().undo.map((t) => t.id)).toEqual([refused, held, other]);
+
+        const id = start(one.timers);
+        await settle();
+        const reloaded = await device.tab();
+        await settle();
+
+        expect(one.timers.getSnapshot().undo).toEqual([]);
+        expect(reloaded.timers.getSnapshot().timers.map((t) => t.id)).toEqual([id]);
+        expect(reloaded.timers.getSnapshot().undo).toEqual([]);
+    });
+
+    it('lets go of every Undo when the cook changes', async () => {
+        const { one, held } = await staleTab();
+
+        one.timers.observeCook('A');
+        const refused = start(one.timers);
+        one.timers.command({ kind: 'cancel', id: refused, run: 1 });
+        await settle();
+        expect(one.timers.getSnapshot().undo.map((t) => t.id)).toEqual([refused, held]);
+        one.timers.observeCook('B');
+
+        expect(one.timers.getSnapshot().undo).toEqual([]);
+    });
+
     it('gives nothing back to the next cook', async () => {
         const { one } = await staleTab();
 

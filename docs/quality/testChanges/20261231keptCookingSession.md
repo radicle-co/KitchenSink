@@ -14,7 +14,7 @@ TEST-CHANGE: `packages/shared/cooking/src/__tests__/sessionDone.test.ts` blob=ab
 - coverage: `packages/apps/commise/features/cooking/tests/__integration__/useCookingSession.integration.test.tsx`: the Done rows, including last step, Back, Next is not complete.
 - reviewer: qse
 
-TEST-CHANGE: `packages/shared/cooking/src/__tests__/lineTicks.test.ts` blob=d1231740fdd163794e40ee190fe45ce385ed32d5
+TEST-CHANGE: `packages/shared/cooking/src/__tests__/lineTicks.test.ts` blob=6d22e68e03e79722658857bbb03f101a25dccf31
 
 - kind: delete
 - reason: the rows about what `tickLine` and `untickLine` refuse or copy went with those functions. The reading rules stay, with ticks written as literals.
@@ -56,7 +56,7 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/allSteps.test
 - coverage: this file, with every row kept.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCookingSession.integration.test.tsx` blob=e547e75cac3414f0ae9e71efdb0869448c844661
+TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCookingSession.integration.test.tsx` blob=54dd072d9504c1e1237b9df31df620fe0118525b
 
 - kind: assertionEdit
 - reason: the hook reads the kept record, so results arrive later. A tick queued before Next now stays on the step it was drawn on; Back on Done keeps Done; `idle` is now `cooking`.

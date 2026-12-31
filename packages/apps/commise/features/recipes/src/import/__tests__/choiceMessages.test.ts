@@ -61,7 +61,7 @@ describe('the words of the public version', () => {
 
     it('asks a screen for these values and no other', () => {
         const tokens = stringsOf(choice).flatMap(([key, text]) => {
-            const found = text.match(/\{[^}]*\}/gu);
+            const found = text.match(/\{[^{}]*\}/gu);
 
             return found === null ? [] : [[key, found.join(' ')] as const];
         });
@@ -75,6 +75,7 @@ describe('the words of the public version', () => {
             'review.leftOut.other': '{count}',
             'review.licence': '{licenceName}',
             'review.readyUntil': '{time}',
+            'credit.written': '{cook}',
             'credit.basedOn': '{site}',
             'flag.title.other': '{count}',
             'flag.step': '{line}',
@@ -98,6 +99,13 @@ describe('the words of the public version', () => {
 
     it('never says that we stopped', () => {
         expect(stringsOf(choice).filter(([, text]) => /we stopped/iu.test(text))).toEqual([]);
+    });
+
+    it('says who wrote the steps and who read and shared them', () => {
+        expect(fillTemplate(choice.credit.written, { cook: 'Sam' })).toBe(
+            'Steps written by Commise with AI, read and shared by Sam.',
+        );
+        expect(choice.credit.writtenNoCook).toBe('Steps written by Commise with AI, read and shared by a cook.');
     });
 
     it('says where a writing is kept when the cook leaves it', () => {

@@ -31,7 +31,6 @@ export interface ChoiceMessages {
     readonly button: {
         readonly private: string;
         readonly public: string;
-        readonly publicShort: string;
         readonly both: string;
         readonly none: string;
     };
@@ -75,12 +74,12 @@ export interface ChoiceMessages {
         readonly publish: string;
         readonly edit: string;
         readonly notNow: string;
-        readonly notNowShort: string;
         readonly notNowBoth: string;
         readonly discard: string;
-        readonly discardShort: string;
     };
     readonly credit: {
+        readonly written: string;
+        readonly writtenNoCook: string;
         readonly basedOn: string;
     };
     readonly creditPreview: {
@@ -254,7 +253,6 @@ export const choiceMessages: LocalizedMessages<ChoiceMessages> = {
         button: {
             private: 'Save my copy',
             public: 'Write the public version',
-            publicShort: 'Write it',
             both: 'Save and write',
             none: 'Continue',
         },
@@ -305,12 +303,12 @@ export const choiceMessages: LocalizedMessages<ChoiceMessages> = {
             publish: 'Publish',
             edit: 'Edit steps',
             notNow: 'Keep it just for me',
-            notNowShort: 'Just for me',
             notNowBoth: 'Don’t publish',
             discard: 'Discard this import',
-            discardShort: 'Discard',
         },
         credit: {
+            written: 'Steps written by Commise with AI, read and shared by {cook}.',
+            writtenNoCook: 'Steps written by Commise with AI, read and shared by a cook.',
             basedOn: 'Based on a recipe at {site}. Not affiliated.',
         },
         creditPreview: {

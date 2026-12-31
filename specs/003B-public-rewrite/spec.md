@@ -868,8 +868,8 @@ Recorded in the T004 ADRs, the feature ADR [ADR-0102](../../docs/architecture/de
   cook.
 - **C-22. Does the on-device AI tier write public versions?** Assumed: no. It serves extraction only. The writer stays
   on the server, so Publish re-checks one known result. Owner to confirm.
-- **C-23. AI credit wording?** Ruled 2026-11-15: "Steps written by Commise with AI, checked by {cook}." Final
-  wording settled 2026-11-17 (research R8).
+- **C-23. AI credit wording?** Ruled 2026-12-31: "Steps written by Commise with AI, read and shared by {cook}." Without a
+  cook's name: "Steps written by Commise with AI, read and shared by a cook." (research R8).
 - **C-24. Does making a public version cost an allowance unit?** Ruled 2026-11-17: no unit of its own. Making a public
   version is part of the original import, in the same import and on the later "Share a public version" route. A paste
   spends its one unit only when it ends in a saved recipe, a private copy or a published public version, with one unit

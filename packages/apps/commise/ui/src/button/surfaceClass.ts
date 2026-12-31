@@ -52,7 +52,7 @@ import type { ButtonGlyphTone, ButtonSize, ButtonVariant, DestructiveTone } from
  * the constraint is systemic: any row of three actions on a narrow viewport hits it.
  */
 const BASE =
-    'inline-flex shrink-0 max-w-full items-center justify-center gap-2 px-3 md:px-5 text-card-title transition ' +
+    'inline-flex shrink-0 max-w-full items-center justify-center text-card-title transition ' +
     `${FOCUS_RING_CLASS.offset} ` +
     `disabled:cursor-not-allowed disabled:opacity-40 ${BUSY_CONTROL_CLASS}`;
 
@@ -84,34 +84,29 @@ export const GHOST_EDGE_CLASS = '-ms-3 md:-ms-5';
  * A transparent `::before` overlay extends the hit area four px above and below the visual box (SC 2.5.8 is met at
  * 24 px; 44 is the coarse-pointer floor this file keeps everywhere).
  */
+/** The inline pads and gap of the three sizes that widen with the window. */
+const PADS = 'gap-2 px-3 md:px-5';
+
 const SIZE: Readonly<Record<ButtonSize, string>> = {
-    lg: 'min-h-13 rounded-[calc(var(--spacing)*6.5)] py-3',
-    md: 'min-h-11 rounded-[calc(var(--spacing)*5.5)] py-2.5',
+    lg: `${PADS} min-h-13 rounded-[calc(var(--spacing)*6.5)] py-3`,
+    md: `${PADS} min-h-11 rounded-[calc(var(--spacing)*5.5)] py-2.5`,
     sm:
-        "relative min-h-9 rounded-[calc(var(--spacing)*4.5)] py-1.5 before:content-[''] before:absolute " +
+        `${PADS} relative min-h-9 rounded-[calc(var(--spacing)*4.5)] py-1.5 before:content-[''] before:absolute ` +
         'before:inset-x-0 before:-inset-y-1',
+    lgSnug: 'gap-[8px] px-[12px] min-h-[max(52px,1.5rem+16px)] rounded-[calc(max(52px,1.5rem+16px)/2)] py-[8px]',
 };
 
-/**
- * Per-tier surface (§1.10). Hover is fine-pointer only by construction: Tailwind v4's `hover:` applies under
- * `(hover: hover)`. Pressed adds the motion-safe 0.98 scale `PressScale` owns.
- *
- * Every colour is a ROLE (D15), so each tier re-themes through the dark block. A neutral tier's hover and
- * press fill is READ from the surface it sits on (`--cm-press`, `componentFixes.md` §10, §10a), and a tier that paints a
- * paper fill of its own reads `--cm-paper-press` instead (§10c); a chip rests on its own fill (`chipClass.ts`).
- *
- * - `primary`: ONE flat `action` fill (the owner removed the gradient, `modernizeB.md` §3) under an `onAction` label
- *   (4.67:1), `actionPressed` on hover and press.
- * - `secondary`: NEUTRAL — `paper`, a `lineControl` edge (SC 1.4.11), an `ink` label. ⚠️ This REPLACES the mockups'
- *   coral-outlined glass: the owner overruled coral on every control.
- * - `ghost`: an `actionText` label with no surface at rest.
- * - `quiet`: an `ink` label with no surface at rest, its glyph in `actionText` ({@link buttonGlyphClass}). It takes the
- *   same `surfaceMuted` press fill as every other tier, so a mouse still sees the control respond, and nothing
- *   depends on that hover. It has no tonal fill, because that fill now marks a chip (`componentFixes.md` §4).
- * - `destructive` inline: a `dangerText` label on the neutral surface; `confirm`: the `danger` fill with an `onAction`
- *   label (4.66:1), which only a confirm dialog's action takes (§1.11). Its press paints `dangerPressed`:
- *   `dangerText` is a light red in the dark theme and cannot be a fill.
- */
+/** A sign-only button is as wide as it is high. */
+const SQUARE: Readonly<Record<ButtonSize, string>> = {
+    lg: 'w-13 px-0!',
+    md: 'w-11 px-0!',
+    sm: 'w-9 px-0!',
+    lgSnug: 'w-[max(52px,1.5rem+16px)] px-0!',
+};
+
+/** The classes a button with no words adds. */
+export const buttonSquareClass = (size: ButtonSize): string => SQUARE[size];
+
 const SURFACE: Readonly<Record<ButtonSurface, string>> = {
     primary: 'bg-action text-on-action shadow-sm hover:bg-action-pressed active:bg-action-pressed',
     secondary: 'border border-line-control bg-paper text-ink',

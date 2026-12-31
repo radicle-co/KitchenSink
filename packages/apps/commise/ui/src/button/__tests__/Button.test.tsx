@@ -724,3 +724,21 @@ describe('Button (web) — a primary whose sign has no room', () => {
         expect(button.querySelector('svg')).toBeNull();
     });
 });
+
+describe('a button with no words (web)', () => {
+    it('takes the square class, and one with words does not', () => {
+        render(
+            <>
+                <Button variant="soft" size="lgSnug" icon="x" accessibilityLabel="Exit">
+                    {null}
+                </Button>
+                <Button variant="soft" size="lgSnug" icon="x">
+                    Exit cooking
+                </Button>
+            </>,
+        );
+
+        expect(screen.getByRole('button', { name: 'Exit' }).className).toContain('px-0!');
+        expect(screen.getByRole('button', { name: 'Exit cooking' }).className).not.toContain('px-0!');
+    });
+});

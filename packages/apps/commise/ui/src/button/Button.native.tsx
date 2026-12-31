@@ -44,6 +44,8 @@ import { useFocusRequest } from '../focusRequest/useFocusRequest.js';
 import { useFocusTarget } from '../focusRequest/useFocusTarget.js';
 import { Icon } from '../icon/Icon.native.js';
 import { Spinner } from '../spinner/Spinner.native.js';
+import { FONT_SCALE_CAP } from '../text/fontScaleCap.js';
+import { useTextScale } from '../text/useTextScale.native.js';
 import { touchFloor } from '../layout/touchFloor.native.js';
 import type { Role } from '../tokens/colors.js';
 import { useTheme } from '../theme/useTheme.native.js';
@@ -130,8 +132,13 @@ export const Button: FC<ButtonProps> = (props) => {
     // A busy or refused control is also disabled so an in-flight action cannot be double-fired; a disabled `Pressable`
     // keeps screen-reader focus on device, so native needs no web-style focus guard.
     const inactive = disabled || busy || refused;
-    const height = visualHeightOf(size);
-    const geometry: ViewStyle = { minHeight: height, borderRadius: height / 2 };
+    // The size the text is drawn at: a phone stops growing it here.
+    const height = visualHeightOf(size, Math.min(useTextScale(), FONT_SCALE_CAP));
+    const geometry: ViewStyle = {
+        minHeight: height,
+        borderRadius: height / 2,
+        ...(children === null ? { width: height, paddingHorizontal: 0 } : null),
+    };
 
     const glyph: ReactNode =
         busy || (icon !== undefined && icon !== null) ? (

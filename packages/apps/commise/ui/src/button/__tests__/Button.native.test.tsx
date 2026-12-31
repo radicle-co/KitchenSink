@@ -779,3 +779,36 @@ describe('Button (native) — a primary whose sign has no room', () => {
         expect(pillOf(screen.getByRole('button', { name: 'Next step' })).children).toHaveLength(1);
     });
 });
+
+describe('the cooking page’s button size (native)', () => {
+    it.each([
+        [1, '52px'],
+        [2, '64px'],
+    ])('is at least as high as the text needs at %s', (scale, height) => {
+        renderWithTamagui(
+            <Button variant="soft" size="lgSnug" icon="x">
+                Exit
+            </Button>,
+            'light',
+            scale,
+        );
+        const pill = getComputedStyle(pillOf(screen.getByRole('button', { name: 'Exit' })));
+
+        expect(pill.minHeight).toBe(height);
+        expect(pill.paddingLeft).toBe('12px');
+    });
+
+    it('is as wide as it is high without words', () => {
+        renderWithTamagui(
+            <Button variant="soft" size="lgSnug" icon="x" accessibilityLabel="Exit">
+                {null}
+            </Button>,
+            'light',
+            2,
+        );
+        const pill = getComputedStyle(pillOf(screen.getByRole('button', { name: 'Exit' })));
+
+        expect(pill.width).toBe('64px');
+        expect(pill.paddingLeft).toBe('0px');
+    });
+});

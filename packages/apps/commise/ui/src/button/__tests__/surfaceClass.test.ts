@@ -24,7 +24,13 @@ import { kebab } from '../../tokens/emit.js';
 import { webTypeRoles } from '../../tokens/typography.js';
 import { BUSY_CONTROL_CLASS } from '../busyControlProps.js';
 import type { ButtonSize } from '../props.js';
-import { GHOST_EDGE_CLASS, buttonGlyphClass, buttonSurfaceClass, buttonToggleSurfaceClass } from '../surfaceClass.js';
+import {
+    GHOST_EDGE_CLASS,
+    buttonGlyphClass,
+    buttonSquareClass,
+    buttonSurfaceClass,
+    buttonToggleSurfaceClass,
+} from '../surfaceClass.js';
 
 /** Every colour a utility can name: the palette, and the roles under their emitted kebab names (`ink-muted`). */
 const COLOURS: Readonly<Record<string, string>> = {
@@ -545,5 +551,25 @@ describe('buttonSurfaceClass — the press fill is the surface’s', () => {
         expect(tokensOf(buttonSurfaceClass('destructive', { tone: 'confirm' }))).not.toEqual(
             expect.arrayContaining(POINTER),
         );
+    });
+});
+
+describe('the cooking page’s button size', () => {
+    it('pads 12 by 8 at every width, with half its height as the radius', () => {
+        const tokens = tokensOf(buttonSurfaceClass('soft', { size: 'lgSnug' }));
+
+        expect(tokens).toEqual(
+            expect.arrayContaining(['px-[12px]', 'py-[8px]', 'gap-[8px]', 'rounded-[calc(max(52px,1.5rem+16px)/2)]']),
+        );
+        expect(tokens.filter((token) => /(?:^|:)px-/u.test(token))).toEqual(['px-[12px]']);
+    });
+
+    it.each([
+        ['lg', 'w-13'],
+        ['md', 'w-11'],
+        ['sm', 'w-9'],
+        ['lgSnug', 'w-[max(52px,1.5rem+16px)]'],
+    ] as const)('makes a sign-only %s button as wide as it is high', (size, width) => {
+        expect(tokensOf(buttonSquareClass(size))).toEqual(expect.arrayContaining([width, 'px-0!']));
     });
 });

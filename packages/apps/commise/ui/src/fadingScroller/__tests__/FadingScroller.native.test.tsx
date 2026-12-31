@@ -319,6 +319,7 @@ describe('FadingScroller (native)', () => {
     it('reports a control as a box with no ground, and none of its text as a line', async () => {
         const setArea = vi.fn();
         const setLines = vi.fn();
+        // Cast: the mocked `measureField` never reads the scroller, which only has to be there.
         const host = { scroller: {} as never, contentHeight: 300, layouts: 0, remeasure: vi.fn(), setLines, setArea };
         places = { Start: [200, 50] };
 

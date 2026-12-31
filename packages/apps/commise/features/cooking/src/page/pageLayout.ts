@@ -304,5 +304,6 @@ export function stepColumnWidth(room: CookingRoom): number | `${number}%` | unde
         return RECIPE_COLUMN_PX;
     }
 
+    // Cast: `String` widens the number that the template's type names, and the scanners ask for `String`.
     return comingBeside ? (`${String(Math.round((1 - COMING_SHARE) * 100))}%` as `${number}%`) : undefined;
 }

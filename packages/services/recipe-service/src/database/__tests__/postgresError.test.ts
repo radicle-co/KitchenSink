@@ -5,11 +5,13 @@
  * reads a SQLSTATE, constraint or detail must look through that wrapper, and must not mistake some other error that
  * happens to carry a `code` for a database refusal.
  */
+import { inspect } from 'node:util';
+
 import { describe, expect, it } from 'vitest';
 import { DrizzleQueryError } from 'drizzle-orm';
 import { DatabaseError } from 'pg';
 
-import { postgresErrorOf } from '../postgresError.js';
+import { postgresErrorOf, reportableError, reportableStack } from '../postgresError.js';
 
 /** A driver error as `pg` raises it for a foreign-key refusal. */
 function foreignKeyRefusal(): DatabaseError {
@@ -43,5 +45,96 @@ describe('postgresErrorOf', () => {
         expect(postgresErrorOf(new DrizzleQueryError('select 1', []))).toBeUndefined();
         expect(postgresErrorOf('boom')).toBeUndefined();
         expect(postgresErrorOf(null)).toBeUndefined();
+    });
+});
+
+/** A word that stands for the cook's own text: it must appear nowhere in a report. */
+const MARKER = 'zanzibar-quince';
+
+const INSERT = 'insert into "recipes" ("title") values ($1)';
+
+/** A real driver error, with the statement's values repeated in its `message` and `detail`, as Postgres does. */
+function checkViolation(): DatabaseError {
+    return Object.assign(new DatabaseError(`new row "${MARKER}" violates check constraint`, 0, 'error'), {
+        code: '23514',
+        detail: `Failing row contains (${MARKER}).`,
+        where: `COPY recipes, line 1: "${MARKER}"`,
+        table: 'recipes',
+        column: 'title',
+        constraint: 'recipes_title_check',
+    });
+}
+
+/** Everything a sink could read off the value, hidden properties included. */
+function everyWordOf(value: unknown): string {
+    return inspect(value, { depth: Infinity, showHidden: true });
+}
+
+describe('reportableError', () => {
+    it('keeps the name, SQLSTATE, table, column, constraint, statement and our frames', () => {
+        const thrown = new DrizzleQueryError(INSERT, [MARKER], checkViolation());
+        const report = reportableError(thrown);
+
+        expect(report).toBeInstanceOf(Error);
+        expect(report).toMatchObject({
+            name: 'Error',
+            message:
+                'Database statement failed (code 23514, table recipes, column title, constraint recipes_title_check): ' +
+                INSERT,
+        });
+        expect(reportableStack(thrown)).toContain('postgresError.test.ts');
+        expect(everyWordOf(report)).not.toContain(MARKER);
+    });
+
+    it.each([
+        ['a bare driver error', checkViolation()],
+        ['one behind two causes', new Error(MARKER, { cause: new Error(MARKER, { cause: checkViolation() }) })],
+        ['a value that looks like a frame', new DrizzleQueryError(INSERT, [`x\n    at ${MARKER}`])],
+    ])('keeps no value of %s', (_case, thrown) => {
+        expect(everyWordOf(reportableError(thrown))).not.toContain(MARKER);
+        expect(reportableStack(thrown)).not.toContain(MARKER);
+    });
+
+    it('names the driver’s code of a statement that never reached Postgres', () => {
+        const refused = Object.assign(new Error(MARKER), { code: 'ECONNREFUSED' });
+
+        expect(reportableError(new DrizzleQueryError('select 1', [], refused))).toMatchObject({
+            message: 'Database statement failed (code ECONNREFUSED): select 1',
+        });
+    });
+
+    it('finds the frames of an error that was renamed after its stack was taken', () => {
+        const thrown = new DrizzleQueryError(INSERT, [MARKER]);
+        thrown.name = 'RenamedError';
+
+        expect(reportableStack(thrown)).toContain('RenamedError: Database statement failed');
+        expect(reportableStack(thrown)).toContain('postgresError.test.ts');
+        expect(reportableStack(thrown)).not.toContain(MARKER);
+    });
+
+    it('gives no frames rather than a stack whose head it cannot find', () => {
+        const thrown = new DrizzleQueryError(INSERT, [MARKER]);
+        // Reading the stack fixes its head.
+        expect(thrown.stack).toContain(MARKER);
+        thrown.message = 'changed after the stack was taken';
+
+        expect(reportableStack(thrown)).not.toContain('postgresError.test.ts');
+        expect(reportableStack(thrown)).not.toContain(MARKER);
+    });
+
+    it('ends on a cause chain that loops', () => {
+        const looped = new Error('looped');
+        looped.cause = looped;
+
+        expect(reportableError(looped)).toBe(looped);
+    });
+
+    it('hands back every other value as it is', () => {
+        const plain = new Error('not a statement');
+
+        expect(reportableError(plain)).toBe(plain);
+        expect(reportableError('boom')).toBe('boom');
+        expect(reportableStack(plain)).toBe(plain.stack);
+        expect(reportableStack('boom')).toBe('boom');
     });
 });

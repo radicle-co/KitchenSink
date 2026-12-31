@@ -14,6 +14,7 @@ describe('readingCopyOf', () => {
         ['a www link', 'Read www.example.com/12, then', 'Read  , then'],
         ['a link without a scheme', 'Read //example.com/5 now', 'Read   now'],
         ['a link that ends at a bracket', '(http://a.example/1)2 g', '( )2 g'],
+        ['a link that a long s touches, which is no ASCII letter', 'http://a.example/1\u017f', ' \u017f'],
         ['a full-width number straight after a link', 'http://a.example/x\uff11\uff10\uff10\uff47', ' 100g'],
         ['two slashes before a number', 'Flour//250 g', 'Flour//250 g'],
         ['two slashes before a volume', '2 cups//500 ml', '2 cups//500 ml'],

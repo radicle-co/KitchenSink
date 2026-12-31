@@ -33,6 +33,12 @@ describe('nameFinder', () => {
     });
 
     it.each([
+        [
+            'the longer of two names that start at one place',
+            ['peanut', 'peanut butter'],
+            'peanut butter',
+            ['peanut butter'],
+        ],
         ['a name in Spanish', ['az\u00facar'], 'Añade az\u00facar.', ['az\u00facar']],
         ['no name inside a word', ['oil'], 'Bring to a boil', []],
         ['no name before the rest of a word', ['salt'], 'salted', []],

@@ -10,7 +10,7 @@ import { withoutInvisible } from './invisibleCharacters.js';
  * A link, to the first space, comma, semicolon, bracket, quote or character outside ASCII. It starts with a scheme,
  * `www.`, or two slashes before a dotted name whose last part starts with a letter ("Flour//2.5 kg" is no link).
  *
- * ⚠️ No `u` flag: with `iu`, the Kelvin sign and the long s fold to "k" and "s", which would end a link there.
+ * ⚠️ No `u` flag: with `iu`, the Kelvin sign and the long s fold to "k" and "s", so they would count as ASCII letters.
  */
 const LINK = /(?:https?:|www\.|\/\/(?=(?:[a-z0-9_-]+\.)+[a-z]))[!#-&*+\-./0-9:=?@a-z\\^_|~]*/gi;
 

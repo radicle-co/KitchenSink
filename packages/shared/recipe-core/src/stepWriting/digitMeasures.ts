@@ -2,7 +2,8 @@
  * Every number that a step writes in digits, with its unit symbol, in every language. This is the one number grammar
  * and the one list of unit symbols of the step-writing engine.
  *
- * Known limits: "− 18 °C" with a space keeps no minus, "180oC" has no unit, `〜` is no range, and "1980s" is a time.
+ * Known limits: "− 18 °C" with a space keeps no minus, "180oC" has no unit, `〜` is no range, "1980s" is a time, "预热-200℃" reads -200,
+ * and "5分钟后-18度" reads 18.
  *
  * No unit WORD is read in any language ("minutes", "cups"): such a number has no unit. No number is dropped. One with
  * two readings or no value ("1.000", "1/0") is kept as it is written.
@@ -254,6 +255,9 @@ function unitAt(text: string, from: number, beside: FactNumber): { unit: UnitSym
 /** A letter or mark of a script with spaces, before which a dash is a hyphen. */
 const HYPHENATED = new RegExp(String.raw`(?![${NO_SPACE_SCRIPTS}])[\p{L}\p{M}]$`, 'u');
 
+/** At most one space and then a word of a script without spaces, which is a unit that is not read ("5分钟"). */
+const UNIT_WORD = new RegExp(String.raw`^ ?(?:(?=[${NO_SPACE_SCRIPTS}])[\p{L}\p{M}])+$`, 'u');
+
 /**
  * The place of a minus sign straight before the number at `at`, or `undefined`. A dash after a letter is a hyphen, and
  * a dash that follows a measure is never a sign.
@@ -309,8 +313,9 @@ export function digitMeasuresOf(text: string): readonly DigitMeasure[] {
             index += 1;
         }
 
-        // A dash before a weight or a time is a list mark or a pause, not a minus.
-        const minus = sign !== undefined && (unit === undefined || TEMPERATURE_SCALES.has(unit.unit));
+        // A dash before a weight or a time is a list mark or a pause, and one after a unit word is a range.
+        const afterUnitWord = previousEnd !== undefined && UNIT_WORD.test(text.slice(previousEnd, sign));
+        const minus = sign !== undefined && (unit === undefined ? !afterUnitWord : TEMPERATURE_SCALES.has(unit.unit));
         const low = minus ? signed : first.value;
         const high = last === first ? low : last.value;
         const at = minus ? sign : first.at;

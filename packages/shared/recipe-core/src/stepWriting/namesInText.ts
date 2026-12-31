@@ -5,7 +5,7 @@
  *
  * ⚠️ A word with an ending or an article written onto it is not found (Russian, Korean, Arabic, Hebrew; "eggs" for
  * "egg"), neither is a shorter name than the list has ("flour" for "all-purpose flour"), and a Persian name inside a
- * joined word is not told apart.
+ * joined word is not told apart. In a script without spaces a name is found inside a longer word ("油" in "酱油").
  */
 import { escapeRegExp } from '../parsing/escapeRegExp.js';
 

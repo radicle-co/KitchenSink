@@ -230,7 +230,7 @@ const recordHeard = (page: Page): Promise<void> =>
         }
 
         // An element built after this call is heard through `pause`, which every stop goes through.
-        // eslint-disable-next-line @typescript-eslint/unbound-method
+        // eslint-disable-next-line @typescript-eslint/unbound-method -- called with its own element through .call(this) below
         const pause = HTMLMediaElement.prototype.pause;
 
         HTMLMediaElement.prototype.pause = function recordingPause(this: HTMLAudioElement) {

@@ -13,6 +13,7 @@ export function makeFakePresence() {
     const join = (name: string): Promise<KeptPresence> => {
         const heldElsewhere = count(name) > 0;
         let held = true;
+
         const leave = (): void => {
             if (held) {
                 held = false;

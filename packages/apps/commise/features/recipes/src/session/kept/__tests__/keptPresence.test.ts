@@ -28,11 +28,13 @@ function browser() {
             report,
             warn: vi.fn(),
         });
+
     const stored = () => {
         const parsed = parseKeptDocument(fake.data.get(KEY) ?? null);
 
         return parsed.kind === 'ok' ? parsed.doc.timers.map((timer) => timer.state) : [];
     };
+
     /** Puts the record back as a tab that is ringing would have left it. */
     const ring = () => fake.data.set(KEY, serializeKeptDocument(makeDoc({ rev: 9, timers: TIMERS })));
 

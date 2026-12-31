@@ -452,6 +452,128 @@ function unadoptedNestServices(services: readonly DiscoveredService[]): readonly
         );
 }
 
+/**
+ * L7 — every start of the tracker cleans both kinds of report: `beforeSend` for errors and
+ * `beforeSendTransaction` for transactions. The second is asked of every start, with or without a sample rate in
+ * the call, because the SDK also reads the rate from the environment.
+ *
+ * Its subjects are found by the import and the call, so a start in a new file is covered without being named.
+ *
+ * @param source - One production file.
+ * @returns One finding per missing or different hook.
+ */
+function uncleanedStarts(source: SourceFile): readonly string[] {
+    return sentryStarts(source).flatMap((start) => {
+        const options = start.arguments.at(0);
+
+        if (options === undefined || !ts.isObjectLiteralExpression(options)) {
+            return [`${source.file}: the tracker is not started with an object literal`];
+        }
+
+        const properties = objectProperties(options);
+        const findings: string[] = [];
+        const errorHook = properties.get('beforeSend');
+        const transactionHook = properties.get('beforeSendTransaction');
+
+        if (errorHook === undefined || !cleansFirst(errorHook)) {
+            findings.push(`${source.file}: beforeSend does not clean the event with scrubEvent first`);
+        }
+
+        if (transactionHook === undefined || referenceText(transactionHook) !== 'scrubEvent') {
+            findings.push(`${source.file}: beforeSendTransaction is not scrubEvent`);
+        }
+
+        return findings;
+    });
+}
+
+/** The calls of `init` from a `@sentry/*` package in a file, through a namespace or a named import. */
+function sentryStarts(source: SourceFile): readonly ts.CallExpression[] {
+    const callees = new Set([...sentryNamespaces(source)].map((namespace) => `${namespace}.init`));
+    const tree = parse(source);
+    const calls: ts.CallExpression[] = [];
+
+    visit(tree, (node) => {
+        if (
+            ts.isImportSpecifier(node) &&
+            (node.propertyName ?? node.name).text === 'init' &&
+            importsFromSentry(tree, node)
+        ) {
+            callees.add(node.name.text);
+        }
+    });
+    visit(tree, (node) => {
+        if (ts.isCallExpression(node) && callees.has(referenceText(node.expression) ?? '')) {
+            calls.push(node);
+        }
+    });
+
+    return calls;
+}
+
+/** Whether an import specifier belongs to an import of a `@sentry/*` package. */
+function importsFromSentry(tree: ts.SourceFile, specifier: ts.ImportSpecifier): boolean {
+    return tree.statements.some(
+        (statement) =>
+            ts.isImportDeclaration(statement) &&
+            ts.isStringLiteral(statement.moduleSpecifier) &&
+            statement.moduleSpecifier.text.startsWith('@sentry/') &&
+            statement.importClause?.namedBindings !== undefined &&
+            ts.isNamedImports(statement.importClause.namedBindings) &&
+            statement.importClause.namedBindings.elements.includes(specifier),
+    );
+}
+
+/**
+ * Whether a `beforeSend` is `scrubEvent`, or an inline function whose first statement calls `scrubEvent` with the
+ * function's own parameter. Pure.
+ */
+function cleansFirst(hook: ts.Expression): boolean {
+    if (referenceText(hook) === 'scrubEvent') {
+        return true;
+    }
+
+    if (!ts.isArrowFunction(hook) && !ts.isFunctionExpression(hook)) {
+        return false;
+    }
+
+    const parameter = hook.parameters.at(0)?.name;
+    const first = ts.isBlock(hook.body) ? expressionOf(hook.body.statements.at(0)) : hook.body;
+
+    if (parameter === undefined || !ts.isIdentifier(parameter) || first === undefined || !ts.isCallExpression(first)) {
+        return false;
+    }
+
+    const argument = first.arguments.at(0);
+
+    return (
+        referenceText(first.expression) === 'scrubEvent' &&
+        argument !== undefined &&
+        referenceText(argument) === parameter.text
+    );
+}
+
+/** The expression a statement evaluates first, for the statements that can open a hook. Pure. */
+function expressionOf(statement: ts.Statement | undefined): ts.Expression | undefined {
+    if (statement === undefined) {
+        return undefined;
+    }
+
+    if (ts.isVariableStatement(statement)) {
+        return statement.declarationList.declarations.at(0)?.initializer;
+    }
+
+    return ts.isReturnStatement(statement) || ts.isExpressionStatement(statement) ? statement.expression : undefined;
+}
+
+/** Every production TypeScript file under `packages/` that starts the tracker. */
+function trackerStartFiles(): readonly SourceFile[] {
+    return presentFiles(['packages'])
+        .filter((file) => /\.tsx?$/u.test(file) && !isTestFile(file))
+        .map((file) => ({ file, contents: readFileSync(path.join(repoRoot, file), 'utf8') }))
+        .filter((source) => source.contents.includes('@sentry/') && sentryStarts(source).length > 0);
+}
+
 // ───────────────────────────── the mutation proof ─────────────────────────────
 
 /**
@@ -771,5 +893,70 @@ describe('every service that adopted the shared logger actually routes through i
             expect(filters.length).toBeGreaterThanOrEqual(2);
             expect(filters.every((source) => source.contents.includes('captureException'))).toBe(true);
         });
+    });
+});
+
+describe('every start of the tracker cleans its error reports and its transactions', () => {
+    const starts = trackerStartFiles();
+
+    it('L7 wires both hooks at every start', () => {
+        expect(starts.flatMap((source) => uncleanedStarts(source))).toEqual([]);
+    });
+
+    it.each([
+        ['a service', /^packages\/services\/[^/]+\/src\/instrument\.ts$/u],
+        ['a Lambda', /^packages\/services\/[^/]+\/src\/common\/observability\.ts$/u],
+        ['the web app', /^packages\/apps\/commise\/web\//u],
+        ['the mobile app', /^packages\/apps\/commise\/mobile\//u],
+    ])('L7 finds a start in %s', (_kind, where) => {
+        expect(starts.filter((source) => where.test(source.file))).not.toEqual([]);
+    });
+
+    const LAMBDA = 'packages/services/fake/src/common/observability.ts';
+    const NAMESPACE = "import * as Sentry from '@sentry/aws-serverless';\n";
+    const CLEAN = 'beforeSend: scrubEvent, beforeSendTransaction: scrubEvent';
+
+    it.each([
+        ['the two hooks', `${NAMESPACE}Sentry.init({ ${CLEAN} });`],
+        [
+            'an inline beforeSend that cleans first',
+            `${NAMESPACE}Sentry.init({ beforeSend: (event) => { const clean = scrubEvent(event); return clean; }, beforeSendTransaction: scrubEvent });`,
+        ],
+        ['a renamed named import', `import { init as start } from '@sentry/node';\nstart({ ${CLEAN} });`],
+        ['an init that is not the tracker', "import { init } from 'other';\ninit({});"],
+    ])('L7 accepts %s', (_label, contents) => {
+        expect(uncleanedStarts({ file: LAMBDA, contents })).toEqual([]);
+    });
+
+    it.each([
+        ['no beforeSend', `${NAMESPACE}Sentry.init({ beforeSendTransaction: scrubEvent });`],
+        [
+            'an inline beforeSend that never calls it',
+            `${NAMESPACE}Sentry.init({ beforeSend: (event) => event, beforeSendTransaction: scrubEvent });`,
+        ],
+        [
+            'an inline beforeSend that returns before the call',
+            `${NAMESPACE}Sentry.init({ beforeSend: (event) => { return event; scrubEvent(event); }, beforeSendTransaction: scrubEvent });`,
+        ],
+        ['no sample rate and no transaction hook, in a Lambda', `${NAMESPACE}Sentry.init({ beforeSend: scrubEvent });`],
+        [
+            'the right names only in a comment',
+            `${NAMESPACE}// beforeSend: scrubEvent\nSentry.init({ beforeSendTransaction: scrubEvent });`,
+        ],
+        ['an argument that is not a literal', `${NAMESPACE}Sentry.init(options);`],
+    ])('L7 reports %s', (_label, contents) => {
+        expect(uncleanedStarts({ file: LAMBDA, contents })).toHaveLength(1);
+    });
+
+    it('L7 reports each missing hook of a named init', () => {
+        const contents = "import { init } from '@sentry/node';\ninit({ dsn });";
+
+        expect(uncleanedStarts({ file: LAMBDA, contents })).toHaveLength(2);
+    });
+
+    it('L7 reads a start in a .tsx file', () => {
+        const contents = `${NAMESPACE}export const view = <div />;\nSentry.init({ beforeSend: scrubEvent });`;
+
+        expect(uncleanedStarts({ file: 'packages/apps/fake/src/start.tsx', contents })).toHaveLength(1);
     });
 });

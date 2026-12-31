@@ -97,20 +97,21 @@ export function encodeOrigin(source: OriginSource): OriginValue {
 }
 
 /**
- * The triple a stored origin reads as. `commiseWritten` is refused: it has no wire mapping in this release and nothing writes it
- * (KTD7), so a row holding it is unreadable by design until 003B ships its read mapping.
+ * The triple a stored origin reads as. `commiseWritten` has no triple of its own on the wire, so it reads as a recipe with no
+ * stated source. {@link encodeOrigin} would write that triple back as `unstated`, so a write must name a source only when the
+ * cook changes it.
  *
  * @param origin - A `recipes.origin` value.
  * @returns The triple. Pure.
- * @throws {UnmappedOriginError} For `commiseWritten` and for an unknown value.
+ * @throws {UnmappedOriginError} For a value this release does not know.
  */
 export function decodeOrigin(origin: string): OriginSource {
     const key = ORIGIN_KEYS.find((candidate) => Origin[candidate] === origin);
     const stored: StoredSource | undefined = key === undefined ? undefined : ORIGIN_STORED_SOURCE[key];
 
-    if (stored === undefined || stored.sourceType === 'commise_written') {
+    if (stored === undefined) {
         throw new UnmappedOriginError('This origin has no mapping to a source in this release.', origin);
     }
 
-    return stored;
+    return stored.sourceType === 'commise_written' ? ORIGIN_STORED_SOURCE.ORIGIN_UNSTATED : stored;
 }

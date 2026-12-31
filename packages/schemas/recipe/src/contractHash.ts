@@ -16,4 +16,4 @@
  * BOTH the service and the schema package, so a consumer pinned to an older schema package can
  * detect that the service it is talking to has moved ahead of it.
  */
-export const CONTRACT_HASH = 'b76fdd0c12da08f857243e40692397c96c8ec1a32709d3e06f7758399cbc850f';
+export const CONTRACT_HASH = '80fdf4d1bd535bd934934341c79d853426396045009814e1419f84755d06c402';

@@ -1807,6 +1807,21 @@
             ],
             "type": "object"
         },
+        "correctImportLineRequestSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "additionalProperties": false,
+            "properties": {
+                "text": {
+                    "maxLength": 1000,
+                    "minLength": 1,
+                    "type": "string"
+                }
+            },
+            "required": [
+                "text"
+            ],
+            "type": "object"
+        },
         "createCollectionRequestSchema": {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "additionalProperties": false,
@@ -4113,10 +4128,182 @@
                         }
                     ]
                 },
+                "offer": {
+                    "oneOf": [
+                        {
+                            "additionalProperties": false,
+                            "properties": {
+                                "credit": {
+                                    "enum": [
+                                        "free",
+                                        "paid"
+                                    ],
+                                    "type": "string"
+                                },
+                                "kind": {
+                                    "const": "choice",
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "kind",
+                                "credit"
+                            ],
+                            "type": "object"
+                        },
+                        {
+                            "additionalProperties": false,
+                            "properties": {
+                                "holdEndsOn": {
+                                    "format": "date",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                    "type": "string"
+                                },
+                                "kind": {
+                                    "const": "privateOnly",
+                                    "type": "string"
+                                },
+                                "reason": {
+                                    "enum": [
+                                        "paidRecent",
+                                        "paidSignature",
+                                        "publisherOptOut",
+                                        "aiOptOut",
+                                        "budget",
+                                        "noSteps",
+                                        "noSourceAddress",
+                                        "languageUnsupported",
+                                        "languageUncertain",
+                                        "switchOff"
+                                    ],
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "kind",
+                                "reason"
+                            ],
+                            "type": "object"
+                        },
+                        {
+                            "additionalProperties": false,
+                            "properties": {
+                                "kind": {
+                                    "const": "publicExists",
+                                    "type": "string"
+                                },
+                                "recipeId": {
+                                    "anyOf": [
+                                        {
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                            "type": "string"
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                },
+                                "status": {
+                                    "enum": [
+                                        "published",
+                                        "writing",
+                                        "inReview"
+                                    ],
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "kind",
+                                "status",
+                                "recipeId"
+                            ],
+                            "type": "object"
+                        },
+                        {
+                            "additionalProperties": false,
+                            "properties": {
+                                "credit": {
+                                    "enum": [
+                                        "free",
+                                        "paid"
+                                    ],
+                                    "type": "string"
+                                },
+                                "kind": {
+                                    "const": "publicOnly",
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "kind",
+                                "credit"
+                            ],
+                            "type": "object"
+                        },
+                        {
+                            "additionalProperties": false,
+                            "properties": {
+                                "kind": {
+                                    "const": "deadEnd",
+                                    "type": "string"
+                                },
+                                "reason": {
+                                    "enum": [
+                                        "paid",
+                                        "noWrite"
+                                    ],
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "kind",
+                                "reason"
+                            ],
+                            "type": "object"
+                        }
+                    ]
+                },
                 "ordinal": {
                     "maximum": 9007199254740991,
                     "minimum": 0,
                     "type": "integer"
+                },
+                "publicVersionJob": {
+                    "anyOf": [
+                        {
+                            "additionalProperties": false,
+                            "properties": {
+                                "jobId": {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "type": "string"
+                                },
+                                "state": {
+                                    "enum": [
+                                        "pending",
+                                        "writing",
+                                        "ready",
+                                        "checkRefused",
+                                        "budgetSpent",
+                                        "failed",
+                                        "cancelled",
+                                        "published",
+                                        "unrecognised"
+                                    ],
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "jobId",
+                                "state"
+                            ],
+                            "type": "object"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
                 },
                 "recipeId": {
                     "anyOf": [
@@ -4137,6 +4324,30 @@
                         "skipped"
                     ],
                     "type": "string"
+                },
+                "source": {
+                    "additionalProperties": false,
+                    "properties": {
+                        "classification": {
+                            "enum": [
+                                "open",
+                                "thirdParty",
+                                "paid"
+                            ],
+                            "type": "string"
+                        },
+                        "domain": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    },
+                    "required": [
+                        "classification",
+                        "domain"
+                    ],
+                    "type": "object"
                 },
                 "stage": {
                     "enum": [
@@ -4257,6 +4468,27 @@
                 },
                 "title": {
                     "type": "string"
+                },
+                "unreadLines": {
+                    "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                            "place": {
+                                "maximum": 199,
+                                "minimum": 0,
+                                "type": "integer"
+                            },
+                            "text": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "place",
+                            "text"
+                        ],
+                        "type": "object"
+                    },
+                    "type": "array"
                 },
                 "visibility": {
                     "anyOf": [
@@ -7093,10 +7325,182 @@
                                     }
                                 ]
                             },
+                            "offer": {
+                                "oneOf": [
+                                    {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "credit": {
+                                                "enum": [
+                                                    "free",
+                                                    "paid"
+                                                ],
+                                                "type": "string"
+                                            },
+                                            "kind": {
+                                                "const": "choice",
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "kind",
+                                            "credit"
+                                        ],
+                                        "type": "object"
+                                    },
+                                    {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "holdEndsOn": {
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                                "type": "string"
+                                            },
+                                            "kind": {
+                                                "const": "privateOnly",
+                                                "type": "string"
+                                            },
+                                            "reason": {
+                                                "enum": [
+                                                    "paidRecent",
+                                                    "paidSignature",
+                                                    "publisherOptOut",
+                                                    "aiOptOut",
+                                                    "budget",
+                                                    "noSteps",
+                                                    "noSourceAddress",
+                                                    "languageUnsupported",
+                                                    "languageUncertain",
+                                                    "switchOff"
+                                                ],
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "kind",
+                                            "reason"
+                                        ],
+                                        "type": "object"
+                                    },
+                                    {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "kind": {
+                                                "const": "publicExists",
+                                                "type": "string"
+                                            },
+                                            "recipeId": {
+                                                "anyOf": [
+                                                    {
+                                                        "format": "uuid",
+                                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                                        "type": "string"
+                                                    },
+                                                    {
+                                                        "type": "null"
+                                                    }
+                                                ]
+                                            },
+                                            "status": {
+                                                "enum": [
+                                                    "published",
+                                                    "writing",
+                                                    "inReview"
+                                                ],
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "kind",
+                                            "status",
+                                            "recipeId"
+                                        ],
+                                        "type": "object"
+                                    },
+                                    {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "credit": {
+                                                "enum": [
+                                                    "free",
+                                                    "paid"
+                                                ],
+                                                "type": "string"
+                                            },
+                                            "kind": {
+                                                "const": "publicOnly",
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "kind",
+                                            "credit"
+                                        ],
+                                        "type": "object"
+                                    },
+                                    {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "kind": {
+                                                "const": "deadEnd",
+                                                "type": "string"
+                                            },
+                                            "reason": {
+                                                "enum": [
+                                                    "paid",
+                                                    "noWrite"
+                                                ],
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "kind",
+                                            "reason"
+                                        ],
+                                        "type": "object"
+                                    }
+                                ]
+                            },
                             "ordinal": {
                                 "maximum": 9007199254740991,
                                 "minimum": 0,
                                 "type": "integer"
+                            },
+                            "publicVersionJob": {
+                                "anyOf": [
+                                    {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "jobId": {
+                                                "format": "uuid",
+                                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                                "type": "string"
+                                            },
+                                            "state": {
+                                                "enum": [
+                                                    "pending",
+                                                    "writing",
+                                                    "ready",
+                                                    "checkRefused",
+                                                    "budgetSpent",
+                                                    "failed",
+                                                    "cancelled",
+                                                    "published",
+                                                    "unrecognised"
+                                                ],
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "jobId",
+                                            "state"
+                                        ],
+                                        "type": "object"
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ]
                             },
                             "recipeId": {
                                 "anyOf": [
@@ -7117,6 +7521,30 @@
                                     "skipped"
                                 ],
                                 "type": "string"
+                            },
+                            "source": {
+                                "additionalProperties": false,
+                                "properties": {
+                                    "classification": {
+                                        "enum": [
+                                            "open",
+                                            "thirdParty",
+                                            "paid"
+                                        ],
+                                        "type": "string"
+                                    },
+                                    "domain": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "classification",
+                                    "domain"
+                                ],
+                                "type": "object"
                             },
                             "stage": {
                                 "enum": [
@@ -7237,6 +7665,27 @@
                             },
                             "title": {
                                 "type": "string"
+                            },
+                            "unreadLines": {
+                                "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "place": {
+                                            "maximum": 199,
+                                            "minimum": 0,
+                                            "type": "integer"
+                                        },
+                                        "text": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "place",
+                                        "text"
+                                    ],
+                                    "type": "object"
+                                },
+                                "type": "array"
                             },
                             "visibility": {
                                 "anyOf": [
@@ -8073,6 +8522,101 @@
                 "SOURCE_CORRECTED"
             ],
             "type": "string"
+        },
+        "laterPublicVersionOfferSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "oneOf": [
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "credit": {
+                            "enum": [
+                                "free",
+                                "paid"
+                            ],
+                            "type": "string"
+                        },
+                        "kind": {
+                            "const": "choice",
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "kind",
+                        "credit"
+                    ],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "holdEndsOn": {
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                            "type": "string"
+                        },
+                        "kind": {
+                            "const": "privateOnly",
+                            "type": "string"
+                        },
+                        "reason": {
+                            "enum": [
+                                "paidRecent",
+                                "paidSignature",
+                                "publisherOptOut",
+                                "aiOptOut",
+                                "budget",
+                                "noSteps",
+                                "noSourceAddress",
+                                "languageUnsupported",
+                                "languageUncertain",
+                                "switchOff"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "kind",
+                        "reason"
+                    ],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "kind": {
+                            "const": "publicExists",
+                            "type": "string"
+                        },
+                        "recipeId": {
+                            "anyOf": [
+                                {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        },
+                        "status": {
+                            "enum": [
+                                "published",
+                                "writing",
+                                "inReview"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "kind",
+                        "status",
+                        "recipeId"
+                    ],
+                    "type": "object"
+                }
+            ]
         },
         "leaveImportRequestSchema": {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -9602,6 +10146,1249 @@
                 }
             ]
         },
+        "publicVersionJobResponseSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "oneOf": [
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "attempts": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                        },
+                        "leftOut": {
+                            "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                    "place": {
+                                        "maximum": 199,
+                                        "minimum": 0,
+                                        "type": "integer"
+                                    },
+                                    "text": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "place",
+                                    "text"
+                                ],
+                                "type": "object"
+                            },
+                            "type": "array"
+                        },
+                        "output": {
+                            "additionalProperties": false,
+                            "properties": {
+                                "cookTimeMinutes": {
+                                    "anyOf": [
+                                        {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 0,
+                                            "type": "integer"
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                },
+                                "ingredients": {
+                                    "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "displayText": {
+                                                "minLength": 1,
+                                                "type": "string"
+                                            },
+                                            "name": {
+                                                "minLength": 1,
+                                                "type": "string"
+                                            },
+                                            "note": {
+                                                "minLength": 1,
+                                                "type": "string"
+                                            },
+                                            "preparation": {
+                                                "minLength": 1,
+                                                "type": "string"
+                                            },
+                                            "quantity": {
+                                                "oneOf": [
+                                                    {
+                                                        "additionalProperties": false,
+                                                        "properties": {
+                                                            "kind": {
+                                                                "const": "exact",
+                                                                "type": "string"
+                                                            },
+                                                            "value": {
+                                                                "maximum": 1000000,
+                                                                "minimum": 0.001,
+                                                                "type": "number"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "kind",
+                                                            "value"
+                                                        ],
+                                                        "type": "object"
+                                                    },
+                                                    {
+                                                        "additionalProperties": false,
+                                                        "properties": {
+                                                            "high": {
+                                                                "maximum": 1000000,
+                                                                "minimum": 0.001,
+                                                                "type": "number"
+                                                            },
+                                                            "kind": {
+                                                                "const": "range",
+                                                                "type": "string"
+                                                            },
+                                                            "low": {
+                                                                "maximum": 1000000,
+                                                                "minimum": 0.001,
+                                                                "type": "number"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "kind",
+                                                            "low",
+                                                            "high"
+                                                        ],
+                                                        "type": "object"
+                                                    },
+                                                    {
+                                                        "additionalProperties": false,
+                                                        "properties": {
+                                                            "kind": {
+                                                                "const": "absent",
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "kind"
+                                                        ],
+                                                        "type": "object"
+                                                    }
+                                                ]
+                                            },
+                                            "unit": {
+                                                "minLength": 1,
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "quantity"
+                                        ],
+                                        "type": "object"
+                                    },
+                                    "type": "array"
+                                },
+                                "prepTimeMinutes": {
+                                    "anyOf": [
+                                        {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 0,
+                                            "type": "integer"
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                },
+                                "servings": {
+                                    "anyOf": [
+                                        {
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991,
+                                            "type": "integer"
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                },
+                                "steps": {
+                                    "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "text": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "text"
+                                        ],
+                                        "type": "object"
+                                    },
+                                    "type": "array"
+                                },
+                                "title": {
+                                    "type": "string"
+                                },
+                                "totalTimeMinutes": {
+                                    "anyOf": [
+                                        {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 0,
+                                            "type": "integer"
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "title",
+                                "steps",
+                                "ingredients",
+                                "servings",
+                                "prepTimeMinutes",
+                                "cookTimeMinutes",
+                                "totalTimeMinutes"
+                            ],
+                            "type": "object"
+                        },
+                        "refusal": {
+                            "enum": [
+                                "factMissing",
+                                "factAdded",
+                                "tooSimilar",
+                                "unreadable"
+                            ],
+                            "type": "string"
+                        },
+                        "shownVersion": {
+                            "minLength": 1,
+                            "type": "string"
+                        },
+                        "state": {
+                            "const": "ready",
+                            "type": "string"
+                        },
+                        "yourCopy": {
+                            "additionalProperties": false,
+                            "properties": {
+                                "lines": {
+                                    "items": {
+                                        "anyOf": [
+                                            {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                    "place": {
+                                                        "maximum": 199,
+                                                        "minimum": 0,
+                                                        "type": "integer"
+                                                    },
+                                                    "text": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "place",
+                                                    "text"
+                                                ],
+                                                "type": "object"
+                                            },
+                                            {
+                                                "type": "null"
+                                            }
+                                        ]
+                                    },
+                                    "type": "array"
+                                },
+                                "steps": {
+                                    "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "text": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "text"
+                                        ],
+                                        "type": "object"
+                                    },
+                                    "type": "array"
+                                }
+                            },
+                            "required": [
+                                "steps",
+                                "lines"
+                            ],
+                            "type": "object"
+                        }
+                    },
+                    "required": [
+                        "state",
+                        "attempts",
+                        "output",
+                        "leftOut",
+                        "shownVersion"
+                    ],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "attempts": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                        },
+                        "leftOut": {
+                            "not": {}
+                        },
+                        "output": {
+                            "not": {}
+                        },
+                        "refusal": {
+                            "enum": [
+                                "factMissing",
+                                "factAdded",
+                                "tooSimilar",
+                                "unreadable"
+                            ],
+                            "type": "string"
+                        },
+                        "shownVersion": {
+                            "not": {}
+                        },
+                        "state": {
+                            "enum": [
+                                "pending",
+                                "writing",
+                                "checkRefused",
+                                "budgetSpent",
+                                "failed",
+                                "cancelled",
+                                "published"
+                            ],
+                            "type": "string"
+                        },
+                        "yourCopy": {
+                            "not": {}
+                        }
+                    },
+                    "required": [
+                        "state",
+                        "attempts"
+                    ],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "attempts": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                        },
+                        "refusal": {
+                            "enum": [
+                                "factMissing",
+                                "factAdded",
+                                "tooSimilar",
+                                "unreadable"
+                            ],
+                            "type": "string"
+                        },
+                        "state": {
+                            "const": "unrecognised",
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "state",
+                        "attempts"
+                    ],
+                    "type": "object"
+                }
+            ]
+        },
+        "publicVersionOfferResponseSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "additionalProperties": false,
+            "properties": {
+                "offer": {
+                    "oneOf": [
+                        {
+                            "additionalProperties": false,
+                            "properties": {
+                                "credit": {
+                                    "enum": [
+                                        "free",
+                                        "paid"
+                                    ],
+                                    "type": "string"
+                                },
+                                "kind": {
+                                    "const": "choice",
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "kind",
+                                "credit"
+                            ],
+                            "type": "object"
+                        },
+                        {
+                            "additionalProperties": false,
+                            "properties": {
+                                "holdEndsOn": {
+                                    "format": "date",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                    "type": "string"
+                                },
+                                "kind": {
+                                    "const": "privateOnly",
+                                    "type": "string"
+                                },
+                                "reason": {
+                                    "enum": [
+                                        "paidRecent",
+                                        "paidSignature",
+                                        "publisherOptOut",
+                                        "aiOptOut",
+                                        "budget",
+                                        "noSteps",
+                                        "noSourceAddress",
+                                        "languageUnsupported",
+                                        "languageUncertain",
+                                        "switchOff"
+                                    ],
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "kind",
+                                "reason"
+                            ],
+                            "type": "object"
+                        },
+                        {
+                            "additionalProperties": false,
+                            "properties": {
+                                "kind": {
+                                    "const": "publicExists",
+                                    "type": "string"
+                                },
+                                "recipeId": {
+                                    "anyOf": [
+                                        {
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                            "type": "string"
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                },
+                                "status": {
+                                    "enum": [
+                                        "published",
+                                        "writing",
+                                        "inReview"
+                                    ],
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "kind",
+                                "status",
+                                "recipeId"
+                            ],
+                            "type": "object"
+                        }
+                    ]
+                }
+            },
+            "required": [
+                "offer"
+            ],
+            "type": "object"
+        },
+        "publicVersionOfferSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "oneOf": [
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "credit": {
+                            "enum": [
+                                "free",
+                                "paid"
+                            ],
+                            "type": "string"
+                        },
+                        "kind": {
+                            "const": "choice",
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "kind",
+                        "credit"
+                    ],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "holdEndsOn": {
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                            "type": "string"
+                        },
+                        "kind": {
+                            "const": "privateOnly",
+                            "type": "string"
+                        },
+                        "reason": {
+                            "enum": [
+                                "paidRecent",
+                                "paidSignature",
+                                "publisherOptOut",
+                                "aiOptOut",
+                                "budget",
+                                "noSteps",
+                                "noSourceAddress",
+                                "languageUnsupported",
+                                "languageUncertain",
+                                "switchOff"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "kind",
+                        "reason"
+                    ],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "kind": {
+                            "const": "publicExists",
+                            "type": "string"
+                        },
+                        "recipeId": {
+                            "anyOf": [
+                                {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        },
+                        "status": {
+                            "enum": [
+                                "published",
+                                "writing",
+                                "inReview"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "kind",
+                        "status",
+                        "recipeId"
+                    ],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "credit": {
+                            "enum": [
+                                "free",
+                                "paid"
+                            ],
+                            "type": "string"
+                        },
+                        "kind": {
+                            "const": "publicOnly",
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "kind",
+                        "credit"
+                    ],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "kind": {
+                            "const": "deadEnd",
+                            "type": "string"
+                        },
+                        "reason": {
+                            "enum": [
+                                "paid",
+                                "noWrite"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "kind",
+                        "reason"
+                    ],
+                    "type": "object"
+                }
+            ]
+        },
+        "publicVersionOfferViewSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "oneOf": [
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "credit": {
+                            "enum": [
+                                "free",
+                                "paid"
+                            ],
+                            "type": "string"
+                        },
+                        "kind": {
+                            "const": "choice",
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "kind",
+                        "credit"
+                    ],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "holdEndsOn": {
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                            "type": "string"
+                        },
+                        "kind": {
+                            "const": "privateOnly",
+                            "type": "string"
+                        },
+                        "reason": {
+                            "enum": [
+                                "paidRecent",
+                                "paidSignature",
+                                "publisherOptOut",
+                                "aiOptOut",
+                                "budget",
+                                "noSteps",
+                                "noSourceAddress",
+                                "languageUnsupported",
+                                "languageUncertain",
+                                "switchOff"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "kind",
+                        "reason"
+                    ],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "kind": {
+                            "const": "publicExists",
+                            "type": "string"
+                        },
+                        "recipeId": {
+                            "anyOf": [
+                                {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        },
+                        "status": {
+                            "enum": [
+                                "published",
+                                "writing",
+                                "inReview"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "kind",
+                        "status",
+                        "recipeId"
+                    ],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "credit": {
+                            "enum": [
+                                "free",
+                                "paid"
+                            ],
+                            "type": "string"
+                        },
+                        "kind": {
+                            "const": "publicOnly",
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "kind",
+                        "credit"
+                    ],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "kind": {
+                            "const": "deadEnd",
+                            "type": "string"
+                        },
+                        "reason": {
+                            "enum": [
+                                "paid",
+                                "noWrite"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "kind",
+                        "reason"
+                    ],
+                    "type": "object"
+                }
+            ]
+        },
+        "publicVersionRecipeResponseSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "additionalProperties": false,
+            "properties": {
+                "recipeId": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "recipeId"
+            ],
+            "type": "object"
+        },
+        "publicVersionRefusalSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "oneOf": [
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "code": {
+                            "enum": [
+                                "ATTEMPTS_USED",
+                                "ITEM_NOT_READY",
+                                "ITEM_NOT_PASTE",
+                                "IMPORT_AUTHORED_HAS_NO_CHOICE",
+                                "TOO_SIMILAR",
+                                "CHECK_UNAVAILABLE",
+                                "PRIVATE_COPY_CHANGED",
+                                "LINES_CHANGED",
+                                "AGE_CONFIRM_NEEDED",
+                                "NOT_RETRYABLE",
+                                "NOT_KEEPABLE"
+                            ],
+                            "type": "string"
+                        },
+                        "message": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "code",
+                        "message"
+                    ],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "code": {
+                            "const": "ITEM_SAVED",
+                            "type": "string"
+                        },
+                        "details": {
+                            "additionalProperties": false,
+                            "properties": {
+                                "recipeId": {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "recipeId"
+                            ],
+                            "type": "object"
+                        },
+                        "message": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "code",
+                        "message",
+                        "details"
+                    ],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "code": {
+                            "const": "PUBLIC_VERSION_EXISTS",
+                            "type": "string"
+                        },
+                        "details": {
+                            "additionalProperties": false,
+                            "properties": {
+                                "recipeId": {
+                                    "anyOf": [
+                                        {
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                            "type": "string"
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "recipeId"
+                            ],
+                            "type": "object"
+                        },
+                        "message": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "code",
+                        "message",
+                        "details"
+                    ],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "code": {
+                            "const": "OFFER_CHANGED",
+                            "type": "string"
+                        },
+                        "details": {
+                            "additionalProperties": false,
+                            "properties": {
+                                "offer": {
+                                    "oneOf": [
+                                        {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                                "credit": {
+                                                    "enum": [
+                                                        "free",
+                                                        "paid"
+                                                    ],
+                                                    "type": "string"
+                                                },
+                                                "kind": {
+                                                    "const": "choice",
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "kind",
+                                                "credit"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                                "holdEndsOn": {
+                                                    "format": "date",
+                                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                                    "type": "string"
+                                                },
+                                                "kind": {
+                                                    "const": "privateOnly",
+                                                    "type": "string"
+                                                },
+                                                "reason": {
+                                                    "enum": [
+                                                        "paidRecent",
+                                                        "paidSignature",
+                                                        "publisherOptOut",
+                                                        "aiOptOut",
+                                                        "budget",
+                                                        "noSteps",
+                                                        "noSourceAddress",
+                                                        "languageUnsupported",
+                                                        "languageUncertain",
+                                                        "switchOff"
+                                                    ],
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "kind",
+                                                "reason"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                                "kind": {
+                                                    "const": "publicExists",
+                                                    "type": "string"
+                                                },
+                                                "recipeId": {
+                                                    "anyOf": [
+                                                        {
+                                                            "format": "uuid",
+                                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "null"
+                                                        }
+                                                    ]
+                                                },
+                                                "status": {
+                                                    "enum": [
+                                                        "published",
+                                                        "writing",
+                                                        "inReview"
+                                                    ],
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "kind",
+                                                "status",
+                                                "recipeId"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                                "credit": {
+                                                    "enum": [
+                                                        "free",
+                                                        "paid"
+                                                    ],
+                                                    "type": "string"
+                                                },
+                                                "kind": {
+                                                    "const": "publicOnly",
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "kind",
+                                                "credit"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                                "kind": {
+                                                    "const": "deadEnd",
+                                                    "type": "string"
+                                                },
+                                                "reason": {
+                                                    "enum": [
+                                                        "paid",
+                                                        "noWrite"
+                                                    ],
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "kind",
+                                                "reason"
+                                            ],
+                                            "type": "object"
+                                        }
+                                    ]
+                                }
+                            },
+                            "type": "object"
+                        },
+                        "message": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "code",
+                        "message",
+                        "details"
+                    ],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "code": {
+                            "const": "FACT_FLAGS",
+                            "type": "string"
+                        },
+                        "details": {
+                            "additionalProperties": false,
+                            "properties": {
+                                "flags": {
+                                    "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "ingredient": {
+                                                "type": "string"
+                                            },
+                                            "kind": {
+                                                "enum": [
+                                                    "step",
+                                                    "allergen",
+                                                    "factAdded"
+                                                ],
+                                                "type": "string"
+                                            },
+                                            "line": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "type": "object"
+                                    },
+                                    "type": "array"
+                                }
+                            },
+                            "required": [
+                                "flags"
+                            ],
+                            "type": "object"
+                        },
+                        "message": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "code",
+                        "message",
+                        "details"
+                    ],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "code": {
+                            "const": "LINES_UNREAD",
+                            "type": "string"
+                        },
+                        "details": {
+                            "additionalProperties": false,
+                            "properties": {
+                                "lines": {
+                                    "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "place": {
+                                                "maximum": 199,
+                                                "minimum": 0,
+                                                "type": "integer"
+                                            },
+                                            "text": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "place",
+                                            "text"
+                                        ],
+                                        "type": "object"
+                                    },
+                                    "type": "array"
+                                }
+                            },
+                            "required": [
+                                "lines"
+                            ],
+                            "type": "object"
+                        },
+                        "message": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "code",
+                        "message",
+                        "details"
+                    ],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "code": {
+                            "const": "UNSAFE_CHARACTERS",
+                            "type": "string"
+                        },
+                        "details": {
+                            "additionalProperties": false,
+                            "properties": {
+                                "field": {
+                                    "oneOf": [
+                                        {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                                "kind": {
+                                                    "const": "title",
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "kind"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                                "index": {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 0,
+                                                    "type": "integer"
+                                                },
+                                                "kind": {
+                                                    "const": "step",
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "kind",
+                                                "index"
+                                            ],
+                                            "type": "object"
+                                        }
+                                    ]
+                                },
+                                "reason": {
+                                    "enum": [
+                                        "mixedScripts",
+                                        "lookAlike",
+                                        "direction"
+                                    ],
+                                    "type": "string"
+                                },
+                                "word": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "word"
+                            ],
+                            "type": "object"
+                        },
+                        "message": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "code",
+                        "message",
+                        "details"
+                    ],
+                    "type": "object"
+                }
+            ]
+        },
+        "publicVersionSourceViewSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "additionalProperties": false,
+            "properties": {
+                "classification": {
+                    "enum": [
+                        "open",
+                        "thirdParty",
+                        "paid"
+                    ],
+                    "type": "string"
+                },
+                "domain": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                }
+            },
+            "required": [
+                "classification",
+                "domain"
+            ],
+            "type": "object"
+        },
+        "publicVersionStateResponseSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "additionalProperties": false,
+            "properties": {
+                "state": {
+                    "enum": [
+                        "pending",
+                        "writing",
+                        "ready",
+                        "checkRefused",
+                        "budgetSpent",
+                        "failed",
+                        "cancelled",
+                        "published",
+                        "unrecognised"
+                    ],
+                    "type": "string"
+                }
+            },
+            "required": [
+                "state"
+            ],
+            "type": "object"
+        },
         "publicWebStatementSchema": {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "additionalProperties": false,
@@ -9619,6 +11406,68 @@
             "required": [
                 "kind",
                 "citation"
+            ],
+            "type": "object"
+        },
+        "publishPublicVersionRequestSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "additionalProperties": false,
+            "properties": {
+                "shownOffer": {
+                    "additionalProperties": false,
+                    "properties": {
+                        "credit": {
+                            "enum": [
+                                "free",
+                                "paid"
+                            ],
+                            "type": "string"
+                        },
+                        "kind": {
+                            "enum": [
+                                "choice",
+                                "publicOnly"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "kind",
+                        "credit"
+                    ],
+                    "type": "object"
+                },
+                "shownVersion": {
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "steps": {
+                    "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                            "text": {
+                                "minLength": 1,
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "text"
+                        ],
+                        "type": "object"
+                    },
+                    "type": "array"
+                },
+                "title": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                }
+            },
+            "required": [
+                "title",
+                "steps",
+                "shownOffer",
+                "shownVersion"
             ],
             "type": "object"
         },
@@ -12805,6 +14654,12 @@
             ],
             "type": "object"
         },
+        "recipeLineIndexSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "maximum": 199,
+            "minimum": 0,
+            "type": "integer"
+        },
         "recipeNutritionRequestSchema": {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "additionalProperties": false,
@@ -15765,6 +17620,31 @@
             ],
             "type": "object"
         },
+        "shownPublicVersionOfferSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "additionalProperties": false,
+            "properties": {
+                "credit": {
+                    "enum": [
+                        "free",
+                        "paid"
+                    ],
+                    "type": "string"
+                },
+                "kind": {
+                    "enum": [
+                        "choice",
+                        "publicOnly"
+                    ],
+                    "type": "string"
+                }
+            },
+            "required": [
+                "kind",
+                "credit"
+            ],
+            "type": "object"
+        },
         "sourceCorrectionAnswerSchema": {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "oneOf": [
@@ -16131,6 +18011,127 @@
             ],
             "type": "object"
         },
+        "startLaterPublicVersionRequestSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "additionalProperties": false,
+            "properties": {
+                "leaveOut": {
+                    "items": {
+                        "maximum": 199,
+                        "minimum": 0,
+                        "type": "integer"
+                    },
+                    "maxItems": 200,
+                    "type": "array"
+                },
+                "shownOffer": {
+                    "additionalProperties": false,
+                    "properties": {
+                        "credit": {
+                            "enum": [
+                                "free",
+                                "paid"
+                            ],
+                            "type": "string"
+                        },
+                        "kind": {
+                            "const": "choice",
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "kind",
+                        "credit"
+                    ],
+                    "type": "object"
+                }
+            },
+            "required": [
+                "shownOffer"
+            ],
+            "type": "object"
+        },
+        "startPublicVersionRequestSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "additionalProperties": false,
+            "properties": {
+                "choice": {
+                    "enum": [
+                        "public",
+                        "both"
+                    ],
+                    "type": "string"
+                },
+                "leaveOut": {
+                    "items": {
+                        "maximum": 199,
+                        "minimum": 0,
+                        "type": "integer"
+                    },
+                    "maxItems": 200,
+                    "type": "array"
+                },
+                "shownOffer": {
+                    "additionalProperties": false,
+                    "properties": {
+                        "credit": {
+                            "enum": [
+                                "free",
+                                "paid"
+                            ],
+                            "type": "string"
+                        },
+                        "kind": {
+                            "enum": [
+                                "choice",
+                                "publicOnly"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "kind",
+                        "credit"
+                    ],
+                    "type": "object"
+                }
+            },
+            "required": [
+                "choice",
+                "shownOffer"
+            ],
+            "type": "object"
+        },
+        "startPublicVersionResponseSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "additionalProperties": false,
+            "properties": {
+                "jobId": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string"
+                },
+                "state": {
+                    "enum": [
+                        "pending",
+                        "writing",
+                        "ready",
+                        "checkRefused",
+                        "budgetSpent",
+                        "failed",
+                        "cancelled",
+                        "published",
+                        "unrecognised"
+                    ],
+                    "type": "string"
+                }
+            },
+            "required": [
+                "jobId",
+                "state"
+            ],
+            "type": "object"
+        },
         "testResetAcceptedResponseSchema": {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "additionalProperties": false,
@@ -16196,6 +18197,28 @@
                 "failed"
             ],
             "type": "string"
+        },
+        "unreadLinesSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "items": {
+                "additionalProperties": false,
+                "properties": {
+                    "place": {
+                        "maximum": 199,
+                        "minimum": 0,
+                        "type": "integer"
+                    },
+                    "text": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "place",
+                    "text"
+                ],
+                "type": "object"
+            },
+            "type": "array"
         },
         "updateCollectionRequestSchema": {
             "$schema": "https://json-schema.org/draft/2020-12/schema",

@@ -62,6 +62,7 @@ import { z } from 'zod';
 import {
     boundBySchema,
     ingredientQuantitySchema,
+    publicVersionJobViewSchema,
     recipeCuisineSchema,
     recipeIngredientDisplayTextSchema,
     recipeIngredientNoteSchema,
@@ -73,6 +74,12 @@ import {
 } from '@kitchensink/recipe-core';
 
 import { parseProposalMatchSchema } from './parseJobs.schema.js';
+import {
+    publicVersionOfferViewSchema,
+    publicVersionSourceViewSchema,
+    recipeLineIndexSchema,
+    unreadLinesSchema,
+} from './publicVersion.schema.js';
 import {
     authoredStatementSchema,
     bookStatementSchema,
@@ -134,13 +141,6 @@ const importOrdinalSchema = z
     .int()
     .min(0)
     .max(MAX_IMPORT_ITEMS - 1);
-
-/** A line or food index within one recipe: a non-negative integer bounded by the parse job's own line cap. */
-const importLineIndexSchema = z
-    .number()
-    .int()
-    .min(0)
-    .max(MAX_PARSE_JOB_LINES - 1);
 
 /** Whether a string has a visible character. A blank citation is a second spelling of "none". */
 const hasText = (value: string): boolean => value.trim() !== '';
@@ -425,8 +425,8 @@ export type ImportCursorRequest = z.infer<typeof importCursorRequestSchema>;
  * longer applies. A food is named by id only — the server re-validates it when it saves, as it does for any bind.
  */
 export const importPickRequestSchema = z.strictObject({
-    lineIndex: importLineIndexSchema,
-    foodIndex: importLineIndexSchema,
+    lineIndex: recipeLineIndexSchema,
+    foodIndex: recipeLineIndexSchema,
     against: z.string().min(1).max(255),
     pick: z.discriminatedUnion('kind', [
         z.strictObject({ kind: z.literal('food'), id: z.string().min(1).max(255) }),
@@ -609,6 +609,13 @@ export const importItemSummarySchema = z.object({
      * new stuck state arrives as a new key here and never as a new stage.
      */
     issue: z.object({ reason: z.string().min(1) }).nullable(),
+    // The public-version fields. All optional.
+    source: publicVersionSourceViewSchema,
+    offer: publicVersionOfferViewSchema,
+    /** The item's latest writing job, or `null` for none. */
+    publicVersionJob: publicVersionJobViewSchema.nullable().optional(),
+    /** The lines that could not be read, for the cook to correct or leave out. */
+    unreadLines: unreadLinesSchema.optional(),
 });
 
 /** One item as the list shows it. */

@@ -259,6 +259,8 @@ interface CookingAlertMessages {
     readonly stepDone: string;
     /** The text under the title (contains `{recipe}` and `{n}`). */
     readonly place: string;
+    /** The Android name of the channel the alerts use, shown in the phone's settings. */
+    readonly channel: string;
     /** The row in Profile. */
     readonly row: {
         readonly label: string;
@@ -426,6 +428,7 @@ export const cookingMessages: LocalizedMessages<CookingMessages> = {
             done: '{name} done',
             stepDone: 'Step\u00a0{n} timer done',
             place: '{recipe}, step\u00a0{n}',
+            channel: 'Timers',
             row: {
                 label: 'Timer alerts',
                 on: 'On',

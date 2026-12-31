@@ -47,6 +47,14 @@ export function appendJsonLine(path: string, value: unknown): void {
     appendFileSync(path, `${close}${JSON.stringify(value)}\n`, { mode: 0o600, flush: true });
 }
 
+/**
+ * @returns A file that holds one JSON value, or `undefined` when it does not pass the schema.
+ * @sideEffect Reads the file system.
+ */
+export function readJsonFile<Schema extends z.ZodType>(path: string, schema: Schema): z.output<Schema> | undefined {
+    return schema.safeParse(parsedOrUndefined(readFileSync(path, 'utf8'))).data;
+}
+
 /** The lines of a file that read, and the numbers of those that do not. */
 export interface JsonLines<T> {
     readonly rows: readonly T[];

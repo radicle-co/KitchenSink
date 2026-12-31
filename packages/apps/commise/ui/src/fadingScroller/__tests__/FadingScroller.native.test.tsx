@@ -36,7 +36,7 @@ const textLayouts = new Map<string, TextLayoutHandler | undefined>();
 const ownLayouts = new Map<string, (() => void) | undefined>();
 
 /** A view's place in the content, by its text: [top, height]. */
-let places: Record<string, readonly [number, number]> = {};
+let places: Partial<Record<string, readonly [number, number]>> = {};
 let offset = 0;
 let contentHeight = 300;
 
@@ -70,7 +70,7 @@ let held: Promise<void> | null = null;
 vi.mock('../../fieldReveal/measureField.native.js', () => ({
     revealScrollerOf: (node: object | null) => node,
     measureField: async (node: Element) => {
-        const found = places[node.textContent ?? ''];
+        const found = places[node.textContent];
         const answer = found ? { top: found[0] - offset, height: found[1], offset } : null;
         await held;
 
@@ -109,7 +109,7 @@ afterEach(() => {
 });
 
 /** Takes the second area, or only its text, out of the tree. */
-let removeSecond: (what: 'text' | 'area') => void = () => undefined;
+let removeSecond: (what: 'text' | 'area') => void = vi.fn();
 
 const Page: FC = () => {
     const [gone, setGone] = useState<'text' | 'area' | null>(null);
@@ -135,10 +135,18 @@ const Page: FC = () => {
 async function mount(scheme: 'light' | 'dark' = 'light') {
     const result = renderWithTamagui(<Page />, scheme);
 
-    await act(async () => undefined);
+    await settle();
 
     return result;
 }
+
+/** Makes a change and lets what it queued run. */
+const settle = (change: () => void = () => undefined): Promise<void> =>
+    act(() => {
+        change();
+
+        return Promise.resolve();
+    });
 
 /** The first element that scrolls vertically. */
 function scroller(container: HTMLElement): HTMLElement {
@@ -164,7 +172,7 @@ function layersOf(container: HTMLElement, index: number): { edge: Element; fade:
     const cover = edge?.lastElementChild;
 
     if (!edge || !fade || !cover) {
-        throw new Error(`no edge ${index}`);
+        throw new Error(`no edge ${String(index)}`);
     }
 
     return { edge, fade, cover };
@@ -182,11 +190,13 @@ async function scrollTo(container: HTMLElement, y: number): Promise<void> {
 
     node.scrollTop = y;
     fireScrollAndSettle(node);
-    await act(async () => undefined);
+    await settle();
 }
 
 const layText = async (text: string, lines: readonly Line[]): Promise<void> => {
-    await act(async () => textLayouts.get(text)?.({ nativeEvent: { lines } }));
+    await settle(() => {
+        textLayouts.get(text)?.({ nativeEvent: { lines } });
+    });
 };
 
 describe('FadingScroller (native)', () => {
@@ -257,7 +267,11 @@ describe('FadingScroller (native)', () => {
         await scrollTo(container, 80);
 
         places = { 'Simmer the sauce': [3, 150], 'Then drain': [155, 150] };
-        await act(async () => ownLayouts.forEach((layout) => layout?.()));
+        await settle(() => {
+            ownLayouts.forEach((layout) => {
+                layout?.();
+            });
+        });
 
         // The first line is now 63..93 and shows 13 px; the second is 175..205 and shows 5.
         expect([coverHeight(container, 0), coverHeight(container, 1)]).toEqual(['13px', '5px']);
@@ -273,7 +287,7 @@ describe('FadingScroller (native)', () => {
             setLines: vi.fn(),
             setArea,
         };
-        let grow: (height: number) => void = () => undefined;
+        let grow: (height: number) => void = vi.fn();
 
         const Host: FC = () => {
             const [height, setHeight] = useState(300);
@@ -292,10 +306,12 @@ describe('FadingScroller (native)', () => {
         };
 
         renderWithTamagui(<Host />, 'light');
-        await act(async () => undefined);
+        await settle();
 
         places = { 'Simmer the sauce': [40, 150] };
-        await act(async () => grow(340));
+        await settle(() => {
+            grow(340);
+        });
 
         expect(setArea).toHaveBeenLastCalledWith(expect.any(String), { top: 40, bottom: 190, ground: 'readingGround' });
     });
@@ -327,7 +343,9 @@ describe('FadingScroller (native)', () => {
         await layText('Then drain', [{ y: 20, height: 30 }]);
         expect(coverHeight(container, 0)).toBe('10px');
 
-        await act(async () => removeSecond('text'));
+        await settle(() => {
+            removeSecond('text');
+        });
 
         expect(coverHeight(container, 0)).toBe('0px');
     });
@@ -337,7 +355,9 @@ describe('FadingScroller (native)', () => {
         await scrollTo(container, 100);
         expect(edges(container)).toHaveLength(2);
 
-        await act(async () => removeSecond('area'));
+        await settle(() => {
+            removeSecond('area');
+        });
 
         // Nothing lies under the bottom edge any more.
         expect(edges(container)).toHaveLength(1);
@@ -401,7 +421,9 @@ describe('FadingScroller (native)', () => {
         await scrollTo(container, 80);
 
         places = { 'Simmer the sauce': [0, 150], 'Then drain': [155, 150] };
-        await act(async () => ownLayouts.get('Simmer the sauce')?.());
+        await settle(() => {
+            ownLayouts.get('Simmer the sauce')?.();
+        });
 
         // The second text did not lay out: only its place in the scroller changed. Its line is 175..205.
         expect(coverHeight(container, -1)).toBe('5px');
@@ -415,12 +437,18 @@ describe('FadingScroller (native)', () => {
             release = resolve;
         });
         places = { 'Simmer the sauce': [20, 150], 'Then drain': [150, 150] };
-        await act(async () => ownLayouts.get('Simmer the sauce')?.());
+        await settle(() => {
+            ownLayouts.get('Simmer the sauce')?.();
+        });
 
         held = null;
         places = { 'Simmer the sauce': [0, 150], 'Then drain': [150, 150] };
-        await act(async () => ownLayouts.get('Simmer the sauce')?.());
-        await act(async () => release());
+        await settle(() => {
+            ownLayouts.get('Simmer the sauce')?.();
+        });
+        await settle(() => {
+            release();
+        });
 
         expect(coverHeight(container, 0)).toBe('15px');
     });
@@ -441,7 +469,7 @@ describe('FadingScroller (native)', () => {
             </TextScaleContext.Provider>,
             'light',
         );
-        await act(async () => undefined);
+        await settle();
 
         expect(resolvedStyle(layersOf(container, 0).fade, 'height')).toBe('40px');
     });

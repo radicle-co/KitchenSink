@@ -9,7 +9,7 @@ import type { ScrollerAreaProps } from './props.js';
 import { useContentPlace } from './useContentPlace.native.js';
 
 /**
- * Presentational: paints, and reports its box.
+ * Paints, and reports its box.
  *
  * @pattern Observer — a subscriber that reports its box to the scroller
  *
@@ -27,7 +27,9 @@ export const ScrollerArea: FC<ScrollerAreaProps> = ({ children, ground }) => {
 
         setArea(id, { ...place, ground });
 
-        return () => setArea(id, null);
+        return () => {
+            setArea(id, null);
+        };
     }, [setArea, id, place, ground]);
 
     return (

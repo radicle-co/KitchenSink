@@ -4,21 +4,22 @@
  * padding of its own, because React Native gives the lines from inside the padding: the box around it takes it.
  */
 import { useComposedRefs } from '@radix-ui/react-compose-refs';
-import { useEffect, useId, useState, type ComponentProps, type FC } from 'react';
+import { useEffect, useId, useState, type ComponentProps, type FC, type Ref } from 'react';
 
-import type { LayoutChangeEvent, NativeSyntheticEvent, TextLayoutEventData } from 'react-native';
+import type { LayoutChangeEvent, Text as NativeText, TextLayoutEvent } from 'react-native';
 
 import { Text } from '../text/Text.native.js';
 import type { LineSpan } from './hiddenSliver.js';
 import { useContentPlace } from './useContentPlace.native.js';
 
-export type ScrollerTextProps = Omit<ComponentProps<typeof Text>, 'onLayout' | 'onTextLayout'> & {
+export type ScrollerTextProps = Omit<ComponentProps<typeof Text>, 'onLayout' | 'onTextLayout' | 'ref'> & {
+    readonly ref?: Ref<NativeText>;
     readonly onLayout?: (event: LayoutChangeEvent) => void;
-    readonly onTextLayout?: (event: NativeSyntheticEvent<TextLayoutEventData>) => void;
+    readonly onTextLayout?: (event: TextLayoutEvent) => void;
 };
 
 /**
- * Presentational: draws the text, and reports its lines.
+ * Draws the text, and reports its lines.
  *
  * @pattern Decorator — the design-system Text, reporting its lines
  *
@@ -41,7 +42,9 @@ export const ScrollerText: FC<ScrollerTextProps> = ({ ref, onLayout, onTextLayou
             lines.map(({ top, bottom }) => ({ top: place.top + top, bottom: place.top + bottom })),
         );
 
-        return () => setHostLines(id, null);
+        return () => {
+            setHostLines(id, null);
+        };
     }, [setHostLines, id, place, lines]);
 
     return (
@@ -54,7 +57,7 @@ export const ScrollerText: FC<ScrollerTextProps> = ({ ref, onLayout, onTextLayou
             }}
             // React Native gives each line's box from the text's own top (`FontMetricsUtil.kt`,
             // `RCTTextLayoutManager.mm`), so a scroll does not move it.
-            onTextLayout={(event: NativeSyntheticEvent<TextLayoutEventData>) => {
+            onTextLayout={(event: TextLayoutEvent) => {
                 onTextLayout?.(event);
                 setLines(event.nativeEvent.lines.map(({ y, height }) => ({ top: y, bottom: y + height })));
             }}

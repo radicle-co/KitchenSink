@@ -8,7 +8,7 @@ import { kebab } from '../tokens/emit.js';
 import type { ScrollerAreaProps } from './props.js';
 
 /**
- * Presentational: props → JSX.
+ * Props → JSX.
  *
  * @pattern Template — a painted box around the host's children
  *

@@ -16,7 +16,7 @@ import type { ScrollerEdgeProps } from './ScrollerEdge.js';
 const fadeHeight = (textScale: number, cover: number): number => (cover > 0 ? 12 : Math.max(28, 20 * textScale));
 
 /**
- * Presentational: props → JSX.
+ * Props → JSX.
  *
  * @pattern Template — two decorative layers from one edge's facts
  *

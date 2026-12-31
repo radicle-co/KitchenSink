@@ -5,7 +5,7 @@ between a private copy and a public version at the end of an import. It also cov
 public version, and the states with only one way forward. Last come the dead end with the Pro panel, the one-time age
 question and success. `fe-1`
 builds from it. The web boards are drawn on `recipeImportingWeb` (§12.1). A later pass draws the mobile boards on
-`recipeImportingMobile` from §4 and §12.2. It is a design document, not production code. No file it names exists until
+`recipeImportingMobile` from §4 and §12.1. It is a design document, not production code. No file it names exists until
 the build makes it, unless this spec says it exists.
 
 **Inputs.** Spec 003B: `spec.md`, `agentNotes.md`, `data-model.md` and `contracts/publicVersion.api.md`. The final copy:
@@ -122,7 +122,7 @@ P5 Review (paste spec) ── visibility area = offer ──┬─ choice ─ Co
 | P10 Age question | `ConfirmDialog` over P8, centred                               | `ConfirmDialog`, centred and blocking, as on every size                                                                                                    | Dialog, centred                                    |
 | P6 Recipe detail | Exists. Gains the credit, the links and the Checking badge     | Exists                                                                                                                                                     | Exists                                             |
 
-On the Both path, and on any item that is already saved, every exit (Stop, Back from P7 or P8, `review.notNowBoth`, `failed.done` and the blocked and final exits) calls cancel and goes to P6, the private copy, with focus on the menu button. Nothing returns to P5. Start on an item whose `saved_at` is set answers `409 itemSaved` for either choice, and the client opens P6. On the later route (the copy is already a saved recipe) the same exits cancel only the public-version job and never touch the saved recipe. On the For everyone path Back from P7 calls no route, as the paste design does (D32 and S39 in `docs/design/pasteImport/spec.md`): the import stays in To review in My recipes, nothing is spent, and the cook sees `importMessages.leave.saved` (§7.2). A reopen from To review in My recipes shows the same screen with the same key set, so Back leaves again and `importMessages.leave.saved` shows again. On the For everyone path with no edit, Back from P8
+On the Both path, and on any item that is already saved, every exit goes to P6. Back from any page of the flow calls no route and keeps the version for its 24 hours; a line on the saved recipe leads back to it. Stop, `review.notNowBoth`, `failed.done` and the blocked and final exits call cancel. P6 is the private copy, with focus on the menu button. Nothing returns to P5. Start on an item whose `saved_at` is set answers `409 itemSaved` for either choice, and the client opens P6. On the later route (the copy is already a saved recipe) the same exits cancel only the public-version job and never touch the saved recipe. On the For everyone path Back from P7 calls no route, as the paste design does (D32 and S39 in `docs/design/pasteImport/spec.md`): the import stays in To review in My recipes, nothing is spent, and the cook sees `importMessages.leave.saved` (§7.2). A reopen from To review in My recipes shows the same screen with the same key set, so Back leaves again and `importMessages.leave.saved` shows again. On the For everyone path with no edit, Back from P8
 calls no route, asks nothing and returns to P5, and the job rests until Publish, a keep, a discard or the 24-hour expiry (the job ends, and the import stays in To review in My recipes, §6.11). After an edit it asks with `ConfirmDialog` (reuse the
 editor's discard dialog), and confirming drops the unsaved edits and calls no route. On the Both path the private copy is already saved, so leaving P8 keeps it.
 
@@ -134,7 +134,7 @@ P7a (§3.1a) comes before P7 on For everyone and Both, and only when a pasted li
 
 Container classes as in the paste spec §3 (narrow below 600 of content, regular below 960, wide from 960).
 
-### 3.1 P5 visibility area (B1 to B4)
+### 3.1 P5 visibility area
 
 A `pi-block` card with an H2 and its content, between the source block and the Save area.
 
@@ -153,12 +153,12 @@ shows `unread.isLeftOut` and `unread.putBack`. With two lines or more, `unread.l
 list, so the cook passes every line first. Above the actions stands `unread.toGo`. The primary is `button.public`. It is
 never grey: with a line still open it moves to the first open line and starts nothing.
 
-### 3.2 P7 Writing (B6)
+### 3.2 P7 Writing
 
 A still `pencilLine` glyph (32), H1 `writing.title`, `writing.bodyPublic` on the For everyone path ("This takes a moment. You can leave and finish it later from To review in My recipes.") and `writing.body` on the Both path and the later route, and on the Both path and the later route a status row with a check and
 `writing.bothSaved`. Stop is a secondary button (on the For everyone path it reads `review.discard`). No progress bar and no time estimate.
 
-### 3.3 P8 Review (B7)
+### 3.3 P8 Review
 
 - **Header:** H1 `review.title`, `review.body`.
 - **Name:** a text field labelled "Recipe name" (`review.titleLabel`, new) holding the built title, `review.titleNote`
@@ -178,7 +178,7 @@ A still `pencilLine` glyph (32), H1 `writing.title`, `writing.bodyPublic` on the
 - **Two columns at wide:** DOM order header, name, side (flags, credit, actions), steps. The grid places the steps in
   the left column, as P5 does, so Tab reaches Publish without passing every step.
 
-### 3.4 P9 Dead end (B5)
+### 3.4 P9 Dead end
 
 One column, 560 wide at most: the recipe title and source line, H2 `deadEnd.title`, `deadEnd.body`, `deadEnd.free`,
 then the plan card, then `notNow.note`, then the two buttons. The plan card (`paperRaised`, radius 18, the medium
@@ -196,7 +196,7 @@ shadow):
 There is no "most popular", no "Recommended", no struck-through price, no countdown and no urgency word. At 1280 the
 two buttons sit in one row, equal width, Upgrade first. Below 840 they stack, equal width, Upgrade at the bottom.
 
-### 3.5 P6 Recipe detail (B9)
+### 3.5 P6 Recipe detail
 
 Unchanged layout. The credit block under the badge row, for the private copy and the public version, is owned by
 `docs/design/publicVersion/detailSpec.md` §1. The cook landing here is the owner, and an owner never sees "Report a
@@ -307,8 +307,8 @@ visibility area's render component and the button. The client never computes an 
 - **Edit steps.** Turns the steps into fields. The button becomes "Done editing" (reuse the editor's key).
 - **Write it again.** Calls the retry route, which starts a new attempt of the same job (up to 3). Returns to P7.
 - **Publish.** `POST …/publish` with the edited title and steps. A `403 ageConfirmNeeded` answer opens P10 (X7).
-  `422 flags` shows the flags group. `422 tooSimilar` shows B8 blocked. `503 checkUnavailable` shows B8 check unavailable, with Publish enabled to try again and the private exit.
-  `409 privateCopyChanged` (Both) shows the flags group's rewrite action with `flag.fix` (no new string).
+  `422 flags` shows the flags group. `422 tooSimilar` shows the page “We can’t publish this version”; for the name alone the field shows the error. `503 checkUnavailable` is an alert on the reading page, with Publish enabled to try again and the private exit.
+  `409 privateCopyChanged` (Both, later) shows `review.copyChanged` as an alert, with "Write it again" in the place of Publish. After the third try it is `review.copyChangedFinal`.
 - **Keep it just for me / `Don’t publish` / Cancel import.** For everyone, with a free slot: saves the private copy through keepPrivate, ends the job and spends the paste’s one unit. With no free slot the screen never offers it, and shows the no-slot set (§6.7). The `403 PRIVATE_SLOTS_FULL` answer can only happen in a race, when the last slot fills after the screen rendered. The screen then swaps to the no-slot set in place. Both: Stop, Back, `review.notNowBoth`, `failed.done` and the blocked and final exits call cancel, the job ends, the copy stays and the cook lands on P6.
 - **Discard.** `review.discard`, on the public path only, and the wording of Stop there. It is a secondary control, never primary. Calls cancel with no confirm (or, with no job yet, the existing import delete, `DELETE /api/v1/import/{importId}`), and cancel deletes the import: nothing is saved and nothing is spent. My recipes then announces `discard.done` ("Import discarded.") as a polite status snackbar, on both platforms (WCAG 4.1.3). Always an explicit action, never the label of a private exit. The 24-hour expiry ends the job but not the import: it stays in To review in My recipes as an ordinary unfinished import (§6.11).
 - **Allowance refused at save.** When the allowance refuses the unit as any save ends the paste (Save my copy, Save and write, keepPrivate or Publish), nothing is saved, the screen shows `allowanceRefused.line`, and the cook keeps the review as it was and can discard.
@@ -322,7 +322,7 @@ visibility area's render component and the button. The client never computes an 
 
 Every state names its copy and key. Keys are under `importMessages.choice.*` unless shown in full. Copy is v3 over v2.
 
-### 6.1 Choice (B1)
+### 6.1 Choice
 
 | State                                                                 | Shown                                                                           | Keys                                                                                                                                                           |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -334,7 +334,7 @@ Every state names its copy and key. Keys are under `importMessages.choice.*` unl
 | Offline while choosing                                                | Alert above the group, choice kept                                              | reuse `importMessages.paste.review.offline`                                                                                                                    |
 | The offer changed                                                     | Area re-rendered, line above it, nothing selected                               | `offerChanged.line` (new)                                                                                                                                      |
 
-### 6.2 privateOnly (B2)
+### 6.2 privateOnly
 
 One line, the slot line on Free, "Save my copy".
 
@@ -350,7 +350,7 @@ One line, the slot line on Free, "Save my copy".
 
 Slot line on Free: `private.hint`. Pro: none.
 
-### 6.3 publicExists (B3)
+### 6.3 publicExists
 
 | State     | Key                      | Copy                                                | Action                                                                |
 | --------- | ------------------------ | --------------------------------------------------- | --------------------------------------------------------------------- |
@@ -359,12 +359,12 @@ Slot line on Free: `private.hint`. Pro: none.
 | inReview  | `publicExists.inReview`  | `A public version of this recipe is being checked.` | none                                                                  |
 | no slot   | the state's line         | the link, when published                            | no "Save my copy", no dead end, and `review.discard` as the only exit |
 
-### 6.4 publicOnly (B4)
+### 6.4 publicOnly
 
 `full.line`, `full.free`, `public.hint`, button `button.public`. With the switch on and `upsell`: the Pro card (no
 "Not now") and a secondary "Upgrade to Pro". Switch off: no card.
 
-### 6.5 Dead end (B5)
+### 6.5 Dead end
 
 | State                                  | Keys                                                                                                                                                                                                                                                                                       |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -373,15 +373,15 @@ Slot line on Free: `private.hint`. Pro: none.
 | Switch off, or `paidFeatures = hidden` | `deadEnd.title`, `deadEnd.body`, `deadEnd.free`, `deadEnd.closeNote`, `deadEnd.close`                                                                                                                                                                                                      |
 | Announcements                          | `deadEnd.closed` on Not now and Close. `pro.welcome` after a paid upgrade                                                                                                                                                                                                                  |
 
-### 6.6 Writing (B6)
+### 6.6 Writing
 
-| State                             | Keys                                                                                                                                                                                                                                        |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Writing, For everyone             | `writing.title`, `writing.bodyPublic`, `review.discard` as the Stop control (an explicit discard, no confirm). Announced once: `writing.announce`                                                                                           |
-| Writing, Both and the later route | `writing.title`, `writing.body`, `writing.stop`, plus `writing.bothSaved` once the server has the copy. Announced once: `writing.announce`                                                                                                  |
-| Offline while writing             | Both path and later route: `writing.offline` (alert), reuse `importMessages.wizard.retry`. Focus moves to the heading. For everyone: `writing.offlinePublic` (final copy, §7.2), because the job carries on and “we stopped” would be false |
+| State                             | Keys                                                                                                                                                                                                            |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Writing, For everyone             | `writing.title`, `writing.bodyPublic`, `review.discard` as the Stop control (an explicit discard, no confirm). The heading takes the focus and says it                                                          |
+| Writing, Both and the later route | `writing.title`, `writing.body`, `writing.stop`, plus `writing.bothSaved` once the server has the copy. The heading takes the focus and says it                                                                 |
+| Offline while writing             | Both path and later route: `writing.offline`. No "Try again", because the writing goes on. For everyone: `writing.offlinePublic` (final copy, §7.2), because the job carries on and “we stopped” would be false |
 
-### 6.7 Review (B7)
+### 6.7 Review
 
 | State                        | Keys                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -400,7 +400,7 @@ Slot line on Free: `private.hint`. Pro: none.
 
 P8's header meta shows `review.readyUntil` while the job has an hour or more left, `review.readySoon` under an hour, and nothing once the date is past (the job read runs the expiry, and the reopen rule applies with no "expired" wording). `{time}` is in the paste design's S27 format, with the day when it is not today.
 
-### 6.8 Refused, failed and budget (B8)
+### 6.8 Refused, failed and budget
 
 | State                                      | Copy and keys                                                                     | Actions                                                                                                                                                                                                                                                                  |
 | ------------------------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -418,7 +418,7 @@ Every blocked state has the page heading `blocked.title`, and the recipe's name 
 
 On the public-only path every private exit in this table (`review.notNow`) shows only when a private slot is free now. Without one, the screen shows `review.discard` in its place, as the no-slot set of §6.7 does. The screen never offers an exit that the server would answer with `403 PRIVATE_SLOTS_FULL`, and a `403` from a race swaps the screen to that set in place. With no free slot the `full.line` and `full.free` alert shows above the actions, as in §6.7. With no free slot the failed screen below 3 attempts shows `failed.bodyFull` (with `importMessages.wizard.retry` and `review.discard`), the blocked screen below 3 attempts shows `blocked.bodyFull` (with `flag.rewrite` and `review.discard`), and the budget screen shows `budget.title` with `budget.lineFull` (`review.discard` only). The bodies of the failed Final, blocked Final and check-unavailable screens are the no-slot variants `failed.bodyFinalFull`, `blocked.bodyFinalFull` and `checkUnavailable.bodyFull` (§7.2), each with `review.discard` as the only exit (Publish stays where the base state has it). Each of these says the import will not count as one of the cook's imports. That is true only for a paste-channel item (a pasted recipe, a pasted link, a share-button import), which spends its one unit only at a save that ends in a recipe, so a discard spends none. A **file** item is already paid, so it shows the file variants, each ending "This file still counts as one of your imports": `failed.bodyFullFile`, `blocked.bodyFullFile`, `budget.lineFullFile`, `failed.bodyFinalFullFile`, `blocked.bodyFinalFullFile` and `checkUnavailable.bodyFullFile`, with `review.discardFile` ("Discard this recipe") in place of `review.discard`. It calls the discard-item route, which removes that one recipe and keeps the rest of the file. Afterwards My recipes announces `discard.doneFile`, or `discard.doneFileLast` when it was the file's last recipe, as a polite status with no Undo. No file string says or implies the import is free.
 
-### 6.9 Success (B9)
+### 6.9 Success
 
 | Path         | Lands on                                        | Announcement (polite, once)                                                                          |
 | ------------ | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -426,7 +426,7 @@ On the public-only path every private exit in this table (`review.notNow`) shows
 | For everyone | The public version, Checking badge              | `done.public`: `{title} is published. We’re checking it now.`                                        |
 | Both         | The private copy, with "See the public version" | `done.both`: `{title} is saved for you, and the public version is published. We’re checking it now.` |
 
-### 6.10 Age question (B10)
+### 6.10 Age question
 
 `ageConfirm.title`, `ageConfirm.body`, `ageConfirm.yes`, `ageConfirm.notNow`, recorded as `ageConfirm.v1`. Shown when
 Publish answers `403 ageConfirmNeeded` (X7). "Not now" and Escape close it, publish nothing and return focus to Publish.
@@ -682,8 +682,8 @@ None of our own. Pushes, the dialog and the sheet use the platform's transitions
 - **The offer changes between read and press.** `409 offerChanged` (B8).
 - **Another device publishes first.** `409 publicExists`: the area re-renders as `publicExists.published`.
 - **Retry at 3 attempts.** `409 attemptsUsed`: the client refetches the job and re-renders from its state and attempts. The public path's private exit (`review.notNow`) calls the keepPrivate route, and with no free slot shows the no-slot set (`review.discard`, which calls cancel). At 3 attempts the screens hide `wizard.retry` and `flag.rewrite` and show `blocked.bodyFinal` or `blocked.bodyFinalBoth` where blocked, and the failed Final variants where failed: `failed.titleFinal` with `failed.bodyFinal` and `review.notNow` on the public path, `failed.bodyFinalBoth` and `failed.done` on the Both path (B8).
-- **The private copy changes during writing (Both).** `409 privateCopyChanged` at Publish: `flag.fix` with "Write it
-  again".
+- **The private copy changes during writing (Both).** `409 privateCopyChanged` at Publish: `review.copyChanged` with
+  "Write it again" in the place of Publish.
 - **Under 16 learned at the age question.** "Not now" publishes nothing. The cook can still keep a private copy from P8
   (`review.notNow`; on the Both path the copy is already saved).
 - **App killed during writing.** The job carries on. For everyone: the import waits under "To review in My recipes" and reopens by §6.11. Both: your copy is in My recipes, and its page shows the public version's progress (`yourImports.publicWriting` or `yourImports.publicReady`, which opens P7 or P8). After the job's 24-hour expiry the later route's "Share a public version" stays. The line sits in the P6 credit block (§3.5).
@@ -695,60 +695,35 @@ None of our own. Pushes, the dialog and the sheet use the platform's transitions
 
 ## 12. Boards to draw
 
-### 12.1 `recipeImportingWeb`
+### 12.1 `recipeImportingWeb` and `recipeImportingMobile`
 
-| #   | Board                          | States shown                                                                                                                                            | Sizes          |
-| --- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| B1  | ImportPublicChoice             | Nothing chosen (full P5), For everyone with free and paid credit, Pro with Both, pickOne, offline                                                       | 1280, 390      |
-| B2  | ImportPublicPrivateOnly        | paidRecent (full P5), line, noSteps, noSourceAddress, budget, Pro. `noSource`, `language` and `languageUnsure` are on B14                               | 1280, 390      |
-| B3  | ImportPublicExists             | published (full P5), writing, inReview, no slot                                                                                                         | 1280, 390      |
-| B4  | ImportPublicOnly               | `full.line` with the Pro card (full P5), switch off                                                                                                     | 1280, 390      |
-| B5  | ImportPublicDeadEnd            | Trial eligible (full P9), trial used, switch off                                                                                                        | 1280, 390      |
-| B6  | ImportPublicWriting            | For everyone (public-only path: `writing.bodyPublic`, `review.discard`), Both with copy saved, offline. Offline on the public-only path is on B11       | 1280, 390      |
-| B7  | ImportPublicReview             | Closed, open, editing, flags, paid credit, Both actions, For everyone with no slot                                                                      | 1280, 768, 390 |
-| B8  | ImportPublicRefused            | Wording too close, check unavailable (T409 redraws it from the rewrite-needed state), failed (both paths), budget spent, offer changed                  | 1280, 390      |
-| B9  | ImportPublicSaved              | Both (private copy and public version), Just for me, For everyone                                                                                       | 1280, 390      |
-| B10 | ImportPublicAgeConfirm         | The dialog over the review                                                                                                                              | 1280, 390      |
-| B11 | ImportPublicDiscard            | Offline on the public-only path, leave, discard done, allowance refused (one, other), `itemNotReady`, paste storage full, To review rows, P6 status row | 1280, 390      |
-| B12 | ImportPublicRefusedFinal       | Blocked and failed at 3 attempts (public, Both), Both blocked, budget spent, and the no-slot variants (`…Full`)                                         | 1280, 390      |
-| B13 | ImportPublicReviewStates       | Check unavailable (public, Both, no slot), the no-slot review, a flag from an added fact                                                                | 1280, 390      |
-| B14 | ImportPublicPrivateOnlyReasons | `noSource`, `language`, `languageUnsure`                                                                                                                | 1280, 390      |
-| B15 | ImportPublicOutcomes           | `pro.welcome`, `deadEnd.closed`, `notNow.note`, success (`done.private`, `done.public`, `done.both`)                                                    | 1280, 390      |
+Every board is drawn, in the look that the owner approved on 2026-12-31. A board stacks its states at full length, with
+the keys under each state. A board name is `ImportPublic<Name><Size>`.
 
-768 is drawn only for B7, where the open comparison sits side by side (regular container) while 390 stacks it. Every
-other screen at 768 has the 390 layout at a wider column. 1024 is not drawn: at 1024 the sidebar leaves `<main>` under
-960 of content, so 1024 shows the one-column layout of 768 (paste spec §3.5).
+| #   | Board                    | States drawn                                                                                                                                                              | Web            | Mobile                                   |
+| --- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ---------------------------------------- |
+| B1  | ImportPublicChoice       | The checking page before the question (phones), nothing chosen, Just for me, For everyone on a free and on a paid site, Pro with Both, `pickOne`, offline, `offerChanged` | 1280, 390      | Iphone390, Android384, Ipad834, Ipad1194 |
+| B2  | ImportPublicPrivateOnly  | One card with the reason: `paidRecent`, `noSteps`, `noSource`, `language`, `languageUnsure`, `line`, `budget.line`                                                        | 1280, 390      | Iphone390, Ipad1194                      |
+| B3  | ImportPublicExists       | It can be opened, it cannot be opened, being written, no private place free                                                                                               | 1280, 390      | Iphone390                                |
+| B4  | ImportPublicOnly         | `full.line` and `full.free`                                                                                                                                               | 1280, 390      | Iphone390                                |
+| B5  | ImportPublicDeadEnd      | No private place and nothing to share, `unknown.*`                                                                                                                        | 1280, 390      | Iphone390, Android384, Ipad834           |
+| B14 | ImportPublicUnread       | From a saved recipe. On the web also: one line, Correct, while it is read, still not read, no food or several, 14 lines, every line left out                              | 1280, 390      | Iphone390, Android384, Ipad834           |
+| B6  | ImportPublicWriting      | For everyone, Both and later, each online and offline                                                                                                                     | 1280, 390      | Iphone390                                |
+| B7  | ImportPublicReview       | Ready, Show my copy, 30 ingredients, Edit steps, lines left out, two missing facts, paid site, Both and later                                                             | 1280, 768, 390 | Iphone390, Android384, Ipad834, Ipad1194 |
+| B13 | ImportPublicReviewStates | `checkUnavailable.*`, no private place, a fact that the recipe does not have, a food name that did not load, `LINES_CHANGED`, `PRIVATE_COPY_CHANGED`, a refused word      | 1280, 390      | Iphone390, Android384                    |
+| B8  | ImportPublicRefused      | Too close, not written and the month’s limit, for both ways                                                                                                               | 1280, 390      | Iphone390                                |
+| B12 | ImportPublicRefusedFinal | The same after the third try, and without a private place                                                                                                                 | 1280, 390      | Iphone390, Android384                    |
+| B11 | ImportPublicDiscard      | My recipes after Back, with many waiting and after a discard; `allowanceRefused.line`; `itemNotReady.line`                                                                | 1280, 390      | Iphone390, Android384                    |
+| B9  | ImportPublicSaved        | The three successes, the two links, the line of a version that is written or ready, the way in from a saved recipe (phones)                                               | 1280, 390      | Iphone390, Ipad834                       |
+| B10 | ImportPublicAgeConfirm   | The dialog over the reading page                                                                                                                                          | 1280, 390      | Iphone390, Ipad834                       |
 
-### 12.2 `recipeImportingMobile` (drawn)
+768 is drawn for the reading page only. There the comparison stands side by side, and 390 stacks it. Every other screen at
+768 has the layout of 390 in a wider column. 1024 shows the one-column layout of 768, because the sidebar leaves `<main>`
+under 960 of content (paste spec §3.5).
 
-Drawn on 2026-11-17 on `recipeImportingMobile`, in four rows below the existing boards, one per size. T409 (`staff-ux-engineer`) redraws the review board M7 with the new `review.body`, draws the 3-attempt states (`blocked.bodyFinal`, `blocked.bodyFinalBoth`, the failed Final variants), draws `languageUnsupported` and `languageUncertain` on M2, and redraws the rewrite-needed state of M8 as check unavailable. Every board name is
-`ImportPublic<Name><Size>`. Boards stack their states, as the paste boards do. The owner rulings in force: the choice is a
-bottom sheet on phones, `ageConfirm` is a centred blocking dialog, the dead end is a full page, and on phones the primary
-action is last in any stacked bar.
+The paid plan is on no board: a price that nobody can pay is never shown. T115 draws its card when the plan can be bought.
 
-| #   | Board                          | States drawn                                                                                                                                                                 | Sizes                                    |
-| --- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| M1  | ImportPublicChoice             | Review page before the sheet opens (phones), nothing chosen, For everyone with free and paid credit, Pro with Both, pickOne, offline. A sheet on phones, in the page on iPad | Iphone390, Android384, Ipad834, Ipad1194 |
-| M2  | ImportPublicPrivateOnly        | paidRecent (full P5), line, noSteps, noSourceAddress, budget, Pro. `noSource`, `language` and `languageUnsure` are on M14                                                    | Iphone390, Ipad1194                      |
-| M3  | ImportPublicExists             | published (full P5), writing, inReview, no slot                                                                                                                              | Iphone390                                |
-| M4  | ImportPublicOnly               | `full.line` with the Pro card (full P5), switch off                                                                                                                          | Iphone390                                |
-| M5  | ImportPublicDeadEnd            | Trial eligible, trial used, switch off. Full page, stacked buttons, Upgrade last. The store sheet is the OS's, not drawn                                                     | Iphone390, Android384, Ipad834           |
-| M6  | ImportPublicWriting            | For everyone (public-only path: `writing.bodyPublic`, `review.discard`), Both with copy saved, offline. Stop pinned                                                          | Iphone390                                |
-| M7  | ImportPublicReview             | Closed, open (stacked on phones, side by side on iPad), editing with the keyboard open (phones), flags, paid credit, Both actions, no slot                                   | Iphone390, Android384, Ipad834, Ipad1194 |
-| M8  | ImportPublicRefused            | Wording too close, check unavailable (T409 redraws it from the rewrite-needed state), failed (both paths), budget spent, offer changed                                       | Iphone390                                |
-| M9  | ImportPublicSaved              | Both (private copy and public version), Just for me, For everyone                                                                                                            | Iphone390, Ipad834                       |
-| M10 | ImportPublicAgeConfirm         | The centred dialog over the review                                                                                                                                           | Iphone390, Ipad834                       |
-| M11 | ImportPublicDiscard            | As B11                                                                                                                                                                       | Iphone390, Android384                    |
-| M12 | ImportPublicRefusedFinal       | As B12                                                                                                                                                                       | Iphone390, Android384                    |
-| M13 | ImportPublicReviewStates       | As B13                                                                                                                                                                       | Iphone390, Android384                    |
-| M14 | ImportPublicPrivateOnlyReasons | As B14                                                                                                                                                                       | Iphone390, Android384                    |
-| M15 | ImportPublicOutcomes           | As B15                                                                                                                                                                       | Iphone390, Android384                    |
-
-Size names: see X5.
-
-The follow-up boards (B11 to B15, M11 to M15) were drawn from `specs/003B-public-rewrite/research.md` R8 and the spec's "UI states and localisation keys" table, below the existing boards. They sit in a row under the existing boards of each canvas. In the same pass the copy that R8 changed was patched on the older boards (`public.hint`, `review.body`, `writing.body`, `budget.line`, `notNow.note`), the public-only Writing panel became `writing.bodyPublic` with `review.discard`, and the annotations carry the renamed keys `creditNote` and `notNowLabel`.
-
-### 12.3 `recipeEditorWeb` and `recipeEditorMobile`
+### 12.2 `recipeEditorWeb` and `recipeEditorMobile`
 
 | Board                  | States drawn                                                                                                                                                                                                                                         | Sizes                                  |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
@@ -767,7 +742,7 @@ Both.
 
 ## 15. Open questions
 
-1. **Closed.** X1 to X4, X6 and X7 are applied (2026-11-17); X5 is ruled (phone boards at 390). The boards that T409 owed are drawn from R8 in the 003B follow-up boards PR (§12).
+1. **Closed.** X1 to X4, X6 and X7 are applied (2026-11-17); X5 is ruled (phone boards at 390). Every board is redrawn in the approved look (T409, §12).
 2. **Designer:** a resting job (`checkRefused` or `failed`) shows no line on P6, and "Share a public version" stays.
 3. **Design system owner:** `ButtonPair` and the `RadioList` selected fill (§8.3).
 4. **010 owner:** the mobile store sheet opening at Pro with both periods shown (§4, Upgrade).

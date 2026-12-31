@@ -22,6 +22,10 @@ export interface ReviewPolicyInput {
     readonly interrupted: boolean;
     /** Milliseconds until the soonest running timer is due, read at the mark; `undefined` when none runs. */
     readonly soonestRunningMs: number | undefined;
+    /** True while an ended timer is still ringing. A silenced one is not ringing. */
+    readonly timerRinging: boolean;
+    /** True while the timer section is open. */
+    readonly timerSectionOpen: boolean;
     /** The clock, an ISO 8601 instant, passed in. */
     readonly now: string;
 }
@@ -36,15 +40,19 @@ const TIMER_BLOCK_MS = 30_000;
 /**
  * Decides whether the app may call the store-review API now.
  *
- * @param input - The record, the account date, the interruption flag, the timer distance and the clock.
+ * @param input - The record, the account date, the interruption flag, the timer signals and the clock.
  * @returns True only when every FR-036 limit is met. Elapsed milliseconds are used, so no calendar or DST rule applies.
  */
 export function mayRequestReview(input: ReviewPolicyInput): boolean {
-    const { record, accountCreatedAt, interrupted, soonestRunningMs } = input;
+    const { record, accountCreatedAt, interrupted, soonestRunningMs, timerRinging, timerSectionOpen } = input;
     const now = Date.parse(input.now);
     const created = accountCreatedAt === undefined ? Number.NaN : Date.parse(accountCreatedAt);
 
     if (record === undefined || interrupted || Number.isNaN(now) || Number.isNaN(created)) {
+        return false;
+    }
+
+    if (timerRinging || timerSectionOpen) {
         return false;
     }
 

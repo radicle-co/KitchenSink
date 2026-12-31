@@ -12,6 +12,8 @@ function make(over: Partial<ReviewPolicyInput> = {}): ReviewPolicyInput {
         record: { finishes: 2 },
         accountCreatedAt: iso(NOW - 30 * DAY_MS),
         interrupted: false,
+        timerRinging: false,
+        timerSectionOpen: false,
         soonestRunningMs: undefined,
         now: iso(NOW),
         ...over,
@@ -92,5 +94,13 @@ describe('mayRequestReview (FR-036, plan 0011 KTD1)', () => {
 
     it('refuses when another interruption owns the session', () => {
         expect(mayRequestReview(make({ interrupted: true }))).toBe(false);
+    });
+
+    it('refuses while a timer rings', () => {
+        expect(mayRequestReview(make({ timerRinging: true }))).toBe(false);
+    });
+
+    it('refuses while the timer section is open', () => {
+        expect(mayRequestReview(make({ timerSectionOpen: true }))).toBe(false);
     });
 });

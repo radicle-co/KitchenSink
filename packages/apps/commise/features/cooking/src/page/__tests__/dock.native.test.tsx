@@ -3,6 +3,7 @@
  *
  * Mutation lens: swap the two buttons, drop a name, keep a press while disabled, or paint the wrong ground, and a row fails.
  */
+import { useSurfaceTone } from '@commise/ui/surface-tone-scope';
 import { reportResizeOf, resizeObserver } from '@commise/ui/testing/resize-observer';
 import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
 import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
@@ -153,6 +154,17 @@ describe('CookingDock', () => {
         await vi.waitFor(() => expect(report).toHaveBeenCalled());
         unmount();
         expect(report).toHaveBeenLastCalledWith(0);
+    });
+
+    it('states the surface it is handed to what stands on it', () => {
+        const Tone = () => <Text>{useSurfaceTone()}</Text>;
+        render(
+            <CookingDock ground="paperRaised">
+                <Tone />
+            </CookingDock>,
+        );
+
+        expect(screen.getByText('paperRaised')).toBeTruthy();
     });
 
     it('draws its children on the ground it is handed', () => {

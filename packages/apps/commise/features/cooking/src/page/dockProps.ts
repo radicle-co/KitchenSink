@@ -1,6 +1,7 @@
 /**
  * @module page/dockProps — what the dock, its buttons and the end view are handed, the same on web and native.
  */
+import type { SurfaceTone } from '@commise/ui/surface-tone';
 import type { IconName } from '@commise/ui/icon';
 import type { ReactNode } from 'react';
 
@@ -25,8 +26,8 @@ export interface CookingDockActionsProps {
 }
 
 export interface CookingDockProps {
-    /** Amber while a timer rings and the section shares its row with the buttons; raised paper else. */
-    readonly ground: 'paperRaised' | 'ringing';
+    /** The surface the dock is. A ringing timer adds its own tone with the timers section. */
+    readonly ground: Extract<SurfaceTone, 'paperRaised'>;
     readonly children: ReactNode;
 }
 

@@ -4,6 +4,7 @@
  * Mutation lens: swap the two buttons, drop a name, keep a press while disabled, paint the wrong ground, or lose the foot's
  * id, and a row fails.
  */
+import { surfaceToneClass } from '@commise/ui/surface-tone';
 import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -111,16 +112,17 @@ describe('CookingDockActions', () => {
 });
 
 describe('CookingDock', () => {
-    it('is the foot of the page, on the ground it is handed, around its children', () => {
+    it('is the foot of the page, on the surface it is handed, around its children', () => {
         const { container } = render(
-            <CookingDock ground="ringing">
+            <CookingDock ground="paperRaised">
                 <p>section</p>
             </CookingDock>,
         );
         const foot = container.querySelector(`#${COOKING_FOOT_ID}`);
 
         expect(foot?.textContent).toBe('section');
-        expect(foot?.className).toContain('bg-ringing');
+        // The tone's own class states the fill, the focus ring and the press fill together.
+        expect(foot?.className).toContain(surfaceToneClass('paperRaised'));
     });
 
     it('is one row on every sideways page, whatever the text size, as on native', () => {

@@ -4,6 +4,7 @@
  *
  * @pattern Policy — `pageLayout` says whether the dock is one row
  */
+import { ToneScope } from '@commise/ui/tone-scope';
 import type { FC } from 'react';
 import { View } from 'react-native';
 import { styled, YStack } from 'tamagui';
@@ -23,7 +24,6 @@ const Ground = styled(YStack, {
     variants: {
         ground: {
             paperRaised: { backgroundColor: '$paperRaised' },
-            ringing: { backgroundColor: '$ringing' },
         } satisfies Record<CookingDockProps['ground'], object>,
         oneRow: { true: { flexDirection: 'row', alignItems: 'center' } },
     } as const,
@@ -41,18 +41,20 @@ export const CookingDock: FC<CookingDockProps> = ({ ground, children }) => {
     const { top, side, bottom, gap } = frameEdges(room).dock;
 
     return (
-        <FootArea onLayout={onLayout}>
-            <Ground
-                testID="cooking-foot"
-                ground={ground}
-                oneRow={dockIsOneRow}
-                paddingTop={top}
-                paddingHorizontal={side}
-                paddingBottom={bottom}
-                gap={gap}
-            >
-                {children}
-            </Ground>
-        </FootArea>
+        <ToneScope tone={ground}>
+            <FootArea onLayout={onLayout}>
+                <Ground
+                    testID="cooking-foot"
+                    ground={ground}
+                    oneRow={dockIsOneRow}
+                    paddingTop={top}
+                    paddingHorizontal={side}
+                    paddingBottom={bottom}
+                    gap={gap}
+                >
+                    {children}
+                </Ground>
+            </FootArea>
+        </ToneScope>
     );
 };

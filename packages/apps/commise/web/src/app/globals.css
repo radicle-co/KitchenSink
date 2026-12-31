@@ -33,29 +33,49 @@
 @source "../../../ui/src/**/*.{ts,tsx}";
 
 @layer base {
-    /* The document is the scroller, so the reservation under the tab bar and the floating create button (88 px,
-       `--fab-reserved-bottom` from `@commise/ui`'s theme) is its `scroll-padding-bottom`: a focused control scrolled
-       into view is never left under them (WCAG 2.2 SC 2.4.11).
+    /* The ONE rule that pads the document's foot scroll: the page's own foot reserve (`--foot-reserve`: the tab bar, the
+       import bar, or the editor's action bar) plus the showing snackbar's block (`--snackbar-block`, written by
+       `@commise/ui`'s snackbar host). Nothing else writes `scroll-padding-bottom` on `html` (plan 0014 KTD1). */
+    html {
+        scroll-padding-bottom: calc(var(--foot-reserve, 0px) + var(--snackbar-block, 0px));
+    }
+
+    /* A page region that scrolls itself (cooking's step) takes the block and its own room for the snackbar. */
+    [data-snackbar-region] {
+        --snackbar-room: 0px;
+        padding-bottom: var(--snackbar-room, 0px);
+        scroll-padding-bottom: var(--snackbar-block, 0px);
+    }
+
+    /* The document is the scroller, so the room under the tab bar is its `--foot-reserve`: a focused control scrolled
+       into view is never left under it (WCAG 2.2 SC 2.4.11). It holds the bar and the 4 px focus ring above it, and the
+       create button's room (88 px, `--fab-reserved-bottom`) only while something floats at the foot
+       (`[data-foot-float]`): room for a button that is not there left none for the control at large text. In a short
+       window the button is in the flow and its room is 0, so the ring's 4 px is the floor.
        Keyed on the bar being in the page, so a page without it (sign-in, a focused task) reserves nothing; the bar is
-       `display: none` from 840, where `:has` still matches, so the value is reset there. Same numbers as `<main>`'s foot
-       in `HomeChrome.tsx`. */
+       `display: none` from 840, where `:has` still matches, so the value is reset there. `:where` keeps one
+       specificity across these rules, so their order alone decides. */
     html:has([data-tab-bar]) {
-        scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom) + var(--fab-reserved-bottom));
+        --foot-reserve: calc(4rem + env(safe-area-inset-bottom) + 4px);
+    }
+
+    html:has([data-tab-bar]):where(:has([data-foot-float])) {
+        --foot-reserve: calc(4rem + env(safe-area-inset-bottom) + max(4px, var(--fab-reserved-bottom)));
     }
 
     @media (width >= 52.5rem) {
         html:has([data-tab-bar]) {
-            scroll-padding-bottom: 0;
+            --foot-reserve: 0px;
         }
     }
 
     /* Bulk import's review wizard and mode choice pin their action bar to the bottom of the document below the wide
        container class (`[data-import-bar]`, U8). Its tallest form, the wizard's at 320 px, is two 44 px rows, an 8 px gap,
-       12 px above and below and a 1 px rule: 7.5rem + 1px, reserved as `scroll-padding-bottom` so a focused line is never
+       12 px above and below and a 1 px rule: 7.5rem + 1px, reserved as `--foot-reserve` so a focused line is never
        left under it (WCAG 2.2 SC 2.4.11). The bar turns static at the wide CONTAINER class, which this rule cannot see,
        so from there the reservation is surplus: a focused control lands a little higher, and is never covered. */
     html:has([data-import-bar]) {
-        scroll-padding-bottom: calc(7.5rem + 1px);
+        --foot-reserve: calc(7.5rem + 1px);
     }
 
     /* The same for the top. A pushed page pins its Back bar over the document below 840 (`PushedPageFrame`,

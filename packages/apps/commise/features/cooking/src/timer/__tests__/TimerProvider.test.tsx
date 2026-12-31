@@ -47,6 +47,7 @@ describe('TimerProvider (web)', () => {
 
     it('takes the wake lock again when a hidden tab comes back while a timer runs', async () => {
         let start: ReturnType<typeof useCookingTimers>['start'] | undefined;
+
         const Probe = (): null => {
             start = useCookingTimers().start;
 

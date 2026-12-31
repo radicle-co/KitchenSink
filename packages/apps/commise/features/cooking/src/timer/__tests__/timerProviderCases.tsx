@@ -284,6 +284,7 @@ export function timerProviderCases(holds: () => number): void {
 
             return null;
         };
+
         const view = mount('A');
 
         await act(async () => {

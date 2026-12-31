@@ -26,12 +26,9 @@ import {
     type IosDevice,
 } from './iosLane.js';
 import type { DeviceAdapter, HostFacts, LaneSpec, RunContext } from './laneTypes.js';
-import { slotPlanOf } from './slotPlan.js';
+import type { SlotPlan } from './slotPlan.js';
 import type { HostPorts } from './stackFacts.js';
-import { MAC_DIR, MacSession, macPathsOf, remote, type MacShell } from './macSession.js';
-
-/** The iOS slot's Mac folders, relative to HOME. */
-const FROM_HOME = macPathsOf(slotPlanOf('ios'));
+import { MAC_DIR, MacSession, remote, type MacShell } from './macSession.js';
 
 /** The I/O the adapter needs: the Mac session's shell. */
 export type IosShell = MacShell;
@@ -42,6 +39,8 @@ export interface IosAdapterOptions {
     readonly shell: IosShell;
     readonly env: Readonly<Record<string, string | undefined>>;
     readonly repoRoot: string;
+    /** This run's slot: its Mac folders and control socket. */
+    readonly slot: SlotPlan;
     /** The class of every lane of this run: it picks the Simulator name, the cost and the device type on the Mac. */
     readonly device: IosDevice;
     /** Where the lane says which device it got. */
@@ -78,7 +77,7 @@ export class IosAdapter implements DeviceAdapter {
     private made = false;
 
     constructor(private readonly options: IosAdapterOptions) {
-        this.session = new MacSession({ ...options, slot: slotPlanOf('ios') });
+        this.session = new MacSession(options);
         this.laneCost = IOS_LANE_COSTS[options.device];
     }
 
@@ -117,7 +116,11 @@ export class IosAdapter implements DeviceAdapter {
             throw new Error(`the content key ${JSON.stringify(this.contentKey)} is not lowercase hex`);
         }
 
-        await shell.run('bash', [script, 'check', this.contentKey, FROM_HOME.iosApp(this.contentKey)], buildEnv);
+        await shell.run(
+            'bash',
+            [script, 'check', this.contentKey, this.session.fromHome.iosApp(this.contentKey)],
+            buildEnv,
+        );
     }
 
     preflight(run: RunContext): Promise<void> {
@@ -131,7 +134,9 @@ export class IosAdapter implements DeviceAdapter {
         await this.session.linkShim('xcrun', 'xcrunShim.sh');
 
         // The tunnel serves the origins the app was built with, read from its own manifest, never assumed.
-        const manifest = await this.session.ssh(remote('cat', `${FROM_HOME.iosApp(this.contentKey)}/testApp.manifest`));
+        const manifest = await this.session.ssh(
+            remote('cat', `${this.session.fromHome.iosApp(this.contentKey)}/testApp.manifest`),
+        );
         await this.session.openTunnel(tunnelsFromManifest(manifest, this.options.hostPorts));
     }
 
@@ -144,7 +149,7 @@ export class IosAdapter implements DeviceAdapter {
         // A Simulator that kept a previous run's app data would start signed in: erase, then boot, then install.
         await this.session.laneHost('erase', udid);
         await this.session.laneHost('boot', udid);
-        await this.session.laneHost('install', udid, FROM_HOME.iosApp(this.contentKey));
+        await this.session.laneHost('install', udid, this.session.fromHome.iosApp(this.contentKey));
 
         // The runner holds the one copy of these two steps but calls them only from its callers, so the adapter sources
         // the runner and runs them through the shims, which put them on this lane's Mac Simulator. AutoFill is held equal
@@ -159,7 +164,7 @@ export class IosAdapter implements DeviceAdapter {
             ],
             this.laneEnv(lane),
         );
-        await this.session.ssh(remote('mkdir', '-p', FROM_HOME.laneHome(lane.index)));
+        await this.session.ssh(remote('mkdir', '-p', this.session.fromHome.laneHome(lane.index)));
     }
 
     laneEnv(lane: LaneSpec): Readonly<Record<string, string>> {

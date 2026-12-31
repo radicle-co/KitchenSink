@@ -84,7 +84,7 @@ export function macPathsOf(slot: SlotPlan, home?: string) {
         laneHostScript: at(`ksIos/${slot.macLaneScripts}/laneHost.sh`),
         androidLaneHostScript: at(`ksIos/${slot.macLaneScripts}/androidLaneHost.sh`),
         laneHome: (index: number): string => at(`ksIos/${slot.macLaneHomes}/lane${String(index)}`),
-        runTree: (runId: string): string => at(`ksIos/run/${runId}`),
+        runTree: (runId: string): string => at(`ksIos/${slot.macRunTrees}/${runId}`),
         iosApp: (key: string): string => at(`ksIos/apps/ios/${key}`),
         androidApp: (key: string): string => at(`ksIos/apps/android/${key}`),
         androidEnv: at('ksAndroid/env.sh'),
@@ -135,7 +135,7 @@ export class MacSession {
     }
 
     /** The same folders relative to HOME, for a command that runs there; they need no open session. */
-    private get fromHome(): MacPaths {
+    get fromHome(): MacPaths {
         return macPathsOf(this.options.slot);
     }
 

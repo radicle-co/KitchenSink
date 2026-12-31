@@ -1,5 +1,3 @@
-/** The console port an emulator serial names, read by the adapter, the hosts and the usage watcher. */
-
 /**
  * The emulator console port a serial names.
  *

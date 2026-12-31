@@ -17,10 +17,10 @@ import { tunnelsFromManifest, type Tunnel } from './iosLane.js';
 import type { LaneSpec, RunContext } from './laneTypes.js';
 import type { LocalSettings } from './localSettings.js';
 import { helperInstallScript, maestroJarOf } from './maestroLocaleHelper.js';
-import { slotPlanOf } from './slotPlan.js';
+import type { SlotPlan } from './slotPlan.js';
 import { HOST_PORT_VARIABLES, type HostPorts } from './stackFacts.js';
 import { createMacShotLister, macShotFolder } from './shotFiles.js';
-import { MacSession, macPathsOf, remote, type MacShell } from './macSession.js';
+import { MacSession, remote, type MacShell } from './macSession.js';
 
 const HEX = /^[0-9a-f]+$/u;
 
@@ -35,6 +35,8 @@ export interface MacAndroidHostOptions {
     readonly shell: MacShell;
     readonly env: Readonly<Record<string, string | undefined>>;
     readonly repoRoot: string;
+    /** This run's slot: its Mac folders and control socket. */
+    readonly slot: SlotPlan;
     /** The host port each service publishes (the local side of each tunnel), from the running stack. */
     readonly hostPorts: HostPorts;
     /** The lane AVDs and the Mac recipe port it states. */
@@ -46,7 +48,7 @@ export interface MacAndroidHostOptions {
 }
 
 export function createMacAndroidHost(options: MacAndroidHostOptions): AndroidHost {
-    const session = new MacSession({ ...options, slot: slotPlanOf('android') });
+    const session = new MacSession(options);
     const { macRecipePort } = options.settings;
     const { name: avd, config: avdConfig } = options.avd;
     // Set before the AVD is made, so a half-made one is deleted too.
@@ -90,7 +92,7 @@ export function createMacAndroidHost(options: MacAndroidHostOptions): AndroidHos
             await session.androidLaneHost('ensure-avd', avd, image, ...avdConfig);
 
             localApk = apk;
-            const staged = macPathsOf(slotPlanOf('android')).androidApp(key);
+            const staged = session.fromHome.androidApp(key);
             remoteApk = `${session.paths.androidApp(key)}/app.apk`;
             await session.ssh(remote('mkdir', '-p', staged));
             await options.shell.run('scp', ['-F', session.sshConfig, apk, `${session.host}:${staged}/app.apk`]);

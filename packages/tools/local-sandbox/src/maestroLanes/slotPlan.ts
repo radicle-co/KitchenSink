@@ -3,6 +3,9 @@
  * own lane folders and ssh control socket on the Mac, so one run's `rsync --delete` or dropped connection cannot reach
  * the other's. The host lock, its queue, the rerun history and the run ledger stay at one shared root.
  *
+ * Slot `ios`'s state folder IS that shared root, on purpose (the names earlier checkouts use), so no per-slot code may
+ * delete recursively at a `stateDir`.
+ *
  * Today a slot is a platform, and `maestroLanes.lock` still lets only one run go at a time.
  *
  * @pattern Value Object — one immutable record per slot, so no module builds a per-slot name of its own
@@ -20,6 +23,8 @@ export interface SlotPlan {
     readonly macLaneHomes: string;
     /** Under the Mac's `ksIos/`: the lane scripts a run copies there. */
     readonly macLaneScripts: string;
+    /** Under the Mac's `ksIos/`: one synced tree per run id, which `rsync --delete` empties. */
+    readonly macRunTrees: string;
     /** The ssh control socket's name. ssh's `%C` names the connection, not the config file, so it cannot separate runs. */
     readonly sshControlName: string;
 }
@@ -33,12 +38,14 @@ const SLOTS: Readonly<Record<SlotId, SlotPlan>> = {
         stateFolder: SHARED_STATE_FOLDER,
         macLaneHomes: 'lanes',
         macLaneScripts: 'lane',
+        macRunTrees: 'run',
         sshControlName: 'ksIosCm',
     },
     android: {
         stateFolder: `${SHARED_STATE_FOLDER}.s2`,
         macLaneHomes: 'lanes.s2',
         macLaneScripts: 'lane.s2',
+        macRunTrees: 'run.s2',
         sshControlName: 'ksIosCm-s2',
     },
 };
@@ -65,17 +72,24 @@ export const slotPlanOf = (slot: SlotId): SlotPlan => SLOTS[slot];
 export const slotOfTurn = (platforms: readonly LanePlatform[]): SlotId =>
     platforms.includes('ios') ? 'ios' : 'android';
 
-/** Where one slot's run keeps its files: its own folder for what a run writes, the shared root for what both read. */
+/** What every slot reads and writes, at one root: one lock and its queue, and one rerun history. */
+export function sharedFilesOf(root: string) {
+    const sharedDir = path.join(root, SHARED_STATE_FOLDER);
+
+    return {
+        sharedDir,
+        lockFile: path.join(sharedDir, 'maestroLanes.lock'),
+        lockDir: path.join(sharedDir, 'locks'),
+        rerunHistoryFile: path.join(sharedDir, 'rerunHistory.json'),
+    };
+}
+
+/** What one slot's run writes for itself. */
 export function slotFilesOf(root: string, slot: SlotId) {
     const stateDir = path.join(root, slotPlanOf(slot).stateFolder);
-    const shared = path.join(root, SHARED_STATE_FOLDER);
 
     return {
         stateDir,
         serviceLog: (name: string): string => path.join(stateDir, `service.${name}.log`),
-        sharedDir: shared,
-        lockFile: path.join(shared, 'maestroLanes.lock'),
-        lockDir: path.join(shared, 'locks'),
-        rerunHistoryFile: path.join(shared, 'rerunHistory.json'),
     };
 }

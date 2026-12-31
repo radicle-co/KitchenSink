@@ -33,7 +33,8 @@ const ssh = (command: string): string =>
 
 mkdirSync(stateDir, { recursive: true });
 
-// Each platform's lanes live in its slot's folders.
+// shortcut: this process takes no turn, so it reads the slot from the platform. B1 lets either slot serve either
+// platform; give it a slot argument then.
 const slot = slotPlanOf(platform);
 const macHome = ssh('printenv HOME').trim();
 const usages = new Map<number, Usage>();

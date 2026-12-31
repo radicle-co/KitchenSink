@@ -72,7 +72,7 @@ import { MacSession } from '../src/maestroLanes/macSession.js';
 import { detailFromLanes } from '../src/maestroLanes/phaseRecord.js';
 import { gateFieldsOf, runKindOf } from '../src/maestroLanes/runKind.js';
 import { createRunRecorder } from '../src/maestroLanes/runRecorder.js';
-import { runTurns } from '../src/maestroLanes/turnRun.js';
+import { runTurns, turnDeps } from '../src/maestroLanes/turnRun.js';
 import { createIosShell } from '../src/maestroLanes/iosShell.js';
 import { acquireHostLockInOrder, currentBootId, pidIsAlive } from '../src/maestroLanes/hostLock.js';
 import {
@@ -97,7 +97,7 @@ import { stampStartOf } from '../src/maestroLanes/stampStart.js';
 import { createRerunDoor } from '../src/maestroLanes/rerunDoor.js';
 import { emptyUsage, laneProcesses, parsePs, recordSample, summarizeUsage } from '../src/maestroLanes/laneUsage.js';
 import type { CommandPort, DeviceAdapter, LanePlatform, LaneSpec } from '../src/maestroLanes/laneTypes.js';
-import { slotFilesOf, slotOfTurn, slotPlanOf, type SlotId } from '../src/maestroLanes/slotPlan.js';
+import { sharedFilesOf, type SlotPlan } from '../src/maestroLanes/slotPlan.js';
 import { processGroup } from '../src/maestroLanes/stopGroups.js';
 import { refusalForUnknownFlows } from '../src/maestroLanes/unknownFlows.js';
 import { startService } from '../src/maestroLanes/serviceProcess.js';
@@ -114,7 +114,7 @@ const RUNNER = path.join(REPO_ROOT, 'packages/apps/commise/mobile/tests/e2e/runM
  * The root both slots share: `localMaestro.sh`'s default state folder too (`localSettings.test.ts` holds the two
  * equal). The lock, the rerun history, the run users' record and the cached Clerk keys live here.
  */
-const SHARED = slotFilesOf(stateRoot(), 'ios');
+const SHARED = sharedFilesOf(stateRoot());
 const STATE_DIR = SHARED.sharedDir;
 /** Where the screen check writes one JSON report per platform, for the flow-row narrowing script. */
 const SCREEN_EVIDENCE_DIR = path.join(stateRoot(), 'screenEvidence');
@@ -212,10 +212,12 @@ function adapterFor(
     settings: LocalSettings,
     devices: Pick<LaneArgs, 'iosDevice' | 'androidDevice'>,
     log: (line: string) => void,
+    slot: SlotPlan,
 ): DeviceAdapter {
     if (platform === 'ios') {
         return new IosAdapter({
             device: devices.iosDevice,
+            slot,
             log,
             shell: createIosShell(),
             env,
@@ -240,6 +242,7 @@ function adapterFor(
     const host =
         settings.androidOn === 'mac'
             ? createMacAndroidHost({
+                  slot,
                   shell: createIosShell(),
                   env,
                   repoRoot: REPO_ROOT,
@@ -630,8 +633,7 @@ async function main(argv: readonly string[]): Promise<number> {
     const append = ledgerSink(ownFile, appendLedger, log);
     const now = (): string => new Date().toISOString();
 
-    const deps: Omit<LaneRunDeps, 'treeMoved' | 'stateDir' | 'startServices'> = {
-        adapterFor: (platform) => adapterFor(platform, base, settings, args, log),
+    const deps: Omit<LaneRunDeps, 'treeMoved' | 'stateDir' | 'startServices' | 'adapterFor'> = {
         runStamp,
         repoRoot: REPO_ROOT,
         lockDir: SHARED.lockDir,
@@ -777,12 +779,10 @@ async function main(argv: readonly string[]): Promise<number> {
 
     const selectionOf = (platform: LanePlatform) => selectionFor(request([platform]).selection, platform);
 
-    const macFacts = (slot: SlotId, signal: AbortSignal) =>
-        new MacSession({ env: base, repoRoot: REPO_ROOT, shell: createIosShell(), slot: slotPlanOf(slot) }).facts(
-            signal,
-        );
+    const macFacts = (slot: SlotPlan, signal: AbortSignal) =>
+        new MacSession({ env: base, repoRoot: REPO_ROOT, shell: createIosShell(), slot }).facts(signal);
 
-    const admit = (platforms: readonly LanePlatform[]) =>
+    const admit = (platforms: readonly LanePlatform[], slot: SlotPlan) =>
         admitAfterLock({
             head,
             readTree: () => readTree({ exec: run }),
@@ -793,12 +793,7 @@ async function main(argv: readonly string[]): Promise<number> {
                     iosDevice: args.iosDevice,
                     readers: {
                         local: readRoom,
-                        mac: () =>
-                            readMacRoom(
-                                (signal) => macFacts(slotOfTurn(platforms), signal),
-                                MAC_ROOM_TIMEOUT_MS,
-                                waiting.signal,
-                            ),
+                        mac: () => readMacRoom((signal) => macFacts(slot, signal), MAC_ROOM_TIMEOUT_MS, waiting.signal),
                     },
                     sleep: roomSleep(waiting.signal),
                     maxWaitSeconds: roomWaitSeconds(args.wait),
@@ -874,23 +869,20 @@ async function main(argv: readonly string[]): Promise<number> {
     return runTurns({
         turns: platformTurns(args.platforms, androidHost),
         recorderFor,
-        runTurn: (platforms, record) => {
-            const files = slotFilesOf(stateRoot(), slotOfTurn(platforms));
-
-            const turn: LaneRunDeps = {
-                ...deps,
-                stateDir: files.stateDir,
-                startServices: () => startServices(base, settings, files.serviceLog),
-                record,
-                admit: () => admit(platforms),
-                treeMoved,
-            };
-
-            // It holds lane fixtures, so it is the owner's only.
-            mkdirSync(turn.stateDir, { recursive: true, mode: 0o700 });
-
-            return runLaneRun(turn, request(platforms));
-        },
+        runTurn: (platforms, record) =>
+            runLaneRun(
+                {
+                    ...deps,
+                    ...turnDeps(stateRoot(), platforms, {
+                        adapterFor: (platform, slot) => adapterFor(platform, base, settings, args, log, slot),
+                        startServices: (serviceLog) => startServices(base, settings, serviceLog),
+                        admit: (slot) => admit(platforms, slot),
+                    }),
+                    record,
+                    treeMoved,
+                },
+                request(platforms),
+            ),
         aborted: () => aborted,
         signalCode: () => signalCode,
         report,

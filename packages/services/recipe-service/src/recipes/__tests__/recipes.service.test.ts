@@ -1449,6 +1449,19 @@ describe('RecipesService.update', () => {
         expect(response.currentVersion).toBe(2);
     });
 
+    it('names no source in the write when a commiseWritten recipe is edited, so the stored origin stays', async () => {
+        const update = vi.fn().mockResolvedValue(aggregate({ origin: 'commiseWritten', currentVersion: 2 }));
+        const dal = fakeRecipesDal({
+            findById: vi.fn().mockResolvedValue(publishable({ origin: 'commiseWritten', currentVersion: 1 })),
+            update,
+        });
+
+        await newService(dal).update(principal(), 'r-1', { ...patch, steps: [{ instruction: 'Stir' }] }, undefined);
+
+        expect(update).toHaveBeenCalledTimes(1);
+        expect(update.mock.calls[0]?.[1]).not.toHaveProperty('provenance');
+    });
+
     it('records a version snapshot after a successful update', async () => {
         const versions = makeFakeVersionsService();
         const dal = fakeRecipesDal({

@@ -4,7 +4,7 @@
  *
  * @pattern Specification
  */
-import { classifyUnit } from '@kitchensink/recipe-core';
+import { classifyUnit, LENGTH_UNIT_VOCABULARY } from '@kitchensink/recipe-core/units';
 import { mixedScriptSegments, mixesHonestly } from '@kitchensink/wording-fingerprint/script-mix';
 
 import type { WordSpan } from './lookAlikeSignsRefused.js';
@@ -22,7 +22,7 @@ function isNumberWithUnit(word: string): boolean {
 
     const unit = word.slice(number.length);
 
-    return MICROGRAMS.has(unit) || classifyUnit(unit) === 'canonical';
+    return MICROGRAMS.has(unit) || LENGTH_UNIT_VOCABULARY.includes(unit) || classifyUnit(unit) === 'canonical';
 }
 
 /**

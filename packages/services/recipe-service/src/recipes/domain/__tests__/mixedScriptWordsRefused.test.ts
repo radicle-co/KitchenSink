@@ -14,6 +14,8 @@ describe('unsafeWordOf, mixed scripts', () => {
         '350°F and ½',
         'Add 10\u03bcg of B12',
         'Add 10\u00b5g of B12',
+        'قالب \u06f1\u06f5cm',
+        '\u0665cm',
         '\u06f1kg شکر',
         '\u06f2\u066b\u06f5kg شکر',
         'الـBBQ',

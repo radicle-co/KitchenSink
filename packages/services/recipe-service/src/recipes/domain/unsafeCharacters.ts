@@ -10,7 +10,7 @@ import { lookAlikeSpan } from './lookAlikeSignsRefused.js';
 import { mixedScriptSpan } from './mixedScriptWordsRefused.js';
 
 /** Why a word of a public text is refused. */
-export type UnsafeReason = 'direction' | 'mixedScripts' | 'lookAlike';
+type UnsafeReason = 'direction' | 'mixedScripts' | 'lookAlike';
 
 /** The refused word, as the text holds it, and why. */
 interface UnsafeWord {

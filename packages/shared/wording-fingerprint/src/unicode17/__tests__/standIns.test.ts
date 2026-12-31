@@ -57,7 +57,7 @@ describe('the table of stand-in characters', () => {
         expect(isStandInSign(codePoint(character))).toBe(false);
     });
 
-    it.each(['🅱', '🅰', 'ⓐ', '🇮'])('holds the boxed letter %s', (character) => {
+    it.each(['🅱', '🅰', 'ⓐ', '🇮', '🄫', '🄬', '🆊'])('holds the boxed letter %s', (character) => {
         expect(isBoxedLatin(codePoint(character))).toBe(true);
     });
 

@@ -56,6 +56,7 @@
         "./step-writing/output-language": "./src/stepWriting/outputLanguage.ts",
         "./step-writing/step-answer": "./src/stepWriting/stepAnswer.ts",
         "./step-writing/content-digest": "./src/stepWriting/contentDigest.ts",
+        "./units": "./src/units.ts",
         "./step-writing/invisible-characters": "./src/stepWriting/invisibleCharacters.ts",
         "./public-version/job-expiry": "./src/publicVersion/jobExpiry.ts"
     },

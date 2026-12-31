@@ -1,5 +1,6 @@
 /**
- * Write the generated modules from `confusables.txt`, `IdentifierType.txt` and the pinned Unicode package. Run it with
+ * Write the generated modules from `confusables.txt`, `IdentifierType.txt`
+ * (https://www.unicode.org/Public/17.0.0/security/IdentifierType.txt) and the pinned Unicode package. Run it with
  * `npm run generate:unicode`.
  *
  * @sideEffect Reads the data file and writes the generated modules.

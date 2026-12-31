@@ -24,7 +24,8 @@ const TYPE_LINE = /^([0-9A-F]+)(?:\.\.([0-9A-F]+))? *; ([A-Za-z_ ]+?) *#/;
 const LIVING: ReadonlySet<string> = new Set(['Recommended', 'Inclusion', 'Uncommon_Use', 'Limited_Use', 'Not_NFKC']);
 
 /** A boxed or circled Latin letter, or a regional indicator, by its name. */
-const BOXED_NAME = /^(?:(?:NEGATIVE )?(?:SQUARED|CIRCLED) LATIN .*LETTER|REGIONAL INDICATOR SYMBOL LETTER)/;
+const BOXED_NAME =
+    /^(?:(?:CROSSED )?(?:NEGATIVE )?(?:SQUARED|CIRCLED) (?:ITALIC )?LATIN .*LETTER|REGIONAL INDICATOR SYMBOL LETTER)/;
 
 /** The identifier types of each listed code point. */
 function identifierTypesOf(text: string): Map<number, readonly string[]> {

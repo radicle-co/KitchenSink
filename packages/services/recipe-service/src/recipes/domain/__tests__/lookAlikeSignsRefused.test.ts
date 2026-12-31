@@ -28,6 +28,8 @@ describe('unsafeWordOf, signs in place of a letter', () => {
         '塩|胡椒',
         'เกลือ|พริกไทย',
         'LA갈비',
+        // Known limit: a plain digit for a letter, which every reader sees.
+        'b0il the sa1t',
         'Pasta🇮🇹',
         'イタリア🇮🇹',
         '🇮🇹 pasta',
@@ -68,6 +70,14 @@ describe('unsafeWordOf, signs in place of a letter', () => {
         ['1/2 sɪlt 3/4', 'sɪlt'],
     ])('refuses %j', (text, word) => {
         expect(unsafeWordOf(text)).toEqual({ reason: 'lookAlike', word });
+    });
+
+    // A pronunciation excuses a sound sign only, not the other two rules.
+    it.each([
+        ['Salt (s\u202eɔlt)', 'direction', '(sɔlt)'],
+        ['Salt (s\u043elt)', 'mixedScripts', 's\u043elt'],
+    ])('still asks the pronunciation of %j', (text, reason, word) => {
+        expect(unsafeWordOf(text)).toEqual({ reason, word });
     });
 
     it.each([

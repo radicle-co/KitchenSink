@@ -249,6 +249,8 @@ const PACKAGE_INTERNALS_PATTERN = {
         '!@kitchensink/*/comparison-words',
         '!@kitchensink/*/script-mix',
         '!@kitchensink/*/stand-ins',
+        // `recipe-core`'s unit words. A subpath, so that a new reader of one does not widen the barrel.
+        '!@kitchensink/*/units',
         '!@kitchensink/*/golden-set',
         '!@kitchensink/*/word-shingles',
         '!@kitchensink/*/keyed-shingle-hash',

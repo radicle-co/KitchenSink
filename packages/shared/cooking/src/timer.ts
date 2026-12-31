@@ -109,7 +109,7 @@ export function isWaitingForCook(timer: ActiveTimer): timer is RingingTimer | En
 }
 
 /**
- * The whole state: the timers, and those a cancel left for Undo, oldest first. Only `cancel`, `restore`, `discardUndo`
+ * The whole state: the timers, and those a cancel left for Undo (no order). Only `cancel`, `restore`, `discardUndo`
  * and an offered `start` change which are held, and `rematch` may rehome one to the step its timer moved to.
  */
 export interface TimerState {
@@ -250,7 +250,7 @@ const sameStep = (a: TimerBase, recipeId: string, stepIndex: number) =>
 /**
  * The least positive number not held, on this recipe and step, by any timer in the list or by a held Undo.
  *
- * @param held - Every timer (and the held one) that counts.
+ * @param held - Every timer, held ones included, that counts.
  * @param recipeId - The recipe the new number is for.
  * @param stepIndex - The step the new number is for.
  * @returns A positive integer. Pure.
@@ -295,7 +295,7 @@ function start(state: TimerState, command: Extract<TimerCommand, { kind: 'start'
 
     assertDuration(command.durationMs);
 
-    // This start takes the place of the Undo the same offer left, and before the number is chosen (R47).
+    // This start takes the place of the Undo the same offer left, and before the number is chosen.
     const undo =
         command.origin.kind === 'offer'
             ? state.undo.filter(

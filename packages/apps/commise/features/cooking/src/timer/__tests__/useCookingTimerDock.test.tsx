@@ -336,6 +336,35 @@ describe('useCookingTimerDock: Cancel and Undo', () => {
         expect(focus.isPending(timerPrimaryFocusId(timerId(real)))).toBe(true);
     });
 
+    it('offers Undo for the timer it cancelled when another Undo is already held', () => {
+        const made = setup();
+
+        press(made.dock().offer);
+
+        const read = made.store.getSnapshot;
+        const [running] = read().timers;
+        let from: TimerState | undefined;
+        let withOther: TimerState = read();
+        const spy = vi.spyOn(made.store, 'getSnapshot').mockImplementation(() => {
+            const state = read();
+
+            if (state !== from && running?.kind === 'running') {
+                from = state;
+                withOther = { ...state, undo: [{ ...running, id: 'other' }, ...state.undo] };
+            }
+
+            return withOther;
+        });
+
+        press(cancelOf(made.dock().rows[0]));
+        spy.mockRestore();
+        act(() => {
+            fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        });
+
+        expect(made.real.getSnapshot().timers).toHaveLength(1);
+    });
+
     it('lets the cancel commit when the snackbar times out: the held Undo timer is discarded', () => {
         const { real } = cancelled();
 

@@ -132,7 +132,8 @@ describe('settleAway', () => {
             nowMs: NOW,
         });
 
-        expect(result.state.undo).toEqual([held]);
+        expect(result.state.undo).toHaveLength(1);
+        expect(result.state.undo[0]).toBe(held);
     });
 
     it('a running timer exactly at its end is ended', () => {
@@ -200,7 +201,8 @@ describe('readmit (a list comes back through the same admit step as restore)', (
         const added = result.state.timers.find((t) => t.id === 't1');
 
         expect(added?.ordinal).toBe(3);
-        expect(result.state.undo).toEqual([held]);
+        expect(result.state.undo).toHaveLength(1);
+        expect(result.state.undo[0]).toBe(held);
     });
 
     it('keeps the number when it is free', () => {

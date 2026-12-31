@@ -288,12 +288,17 @@ describe('the screen-on hold while a timer runs, over the real timer store and w
     it('lets the lock go and says the screen can turn off once the timer is paused', async () => {
         const { result, id } = await mountOnDone();
 
+        // Two holds, the screen's and the provider's (0002-U7awake): a pause lets go of both.
+        expect(request).toHaveBeenCalledTimes(2);
+        expect(release).not.toHaveBeenCalled();
+
         act(() => {
             result.current.timers.command({ kind: 'pause', id, run: 1 });
         });
         await act(() => Promise.resolve());
 
-        expect(release).toHaveBeenCalledTimes(1);
+        expect(request).toHaveBeenCalledTimes(2);
+        expect(release).toHaveBeenCalledTimes(2);
         expect(result.current.screen.done?.screenNote).toBe('The screen can turn off again.');
     });
 });

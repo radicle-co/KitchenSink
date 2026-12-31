@@ -12,7 +12,6 @@ import {
     MIN_TIMER_MS,
     NO_TIMER,
     reduceTimer,
-    TIMER_LIMIT,
     timeLeftFraction,
     timeLeftMs,
     timerOrder,
@@ -34,7 +33,7 @@ const START = {
     label: { kind: 'typed', text: 'Roast' },
     origin: { kind: 'added' },
     durationMs: 90 * MINUTE,
-    limit: TIMER_LIMIT,
+    limit: 1,
 } as const;
 
 /** Apply commands in order, collecting every event. */
@@ -397,6 +396,17 @@ describe('silence: ended, and no longer sounding', () => {
         ).toMatchObject({ kind: 'running', run: 2, endsAt: 94 * MINUTE });
     });
 
+    it('keeps the Undo of a cancelled timer', () => {
+        const held = run([
+            { ...START, limit: 10, nowMs: 0 },
+            { ...START, id: 't2', stepIndex: 4, limit: 10, nowMs: 0 },
+            { kind: 'cancel', id: 't2', run: 1, nowMs: SECOND },
+            { kind: 'ring', nowMs: 90 * MINUTE },
+        ]).state;
+
+        expect(reduceTimer(held, silence).state.undo).toMatchObject([{ id: 't2' }]);
+    });
+
     it('does not keep a later timer from ringing', () => {
         const first = reduceTimer(many(2), { kind: 'ring', nowMs: 90 * MINUTE + SECOND }).state;
         const silenced = reduceTimer(first, { ...silence, nowMs: 90 * MINUTE + SECOND }).state;
@@ -416,6 +426,8 @@ describe('a start takes the place of the Undo the same offer made (R47)', () => 
 
         expect(state.undo).toEqual([]);
         expect(timerOf(state, 't2')?.ordinal).toBe(1);
+        // The dropped one cannot come back beside its replacement.
+        expect(reduceTimer(state, { kind: 'restore', id: 't1', limit: 10, nowMs: MINUTE }).state).toBe(state);
     });
 
     it('keeps the Undo of another step, of the same step of another recipe, and of a timer the cook added', () => {
@@ -449,7 +461,7 @@ describe('Undo, one timer', () => {
     it('restores a running timer on its own end time: 240 s left, 5 s later, 235 s left', () => {
         const from = run([{ ...START, durationMs: 240 * SECOND, nowMs: 0 }]).state;
         const cancelled = run([{ kind: 'cancel', id: 't1', run: 1, nowMs: 0 }], from).state;
-        const restored = reduceTimer(cancelled, { kind: 'restore', id: 't1', limit: TIMER_LIMIT, nowMs: 5 * SECOND });
+        const restored = reduceTimer(cancelled, { kind: 'restore', id: 't1', limit: 1, nowMs: 5 * SECOND });
 
         expect(timerOf(restored.state)).toMatchObject({ kind: 'running', endsAt: 240 * SECOND });
         expect(timeLeftMs(timerOf(restored.state), 5 * SECOND)).toBe(235 * SECOND);
@@ -460,7 +472,7 @@ describe('Undo, one timer', () => {
     it('restores a timer whose time has passed straight to ringing, with one ended', () => {
         const from = run([{ ...START, durationMs: 240 * SECOND, nowMs: 0 }]).state;
         const cancelled = run([{ kind: 'cancel', id: 't1', run: 1, nowMs: 237 * SECOND }], from).state;
-        const restored = reduceTimer(cancelled, { kind: 'restore', id: 't1', limit: TIMER_LIMIT, nowMs: 242 * SECOND });
+        const restored = reduceTimer(cancelled, { kind: 'restore', id: 't1', limit: 1, nowMs: 242 * SECOND });
 
         expect(timerOf(restored.state)).toMatchObject({ kind: 'ringing', endedAt: 240 * SECOND });
         expect(restored.events).toEqual([{ kind: 'ended', id: 't1', run: 1 }]);
@@ -469,7 +481,7 @@ describe('Undo, one timer', () => {
     it('restores a paused timer paused, with the same time left', () => {
         const paused = run([{ kind: 'pause', id: 't1', run: 1, nowMs: 88 * MINUTE }], started()).state;
         const cancelled = run([{ kind: 'cancel', id: 't1', run: 1, nowMs: 89 * MINUTE }], paused).state;
-        const restored = reduceTimer(cancelled, { kind: 'restore', id: 't1', limit: TIMER_LIMIT, nowMs: 99 * MINUTE });
+        const restored = reduceTimer(cancelled, { kind: 'restore', id: 't1', limit: 1, nowMs: 99 * MINUTE });
 
         expect(timerOf(restored.state)).toMatchObject({ kind: 'paused', remainingMs: 2 * MINUTE });
     });
@@ -489,17 +501,33 @@ describe('Undo, one timer', () => {
     it('restore at the limit is refused and the Undo stays, so the cook can free a slot and try again', () => {
         const cancelled = run([{ kind: 'cancel', id: 't1', run: 1, nowMs: MINUTE }], started()).state;
         const next = reduceTimer(cancelled, { ...START, id: 't2', nowMs: 2 * MINUTE }).state;
-        const refused = reduceTimer(next, { kind: 'restore', id: 't1', limit: TIMER_LIMIT, nowMs: 3 * MINUTE });
+        const refused = reduceTimer(next, { kind: 'restore', id: 't1', limit: 1, nowMs: 3 * MINUTE });
 
         expect(refused).toEqual({ state: next, events: [], refused: 'limit' });
         expect(refused.state.undo.map((t) => t.id)).toEqual(['t1']);
     });
 
     it('restore with nothing held changes nothing, and is not a refusal', () => {
-        expect(reduceTimer(NO_TIMER, { kind: 'restore', id: 't1', limit: TIMER_LIMIT, nowMs: 0 })).toEqual({
+        expect(reduceTimer(NO_TIMER, { kind: 'restore', id: 't1', limit: 1, nowMs: 0 })).toEqual({
             state: NO_TIMER,
             events: [],
         });
+    });
+
+    it('a restored timer does not take the number another held Undo carries', () => {
+        const [held] = run([
+            { ...START, limit: 10, nowMs: 0 },
+            { kind: 'cancel', id: 't1', run: 1, nowMs: SECOND },
+        ]).state.undo;
+
+        if (held === undefined) {
+            throw new Error('no held timer');
+        }
+
+        const state = { timers: [], undo: [held, { ...held, id: 't2' }] };
+        const restored = reduceTimer(state, { kind: 'restore', id: 't1', limit: 10, nowMs: 2 * SECOND }).state;
+
+        expect(timerOf(restored, 't1')?.ordinal).toBe(2);
     });
 
     it('a restored timer keeps its number when it is free, and takes the lowest free one when it was taken', () => {
@@ -529,6 +557,19 @@ describe('Undo, one timer', () => {
             state: ringing,
             events: [],
         });
+    });
+
+    it('discardUndo lets go of the named Undo alone', () => {
+        const held = run([
+            { ...START, limit: 10, nowMs: 0 },
+            { ...START, id: 't2', stepIndex: 4, limit: 10, nowMs: 0 },
+            { kind: 'cancel', id: 't1', run: 1, nowMs: SECOND },
+            { kind: 'cancel', id: 't2', run: 1, nowMs: SECOND },
+        ]).state;
+
+        expect(reduceTimer(held, { kind: 'discardUndo', id: 't1', nowMs: SECOND }).state.undo).toMatchObject([
+            { id: 't2' },
+        ]);
     });
 
     it('discardUndo clears the Undo only when the id matches', () => {
@@ -774,7 +815,7 @@ describe('a command for another timer, or one that does not apply, changes nothi
 describe('restore at the end instant', () => {
     it('a timer cancelled with 1 ms left and restored exactly at its end comes back ringing, once', () => {
         const cancelled = run([{ kind: 'cancel', id: 't1', run: 1, nowMs: 90 * MINUTE - 1 }], started()).state;
-        const restored = reduceTimer(cancelled, { kind: 'restore', id: 't1', limit: TIMER_LIMIT, nowMs: 90 * MINUTE });
+        const restored = reduceTimer(cancelled, { kind: 'restore', id: 't1', limit: 1, nowMs: 90 * MINUTE });
 
         expect(timerOf(restored.state)).toMatchObject({ kind: 'ringing', endedAt: 90 * MINUTE });
         expect(restored.events).toEqual([{ kind: 'ended', id: 't1', run: 1 }]);
@@ -909,6 +950,17 @@ describe('timerOrder and alarmQueue', () => {
 
         expect(idsOf(restored)).toEqual(['t1', 't2', 't3']);
         expect(timerOrder(restored).every((e) => e.kind === 'live')).toBe(true);
+    });
+
+    it('gives every held timer its own slot', () => {
+        const cancelled = run([
+            { ...START, limit: 10, nowMs: 0 },
+            { ...START, id: 't2', stepIndex: 4, limit: 10, nowMs: 0 },
+            { kind: 'cancel', id: 't1', run: 1, nowMs: SECOND },
+            { kind: 'cancel', id: 't2', run: 1, nowMs: SECOND },
+        ]).state;
+
+        expect(timerOrder(cancelled).map((e) => e.kind)).toEqual(['held', 'held']);
     });
 
     it('alarmQueue holds only the ringing timers, by end instant then id', () => {
@@ -1175,7 +1227,7 @@ describe('a timer carries the origin it was started with', () => {
             const back = reduceTimer(cancelled, {
                 kind: 'restore',
                 id: 't1',
-                limit: TIMER_LIMIT,
+                limit: 1,
                 nowMs: 203 * MINUTE,
             }).state;
 
@@ -1200,7 +1252,7 @@ describe('a timer carries the label it was started with', () => {
         const first = reduceTimer(NO_TIMER, { ...START, label, nowMs: 0 }).state;
         const paused = reduceTimer(first, { kind: 'pause', id: 't1', run: 1, nowMs: SECOND }).state;
         const cancelled = reduceTimer(paused, { kind: 'cancel', id: 't1', run: 1, nowMs: 2 * SECOND }).state;
-        const back = reduceTimer(cancelled, { kind: 'restore', id: 't1', limit: TIMER_LIMIT, nowMs: 3 * SECOND }).state;
+        const back = reduceTimer(cancelled, { kind: 'restore', id: 't1', limit: 1, nowMs: 3 * SECOND }).state;
 
         expect(timerOf(first)?.label).toEqual(label);
         expect(timerOf(back)?.label).toEqual(label);

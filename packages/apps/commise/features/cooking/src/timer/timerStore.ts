@@ -19,6 +19,7 @@
  * @pattern Adapter over TanStack's `focusManager` singleton, which each platform already drives (web from
  *     `visibilitychange`, mobile from `AppState`)
  * @pattern Command — every change is a `TimerCommand` the reducer applies
+ * @pattern Optimistic update with a compensating action — a refused `start` or `restore` is undone by `giveBack`
  */
 import { activeTimerOf, endsCookSession, type KeptSessionStore } from '@commise/features-recipes/session';
 import { focusManager } from '@tanstack/react-query';
@@ -237,7 +238,12 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
         }
     }
 
-    /** After a refused start or restore: its timer leaves the list and the Undos it took are back, in one publish. */
+    /**
+     * After a refused start or restore: its timer leaves the list and the Undos it took are back, in one publish.
+     * Two held Undos can then carry one number, until a restore gives one of them a new one.
+     *
+     * @sideEffect Publishes the new state, so the listeners run.
+     */
     function giveBack(id: string, taken: readonly HeldTimer[]): void {
         const held = new Set(state.undo.map((timer) => timer.id));
 
@@ -260,16 +266,21 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
             try {
                 const outcome = await kept.dispatch({ type: 'timer', command, undo });
 
-                if (outcome.kind === 'refused') {
-                    // The record refused the command (it is full, or the length is past 24 h): this tab's copy was
-                    // stale, so read the record as it is. The cook keeps the Undo, to free a slot and try again.
-                    if (sentIn === session && (command.kind === 'restore' || command.kind === 'start')) {
-                        giveBack(
-                            command.id,
-                            command.kind === 'start' ? dropped : undo.filter((timer) => timer.id === command.id),
-                        );
-                    }
+                // The record refused the command (it is full, or the length is past 24 h): the cook keeps the Undo, to
+                // free a slot and try again.
+                if (
+                    outcome.kind === 'refused' &&
+                    sentIn === session &&
+                    (command.kind === 'restore' || command.kind === 'start')
+                ) {
+                    giveBack(
+                        command.id,
+                        command.kind === 'start' ? dropped : undo.filter((timer) => timer.id === command.id),
+                    );
+                }
 
+                // Nothing was written, so this tab's copy was stale (another tab got there first): read the record.
+                if (outcome.kind !== 'applied') {
                     await kept.reread();
                 }
             } finally {
@@ -318,7 +329,7 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
         start(timer) {
             const id = mintTimerId();
 
-            // Today's screen has room for one Undo, so a start drops them all (C2 removes this).
+            // Today's screen has room for one Undo, so a start drops them all (T-034 removes this).
             const dropped = state.undo;
 
             for (const held of dropped) {

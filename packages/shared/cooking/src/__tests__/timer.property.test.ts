@@ -28,7 +28,7 @@ type Template =
     | { readonly kind: 'restore'; readonly pick: number }
     | { readonly kind: 'ring' | 'settleAway' };
 
-/** The most timers the generated callers allow: the limit in force today (1) and the one S6.U1 brings (10). */
+/** The most timers the generated callers allow: the limit in force today (1) and the one C2 brings (10). */
 const LIMITS = [1, 10] as const;
 
 interface Step {

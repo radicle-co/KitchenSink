@@ -745,7 +745,7 @@ export const apiConfigSchema = baseConfigSchema
     .merge(databasePoolConfigSchema)
     .merge(clerkConfigSchema)
     .merge(serviceAuthConfigSchema)
-    .merge(publicReaderConfigSchema)
+    .extend(publicReaderConfigSchema.shape)
     .merge(storageConfigSchema)
     .merge(rateLimitConfigSchema)
     .merge(foodServiceConfigSchema)

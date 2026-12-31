@@ -28,7 +28,8 @@ export const FadingScroller: FC<FadingScrollerProps> = ({ children, label }) => 
                 {...(edges.scrolls ? { role: 'region', 'aria-label': label, tabIndex: 0 } : {})}
                 // The padding keeps a control the browser scrolls to clear of the fade. `relative`: text for screen
                 // readers only scrolls with the content.
-                className="peer relative min-h-0 flex-1 overflow-y-auto scroll-py-[max(28px,1.25rem)] focus-visible:outline-none"
+                data-snackbar-region
+                className="peer relative min-h-0 flex-1 overflow-y-auto scroll-py-[max(28px,1.25rem)] scroll-pb-[max(28px,1.25rem,var(--snackbar-block,0px))] focus-visible:outline-none"
             >
                 <div ref={setContent}>{children}</div>
             </div>

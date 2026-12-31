@@ -308,6 +308,14 @@ describe('FadingScroller (web)', () => {
         expect(scrollerOf(container).classList.contains('scroll-py-[max(28px,1.25rem)]')).toBe(true);
     });
 
+    it('is a region the snackbar makes room in, and keeps a control above the bar', () => {
+        const { container } = mount();
+        const scroller = scrollerOf(container);
+
+        expect(scroller.hasAttribute('data-snackbar-region')).toBe(true);
+        expect(scroller.classList.contains('scroll-pb-[max(28px,1.25rem,var(--snackbar-block,0px))]')).toBe(true);
+    });
+
     it('takes the new colour when an area changes its ground', async () => {
         const view = (ground: 'readingGround' | 'paperRaised') => (
             <FadingScroller label="Step">

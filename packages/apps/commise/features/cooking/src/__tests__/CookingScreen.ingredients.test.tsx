@@ -92,6 +92,7 @@ async function open(options: {
     await act(async () => {});
     await act(async () => {});
     await settle();
+
     return rendered;
 }
 

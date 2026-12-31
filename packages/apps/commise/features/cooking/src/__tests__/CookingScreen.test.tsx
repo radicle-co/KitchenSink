@@ -1202,6 +1202,7 @@ describe('CookingScreen: focus recovery inside a page that has its own landmarks
         );
         await settle();
         await settle();
+
         return rendered;
     };
 

@@ -123,10 +123,12 @@ const back = () => nav().getByRole('button', { name: /^Back to /u });
 const fill = (button: HTMLElement) => getComputedStyle(pillOf(button)).backgroundColor;
 // The filled tier paints a different surface from the quiet pair; Back is always quiet, so it is the reference.
 const isFilled = (button: HTMLElement) => fill(button) !== fill(back());
+
 const press = async (name: string | RegExp) => {
     await user.click(screen.getByRole('button', { name }));
     await settle();
 };
+
 const tick = (text: string) => user.click(screen.getByRole('checkbox', { name: text }));
 const isDisabled = (button: HTMLElement) => button.getAttribute('aria-disabled') === 'true';
 

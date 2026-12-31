@@ -466,7 +466,7 @@ describe('useCookingSession — the start', () => {
 
     it('starts over from step 1 when Cook it again is pressed before Finish has been written', async () => {
         let open: (() => void) | undefined;
-        let held: Promise<void> | undefined;
+        let held: Promise<void> | undefined = undefined;
         const { kept, data } = makeKeptStore(new Map(), { gate: () => held ?? Promise.resolve() });
         await kept.scope('user_1');
         const { result } = renderHook(() => useCookingSession({ recipeId: 'rec_1', steps: STEPS }), {

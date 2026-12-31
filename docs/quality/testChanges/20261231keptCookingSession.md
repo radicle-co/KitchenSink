@@ -56,7 +56,7 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/allSteps.test
 - coverage: this file, with every row kept.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCookingSession.integration.test.tsx` blob=139f2c52fff9c24dd5f14a542c663a9c8d191dfc
+TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCookingSession.integration.test.tsx` blob=741765e4f17ec0143cb559019645c6949a2ed8b9
 
 - kind: assertionEdit
 - reason: the hook reads the kept record, so results arrive later. A tick queued before Next now stays on the step it was drawn on; Back on Done keeps Done; `idle` is now `cooking`.

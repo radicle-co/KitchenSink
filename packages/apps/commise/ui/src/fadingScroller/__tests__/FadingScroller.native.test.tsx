@@ -6,11 +6,17 @@
  * phone.
  */
 import { act, cleanup, screen } from '@testing-library/react';
+import { formatRgb } from 'culori';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { stubBoundingRects } from '../../testing/boundingRects.js';
-import { fireScrollAndSettle, renderWithTamagui, resolvedStyle } from '../../testing/tamaguiTesting.native.js';
+import {
+    fireScrollAndSettle,
+    renderWithTamagui,
+    resolvedColour,
+    resolvedStyle,
+} from '../../testing/tamaguiTesting.native.js';
 import { role, roleDark } from '../../tokens/colors.js';
 import { FadingScroller } from '../FadingScroller.native.js';
 import { ScrollerArea } from '../ScrollerArea.native.js';
@@ -21,19 +27,27 @@ interface Line {
     readonly height: number;
 }
 
-const textLayouts = new Map<string, (event: { nativeEvent: { lines: readonly Line[] } }) => void>();
+type TextLayoutHandler = (event: { nativeEvent: { lines: readonly Line[] } }) => void;
+
+const textLayouts = new Map<string, TextLayoutHandler | undefined>();
 
 /** A view's place in the content, by its text: [top, height]. */
 let places: Record<string, readonly [number, number]> = {};
 let offset = 0;
+let contentHeight = 300;
 
 vi.mock('../../text/Text.native.js', async (importOriginal) => {
     const actual = await importOriginal<typeof import('../../text/Text.native.js')>();
 
     return {
         ...actual,
-        Text: ({ onTextLayout, ref, children, ...props }: ComponentProps<typeof actual.Text>) => {
-            textLayouts.set(String(children), onTextLayout as never);
+        Text: ({
+            onTextLayout,
+            ref,
+            children,
+            ...props
+        }: ComponentProps<typeof actual.Text> & { onTextLayout?: TextLayoutHandler }) => {
+            textLayouts.set(String(children), onTextLayout);
 
             return (
                 <actual.Text {...props} ref={ref}>
@@ -58,9 +72,11 @@ let restoreRects: () => void;
 beforeEach(() => {
     textLayouts.clear();
     offset = 0;
+    contentHeight = 300;
     // The first area holds one text, the second starts at 150 and holds the other.
-    places = { 'Simmer the sauceThen drain': [0, 300], 'Simmer the sauce': [0, 150], 'Then drain': [150, 150] };
-    places['Simmer the sauce'] = [0, 150];
+    places = { 'Simmer the sauce': [0, 150], 'Then drain': [150, 150] };
+    // A Fabric host view has `measureLayout`; a DOM node has none. `measureField` is mocked, so it is never called.
+    Object.assign(HTMLElement.prototype, { measureLayout: () => undefined });
     restoreRects = stubBoundingRects((element) => {
         if (!(element instanceof HTMLElement)) {
             return undefined;
@@ -70,13 +86,14 @@ beforeEach(() => {
             return { width: 300, height: 100 };
         }
 
-        return element.parentElement?.style.overflowY === 'auto' ? { width: 300, height: 300 } : undefined;
+        return element.parentElement?.style.overflowY === 'auto' ? { width: 300, height: contentHeight } : undefined;
     });
 });
 
 afterEach(() => {
     cleanup();
     restoreRects();
+    Reflect.deleteProperty(HTMLElement.prototype, 'measureLayout');
 });
 
 async function mount(scheme: 'light' | 'dark' = 'light') {
@@ -97,11 +114,16 @@ async function mount(scheme: 'light' | 'dark' = 'light') {
     return result;
 }
 
-const scroller = (container: HTMLElement): HTMLElement =>
-    container.querySelector<HTMLElement>('[style*="overflow-y"]') ??
-    ([...container.querySelectorAll<HTMLElement>('div')].find(
-        (element) => getComputedStyle(element).overflowY === 'auto',
-    ) as HTMLElement);
+/** The first element that scrolls vertically. */
+function scroller(container: HTMLElement): HTMLElement {
+    const found = [...container.querySelectorAll('div')].find((element) => element.style.overflowY === 'auto');
+
+    if (found === undefined) {
+        throw new Error('no scroller was rendered');
+    }
+
+    return found;
+}
 
 /** The edge layers: [fade, cover] of each, top first where both show. */
 const edges = (container: HTMLElement): HTMLElement[] =>
@@ -109,9 +131,24 @@ const edges = (container: HTMLElement): HTMLElement[] =>
         (element) => element.childElementCount === 2,
     );
 
-const fadeOf = (edge: HTMLElement): string => resolvedStyle(edge.firstElementChild as Element, 'backgroundImage');
+/** The fade and the cover of the `index`th edge layer, top first; negative counts from the end. */
+function layersOf(container: HTMLElement, index: number): { edge: Element; fade: Element; cover: Element } {
+    const edge = edges(container).at(index);
+    const fade = edge?.firstElementChild;
+    const cover = edge?.lastElementChild;
 
-const coverHeight = (edge: HTMLElement): string => resolvedStyle(edge.lastElementChild as Element, 'height');
+    if (!edge || !fade || !cover) {
+        throw new Error(`no edge ${index}`);
+    }
+
+    return { edge, fade, cover };
+}
+
+const fadeOf = (container: HTMLElement, index: number): string =>
+    resolvedStyle(layersOf(container, index).fade, 'backgroundImage');
+
+const coverHeight = (container: HTMLElement, index: number): string =>
+    resolvedStyle(layersOf(container, index).cover, 'height');
 
 async function scrollTo(container: HTMLElement, y: number): Promise<void> {
     offset = y;
@@ -129,37 +166,69 @@ const layText = async (text: string, lines: readonly Line[]): Promise<void> => {
 describe('FadingScroller (native)', () => {
     it('fades only the bottom at rest, in the colour of the area under it', async () => {
         const { container } = await mount();
-        const [bottom, ...rest] = edges(container);
-
-        expect(rest).toEqual([]);
-        expect(fadeOf(bottom as HTMLElement)).toContain('paper');
+        expect(edges(container)).toHaveLength(1);
+        expect(fadeOf(container, 0)).toContain('to top, var(--paper)');
     });
 
-    it.each(['light', 'dark'] as const)('resolves the ground’s role in %s', async (scheme) => {
+    // This lane builds Tamagui for the web, where a token is its theme variable: the cover shows the value the variable
+    // holds, and the fade names the same variable. The native build's resolution inside `backgroundImage` is Tamagui's.
+    it.each(['light', 'dark'] as const)('draws the fade and the cover in the area’s role, in %s', async (scheme) => {
         const { container } = await mount(scheme);
         const value = (scheme === 'light' ? role : roleDark).paper;
 
-        expect(fadeOf(edges(container)[0] as HTMLElement)).toContain(value);
+        expect(fadeOf(container, 0)).toBe('linear-gradient(to top, var(--paper), transparent)');
+        expect(resolvedColour(layersOf(container, 0).cover, 'backgroundColor')).toBe(formatRgb(value));
+    });
+
+    it('takes no taps at an edge', async () => {
+        const { container } = await mount();
+
+        expect(resolvedStyle(layersOf(container, 0).edge, 'pointerEvents')).toBe('none');
     });
 
     it('gives each edge its own colour, and follows a scroll', async () => {
         const { container } = await mount();
 
         await scrollTo(container, 100);
-        const [top, bottom] = edges(container);
-
-        expect(fadeOf(top as HTMLElement)).toContain('paper');
-        expect(fadeOf(bottom as HTMLElement)).toContain('canvas');
+        expect(fadeOf(container, 0)).toContain('paper');
+        expect(fadeOf(container, 1)).toContain('canvas');
     });
 
-    it('covers a line by its text’s place in the content, at a scroll offset', async () => {
+    it('covers a line at each edge by its own text’s place in the content, at a scroll offset', async () => {
         const { container } = await mount();
 
-        // The second text stands at 150: its line at y 20 is 170..200. At offset 80 it shows 10 of 30 px.
+        // At offset 80 the view is 80..180. The first text stands at 0: its line at y 60 shows 10 of 30 px at the top.
+        // The second stands at 150: its line at y 20 is 170..200 and shows 10 px at the bottom.
+        await layText('Simmer the sauce', [{ y: 60, height: 30 }]);
         await layText('Then drain', [{ y: 20, height: 30 }]);
         await scrollTo(container, 80);
 
-        expect(coverHeight(edges(container).at(-1) as HTMLElement)).toBe('10px');
+        expect([coverHeight(container, 0), coverHeight(container, 1)]).toEqual(['10px', '10px']);
+    });
+
+    it('has no edge while the content fits', async () => {
+        contentHeight = 100;
+        const { container } = await mount();
+
+        expect(edges(container)).toEqual([]);
+    });
+
+    it('still calls the caller’s handler and ref of a text', () => {
+        const onTextLayout = vi.fn();
+        const ref = vi.fn();
+
+        renderWithTamagui(
+            <ScrollerText ref={ref} onTextLayout={onTextLayout}>
+                Alone
+            </ScrollerText>,
+            'light',
+        );
+        const event = { nativeEvent: { lines: [] } };
+
+        act(() => textLayouts.get('Alone')?.(event));
+
+        expect(onTextLayout).toHaveBeenCalledWith(event);
+        expect(ref).toHaveBeenCalledWith(screen.getByText('Alone'));
     });
 
     it('is a plain text outside a scroller', () => {

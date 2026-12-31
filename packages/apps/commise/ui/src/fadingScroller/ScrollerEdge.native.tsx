@@ -1,10 +1,6 @@
 /**
  * @module @commise/ui/fading-scroller — one edge of the native scroller: a fade to the ground's colour, and over it the
  * ground itself where a line would show less than half. It lies over the content and takes no taps.
- *
- * @pattern Template — two decorative layers from one edge's facts
- *
- * @componentKind render
  */
 import type { FC } from 'react';
 import { View } from 'tamagui';
@@ -15,6 +11,13 @@ import type { ScrollerEdgeProps } from './ScrollerEdge.js';
 /** The fade's length (spec section 4): 28, or 1.25rem at the cook's text size if that is more. */
 const fadeHeight = (textScale: number): number => Math.max(28, 20 * textScale);
 
+/**
+ * Presentational: props → JSX.
+ *
+ * @pattern Template — two decorative layers from one edge's facts
+ *
+ * @componentKind render
+ */
 export const ScrollerEdge: FC<ScrollerEdgeProps> = ({ side, edge }) => {
     const fade = fadeHeight(useTextScale());
     const at = side === 'top' ? { top: 0 } : { bottom: 0 };

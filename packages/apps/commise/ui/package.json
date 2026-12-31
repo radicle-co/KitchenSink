@@ -85,6 +85,8 @@
         "./line-fit": "./src/lineFit/fitLine.ts",
         "./line-fit/web": "./src/lineFit/webLineFit.ts",
         "./horizontal-scroller": "./src/horizontalScroller/index.ts",
+        "./fading-scroller": "./src/fadingScroller/index.ts",
+        "./scroller-text": "./src/fadingScroller/ScrollerText.native.tsx",
         "./icon": "./src/icon/index.ts",
         "./motion": "./src/motion/index.ts",
         "./press-scale": "./src/pressScale/index.ts",

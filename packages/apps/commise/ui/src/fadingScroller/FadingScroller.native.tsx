@@ -2,10 +2,6 @@
  * @module @commise/ui/fading-scroller — the native vertical scroller: an edge fades while more content lies past it,
  * and no line of a `ScrollerText` shows less than half. Both are layers over the content, in the colour of the
  * `ScrollerArea` under that edge.
- *
- * @pattern Template — a fading frame around the host's children
- *
- * @componentKind orchestration
  */
 import type { FC } from 'react';
 import { ScrollView, View } from 'tamagui';
@@ -16,6 +12,13 @@ import { ScrollerHostContext } from './scrollerHostContext.native.js';
 import { useLineRects } from './useLineRects.native.js';
 
 // The label names the web tab stop; a phone has none, and a label on the scroll view would hide its content.
+/**
+ * Orchestration: follows the scroller and places its two edges.
+ *
+ * @pattern Template — a fading frame around the host's children
+ *
+ * @componentKind orchestration
+ */
 export const FadingScroller: FC<FadingScrollerProps> = ({ children }) => {
     const { host, edges, attach, onLayout, onContentSizeChange, onScroll } = useLineRects();
 

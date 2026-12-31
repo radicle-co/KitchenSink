@@ -7,7 +7,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { stubBoundingRects } from '../../testing/boundingRects.js';
-import { resizeObserver } from '../../testing/resizeObserver.js';
+import { reportResize } from '../../testing/resizeObserver.js';
 import { FadingScroller } from '../FadingScroller.js';
 import { ScrollerArea } from '../ScrollerArea.js';
 
@@ -36,12 +36,14 @@ beforeEach(() => {
     Object.defineProperty(Element.prototype, 'clientHeight', { configurable: true, get: () => box.viewport });
     Object.defineProperty(Element.prototype, 'scrollHeight', { configurable: true, get: () => box.content });
     Object.defineProperty(Element.prototype, 'scrollTop', { configurable: true, get: () => box.scrollTop });
+
     Range.prototype.getClientRects = function rects(this: Range) {
         const found = box.rects[this.startContainer.textContent ?? ''] ?? [];
         const list = found.map(([top, bottom]) => new DOMRect(0, top - box.scrollTop, 10, bottom - top));
 
         return Object.assign(list, { item: (index: number) => list[index] ?? null });
     };
+
     restoreRects = stubBoundingRects((element) => {
         const found = AREA_BOXES[element.getAttribute('data-ground') ?? ''];
 
@@ -88,10 +90,10 @@ const edgeOf = (container: HTMLElement, side: 'top' | 'bottom'): HTMLElement | n
     container.querySelector<HTMLElement>(`[data-edge="${side}"]`);
 
 const groundOf = (container: HTMLElement, side: 'top' | 'bottom'): string =>
-    (edgeOf(container, side)?.firstElementChild as HTMLElement | undefined)?.style.backgroundImage ?? '';
+    edgeOf(container, side)?.querySelector<HTMLElement>(':scope > :first-child')?.style.backgroundImage ?? '';
 
 const coverOf = (container: HTMLElement, side: 'top' | 'bottom'): string =>
-    (edgeOf(container, side)?.lastElementChild as HTMLElement | undefined)?.style.height ?? '';
+    edgeOf(container, side)?.querySelector<HTMLElement>(':scope > :last-child')?.style.height ?? '';
 
 const scrollTo = (container: HTMLElement, top: number): void => {
     box.scrollTop = top;
@@ -182,9 +184,7 @@ describe('FadingScroller (web)', () => {
         expect(coverOf(container, 'bottom')).toBe('0px');
 
         box.rects = { 'Simmer ': [[90, 150]] };
-        act(() => {
-            resizeObserver.callback?.([], resizeObserver.observer as ResizeObserver);
-        });
+        act(() => reportResize());
 
         expect(coverOf(container, 'bottom')).toBe('10px');
     });

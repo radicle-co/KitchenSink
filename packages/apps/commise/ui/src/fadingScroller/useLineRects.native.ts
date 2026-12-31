@@ -60,11 +60,15 @@ export function useLineRects(): NativeLineRects {
         [],
     );
     const update = (change: Partial<Resting>): void =>
-        setResting((current) =>
-            Object.entries(change).every(([key, value]) => current[key as keyof Resting] === value)
-                ? current
-                : { ...current, ...change },
-        );
+        setResting((current) => {
+            const next = { ...current, ...change };
+            const same =
+                next.offset === current.offset &&
+                next.viewport === current.viewport &&
+                next.content === current.content;
+
+            return same ? current : next;
+        });
     const host = useMemo(
         () => ({ scroller, contentHeight: resting.content, setLines, setArea }),
         [scroller, resting.content, setLines, setArea],

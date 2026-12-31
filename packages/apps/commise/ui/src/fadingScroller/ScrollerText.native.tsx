@@ -1,10 +1,6 @@
 /**
  * @module @commise/ui/fading-scroller — the design-system `Text` that a `FadingScroller` can read the lines of. Outside
  * a scroller it is a plain `Text`. Text of two styles is one `ScrollerText` with `Text` spans inside.
- *
- * @pattern Decorator — the design-system Text, reporting its lines
- *
- * @componentKind orchestration
  */
 import { useComposedRefs } from '@radix-ui/react-compose-refs';
 import { useEffect, useId, useState, type ComponentProps, type FC } from 'react';
@@ -20,6 +16,13 @@ export type ScrollerTextProps = Omit<ComponentProps<typeof Text>, 'onLayout' | '
     readonly onTextLayout?: (event: NativeSyntheticEvent<TextLayoutEventData>) => void;
 };
 
+/**
+ * Orchestration: draws the text, and reports its lines.
+ *
+ * @pattern Decorator — the design-system Text, reporting its lines
+ *
+ * @componentKind orchestration
+ */
 export const ScrollerText: FC<ScrollerTextProps> = ({ ref, onLayout, onTextLayout, ...props }) => {
     const { host, attach, onLayout: measure, place } = useContentPlace();
     const [lines, setLines] = useState<readonly LineSpan[]>([]);

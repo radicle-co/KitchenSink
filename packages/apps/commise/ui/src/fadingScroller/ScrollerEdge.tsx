@@ -1,10 +1,6 @@
 /**
  * @module @commise/ui/fading-scroller — one edge of the web scroller: a fade to the ground's colour, and over it the
  * ground itself where a line would show less than half. It lies over the content and takes no taps.
- *
- * @pattern Template — two decorative layers from one edge's facts
- *
- * @componentKind render
  */
 import type { FC } from 'react';
 
@@ -16,6 +12,13 @@ export interface ScrollerEdgeProps {
     readonly edge: Edge;
 }
 
+/**
+ * Presentational: props → JSX.
+ *
+ * @pattern Template — two decorative layers from one edge's facts
+ *
+ * @componentKind render
+ */
 export const ScrollerEdge: FC<ScrollerEdgeProps> = ({ side, edge }) => {
     const colour = `var(--color-${kebab(edge.ground)})`;
     const at = side === 'top' ? 'top-0' : 'bottom-0';

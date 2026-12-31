@@ -106,6 +106,7 @@ export function useLineRects(): LineRects {
 
             setEdges((current) => (sameEdges(current, next) ? current : next));
         };
+
         const measure = (): void => {
             lines = linesOf(scroller, content);
             areas = areasOf(scroller, content);

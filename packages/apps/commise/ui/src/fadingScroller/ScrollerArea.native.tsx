@@ -1,10 +1,6 @@
 /**
  * @module @commise/ui/fading-scroller — an area of a `FadingScroller` with its own ground (native). It paints, and
  * tells the scroller where it stands, so that an edge over it takes its colour. Outside a scroller it only paints.
- *
- * @pattern Observer — a subscriber that reports its box to the scroller
- *
- * @componentKind orchestration
  */
 import { useEffect, useId, type FC } from 'react';
 import { View } from 'tamagui';
@@ -12,6 +8,13 @@ import { View } from 'tamagui';
 import type { ScrollerAreaProps } from './props.js';
 import { useContentPlace } from './useContentPlace.native.js';
 
+/**
+ * Orchestration: paints, and reports its box.
+ *
+ * @pattern Observer — a subscriber that reports its box to the scroller
+ *
+ * @componentKind orchestration
+ */
 export const ScrollerArea: FC<ScrollerAreaProps> = ({ children, ground }) => {
     const { host, attach, onLayout, place } = useContentPlace();
     const setArea = host?.setArea;

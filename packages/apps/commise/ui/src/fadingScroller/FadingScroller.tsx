@@ -3,10 +3,6 @@
 /**
  * @module @commise/ui/fading-scroller — the web vertical scroller: an edge fades while more content lies past it, and
  * no line shows less than half. Both are layers over the content, in the colour of the area under that edge.
- *
- * @pattern Template — a fading frame around the host's children
- *
- * @componentKind render
  */
 import type { FC } from 'react';
 
@@ -15,6 +11,13 @@ import type { FadingScrollerProps } from './props.js';
 import { ScrollerEdge } from './ScrollerEdge.js';
 import { useLineRects } from './useLineRects.js';
 
+/**
+ * Orchestration: follows the scroller and places its two edges.
+ *
+ * @pattern Template — a fading frame around the host's children
+ *
+ * @componentKind orchestration
+ */
 export const FadingScroller: FC<FadingScrollerProps> = ({ children, label }) => {
     const { setScroller, setContent, edges } = useLineRects();
 

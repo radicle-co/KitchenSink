@@ -1,8 +1,7 @@
 /** The classes of characters that the readers of a step share, each as a pattern. */
 
 /**
- * The scripts that write no space between words, as the inside of a character class. A letter or a mark of one of them
- * may touch a name or a minus sign.
+ * The scripts that write no space between words, as the inside of a character class.
  */
 export const NO_SPACE_SCRIPTS = ['Han', 'Hiragana', 'Katakana', 'Thai', 'Lao', 'Khmer', 'Myanmar']
     .map((script) => String.raw`\p{Script_Extensions=${script}}`)

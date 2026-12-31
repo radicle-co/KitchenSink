@@ -25,7 +25,7 @@ interface AmountFact {
     readonly low: FactNumber;
     readonly high: FactNumber;
     readonly unit: UnitSymbol | null;
-    /** Null when no name stands straight after the amount. */
+    /** Null when the amount ties to no name. */
     readonly ingredient: string | null;
     /** From the reading copy, so not always as the step has it. */
     readonly written: string;
@@ -90,10 +90,10 @@ function nameAfter(
 
 /**
  * The name each amount ties to. An amount ties to the name straight after it, unless the nearest name before it has it
- * for its own: a name already tied to the amount before has its amount. Asked once per amount, in reading order. Pure
- * per step.
+ * for its own: a name already tied to the amount before has its amount. Stateful: make one per step, and ask once
+ * per amount, in reading order.
  */
-function tier(copy: string, found: readonly NameFound[]): (measure: DigitMeasure) => string | null {
+function makeTie(copy: string, found: readonly NameFound[]): (measure: DigitMeasure) => string | null {
     const startingAt = new Map(found.map((hit) => [hit.at, hit]));
     const tied = new Set<NameFound>();
     let passed = 0;
@@ -151,7 +151,7 @@ export function buildFactsSheet(
         const written = ({ at, length }: { at: number; length: number }): string => copy.slice(at, at + length);
         const times = readTimes(copy);
         const found = findNames(copy);
-        const tiedName = tier(copy, found);
+        const tiedName = makeTie(copy, found);
         const amounts: AmountFact[] = [];
         const temperatures: TemperatureFact[] = [];
         // Times and measures are both in reading order, so one pass over the times is enough.

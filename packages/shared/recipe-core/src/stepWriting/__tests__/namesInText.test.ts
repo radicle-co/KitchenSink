@@ -39,6 +39,7 @@ describe('nameFinder', () => {
             'peanut butter',
             ['peanut butter'],
         ],
+        ['a name the list writes with a space after it', ['flour '], 'Add flour into the bowl.', ['flour ']],
         ['a name in Spanish', ['az\u00facar'], 'Añade az\u00facar.', ['az\u00facar']],
         ['no name inside a word', ['oil'], 'Bring to a boil', []],
         ['no name before the rest of a word', ['salt'], 'salted', []],

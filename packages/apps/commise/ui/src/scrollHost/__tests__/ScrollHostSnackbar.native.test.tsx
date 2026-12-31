@@ -13,15 +13,23 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { coverOf, type CoverRect } from '../../snackbar/snackbarCover.js';
 
 /** Where the simulated scroller ends in the window. */
-const seam = vi.hoisted(() => ({ bottom: 600 }));
+const seam = vi.hoisted(() => ({ bottom: 600, control: 495, offset: 0 }));
 
 vi.mock('../../fieldReveal/measureField.native.js', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../../fieldReveal/measureField.native.js')>()),
     measureScrollerFrame: () => Promise.resolve({ top: 0, bottom: seam.bottom, left: 0, right: 400 }),
     measureCover: (_scroller: object, bar: CoverRect | null) => Promise.resolve(coverOf(seam.bottom, bar)),
     // The page's last control, which ends inside the clearance above the message.
-    measureInScroller: () =>
-        Promise.resolve({ top: 455, height: 40, offset: 0, rect: { top: 455, bottom: 495, left: 0, right: 100 } }),
+    measureInScroller: () => {
+        const bottom = seam.control - seam.offset;
+
+        return Promise.resolve({
+            top: bottom - 40,
+            height: 40,
+            offset: seam.offset,
+            rect: { top: bottom - 40, bottom, left: 0, right: 100 },
+        });
+    },
 }));
 const { onCookScroll, onScrollSettled } = vi.hoisted(() => ({ onCookScroll: vi.fn(), onScrollSettled: vi.fn() }));
 
@@ -54,6 +62,8 @@ const scroller = { scrollTo: vi.fn(), getNativeScrollRef: () => null };
 afterEach(() => {
     cleanup();
     seam.bottom = 600;
+    seam.control = 495;
+    seam.offset = 0;
     delete seen.onRoom;
 });
 
@@ -210,25 +220,44 @@ describe('ScrollHost (native): a control that waits for room', () => {
 });
 
 describe('ScrollHost (native): the room and the scroll', () => {
-    it('keeps the room while the message shows, as the size and the offset come back in steps', async () => {
-        scroller.scrollTo.mockClear();
-        render(tree(BAR, true));
-        await layOut(600, 495);
-        act(() => {
-            seen.revealer?.({ kind: 'clear', field: { measureLayout: () => undefined } });
-        });
-        await flush();
-        await flush();
+    it.each([495, 540])(
+        'keeps the room while the message shows, for content ending at %d, as the size and offset come back in steps',
+        async (content) => {
+            seam.control = content;
+            // The bar takes 112 of the scroller: the room, and the content must scroll to 12 above the bar.
+            const end = content - (BAR.top - 12);
+            scroller.scrollTo.mockClear();
+            render(tree(BAR, true));
+            await layOut(600, content);
+            act(() => {
+                seen.revealer?.({ kind: 'clear', field: { measureLayout: () => undefined } });
+            });
+            await flush();
+            await flush();
 
-        act(() => {
-            seen.bind?.onContentSizeChange(400, 607);
-        });
-        await flush();
-        await flush();
+            act(() => {
+                seen.bind?.onContentSizeChange(400, content + 112);
+            });
+            await flush();
+            await flush();
 
-        expect(seen.room).toBe(112);
-        expect(scroller.scrollTo).toHaveBeenCalledTimes(1);
-    });
+            // The last-but-one step is past the point where the bar stops covering the content, short of the end.
+            for (const offset of [2, end - 4, end]) {
+                seam.offset = offset;
+                await scrollTo(offset);
+
+                expect(seen.room).toBe(112);
+            }
+
+            act(() => {
+                seen.bind?.onMomentumScrollEnd();
+            });
+            await flush();
+
+            expect(seen.room).toBe(112);
+            expect(scroller.scrollTo).toHaveBeenCalledTimes(1);
+        },
+    );
 
     it('draws nothing again for a new content size while no message shows', async () => {
         render(tree(null, true));

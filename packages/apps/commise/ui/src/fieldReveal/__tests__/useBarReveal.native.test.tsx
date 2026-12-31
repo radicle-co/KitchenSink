@@ -381,6 +381,19 @@ describe('a held control the scroller itself hides', () => {
 });
 
 describe('the room a reveal needs', () => {
+    it('stays asked for while a second held control needs none', async () => {
+        const { ask, result } = await host(BAR);
+        act(() => result.current.onContentSizeChange(400, HEIGHT));
+
+        await ask({ kind: 'focus', field: fieldAt(520) });
+        expect(result.current.needsRoom).toBe(true);
+        // A real scroller stops at its content's end; this one has nothing below the fold to scroll to.
+        seam.offset = 0;
+
+        await ask({ kind: 'clear', field: fieldAt(100) });
+        expect(result.current.needsRoom).toBe(true);
+    });
+
     it('is asked for, and the scroll waits until the content holds it', async () => {
         const { ask, result } = await host(BAR);
 

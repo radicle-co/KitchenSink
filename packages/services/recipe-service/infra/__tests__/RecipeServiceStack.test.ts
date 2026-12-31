@@ -1504,3 +1504,44 @@ describe('the hold-clear volume alarm (ADR-0106)', () => {
         expect(Object.keys(matching)).toHaveLength(0);
     });
 });
+
+describe('the public-reader signing key (003A)', () => {
+    const conditionKey = 'secretsmanager:ResourceTag/kitchensink:base-stage';
+
+    it.each([
+        ['prod', 'prod'],
+        ['pr-73', 'sandbox'],
+    ])('gives the %s container the signing secret of the %s base stage', (stage, baseStage) => {
+        const template = synthTemplate(stage, baseStage);
+        const parameters = template.findParameters('*', {
+            Default: `/kitchensink/${baseStage}/public-reader/signing-key-secret-arn`,
+        });
+        const [parameterId] = Object.keys(parameters);
+
+        template.hasResourceProperties('AWS::ECS::TaskDefinition', {
+            ContainerDefinitions: [
+                Match.objectLike({
+                    Secrets: [{ Name: 'RECIPE_PUBLIC_READER_SIGNING_KEY', ValueFrom: { Ref: parameterId } }],
+                }),
+            ],
+        });
+    });
+
+    it.each([
+        ['prod', 'prod'],
+        ['pr-73', 'sandbox'],
+    ])('lets the %s execution role read the key by its tag, at the %s stage only', (stage, baseStage) => {
+        const statements = Object.values(synthTemplate(stage, baseStage).findResources('AWS::IAM::Policy')).flatMap(
+            (policy) => policy.Properties.PolicyDocument.Statement as { Condition?: { StringEquals?: object } }[],
+        );
+        const tagged = statements.filter((statement) =>
+            Object.hasOwn(statement.Condition?.StringEquals ?? {}, conditionKey),
+        );
+
+        expect(tagged).toHaveLength(1);
+        expect(tagged[0]?.Condition?.StringEquals).toStrictEqual({
+            'secretsmanager:ResourceTag/kitchensink:key': 'public-reader-signing',
+            [conditionKey]: baseStage,
+        });
+    });
+});

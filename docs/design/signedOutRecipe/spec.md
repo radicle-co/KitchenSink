@@ -223,7 +223,7 @@ means that the design in `docs/design/publicVersion/` owns the words, and the fe
 | Under the title                                            | both     | "Written by Commise"                                                                            | `ORIGIN_COMMISE_WRITTEN`   | recipeState/messages.ts |
 | Title of the details, and name of the question mark button | both     | "About this recipe"                                                                             | `publicRecipe.about.title` | new                     |
 | Name of the button that closes the details                 | both     | "Close about this recipe"                                                                       | `publicRecipe.about.close` | new                     |
-| First line of the details                                  | both     | "Steps written by Commise with AI, checked by a cook."                                          | `credit.writtenNoCook`     | public version copy     |
+| First line of the details                                  | both     | "Steps written by Commise with AI, read and shared by a cook."                                  | `credit.writtenNoCook`     | public version copy     |
 | Free site only                                             | both     | "Based on a recipe at {site}. Not affiliated."                                                  | `credit.basedOn`           | public version copy     |
 | Last line of the details                                   | both     | "It’s shared under {licenceName}, credited to Commise and contributors, and so are your edits." | `review.licence`           | public version copy     |
 

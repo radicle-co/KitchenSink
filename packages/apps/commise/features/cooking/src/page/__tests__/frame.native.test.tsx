@@ -11,7 +11,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CookingBody } from '../CookingBody.native.js';
 import { CookingAside } from '../CookingAside.native.js';
 import { CookingPage } from '../CookingPage.native.js';
-import { CookingReading } from '../CookingReading.js';
+import { CookingReading } from '../CookingReading.native.js';
+import { ComingBelow } from '../ComingBelow.native.js';
+import { ComingBeside } from '../ComingBeside.native.js';
 
 // jsdom measures no window: this one is a desktop until a row says other.
 const viewport = vi.hoisted(() => ({ width: 1280, height: 800 }));
@@ -71,35 +73,40 @@ describe('CookingAside (native)', () => {
     });
 });
 
-describe('CookingBody (native)', () => {
-    it('stands the recipe column beside the rest on a desktop, with space above the step', () => {
+describe('the row of the page (native)', () => {
+    const page = () =>
         render(
             <CookingBody>
-                <Text>step</Text>
-                <Text>ingredients</Text>
+                <CookingReading label="Step 2 of 6">
+                    <Text>step</Text>
+                    <ComingBelow>
+                        <Text>below</Text>
+                    </ComingBelow>
+                </CookingReading>
+                <ComingBeside label="Coming steps">
+                    <Text>beside</Text>
+                </ComingBeside>
             </CookingBody>,
         );
-        const column = screen.getByText('step').closest('[data-testid="cooking-step-column"]') ?? document.body;
-
-        expect(resolvedStyle(column.parentElement ?? document.body, 'flexDirection')).toBe('row');
-        expect(resolvedStyle(column, 'width')).toBe('704px');
-        expect(resolvedStyle(column, 'paddingTop')).toBe('20px');
-        expect(screen.getByText('ingredients').closest('[data-testid="cooking-step-column"]')).toBeNull();
-    });
+    const column = () => screen.getByTestId('cooking-step-column');
 
     it.each([
-        ['a phone is a column with no fixed width', 390, 844, 'column', ''],
-        ['a phone sideways is a row at 62%', 844, 390, 'row', '62%'],
-    ])('%s', (_name, width, height, direction, columnWidth) => {
+        ['a phone is a column with no fixed width', 390, 844, 'column', '', 'below'],
+        ['a phone sideways is a row at 62%, the coming steps beside', 844, 390, 'row', '62%', 'beside'],
+        ['a desktop keeps the recipe column, the coming steps under the step', 1280, 800, 'row', '704px', 'below'],
+    ])('%s', (_name, width, height, direction, columnWidth, coming) => {
         Object.assign(viewport, { width, height });
-        render(
-            <CookingBody>
-                <Text>step</Text>
-            </CookingBody>,
-        );
-        const column = screen.getByTestId('cooking-step-column');
+        page();
 
-        expect(resolvedStyle(column.parentElement ?? document.body, 'flexDirection')).toBe(direction);
-        expect(column.style.width || resolvedStyle(column, 'width').replace('auto', '')).toBe(columnWidth);
+        expect(resolvedStyle(column().parentElement ?? document.body, 'flexDirection')).toBe(direction);
+        expect(column().style.width || resolvedStyle(column(), 'width').replace('auto', '')).toBe(columnWidth);
+        expect(screen.queryByText('below') === null).toBe(coming !== 'below');
+        expect(screen.queryByText('beside') === null).toBe(coming !== 'beside');
+    });
+
+    it('leaves the space above the step inside the scroller', () => {
+        page();
+
+        expect(resolvedStyle(screen.getByText('step').parentElement ?? document.body, 'paddingTop')).toBe('20px');
     });
 });

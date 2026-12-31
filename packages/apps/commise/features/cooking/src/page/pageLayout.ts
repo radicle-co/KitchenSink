@@ -4,6 +4,9 @@
  *
  * @pattern Policy — one pure rule for both platforms
  */
+import { gapFor } from '@commise/ui/tokens/gapFor';
+import { typeRole } from '@commise/ui/tokens/typography';
+
 import { hasAsideColumn, isSideways, type CookingRoom } from '../room/cookingRoom.js';
 
 /** Sideways, the coming steps stand beside the step, and the step number shows, from this many em of the text. */
@@ -21,11 +24,17 @@ const TWO_DIGITS_FROM = 10;
 const DIGITS_EM = 2.25;
 const DIGITS_GAP = 8;
 
-/** The tablet's and desktop's column, and the least width that flows the later steps on. */
-const COLUMN = { max: 640, from: 640 } as const;
+/** The tablet's and desktop's column. */
+export const COLUMN_PX = 640;
 
-/** What stands beside a sideways section: both edges, the gap, and Back and Next step. */
-const SIDEWAYS_REST = 48 + 32 + 340;
+/** The least width that flows the later steps on. */
+const FLOWS_FROM_PX = 640;
+
+/** The room of Back and Next step where they share a sideways dock row. */
+export const SIDEWAYS_DOCK_PX = 340;
+
+/** What stands beside a sideways section: both edges, the gap, and those two buttons. */
+const SIDEWAYS_REST = 48 + 32 + SIDEWAYS_DOCK_PX;
 
 /** A phone's two side edges, and a tablet's at their narrowest. */
 const EDGES = { phone: 2 * 16, tablet: 2 * 24 } as const;
@@ -89,7 +98,7 @@ export const PAGE_CLASS = {
     number: 'start-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:start-0 [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:start-[24px] min-[1024px]:min-[62rem]:start-[32px]!',
     /** A tick row: it starts in the number's margin, and its gap takes what the box leaves. */
     tickRow:
-        '-ms-[32px] gap-[8px] [@media(max-width:15rem)]:ms-0 [@media(min-width:640px)_and_(min-height:416.02px)]:-ms-[40px] [@media(min-width:640px)_and_(min-height:416.02px)]:gap-[16px] min-[1024px]:min-[62rem]:-ms-[48px]! min-[1024px]:min-[62rem]:gap-[24px]! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ms-0',
+        '-ms-[32px] gap-[max(8px,32px-1.5rem)] [@media(max-width:15rem)]:ms-0 [@media(min-width:640px)_and_(min-height:416.02px)]:-ms-[40px] [@media(min-width:640px)_and_(min-height:416.02px)]:gap-[max(8px,40px-1.5rem)] min-[1024px]:min-[62rem]:-ms-[48px]! min-[1024px]:min-[62rem]:gap-[max(8px,48px-1.5rem)]! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ms-0',
     /** The step before, on a desktop: its words start where the step's do. */
     previous: 'pe-[32px] ps-[80px]',
     /** The header: its edges are the step's. On a desktop it stands in the recipe's column. */
@@ -98,8 +107,17 @@ export const PAGE_CLASS = {
     dock: 'flex flex-col gap-[16px] p-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(max-height:416px)]:flex-row [@media(min-width:640px)_and_(max-height:416px)]:items-center [@media(min-width:640px)_and_(max-height:416px)]:gap-[32px] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pt-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pb-[12px] min-[1024px]:min-[62rem]:grid min-[1024px]:min-[62rem]:grid-cols-[640px_1fr] min-[1024px]:min-[62rem]:items-center min-[1024px]:min-[62rem]:gap-x-[64px] min-[1024px]:min-[62rem]:px-[32px]! min-[1024px]:min-[62rem]:py-[24px]!',
     /** The end view's edges. */
     end: 'px-[16px] py-[24px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] min-[1024px]:min-[62rem]:px-[32px]!',
-    /** Hidden where the ingredients column stands. */
-    body: 'flex min-h-0 flex-1 flex-col [&>:first-child_[data-snackbar-region]>div]:pt-[max(16px,round(up,1.125rem,4px))] [&_[data-snackbar-region]>div]:flex [&_[data-snackbar-region]>div]:min-h-full [&_[data-snackbar-region]>div]:flex-col [&_[data-ground=paperCalm]:last-child]:grow [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:flex-row [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:[&>:first-child]:w-[62%] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:[&>:first-child]:flex-none min-[1024px]:min-[62rem]:flex-row min-[1024px]:min-[62rem]:[&>:first-child]:w-[704px]! min-[1024px]:min-[62rem]:[&>:first-child]:flex-none',
+    /** The row of the page: a column, a row sideways and beside the ingredients. */
+    body: 'flex min-h-0 flex-1 flex-col [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:flex-row min-[1024px]:min-[62rem]:flex-row',
+    /** The step's column: the share a sideways page leaves beside the coming steps, or the desktop's recipe column. */
+    reading:
+        'flex min-h-0 flex-1 flex-col [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:w-[62%] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:flex-none min-[1024px]:min-[62rem]:w-[704px]! min-[1024px]:min-[62rem]:flex-none',
+    /** The space above the step, which grows with the text. A calm ground after it still reaches the dock. */
+    aboveStep: 'flex grow flex-col pt-[calc(4px+1rem)]',
+    /** The coming steps beside the step: a sideways page that is wide enough for its text. */
+    beside: 'hidden min-h-0 flex-1 flex-col [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:flex min-[1024px]:min-[62rem]:hidden!',
+    /** The coming steps under the step: everywhere else. */
+    below: '[@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:hidden min-[1024px]:min-[62rem]:block!',
     phoneOnlyAside: 'min-[1024px]:min-[62rem]:hidden',
     /** The block of later steps: hidden until the coming steps flow on. */
     flows: 'hidden [@media(min-width:640px)_and_(min-height:416.02px)]:block min-[1024px]:min-[62rem]:block',
@@ -115,7 +133,7 @@ const TWO_DIGIT_CLASS = {
     now: 'pe-[16px] ps-[calc(24px+2.25rem)] [@media(max-width:20rem)]:ps-[16px]! [@media(min-width:640px)_and_(min-height:416.02px)]:pe-0 [@media(min-width:640px)_and_(min-height:416.02px)]:ps-[calc(8px+2.25rem)] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:pe-[24px] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:ps-[calc(32px+2.25rem)] min-[1024px]:min-[62rem]:pe-[32px]! min-[1024px]:min-[62rem]:ps-[max(80px,40px+2.25rem)]! [@media(min-width:640px)_and_(min-height:416.02px)]:mx-auto [@media(min-width:640px)_and_(min-height:416.02px)]:w-[min(640px,100%-48px)] min-[1024px]:min-[62rem]:mx-0! min-[1024px]:min-[62rem]:w-auto! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ps-[16px]',
     coming: 'pe-[16px] ps-[calc(24px+2.25rem)] [@media(max-width:20rem)]:ps-[16px]! [@media(min-width:640px)_and_(min-height:416.02px)]:pe-0 [@media(min-width:640px)_and_(min-height:416.02px)]:ps-[calc(8px+2.25rem)] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:px-[24px] min-[1024px]:min-[62rem]:pe-[32px]! min-[1024px]:min-[62rem]:ps-[max(80px,40px+2.25rem)]! [@media(min-width:640px)_and_(min-height:416.02px)]:mx-auto [@media(min-width:640px)_and_(min-height:416.02px)]:w-[min(640px,100%-48px)] min-[1024px]:min-[62rem]:mx-0! min-[1024px]:min-[62rem]:w-auto! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ps-[16px]',
     tickRow:
-        '-ms-[calc(8px+2.25rem)] gap-[max(8px,2.25rem-16px)] [@media(max-width:20rem)]:ms-0! [@media(max-width:20rem)]:gap-[8px]! [@media(min-width:640px)_and_(min-height:416.02px)]:-ms-[calc(8px+2.25rem)] [@media(min-width:640px)_and_(min-height:416.02px)]:gap-[max(16px,2.25rem-16px)] min-[1024px]:min-[62rem]:-ms-[max(48px,8px+2.25rem)]! min-[1024px]:min-[62rem]:gap-[max(24px,2.25rem-16px)]! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ms-0',
+        '-ms-[calc(8px+2.25rem)] gap-[max(8px,8px+0.75rem)] [@media(max-width:20rem)]:ms-0! [@media(max-width:20rem)]:gap-[8px]! [@media(min-width:640px)_and_(min-height:416.02px)]:-ms-[calc(8px+2.25rem)] [@media(min-width:640px)_and_(min-height:416.02px)]:gap-[max(8px,8px+0.75rem)] min-[1024px]:min-[62rem]:-ms-[max(48px,8px+2.25rem)]! min-[1024px]:min-[62rem]:gap-[max(8px,48px-1.5rem,8px+0.75rem)]! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ms-0',
 } as const;
 
 /** The web classes for a recipe of this many steps. */
@@ -149,8 +167,8 @@ export function pageLayout({ width, height, scale }: CookingRoom, stepCount = 1)
     const hasAside = hasAsideColumn(room);
     const sideways = isSideways(room);
     const wideForText = width >= BESIDE_MIN_EM * EM * scale;
-    const comingFlowsOn = !sideways && width >= COLUMN.from;
-    const column = Math.min(COLUMN.max, width - (comingFlowsOn ? EDGES.tablet : EDGES.phone));
+    const comingFlowsOn = !sideways && width >= FLOWS_FROM_PX;
+    const column = Math.min(COLUMN_PX, width - (comingFlowsOn ? EDGES.tablet : EDGES.phone));
 
     return {
         sectionWidth: sideways ? width - SIDEWAYS_REST : column,
@@ -179,7 +197,7 @@ export function pageEdges(room: CookingRoom, stepCount = 1): PageEdges {
     // A desktop's margin holds two digits already, until the text grows.
     const numberedStart = hasAside && stepCount >= TWO_DIGITS_FROM ? Math.max(margin.start, afterDigits) : wordsStart;
     const now = { start: showsStepNumber ? numberedStart : PADS.plain, end: margin.end };
-    const column = comingFlowsOn && !hasAside ? Math.min(COLUMN.max, room.width - EDGES.tablet) : undefined;
+    const column = comingFlowsOn && !hasAside ? Math.min(COLUMN_PX, room.width - EDGES.tablet) : undefined;
 
     return {
         now,
@@ -214,7 +232,7 @@ export function frameEdges(room: CookingRoom): FrameEdges {
     }
 
     // A tablet's column stands in the middle, at least a tablet's side from each edge.
-    const side = comingFlowsOn ? Math.max(EDGES.tablet / 2, (room.width - COLUMN.max) / 2) : EDGES.phone / 2;
+    const side = comingFlowsOn ? Math.max(EDGES.tablet / 2, (room.width - COLUMN_PX) / 2) : EDGES.phone / 2;
 
     return {
         header: { top: comingFlowsOn ? 24 : 16, side },
@@ -244,11 +262,30 @@ export function textWidths(room: CookingRoom, stepCount = 1): TextWidths {
     const column = hasAside
         ? RECIPE_COLUMN_PX
         : comingFlowsOn
-          ? Math.min(COLUMN.max, room.width - EDGES.tablet)
+          ? Math.min(COLUMN_PX, room.width - EDGES.tablet)
           : room.width;
 
     return { now: inside(column, now), coming: inside(column, coming) };
 }
 
-/** The space above the step: 18 px of the text's size, at least 16, rounded up to the 4 px grid. */
-export const stepSpaceAbove = ({ scale }: CookingRoom): number => Math.ceil(Math.max(16, 18 * scale) / 4) * 4;
+/**
+ * The space above the step: the gap between two blocks of the step's own text, at its drawn size.
+ */
+export const stepSpaceAbove = ({ scale }: CookingRoom): number =>
+    gapFor('between', typeRole.stepText.lineHeight * scale);
+
+/**
+ * The step's column.
+ *
+ * @param room - The window less its safe areas, and the cook's text size.
+ * @returns Its width where something stands beside it, else `undefined`. Pure.
+ */
+export function stepColumnWidth(room: CookingRoom): number | `${number}%` | undefined {
+    const { comingBeside, hasAside } = pageLayout(room);
+
+    if (hasAside) {
+        return RECIPE_COLUMN_PX;
+    }
+
+    return comingBeside ? `${Math.round((1 - COMING_SHARE) * 100)}%` : undefined;
+}

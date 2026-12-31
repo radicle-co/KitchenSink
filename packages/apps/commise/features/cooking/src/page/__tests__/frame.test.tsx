@@ -17,6 +17,8 @@ import { CookingBody } from '../CookingBody.js';
 import { CookingAside } from '../CookingAside.js';
 import { CookingPage } from '../CookingPage.js';
 import { CookingReading } from '../CookingReading.js';
+import { ComingBelow } from '../ComingBelow.js';
+import { ComingBeside } from '../ComingBeside.js';
 
 afterEach(cleanup);
 
@@ -42,6 +44,30 @@ describe('CookingReading', () => {
 
         expect(container.textContent).toBe('words');
         expect(container.querySelector('.overflow-y-auto')).not.toBeNull();
+    });
+
+    it('is the step’s column, with the space above the step inside its scroller', () => {
+        const { container } = render(<CookingReading label="Step 2 of 6">words</CookingReading>);
+
+        expect(container.firstElementChild?.className).toBe(PAGE_CLASS.reading);
+        expect(screen.getByText('words').className).toBe(PAGE_CLASS.aboveStep);
+    });
+});
+
+describe('the two places of the coming steps', () => {
+    it('are a scroller beside the step and a block under it', () => {
+        const { container } = render(
+            <>
+                <ComingBeside label="Coming steps">beside</ComingBeside>
+                <ComingBelow>below</ComingBelow>
+            </>,
+        );
+        const [beside, below] = [...container.children];
+
+        expect(beside?.className).toBe(PAGE_CLASS.beside);
+        expect(beside?.querySelector('.overflow-y-auto')?.textContent).toBe('beside');
+        expect(below?.className).toBe(PAGE_CLASS.below);
+        expect(below?.textContent).toBe('below');
     });
 });
 

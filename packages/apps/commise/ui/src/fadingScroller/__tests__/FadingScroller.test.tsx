@@ -464,3 +464,19 @@ describe('FadingScroller (web)', () => {
         expect(edgeOf(container, 'top')?.querySelector<HTMLElement>(':scope > :first-child')?.style.top).toBe('10px');
     });
 });
+
+describe('FadingScroller (web): the content box', () => {
+    it('is a column of at least the frame, and only the calm ground grows into its rest', () => {
+        const { container } = render(
+            <FadingScroller label="Recipe">
+                <ScrollerArea ground="readingGround">one</ScrollerArea>
+                <ScrollerArea ground="paperCalm">two</ScrollerArea>
+            </FadingScroller>,
+        );
+        const [first, calm] = [...container.querySelectorAll('[data-ground]')];
+
+        expect(calm?.parentElement?.className).toBe('flex min-h-full flex-col');
+        expect(calm?.className).toBe('grow');
+        expect(first?.getAttribute('class')).toBeNull();
+    });
+});

@@ -6,6 +6,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { gapCss } from '@commise/ui/tokens/gapFor';
+
 import { pageClass, PAGE_CLASS } from '../pageLayout.js';
 
 interface Window {
@@ -87,6 +89,21 @@ const pad = (classes: string, side: 's' | 'e' | 't' | 'b', window: Window): numb
     return rankOf(first) < 0 ? 0 : numberOf(classes, first, window);
 };
 
+/** `hidden`, `flex` or `block`, as the winning class says. */
+const displayOf = (classes: string, window: Window): string => {
+    let best: { rank: number; name: string } = { rank: -1, name: 'block' };
+
+    for (const name of ['hidden', 'flex', 'block']) {
+        const winner = winnerOf(classes, name, window);
+
+        if (winner !== undefined && winner.rank >= best.rank) {
+            best = { rank: winner.rank, name };
+        }
+    }
+
+    return best.name;
+};
+
 const has = (classes: string, utility: string, window: Window): boolean =>
     valueOf(classes, utility, window) !== undefined;
 
@@ -133,6 +150,34 @@ describe('the web classes of the step', () => {
     });
 });
 
+/** Window, steps, then the gap after a tick box: the margin less the box's column, at least 8. */
+const TICK_GAP = [
+    ['a phone', 390, 844, 1, 6, 8],
+    ['a narrow tablet at 125%', 640, 900, 1.25, 6, 10],
+    ['a narrow tablet at 150%, twelve steps', 640, 900, 1.5, 12, 26],
+    ['a desktop', 1280, 800, 1, 6, 24],
+    ['a desktop, twelve steps', 1280, 800, 1, 12, 24],
+] as const;
+
+describe('the web classes of a tick row and the step before', () => {
+    it.each(TICK_GAP)('give %s its gap', (_name, width, height, scale, steps, gap) => {
+        expect(numberOf(pageClass(steps).tickRow, 'gap', { width, height, scale })).toBe(gap);
+    });
+
+    it('start the step before where the step’s words start on a desktop', () => {
+        const window = { width: 1280, height: 800, scale: 1 };
+
+        for (const steps of [6, 12]) {
+            const { previous, now } = pageClass(steps);
+
+            expect([pad(previous, 's', window), pad(previous, 'e', window)]).toEqual([
+                pad(now, 's', window),
+                pad(now, 'e', window),
+            ]);
+        }
+    });
+});
+
 /** Window, then the header's top and sides, and the dock's top, sides and bottom. */
 const FRAME = [
     ['a phone', 390, 844, 1, 16, 16, 16, 16, 16],
@@ -157,27 +202,30 @@ describe('the web classes of the frame', () => {
     });
 });
 
-/** Window, then: the body's direction and the step column's width. */
+/** Window, then: the body's direction, the step column's width, and whether the coming steps stand beside. */
 const BODY = [
-    ['a phone', 390, 844, 1, false, undefined],
-    ['a tablet upright', 820, 1180, 1, false, undefined],
-    ['a small phone sideways', 667, 375, 1, true, '62%'],
-    ['a small phone sideways at 150%', 667, 375, 1.5, false, undefined],
-    ['a phone sideways at 200%', 844, 390, 2, false, undefined],
-    ['a desktop', 1280, 800, 1, true, '704px'],
-    ['a desktop at 200%', 1280, 800, 2, false, undefined],
+    ['a phone', 390, 844, 1, false, undefined, false],
+    ['a tablet upright', 820, 1180, 1, false, undefined, false],
+    ['a small phone sideways', 667, 375, 1, true, '62%', true],
+    ['a small phone sideways at 150%', 667, 375, 1.5, false, undefined, false],
+    ['a phone sideways at 200%', 844, 390, 2, false, undefined, false],
+    ['a short desktop window', 1280, 400, 1, true, '704px', false],
+    ['a desktop', 1280, 800, 1, true, '704px', false],
+    ['a desktop at 200%', 1280, 800, 2, false, undefined, false],
 ] as const;
 
 describe('the web classes of the body', () => {
-    it.each(BODY)('lays out %s', (_name, width, height, scale, row, column) => {
+    it.each(BODY)('lays out %s', (_name, width, height, scale, row, column, beside) => {
         const window = { width, height, scale };
+        const shown = (classes: string) => displayOf(classes, window) !== 'hidden';
 
         expect(has(PAGE_CLASS.body, 'flex-row', window)).toBe(row);
-        expect(valueOf(PAGE_CLASS.body, '\\[&>:first-child\\]:w', window)).toBe(column);
+        expect(valueOf(PAGE_CLASS.reading, 'w', window)).toBe(column);
+        // Exactly one of the two places draws the coming steps.
+        expect([shown(PAGE_CLASS.beside), shown(PAGE_CLASS.below)]).toEqual([beside, !beside]);
     });
 
-    it('leaves the space above the step that grows with the text, and grows a calm ground to the dock', () => {
-        expect(PAGE_CLASS.body).toContain('pt-[max(16px,round(up,1.125rem,4px))]');
-        expect(PAGE_CLASS.body).toContain('[&_[data-ground=paperCalm]:last-child]:grow');
+    it('leaves the space above the step that grows with the text', () => {
+        expect(PAGE_CLASS.aboveStep).toContain(`pt-[${gapCss('between', 'stepText').replace(/ /g, '')}]`);
     });
 });

@@ -72,7 +72,7 @@ export interface CookingAsideProps extends CookingScrollProps {
     readonly scrollerLabel: string;
 }
 
-/** The row of the page: the step's scroller first, then what stands beside it. */
+/** A part that only places its children. */
 export interface CookingBodyProps {
     readonly children: ReactNode;
 }

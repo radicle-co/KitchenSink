@@ -575,7 +575,7 @@ test('the waiting line unpins a foot that would cover the typed phrase field at 
  * so it is the line that could cover the field.
  */
 for (const height of [568, 800]) {
-    test(`the warning of a failed list leaves the typed phrase field whole at 320 x ${height} and 200% text`, async ({
+    test(`the warning of a failed list leaves the typed phrase field whole at 320 x ${String(height)} and 200% text`, async ({
         page,
     }) => {
         const { dialog, phrase, failList } = await openWaitingErase(page, height);

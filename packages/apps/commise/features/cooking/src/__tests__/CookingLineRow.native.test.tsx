@@ -13,6 +13,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const press = vi.hoisted(() => ({ pressed: false }));
+// Undefined leaves jsdom's unmeasured window, where a line draws unfitted.
+const viewport = vi.hoisted(() => ({ width: undefined as number | undefined }));
 
 // react-native-web's Pressable does not toggle `pressed` from jsdom events, so a held row is the house stand-in. It renders
 // the real Pressable whenever nothing is pressed, so every other case here runs on the real one.
@@ -20,7 +22,15 @@ vi.mock('react-native', async (importOriginal) => {
     const { pressedPressable } = await import('@commise/ui/testing/pressed-pressable');
     const actual = await importOriginal<typeof import('react-native')>();
 
-    return { ...actual, Pressable: pressedPressable(actual, () => press.pressed) };
+    return {
+        ...actual,
+        Pressable: pressedPressable(actual, () => press.pressed),
+        useWindowDimensions: () => {
+            const window = actual.useWindowDimensions();
+
+            return { ...window, width: viewport.width ?? window.width };
+        },
+    };
 });
 
 import { CookingLineRow } from '../CookingLineRow.native.js';
@@ -42,6 +52,7 @@ function faceOf(style: Face | { readonly regular: Face }): string {
 afterEach(() => {
     cleanup();
     press.pressed = false;
+    viewport.width = undefined;
 });
 
 const LINE = 'Heat 1.5 tbsp. oil in a wide pan.';
@@ -161,5 +172,28 @@ describe('CookingLineRow (native)', () => {
 
         expect(resolvedStyle(drawn, 'width')).toBe(box);
         expect(resolvedStyle(glyphSlot, 'height')).toBe(slot);
+    });
+});
+
+// CL-651: the words drawn may carry soft hyphens and be a step smaller; the name is always the line itself. The twin
+// takes web's props (§14.4): this file's renders are the type check of that call.
+describe('CookingLineRow (native), fitted', () => {
+    it('draws a word too wide for a narrow window with break points, smaller, named by the line alone', () => {
+        const word = 'Schwarzwälderkirschtorte';
+        viewport.width = 200;
+        render(<CookingLineRow line={{ ...lineOf(false, vi.fn()), text: word }} emphasis="focus" />);
+
+        const row = screen.getByRole('checkbox', { name: word });
+
+        expect(row.textContent).toContain('\u00ad');
+        // The words' element is the glyph slot's sibling: the only house `Text` in the row.
+        const words = row.querySelector('[name="CommiseText"]');
+
+        if (words === null) {
+            throw new Error('The row draws no words.');
+        }
+
+        expect(words.textContent.replaceAll('\u00ad', '')).toBe(word);
+        expect(getComputedStyle(words).fontSize).toBe('18px');
     });
 });

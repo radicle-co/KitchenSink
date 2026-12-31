@@ -10,6 +10,7 @@ import {
     PUBLIC_VERSION_LIVE_JOB_STATES,
     expiredJobState,
     expiryWrite,
+    isFinalJob,
     type PublicVersionJobState,
 } from '../jobExpiry.js';
 
@@ -94,5 +95,24 @@ describe('expiryWrite', () => {
         ['failed', 'cancelled', undefined, undefined, true],
     ])('%s to %s with %s attempts: %s attempts, final %s', (from, to, held, attempts, isFinal) => {
         expect(expiryWrite(from, to, held)).toStrictEqual({ attempts, isFinal });
+    });
+});
+
+describe('isFinalJob', () => {
+    it.each<[PublicVersionJobState, boolean, boolean, boolean]>([
+        ['pending', false, false, false],
+        ['writing', false, false, false],
+        ['ready', false, false, false],
+        ['checkRefused', false, true, false],
+        ['failed', false, true, false],
+        ['budgetSpent', true, true, true],
+        ['cancelled', true, true, true],
+        ['published', true, true, true],
+    ])('%s: final with 2 attempts %s, with 3 %s, without a holder %s', (state, two, three, none) => {
+        expect([isFinalJob(state, 2), isFinalJob(state, 3), isFinalJob(state, undefined)]).toStrictEqual([
+            two,
+            three,
+            none,
+        ]);
     });
 });

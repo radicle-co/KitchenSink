@@ -397,9 +397,17 @@ describe('the record is the truth across tabs', () => {
                     .join(),
             ),
         );
+        const both: boolean[] = [];
+
+        one.timers.subscribe(() => {
+            const { timers, undo } = one.timers.getSnapshot();
+
+            both.push(timers.some((t) => t.id === id) && undo.some((t) => t.id === id));
+        });
         one.timers.command({ kind: 'restore', id: id ?? '' });
         await settle();
 
+        expect(both).not.toContain(true);
         // The screen is told the moment the Undo is back, and again when the record is read: a bare assignment of
         // the Undo notifies no one at the first of the two.
         expect(seen.filter((undoId) => undoId === id)).toHaveLength(2);
@@ -439,6 +447,22 @@ describe('a start the record refuses', () => {
 
         expect(one.timers.getSnapshot().undo.map((t) => t.id)).toEqual([held]);
         expect(one.timers.getSnapshot().timers.map((t) => t.id)).toEqual(stored(device).timers.map((t) => t.id));
+    });
+
+    it('never shows the refused timer beside the Undo it gives back', async () => {
+        const { one, held } = await staleTab();
+        const seen: { readonly live: readonly string[]; readonly undo: readonly string[] }[] = [];
+
+        one.timers.subscribe(() => {
+            const { timers, undo } = one.timers.getSnapshot();
+
+            seen.push({ live: timers.map((t) => t.id), undo: undo.map((t) => t.id) });
+        });
+        const refused = start(one.timers);
+        await settle();
+
+        expect(seen.at(-1)?.undo).toEqual([held]);
+        expect(seen.filter((state) => state.live.includes(refused) && state.undo.includes(held))).toEqual([]);
     });
 
     it('keeps the Undo of a cancel made before the refusal arrives, beside the one given back', async () => {
@@ -632,9 +656,18 @@ describe('added time past 24 h in another tab', () => {
         // Tab one takes the timer to 23 h 59 m. Tab two still holds 12 h, so its own copy accepts two more hours.
         one.timers.command({ kind: 'addTime', id, run: 1, addMs: (11 * 60 + 59) * MINUTE });
         await settle();
+        const seen: string[] = [];
+
+        two.timers.subscribe(() => {
+            const { timers, undo } = two.timers.getSnapshot();
+
+            seen.push(`${timers.map((t) => t.id).join()}|${String(undo.length)}`);
+        });
         two.timers.command({ kind: 'addTime', id, run: 1, addMs: 120 * MINUTE });
         await settle();
 
+        // Only a refused start or restore takes a timer off the screen: this one stays in every published state.
+        expect(new Set(seen)).toEqual(new Set([`${id}|0`]));
         expect(two.timers.getSnapshot().timers[0]).toMatchObject({ durationMs: (23 * 60 + 59) * MINUTE });
         expect(stored(device).timers).toHaveLength(1);
     });

@@ -60,6 +60,7 @@ describe('fitLine', () => {
         ['Simmer 5--10 minutes.', 'Simmer 5--10 minutes.'],
         ['Rest--then', 'Rest--\u200bthen'],
         ['Stir\u2014then', 'Stir\u2014\u200bthen'],
+        ['On medium-high, slow-simmer.', 'On medium-\u200bhigh, slow-\u200bsimmer.'],
     ])('draws %s on a 328 row as %s', (text, drawn) => {
         expect(fitLine(text, 328, 'readingLarge', 2).text).toBe(drawn);
     });

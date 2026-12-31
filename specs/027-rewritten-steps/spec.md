@@ -299,7 +299,7 @@ can always cook from the original steps.
   in memory from the saved steps. Spec 003B stores one, because its job keeps no source step text once the job ends. Both run the one function.
 - **FR-043**: Flow Steps MUST carry a credit line wherever they are shown:
     - attached, to the owner: "Steps written by Commise from this recipe." (key `recipes.flowSteps.credit.attached`);
-    - after a replace on a public recipe the cook wrote: "Steps written by Commise with AI, checked by {cook}."
+    - after a replace on a public recipe the cook wrote: "Steps written by Commise with AI, read and shared by {cook}."
       (`recipes.flowSteps.credit.publicOwn`);
     - after a replace on a private copy of another site's recipe: "Steps written by Commise. Based on a recipe at
       {site}." (`recipes.flowSteps.credit.privateSourced`). It replaces the copy's "Saved from {site}" wording,

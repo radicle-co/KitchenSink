@@ -6,7 +6,7 @@
 import { hyphenateSync } from 'hyphen/en-us';
 
 import { AFTER_INNER_DASH, SOFT_HYPHEN, ZERO_WIDTH_SPACE } from './breaks.js';
-import { wordWidthEm, type TableFace } from './wordWidth.js';
+import { wordWidthEm, type LabelFace } from './wordWidth.js';
 
 /**
  * One letter as a reader sees it: with its combining marks and skin tone, a whole flag, or a joined emoji. Not
@@ -28,7 +28,7 @@ const LONGEST_PART = 44;
  * A part too long for Android, with neighbouring pieces joined left to right while the joined piece and its hyphen fill
  * at most half the row, which leaves room for Android's rounding. It joins existing points only. Pure.
  */
-function joinPieces(part: string, maxEm: number, face: TableFace): string {
+function joinPieces(part: string, maxEm: number, face: LabelFace): string {
     if (part.length <= LONGEST_PART) {
         return part;
     }
@@ -73,7 +73,7 @@ const BESIDE_AMOUNT = new RegExp(`(?<=[\\p{N}\\p{Pd}])${SOFT_HYPHEN}|${SOFT_HYPH
  * @param face - The face the word is drawn in.
  * @returns The word, unchanged but for the break points.
  */
-export function softHyphenate(word: string, maxEm: number, face: TableFace = 'interRegular'): string {
+export function softHyphenate(word: string, maxEm: number, face: LabelFace): string {
     return word
         .split(TYPED_BREAKS)
         .map((part) =>

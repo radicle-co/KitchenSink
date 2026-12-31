@@ -88,8 +88,8 @@ const SIGNED_STEP = 'Stir the s\u0430lt, add sa|t and sel\u2009fin, then \u200fr
 
 /** The fields every recorded recipe answer below shares. */
 const RECIPE = {
-    id: '00000000-0000-4000-8000-0000000000a7',
-    ownerId: '01JANSWERSOFTODAYCOOK0001',
+    id: RECIPE_ID,
+    ownerId: COOK,
     prepTimeMinutes: 10,
     cookTimeMinutes: 20,
     totalTimeMinutes: 30,
@@ -107,7 +107,7 @@ const RECIPE = {
     nutrition: { calories: 0, proteinG: 0, carbsG: 0, fatG: 0, isComplete: false, freshness: 'fresh' },
     ingredients: [
         {
-            ingredientId: '00000000-0000-4000-8000-00000000a701',
+            ingredientId: BASIL.lookupId,
             name: 'Basil',
             foodId: 'R-basil',
             hasVariants: false,
@@ -143,7 +143,7 @@ const STORED = {
 
 /** The import's own view, before its items and counts. */
 const IMPORT_VIEW = {
-    id: '66666666-6666-4666-8666-000000000001',
+    id: IMPORT_ID,
     matchMode: 'keepAsWritten',
     visibility: 'private',
     cursorOrdinal: 0,
@@ -153,6 +153,9 @@ const IMPORT_VIEW = {
     pause: null,
     nextAfter: null,
 };
+
+/** One item, in no stage yet; a row names the stage it is in. */
+const COUNTS = { total: 1, received: 0, parsing: 0, matched: 0, saved: 0, refused: 0 };
 
 let app: AnswersApp;
 
@@ -339,14 +342,7 @@ describe('a bulk file import', () => {
 
         imports.findHeader.mockResolvedValue(header);
         imports.insertHeader.mockResolvedValue({ kind: 'created', header });
-        imports.countsByStage.mockResolvedValue({
-            total: 1,
-            received: 0,
-            parsing: 0,
-            matched: 1,
-            saved: 0,
-            refused: 0,
-        });
+        imports.countsByStage.mockResolvedValue({ ...COUNTS, matched: 1 });
         imports.verdictFingerprint.mockResolvedValue({ count: 0, latest: null });
         imports.countUnsavedPrivate.mockResolvedValue(0);
         items.upsertItems.mockResolvedValue({ kind: 'stored' });
@@ -361,14 +357,7 @@ describe('a bulk file import', () => {
     });
 
     it('takes the file', async () => {
-        imports.countsByStage.mockResolvedValue({
-            total: 1,
-            received: 1,
-            parsing: 0,
-            matched: 0,
-            saved: 0,
-            refused: 0,
-        });
+        imports.countsByStage.mockResolvedValue({ ...COUNTS, received: 1 });
         const answer = await app.send('POST', '/import', {
             id: IMPORT_ID,
             expectedTotal: 3,
@@ -384,7 +373,7 @@ describe('a bulk file import', () => {
             status: 201,
             body: {
                 ...IMPORT_VIEW,
-                counts: { total: 1, received: 1, parsing: 0, matched: 0, saved: 0, refused: 0 },
+                counts: { ...COUNTS, received: 1 },
                 items: [
                     {
                         ordinal: 0,
@@ -404,14 +393,7 @@ describe('a bulk file import', () => {
     it('saves a matched, paid item as a private recipe and takes no further unit', async () => {
         items.findSaveCandidates.mockResolvedValue([makeItem(matched)]);
         items.findPage.mockResolvedValue([makeListedItem({ ...matched, stage: 'saved', recipeId: RECIPE_ID })]);
-        imports.countsByStage.mockResolvedValue({
-            total: 1,
-            received: 0,
-            parsing: 0,
-            matched: 0,
-            saved: 1,
-            refused: 0,
-        });
+        imports.countsByStage.mockResolvedValue({ ...COUNTS, saved: 1 });
         const readsBefore = sourceRecordReads();
 
         const answer = await app.send('POST', `/import/${IMPORT_ID}/advance`);
@@ -420,14 +402,14 @@ describe('a bulk file import', () => {
             status: 200,
             body: {
                 ...IMPORT_VIEW,
-                counts: { total: 1, received: 0, parsing: 0, matched: 0, saved: 1, refused: 0 },
+                counts: { ...COUNTS, saved: 1 },
                 items: [
                     {
                         ordinal: 0,
                         title: SIGNED_TITLE,
                         stage: 'saved',
                         review: 'pending',
-                        statement: { kind: 'public_web', citation: 'https://example.com/recipes/soup' },
+                        statement: { kind: matched.sourceKind, citation: matched.citation },
                         visibility: null,
                         recipeId: RECIPE_ID,
                         issue: null,

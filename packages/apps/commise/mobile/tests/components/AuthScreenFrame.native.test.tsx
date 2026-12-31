@@ -381,6 +381,7 @@ describe('AuthScreenFrame — the field reveal', () => {
                 written.push(top);
             },
         });
+
         const scrollTall = (height: number): void => {
             Object.defineProperty(scroll, 'offsetHeight', { value: height, configurable: true });
             act(() => {

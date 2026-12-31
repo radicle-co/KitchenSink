@@ -35,6 +35,7 @@ interface Introspected {
     readonly extra?: Record<string, unknown>;
     readonly _internal?: {
         readonly modResults?: {
+            readonly ios?: { readonly entitlements?: Record<string, unknown> };
             readonly android?: {
                 readonly manifest?: { readonly manifest?: { readonly 'uses-permission'?: UsesPermission[] } };
             };
@@ -142,6 +143,24 @@ describe('the cooking alarm, as prebuild would write it', () => {
 
     it('adds no background audio mode on iOS', () => {
         expect(config?.ios?.infoPlist?.UIBackgroundModes ?? []).not.toContain('audio');
+    });
+});
+
+/** The timer alert's native half (plan 0020, KTD10): the library's own plugin adds to what the app config says. */
+describe('the timer alerts, as prebuild would write them', () => {
+    const { config } = introspect(publishableKey('test', 'arriving-gecko-18.clerk.accounts.dev'));
+    const permissions = config?._internal?.modResults?.android?.manifest?.manifest?.['uses-permission'] ?? [];
+    const named = (name: string) => permissions.filter((entry) => entry.$?.['android:name'] === name);
+
+    it('declares SCHEDULE_EXACT_ALARM, and never USE_EXACT_ALARM', () => {
+        expect(named('android.permission.SCHEDULE_EXACT_ALARM')).toHaveLength(1);
+        expect(named('android.permission.USE_EXACT_ALARM')).toHaveLength(0);
+    });
+
+    it('asks for no push: the library’s own plugin adds aps-environment, and the app takes it off', () => {
+        expect(config?._internal?.modResults?.ios?.entitlements).toBeDefined();
+        expect(config?._internal?.modResults?.ios?.entitlements).not.toHaveProperty('aps-environment');
+        expect(config?.ios?.entitlements).not.toHaveProperty('aps-environment');
     });
 });
 

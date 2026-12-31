@@ -39,6 +39,7 @@ import {
     AndroidConfig,
     withAndroidManifest,
     withDangerousMod,
+    withEntitlementsPlist,
     type ConfigPlugin,
     type ExportedConfig,
 } from 'expo/config-plugins';
@@ -264,6 +265,19 @@ export const withLoopbackCleartext: ConfigPlugin<{ readonly hosts: readonly stri
     );
 
 /**
+ * Take off the iOS push entitlement, which `expo-notifications`' own plugin adds by itself. The timer alerts are made on
+ * the phone (plan 0020, KTD10), and no push is ever sent.
+ *
+ * @pattern Adapter over Expo's config-plugin mods (`withEntitlementsPlist`)
+ */
+const withoutPushEntitlement: ConfigPlugin = (config) =>
+    withEntitlementsPlist(config, (mod) => {
+        delete mod.modResults['aps-environment'];
+
+        return mod;
+    });
+
+/**
  * The whole app config for an environment.
  *
  * @param env - The build environment (`process.env` at prebuild / build time).
@@ -303,8 +317,9 @@ export function buildAppConfig(env: Readonly<Record<string, string | undefined>>
         },
         android: {
             package: ANDROID_PACKAGE,
-            // The cooking alarm's `Vibration` does nothing on Android without it (a normal permission, no prompt).
-            permissions: ['android.permission.VIBRATE'],
+            // The cooking alarm's `Vibration` does nothing on Android without VIBRATE (a normal permission, no prompt).
+            // SCHEDULE_EXACT_ALARM lets the cook allow on-time timer alerts; USE_EXACT_ALARM is never declared.
+            permissions: ['android.permission.VIBRATE', 'android.permission.SCHEDULE_EXACT_ALARM'],
             adaptiveIcon: {
                 foregroundImage: './src/assets/adaptiveIcon.png',
                 backgroundColor: '#ffffff',
@@ -343,7 +358,10 @@ export function buildAppConfig(env: Readonly<Record<string, string | undefined>>
     };
 
     // Applied here rather than listed in `plugins`, which names packages only: a local plugin is a function.
-    return cleartextHosts.length > 0 ? withLoopbackCleartext(config, { hosts: cleartextHosts }) : config;
+    // Added here, before the `plugins` list runs, so this mod runs after the library's and has the last word.
+    const local = withoutPushEntitlement(config);
+
+    return cleartextHosts.length > 0 ? withLoopbackCleartext(local, { hosts: cleartextHosts }) : local;
 }
 
 export default (): ExportedConfig => buildAppConfig(process.env);

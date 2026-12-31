@@ -102,7 +102,7 @@ the same fact).
 | Two-way fact check                                                            | `…/stepWriting/factCheck.ts`                                              |
 | Hashed fingerprint and the shingle measure (each consumer owns its threshold) | `packages/shared/wording-fingerprint/src/wordShingles.ts` (020 reuses it) |
 | Content digest                                                                | `…/stepWriting/contentDigest.ts` (pure; used by service and worker)       |
-| Engine `rewriteSteps(sheet, writer, wording) → Outcome`                       | `…/stepWriting/rewriteSteps.ts`                                           |
+| Engine `rewriteSteps` (sheet, source steps, writer, wording, time reader)     | `…/stepWriting/rewriteSteps.ts`                                           |
 | Bedrock writer adapter                                                        | `packages/services/recipe-workers/src/stepWriting/gatedStepWriter.ts`     |
 | Worker handler                                                                | `packages/services/recipe-workers/src/handlers/rewrittenStepsWorker.ts`   |
 | API, tables, eligibility, apply                                               | `packages/services/recipe-service/src/recipes/rewrittenSteps/`            |

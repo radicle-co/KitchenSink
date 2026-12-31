@@ -17,7 +17,8 @@ Phase 0 for `plan.md`. Each item: decision, rationale, alternatives rejected.
 ## R2. Fact check: two-way multiset across the whole recipe
 
 - **Decision**: extract the same categories from the result with the same extractor. Compare per category as
-  multisets over the whole recipe (steps may merge, split or reorder). Normalise before comparing: amounts to
+  multisets over the whole recipe (steps may merge, split or reorder). Values are compared as the sheet has them, by
+  value and without `written`, and an as-written number and a null scale are never converted. Normalise before comparing: amounts to
   canonical quantity + unit, temperatures to °C integer with the stated scale kept, durations to seconds ranges,
   ingredient names by the recipe's own ingredient-line names. Any missing or extra element fails. The check compares
   (quantity, unit, ingredient) triples, not bare amounts, so two amounts swapped between ingredients fail.

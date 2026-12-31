@@ -28,14 +28,14 @@ TEST-CHANGE: `packages/apps/commise/features/recipes/tests/__integration__/cookM
 - coverage: cookMarksKeptStore integration test over the real kept store (Clear, Undo, reload); useCookMarks test (one line shared by page and cooking).
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/recipes/src/detail/__tests__/useServingScale.test.tsx` blob=0a6e84f3356b6b748203dd1e462750d5904451d8
+TEST-CHANGE: `packages/apps/commise/features/recipes/src/detail/__tests__/useServingScale.test.tsx` blob=49107a989a230cd413a23f32d55e002f6a96d746
 
 - kind: delete
 - reason: the serving-count module store is removed with its rows.
 - coverage: the useServingScale rows in this file, with a new row for the clamp on write.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/recipes/src/detail/__tests__/useCookMarks.test.tsx` blob=d5af465971ba38c54630f60572f23c8fea72cb8a
+TEST-CHANGE: `packages/apps/commise/features/recipes/src/detail/__tests__/useCookMarks.test.tsx` blob=aee5394f54a2927d499538cb67a2c2ca07130a91
 
 - kind: assertionEdit
 - reason: the hook reads the kept session; the sign-out row left the hook.
@@ -89,4 +89,11 @@ TEST-CHANGE: `packages/apps/commise/mobile/tests/screens/RecipeDetailScreen.nati
 - kind: specialCase
 - reason: the kept store applies a tick after a turn, so two unchanged values are awaited.
 - coverage: this row; the same expected values.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/recipes/src/session/kept/__tests__/keptCommands.test.ts` blob=eaf024e61358c8dc7f0a27d5675ff198b18194b4
+
+- kind: assertionEdit
+- reason: the page's step command now moves a session's step, so the row "never touches a session" changed.
+- coverage: this file (a step on a session moves only the step; remove writes nothing) and the held-store row in useCookMarks.test.tsx, red before the reducer change.
 - reviewer: qse

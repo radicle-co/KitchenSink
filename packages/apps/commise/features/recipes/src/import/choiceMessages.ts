@@ -85,6 +85,137 @@ export interface ChoiceMessages {
     readonly creditPreview: {
         readonly label: string;
     };
+    readonly flag: {
+        readonly title: PluralText;
+        readonly step: string;
+        readonly allergen: string;
+        readonly fix: string;
+        readonly added: string;
+        readonly rewrite: string;
+    };
+    readonly blocked: {
+        readonly title: string;
+        readonly body: string;
+        readonly bodyBoth: string;
+        readonly bodyFull: string;
+        readonly bodyFinal: string;
+        readonly bodyFinalFull: string;
+        readonly bodyFinalBoth: string;
+    };
+    readonly failed: {
+        readonly title: string;
+        readonly titleFinal: string;
+        readonly body: string;
+        readonly bodyBoth: string;
+        readonly bodyFull: string;
+        readonly bodyFinal: string;
+        readonly bodyFinalFull: string;
+        readonly bodyFinalBoth: string;
+        readonly done: string;
+    };
+    readonly budget: {
+        readonly title: string;
+        readonly line: string;
+        readonly body: string;
+        readonly bodyFull: string;
+        readonly bodyBoth: string;
+    };
+    readonly checkUnavailable: {
+        readonly body: string;
+        readonly bodyBoth: string;
+        readonly bodyFull: string;
+    };
+    readonly full: {
+        readonly line: string;
+        readonly free: string;
+    };
+    readonly publicExists: {
+        readonly published: string;
+        readonly link: string;
+        readonly writing: string;
+        readonly inReview: string;
+    };
+    readonly privateOnly: {
+        readonly line: string;
+        readonly paidRecent: string;
+        readonly noSteps: string;
+        readonly noSource: string;
+        readonly language: string;
+        readonly languageUnsure: string;
+    };
+    readonly deadEnd: {
+        readonly title: string;
+        readonly body: string;
+        readonly free: string;
+        readonly close: string;
+        readonly closeNote: string;
+        readonly closed: string;
+    };
+    readonly unknown: {
+        readonly title: string;
+        readonly bodyWeb: string;
+        readonly bodyApp: string;
+        readonly goToMyRecipes: string;
+    };
+    readonly refusedWord: {
+        readonly mixedScripts: string;
+        readonly lookAlike: string;
+        readonly direction: string;
+        readonly hiddenInStep: string;
+        readonly hiddenInName: string;
+        readonly hiddenSomewhere: string;
+        readonly bodyPublish: string;
+        readonly bodyPublishName: string;
+        readonly bodyHiddenPublish: string;
+        readonly field: string;
+        readonly goTo: string;
+        readonly goToPlace: string;
+    };
+    readonly ageConfirm: {
+        readonly title: string;
+        readonly body: string;
+        readonly yes: string;
+        readonly notNow: string;
+    };
+    readonly later: {
+        readonly action: string;
+        readonly failed: string;
+    };
+    readonly offerChanged: {
+        readonly line: string;
+    };
+    readonly notSent: {
+        readonly line: string;
+    };
+    readonly itemNotReady: {
+        readonly line: string;
+    };
+    readonly allowanceRefused: {
+        readonly line: PluralText;
+    };
+    readonly discard: {
+        readonly done: string;
+    };
+    readonly done: {
+        readonly private: string;
+        readonly public: string;
+        readonly both: string;
+        readonly linkPublic: string;
+        readonly linkPrivate: string;
+    };
+    readonly yourImports: {
+        readonly publicWriting: string;
+        readonly publicReady: string;
+    };
+    readonly publicPage: {
+        readonly hiddenOwner: string;
+        readonly hiddenReader: string;
+        readonly report: string;
+        readonly reportSignIn: {
+            readonly title: string;
+            readonly body: string;
+        };
+    };
 }
 
 /** The words of the public version, `en` only (the one shipped locale). */
@@ -181,6 +312,158 @@ export const choiceMessages: LocalizedMessages<ChoiceMessages> = {
         },
         creditPreview: {
             label: 'Your public version will say',
+        },
+        flag: {
+            title: {
+                one: 'One thing to look at',
+                other: '{count} things to look at',
+            },
+            step: 'Your copy says “{line}”. Ours leaves it out.',
+            allergen: 'Your copy uses {ingredient}. Our steps don’t mention it.',
+            fix: 'Add it in Edit steps, or we can write it again.',
+            added: 'Your steps say “{line}”, but your recipe doesn’t. Change it in Edit steps, or let us write it again.',
+            rewrite: 'Write it again',
+        },
+        blocked: {
+            title: 'We can’t publish this version',
+            body: 'The words are still too close to the original page. Let us write it again, or keep it just for you.',
+            bodyBoth:
+                'The words are still too close to the original page. Let us write it again, or stop here. Your copy is saved.',
+            bodyFull:
+                'The words are still too close to the original page. Write it again, or discard this import. It won’t count as one of your imports.',
+            bodyFinal:
+                'The words are still too close to the original page. We can’t write it again. You can keep it just for you.',
+            bodyFinalFull:
+                'The words are still too close to the original page. We can’t write it again. Your private recipes are full, so you can only discard this import. It won’t count as one of your imports.',
+            bodyFinalBoth:
+                'The words are still too close to the original page. We can’t write it again. Your copy is saved.',
+        },
+        failed: {
+            title: 'We couldn’t write the public version this time',
+            titleFinal: 'We couldn’t write the public version',
+            body: 'Try again, or keep it just for you. You can share it later from the recipe.',
+            bodyBoth: 'Your copy is saved. Try again, or share it later from the recipe.',
+            bodyFull:
+                'We couldn’t write the public version. Try again, or discard this import. It won’t count as one of your imports.',
+            bodyFinal: 'We can’t try again for this one. You can keep it just for you.',
+            bodyFinalFull:
+                'We can’t try again for this one. Your private recipes are full, so you can only discard this import. It won’t count as one of your imports.',
+            bodyFinalBoth: 'We can’t try again for this one. Your copy is saved.',
+            done: 'Done',
+        },
+        budget: {
+            title: 'We can’t write public versions right now',
+            line: 'We can’t write public versions right now. Save it just for you.',
+            body: 'Keep it just for you.',
+            bodyFull:
+                'Your private recipes are full, so you can only discard this import. It won’t count as one of your imports.',
+            bodyBoth: 'Your copy is saved. You can share it later from the recipe.',
+        },
+        checkUnavailable: {
+            body: 'We can’t check this version right now. Try again in a moment, or keep it just for you.',
+            bodyBoth:
+                'We can’t check this version right now. Your copy is saved. Try again in a moment, or share it later from the recipe.',
+            bodyFull:
+                'We can’t check this version right now. Try again in a moment, or discard this import. It won’t count as one of your imports.',
+        },
+        full: {
+            line: 'You can share this one with everyone. All {limit} of your private recipes are in use, so it can’t be kept just for you.',
+            free: 'To make room, delete a private recipe or share one.',
+        },
+        publicExists: {
+            published: 'There’s already a public version of this recipe.',
+            link: 'See the public version',
+            writing: 'A public version of this recipe is being written.',
+            inReview: 'There’s already a public version of this recipe, but it can’t be opened right now.',
+        },
+        privateOnly: {
+            line: 'This one stays just for you. We can’t write a public version of it.',
+            paidRecent:
+                'This page is still new, so the recipe stays just for you. You can share a public version after {date}.',
+            noSteps:
+                'There are no steps to write from yet. Save it, add steps in the editor, then share a public version.',
+            noSource:
+                'This one stays just for you. We can only share a public version of a recipe saved with the link to its page.',
+            language: 'This one stays just for you. We can’t write public versions in its language.',
+            languageUnsure:
+                'This one stays just for you. We can’t tell which language it’s in, so we can’t write a public version of it.',
+        },
+        deadEnd: {
+            title: 'Your private recipes are full',
+            body: 'This one can’t be shared right now, and all {limit} of your private recipes are in use.',
+            free: 'To make room, delete a private recipe or share one. Then import this one again.',
+            close: 'Close',
+            closeNote: 'This recipe isn’t saved.',
+            closed: 'Import cancelled. Nothing was saved.',
+        },
+        unknown: {
+            title: 'We can’t show this page',
+            bodyWeb:
+                'This page may be out of date. Load it again. If that doesn’t help, look for the recipe in My recipes.',
+            bodyApp: 'Your app may be out of date. Update it, or look for the recipe in My recipes.',
+            goToMyRecipes: 'Go to My recipes',
+        },
+        refusedWord: {
+            mixedScripts: '“{word}” mixes letters from two alphabets',
+            lookAlike: '“{word}” has a sign that doesn’t belong in a word',
+            direction: '“{word}” has a hidden sign that changes its reading order',
+            hiddenInStep: 'Step {count} has a hidden sign that changes its reading order',
+            hiddenInName: 'The recipe name has a hidden sign that changes its reading order',
+            hiddenSomewhere: 'The text has a hidden sign that changes its reading order',
+            bodyPublish: 'Type the word again in Edit steps, then publish. Nothing is public yet.',
+            bodyPublishName: 'Type the word again in Recipe name, then publish. Nothing is public yet.',
+            bodyHiddenPublish: 'Clear it and type it again, then publish.',
+            field: 'Type “{word}” again.',
+            goTo: 'Go to the word',
+            goToPlace: 'Go to the place',
+        },
+        ageConfirm: {
+            title: 'Before you publish',
+            body: 'Publishing on Commise is for people 16 or over.',
+            yes: 'I’m 16 or over',
+            notNow: 'Not now',
+        },
+        later: {
+            action: 'Share a public version',
+            failed: 'We couldn’t check this recipe right now. Try again in a moment.',
+        },
+        offerChanged: {
+            line: 'Something changed since you chose. Have a look and pick again.',
+        },
+        notSent: {
+            line: 'That didn’t go through. Try again.',
+        },
+        itemNotReady: {
+            line: 'We’re still getting this recipe ready. Try again in a moment.',
+        },
+        allowanceRefused: {
+            line: {
+                one: 'You’ve used your import allowance of {count} recipe in 24 hours. You can import again from {time}. Nothing was saved. This recipe waits for you in To review in My recipes.',
+                other: 'You’ve used your import allowance of {count} recipes in 24 hours. You can import again from {time}. Nothing was saved. This recipe waits for you in To review in My recipes.',
+            },
+        },
+        discard: {
+            done: 'Import discarded.',
+        },
+        done: {
+            private: '{title} is saved, just for you.',
+            public: '{title} is published. We’re checking it now.',
+            both: '{title} is saved for you, and the public version is published. We’re checking it now.',
+            linkPublic: 'See the public version',
+            linkPrivate: 'See my copy',
+        },
+        yourImports: {
+            publicWriting: 'Writing the public version',
+            publicReady: 'Public version ready to read',
+        },
+        publicPage: {
+            hiddenOwner: 'Hidden after a report. Only you can see it now.',
+            hiddenReader: 'This recipe isn’t available right now.',
+            report: 'Report a problem',
+            reportSignIn: {
+                title: 'Sign in to report a problem',
+                body: 'A report hides this recipe until we check it, so we need to know who sent it.',
+            },
         },
     },
 };

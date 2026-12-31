@@ -7,7 +7,7 @@
 import { inArray, sql } from 'drizzle-orm';
 import { check, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
 
-export const SOURCE_LISTS = ['paidSite', 'federalPublisher', 'honouredLicence'] as const;
+const SOURCE_LISTS = ['paidSite', 'federalPublisher', 'honouredLicence'] as const;
 
 export type SourceList = (typeof SOURCE_LISTS)[number];
 

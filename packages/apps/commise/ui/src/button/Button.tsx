@@ -77,9 +77,9 @@ export const Button: FC<ButtonProps> = (props) => {
 
     const glyphClass = buttonGlyphClass(variant, glyphToneOf(props));
     const glyph =
-        busy || icon !== undefined ? (
+        busy || (icon !== undefined && icon !== null) ? (
             <span aria-hidden="true" className={`inline-flex shrink-0 items-center ${glyphClass}`.trimEnd()}>
-                {busy || icon === undefined ? (
+                {busy || icon === undefined || icon === null ? (
                     <Spinner className="animate-spin" scaleWith={{ role: BUTTON_LABEL_ROLE }} />
                 ) : (
                     <Icon name={icon} size={BUTTON_GLYPH_SIZE} scaleWith={{ role: BUTTON_LABEL_ROLE }} />

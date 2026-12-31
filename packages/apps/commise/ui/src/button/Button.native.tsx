@@ -134,9 +134,9 @@ export const Button: FC<ButtonProps> = (props) => {
     const geometry: ViewStyle = { minHeight: height, borderRadius: height / 2 };
 
     const glyph: ReactNode =
-        busy || icon !== undefined ? (
+        busy || (icon !== undefined && icon !== null) ? (
             <View style={styles.glyph} aria-hidden>
-                {busy || icon === undefined ? (
+                {busy || icon === undefined || icon === null ? (
                     <Spinner color={theme.colors[glyphRole]} scaleWith={{ role: BUTTON_LABEL_ROLE }} />
                 ) : (
                     <Icon

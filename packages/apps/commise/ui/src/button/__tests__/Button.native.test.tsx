@@ -771,3 +771,11 @@ describe('Button (native) — a sign with no words', () => {
         expect(pillOf(screen.getByRole('button', { name: 'Add' })).children).toHaveLength(1);
     });
 });
+
+describe('Button (native) — a primary whose sign has no room', () => {
+    it('draws its words alone where the caller says so', () => {
+        renderWithTamagui(<Button icon={null}>Next step</Button>, 'light');
+
+        expect(pillOf(screen.getByRole('button', { name: 'Next step' })).children).toHaveLength(1);
+    });
+});

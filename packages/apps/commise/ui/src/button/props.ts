@@ -139,8 +139,8 @@ interface ButtonCommon {
 /** A primary (the default) button: a glyph is required. */
 interface PrimaryButton extends ButtonCommon {
     readonly variant?: 'primary';
-    /** The meaning the button's glyph draws. */
-    readonly icon: IconName;
+    /** The meaning the button's glyph draws. `null` says there is no room for it: the words stand alone. */
+    readonly icon: IconName | null;
     /** Secondary only: a glyph on the `action` fill already takes the label's colour. */
     readonly glyphTone?: never;
 }

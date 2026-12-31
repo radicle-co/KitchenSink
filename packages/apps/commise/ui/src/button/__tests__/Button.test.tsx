@@ -713,3 +713,14 @@ describe('Button (web) — a sign with no words', () => {
         expect(screen.getByRole('button', { name: 'Add' }).children).toHaveLength(1);
     });
 });
+
+describe('Button (web) — a primary whose sign has no room', () => {
+    it('draws its words alone where the caller says so', () => {
+        render(<Button icon={null}>Next step</Button>);
+
+        const button = screen.getByRole('button', { name: 'Next step' });
+
+        expect(button.children).toHaveLength(1);
+        expect(button.querySelector('svg')).toBeNull();
+    });
+});

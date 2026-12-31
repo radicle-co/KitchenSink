@@ -216,7 +216,7 @@ describe('RecipesService.create — line composition (T043b)', () => {
 
             await service.create(OWNER_PRINCIPAL, CREATE_DTO, undefined);
 
-            const [frozen] = vi.mocked(versions.createSnapshot).mock.calls[0]?.[0].snapshot.ingredients ?? [];
+            const frozen = vi.mocked(versions.createSnapshot).mock.calls[0]?.[0].snapshot.ingredients.at(0);
 
             expect(frozen?.isWholeLine).toBe(isWholeLine ? true : undefined);
         },

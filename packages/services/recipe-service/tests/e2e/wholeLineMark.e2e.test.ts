@@ -10,6 +10,7 @@ import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
+import { recipeSchema } from '@kitchensink/recipe-core';
 
 import { bootRecipeApp, type BootedRecipeApp } from './harness.js';
 import { bearerFor, startFoodFake, type FoodFake } from '../support/foodFake.js';
@@ -25,11 +26,6 @@ const SCOPE = 'e2e-whole-line';
 const AUTHOR = '01JWHOLELINEE2E00AUTHOR000';
 const BRISKET = `${SCOPE}-brisket`;
 
-interface RecipeBody {
-    readonly id: string;
-    readonly currentVersion: number;
-}
-
 /** What the recipe's one line is bound to now. */
 interface BoundLine {
     readonly lookupId: string;
@@ -40,7 +36,7 @@ let booted: BootedRecipeApp;
 let pool: pg.Pool;
 let food: FoodFake;
 
-async function json<T>(method: string, path: string, expected: number, body?: unknown): Promise<T> {
+async function json(method: string, path: string, expected: number, body?: unknown): Promise<unknown> {
     const response = await fetch(`${booted.baseUrl}${path}`, {
         method,
         headers: { authorization: bearerFor(AUTHOR), 'content-type': 'application/json' },
@@ -49,11 +45,14 @@ async function json<T>(method: string, path: string, expected: number, body?: un
     const text = await response.text();
 
     if (response.status !== expected) {
-        throw new Error(`${method} ${path} answered ${response.status}, expected ${expected}: ${text}`);
+        throw new Error(`${method} ${path} answered ${String(response.status)}, expected ${String(expected)}: ${text}`);
     }
 
-    return JSON.parse(text) as T;
+    return JSON.parse(text);
 }
+
+const recipeRefSchema = recipeSchema.pick({ id: true, currentVersion: true });
+type RecipeRef = ReturnType<typeof recipeRefSchema.parse>;
 
 /** Declare a name the way the import's save does. */
 async function declare(words: string, isWholeLine: boolean): Promise<string> {
@@ -78,17 +77,17 @@ async function lineOf(recipeId: string): Promise<BoundLine> {
           WHERE i.recipe_id = $1`,
         [recipeId],
     );
-    const [line] = rows;
+    const line = rows.at(0);
 
     if (rows.length !== 1 || line === undefined) {
-        throw new Error(`recipe ${recipeId} has ${rows.length} lines, expected one`);
+        throw new Error(`recipe ${recipeId} has ${String(rows.length)} lines, expected one`);
     }
 
     return line;
 }
 
-async function createRecipe(ingredientId: string): Promise<RecipeBody> {
-    return json<RecipeBody>('POST', '/api/v1/recipes', 201, {
+async function createRecipe(ingredientId: string): Promise<RecipeRef> {
+    const created = await json('POST', '/api/v1/recipes', 201, {
         publicConfirmation: PUBLIC_CONFIRMATION_AS_SHOWN,
         title: `${SCOPE} braise`,
         servings: 2,
@@ -99,14 +98,16 @@ async function createRecipe(ingredientId: string): Promise<RecipeBody> {
         ingredients: [{ ingredientId, quantity: { kind: 'exact', value: 1 }, unit: '' }],
         steps: [{ instruction: 'Braise.' }],
     });
+
+    return recipeRefSchema.parse(created);
 }
 
 async function currentVersionOf(recipeId: string): Promise<number> {
-    return (await json<RecipeBody>('GET', `/api/v1/recipes/${recipeId}`, 200)).currentVersion;
+    return recipeRefSchema.parse(await json('GET', `/api/v1/recipes/${recipeId}`, 200)).currentVersion;
 }
 
 async function restore(recipeId: string, versionNumber: number): Promise<void> {
-    await json('POST', `/api/v1/recipes/${recipeId}/versions/${versionNumber}/restore`, 200, {});
+    await json('POST', `/api/v1/recipes/${recipeId}/versions/${String(versionNumber)}/restore`, 200, {});
 }
 
 describe('the whole-line mark (e2e, assembled app + real database)', () => {
@@ -120,19 +121,16 @@ describe('the whole-line mark (e2e, assembled app + real database)', () => {
     });
 
     afterAll(async () => {
-        if (pool !== undefined) {
-            await pool.query(`DELETE FROM recipes WHERE owner_id = $1`, [AUTHOR]);
-            await pool.query(`DELETE FROM ingredient_resolution_mappings WHERE user_id = $1`, [AUTHOR]);
-            await deleteBindingsMatching(pool, `${SCOPE}%`);
-            await pool.end();
-        }
-
-        await booted?.close();
-        await food?.close();
+        await pool.query(`DELETE FROM recipes WHERE owner_id = $1`, [AUTHOR]);
+        await pool.query(`DELETE FROM ingredient_resolution_mappings WHERE user_id = $1`, [AUTHOR]);
+        await deleteBindingsMatching(pool, `${SCOPE}%`);
+        await pool.end();
+        await booted.close();
+        await food.close();
     });
 
     it('adds a boolean column that is never null and is false by default', async () => {
-        const { rows } = await pool.query(
+        const { rows } = await pool.query<{ data_type: string; is_nullable: string; column_default: string }>(
             `SELECT data_type, is_nullable, column_default
                FROM information_schema.columns
               WHERE table_name = 'unresolved_foods' AND column_name = 'is_whole_line'`,
@@ -177,7 +175,7 @@ describe('the whole-line mark (e2e, assembled app + real database)', () => {
         });
         expect((await lineOf(recipe.id)).isWholeLine).toBeNull();
         // The declaration is gone, so the restore below cannot reuse it.
-        const { rows } = await pool.query(`SELECT 1 FROM food_lookups WHERE id = $1`, [declared]);
+        const { rows } = await pool.query<{ id: string }>(`SELECT id FROM food_lookups WHERE id = $1`, [declared]);
         expect(rows).toStrictEqual([]);
 
         await restore(recipe.id, edited);

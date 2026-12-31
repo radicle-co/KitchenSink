@@ -431,7 +431,7 @@ describe('createFreeform — a cook’s declared name', () => {
     it('records a declaration and answers it as user-entered, with no status', async () => {
         const h = build();
 
-        const ingredient = await h.service.createFreeform(makeCanonicalName('grandma’s spice mix'));
+        const ingredient = await h.service.createFreeform(makeCanonicalName('grandma’s spice mix'), false);
 
         expect(h.lookups.recordFailure).toHaveBeenCalledWith(
             expect.objectContaining({ reasonCode: 'author_declared' }),

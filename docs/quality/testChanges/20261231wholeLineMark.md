@@ -7,11 +7,11 @@ TEST-CHANGE: `packages/services/recipe-service/src/database/__tests__/foodLookup
 - coverage: the same expectation, now stricter by the one new field.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-service/src/ingredients/domain/__tests__/failureOutcome.test.ts` blob=36d69f14bd05270f5ddb2cc3332b727a7d74ad43
+TEST-CHANGE: `packages/services/recipe-service/src/ingredients/domain/__tests__/failureOutcome.test.ts` blob=72d8711fd008c061f73a1d0863a15fabab51ba6c
 
 - kind: assertionEdit
-- reason: the strict expected declaration gains `isWholeLine`.
-- coverage: the same expectation, now stricter by the one new field.
+- reason: the strict expected declaration gains `isWholeLine`, and the call states it.
+- coverage: the same expectation, now stricter, and a new case for a failed lookup.
 - reviewer: qse
 
 TEST-CHANGE: `packages/services/recipe-service/src/versions/__tests__/versionLine.restorer.test.ts` blob=119eb868a39146e654347278088ac31f969a0699
@@ -26,4 +26,11 @@ TEST-CHANGE: `packages/services/recipe-service/src/versions/__tests__/restoreLin
 - kind: assertionEdit
 - reason: each expected `declare` decision gains `isWholeLine`.
 - coverage: the same expectation, now stricter by the one new field.
+- reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/src/ingredients/__tests__/ingredients.controller.test.ts` blob=f6e0b545712d2a996dbdf6d01b8bc78d7db6b49d
+
+- kind: assertionEdit
+- reason: the expected declaration calls state that a typed name is not a whole line.
+- coverage: the same expectations, now stricter: a mark of `true` fails them.
 - reviewer: qse

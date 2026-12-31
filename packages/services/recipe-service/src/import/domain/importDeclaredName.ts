@@ -50,7 +50,7 @@ export function importDeclaredNameIdsOf(slot: DeclaredNameSlot, sha256Hex: (text
 
 /**
  * The name `text` can be declared under: canonical and cut to a declared name's length, or `undefined` when it has no
- * visible content. A line with no usable name is declared under its raw line, and marked as a whole line.
+ * visible content.
  *
  * @param text - A parsed phrase, or a raw line.
  * @returns The name. Pure.

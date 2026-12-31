@@ -163,7 +163,7 @@ export function failureOf(input: {
  * @param isWholeLine - Whether the name is a whole line, kept as written.
  * @returns The record to write. Pure.
  */
-export function declaredFailure(name: string, normalizedKey: string, isWholeLine = false): NewFailure {
+export function declaredFailure(name: string, normalizedKey: string, isWholeLine: boolean): NewFailure {
     return {
         name,
         normalizedKey,

@@ -129,13 +129,13 @@ const recipes = { create: vi.fn() };
 const verdicts = { findBandsByKeys: vi.fn(), findExhaustedKeys: vi.fn(), findBudgetSpentKeys: vi.fn() };
 const refs = { resolve: vi.fn() };
 
-const declareOnce = vi.fn(async (failure: NewFailure) => makeUnresolvedArm({ failure }));
+const declareOnce = vi.fn((failure: NewFailure) => Promise.resolve(makeUnresolvedArm({ failure })));
 
 /** The stubbed declaration every save test but the whole-line one uses. */
 const STUBBED_INGREDIENTS: Provider[] = [
     {
         provide: IngredientsService,
-        useValue: { addByRef: vi.fn(), createFreeformOnce: vi.fn(async () => ({ id: 'I-free' })) },
+        useValue: { addByRef: vi.fn(), createFreeformOnce: vi.fn(() => Promise.resolve({ id: 'I-free' })) },
     },
 ];
 
@@ -175,7 +175,7 @@ async function compile(slots: PrivateSlotsPort = UNLIMITED_PRIVATE_SLOTS, ingred
             { provide: RECIPE_LINE_VERIFICATIONS_DAL, useValue: verdicts },
             { provide: CURATION_DISAGREEMENT_SINK, useValue: curationSink },
             { provide: FoodRefsGateway, useValue: refs },
-            { provide: FoodLookupsDal, useValue: { findByIds: vi.fn(async () => new Map()), declareOnce } },
+            { provide: FoodLookupsDal, useValue: { findByIds: vi.fn(() => Promise.resolve(new Map())), declareOnce } },
             { provide: ParseJobsService, useValue: { createPrepaid: vi.fn(), retry: vi.fn() } },
             { provide: PARSE_JOB_MATCHES_DAL, useValue: { findForJob: vi.fn(async () => []) } },
             { provide: MatchProposalService, useValue: { proposeForJobs: vi.fn() } },

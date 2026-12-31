@@ -5,17 +5,12 @@
  * @pattern Specification — a predicate over plain inputs. Any unknown input refuses, so a broken record, a bad
  * date or a moved clock errs toward not asking, never toward asking early.
  */
-
-/** The per-user device record (plan 0011 KTD2). `lastRequestAt` is an ISO 8601 instant. */
-export interface StoreReviewRecord {
-    readonly finishes: number;
-    readonly lastRequestAt?: string | undefined;
-}
+import type { StoreReviewEntry } from './storeReviewRecord.js';
 
 /** Everything the rule reads. */
 export interface ReviewPolicyInput {
     /** `undefined` means not loaded or corrupt, which is not "never asked". */
-    readonly record: StoreReviewRecord | undefined;
+    readonly record: StoreReviewEntry | undefined;
     /** The account's `createdAt`, an ISO 8601 instant. */
     readonly accountCreatedAt: string | undefined;
     /** True when a paywall, offer or permission sheet already showed this app session (`anyShown()`). */

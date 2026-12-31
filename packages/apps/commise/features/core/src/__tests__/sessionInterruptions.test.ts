@@ -28,8 +28,10 @@ describe('sessionInterruptions (plan 0011 KTD4)', () => {
     });
 
     it('lists every owner kind', () => {
-        expect([...INTERRUPTION_KINDS].sort()).toEqual(
-            ['offer', 'paywall', 'pushPermission', 'storeReview', 'timerAlertPermission'].sort(),
+        const byName = (a: string, b: string): number => a.localeCompare(b);
+
+        expect([...INTERRUPTION_KINDS].sort(byName)).toEqual(
+            ['offer', 'paywall', 'pushPermission', 'storeReview', 'timerAlertPermission'].sort(byName),
         );
     });
 

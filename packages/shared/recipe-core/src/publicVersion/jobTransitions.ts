@@ -1,6 +1,6 @@
 /**
- * The state table of a public-version writing job: which event moves which state, and what the move owes. The worker,
- * the service and the sweep are to read it. Expiry and the end of a job come from `jobExpiry.ts`.
+ * The state table of a public-version writing job: which event moves which state, and what the move owes. What an
+ * expiry does and when a job ends for good come from `jobExpiry.ts`.
  *
  * @pattern State
  */

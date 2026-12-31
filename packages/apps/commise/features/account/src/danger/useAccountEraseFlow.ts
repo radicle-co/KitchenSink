@@ -15,8 +15,8 @@
  *
  * **The confirm waits for the recipes.** While they load it is not allowed, and `confirm.onPress` itself refuses, so a
  * leaf that forgets to disable sends nothing. When they failed it is allowed, and the line at the button says that all
- * private recipes are deleted, until a recipe step was accepted. Only a ticked recipe that is offered now is sent: none after a failed
- * read. The ticks themselves are never dropped, so a list that is read again holds them.
+ * private recipes are deleted, until a recipe step was accepted. Only a ticked recipe that is offered now is sent: none
+ * after a failed read. The ticks themselves are never dropped, so a list that is read again holds them.
  *
  * @pattern State — the dialog as one headless hook over the attempts, with `confirm.onPress` as its one Command over
  *     `useErasureSequence`
@@ -101,6 +101,27 @@ function errorLineOf(input: {
     return heardNow ? erase.error : undefined;
 }
 
+/** The line at the button, only with the right phrase: why it waits, or what a press without a list deletes. Pure. */
+function buttonLineOf(input: {
+    readonly phraseConfirmed: boolean;
+    readonly state: EraseElection['state'];
+    readonly phase: ErasureProgress['phase'];
+    readonly erase: EraseCopy;
+}): string | undefined {
+    const { phraseConfirmed, state, phase, erase } = input;
+
+    if (!phraseConfirmed || state === 'complete') {
+        return undefined;
+    }
+
+    if (state === 'loading') {
+        return erase.confirmWaits;
+    }
+
+    // An accepted choice can have left no list on the screen, and it does not warn: its recipe step is done.
+    return phase === 'accepted' ? undefined : erase.confirmWithoutRecipes;
+}
+
 /** What the dialog says besides a failure: the lock as it appears, or else the end of a shown wait. Pure. */
 function announcementOf(input: {
     readonly lockedLine: string | null;
@@ -166,8 +187,6 @@ export function useAccountEraseFlow({ cook, recipes, steps, onCancel }: AccountE
     const phraseConfirmed = confirmsErasurePhrase(phrase);
     const canConfirm = phraseConfirmed && !running && election.state !== 'loading';
     const waitsForRecipes = phraseConfirmed && election.state === 'loading';
-    // An accepted choice can have left no list on the screen, and it does not warn: its recipe step is done.
-    const warnsOfRecipes = phraseConfirmed && election.state === 'failed' && progress.phase !== 'accepted';
 
     const [waitShownWhileLoading, setWaitShownWhileLoading] = useState(false);
 
@@ -198,6 +217,7 @@ export function useAccountEraseFlow({ cook, recipes, steps, onCancel }: AccountE
         sequence.mutate(pressOf({ progress, phrase, ticks, shown: election }));
     };
 
+    const buttonLine = buttonLineOf({ phraseConfirmed, state: election.state, phase: progress.phase, erase });
     const heardNow = failures > failuresAtOpening;
     const errorLine = errorLineOf({ attempts, progress, heardNow, erase });
     const announcement = announcementOf({
@@ -221,8 +241,7 @@ export function useAccountEraseFlow({ cook, recipes, steps, onCancel }: AccountE
                 }
             },
         },
-        ...(waitsForRecipes ? { waitLine: erase.confirmWaits } : {}),
-        ...(warnsOfRecipes ? { waitLine: erase.confirmWithoutRecipes } : {}),
+        ...(buttonLine === undefined ? {} : { waitLine: buttonLine }),
         announcement,
         phrase,
         onPhraseChange: setPhrase,

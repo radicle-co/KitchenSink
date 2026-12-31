@@ -11,9 +11,9 @@
  * gives the focus back to what opened it. The title takes the focus by code only: it is no Tab stop.
  *
  * The leaf decides nothing about the two buttons: its caller says whether each is `disabled`, whether the confirm is
- * `busy` and what stands at the button (`waitLine`), so the two platforms cannot gate differently. A failure is seen as `errorLine`
- * and heard from one hidden region, mounted empty with the dialog: a region that mounts with its text speaks at the
- * opening on iOS.
+ * `busy` and what stands at the button (`waitLine`), so the two platforms cannot gate differently. A failure is seen
+ * as `errorLine` and heard from one hidden region, mounted empty with the dialog: a region that mounts with its text
+ * speaks at the opening on iOS.
  *
  * The frame and type roles are the Close dialog's (`@commise/ui` `ConfirmDialog`): a `rounded-lg` `paper-overlay`
  * panel, a `section-title` title, a `body` / `inkMuted` description, the design-system `Input` and buttons. The

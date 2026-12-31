@@ -1,6 +1,6 @@
 /**
- * @module @commise/features-account/danger — `EraseConfirmWaitLine` (native): the line at the button (why it waits, or what
- * a press deletes), as plain text in the dialog's footer.
+ * @module @commise/features-account/danger — `EraseConfirmWaitLine` (native): the line at the button (why it waits, or
+ * what a press deletes), as plain text in the dialog's footer.
  */
 import { Icon } from '@commise/ui/icon';
 import { Text } from '@commise/ui/text';

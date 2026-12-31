@@ -1489,6 +1489,31 @@ describe('media delivery smoke (ADR-0064)', () => {
 
             expect(process.exitCode).toBe(2);
         });
+
+        it.each([
+            ['a line break', ['recipes/a.jpg\nNone'], '"recipes/a.jpg\\nNone"'],
+            ['a space', ['recipes/a .jpg'], '"recipes/a .jpg"'],
+            ['a line break, after a good name', ['avatars/u/1.png', 'recipes/a.jpg\nNone'], '"recipes/a.jpg\\nNone"'],
+        ])('refuses an object key with %s before any request', async (_name, keys, shown) => {
+            const request = vi.fn(() => Promise.reject(new Error('must not be called')));
+            const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            vi.stubGlobal('fetch', request);
+
+            await main([
+                '--media-cdn-url',
+                CDN,
+                '--media-bucket-url',
+                BUCKET,
+                '--web-origin',
+                ORIGIN,
+                ...keys.flatMap((key) => ['--media-object-key', key]),
+            ]);
+
+            expect(process.exitCode).toBe(2);
+            expect(request).not.toHaveBeenCalled();
+            expect(logged).toHaveBeenCalledWith(expect.stringContaining(`--media-object-key ${shown}`));
+            expect(logged).toHaveBeenCalledWith(expect.stringContaining('usage: deployedSmoke.ts'));
+        });
     });
 });
 

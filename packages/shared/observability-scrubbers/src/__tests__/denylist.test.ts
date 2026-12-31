@@ -63,6 +63,11 @@ describe('the vocabulary', () => {
         'http.request.header.authorization',
         'HTTP.Request.Header.Cookie.other',
         'http.response.header.set_cookie.other',
+        'proxy-authorization',
+        'X-Middleware-Set-Cookie',
+        'X-Commise-Edge',
+        'http.request.header.x_commise_edge',
+        'http.request.header.proxy_authorization',
     ])('denies %s', (key) => {
         expect(isDeniedKey(key)).toBe(true);
     });

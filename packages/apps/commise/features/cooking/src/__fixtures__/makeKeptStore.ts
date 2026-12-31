@@ -4,26 +4,33 @@ import { createKeptSessionStore, type KeptPort, type KeptSessionStore } from '@c
  * The real kept store over an in-memory port, for a test that mounts the timer provider.
  *
  * @param data - The storage to start from; pass an earlier store's map to stand in for a reload.
- * @param faults - `locks: false` stands in for a browser without Web Locks, `writes: false` for a full storage.
+ * @param faults - `locks: false` stands in for a browser without Web Locks, `writes: false` for a full storage, `gate` for a
+ * storage that answers late: each write waits for it.
  * @returns The store and the map its port writes to.
  */
 export function makeKeptStore(
     data = new Map<string, string>(),
-    { locks = true, writes = true }: { readonly locks?: boolean; readonly writes?: boolean } = {},
+    {
+        locks = true,
+        writes = true,
+        gate,
+    }: { readonly locks?: boolean; readonly writes?: boolean; readonly gate?: () => Promise<void> } = {},
 ): {
     readonly kept: KeptSessionStore;
     readonly data: Map<string, string>;
 } {
     const port: KeptPort = {
         read: (key) => Promise.resolve(data.get(key) ?? null),
-        write: (key, value) => {
+        write: async (key, value) => {
+            await gate?.();
+
             if (!writes) {
-                return Promise.resolve({ ok: false, error: new Error('full') });
+                return { ok: false, error: new Error('full') };
             }
 
             data.set(key, value);
 
-            return Promise.resolve({ ok: true });
+            return { ok: true };
         },
         remove: (key) => {
             data.delete(key);

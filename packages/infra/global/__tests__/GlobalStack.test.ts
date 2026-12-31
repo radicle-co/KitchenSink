@@ -54,6 +54,12 @@ describe('GlobalStack child-stack naming (cross-stack import contract)', () => {
     });
 });
 
+describe('GlobalStack public-reader key (003A)', () => {
+    it.each(['prod', 'sandbox'])('builds one key stack at the %s stage', (stage) => {
+        expect(makeGlobal(stage).publicReaderKey.stackName).toBe(`kitchensink-public-reader-key-${stage}`);
+    });
+});
+
 describe('GlobalStack alarm relay (ADR-0062)', () => {
     it.each(['prod', 'sandbox'])(
         'builds the relay at every global stage, named for the export consumers import (%s)',

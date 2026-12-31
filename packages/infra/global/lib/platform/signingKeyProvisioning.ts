@@ -1,6 +1,7 @@
 /**
  * The resources every signing key stack shares: the provisioner Lambda with its role and provider, the log groups and
- * their drains, and one retained secret for each generation. The kind of key is the handler's business.
+ * one retained secret for each generation. The kind of key is the handler's business. Each stack drains the log groups
+ * itself, because the owner of a log group attaches its own filter (ADR-0042).
  *
  * ⛔ A plain function and not a Construct: every child is created directly under the stack with the ids below, so a
  * stack that moved to this function keeps its logical ids, and with them its stored keys.
@@ -15,7 +16,6 @@ import {
     aws_iam as iam,
     aws_lambda as lambda,
     aws_logs as logs,
-    aws_logs_destinations as logsDestinations,
     aws_secretsmanager as secretsmanager,
     custom_resources as cr,
 } from 'aws-cdk-lib';
@@ -33,14 +33,13 @@ export interface SigningKeyProvisionerProps {
     readonly handler: string;
     readonly functionDescription: string;
     readonly roleDescription: string;
-    /** The log forwarder's ARN, resolved in CI. Absent means no subscription filter is attached (ADR-0042). */
-    readonly logForwarderArn?: string;
 }
 
 /** The parts a generation's secret and custom resource attach to. */
 export interface SigningKeyProvisioner {
     readonly role: iam.Role;
     readonly provider: cr.Provider;
+    readonly logGroups: readonly logs.LogGroup[];
 }
 
 /** One generation: the secret holding its private key and the resource that wrote it. */
@@ -111,21 +110,7 @@ export function signingKeyProvisioner(stack: Stack, props: SigningKeyProvisioner
         logGroup: providerLogGroup,
     });
 
-    // ── Log drains (ADR-0042) ────────────────────────────────────────────────────────────────────
-    if (props.logForwarderArn !== undefined) {
-        const forwarder = lambda.Function.fromFunctionArn(stack, 'ImportedLogForwarder', props.logForwarderArn);
-
-        for (const group of logGroups) {
-            new logs.SubscriptionFilter(stack, `${group.node.id}Drain`, {
-                logGroup: group,
-                destination: new logsDestinations.LambdaDestination(forwarder, { addPermissions: false }),
-                filterPattern: logs.FilterPattern.literal('-START -END -REPORT -"_aws"'),
-                filterName: 'forward-app-logs',
-            });
-        }
-    }
-
-    return { role, provider };
+    return { role, provider, logGroups };
 }
 
 /**

@@ -6,6 +6,7 @@ import { DataStack } from './DataStack.js';
 import { DomainStack } from './DomainStack.js';
 import { MessageSubstrateStack } from './MessageSubstrateStack.js';
 import { NetworkStack } from './NetworkStack.js';
+import { PublicReaderKeyStack } from './PublicReaderKeyStack.js';
 import { RemoteSearchSharedStack } from './RemoteSearchSharedStack.js';
 import { SandboxSchedulerStack } from './SandboxSchedulerStack.js';
 import { ServiceLogsStack } from './ServiceLogsStack.js';
@@ -77,6 +78,8 @@ export class GlobalStack extends Stack {
     public readonly serviceLogs: ServiceLogsStack;
     /** What every remote search copy on this base stage shares: the signing key and the CDN policies (ADR-0055). */
     public readonly remoteSearchShared: RemoteSearchSharedStack;
+    /** The public-reader token keys, one set per base stage, so a sandbox key is never trusted in prod (003A). */
+    public readonly publicReaderKey: PublicReaderKeyStack;
     /** The alarm relay every alarm topic delivers to (ADR-0062) — ONE per base stage, so every global stage has one. */
     public readonly alarmRelay: AlarmRelayStack;
     /** The sandbox nightly-shutdown scheduler — created ONLY for `stage === 'sandbox'` (ADR-0007). */
@@ -167,6 +170,13 @@ export class GlobalStack extends Stack {
         this.remoteSearchShared = new RemoteSearchSharedStack(this, `RemoteSearchShared-${stage}`, {
             env: props.env,
             stackName: `kitchensink-remote-search-shared-${stage}`,
+            logForwarderArn: props.logForwarderArn,
+            stage,
+        });
+
+        this.publicReaderKey = new PublicReaderKeyStack(this, `PublicReaderKey-${stage}`, {
+            env: props.env,
+            stackName: `kitchensink-public-reader-key-${stage}`,
             logForwarderArn: props.logForwarderArn,
             stage,
         });

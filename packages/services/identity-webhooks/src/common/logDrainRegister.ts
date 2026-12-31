@@ -92,6 +92,15 @@ export const LOG_DRAIN_SOURCES: readonly LogDrainSource[] = [
         service: 'remote-search-key-provider',
         pattern: /^kitchensink-remote-search-shared-([a-z0-9-]+?)-SigningKeyProviderLogGroup/iu,
     },
+    // The public-reader token keys (003A), one stack for each base stage.
+    {
+        service: 'public-reader-key-provisioner',
+        pattern: /^kitchensink-public-reader-key-([a-z0-9-]+?)-SigningKeyProvisionerLogGroup/iu,
+    },
+    {
+        service: 'public-reader-key-provider',
+        pattern: /^kitchensink-public-reader-key-([a-z0-9-]+?)-SigningKeyProviderLogGroup/iu,
+    },
 ];
 
 /** What the register concluded about one group name. */

@@ -95,6 +95,8 @@ loops.
 | `/aws/lambda/kitchensink-remote-search-{stage}`                           | `RemoteSearchStack`       | yes    | `remote-search`                 |
 | `kitchensink-remote-search-shared-{stage}-SigningKeyProvisionerLogGroup*` | `RemoteSearchSharedStack` | yes    | `remote-search-key-provisioner` |
 | `kitchensink-remote-search-shared-{stage}-SigningKeyProviderLogGroup*`    | `RemoteSearchSharedStack` | yes    | `remote-search-key-provider`    |
+| `kitchensink-public-reader-key-{stage}-SigningKeyProvisionerLogGroup*`    | `PublicReaderKeyStack`    | yes    | `public-reader-key-provisioner` |
+| `kitchensink-public-reader-key-{stage}-SigningKeyProviderLogGroup*`       | `PublicReaderKeyStack`    | yes    | `public-reader-key-provider`    |
 
 <!-- log-drain:end -->
 

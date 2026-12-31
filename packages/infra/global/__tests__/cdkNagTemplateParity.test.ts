@@ -166,7 +166,8 @@ describe('cdk-nag leaves synthesized templates byte-identical (ADR-0002 / ADR-00
         // ADR-0028's 2026-08-30 amendment — it owns the log groups that must outlive the reclaimable
         // identity service stack — and `kitchensink-remote-search-shared-prod` with ADR-0055 (the search
         // distributions' shared key and policies), and `kitchensink-alarm-relay-prod` with ADR-0062 (the Lambda every
-        // alarm topic delivers to). The list is exhaustive on purpose: a new platform stack that skipped the
+        // alarm topic delivers to), and `kitchensink-public-reader-key-prod` with 003A (the public-reader token keys).
+        // The list is exhaustive on purpose: a new platform stack that skipped the
         // parity proof would be the one place cdk-nag could silently change a prod template.
         expect(Object.keys(prodPlain).sort()).toEqual([
             'kitchensink-alarm-relay-prod',
@@ -178,6 +179,7 @@ describe('cdk-nag leaves synthesized templates byte-identical (ADR-0002 / ADR-00
             'kitchensink-global-prod',
             'kitchensink-messaging-prod',
             'kitchensink-network-prod',
+            'kitchensink-public-reader-key-prod',
             'kitchensink-remote-search-shared-prod',
             'kitchensink-service-logs-prod',
         ]);

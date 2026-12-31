@@ -1,4 +1,13 @@
-import { Duration, Stack, type StackProps, aws_cloudfront as cloudfront, aws_ssm as ssm } from 'aws-cdk-lib';
+import {
+    Duration,
+    Stack,
+    type StackProps,
+    aws_cloudfront as cloudfront,
+    aws_ssm as ssm,
+    aws_lambda as lambda,
+    aws_logs as logs,
+    aws_logs_destinations as logsDestinations,
+} from 'aws-cdk-lib';
 import type { Construct } from 'constructs';
 
 import { remoteSearchSharedParameter } from '@radicle-co/infra-shared/remote-search';
@@ -70,7 +79,6 @@ export class RemoteSearchSharedStack extends Stack {
             functionDescription: `Provisions the remote search CloudFront signing key (${stage}), ADR-0055`,
             roleDescription:
                 'Writes the remote search CloudFront signing private key into its secret, and reads it back.',
-            logForwarderArn: props.logForwarderArn,
         });
 
         const generations: PublishedGeneration[] = SIGNING_KEY_GENERATIONS.map((generation) => {
@@ -177,5 +185,19 @@ export class RemoteSearchSharedStack extends Stack {
             description:
                 'The origin access control every remote search function URL at this stage is signed by (ADR-0055)',
         });
+
+        // ── Log drains (ADR-0042) ────────────────────────────────────────────────────────────────────
+        if (props.logForwarderArn !== undefined) {
+            const forwarder = lambda.Function.fromFunctionArn(this, 'ImportedLogForwarder', props.logForwarderArn);
+
+            for (const group of provisioning.logGroups) {
+                new logs.SubscriptionFilter(this, `${group.node.id}Drain`, {
+                    logGroup: group,
+                    destination: new logsDestinations.LambdaDestination(forwarder, { addPermissions: false }),
+                    filterPattern: logs.FilterPattern.literal('-START -END -REPORT -"_aws"'),
+                    filterName: 'forward-app-logs',
+                });
+            }
+        }
     }
 }

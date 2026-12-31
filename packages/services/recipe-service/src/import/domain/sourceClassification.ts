@@ -4,6 +4,9 @@
  *
  * @pattern Specification
  */
+import { PAID_CONTENT_HOLD_MONTHS } from '@kitchensink/recipe-core';
+import { z } from 'zod';
+
 import type {
     SOURCE_RECORD_CLASSES,
     SOURCE_RECORD_CLASSIFICATIONS,
@@ -57,13 +60,140 @@ export type PaidPublicEligibility =
     | { readonly kind: 'refused'; readonly reason: 'publisherOptOut' | 'aiOptOut' | 'paidSignature' }
     | { readonly kind: 'refused'; readonly reason: 'paidRecent'; readonly holdEndsOn: string };
 
-export function classifySource(facts: SourceFacts, lists: SourceLists, covers: ListCovers): SourceClassification {
-    throw new Error(`not built: ${String([facts, lists, covers].length)}`);
+/** The signals whose absence from a reading means that nobody knows whether the page may be named (FR-012b). */
+const hasUnreadSignal = (facts: SourceFacts): boolean =>
+    [facts.payment, facts.publisherOptOut, facts.aiOptOut, facts.paidSignature].includes(undefined);
+
+const isClearlyPaid = (facts: SourceFacts): boolean => facts.payment === 'paid' || facts.payment === 'metered';
+
+/** A licence address without its scheme and final slash, in one case. */
+const licenceKey = (address: string): string => {
+    const bare = address.trim().toLowerCase().split('://').at(-1) ?? '';
+
+    return bare.endsWith('/') ? bare.slice(0, -1) : bare;
+};
+
+/** ADR-0093 section 3: a licence with NonCommercial or NoDerivatives terms never counts, whatever the list holds. */
+const isRestrictedLicence = (key: string): boolean =>
+    key.split('/').some((part) => part.split('-').some((term) => term === 'nc' || term === 'nd'));
+
+const isHonouredLicence = (licence: string, honoured: ReadonlySet<string>): boolean => {
+    const key = licenceKey(licence);
+
+    return !isRestrictedLicence(key) && [...honoured].some((listed) => licenceKey(listed) === key);
+};
+
+/** The open facts that are about the page's text, and not about who holds the site. */
+const statesAnOpenWork = (facts: SourceFacts, lists: SourceLists, covers: ListCovers): boolean =>
+    facts.curatorPublicDomain === true ||
+    (typeof facts.licence === 'string' && isHonouredLicence(facts.licence, lists.honouredLicence)) ||
+    (typeof facts.site === 'string' && covers(lists.federalPublisher, facts.site));
+
+/**
+ * Open, third-party or paid. When in doubt, not open.
+ *
+ * The cook's own claimed site is open whatever else holds, because the words are the cook's own. For the other open facts a
+ * clear paid sign wins, and a site on the paid list stays third-party.
+ */
+function classificationOf(
+    facts: SourceFacts,
+    onPaidList: boolean,
+    lists: SourceLists,
+    covers: ListCovers,
+): SourceClassification['classification'] {
+    if (facts.ownSiteClaim === true) {
+        return 'open';
+    }
+
+    if (isClearlyPaid(facts)) {
+        return 'paid';
+    }
+
+    return !onPaidList && statesAnOpenWork(facts, lists, covers) ? 'open' : 'thirdParty';
 }
 
+/** Whether the public version may name the site. An open source keeps its credit, because its licence asks for it. */
+function creditOf(
+    facts: SourceFacts,
+    classification: SourceClassification['classification'],
+    onPaidList: boolean,
+): SourceClassification['credit'] {
+    if (classification === 'open') {
+        return 'free';
+    }
+
+    return classification === 'paid' || onPaidList || hasUnreadSignal(facts) ? 'paid' : 'free';
+}
+
+/**
+ * What a source is, how it is credited and what kind of place it is.
+ *
+ * @param facts - What is known of the source.
+ * @param lists - The paid sites, the federal publishers and the honoured licences.
+ * @param covers - How a list of sites matches a site.
+ * @returns The classification. A stated opt-out does not change it: see {@link paidPublicEligibility}.
+ */
+export function classifySource(facts: SourceFacts, lists: SourceLists, covers: ListCovers): SourceClassification {
+    const onPaidList = typeof facts.site === 'string' && covers(lists.paidSite, facts.site);
+    const classification = classificationOf(facts, onPaidList, lists, covers);
+
+    return {
+        classification,
+        credit: creditOf(facts, classification, onPaidList),
+        sourceClass: onPaidList ? 'paid_site' : 'site',
+    };
+}
+
+/** A date that can be read: a real calendar day that is not after today. Anything else counts as not read. */
+const readDay = (day: string | null | undefined, today: string): string | undefined => {
+    const parsed = z.iso.date().safeParse(day);
+
+    return parsed.success && parsed.data <= today ? parsed.data : undefined;
+};
+
+/** The same day of the month, the hold's months later, or that month's last day. In UTC. */
+function holdEndOf(start: string): string {
+    const from = new Date(start);
+    const year = from.getUTCFullYear();
+    const month = from.getUTCMonth() + PAID_CONTENT_HOLD_MONTHS;
+    const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+
+    return new Date(Date.UTC(year, month, Math.min(from.getUTCDate(), lastDay))).toISOString().slice(0, 10);
+}
+
+/**
+ * Whether a public version that Commise writes may be made of this page. A clearly read refusal wins over a signal that was
+ * not read, and only a clearly paid page has a signature rule or a hold.
+ *
+ * @param facts - What is known of the source.
+ * @param clock - Milliseconds since the epoch.
+ * @returns `allowed`, `unknown`, or the first reason that refuses, with the day that ends a hold.
+ */
 export function paidPublicEligibility(
     facts: SourceFacts,
     clock: { readonly now: () => number },
 ): PaidPublicEligibility {
-    throw new Error(`not built: ${String([facts, clock].length)}`);
+    if (facts.publisherOptOut === true) {
+        return { kind: 'refused', reason: 'publisherOptOut' };
+    }
+
+    if (facts.aiOptOut === true) {
+        return { kind: 'refused', reason: 'aiOptOut' };
+    }
+
+    if (isClearlyPaid(facts)) {
+        if (facts.paidSignature === true) {
+            return { kind: 'refused', reason: 'paidSignature' };
+        }
+
+        const today = new Date(clock.now()).toISOString().slice(0, 10);
+        const start = readDay(facts.publishedOn, today) ?? readDay(facts.firstImportedOn, today) ?? today;
+        const holdEndsOn = holdEndOf(start);
+
+        if (today < holdEndsOn) {
+            return { kind: 'refused', reason: 'paidRecent', holdEndsOn };
+        }
+    }
+
+    return { kind: hasUnreadSignal(facts) ? 'unknown' : 'allowed' };
 }

@@ -76,8 +76,7 @@ describe('useCookingSession — walking the steps', () => {
     it('opens on step 1, line 1, with nothing ticked, counting only steps with text', async () => {
         const { result } = await mount();
 
-        // The kept statechart calls a session with no progress `idle`; the screen only asks "complete or not".
-        expect(result.current.status).toBe('idle');
+        expect(result.current.status).toBe('cooking');
         expect(result.current.place).toEqual({ position: 1, total: 3, previous: null, next: 2 });
         expect(result.current.step.lines).toEqual(['Heat the oil.', 'Add the onion.']);
         expect(result.current.focusLine).toBe(0);
@@ -124,7 +123,7 @@ describe('useCookingSession — walking the steps', () => {
         expect(result.current.status).toBe('complete');
 
         await act(async () => result.current.cookAgain());
-        expect(result.current.status).toBe('idle');
+        expect(result.current.status).toBe('cooking');
         expect(result.current.place.position).toBe(1);
         expect(result.current.tickedCount).toBe(0);
         expect(result.current.isTicked(0)).toBe(false);

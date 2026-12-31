@@ -139,8 +139,7 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
     const ticks: LineTicks = { ticked: lineTicks };
     const lineCount = step.lines.length;
     const focusLine = focusLineIndex(ticks, stepIndex, steps);
-    const untouched = stepIndex === 0 && (entry?.marks.length ?? 0) === 0;
-    const status: SessionStatus = done ? 'complete' : untouched ? 'idle' : 'cooking';
+    const status: SessionStatus = done ? 'complete' : 'cooking';
 
     const start = useCallback(
         () => kept.dispatch({ type: 'startSession', recipeId, step: { index: 0, digest: digests[0] } }),

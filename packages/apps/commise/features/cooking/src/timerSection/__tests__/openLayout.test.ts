@@ -80,6 +80,17 @@ describe('openLayout, the fullest done row as measured (spec 17, D176)', () => {
         expect(open(1280, 400, 1, 0, { doneWordsLines: 0 }).maxHeight).toBe(400 - 212);
     });
 
+    it.each([
+        [1023, 1, 400 - 164],
+        [1024, 1, 400 - 212],
+    ])('at %i px wide, scale %s, caps the section at %i', (width, scale, cap) => {
+        expect(open(width, 400, scale, 0, { doneWordsLines: 0 }).maxHeight).toBe(cap);
+    });
+
+    it('has no ingredients column below 62 em, however wide in px', () => {
+        expect(open(1100, 400, 1.5, 0, { doneWordsLines: 0 }).heading).toBe('withActions');
+    });
+
     it('gives the narrowest page a bell row of at least 48 above the buttons', () => {
         expect(open(320, 640, 2, 20).maxHeight).toBe(428);
     });

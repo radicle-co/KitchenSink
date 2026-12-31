@@ -15,4 +15,10 @@ describe('lineCount', () => {
             expect(lineCount('Roast the chicken', face, 32, width - HAIR)).toBe(2);
         },
     );
+
+    it('moves a whole word down, and so takes more lines than its letters need', () => {
+        const width = labelWidth('word', 'interRegular', 16) * 1.9;
+
+        expect(lineCount('word word word', 'interRegular', 16, width)).toBe(3);
+    });
 });

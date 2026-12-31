@@ -9,6 +9,10 @@
  * integration specs).
  */
 import { describe, it, expect, beforeEach } from 'vitest';
+import { is, SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
+
+import { PRIVATE_ONLY_SOURCE_KEYS_JSON } from '@kitchensink/recipe-core';
 
 import { UnmappedOriginError } from '@kitchensink/recipe-core/recipe-state';
 
@@ -233,6 +237,49 @@ describe('RecipesDal.findAll: the owner-only hidden facts (hiddenViews U2)', () 
         expect(selectedSql(control.calls, 'hasCookSourceEvidence').sql).toContain('recipe_has_cook_source_evidence');
         expect(rows[0]).toMatchObject({ ownerHeldFromReaders: true, hasCookSourceEvidence: true });
         expect(rows[0].recipe).toStrictEqual(row);
+    });
+});
+
+describe('RecipesDal.findAll: why a recipe cannot stay public (ERASELIST 2A)', () => {
+    it('asks one query for the page, by the database rule, and keeps a word only where there is one', async () => {
+        const control = makeFakeDrizzle<RecipeDrizzle>({
+            executeRows: () => [
+                { id: 'a', holds: true, reason: 'privateFood' },
+                { id: 'b', holds: false, reason: null },
+            ],
+        });
+        const dal = new RecipesDal(control.db);
+        control.enqueue(
+            ['a', 'b'].map((id) => ({
+                ...makeRecipeRow({ id }),
+                ownerHeldFromReaders: false,
+                hasCookSourceEvidence: false,
+            })),
+            [{ count: 2 }],
+        );
+
+        const { rows } = await dal.findAll({ ownerId: 'owner-1', page: 1, pageSize: 20, sortBy: 'updatedAt' });
+
+        expect(rows.map((row) => [row.holdsPrivateFood, row.notKeepableReason])).toStrictEqual([
+            [true, 'privateFood'],
+            [false, undefined],
+        ]);
+        expect(rows[1]).not.toHaveProperty('notKeepableReason');
+
+        const statements = control.calls
+            .filter((call) => call.method === 'execute')
+            .map((call) => call.args[0])
+            .filter((statement) => is(statement, SQL))
+            .map((statement) => new PgDialect().sqlToQuery(statement));
+        const asked = statements.filter((statement) => statement.sql.includes('recipe_not_keepable_reason'));
+
+        expect(asked).toStrictEqual([
+            {
+                sql: 'SELECT id, recipe_holds_private_food(id) AS holds, recipe_not_keepable_reason(recipes, $1::jsonb) AS reason FROM recipes WHERE id = ANY($2::uuid[])',
+                params: [PRIVATE_ONLY_SOURCE_KEYS_JSON, ['a', 'b']],
+                typings: ['none', 'none'],
+            },
+        ]);
     });
 });
 

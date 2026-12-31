@@ -53,3 +53,4 @@ export type { RetiredGroup, RetiredName } from './retiredNames.js';
 export { noticeWithEarned } from './earnedNotice.js';
 export { hiddenReasonOf, knownHiddenReasonOf } from './hiddenReason.js';
 export type { HiddenReason, HiddenReasonFacts } from './hiddenReason.js';
+export type { NotKeepableReason } from './notKeepableReason.js';

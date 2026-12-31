@@ -1390,6 +1390,7 @@ export class RecipesService {
                 return toRecipeSummaryResponse(row, {
                     ...(hiddenReason !== undefined ? { hiddenReason } : {}),
                     ...(row.holdsPrivateFood !== undefined ? { holdsPrivateFood: row.holdsPrivateFood } : {}),
+                    ...(row.notKeepableReason !== undefined ? { notKeepableReason: row.notKeepableReason } : {}),
                     ...(row.coverPhotoKey !== undefined
                         ? { coverPhotoUrl: resolveCdnUrl(this.photosCdnUrl, row.coverPhotoKey) }
                         : {}),

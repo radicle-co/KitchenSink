@@ -237,6 +237,8 @@ export const ScrollHost: FC<ScrollHostProps> = ({ sections = NO_SECTIONS, activa
         [activationOffset, changes, held, pendingJump, reduceMotion, scrollY, scroller, state, tops],
     );
 
+    const scrollEnd = useScrollEnd(scroller);
+    const { reset: resetScrollEnd } = scrollEnd;
     // The last scroller that attached. A DIFFERENT one replaces it when the screen's list remounts (a layout change keys the
     // Recipes list anew): the new scroller starts at offset 0, but `scrollY` is written only by native scroll events and would
     // keep its last value, so a pin reading it stays pinned over a list at the top. The same scroller re-attaching resets nothing.
@@ -250,6 +252,7 @@ export const ScrollHost: FC<ScrollHostProps> = ({ sections = NO_SECTIONS, activa
                 // A hold and a waiting jump belong to the old scroller's position, not the new one's.
                 setHeld(undefined);
                 setPendingJump(undefined);
+                resetScrollEnd();
             }
 
             if (node !== null) {
@@ -258,10 +261,9 @@ export const ScrollHost: FC<ScrollHostProps> = ({ sections = NO_SECTIONS, activa
 
             setScroller(node);
         },
-        [scrollY],
+        [scrollY, resetScrollEnd],
     );
 
-    const scrollEnd = useScrollEnd(scroller);
     // Built anew each render: each handler reads this render's room, bar and reveal.
     const bind: ScrollBind = {
         ref: attach,

@@ -49,7 +49,7 @@ import { ScrollEnd } from '../ScrollEnd.native.js';
 import { ScrollHost } from '../ScrollHost.native.js';
 
 const BAR: CoverRect = { top: 500, bottom: 560, left: 0, right: 400 };
-const scroller = { scrollTo: () => undefined, getNativeScrollRef: () => null };
+const scroller = { scrollTo: vi.fn(), getNativeScrollRef: () => null };
 
 afterEach(() => {
     cleanup();
@@ -57,7 +57,13 @@ afterEach(() => {
     delete seen.onRoom;
 });
 
-const seen: { bind?: ScrollBind; room?: number; revealer?: FieldRevealer; onRoom?: (room: number) => void } = {};
+const seen: {
+    bind?: ScrollBind;
+    room?: number;
+    revealer?: FieldRevealer;
+    onRoom?: (room: number) => void;
+    renders: number;
+} = { renders: 0 };
 
 function Probe(): JSX.Element {
     const cover = useContext(ScrollCoverContext);
@@ -66,6 +72,7 @@ function Probe(): JSX.Element {
     useEffect(() => {
         seen.room = cover?.room;
         seen.revealer = revealer;
+        seen.renders += 1;
         seen.onRoom?.(cover?.room ?? 0);
     });
 
@@ -196,6 +203,61 @@ describe('ScrollHost (native): a control that waits for room', () => {
             seen.revealer?.({ kind: 'clear', field: { measureLayout: () => undefined } });
         });
         await flush();
+        await flush();
+
+        expect(seen.room).toBe(112);
+    });
+});
+
+describe('ScrollHost (native): the room and the scroll', () => {
+    it('keeps the room while the message shows, as the size and the offset come back in steps', async () => {
+        scroller.scrollTo.mockClear();
+        render(tree(BAR, true));
+        await layOut(600, 495);
+        act(() => {
+            seen.revealer?.({ kind: 'clear', field: { measureLayout: () => undefined } });
+        });
+        await flush();
+        await flush();
+
+        act(() => {
+            seen.bind?.onContentSizeChange(400, 607);
+        });
+        await flush();
+        await flush();
+
+        expect(seen.room).toBe(112);
+        expect(scroller.scrollTo).toHaveBeenCalledTimes(1);
+    });
+
+    it('draws nothing again for a new content size while no message shows', async () => {
+        render(tree(null, true));
+        await layOut(600, 1000);
+        const before = seen.renders;
+
+        for (const height of [1100, 1200, 1300]) {
+            act(() => {
+                seen.bind?.onContentSizeChange(400, height);
+            });
+        }
+
+        await flush();
+
+        expect(seen.renders).toBe(before);
+    });
+
+    it('starts a different scroller at the top', async () => {
+        const { rerender } = render(tree(null, true));
+        await layOut(600, 4000);
+        await scrollTo(3000);
+        act(() => {
+            seen.bind?.ref({ ...scroller });
+        });
+
+        rerender(tree(BAR, true));
+        act(() => {
+            seen.bind?.onContentSizeChange(400, 520);
+        });
         await flush();
 
         expect(seen.room).toBe(112);

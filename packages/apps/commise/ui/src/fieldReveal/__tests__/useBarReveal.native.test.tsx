@@ -238,6 +238,86 @@ describe('a held control when the bar changes (item 10)', () => {
     });
 });
 
+describe('what a newer place or the cook takes over', () => {
+    it.each(['focus', 'target', 'start', 'nearest', 'arrival'] as const)(
+        'ends a held `clear` at a newer %s',
+        async (kind) => {
+            const { ask, setBar } = await host(BAR);
+            await ask({ kind: 'clear', field: fieldAt(300) });
+            const field = fieldAt(100);
+            const newer: Record<typeof kind, RevealRequest> = {
+                focus: { kind: 'focus', field },
+                target: { kind: 'target', field, onShown: () => undefined },
+                start: { kind: 'start', field },
+                nearest: { kind: 'nearest', field },
+                arrival: { kind: 'arrival', field, above: 0 },
+            };
+
+            await ask(newer[kind]);
+            seam.offset = 0;
+            seam.scrolls.length = 0;
+            await setBar({ ...BAR, top: 320 });
+
+            expect(seam.scrolls).not.toContainEqual({ y: 340 - 308, animated: true });
+        },
+    );
+
+    it('moves nothing under the cook`s finger', async () => {
+        const { ask, result } = await host(BAR);
+        await ask({ kind: 'clear', field: fieldAt(300) });
+
+        act(() => result.current.onCookScroll());
+        seam.offset = -200;
+        act(() => result.current.onContentSizeChange(400, 2100));
+        await settle();
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('leaves a field that the cook put under the message when the area shrinks (#793)', async () => {
+        const { ask, result } = await host(BAR);
+        await ask({ kind: 'focus', field: fieldAt(500) });
+        seam.offset = -40;
+        act(() => result.current.onCookScroll());
+        act(() => result.current.onScrollSettled());
+        await settle();
+        seam.scrolls.length = 0;
+
+        act(() => result.current.onViewportLayout(layout(HEIGHT - 10)));
+        await settle();
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('still reveals a field when the message comes after the cook`s scroll', async () => {
+        const { ask, setBar, result } = await host(null);
+        await ask({ kind: 'focus', field: fieldAt(500) });
+        act(() => result.current.onCookScroll());
+
+        await setBar(BAR);
+
+        expect(seam.scrolls).toHaveLength(1);
+    });
+
+    it('writes nothing for a bar that left while the scroll`s end was measured', async () => {
+        const { ask, setBar, result } = await host(BAR);
+        await ask({ kind: 'focus', field: fieldAt(300) });
+        seam.offset = -200;
+        const held: (() => void)[] = [];
+        seam.held = held;
+        act(() => result.current.onScrollSettled());
+        await setBar(null);
+        seam.held = null;
+        held.forEach((resolve) => resolve());
+        await settle();
+        seam.scrolls.length = 0;
+
+        await setBar(BAR);
+
+        expect(seam.scrolls).toHaveLength(1);
+    });
+});
+
 describe('a typed field when the message appears', () => {
     it('is moved above it', async () => {
         const { ask, setBar } = await host(null);
@@ -301,16 +381,6 @@ describe('a held control the scroller itself hides', () => {
 });
 
 describe('the room a reveal needs', () => {
-    it('stays asked for while a second held control needs none', async () => {
-        const { ask, result } = await host(BAR);
-
-        act(() => result.current.onContentSizeChange(400, HEIGHT));
-        await ask({ kind: 'clear', field: fieldAt(520) });
-        await ask({ kind: 'focus', field: fieldAt(100) });
-
-        expect(result.current.needsRoom).toBe(true);
-    });
-
     it('is asked for, and the scroll waits until the content holds it', async () => {
         const { ask, result } = await host(BAR);
 
@@ -340,6 +410,7 @@ describe('the room a reveal needs', () => {
 
         act(() => result.current.onContentSizeChange(400, HEIGHT));
         await ask({ kind: 'clear', field: fieldAt(520) });
+        act(() => result.current.onCookScroll());
         seam.offset = -200;
         act(() => result.current.onScrollSettled());
         await settle();

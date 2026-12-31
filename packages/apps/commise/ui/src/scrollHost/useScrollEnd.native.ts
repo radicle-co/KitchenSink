@@ -2,9 +2,12 @@
  * @module @commise/ui/scroll-host — one native scroller's end (plan 0014, #642): the field reveal host over it, and the
  * room it adds for the showing snackbar (`nextSnackbarRoom`).
  *
+ * ⚠️ It holds two refs, sanctioned in `patternRegister.test.ts`'s `REF_MODULES`: the scroller as last measured, and how
+ * many ends it has. Neither is read in render.
+ *
  * @pattern Facade — one hook over the field reveal host and the room Specification
  */
-import { useCallback, useContext, useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { FieldRevealContext, type FieldRevealer, type RevealRequest } from '../fieldReveal/fieldRevealContext.js';
 import { measureCover, measureScrollerFrame, revealScrollerOf } from '../fieldReveal/measureField.native.js';
@@ -26,18 +29,6 @@ interface Geometry {
     cover: number;
 }
 
-/** The geometry, changed only through `update`. */
-function makeGeometryStore(): { read: () => Readonly<Geometry>; update: (patch: Partial<Geometry>) => void } {
-    let geometry: Geometry = { offset: 0, viewport: 0, natural: 0, room: 0, top: 0, cover: 0 };
-
-    return {
-        read: () => geometry,
-        update: (patch) => {
-            geometry = { ...geometry, ...patch };
-        },
-    };
-}
-
 /** What the `ScrollHost` wires. */
 export interface ScrollEndHost {
     /** For `ScrollCoverContext`. */
@@ -50,6 +41,8 @@ export interface ScrollEndHost {
     readonly onScrollSettled: () => void;
     /** The cook scrolled the page. */
     readonly onCookScroll: () => void;
+    /** A different scroller attached: it starts at the top. Stable. */
+    readonly reset: () => void;
 }
 
 /**
@@ -64,32 +57,38 @@ export function useScrollEnd(scroller: ScrollTarget | null): ScrollEndHost {
     const above = useContext(FieldRevealContext);
     const bar = useContext(SnackbarBarContext);
     const [room, setRoom] = useState(0);
-    const [store] = useState(makeGeometryStore);
+    const geometry = useRef<Geometry>({ offset: 0, viewport: 0, natural: 0, room: 0, top: 0, cover: 0 });
     const { needsRoom, revealer: own, onScrollSettled } = reveal;
 
     const evaluate = useCallback((): void => {
-        const geometry = store.read();
-        const contentBottom = geometry.top + geometry.natural - geometry.offset;
+        const { top, natural, offset, viewport, cover, room: drawn } = geometry.current;
+
+        // With no bar and no room there is nothing to work out, and nothing to draw again.
+        if (bar === null && drawn === 0) {
+            return;
+        }
+
+        const contentBottom = top + natural - offset;
 
         setRoom((held) =>
             nextSnackbarRoom({
                 held,
-                block: geometry.cover,
-                offset: geometry.offset,
-                viewport: geometry.viewport,
-                contentHeight: geometry.natural + held,
-                controlCovered: needsRoom,
+                block: cover,
+                offset,
+                viewport,
+                contentHeight: natural + held,
+                // Room that was given stays while the bar shows, or the page it lets scroll springs back.
+                controlCovered: needsRoom || (bar !== null && held > 0),
                 contentCovered:
-                    bar !== null &&
-                    coveredByBar({ top: geometry.top, bottom: contentBottom, left: bar.left, right: bar.right }, bar),
+                    bar !== null && coveredByBar({ top, bottom: contentBottom, left: bar.left, right: bar.right }, bar),
             }),
         );
-    }, [bar, store, needsRoom]);
+    }, [bar, needsRoom]);
 
     // A native size report can follow the commit at once, so the drawn room is recorded with it.
     useLayoutEffect(() => {
-        store.update({ room });
-    }, [store, room]);
+        geometry.current.room = room;
+    }, [room]);
 
     // The frame and the cover are read again when the bar's box, or the scroller's own layout, changes.
     const [layouts, setLayouts] = useState(0);
@@ -107,7 +106,7 @@ export function useScrollEnd(scroller: ScrollTarget | null): ScrollEndHost {
 
         void measured.then((patch) => {
             if (!released) {
-                store.update(patch);
+                Object.assign(geometry.current, patch);
                 evaluate();
             }
         });
@@ -115,42 +114,43 @@ export function useScrollEnd(scroller: ScrollTarget | null): ScrollEndHost {
         return () => {
             released = true;
         };
-    }, [bar, scroller, layouts, store, evaluate]);
+    }, [bar, scroller, layouts, evaluate]);
 
-    const [join] = useState(() => {
-        let ends = 0;
+    const ends = useRef(0);
+    const join = useCallback((): (() => void) => {
+        ends.current += 1;
 
-        return {
-            enter: (): (() => void) => {
-                ends += 1;
-
-                return () => {
-                    ends -= 1;
-                };
-            },
-            has: (): boolean => ends > 0,
+        return () => {
+            ends.current -= 1;
         };
-    });
-    const [revealer] = useState<FieldRevealer>(() => (request: RevealRequest) => (join.has() ? own : above)(request));
+    }, []);
+    const revealer = useCallback<FieldRevealer>(
+        (request: RevealRequest) => (ends.current > 0 ? own : above)(request),
+        [own, above],
+    );
+    const reset = useCallback(() => {
+        geometry.current.offset = 0;
+    }, []);
 
     return {
-        end: { room, spacer: reveal.spacer, join: join.enter },
+        end: { room, spacer: reveal.spacer, join },
         revealer,
         onLayout: (event) => {
-            store.update({ viewport: event.nativeEvent.layout.height });
+            geometry.current.viewport = event.nativeEvent.layout.height;
             reveal.onViewportLayout(event);
             setLayouts((count) => count + 1);
         },
         onContentSizeChange: (width, height) => {
-            store.update({ natural: height - store.read().room });
+            geometry.current.natural = height - geometry.current.room;
             reveal.onContentSizeChange(width, height);
             evaluate();
         },
         onScroll: (event) => {
-            store.update({ offset: event.nativeEvent.contentOffset.y });
+            geometry.current.offset = event.nativeEvent.contentOffset.y;
             evaluate();
         },
         onScrollSettled,
         onCookScroll: reveal.onCookScroll,
+        reset,
     };
 }

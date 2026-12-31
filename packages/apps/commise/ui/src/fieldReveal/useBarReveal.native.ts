@@ -5,7 +5,8 @@
  * A held control moves when it was in sight at the last look and the bar or the scroller's size now puts it out of sight:
  * under or below the bar, or outside the scroller. One the cook scrolled away stays. The first bar a request meets, and
  * content that changes size, move only what the bar itself covers. A control that needs more room than the content has
- * waits for the host to add it (`needsRoom`).
+ * waits for the host to add it (`needsRoom`). The cook's own scroll marks what is held as out of sight from its START,
+ * so nothing moves under the finger, and its end reads where each one is.
  *
  * It places a `clear`. A held focus has one scroller, the host's own focus check, which this hook only asks to run
  * (`focusDue`).
@@ -13,9 +14,12 @@
  * A `clear` that meets no bar within {@link CLEAR_WAIT_MS} is dropped, and one that met a bar ends when that bar leaves:
  * React Native cannot say where the screen-reader cursor is, so an older one may name a control the cook has left.
  *
+ * ⚠️ It holds refs, sanctioned in `patternRegister.test.ts`'s `REF_MODULES`: what each held control was at its last
+ * look, and the scroller's content height and cover. None is read in render.
+ *
  * @pattern Observer — re-reads the held requests when the bar, the area or the content changes
  */
-import { useCallback, useEffect, useEffectEvent, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react';
 
 import { needsClearance, type CoverRect } from '../snackbar/snackbarCover.js';
 import { LAYOUT_TOLERANCE_DP } from './fieldReveal.js';
@@ -59,8 +63,6 @@ export interface BarRevealInput {
     readonly scroller: RefObject<RevealScroller | null>;
     /** The scroller's real height; 0 until laid out. */
     readonly height: number;
-    /** The content's height; 0 when the host is never told it, and then a scroll waits for nothing. */
-    readonly contentHeight: number;
     /** Whether a scroll animates, as the host's do. */
     readonly animated: boolean;
 }
@@ -69,6 +71,14 @@ export interface BarRevealInput {
 export interface BarReveal {
     /** Holds a `clear` request. */
     readonly holdClear: (request: BarRequest) => () => void;
+    /** Ends the held `clear`: a newer request names another place. */
+    readonly dropClear: () => void;
+    /** The cook began to scroll: what is held is out of sight until the scroll ends. */
+    readonly onCookScroll: () => void;
+    /** The scroller's content changed height. */
+    readonly onContentSizeChange: (height: number) => void;
+    /** How much of the scroller the bar took at the last look; 0 without a bar. Not for render. */
+    readonly lastCover: () => number;
     /** A held control waits for room the content does not have. */
     readonly needsRoom: boolean;
     /** Counts the looks that found the held focus due to move: the host's focus check runs on each. */
@@ -84,13 +94,20 @@ export interface BarReveal {
  * @returns The `clear` slot, whether room is needed or the focus is due, and the scroll's end.
  * @sideEffect Measures the held controls against the bar and scrolls them above it; runs the `clear` wait's timer.
  */
-export function useBarReveal({ bar, focus, scroller, height, contentHeight, animated }: BarRevealInput): BarReveal {
+export function useBarReveal({ bar, focus, scroller, height, animated }: BarRevealInput): BarReveal {
     const [clear, setClear] = useState<BarRequest | null>(null);
     const [waiting, setWaiting] = useState<ReadonlySet<BarRequest>>(() => new Set());
     const [focusDue, setFocusDue] = useState(0);
     // Per request, so a new one starts from nothing.
-    const [looks] = useState(() => new WeakMap<BarRequest, Look>());
-    const [met] = useState(() => new WeakSet<BarRequest>());
+    const looks = useRef(new WeakMap<BarRequest, Look>());
+    const met = useRef(new WeakSet<BarRequest>());
+    // The content's height, 0 until the host is told it, and then a scroll waits for nothing. State only says it changed,
+    // and only while something can move, so a list that measures its rows renders nothing.
+    const contentRef = useRef(0);
+    const [contentChanges, setContentChanges] = useState(0);
+    const coverRef = useRef(0);
+    // Counts the cook's scrolls and the bars that left: an answer measured before either is stale.
+    const epoch = useRef(0);
 
     const holdClear = useCallback((request: BarRequest) => {
         setClear(request);
@@ -100,6 +117,8 @@ export function useBarReveal({ bar, focus, scroller, height, contentHeight, anim
         };
     }, []);
 
+    const dropClear = useCallback(() => setClear(null), []);
+    const lastCover = useCallback(() => coverRef.current, []);
     const showing = bar !== null;
 
     useEffect(() => {
@@ -108,16 +127,16 @@ export function useBarReveal({ bar, focus, scroller, height, contentHeight, anim
         }
 
         if (showing) {
-            met.add(clear);
+            met.current.add(clear);
 
             return undefined;
         }
 
         const drop = (): void => setClear((current) => (current === clear ? null : current));
-        const timer = setTimeout(drop, met.has(clear) ? 0 : CLEAR_WAIT_MS);
+        const timer = setTimeout(drop, met.current.has(clear) ? 0 : CLEAR_WAIT_MS);
 
         return () => clearTimeout(timer);
-    }, [clear, showing, met]);
+    }, [clear, showing]);
 
     const wait = (request: BarRequest, on: boolean): void =>
         setWaiting((current) => {
@@ -147,15 +166,18 @@ export function useBarReveal({ bar, focus, scroller, height, contentHeight, anim
             return;
         }
 
+        const asked = epoch.current;
         const [measure, cover] = await Promise.all([measureInScroller(request.field, view), measureCover(view, bar)]);
 
-        if (released() || measure === null) {
+        if (released() || asked !== epoch.current || measure === null) {
             return;
         }
 
+        coverRef.current = cover;
+
         const covered = needsClearance(measure.rect, bar);
         const hidden = isHidden(measure, bar, height);
-        const last = looks.get(request);
+        const last = looks.current.get(request);
         let due = covered;
 
         // A request still waiting for room has not had its move yet.
@@ -174,7 +196,8 @@ export function useBarReveal({ bar, focus, scroller, height, contentHeight, anim
                   keep: 0,
               })
             : null;
-        const short = place !== null && contentHeight > 0 && place > contentHeight - height + LAYOUT_TOLERANCE_DP;
+        const content = contentRef.current;
+        const short = place !== null && content > 0 && place > content - height + LAYOUT_TOLERANCE_DP;
 
         wait(request, short);
 
@@ -182,7 +205,7 @@ export function useBarReveal({ bar, focus, scroller, height, contentHeight, anim
             return;
         }
 
-        looks.set(request, { sawBar: true, inSight: place !== null || !hidden });
+        looks.current.set(request, { sawBar: true, inSight: place !== null || !hidden });
 
         if (place === null) {
             return;
@@ -209,15 +232,40 @@ export function useBarReveal({ bar, focus, scroller, height, contentHeight, anim
     useEffect(() => {
         if (!showing) {
             // The next bar is a first show again.
-            [clear, focus].forEach((request) => request !== null && looks.delete(request));
+            epoch.current += 1;
+            coverRef.current = 0;
+            [clear, focus].forEach((request) => request !== null && looks.current.delete(request));
 
             return undefined;
         }
 
         return lookAtHeld(true);
-    }, [bar, showing, focus, clear, height, looks]);
+    }, [bar, showing, focus, clear, height]);
 
-    useEffect(() => lookAtHeld(false), [contentHeight]);
+    useEffect(() => lookAtHeld(false), [contentChanges]);
+
+    const onContentSizeChange = (next: number): void => {
+        contentRef.current = next;
+
+        if (bar !== null && (focus !== null || clear !== null)) {
+            setContentChanges((count) => count + 1);
+        }
+    };
+
+    const onCookScroll = (): void => {
+        epoch.current += 1;
+
+        if (bar === null) {
+            return;
+        }
+
+        [focus, clear].forEach((request) => {
+            if (request !== null) {
+                looks.current.set(request, { sawBar: true, inSight: false });
+                wait(request, false);
+            }
+        });
+    };
 
     const onScrollSettled = (): void => {
         [focus, clear].forEach((request) => request !== null && void settled(request));
@@ -230,17 +278,15 @@ export function useBarReveal({ bar, focus, scroller, height, contentHeight, anim
             return;
         }
 
-        // The cook has scrolled: a move still waiting for room is not owed any more.
-        wait(request, false);
-
+        const asked = epoch.current;
         const measure = await measureInScroller(request.field, view);
 
-        if (measure !== null) {
-            looks.set(request, { sawBar: true, inSight: !isHidden(measure, bar, height) });
+        if (measure !== null && asked === epoch.current) {
+            looks.current.set(request, { sawBar: true, inSight: !isHidden(measure, bar, height) });
         }
     };
 
     const needsRoom = showing && [focus, clear].some((request) => request !== null && waiting.has(request));
 
-    return { holdClear, needsRoom, focusDue, onScrollSettled };
+    return { holdClear, dropClear, needsRoom, focusDue, onScrollSettled, onCookScroll, onContentSizeChange, lastCover };
 }

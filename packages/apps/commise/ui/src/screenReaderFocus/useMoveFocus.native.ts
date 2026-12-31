@@ -3,9 +3,11 @@
  * the cursor moves, then the scroller around the node keeps it above the snackbar (plan 0014, #642, WCAG 2.4.11).
  * Outside a scroller host only the cursor moves.
  *
+ * ⚠️ It holds one ref, sanctioned in `patternRegister.test.ts`'s `REF_MODULES`: the sent request's release.
+ *
  * @pattern Facade — one move over {@link moveScreenReaderFocus} and the host's `clear` request
  */
-import { useCallback, useContext, useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef } from 'react';
 
 import { FieldRevealContext, type RevealTarget } from '../fieldReveal/fieldRevealContext.js';
 import { moveScreenReaderFocus, type FocusableNode } from './moveScreenReaderFocus.native.js';
@@ -18,18 +20,9 @@ import { moveScreenReaderFocus, type FocusableNode } from './moveScreenReaderFoc
  */
 export function useMoveFocus(): (node: FocusableNode | null | undefined) => void {
     const reveal = useContext(FieldRevealContext);
-    const [sent] = useState(() => {
-        let release = (): void => undefined;
+    const release = useRef((): void => undefined);
 
-        return {
-            hold: (next: () => void): void => {
-                release = next;
-            },
-            release: (): void => release(),
-        };
-    });
-
-    useEffect(() => () => sent.release(), [sent]);
+    useEffect(() => () => release.current(), []);
 
     return useCallback(
         (node) => {
@@ -37,9 +30,9 @@ export function useMoveFocus(): (node: FocusableNode | null | undefined) => void
 
             if (node !== null && node !== undefined) {
                 // As `moveScreenReaderFocus`'s cast: on a device the node is the host instance, which measures.
-                sent.hold(reveal({ kind: 'clear', field: node as unknown as RevealTarget }));
+                release.current = reveal({ kind: 'clear', field: node as unknown as RevealTarget });
             }
         },
-        [reveal, sent],
+        [reveal],
     );
 }

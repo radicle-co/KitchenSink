@@ -126,7 +126,6 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
     // the blank space and the "laid out" gates need the real one.
     const viewport = area.height;
     const bar = useContext(SnackbarBarContext);
-    const [contentHeight, setContentHeight] = useState(0);
     // How many shrinks the area had at the last `keyboardDidShow` (iPhone only). A held focus re-checks when this
     // changes, that is, once per keyboard that made the area shorter, after the last step of the shrink.
     const [settled, setSettled] = useState(0);
@@ -152,18 +151,18 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
     const focus = pending?.kind === 'focus' ? pending : null;
     // A list that is open shows its own rows by its own rule, and a focus waits for it to close.
     const listOpen = state.kind !== 'closed';
-    const { holdClear, needsRoom, focusDue, onScrollSettled } = useBarReveal({
+    const { holdClear, dropClear, needsRoom, focusDue, onScrollSettled, ...barReveal } = useBarReveal({
         bar,
         focus: listOpen ? null : focus,
         scroller,
         height: viewport,
-        contentHeight,
         animated: reduceMotion === false,
     });
     const [revealer] = useState(() => {
         // The element the cook was taken to is the one to show, so nothing held earlier may move it again.
         const holdStart = (request: StartRequest): (() => void) => {
             setPending(null);
+            dropClear();
             setStart(request);
 
             return () => {
@@ -175,6 +174,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
             switch (request.kind) {
                 case 'arrival':
                     // An arrival replaces a focus the host held.
+                    dropClear();
                     setPending(request);
 
                     return () => {
@@ -182,6 +182,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                     };
 
                 case 'focus':
+                    dropClear();
                     forgetCookScroll();
                     // A focus is dropped while an arrival is pending: the arrival shows the field with its row.
                     setPending((current) => (current?.kind === 'arrival' ? current : request));
@@ -203,6 +204,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                 case 'target':
                     // The field the cook was taken to is the field to show, so nothing held earlier may move it again.
                     setPending(null);
+                    dropClear();
                     setTarget(request);
 
                     return () => {
@@ -476,7 +478,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         revealer,
         needsRoom,
         onScrollSettled,
-        onContentSizeChange: (_width, height) => setContentHeight(height),
+        onContentSizeChange: (_width, height) => barReveal.onContentSizeChange(height),
         onViewportLayout: (event) => {
             const { height } = event.nativeEvent.layout;
 
@@ -487,17 +489,21 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                           tallestSinceCookScroll:
                               previous.tallestSinceCookScroll === null
                                   ? null
-                                  : Math.max(previous.tallestSinceCookScroll, height),
+                                  : Math.max(previous.tallestSinceCookScroll, height - barReveal.lastCover()),
                           height,
                           shrinks: previous.shrinks + (previous.height > 0 && height < previous.height ? 1 : 0),
                       },
             );
         },
         onCookScroll: () => {
+            // What the cook can see: the area less the bar. A bar that comes later covers some of it.
+            const inView = (height: number): number => height - barReveal.lastCover();
+
+            barReveal.onCookScroll();
             setArea((previous) =>
-                previous.tallestSinceCookScroll === previous.height
+                previous.tallestSinceCookScroll === inView(previous.height)
                     ? previous
-                    : { ...previous, tallestSinceCookScroll: previous.height },
+                    : { ...previous, tallestSinceCookScroll: inView(previous.height) },
             );
         },
         spacer:

@@ -45,6 +45,19 @@ describe('layOutPage', () => {
         expect(box('second').top).toBe(3 * BODY.lineHeight);
     });
 
+    it('takes the size and leading the tree draws at twice the text size', () => {
+        renderWithTamagui(
+            <View testID="root">
+                <Text testID="word">mmmm</Text>
+            </View>,
+            'light',
+            2,
+        );
+
+        // The box holds the word at 32 pt once, so a helper that measured it at 16 pt would answer one leading of 24.
+        expect(layOut(2 * widthOf('mmmm'))('word').height).toBe(2 * BODY.lineHeight);
+    });
+
     it('breaks a word at a soft hyphen, where the hyphen it shows still fits', () => {
         render(<Text testID="word">{'mmmm\u00admmmm'}</Text>);
 

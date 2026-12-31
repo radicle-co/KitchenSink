@@ -10,7 +10,6 @@
  * vendored build can still differ in a detail, and line breaking here is greedy, so a device run stays the authority.
  */
 import Yoga, { type Node as YogaNode } from 'yoga-layout';
-import { getConfig } from 'tamagui';
 
 import { asLoadedFace, measureTextWidth, type LoadedFace } from './measureText.js';
 import { resolvedStyle, type StyleProperty } from './tamaguiTesting.native.js';
@@ -72,24 +71,31 @@ function lengthOf(property: string, value: string): number | `${number}%` | 'aut
     return value.endsWith('%') ? `${number}%` : number;
 }
 
-/**
- * The `flex` number Tamagui declares on an element, or `undefined`. Tamagui writes it as `flex: n 0 0`, whose unitless
- * basis jsdom drops, so the rule is empty in the sheet and the value is read from Tamagui's own rules.
- */
-function tamaguiFlexOf(element: HTMLElement): number | undefined {
-    for (const name of element.classList) {
-        if (name.startsWith('_f-')) {
-            const found = new RegExp(`\\.${name}[^{}]*\\{\\s*flex:\\s*([\\d.]+)`, 'u').exec(getConfig().getCSS());
+/** The `flex` number of each Tamagui flex class, by class name. */
+const tamaguiFlex = new Map<string, number>();
 
-            if (found?.[1] === undefined) {
-                throw new Error(`yogaPageLayout cannot model the flex of class ${name}.`);
-            }
+// Tamagui writes `flex: n 0 0`, and jsdom drops that rule's body for its unitless basis. So the number is read from the
+// rule on its way into the sheet. @sideEffect Wraps `insertRule` once, when a test imports this module.
+const insertRule = CSSStyleSheet.prototype.insertRule;
 
-            return Number(found[1]);
-        }
+CSSStyleSheet.prototype.insertRule = function record(this: CSSStyleSheet, rule: string, index?: number): number {
+    const [, name, flex] = /^\.(_f-\d+)[^{]*\{\s*flex:\s*([\d.]+)/u.exec(rule) ?? [];
+
+    if (name !== undefined) {
+        tamaguiFlex.set(name, Number(flex));
     }
 
-    return undefined;
+    return insertRule.call(this, rule, index);
+};
+
+/**
+ * The `flex` number Tamagui declares on an element, or `undefined`. `_f-` marks the whole flex family, so only a class
+ * whose `flex:` rule was recorded counts; direction, wrap, grow and basis are read as they stand.
+ */
+function tamaguiFlexOf(element: HTMLElement): number | undefined {
+    const name = [...element.classList].find((each) => tamaguiFlex.has(each));
+
+    return name === undefined ? undefined : tamaguiFlex.get(name);
 }
 
 const ALIGN = {
@@ -104,6 +110,7 @@ const ALIGN = {
 export function applyStyle(node: YogaNode, element: HTMLElement): void {
     const read = (property: StyleProperty): string => resolvedStyle(element, property);
     const length = (property: StyleProperty): ReturnType<typeof lengthOf> => lengthOf(property, read(property));
+
     /** A length that cannot be `auto`. */
     const size = (property: StyleProperty): number | `${number}%` | undefined => {
         const value = length(property);
@@ -171,7 +178,7 @@ export function applyStyle(node: YogaNode, element: HTMLElement): void {
         node.setPadding(edge, numberOf(`padding${side}`, read(`padding${side}`), 0));
         node.setBorder(edge, numberOf(`border${side}Width`, read(`border${side}Width`), 0));
 
-        const margin = size(`margin${side}`) ?? (length(`margin${side}`) === 'auto' ? 'auto' : undefined);
+        const margin = length(`margin${side}`);
 
         if (margin !== undefined) {
             node.setMargin(edge, margin);
@@ -230,6 +237,7 @@ function breakParagraph(
         line = next;
         widest = Math.max(widest, widthOf(line));
     };
+
     const wrap = (): void => {
         lines += 1;
         line = '';

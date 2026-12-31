@@ -8,7 +8,8 @@
  * field and no client changes.
  *
  * @pattern Registry — {@link ORIGIN_STORED_SOURCE}, one row per {@link Origin} key; `satisfies` makes a missing value a build failure.
- * @pattern Codec — {@link encodeOrigin} and {@link decodeOrigin} are one total mapping that refuses what it cannot represent.
+ * @pattern Codec — {@link encodeOrigin} and {@link decodeOrigin} are one mapping that refuses what it cannot represent, with one
+ * exception that goes one way: {@link decodeOrigin} reads `commiseWritten` as a recipe with no stated source.
  */
 import type { RecipeSourceKind, RecipeSourceType, RecipeStatementKind } from '../recipe.types.js';
 import { Origin } from './recipeStateValues.js';

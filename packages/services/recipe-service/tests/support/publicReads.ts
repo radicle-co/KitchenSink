@@ -69,6 +69,11 @@ function searchRowOf(row: RecipeRow): Record<string, unknown> {
     };
 }
 
+/** The rows of one page, as the database's offset and limit cut them. Pure. */
+function pageOf(rows: readonly RecipeRow[], page = 1, pageSize = 20): readonly RecipeRow[] {
+    return rows.slice((page - 1) * pageSize, page * pageSize);
+}
+
 /** What a suite stores, read at each request. */
 export interface StoredRecipes {
     rows: readonly RecipeRow[];
@@ -97,9 +102,13 @@ export async function bootPublicReads(food: FoodFake, stored: StoredRecipes): Pr
         foodServiceUrl: food.origin,
         doubles: [
             recipesDalDouble({
-                findAll: () =>
+                findAll: ({ page, pageSize }) =>
                     Promise.resolve({
-                        rows: stored.rows.map((recipe) => ({ recipe, ...ownerFacts, holdsPrivateFood: false })),
+                        rows: pageOf(stored.rows, page, pageSize).map((recipe) => ({
+                            recipe,
+                            ...ownerFacts,
+                            holdsPrivateFood: false,
+                        })),
                         total: stored.total,
                     }),
                 findById: (id: string) => {
@@ -153,7 +162,7 @@ export async function bootPublicReads(food: FoodFake, stored: StoredRecipes): Pr
                     search: (filters: Parameters<SearchDal['search']>[0]) => {
                         // The search's three statements in order: the page, the count, the facets.
                         statements.push(
-                            () => stored.rows.map(searchRowOf),
+                            () => pageOf(stored.rows, filters.page, filters.pageSize).map(searchRowOf),
                             () => [{ total: stored.total }],
                             () => [],
                         );

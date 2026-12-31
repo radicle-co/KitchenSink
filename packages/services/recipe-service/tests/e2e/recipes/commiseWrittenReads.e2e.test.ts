@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { insertRow } from '../../support/insertRow.js';
 import { insertSourceRecord } from '../../support/insertSourceRecord.js';
+import { ensureFoodLookup, insertIngredientLine } from '../../support/lineChain.js';
 import { recipeDb } from '../../support/roleDb.js';
 import { bootRecipeApp, type BootedRecipeApp } from '../harness.js';
 
@@ -41,6 +42,7 @@ describe('a stored commiseWritten recipe over the wire', () => {
             total_time_minutes: 2,
             servings: 4,
             visibility: 'private',
+            cuisine: 'German',
             status: 'published',
             origin: 'commiseWritten',
             source_record_id: record.id,
@@ -48,6 +50,9 @@ describe('a stored commiseWritten recipe over the wire', () => {
             public_credit: 'free',
         });
         recipeId = recipe.id;
+        // A published recipe needs a line, or the edit below is refused.
+        const foodLookupId = await ensureFoodLookup(pool, { arm: 'declared', name: 'potato' });
+        await insertIngredientLine(pool, { recipeId, foodLookupId, quantity: 1, unit: 'kg' });
 
         const collection = await insertRow<{ id: string }>(pool, 'collections', { owner_id: COOK, name: 'Soups' });
         collectionId = collection.id;
@@ -77,7 +82,9 @@ describe('a stored commiseWritten recipe over the wire', () => {
 
     it('is read by the list, search, a collection, the detail and the export', async () => {
         const list = await bodyOf<{ data: readonly Read[] }>('/api/v1/recipes');
-        const search = await bodyOf<{ results: readonly { recipe: Read }[] }>(`/api/v1/search/recipes?q=${TITLE}`);
+        const search = await bodyOf<{ results: readonly { recipe: Read }[] }>(
+            `/api/v1/search/recipes?query=${TITLE}&pageSize=50`,
+        );
         const collection = await bodyOf<{ recipes: readonly Read[] }>(`/api/v1/collections/${collectionId}`);
         const detail = await bodyOf<Read>(`/api/v1/recipes/${recipeId}`);
         const exported = await bodyOf<{ recipes: readonly Read[] }>('/api/v1/account/export');

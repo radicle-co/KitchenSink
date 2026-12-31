@@ -6,15 +6,11 @@
  * document declares every field), and the object keys of photo copies resolved to CDN URLs. The impure assembly (the
  * DB reads) lives in `AccountExportService`; these are the composable, exhaustively-testable core.
  */
-import {
-    decodeOrigin,
-    isUnmappedOriginError,
-    Origin,
-    ORIGIN_STORED_SOURCE,
-} from '@kitchensink/recipe-core/recipe-state';
+import { decodeOrigin, Origin, ORIGIN_STORED_SOURCE } from '@kitchensink/recipe-core/recipe-state';
 
 import { resolveCdnUrl } from '../photos/photoView.js';
 import type { PhotoDownload } from '../photos/photos.service.js';
+import { decodableRows } from '../recipes/domain/decodableRows.js';
 import type { CollectionRow, RecipeCollectionRow } from '../database/schema/collections.js';
 import type { RecipeRatingRow } from '../database/schema/ratings.js';
 import type { RecipePhotoRow } from '../database/schema/photos.js';
@@ -49,17 +45,11 @@ function exportedSourceOf(origin: string): Pick<RecipeExport, 'sourceType' | 'so
         return { sourceType: ORIGIN_STORED_SOURCE.ORIGIN_COMMISE_WRITTEN.sourceType, sourceKind: null };
     }
 
-    try {
-        const { sourceType, sourceKind } = decodeOrigin(origin);
+    const [source] = decodableRows([origin], decodeOrigin).read;
 
-        return { sourceType, sourceKind };
-    } catch (error) {
-        if (!isUnmappedOriginError(error)) {
-            throw error;
-        }
-
-        return { sourceType: origin, sourceKind: null };
-    }
+    return source === undefined
+        ? { sourceType: origin, sourceKind: null }
+        : { sourceType: source.sourceType, sourceKind: source.sourceKind };
 }
 
 /** Map a `recipes` row (minus internal search columns) to its export shape. Pure. */

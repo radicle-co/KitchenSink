@@ -175,10 +175,24 @@ describe('one unknown origin among ten recipes (integration: real pipeline, mock
 describe('paging past a recipe that is left out (integration: real pipeline, mocked dependencies)', () => {
     const pages: readonly [
         string,
-        (query: string) => Promise<{ readonly hasMore: boolean; readonly total: number }>,
+        (query: string) => Promise<{ readonly ids: string[]; readonly hasMore: boolean; readonly total: number }>,
     ][] = [
-        ["the cook's list", listOf],
-        ['search', searchOf],
+        [
+            "the cook's list",
+            async (query) => {
+                const body = await listOf(query);
+
+                return { ...body, ids: body.data.map((recipe) => recipe.id) };
+            },
+        ],
+        [
+            'search',
+            async (query) => {
+                const body = await searchOf(query);
+
+                return { ...body, ids: body.results.map((result) => result.recipe.id) };
+            },
+        ],
     ];
 
     it.each(pages)('says there is no more of %s when it stands on the last page', async (_read, page) => {
@@ -187,9 +201,16 @@ describe('paging past a recipe that is left out (integration: real pipeline, moc
         await expect(page('?page=1&pageSize=10')).resolves.toMatchObject({ total: 10, hasMore: false });
     });
 
-    it.each(pages)('says there is more of %s when it stands last on page 1 of two', async (_read, page) => {
-        store(tenWith(10, UNKNOWN_ORIGIN), 11);
+    it.each(pages)('has no gap and no repeat in %s when it stands last on page 1 of two', async (_read, page) => {
+        const rows = tenWith(10, UNKNOWN_ORIGIN);
+        const [eleventh] = tenRecipeRows();
+        store([...rows, { ...eleventh, id: recipeIdOf(11) }]);
 
-        await expect(page('?page=1&pageSize=10')).resolves.toMatchObject({ total: 11, hasMore: true });
+        const first = await page('?page=1&pageSize=10');
+        const second = await page('?page=2&pageSize=10');
+
+        expect(first).toMatchObject({ total: 11, hasMore: true });
+        expect(second).toMatchObject({ total: 11, hasMore: false });
+        expect([...first.ids, ...second.ids]).toEqual([...idsBut(10), recipeIdOf(11)]);
     });
 });

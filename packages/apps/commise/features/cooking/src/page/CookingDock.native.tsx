@@ -4,7 +4,7 @@
  *
  * @pattern Policy — `pageLayout` says whether the dock is one row
  */
-import { shadows } from '@commise/ui/tokens/shadows';
+import { shadows } from '@commise/ui/shadows';
 import { ToneScope } from '@commise/ui/tone-scope';
 import type { FC } from 'react';
 import { View } from 'react-native';

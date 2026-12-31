@@ -52,7 +52,7 @@ describe('NowStepText', () => {
 
         expect(container.textContent).toBe('Cook for 5 min.');
         expect(resolvedStyle(screen.getByText('5 min'), 'color')).not.toBe(
-            resolvedStyle(screen.getByText('5 min').parentElement!, 'color'),
+            resolvedStyle(screen.getByText('5 min').parentElement ?? document.body, 'color'),
         );
         expect(sizeOf('5 min')).toBe(`${String(nativeTokens.type.stepText.fontSize)}px`);
         expect(screen.queryByRole('checkbox')).toBeNull();
@@ -101,7 +101,7 @@ describe('NowStepLine', () => {
             />,
         );
 
-        expect(resolvedStyle(screen.getByText('5 min').parentElement!, 'color')).not.toBe(
+        expect(resolvedStyle(screen.getByText('5 min').parentElement ?? document.body, 'color')).not.toBe(
             resolvedStyle(screen.getByText('Now.'), 'color'),
         );
     });
@@ -165,7 +165,7 @@ describe('NowStep', () => {
             </NowStep>,
         );
 
-        expect(resolvedStyle(screen.getByText('4').parentElement!, 'insetInlineStart')).toBe(number);
+        expect(resolvedStyle(screen.getByText('4').parentElement ?? document.body, 'insetInlineStart')).toBe(number);
         expect(resolvedStyle(screen.getByRole('region'), 'paddingInlineStart')).toBe(pad);
     });
 

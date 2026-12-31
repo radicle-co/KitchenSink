@@ -24,7 +24,7 @@ export type NativeStepWordsProps = Omit<StepWordsProps, 'typeRole'> & {
  */
 export const StepWords: FC<NativeStepWordsProps> = ({ text, drawn, time, typeRole }) => {
     if (time === undefined) {
-        return drawn;
+        return <>{drawn}</>;
     }
 
     const { start, end } = drawnSpan(text, drawn, time);

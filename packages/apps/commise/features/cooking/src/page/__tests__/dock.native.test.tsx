@@ -6,7 +6,7 @@
 import { useSurfaceTone } from '@commise/ui/surface-tone-scope';
 import { reportResizeOf, resizeObserver } from '@commise/ui/testing/resize-observer';
 import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
-import { role } from '@commise/ui/tokens/colors';
+import { role } from '@commise/ui/colors';
 import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
 import { Text } from '@commise/ui/text';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
@@ -57,8 +57,8 @@ describe('CookingDockActions', () => {
 
         expect(back).toBe(screen.getByRole('button', { name: 'Back to step 1' }));
         expect(next).toBe(screen.getByRole('button', { name: 'Next step' }));
-        fireEvent.click(back!);
-        fireEvent.click(next!);
+        fireEvent.click(back);
+        fireEvent.click(next);
         expect(props.quiet.onPress).toHaveBeenCalledTimes(1);
         expect(props.primary.onPress).toHaveBeenCalledTimes(1);
     });
@@ -71,14 +71,14 @@ describe('CookingDockActions', () => {
         let box: HTMLElement = next;
 
         // The forward button's own box is the child of the row that holds both buttons.
-        while (!box.parentElement!.contains(back)) {
-            box = box.parentElement!;
+        while (!(box.parentElement ?? document.body).contains(back)) {
+            box = box.parentElement ?? document.body;
         }
 
         expect([resolvedStyle(box, 'flexGrow'), resolvedStyle(box, 'flexShrink')]).toEqual(['1', '0']);
         expect([
-            resolvedStyle(box.parentElement!, 'flexGrow'),
-            resolvedStyle(box.parentElement!, 'flexShrink'),
+            resolvedStyle(box.parentElement ?? document.body, 'flexGrow'),
+            resolvedStyle(box.parentElement ?? document.body, 'flexShrink'),
         ]).toEqual(['1', '1']);
     });
 
@@ -125,9 +125,9 @@ describe('CookingDockActions', () => {
         Object.assign(viewport, { width: 844, height: 390 });
         render(<CookingDockActions {...pair()} />);
         const [back, next] = screen.getAllByRole('button');
-        let row = back!.parentElement ?? document.body;
+        let row = back.parentElement ?? document.body;
 
-        while (!row.contains(next!)) {
+        while (!row.contains(next)) {
             row = row.parentElement ?? document.body;
         }
 
@@ -200,7 +200,7 @@ describe('the dock’s edge (native)', () => {
         render(<CookingDock ground="paperRaised">x</CookingDock>);
         const dock = screen.getByTestId('cooking-foot');
 
-        expect(resolvedStyle(dock, 'boxShadow' as never)).toContain('-8px 26px');
+        expect(resolvedStyle(dock, 'boxShadow')).toContain('-8px 26px');
         expect(resolvedStyle(dock, 'borderTopWidth')).toBe('1px');
     });
 });
@@ -236,9 +236,9 @@ describe('the dock’s room (native)', () => {
         Object.assign(viewport, { width: 1280, height: 800 });
         render(<CookingDockActions {...pair()} />);
         const [back, next] = screen.getAllByRole('button');
-        let row = back!.parentElement ?? document.body;
+        let row = back.parentElement ?? document.body;
 
-        while (!row.contains(next!)) {
+        while (!row.contains(next)) {
             row = row.parentElement ?? document.body;
         }
 

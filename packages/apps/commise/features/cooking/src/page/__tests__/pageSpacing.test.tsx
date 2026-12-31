@@ -51,7 +51,12 @@ describe('the web parts', () => {
         ['the step before', <PreviousStep key="previous" stepCount={6} step={step} />],
         [
             'the coming steps',
-            <ComingSteps key="coming" stepCount={6} coming={{ next: step, later: [step], afterOnPhone: step }} />,
+            <ComingSteps
+                key="coming"
+                stepCount={6}
+                coming={{ next: step, later: [step], afterOnPhone: step }}
+                lastWords={undefined}
+            />,
         ],
         ['the header', <CookingHeading key="heading" exit={{ label: 'Exit', name: 'Exit cooking', onPress: noop }} />],
         [

@@ -37,12 +37,13 @@ const Block: FC<BlockProps> = ({ step, heading, typeRole, stepCount }) => {
                 </Text>
                 {step.time === undefined ? null : ` · ${step.time}`}
             </ScrollerText>
-            {step.lines.map((line, index) => {
+            {/* The position is a line’s identity: two lines can hold the same words, and a step’s lines never move. */}
+            {Array.from(step.lines.entries(), ([position, line]) => {
                 const fitted = fitLine(line, width, typeRole, room.scale);
 
                 return (
                     <ScrollerText
-                        key={index}
+                        key={position}
                         // Heard by the cook's words, not by the drawn break points.
                         aria-label={line}
                         typeRole={fitted.typeRole}

@@ -4,8 +4,8 @@
  *
  * @pattern Policy — one pure rule for both platforms
  */
-import { gapFor } from '@commise/ui/tokens/gapFor';
-import { typeRole } from '@commise/ui/tokens/typography';
+import { gapFor } from '@commise/ui/gap';
+import { typeRole } from '@commise/ui/typography';
 
 import { hasAsideColumn, isSideways, type CookingRoom } from '../room/cookingRoom.js';
 
@@ -184,6 +184,23 @@ export function pageLayout({ width, height, scale }: CookingRoom, stepCount = 1)
     };
 }
 
+/** The margin of the arrangement: the widest that applies. */
+function marginOf({
+    hasAside,
+    comingBeside,
+    comingFlowsOn,
+}: PageLayout): (typeof PADS)['phone' | 'tablet' | 'desktop' | 'sideways'] {
+    if (hasAside) {
+        return PADS.desktop;
+    }
+
+    if (comingBeside) {
+        return PADS.sideways;
+    }
+
+    return comingFlowsOn ? PADS.tablet : PADS.phone;
+}
+
 /**
  * The pads for a room. A phone's count from the edge of the page, a tablet's from the edge of its column.
  *
@@ -192,8 +209,9 @@ export function pageLayout({ width, height, scale }: CookingRoom, stepCount = 1)
  * @returns What each block pads by. Pure.
  */
 export function pageEdges(room: CookingRoom, stepCount = 1): PageEdges {
-    const { showsStepNumber, comingBeside, comingFlowsOn, hasAside } = pageLayout(room, stepCount);
-    const margin = hasAside ? PADS.desktop : comingBeside ? PADS.sideways : comingFlowsOn ? PADS.tablet : PADS.phone;
+    const layout = pageLayout(room, stepCount);
+    const { showsStepNumber, comingBeside, comingFlowsOn, hasAside } = layout;
+    const margin = marginOf(layout);
     const afterDigits = margin.number + DIGITS_EM * EM * room.scale + DIGITS_GAP;
     const wordsStart = stepCount < TWO_DIGITS_FROM ? margin.start : afterDigits;
     // A desktop's margin holds two digits already, until the text grows.
@@ -261,11 +279,8 @@ export function textWidths(room: CookingRoom, stepCount = 1): TextWidths {
         };
     }
 
-    const column = hasAside
-        ? RECIPE_COLUMN_PX
-        : comingFlowsOn
-          ? Math.min(COLUMN_PX, room.width - EDGES.tablet)
-          : room.width;
+    const unaided = comingFlowsOn ? Math.min(COLUMN_PX, room.width - EDGES.tablet) : room.width;
+    const column = hasAside ? RECIPE_COLUMN_PX : unaided;
 
     return { now: inside(column, now), coming: inside(column, coming) };
 }
@@ -289,5 +304,5 @@ export function stepColumnWidth(room: CookingRoom): number | `${number}%` | unde
         return RECIPE_COLUMN_PX;
     }
 
-    return comingBeside ? `${Math.round((1 - COMING_SHARE) * 100)}%` : undefined;
+    return comingBeside ? (`${String(Math.round((1 - COMING_SHARE) * 100))}%` as `${number}%`) : undefined;
 }

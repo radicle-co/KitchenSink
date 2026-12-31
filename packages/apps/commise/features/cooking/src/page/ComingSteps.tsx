@@ -24,9 +24,13 @@ const Block: FC<BlockProps> = ({ step, heading, typeRole }) => (
             <span className="text-on-action-soft">{fillTemplate(heading, { n: step.number })}</span>
             {step.time === undefined ? null : ` · ${step.time}`}
         </p>
-        {step.lines.map((line, index) => (
-            <p key={index} className={`break-words text-ink-soft ${typeRole === 'body' ? 'text-body' : 'text-meta'}`}>
-                <StepWords text={line} typeRole={typeRole} />
+        {/* The position is a line’s identity: two lines can hold the same words, and a step’s lines never move. */}
+        {Array.from(step.lines.entries(), ([position, line]) => (
+            <p
+                key={position}
+                className={`break-words text-ink-soft ${typeRole === 'body' ? 'text-body' : 'text-meta'}`}
+            >
+                <StepWords text={line} time={undefined} typeRole={typeRole} />
             </p>
         ))}
     </div>

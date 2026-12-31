@@ -42,15 +42,16 @@ export function headingFit({ room, words }: { readonly room: CookingRoom; readon
         ...place.slice(1).map((label) => ({ place: label, ingredientsWord: false })),
     ];
 
-    const widthOf = (arrangement: HeadingFit): number => {
-        const beside =
-            ingredients === undefined
-                ? 0
-                : arrangement.ingredientsWord
-                  ? snugButtonWidth(scale, ingredients, true)
-                  : snugButtonWidth(scale);
+    const widthBeside = ({ ingredientsWord }: HeadingFit): number => {
+        if (ingredients === undefined) {
+            return 0;
+        }
 
-        return taken + snugButtonWidth(scale, arrangement.place) + beside;
+        return ingredientsWord ? snugButtonWidth(scale, ingredients, true) : snugButtonWidth(scale);
+    };
+
+    const widthOf = (arrangement: HeadingFit): number => {
+        return taken + snugButtonWidth(scale, arrangement.place) + widthBeside(arrangement);
     };
 
     return (

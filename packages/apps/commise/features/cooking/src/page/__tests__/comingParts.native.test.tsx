@@ -42,20 +42,20 @@ const FIRST = 'Then step\u00a05 · 8 minAdd the orzo.Stir it.';
 
 describe('ComingSteps (native)', () => {
     it('shows one more step on a phone, by its first line', () => {
-        const { container } = render(<ComingSteps stepCount={6} coming={VIEW} />);
+        const { container } = render(<ComingSteps stepCount={6} coming={VIEW} lastWords={undefined} />);
 
         expect(container.textContent).toBe(`${FIRST}After that, step\u00a06Drain.`);
     });
 
     it('shows every later step in full where the steps flow on', () => {
         viewport.width = 800;
-        const { container } = render(<ComingSteps stepCount={6} coming={VIEW} />);
+        const { container } = render(<ComingSteps stepCount={6} coming={VIEW} lastWords={undefined} />);
 
         expect(container.textContent).toBe(`${FIRST}After that, step\u00a06Drain.Season.Step\u00a07Serve.`);
     });
 
     it('pads from the edge of the page, and names each line by the cook’s words', () => {
-        const { container } = render(<ComingSteps stepCount={6} coming={VIEW} />);
+        const { container } = render(<ComingSteps stepCount={6} coming={VIEW} lastWords={undefined} />);
 
         expect([...container.querySelectorAll('div')].map((div) => resolvedStyle(div, 'paddingInlineStart'))).toContain(
             '48px',
@@ -104,6 +104,7 @@ describe('a word wider than the room (native)', () => {
             <ComingSteps
                 stepCount={6}
                 coming={{ next: { number: 5, lines: [LONG], time: undefined }, later: [], afterOnPhone: undefined }}
+                lastWords={undefined}
             />,
         );
 

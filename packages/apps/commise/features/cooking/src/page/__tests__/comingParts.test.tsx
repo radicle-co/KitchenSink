@@ -46,14 +46,14 @@ describe('ServingsNote', () => {
 describe('ComingSteps', () => {
     it('names the first coming step with its stored time and shows all its lines', () => {
         const { container } = render(
-            <ComingSteps stepCount={6} coming={view({ later: [], afterOnPhone: undefined })} />,
+            <ComingSteps stepCount={6} coming={view({ later: [], afterOnPhone: undefined })} lastWords={undefined} />,
         );
 
         expect(container.textContent).toBe('Then step\u00a05 · 8 minAdd the orzo.Stir it.');
     });
 
     it('draws the later steps in one block and the phone block in another, each hidden on the other width', () => {
-        render(<ComingSteps stepCount={6} coming={view()} />);
+        render(<ComingSteps stepCount={6} coming={view()} lastWords={undefined} />);
         const [flows, phone] = screen
             .getAllByText(/After that, step\s6/)
             .map((label) => label.closest('[class*="min-[1024px]"]'));
@@ -85,6 +85,7 @@ describe('a word wider than the row', () => {
             <ComingSteps
                 stepCount={6}
                 coming={{ next: { number: 5, lines: [LONG], time: undefined }, later: [], afterOnPhone: undefined }}
+                lastWords={undefined}
             />,
         );
 

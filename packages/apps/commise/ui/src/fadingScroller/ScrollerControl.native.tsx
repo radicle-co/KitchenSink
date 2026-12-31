@@ -31,7 +31,9 @@ export const ScrollerControl: FC<ScrollerControlProps> = ({ children }) => {
 
         setArea(id, { ...place, ground: null });
 
-        return () => setArea(id, null);
+        return () => {
+            setArea(id, null);
+        };
     }, [setArea, id, place]);
 
     return (

@@ -64,10 +64,10 @@ describe('the two places of the coming steps', () => {
         );
         const [beside, below] = [...container.children];
 
-        expect(beside?.className).toBe(PAGE_CLASS.beside);
-        expect(beside?.querySelector('.overflow-y-auto')?.textContent).toBe('beside');
-        expect(below?.className).toBe(PAGE_CLASS.below);
-        expect(below?.textContent).toBe('below');
+        expect(beside.className).toBe(PAGE_CLASS.beside);
+        expect(beside.querySelector('.overflow-y-auto')?.textContent).toBe('beside');
+        expect(below.className).toBe(PAGE_CLASS.below);
+        expect(below.textContent).toBe('below');
     });
 });
 

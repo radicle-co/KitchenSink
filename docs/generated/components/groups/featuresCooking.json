@@ -3647,9 +3647,9 @@
                         },
                         {
                             "name": "lastWords",
-                            "type": "string",
+                            "type": "string | undefined",
                             "typeDetail": null,
-                            "required": false,
+                            "required": true,
                             "defaultValue": null,
                             "description": "What closes the list at the end of the recipe.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
@@ -3705,9 +3705,9 @@
                         },
                         {
                             "name": "lastWords",
-                            "type": "string",
+                            "type": "string | undefined",
                             "typeDetail": null,
-                            "required": false,
+                            "required": true,
                             "defaultValue": null,
                             "description": "What closes the list at the end of the recipe.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
@@ -5324,9 +5324,9 @@
                         },
                         {
                             "name": "time",
-                            "type": "ReadingSpan",
+                            "type": "ReadingSpan | undefined",
                             "typeDetail": null,
-                            "required": false,
+                            "required": true,
                             "defaultValue": null,
                             "description": "Where the line names a time, in the text.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
@@ -5391,9 +5391,9 @@
                         },
                         {
                             "name": "time",
-                            "type": "ReadingSpan",
+                            "type": "ReadingSpan | undefined",
                             "typeDetail": null,
-                            "required": false,
+                            "required": true,
                             "defaultValue": null,
                             "description": "Where the line names a time, in the text.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"

@@ -53,8 +53,8 @@ describe('CookingDockActions', () => {
 
         expect(back).toBe(screen.getByRole('button', { name: 'Back to step 1' }));
         expect(next).toBe(screen.getByRole('button', { name: 'Next step' }));
-        fireEvent.click(back!);
-        fireEvent.click(next!);
+        fireEvent.click(back);
+        fireEvent.click(next);
         expect(props.quiet.onPress).toHaveBeenCalledTimes(1);
         expect(props.primary.onPress).toHaveBeenCalledTimes(1);
     });
@@ -173,7 +173,9 @@ describe('the dock and its pair', () => {
 
     it('never squeezes the forward label: its box keeps its own width, and takes its own row', () => {
         render(<CookingDockActions {...pair()} />);
-        const box = screen.getByRole('button', { name: 'Next step' }).parentElement!.parentElement!;
+        const box =
+            (screen.getByRole('button', { name: 'Next step' }).parentElement ?? document.body).parentElement ??
+            document.body;
 
         expect(box.className).toBe('flex max-w-full shrink-0 grow basis-auto flex-col');
         expect(box.parentElement?.className).toContain('min-[1024px]:min-[62rem]:col-start-2');

@@ -330,7 +330,7 @@ describe('FadingScroller (native)', () => {
             </ScrollerHostContext>,
             'light',
         );
-        await act(async () => undefined);
+        await act(() => Promise.resolve());
         await layText('Start', [{ y: 0, height: 30 }]);
 
         expect(setArea).toHaveBeenLastCalledWith(expect.any(String), { top: 200, bottom: 250, ground: null });

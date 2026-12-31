@@ -103,7 +103,7 @@ describe('the header’s room (native)', () => {
         expect([...container.querySelectorAll('div')].map((div) => resolvedStyle(div, 'paddingLeft'))).toContain(
             '16px',
         );
-        expect([...exit!.querySelectorAll('div')].map((div) => getComputedStyle(div).minHeight)).toContain('64px');
+        expect([...exit.querySelectorAll('div')].map((div) => getComputedStyle(div).minHeight)).toContain('64px');
         Object.assign(viewport, { fontScale: 1 });
     });
 });

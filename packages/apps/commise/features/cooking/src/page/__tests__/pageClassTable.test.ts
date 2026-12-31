@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { gapCss } from '@commise/ui/tokens/gapFor';
+import { gapCss } from '@commise/ui/gap';
 
 import { pageClass, PAGE_CLASS } from '../pageLayout.js';
 
@@ -20,7 +20,7 @@ const px = (value: string, { width, scale }: Window): number => {
     const call = /^(calc|max|min)\((.*)\)$/.exec(value);
 
     if (call !== null) {
-        const parts = (call[2] ?? '').split(',').map((part) => sum(part, { width, scale, height: 0 }));
+        const parts = call[2].split(',').map((part) => sum(part, { width, scale, height: 0 }));
 
         return call[1] === 'min' ? Math.min(...parts) : Math.max(...parts);
     }
@@ -31,7 +31,8 @@ const px = (value: string, { width, scale }: Window): number => {
 /** `a+b-c` of px, rem and % of the width. */
 const sum = (expression: string, { width, scale }: Window): number =>
     [...expression.matchAll(/([+-]?)([\d.]+)(px|rem|%)?/g)].reduce((total, [, sign, amount, unit]) => {
-        const size = unit === '%' ? (Number(amount) * width) / 100 : Number(amount) * (unit === 'rem' ? 16 * scale : 1);
+        const scaled = Number(amount) * (unit === 'rem' ? 16 * scale : 1);
+        const size = unit === '%' ? (Number(amount) * width) / 100 : scaled;
 
         return total + (sign === '-' ? -size : size);
     }, 0);
@@ -39,7 +40,7 @@ const sum = (expression: string, { width, scale }: Window): number =>
 const holds = (query: string, window: Window): boolean =>
     query.split('_and_').every((part) => {
         const [, bound, side, amount] = /\((min|max)-(width|height):([\d.]+(?:px|rem))\)/.exec(part) ?? [];
-        const limit = px(amount ?? '', window);
+        const limit = px(amount, window);
         const size = side === 'width' ? window.width : window.height;
 
         return bound === 'min' ? size >= limit : size <= limit;
@@ -55,7 +56,7 @@ const winnerOf = (classes: string, utility: string, window: Window) => {
         const match = new RegExp(`^(-?)${utility}(?:-(?:\\[(.+)\\]|(0)))?(!?)$`).exec(rest);
 
         const applies = conditions.every(([, query, from]) =>
-            query === undefined ? window.width >= px(from ?? '', window) : holds(query, window),
+            !query ? window.width >= px(from, window) : holds(query, window),
         );
 
         if (match !== null && applies) {
@@ -63,7 +64,7 @@ const winnerOf = (classes: string, utility: string, window: Window) => {
             const rank = (important === '!' ? 2 : 0) + (conditions.length > 0 ? 1 : 0);
 
             if (best === undefined || rank >= best.rank) {
-                best = { rank, value: `${minus ?? ''}${amount ?? zero ?? ''}` };
+                best = { rank, value: `${minus}${[amount, zero].find(Boolean) ?? ''}` };
             }
         }
     }

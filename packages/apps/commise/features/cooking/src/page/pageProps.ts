@@ -8,7 +8,7 @@ export interface StepWordsProps {
     /** The line, as the cook wrote it. */
     readonly text: string;
     /** Where the line names a time, in the text. */
-    readonly time?: ReadingSpan | undefined;
+    readonly time: ReadingSpan | undefined;
     /** The type style the words are drawn in. */
     readonly typeRole: 'stepText' | 'body' | 'meta';
 }
@@ -51,7 +51,7 @@ export interface ComingStepsProps extends StepMarginProps {
     /** The steps after the current one. */
     readonly coming: ComingView;
     /** What closes the list at the end of the recipe. */
-    readonly lastWords?: string | undefined;
+    readonly lastWords: string | undefined;
 }
 
 export interface CookingPageProps {

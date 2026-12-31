@@ -475,8 +475,8 @@ describe('FadingScroller (web): the content box', () => {
         );
         const [first, calm] = [...container.querySelectorAll('[data-ground]')];
 
-        expect(calm?.parentElement?.className).toBe('flex min-h-full flex-col');
-        expect(calm?.className).toBe('grow');
-        expect(first?.getAttribute('class')).toBeNull();
+        expect(calm.parentElement?.className).toBe('flex min-h-full flex-col');
+        expect(calm.className).toBe('grow');
+        expect(first.getAttribute('class')).toBeNull();
     });
 });

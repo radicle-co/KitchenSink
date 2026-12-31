@@ -57,7 +57,9 @@
         "./step-writing/step-answer": "./src/stepWriting/stepAnswer.ts",
         "./step-writing/content-digest": "./src/stepWriting/contentDigest.ts",
         "./public-version/job-expiry": "./src/publicVersion/jobExpiry.ts",
-        "./public-version/job-transitions": "./src/publicVersion/jobTransitions.ts"
+        "./public-version/job-transitions": "./src/publicVersion/jobTransitions.ts",
+        "./public-version/job-delivery": "./src/publicVersion/jobDelivery.ts",
+        "./public-version/job-message": "./src/publicVersion/jobMessage.ts"
     },
     "dependencies": {
         "numeric-quantity": "^3.3.1",

@@ -68,6 +68,10 @@ function refuse(query: string | { readonly text: string }): Promise<never> {
     return Promise.reject(new Error('the mocked tier has no database'));
 }
 
+function noConnection(): Promise<never> {
+    return Promise.reject(new Error('the mocked tier has no database'));
+}
+
 /** The one recipe the stores hold. */
 let stored: RecipeAggregate;
 
@@ -86,7 +90,7 @@ export function store(row: Partial<RecipeRow>, instruction: string): void {
     stored = aggregateOf(makeRecipeRow({ ...row, id: RECIPE_ID, ownerId: COOK }), [instruction]);
 }
 
-export const createRecipe = vi.fn((input: CreateRecipeInput, _tx?: unknown) => {
+export const createRecipe = vi.fn((input: CreateRecipeInput) => {
     const { steps, ingredients: _lines, ...columns } = input;
 
     stored = aggregateOf(
@@ -97,16 +101,29 @@ export const createRecipe = vi.fn((input: CreateRecipeInput, _tx?: unknown) => {
     return Promise.resolve(stored);
 });
 
-export const updateRecipe = vi.fn((_id: string, patch: UpdateRecipeInput, _tx?: unknown) => {
+/** What the database sets on a first publication, as its triggers do. */
+const FIRST_PUBLICATION = new Date('2026-01-01T00:00:00.000Z');
+
+export const updateRecipe = vi.fn((_id: string, patch: UpdateRecipeInput) => {
+    const {
+        expectedVersion: _from,
+        steps,
+        ingredients: _lines,
+        provenance,
+        contentPasted: _pasted,
+        ...columns
+    } = patch;
+    const publishes = patch.status === 'published' && stored.recipe.firstPublishedAt === null;
+
     stored = aggregateOf(
         {
             ...stored.recipe,
-            ...(patch.title === undefined ? {} : { title: patch.title }),
-            ...(patch.status === undefined ? {} : { status: patch.status }),
-            ...(patch.visibility === undefined ? {} : { visibility: patch.visibility }),
+            ...Object.fromEntries(Object.entries(columns).filter(([, value]) => value !== undefined)),
+            ...provenance,
+            ...(publishes ? { firstPublishedAt: FIRST_PUBLICATION, sourceConfirmedAt: FIRST_PUBLICATION } : {}),
             currentVersion: stored.recipe.currentVersion + 1,
         },
-        (patch.steps ?? stored.steps).map((step) => step.instruction),
+        (steps ?? stored.steps).map((step) => step.instruction),
     );
 
     return Promise.resolve(stored);
@@ -167,7 +184,7 @@ export const lines = {
 export const allowance = { stateOf: vi.fn(), admit: vi.fn() };
 export const createJob = vi.fn<ParseJobsDalPort['createJob']>();
 
-export interface Answer {
+interface Answer {
     readonly status: number;
     readonly body: unknown;
 }
@@ -189,7 +206,10 @@ export async function bootAnswersApp(): Promise<AnswersApp> {
     const booted = await bootMockedRecipeApp({
         foodServiceUrl: food.origin,
         doubles: [
-            { provide: PgPoolProvider, useValue: { query: refuse, connect: refuse, end: () => Promise.resolve() } },
+            {
+                provide: PgPoolProvider,
+                useValue: { query: refuse, connect: noConnection, end: () => Promise.resolve() },
+            },
             recipesDalDouble({
                 findOwnerHiddenFacts: noOwnerHiddenFacts,
                 create: createRecipe,

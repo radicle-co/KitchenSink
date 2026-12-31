@@ -161,7 +161,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-    await app?.close();
+    await app.close();
 });
 
 beforeEach(() => {
@@ -229,7 +229,7 @@ describe('writes and reads of an ordinary recipe', () => {
             publicConfirmation: PUBLIC_CONFIRMATION_AS_SHOWN,
         });
 
-        expect(answer).toMatchObject({ status: 200, body: { ...STORED, currentVersion: 2 } });
+        expect(answer).toMatchObject({ status: 200, body: { ...STORED, currentVersion: 2, hasSubstantiveEdit: true } });
         expect(updateRecipe.mock.calls[0]?.[1]).toMatchObject({
             title: SIGNED_TITLE,
             steps: [{ instruction: SIGNED_STEP }],
@@ -245,7 +245,11 @@ describe('writes and reads of an ordinary recipe', () => {
 
         expect(answer).toMatchObject({
             status: 200,
-            body: { recipe: { ...STORED, currentVersion: 3 }, restoredFromVersion: 1, currentVersion: 3 },
+            body: {
+                recipe: { ...STORED, currentVersion: 3, hasSubstantiveEdit: true },
+                restoredFromVersion: 1,
+                currentVersion: 3,
+            },
         });
         expect(updateRecipe.mock.calls[0]?.[1]).toMatchObject({
             title: SIGNED_TITLE,
@@ -276,12 +280,7 @@ describe('writes and reads of an ordinary recipe', () => {
             publicConfirmation: PUBLIC_CONFIRMATION_AS_SHOWN,
         });
 
-        // The store sets no first publication, so this answer has none.
-        const { firstPublishedAt: _unset, ...published } = STORED;
-        expect(answer).toMatchObject({
-            status: 200,
-            body: { ...published, sourceConfirmed: false, currentVersion: 2 },
-        });
+        expect(answer).toMatchObject({ status: 200, body: { ...STORED, currentVersion: 2 } });
         expect(updateRecipe.mock.calls[0]?.[1]).toMatchObject({ status: 'published' });
         expect(sourceRecordReads()).toBe(readsBefore);
     });
@@ -327,8 +326,8 @@ describe('a bulk file import', () => {
         payload: file,
         title: SIGNED_TITLE,
         statementKind: 'source',
-        sourceKind: 'book',
-        citation: 'Joy of Cooking, p. 12',
+        sourceKind: 'public_web',
+        citation: 'https://example.com/recipes/soup',
         allowanceSpentAt: new Date('2026-10-26T12:00:00.000Z'),
         matchedAt: new Date('2026-10-26T12:00:00.000Z'),
     } as const;
@@ -378,6 +377,9 @@ describe('a bulk file import', () => {
             items: [{ ordinal: 0, recipe: file }],
         });
 
+        expect(items.upsertItems).toHaveBeenCalledWith(IMPORT_ID, [
+            expect.objectContaining({ ordinal: 0, recipe: file }),
+        ]);
         expect(answer).toMatchObject({
             status: 201,
             body: {
@@ -425,7 +427,7 @@ describe('a bulk file import', () => {
                         title: SIGNED_TITLE,
                         stage: 'saved',
                         review: 'pending',
-                        statement: { kind: 'book', citation: 'Joy of Cooking, p. 12' },
+                        statement: { kind: 'public_web', citation: 'https://example.com/recipes/soup' },
                         visibility: null,
                         recipeId: RECIPE_ID,
                         issue: null,
@@ -451,21 +453,24 @@ describe('a bulk file import', () => {
 
 describe('a pasted ingredient list', () => {
     it('starts a reading job and takes one unit for it', async () => {
-        createJob.mockResolvedValue({
-            kind: 'created',
-            record: makeParseJobRecord({
-                status: 'running',
-                lines: [
-                    makeParseJobLine({
-                        sourceLine: '2 cups flour',
-                        status: 'pending',
-                        proposal: null,
-                        llmAttempts: null,
-                        attempts: 0,
-                    }),
-                ],
+        createJob.mockImplementation((_owner, pasted) =>
+            Promise.resolve({
+                kind: 'created',
+                record: makeParseJobRecord({
+                    status: 'running',
+                    lines: pasted.map(({ sourceLine }, lineIndex) =>
+                        makeParseJobLine({
+                            lineIndex,
+                            sourceLine,
+                            status: 'pending',
+                            proposal: null,
+                            llmAttempts: null,
+                            attempts: 0,
+                        }),
+                    ),
+                }),
             }),
-        });
+        );
 
         const answer = await app.send('POST', '/recipe-parse-jobs', { text: '2 cups flour\n1 tsp sa|t' });
 
@@ -484,9 +489,17 @@ describe('a pasted ingredient list', () => {
                         proposal: null,
                         progress: { phase: 'queued' },
                     },
+                    {
+                        lineIndex: 1,
+                        sourceLine: '1 tsp sa|t',
+                        status: 'pending',
+                        proposal: null,
+                        progress: { phase: 'queued' },
+                    },
                 ],
             },
         });
+        expect(createJob.mock.calls[0]?.[0]).toBe(COOK);
         expect(createJob.mock.calls[0]?.[3]).toEqual({
             kind: 'charge',
             channel: 'paste',

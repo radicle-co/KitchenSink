@@ -2,8 +2,8 @@
  * Where the names of a recipe's ingredient lines stand in a text, without the case. A name is a whole word: no letter
  * of a script that separates its words, and no mark, stands directly before or after it.
  *
- * ⚠️ A word with an ending or an article written onto it is not found (Russian, Korean, Arabic, Hebrew), and neither is
- * a shorter name than the list has ("flour" for "all-purpose flour").
+ * ⚠️ A word with an ending or an article written onto it is not found (Russian, Korean, Arabic, Hebrew; "eggs" for
+ * "egg"), and neither is a shorter name than the list has ("flour" for "all-purpose flour").
  */
 import { escapeRegExp } from '../parsing/escapeRegExp.js';
 
@@ -45,9 +45,9 @@ export function nameFinder(names: readonly string[], language: OutputLanguage): 
     const spellings = new Map<string, string>();
 
     for (const name of names) {
-        const key = lowered(readingFormOf(name), language);
+        const key = lowered(readingFormOf(name), language).trim();
 
-        if (key.trim() !== '' && !spellings.has(key)) {
+        if (key !== '' && !spellings.has(key)) {
             spellings.set(key, name);
         }
     }

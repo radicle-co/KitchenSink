@@ -5,6 +5,8 @@
  *
  * An amount is tied to a name only when the name stands straight after it, "of" and "the" apart. An untied amount is
  * no fault: the sheet refuses nothing.
+ *
+ * @pattern Value Object
  */
 import { digitMeasuresOf, type DigitMeasure, type FactNumber, type UnitSymbol } from './digitMeasures.js';
 import type { DigitTime } from './digitTimes.js';

@@ -8,6 +8,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { PAGE_CLASS, pageLayout } from '../pageLayout.js';
+import { textWidths } from '../pageLayout.js';
 
 const at = (width: number, height: number, scale = 1) => pageLayout({ width, height, scale });
 
@@ -84,5 +85,26 @@ describe('pageLayout', () => {
         expect(at(1280, 800, 2)).toMatchObject({ hasAside: false, dockIsOneRow: false, comingFlowsOn: true });
         expect(at(1984, 1100, 2).hasAside).toBe(true);
         expect(at(1983, 1100, 2).hasAside).toBe(false);
+    });
+});
+
+describe('textWidths', () => {
+    const widths = (width: number, height: number, scale = 1) => textWidths({ width, height, scale });
+
+    it('takes the number margin and the end pad off the section', () => {
+        // 390 - 2 x 16 = 358, less 48 and 16.
+        expect(widths(390, 844)).toMatchObject({ now: 294, coming: 294 });
+    });
+
+    it('keeps only the side pads where the number goes', () => {
+        expect(widths(320, 568, 2)).toMatchObject({ now: 288 - 32 });
+    });
+
+    it('gives the coming column its own width where it stands beside the step', () => {
+        expect(widths(844, 390)).toMatchObject({ now: 844 - 420 - 64, coming: 420 - 64 });
+    });
+
+    it('takes both pads, the tick and its gap off the step before', () => {
+        expect(widths(1280, 800)).toMatchObject({ previous: 640 - 96 });
     });
 });

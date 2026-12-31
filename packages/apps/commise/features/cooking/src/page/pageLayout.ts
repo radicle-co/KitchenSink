@@ -29,6 +29,19 @@ const EDGES = { phone: 2 * 16, tablet: 2 * 24 } as const;
 
 const EM = 16;
 
+/** The step's own pads in px: the number's margin, or the plain side, and the end. */
+const PADS = { numbered: 48, plain: 16, end: 16 } as const;
+
+/** The step before stands in both edges' pads, after its tick and the gap. */
+const PREVIOUS_REST = 2 * 32 + 16 + 16;
+
+/** The widths, in px, that a phone's words are fitted to. */
+export interface TextWidths {
+    readonly now: number;
+    readonly coming: number;
+    readonly previous: number;
+}
+
 /**
  * The same rules for the web, as media queries: the server knows no window. A `rem` in a media query is the browser's
  * default text size, so it grows with the cook's setting. Tailwind builds only class text it can find, so each class is
@@ -79,4 +92,18 @@ export function pageLayout({ width, height, scale }: CookingRoom): PageLayout {
         showsStepNumber: width > NUMBER_MIN_EM * EM * scale && (!sideways || wideForText),
         comingFlowsOn,
     };
+}
+
+/**
+ * The widths for a room.
+ *
+ * @param room - The window less its safe areas, and the cook's text size.
+ * @returns What each block of words has. Pure.
+ */
+export function textWidths(room: CookingRoom): TextWidths {
+    const { sectionWidth, showsStepNumber, comingBeside } = pageLayout(room);
+    const pads = (showsStepNumber ? PADS.numbered : PADS.plain) + PADS.end;
+    const now = sectionWidth - pads;
+
+    return { now, coming: comingBeside ? SIDEWAYS_REST - pads : now, previous: sectionWidth - PREVIOUS_REST };
 }

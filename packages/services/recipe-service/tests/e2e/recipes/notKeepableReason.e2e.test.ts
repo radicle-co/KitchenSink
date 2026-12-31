@@ -61,6 +61,8 @@ type RouteCheck =
           readonly path: (target: Target) => string;
           readonly body?: (target: Target) => unknown;
           readonly answersTheRecipe: boolean;
+          /** The status of a refusal that is right for the owner's own probe; absent when the call must succeed. */
+          readonly refusal?: number;
       }
     | { readonly holdsNoRecipe: string };
 
@@ -98,7 +100,10 @@ const ROUTES: Readonly<Record<string, RouteCheck>> = {
     },
     'POST /api/v1/recipes/:id/ingredients/:position/rebind': {
         path: recipePath('/ingredients/0/rebind'),
-        body: (target) => ({ expectedVersion: target.version, ingredientId: FLOUR_ID }),
+        body: (target) => ({
+            expectedVersion: target.version,
+            target: { kind: 'name', name: `${TOKEN} flour` },
+        }),
         answersTheRecipe: false,
     },
     'POST /api/v1/recipes/:recipeId/versions/:versionNumber/restore': {
@@ -110,6 +115,8 @@ const ROUTES: Readonly<Record<string, RouteCheck>> = {
         path: recipePath('/rating'),
         body: () => ({ stars: 5 }),
         answersTheRecipe: false,
+        // A cook cannot rate their own recipe.
+        refusal: 403,
     },
     'GET /api/v1/collections': { path: () => '/api/v1/collections', answersTheRecipe: false },
     'PATCH /api/v1/collections/:id': {
@@ -131,13 +138,17 @@ const ROUTES: Readonly<Record<string, RouteCheck>> = {
         path: (target) => `/api/v1/collections/${target.collectionId}/pull-from-source/preview`,
         body: () => ({}),
         answersTheRecipe: false,
+        // The probe's collection is not a copy, so there is nothing to pull from.
+        refusal: 400,
     },
     'POST /api/v1/collections/:id/pull-from-source': {
         path: (target) => `/api/v1/collections/${target.collectionId}/pull-from-source`,
         body: () => ({}),
         answersTheRecipe: false,
+        // The probe's collection is not a copy, so there is nothing to pull from.
+        refusal: 400,
     },
-    'GET /api/v1/recipes/:id/source-correction': { path: recipePath('/source-correction'), answersTheRecipe: false },
+    'GET /api/v1/recipes/:id/source-correction': none('staff only; answers a preview of the source answer'),
     'POST /api/v1/recipes/:id/source-correction': none('staff only; answers whether it was applied'),
     'POST /api/v1/recipes/:id/source-correction/hold-clear': none('staff only; answers whether it was applied'),
     'POST /api/v1/recipes/nutrition-batch': none('answers nutrition figures by recipe id'),
@@ -411,8 +422,8 @@ describe('notKeepableReason: the owner is told on their own list, and nowhere el
 
             expect(text, route).not.toContain('notKeepableReason');
 
-            // A refusal would pass the line above without proving anything, so every call must succeed.
-            expect(status, `${route}: ${text}`).toBeLessThan(300);
+            // An unexpected refusal would pass the line above without proving anything.
+            expect(status < 300 ? 'success' : status, `${route}: ${text}`).toBe(check.refusal ?? 'success');
 
             if (check.answersTheRecipe) {
                 expect(text, route).toContain(TOKEN);

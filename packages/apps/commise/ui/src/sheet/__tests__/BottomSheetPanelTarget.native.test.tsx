@@ -200,6 +200,17 @@ describe('BottomSheetPanel — a field the screen named', () => {
         },
     );
 
+    it('hands a typed request to the reveal host, which moves and measures nothing, and keeps the keyboard', async () => {
+        render(<BottomSheetPanel {...panelProps()} />);
+        await layOut();
+
+        await send({ kind: 'typed', field });
+
+        expect(seam.scrolls).toEqual([]);
+        expect(seam.measured).toBe(0);
+        expect(dismiss).not.toHaveBeenCalled();
+    });
+
     it('does not answer a request from the footer: its field is not the scroll region’s', async () => {
         const onShown = vi.fn();
         render(<BottomSheetPanel {...panelProps({ footer: <Probe label="Footer" /> })} />);

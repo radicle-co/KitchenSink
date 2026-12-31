@@ -1,8 +1,8 @@
 /**
  * @module @commise/ui/field-reveal: the visible area of a reveal host. It owns the area's height, the count of times it got
  * shorter (a held focus is checked again on each), the count of times it got taller (a growth while a check is in
- * flight is seen), and the one-shot re-check of a focus's unread `end`: idle, armed, due, then idle again. Every
- * transition is a pure function over the whole state.
+ * flight is seen), the tallest height since the cook's own scroll, and the one-shot re-check of a focus's unread `end`:
+ * idle, armed, due, then idle again. Every transition is a pure function over the whole state.
  *
  * @pattern State (a discriminated union with total transitions)
  */
@@ -27,11 +27,13 @@ export interface VisibleArea {
     readonly shrinks: number;
     readonly grows: number;
     readonly recheck: Recheck;
+    /** The tallest height since the cook's own scroll; `null` until the cook scrolls. */
+    readonly tallestSinceCookScroll: number | null;
 }
 
 const IDLE: Recheck = { kind: 'idle' };
 
-export const NO_AREA: VisibleArea = { height: 0, shrinks: 0, grows: 0, recheck: IDLE };
+export const NO_AREA: VisibleArea = { height: 0, shrinks: 0, grows: 0, recheck: IDLE, tallestSinceCookScroll: null };
 
 /**
  * The area after the scroller laid out at `height`. A growth with a re-check armed makes it due.
@@ -49,6 +51,8 @@ export function areaResized(previous: VisibleArea, height: number): VisibleArea 
         height,
         shrinks: previous.shrinks + (previous.height > 0 && height < previous.height ? 1 : 0),
         grows: previous.grows + (grew ? 1 : 0),
+        tallestSinceCookScroll:
+            previous.tallestSinceCookScroll === null ? null : Math.max(previous.tallestSinceCookScroll, height),
     };
 
     return grew && previous.recheck.kind === 'armed'
@@ -99,4 +103,24 @@ export function recheckRan(previous: VisibleArea, request: FocusRequest): Visibl
     return previous.recheck.kind === 'due' && previous.recheck.for === request
         ? { ...previous, recheck: IDLE }
         : previous;
+}
+
+/**
+ * The area after the cook scrolled: the record of the tallest height starts again from the height now.
+ *
+ * @returns The same object when the record already starts there. Pure.
+ */
+export function cookScrolled(previous: VisibleArea): VisibleArea {
+    return previous.tallestSinceCookScroll === previous.height
+        ? previous
+        : { ...previous, tallestSinceCookScroll: previous.height };
+}
+
+/**
+ * The area after a new focus or typing: the record of the cook's scroll goes.
+ *
+ * @returns The same object when there is none. Pure.
+ */
+export function cookScrollForgotten(previous: VisibleArea): VisibleArea {
+    return previous.tallestSinceCookScroll === null ? previous : { ...previous, tallestSinceCookScroll: null };
 }

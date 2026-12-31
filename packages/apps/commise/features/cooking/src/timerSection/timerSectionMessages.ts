@@ -126,7 +126,7 @@ export const timerSectionMessages: LocalizedMessages<TimerSectionMessages> = {
             pausedRecipe: 'Paused, {recipe}',
             cancelled: 'Timer cancelled',
             anotherRecipe: 'Another recipe',
-            limitUndo: 'You can run {count} timers at once. Stop one, then tap Undo.',
+            limitUndo: 'You can run {count} timers at once. Stop one, then press Undo.',
             doneJustNow: 'Done just now',
             doneAgo: 'Done {ago}',
             running: '{name}, {remaining} left',

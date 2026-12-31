@@ -108,7 +108,7 @@ describe('what a row says', () => {
 
         expect(result.map((row) => row.kind === 'cancelled' && row.refusal)).toEqual([
             undefined,
-            expect.stringContaining('then tap Undo.'),
+            expect.stringContaining('then press Undo.'),
         ]);
     });
 });

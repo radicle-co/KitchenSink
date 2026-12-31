@@ -1,0 +1,53 @@
+/**
+ * @module page/CookingDockActions (native) — the two buttons at the foot of the cooking page: the quiet one first, the
+ * one for the step forward last. Where they would not stand in one row with their glyphs, the glyphs go.
+ *
+ * @pattern Policy — `dockShowsGlyphs` decides the glyphs
+ */
+import { Button } from '@commise/ui/button';
+import type { FC } from 'react';
+import { XStack, YStack } from 'tamagui';
+
+import { nameOf } from '../cookingCopy.js';
+import { COOKING_FORWARD_FOCUS_ID } from '../cookingFocusIds.js';
+import { useCookingRoom } from '../room/useCookingRoom.native.js';
+import { dockShowsGlyphs } from './dockFit.js';
+import type { CookingDockActionsProps } from './dockProps.js';
+
+/**
+ * The pair.
+ *
+ * @componentKind orchestration
+ */
+export const CookingDockActions: FC<CookingDockActionsProps> = ({ quiet, primary, disabled }) => {
+    const glyphs = dockShowsGlyphs(useCookingRoom(), [quiet, primary]);
+
+    return (
+        <XStack gap="$3" flexWrap="wrap" minWidth={0}>
+            <Button
+                variant="raised"
+                size="lg"
+                icon={glyphs ? quiet.icon : undefined}
+                disabled={disabled}
+                onPress={quiet.onPress}
+                {...nameOf(quiet)}
+            >
+                {quiet.label}
+            </Button>
+            <YStack flex={1}>
+                <Button
+                    size="lg"
+                    width="fill"
+                    icon={glyphs ? (primary.icon ?? null) : null}
+                    iconPlacement="end"
+                    disabled={disabled}
+                    onPress={primary.onPress}
+                    focusId={COOKING_FORWARD_FOCUS_ID}
+                    {...nameOf(primary)}
+                >
+                    {primary.label}
+                </Button>
+            </YStack>
+        </XStack>
+    );
+};

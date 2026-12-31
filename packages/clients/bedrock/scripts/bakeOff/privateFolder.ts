@@ -1,0 +1,90 @@
+/**
+ * The private folder of the test, and the one form its files take: one JSON value a line, only ever added to.
+ */
+import { appendFileSync, existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+import type { z } from 'zod';
+
+import { BakeOffRefusal } from './refusal.js';
+
+/**
+ * @param folder - The folder a script was given.
+ * @returns Its real path.
+ * @throws {BakeOffRefusal} When it lies inside a git work tree, or others than its owner can read it.
+ * @sideEffect Reads the file system.
+ */
+export function assertPrivateFolder(folder: string): string {
+    const real = realpathSync(folder);
+
+    for (let dir = real; ; dir = dirname(dir)) {
+        if (existsSync(join(dir, '.git'))) {
+            throw new BakeOffRefusal('the private folder lies inside a git work tree');
+        }
+
+        if (dir === dirname(dir)) {
+            break;
+        }
+    }
+
+    if ((statSync(real).mode & 0o077) !== 0) {
+        throw new BakeOffRefusal('the private folder must have mode 700');
+    }
+
+    return real;
+}
+
+/**
+ * Add one line, on the disk before this returns. A half line that a crash left is closed first, so that it cannot
+ * swallow the new one.
+ *
+ * @sideEffect Writes to the file system.
+ */
+export function appendJsonLine(path: string, value: unknown): void {
+    const text = existsSync(path) ? readFileSync(path, 'utf8') : '';
+    const close = text === '' || text.endsWith('\n') ? '' : '\n';
+
+    appendFileSync(path, `${close}${JSON.stringify(value)}\n`, { mode: 0o600, flush: true });
+}
+
+/** The lines of a file that read, and the numbers of those that do not. */
+export interface JsonLines<T> {
+    readonly rows: readonly T[];
+    readonly unread: readonly number[];
+}
+
+/** `JSON.parse` whose failure carries nothing: its message can quote the text. */
+function parsedOrUndefined(line: string): unknown {
+    try {
+        return JSON.parse(line);
+    } catch {
+        return undefined;
+    }
+}
+
+/**
+ * @returns Every line of the file that passes the schema, and the number of each one that does not. No file reads
+ *   as an empty one.
+ * @sideEffect Reads the file system.
+ */
+export function readJsonLines<Schema extends z.ZodType>(path: string, schema: Schema): JsonLines<z.output<Schema>> {
+    const rows: z.output<Schema>[] = [];
+    const unread: number[] = [];
+    const lines = existsSync(path) ? readFileSync(path, 'utf8').split('\n') : [];
+
+    lines.forEach((line, index) => {
+        if (line === '') {
+            return;
+        }
+
+        const parsed = schema.safeParse(parsedOrUndefined(line));
+
+        if (parsed.success) {
+            rows.push(parsed.data);
+        } else {
+            unread.push(index + 1);
+        }
+    });
+
+    return { rows, unread };
+}

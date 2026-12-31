@@ -91,6 +91,7 @@ describe('paidCall', () => {
             storeAtTheSettlement = readFileSync(join(folder, 'answers.jsonl'), 'utf8');
             settle(id, amount);
         };
+
         await call();
 
         expect(storeAtTheSettlement).toContain('Heat the water.');

@@ -99,7 +99,7 @@ const NAMED_RESIDUALS: Readonly<Record<string, string>> = {
     IamPassRoleToEc2:
         "EC2 evaluates an instance profile's PassRole with no role tags in its context; scoped to the tier's own role names, passed to EC2 only",
     CloudFrontPolicies:
-        'cache, origin-request, response-headers policies, access controls and key-value stores are addressed by id and cannot be tagged; functions are scoped by name, not by the tier tag',
+        'cache, origin-request, response-headers policies and access controls are addressed by id and cannot be tagged; key-value stores and functions are not scoped by a tag here',
     CloudFrontKeyMaterial:
         'key groups and public keys have no resource type in the Service Authorization Reference, so their actions authorize on "*" only',
     AppAutoScaling: 'Application Auto Scaling takes no resource-level scope; limited to ECS service desired count',
@@ -341,7 +341,7 @@ describe.each(stageQualifiers)('executionPolicy(%s) — the media function', (qu
     });
 
     it.each(['cloudfront:TagResource', 'cloudfront:UntagResource'])(
-        'can %s on its own media function once that carries the tier tag, and in no other case',
+        'can %s on its own media function once that carries the tier tag, when the request carries no tag',
         (action) => {
             expect(evaluates(merged(qualifier), action, own, ownTag)).toBe(true);
             expect(evaluates(merged(qualifier), action, own, otherTag)).toBe(false);
@@ -415,5 +415,29 @@ describe('executionPolicy — the public read firewall list', () => {
         );
 
         expect(granted).toEqual(expected);
+    });
+});
+
+/** The `wafv2` side of an Allow's resources. `TagNew` is shared by every service, so only its `wafv2` names and `*` count. */
+const firewallResources = (statement: Statement): readonly string[] =>
+    statement.Resource.filter(
+        (resource) => statement.Sid !== 'TagNew' || resource === '*' || resource.startsWith('arn:aws:wafv2:'),
+    );
+
+const usesFirewall = (statement: Statement): boolean =>
+    statement.Action.some((action) => action.startsWith('wafv2:')) ||
+    statement.Resource.some((resource) => resource.startsWith('arn:aws:wafv2:'));
+
+describe('executionPolicy — the firewall service as a whole', () => {
+    it.each([
+        [QUALIFIERS.prod, [webAcl('global', 'kitchensink-public-read-prod/*')]],
+        [QUALIFIERS.nonprod, []],
+        [QUALIFIERS.account, []],
+    ])('grants %s no firewall resource beyond the public read list', (qualifier, expected) => {
+        const resources = statements(qualifier)
+            .filter((statement) => statement.Effect === 'Allow' && usesFirewall(statement))
+            .flatMap(firewallResources);
+
+        expect([...new Set(resources)]).toEqual(expected);
     });
 });

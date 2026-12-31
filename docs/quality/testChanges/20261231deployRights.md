@@ -1,6 +1,6 @@
 # Test change: two policy guards take the new grants of the deploy role
 
-TEST-CHANGE: `packages/infra/bootstrap/__tests__/executionPolicyScoping.test.ts` blob=dbc0ef095fef245186d3556c9194932050a4be8b
+TEST-CHANGE: `packages/infra/bootstrap/__tests__/executionPolicyScoping.test.ts` blob=61283672d6c054e9e4660627db47db152d45721e
 
 - kind: specialCase
 - reason: one new create statement is classified. The row against stale entries reads both stage tiers, because that statement is in production only.

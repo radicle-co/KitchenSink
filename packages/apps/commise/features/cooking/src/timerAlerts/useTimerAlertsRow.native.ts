@@ -17,7 +17,7 @@ export interface TimerAlertsRow {
     /** "On" only when an alert can really show. `undefined` until the phone answered. */
     readonly value: string | undefined;
     readonly hint: string;
-    /** Absent when the press asks the phone's question and opens no settings. */
+    /** Said only when the press is sure to open the settings. */
     readonly spokenHint: string | undefined;
     readonly onPress: () => void;
 }
@@ -43,7 +43,7 @@ export function useTimerAlertsRow(): TimerAlertsRow | undefined {
         label: copy.label,
         value: permission && (permission === 'on' ? copy.on : copy.off),
         hint: Platform.OS === 'android' ? copy.lineAndroid : copy.line,
-        spokenHint: permission === 'neverAsked' ? undefined : copy.opensSettings,
+        spokenHint: permission === 'on' || permission === 'off' ? copy.opensSettings : undefined,
         onPress: () => void alerts.press(),
     };
 }

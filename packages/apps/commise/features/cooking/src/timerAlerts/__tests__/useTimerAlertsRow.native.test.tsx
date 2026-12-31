@@ -35,7 +35,7 @@ describe('useTimerAlertsRow', () => {
         { permission: 'on' as const, value: 'On', spokenHint: 'Opens Settings.' },
         { permission: 'off' as const, value: 'Off', spokenHint: 'Opens Settings.' },
         { permission: 'neverAsked' as const, value: 'Off', spokenHint: undefined },
-        { permission: undefined, value: undefined, spokenHint: 'Opens Settings.' },
+        { permission: undefined, value: undefined, spokenHint: undefined },
     ])('says $value when the phone answers $permission', ({ permission, value, spokenHint }) => {
         const { row } = rowFor(permission);
 

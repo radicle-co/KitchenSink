@@ -360,6 +360,17 @@ describe('dispatch', () => {
         expect(warn).toHaveBeenCalledTimes(1);
     });
 
+    it('no locks: a serving count stays in memory and storage gets no write (a reader whose ticks never persist)', async () => {
+        const { store, calls, data } = setup({}, null);
+
+        await store.scope('A');
+        await store.dispatch({ type: 'setServings', recipeId: 'r1', servings: 6 });
+
+        expect(docOf(store.getSnapshot()).entries['r1']).toMatchObject({ servings: 6 });
+        expect(calls.write).toBe(0);
+        expect(data.size).toBe(0);
+    });
+
     it('a dispatch waiting on the lock when the cook signs out writes nothing and changes nothing', async () => {
         const base = makeFakeLocks();
         let held: Promise<void> | undefined = undefined;

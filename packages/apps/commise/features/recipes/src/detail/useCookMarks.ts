@@ -129,10 +129,7 @@ export function useCookMarks(
             },
             [cookingSteps, digests, entryNow, send, recipeId],
         ),
-        clear: useCallback(() => {
-            send({ type: 'clearPageTicks', recipeId });
-            send({ type: 'setPageStep', recipeId, step: undefined });
-        }, [send, recipeId]),
+        clear: useCallback(() => send({ type: 'clearPageMarks', recipeId }), [send, recipeId]),
         clearIngredientTicks: useCallback(() => send({ type: 'clearPageTicks', recipeId }), [send, recipeId]),
         restoreIngredientTicks: useCallback(
             (positions: readonly number[]) => {

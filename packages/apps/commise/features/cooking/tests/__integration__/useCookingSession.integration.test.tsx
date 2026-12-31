@@ -130,6 +130,42 @@ describe('useCookingSession — walking the steps', () => {
     });
 });
 
+describe('useCookingSession — the chosen servings outlive Finish', () => {
+    it('Cook it again keeps the count the cook chose, on screen and after a reload (mutant: dropped with the entry)', async () => {
+        const { result, kept, data } = await mount();
+        await act(async () => {
+            await kept.dispatch({ type: 'setServings', recipeId: 'rec_1', servings: 6 });
+        });
+
+        for (let press = 0; press < 3; press++) {
+            await act(async () => result.current.next());
+        }
+
+        await settle(() => result.current.cookAgain());
+
+        expect(result.current.status).toBe('cooking');
+        expect(JSON.parse(data.get(KEY) ?? '{}')).toMatchObject({ entries: { rec_1: { servings: 6 } } });
+    });
+
+    it('Cook it again leaves a count chosen elsewhere during Done as it is', async () => {
+        const { result, kept, data } = await mount();
+        await act(async () => {
+            await kept.dispatch({ type: 'setServings', recipeId: 'rec_1', servings: 6 });
+        });
+
+        for (let press = 0; press < 3; press++) {
+            await act(async () => result.current.next());
+        }
+
+        await act(async () => {
+            await kept.dispatch({ type: 'setServings', recipeId: 'rec_1', servings: 8 });
+        });
+        await settle(() => result.current.cookAgain());
+
+        expect(JSON.parse(data.get(KEY) ?? '{}')).toMatchObject({ entries: { rec_1: { servings: 8 } } });
+    });
+});
+
 describe('useCookingSession — a command is valid only for the step it was drawn on', () => {
     it('lands on the last step, not Done, when Next is tapped twice before the screen redraws', async () => {
         const { result } = await mount();

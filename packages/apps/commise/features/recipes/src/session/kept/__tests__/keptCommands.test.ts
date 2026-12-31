@@ -427,6 +427,22 @@ describe('the recipe page’s commands', () => {
         expect(run(doc, { type: 'clearPageTicks', recipeId: 'gone' }).kind).toBe('unchanged');
     });
 
+    it('clearPageMarks removes the ticks and the page step of a page entry in one change', () => {
+        const entry = makePage({ ticks: [TICK.butter], pageStep: step(2), servings: 6 });
+        const doc = applied(run(makeDoc({ entries: { r1: entry } }), { type: 'clearPageMarks', recipeId: 'r1' }));
+
+        expect(doc.entries['r1']).toEqual({ kind: 'page', ticks: [], servings: 6, lastTouch: NOW });
+    });
+
+    it('clearPageMarks keeps a session its step, and writes nothing with no mark', () => {
+        const entry = makeCooking({ ticks: [TICK.butter] });
+        const doc = applied(run(makeDoc({ entries: { r1: entry } }), { type: 'clearPageMarks', recipeId: 'r1' }));
+
+        expect(doc.entries['r1']).toEqual({ ...entry, ticks: [], lastTouch: NOW });
+        expect(run(doc, { type: 'clearPageMarks', recipeId: 'r1' }).kind).toBe('unchanged');
+        expect(run(makeDoc(), { type: 'clearPageMarks', recipeId: 'r1' }).kind).toBe('unchanged');
+    });
+
     it.each(both)('restoreTicks adds ticks back to %s and removes none', (_, entry) => {
         const doc = applied(
             run(makeDoc({ entries: { r1: entry } }), {

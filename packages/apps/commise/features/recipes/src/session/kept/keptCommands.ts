@@ -35,7 +35,9 @@ export type KeptCommand =
       }
     /** The recipe page's and cooking mode's Clear ticks: the ingredient ticks go, the step stays. */
     | { readonly type: 'clearPageTicks'; readonly recipeId: string }
-    /** Its Undo: adds these ticks back and removes none. */
+    /** The recipe page's Clear checks: the ticks and, before a session, the step mark, in one write. */
+    | { readonly type: 'clearPageMarks'; readonly recipeId: string }
+    /** Clear ticks' Undo: adds these ticks back and removes none. */
     | { readonly type: 'restoreTicks'; readonly recipeId: string; readonly lines: readonly IngredientTickKey[] }
     | { readonly type: 'setServings'; readonly recipeId: string; readonly servings: number }
     /** The recipe page's step mark before cooking; `undefined` removes it. A session's mark is its `step`. */
@@ -179,6 +181,16 @@ function setPageStep(entry: KeptEntry, step: StepMark | undefined): KeptEntry | 
     const { pageStep: _, ...unmarked } = entry;
 
     return unmarked;
+}
+
+function clearPageMarks(entry: KeptEntry): KeptEntry | undefined {
+    const unmarked = setPageStep(entry, undefined);
+
+    if (unmarked === undefined && entry.ticks.length === 0) {
+        return undefined;
+    }
+
+    return { ...(unmarked ?? entry), ticks: [] };
 }
 
 function startSession(doc: KeptDocument, recipeId: string, step: StepMark, now: string): KeptOutcome {
@@ -394,6 +406,8 @@ export function applyKeptCommand(doc: KeptDocument, command: KeptCommand, now: s
             return tickPage(doc, command, now);
         case 'clearPageTicks':
             return onEntry(doc, command.recipeId, now, (e) => (e.ticks.length === 0 ? undefined : { ...e, ticks: [] }));
+        case 'clearPageMarks':
+            return onEntry(doc, command.recipeId, now, clearPageMarks);
         case 'restoreTicks':
             return onEntry(doc, command.recipeId, now, (e) => {
                 const missing = command.lines.filter((line) => !e.ticks.includes(line));

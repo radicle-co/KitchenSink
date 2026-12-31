@@ -254,4 +254,33 @@ describe('useCookMarks', () => {
 
         expect(view.result.current.currentStep).toBe(3);
     });
+
+    it('names steps by their number when a blank step sits between them (two index spaces)', () => {
+        const steps = [
+            { stepNumber: 1, instruction: 'Melt the butter.' },
+            { stepNumber: 2, instruction: '   ' },
+            { stepNumber: 3, instruction: 'Fold in the flour.' },
+        ];
+        const kept = makeMemoryKeptStore();
+        const { result } = renderHook(() => useCookMarks('rec_1', LINES, steps), { wrapper: wrapperFor(kept) });
+
+        act(() => result.current.toggleStep(3));
+
+        expect(result.current.currentStep).toBe(3);
+        const snapshot = kept.getSnapshot();
+        expect(snapshot.status === 'ready' && snapshot.doc.entries['rec_1']).toMatchObject({ pageStep: { index: 1 } });
+    });
+
+    it('Clear checks is one write (mutant: one command for the ticks and one for the step)', () => {
+        const kept = makeMemoryKeptStore();
+        const { result } = renderHook(() => useCookMarks('rec_1', LINES, STEPS), { wrapper: wrapperFor(kept) });
+        act(() => result.current.toggleLine(0));
+        act(() => result.current.toggleStep(2));
+        const dispatch = vi.spyOn(kept, 'dispatch');
+
+        act(() => result.current.clear());
+
+        expect(dispatch).toHaveBeenCalledTimes(1);
+        expect(result.current.hasMarks).toBe(false);
+    });
 });

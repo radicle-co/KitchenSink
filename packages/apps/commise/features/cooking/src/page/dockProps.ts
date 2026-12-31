@@ -10,11 +10,16 @@ export interface DockAction extends CookingAction {
     readonly icon?: IconName;
 }
 
+export interface PrimaryDockAction extends DockAction {
+    /** The label where the full one has no row of its own; the full one stays the spoken name. */
+    readonly shortLabel?: string;
+}
+
 export interface CookingDockActionsProps {
     /** The quiet button, first: Back, or "Cook it again". */
     readonly quiet: DockAction;
     /** The button for the step forward, last, on the reach side. */
-    readonly primary: DockAction;
+    readonly primary: PrimaryDockAction;
     /** Whether both buttons wait. */
     readonly disabled?: boolean;
 }

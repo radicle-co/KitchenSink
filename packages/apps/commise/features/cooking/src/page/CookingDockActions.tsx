@@ -12,7 +12,7 @@ import type { FC } from 'react';
 import { nameOf } from '../cookingCopy.js';
 import { COOKING_FORWARD_FOCUS_ID } from '../cookingFocusIds.js';
 import { useCookingRoom } from '../room/useCookingRoom.js';
-import { dockShowsGlyphs } from './dockFit.js';
+import { dockPrimaryLabel, dockShowsGlyphs } from './dockFit.js';
 import type { CookingDockActionsProps } from './dockProps.js';
 
 /**
@@ -21,7 +21,9 @@ import type { CookingDockActionsProps } from './dockProps.js';
  * @componentKind orchestration
  */
 export const CookingDockActions: FC<CookingDockActionsProps> = ({ quiet, primary, disabled }) => {
-    const glyphs = dockShowsGlyphs(useCookingRoom(), [quiet, primary]);
+    const room = useCookingRoom();
+    const glyphs = dockShowsGlyphs(room, [quiet, primary]);
+    const words = dockPrimaryLabel(room, primary);
 
     return (
         <nav className="flex min-w-0 flex-auto flex-wrap gap-[12px] [@media(min-width:640px)_and_(max-height:416px)]:min-w-[340px] min-[1024px]:min-[62rem]:col-start-2">
@@ -44,9 +46,11 @@ export const CookingDockActions: FC<CookingDockActionsProps> = ({ quiet, primary
                     disabled={disabled}
                     onPress={primary.onPress}
                     focusId={COOKING_FORWARD_FOCUS_ID}
-                    {...nameOf(primary)}
+                    accessibilityLabel={
+                        primary.accessibilityLabel ?? (words === primary.label ? undefined : primary.label)
+                    }
                 >
-                    {primary.label}
+                    {words}
                 </Button>
             </div>
         </nav>

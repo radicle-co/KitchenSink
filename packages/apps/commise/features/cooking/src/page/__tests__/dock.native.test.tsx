@@ -3,15 +3,35 @@
  *
  * Mutation lens: swap the two buttons, drop a name, keep a press while disabled, or paint the wrong ground, and a row fails.
  */
+import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
 import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
 import { Text } from '@commise/ui/text';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { AccessibilityInfo } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+const viewport = vi.hoisted(() => ({ width: 390, height: 844 }));
+
+// react-native-web does not implement `sendAccessibilityEvent`; the focus move is asserted as the call it makes.
+vi.mock('react-native', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('react-native')>();
+
+    return {
+        ...actual,
+        useWindowDimensions: () => ({ ...actual.useWindowDimensions(), ...viewport }),
+        AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: vi.fn() },
+    };
+});
+
+import { COOKING_FORWARD_FOCUS_ID } from '../../cookingFocusIds.js';
 import { CookingDock } from '../CookingDock.native.js';
 import { CookingDockActions } from '../CookingDockActions.native.js';
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    Object.assign(viewport, { width: 390, height: 844 });
+    vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
+});
 
 const pair = (over: { disabled?: boolean } = {}) => {
     const quiet = {
@@ -43,7 +63,13 @@ describe('CookingDockActions', () => {
     it('lets the pair shrink beside the section, and gives the forward button its words', () => {
         render(<CookingDockActions {...pair()} />);
         const next = screen.getByRole('button', { name: 'Next step' });
-        const box = next.parentElement!;
+        const back = screen.getByRole('button', { name: 'Back to step 1' });
+        let box: HTMLElement = next;
+
+        // The forward button's own box is the child of the row that holds both buttons.
+        while (!box.parentElement!.contains(back)) {
+            box = box.parentElement!;
+        }
 
         expect([resolvedStyle(box, 'flexGrow'), resolvedStyle(box, 'flexShrink')]).toEqual(['1', '0']);
         expect([
@@ -52,13 +78,54 @@ describe('CookingDockActions', () => {
         ]).toEqual(['1', '1']);
     });
 
+    it('draws the glyphs only where the pair still stands in one row', () => {
+        const { container, unmount } = render(<CookingDockActions {...pair()} />);
+
+        expect(container.querySelectorAll('[data-commise-stub="icon"]')).toHaveLength(2);
+        unmount();
+
+        Object.assign(viewport, { width: 200, height: 568 });
+        const narrow = render(<CookingDockActions {...pair()} />);
+
+        expect(narrow.container.querySelectorAll('[data-commise-stub="icon"]')).toHaveLength(0);
+    });
+
+    it('shows the short words where the full ones have no row, under the full name', () => {
+        Object.assign(viewport, { width: 150, height: 568 });
+        render(
+            <CookingDockActions
+                quiet={pair().quiet}
+                primary={{ label: 'Back to the recipe', shortLabel: 'Back to recipe', onPress: vi.fn() }}
+            />,
+        );
+
+        expect(screen.getByRole('button', { name: 'Back to the recipe' }).textContent).toBe('Back to recipe');
+    });
+
+    it('moves the screen reader to the button for the step forward when the store asks', () => {
+        const store = createFocusRequestStore();
+        render(
+            <FocusRequestProvider store={store}>
+                <CookingDockActions {...pair()} />
+            </FocusRequestProvider>,
+        );
+
+        act(() => {
+            store.request(COOKING_FORWARD_FOCUS_ID);
+        });
+
+        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledTimes(1);
+    });
+
     it('presses nothing while disabled', () => {
         const props = pair({ disabled: true });
         render(<CookingDockActions {...props} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Back to step 1' }));
 
         expect(props.primary.onPress).not.toHaveBeenCalled();
+        expect(props.quiet.onPress).not.toHaveBeenCalled();
     });
 });
 

@@ -11,7 +11,7 @@ import { XStack, YStack } from 'tamagui';
 import { nameOf } from '../cookingCopy.js';
 import { COOKING_FORWARD_FOCUS_ID } from '../cookingFocusIds.js';
 import { useCookingRoom } from '../room/useCookingRoom.native.js';
-import { dockShowsGlyphs } from './dockFit.js';
+import { dockPrimaryLabel, dockShowsGlyphs } from './dockFit.js';
 import { pageLayout } from './pageLayout.js';
 import type { CookingDockActionsProps } from './dockProps.js';
 
@@ -23,6 +23,7 @@ import type { CookingDockActionsProps } from './dockProps.js';
 export const CookingDockActions: FC<CookingDockActionsProps> = ({ quiet, primary, disabled }) => {
     const room = useCookingRoom();
     const glyphs = dockShowsGlyphs(room, [quiet, primary]);
+    const words = dockPrimaryLabel(room, primary);
     const { dockIsOneRow, hasAside } = pageLayout(room);
     const sideways = dockIsOneRow && !hasAside;
 
@@ -47,9 +48,11 @@ export const CookingDockActions: FC<CookingDockActionsProps> = ({ quiet, primary
                     disabled={disabled}
                     onPress={primary.onPress}
                     focusId={COOKING_FORWARD_FOCUS_ID}
-                    {...nameOf(primary)}
+                    accessibilityLabel={
+                        primary.accessibilityLabel ?? (words === primary.label ? undefined : primary.label)
+                    }
                 >
-                    {primary.label}
+                    {words}
                 </Button>
             </YStack>
         </XStack>

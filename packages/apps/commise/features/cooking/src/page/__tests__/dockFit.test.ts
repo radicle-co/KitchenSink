@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { dockShowsGlyphs } from '../dockFit.js';
+import { dockPrimaryLabel, dockShowsGlyphs } from '../dockFit.js';
 
 const PAIR = [
     { label: 'Back', icon: 'chevronLeft' },
@@ -41,6 +41,27 @@ describe('dockShowsGlyphs', () => {
     });
 
     it('counts no glyph for buttons that have none', () => {
-        expect(dockShowsGlyphs({ width: 320, height: 568, scale: 1 }, [{ label: 'a' }, { label: 'b' }])).toBe(true);
+        // The words alone fit at 320 and 200% text; with two glyphs they do not.
+        expect(
+            dockShowsGlyphs({ width: 320, height: 568, scale: 2 }, [{ label: 'Back' }, { label: 'Next step' }]),
+        ).toBe(true);
+    });
+});
+
+describe('dockPrimaryLabel', () => {
+    const END = { label: 'Back to the recipe', shortLabel: 'Back to recipe' };
+    const labelAt = (width: number, scale: number) => dockPrimaryLabel({ width, height: 700, scale }, END);
+
+    it('keeps the full words while they fit a row of their own', () => {
+        expect(labelAt(320, 1)).toBe('Back to the recipe');
+        expect(labelAt(390, 2)).toBe('Back to the recipe');
+    });
+
+    it('takes the short words at 320 and 200% text', () => {
+        expect(labelAt(320, 2)).toBe('Back to recipe');
+    });
+
+    it('keeps the full words of a button with no short form', () => {
+        expect(dockPrimaryLabel({ width: 200, height: 700, scale: 2 }, { label: 'Next step' })).toBe('Next step');
     });
 });

@@ -392,10 +392,11 @@ describe('AuthScreenFrame — the field reveal', () => {
         };
         const field = screen.getByLabelText('Password') as HTMLElement & { measureLayout?: unknown };
         let fieldTop = 200;
-
-        field.measureLayout = (_to: unknown, onSuccess: (x: number, y: number, w: number, h: number) => void) => {
+        const measureLayout = vi.fn((_to: unknown, onSuccess: (x: number, y: number, w: number, h: number) => void) => {
             onSuccess(0, fieldTop, 300, 48);
-        };
+        });
+
+        field.measureLayout = measureLayout;
         scrollTall(300);
         await act(async () => {
             fireEvent.focus(field);
@@ -408,11 +409,13 @@ describe('AuthScreenFrame — the field reveal', () => {
 
         // The field now ends 328 dp down, and an error line under the fields takes 50 dp from the scroll.
         fieldTop = 280;
+        const measuredBefore = measureLayout.mock.calls.length;
         await act(async () => {
             scrollTall(250);
             await Promise.resolve();
         });
 
+        expect(measureLayout).toHaveBeenCalledTimes(measuredBefore + 1);
         expect(written).toEqual(scrolled);
     });
 });

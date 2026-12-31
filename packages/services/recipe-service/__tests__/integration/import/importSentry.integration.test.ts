@@ -8,12 +8,13 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 
-import { NestRoutedLogger } from '@kitchensink/service-logging';
 import { Logger } from '@nestjs/common';
 import * as Sentry from '@sentry/nestjs';
 import { DrizzleQueryError } from 'drizzle-orm';
 import { DatabaseError } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { NestRoutedLogger } from '@kitchensink/service-logging';
 import type { BootedServiceApp } from '@kitchensink/service-test-harness';
 
 import { captureReports, type CapturedReports } from '../../../src/__fixtures__/capturedReports.fixture.js';

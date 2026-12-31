@@ -22,9 +22,9 @@ export function postgresErrorOf(error: unknown): DatabaseError | undefined {
 }
 
 /**
- * What a log or an error report may say about a thrown value. A database refusal repeats the statement's values in its
- * `message` and `detail`, so for one the answer is a new error that holds the name, the code, the table, column and
- * constraint, the statement's text (places, no values) and the stack's frames, and no `cause`.
+ * What a log or an error report may say about a thrown value. For a database refusal the answer is a new error that
+ * holds the name, the code, the table, column and constraint, the statement's text (places, no values) and the stack's
+ * frames: no values, no `detail` and no `cause`.
  *
  * @param error - What was thrown.
  * @returns The new error when a Drizzle or a Postgres error is in the `cause` chain, else `error` itself. Pure.

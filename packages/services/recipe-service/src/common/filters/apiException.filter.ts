@@ -137,7 +137,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
     public catch(exception: unknown, host: ArgumentsHost): void {
         const http = host.switchToHttp();
         const request = http.getRequest<Request | undefined>();
-        // The query is left out: a search sends the cook's words there.
+        // The route is logged without its query.
         const path = (request?.originalUrl ?? request?.url ?? '').split('?', 1).join('');
         const route = `${request?.method ?? ''} ${path}`.trim();
         const { status, body } = resolve(exception);
@@ -157,7 +157,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
 
             // ⛔ THE THROWABLE WHOLE, not pre-rendered: any other error goes with its `cause` chain, because `.stack`
             // alone dropped drizzle's wrapped Postgres error, which is why `renderThrowable` exists. A failed statement
-            // goes as `reportableError` gives it, without causes, because its message and causes hold the values.
+            // goes as `reportableError` gives it: no values and no causes.
             // `@kitchensink/service-logging` renders and scrubs what it is given; the response carries none of it.
             this.logger.error(`${route} -> ${status} ${body.code}: ${body.message}`, { error: reported });
         } else {

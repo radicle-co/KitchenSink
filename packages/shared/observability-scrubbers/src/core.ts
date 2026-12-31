@@ -325,7 +325,7 @@ export function createScrubbers(pseudonymize?: (raw: string) => string): Scrubbe
             }
         }
 
-        // Last, so that it also covers what the walks above copied.
+        // After the walks above, on what they copied.
         removeEventQueries(event);
 
         if (event.user) {

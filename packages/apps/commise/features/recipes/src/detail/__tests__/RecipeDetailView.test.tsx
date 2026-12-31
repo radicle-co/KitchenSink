@@ -42,8 +42,8 @@ import { ScrollHost } from '@commise/ui/scroll-host';
 import { surfaceToneOf } from '@commise/ui/testing/surface-tone-of';
 
 import type { VisibilityNotice } from '../../actions/visibilityNotice.js';
-import { CookMarksProvider } from '../CookMarksProvider.js';
-import { memoryCookMarksBackend } from '../cookMarksStore.js';
+import { makeMemoryKeptStore } from '../../__fixtures__/cookMarks.js';
+import { KeptSessionContext } from '../../session/kept/KeptSessionContext.js';
 
 /** Every detail renders inside its page's scroll host and the session’s cook-marks scope, as the app mounts them. */
 const render = (ui: ReactElement): ReturnType<typeof renderUnscoped> =>
@@ -1045,13 +1045,13 @@ describe('RecipeDetailView (web) — tap-to-check and the current step', () => {
         const user = userEvent.setup();
         const { unmount } = renderUnscoped(
             <ScrollHost>
-                <CookMarksProvider subject="user_test" backend={backend}>
+                <KeptSessionContext.Provider value={kept}>
                     <RecipeDetailView
                         dataSourcesHref="/en-US/legal/sources"
                         unreachableRetry={idleUnreachableRetry}
                         recipe={cookable()}
                     />
-                </CookMarksProvider>
+                </KeptSessionContext.Provider>
             </ScrollHost>,
         );
         await user.click(screen.getByRole('checkbox', { name: '2 cups Flour' }));
@@ -1059,20 +1059,20 @@ describe('RecipeDetailView (web) — tap-to-check and the current step', () => {
 
         renderUnscoped(
             <ScrollHost>
-                <CookMarksProvider subject="user_test" backend={backend}>
+                <KeptSessionContext.Provider value={kept}>
                     <RecipeDetailView
                         dataSourcesHref="/en-US/legal/sources"
                         unreachableRetry={idleUnreachableRetry}
                         recipe={cookable()}
                     />
-                </CookMarksProvider>
+                </KeptSessionContext.Provider>
             </ScrollHost>,
         );
 
         expect(screen.getByRole('checkbox', { name: '2 cups Flour' }).getAttribute('aria-checked')).toBe('true');
     });
 
-    const backend = memoryCookMarksBackend();
+    const kept = makeMemoryKeptStore();
 });
 
 // REWRITTEN IN SLICE 1: the section switch is gone (a page with no section switch is proved in

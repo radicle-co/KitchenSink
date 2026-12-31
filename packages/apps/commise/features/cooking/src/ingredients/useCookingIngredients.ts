@@ -49,6 +49,9 @@ export interface CookingIngredientsBinding {
     readonly clearTicks: () => () => void;
 }
 
+/** This list reads ticks only, never the step mark. */
+const NO_STEPS: readonly never[] = [];
+
 /**
  * Bind cooking mode's ingredients list.
  *
@@ -59,7 +62,7 @@ export interface CookingIngredientsBinding {
 export function useCookingIngredients(input: UseCookingIngredientsInput): CookingIngredientsBinding {
     const { recipe, copy, locale } = input;
     const [snapshot] = useState(() => ({ ingredients: recipe.ingredients, baseServings: recipe.servings }));
-    const marks = useCookMarks(recipe.id, snapshot.ingredients);
+    const marks = useCookMarks(recipe.id, snapshot.ingredients, NO_STEPS);
     const scale = useServingScale(recipe.id, snapshot.baseServings);
     const { checkedLines, toggleLine, clearIngredientTicks, restoreIngredientTicks } = marks;
 

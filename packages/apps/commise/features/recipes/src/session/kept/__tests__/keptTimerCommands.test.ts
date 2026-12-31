@@ -200,6 +200,13 @@ describe('silence, in the record', () => {
         expect(applied(run(due, silence())).timers[0]).toMatchObject({ state: 'endedAway', announcedAt: iso(NOW) });
     });
 
+    it('marks the named timer alone as heard: another that ended unheard stays so', () => {
+        const unheard = makeEnded('endedAway', { id: timerId(2), ordinal: 2 });
+        const after = applied(run(makeDoc({ timers: [makeEnded('ringing'), unheard] }), silence()));
+
+        expect(after.timers[1]).toEqual(unheard);
+    });
+
     it.each([
         ['the timer was already ended away, unheard', makeEnded('endedAway'), {}],
         ['the command names another run', makeEnded('ringing'), { run: 2 }],

@@ -39,6 +39,8 @@ const seam = vi.hoisted(() => ({
     // jsdom.
     onLayout: undefined as
         ((event: { readonly nativeEvent: { readonly layout: { readonly height: number } } }) => void) | undefined,
+    // The body's two events of the cook's own scroll, recorded the same way.
+    cookScroll: {} as Partial<Record<'onScrollBeginDrag' | 'onScrollToTop', () => void>>,
 }));
 
 vi.mock('../../fieldReveal/measureField.native.js', async (importOriginal) => ({
@@ -63,10 +65,13 @@ vi.mock('tamagui', async (importOriginal) => {
             props: ComponentProps<typeof Marked> & {
                 readonly onLayout: typeof seam.onLayout;
                 readonly scrollToOverflowEnabled?: boolean;
+                readonly onScrollBeginDrag?: () => void;
+                readonly onScrollToTop?: () => void;
             },
         ) => {
             seam.onLayout = props.onLayout;
             seam.overflow = props.scrollToOverflowEnabled;
+            seam.cookScroll = { onScrollBeginDrag: props.onScrollBeginDrag, onScrollToTop: props.onScrollToTop };
 
             return createElement(Marked, props);
         },
@@ -83,6 +88,7 @@ beforeEach(() => {
     seam.scrolls = [];
     seam.onLayout = undefined;
     seam.overflow = undefined;
+    seam.cookScroll = {};
 });
 
 afterEach(() => {
@@ -211,6 +217,42 @@ describe('DialogBody — the field reveal host', () => {
         expect(seam.scrolls).toEqual([]);
 
         // The visible area shrinks to 300 dp: the field's bottom (328 dp) and the gap now fall past it.
+        seam.measures = [{ top: 280, height: 48, offset: 0 }];
+        await layOutBody(300);
+
+        expect(seam.scrolls).toEqual([{ y: 328 + REVEAL_GAP_DP - 300, animated: true }]);
+    });
+
+    /** Hold the field in a 400 dp body, then scroll by one of the cook's own events. */
+    async function holdThenScroll(event: 'onScrollBeginDrag' | 'onScrollToTop'): Promise<void> {
+        renderBody(true);
+        await layOutBody(400);
+        seam.measures = [{ top: 280, height: 48, offset: 0 }];
+        await focusField();
+        await act(async () => {
+            seam.cookScroll[event]?.();
+            await Promise.resolve();
+        });
+    }
+
+    it.each(['onScrollBeginDrag', 'onScrollToTop'] as const)(
+        'leaves the page where the cook put it after %s, when the body then gets shorter',
+        async (event) => {
+            await holdThenScroll(event);
+            const measuredBefore = seam.measured;
+
+            // The cook scrolled the field away: its bottom (428 dp) is below the 400 dp body.
+            seam.measures = [{ top: 380, height: 48, offset: 0 }];
+            await layOutBody(300);
+
+            expect(seam.measured).toBe(measuredBefore + 1);
+            expect(seam.scrolls).toEqual([]);
+        },
+    );
+
+    it('still brings back a field that a shorter body covers after the cook scrolled', async () => {
+        await holdThenScroll('onScrollBeginDrag');
+
         seam.measures = [{ top: 280, height: 48, offset: 0 }];
         await layOutBody(300);
 

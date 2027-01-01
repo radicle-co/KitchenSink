@@ -24,3 +24,9 @@ describe('unsafeWordOf over the golden set', () => {
         expect(refused).toEqual(NOT_HONEST);
     });
 });
+
+describe('unsafeWordOf, one word that two rules refuse', () => {
+    it('answers mixed scripts', () => {
+        expect(unsafeWordOf('a\u1d00\u0431')).toEqual({ reason: 'mixedScripts', word: 'a\u1d00\u0431' });
+    });
+});

@@ -87,6 +87,8 @@ describe('mixesHonestly', () => {
         ['a Hebrew vav before a brand', 'וBBQ'],
         ['a Latin o between Thai letters', 'ใส่oลง'],
         ['a Cyrillic e', 'th\u0435'],
+        ['a Cyrillic letter that no Latin one looks like', '\u0436gh'],
+        ['a Greek capital that no Latin one looks like', '\u03a9fix'],
         ['a Greek mu before g', 'a\u03bcg'],
         ['a mark of another script on Latin letters', 'a\u0483b'],
     ])('does not excuse %s', (_name, word) => {

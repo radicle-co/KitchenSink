@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { mixedScriptSpan } from '../mixedScriptWordsRefused.js';
 import { unsafeWordOf } from '../unsafeCharacters.js';
 
 describe('unsafeWordOf, mixed scripts', () => {
@@ -60,6 +61,8 @@ describe('unsafeWordOf, mixed scripts', () => {
         '\u0441\u043e\u043b\u044c.Salt',
         '\u0421\u043e\u043b\u044c:Salt',
         '2.5kg and \u06f2\u066b\u06f5kg',
+        // A number and its unit are excused first, also before a word of another script.
+        '10\u03bcg\u0441\u043e\u043b\u044c',
     ])('accepts %j', (text) => {
         expect(unsafeWordOf(text)).toBeUndefined();
     });
@@ -80,6 +83,8 @@ describe('unsafeWordOf, mixed scripts', () => {
         ['don\u2019\u0442', 'don\u2019\u0442'],
         ['a\u0445b', 'a\u0445b'],
         ['\u03bcg of salt', '\u03bcg'],
+        // The Greek mu with no number before it, beside another script.
+        ['\u0441\u043e\u043b\u044c\u03bcg', '\u0441\u043e\u043b\u044c\u03bcg'],
         // Invisible signs are removed for the check; the word is the piece of the text as it was stored.
         ['add th\u00ad\u0435 pan', 'th\u00ad\u0435'],
         ['th\u200b\u0435', 'th\u200b\u0435'],
@@ -87,5 +92,21 @@ describe('unsafeWordOf, mixed scripts', () => {
         ['🍲 \u0412a\u00adke it', '\u0412a\u00adke'],
     ])('refuses %j', (text, word) => {
         expect(unsafeWordOf(text)).toEqual({ reason: 'mixedScripts', word });
+    });
+});
+
+describe('mixedScriptSpan', () => {
+    it.each([
+        ['(\u03b8) \u0434ab', [4, 7]],
+        ['(\u03b8ak) \u0434ab', [6, 9]],
+        ['\u0434a5g', [0, 4]],
+        ['2x3 \u0434ab', [4, 7]],
+        ['5\u00ba \u0434ab', [3, 6]],
+    ])('finds the word of %j', (text, span) => {
+        expect(mixedScriptSpan(text)).toEqual(span);
+    });
+
+    it.each(['1,25kg\u043c\u0443\u043a\u0430', '\u043a\u043e\u0301.ab'])('finds nothing in %j', (text) => {
+        expect(mixedScriptSpan(text)).toBeUndefined();
     });
 });

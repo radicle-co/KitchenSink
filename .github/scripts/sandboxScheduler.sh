@@ -65,6 +65,9 @@ SANDBOX_BUSY_MESSAGES='Rate exceeded|Request limit exceeded'
 # The status of an invoke that Amazon answered that way. It never leaves this script.
 SANDBOX_BUSY=75
 
+# Amazon's text from the last busy invoke.
+SANDBOX_BUSY_ANSWER=''
+
 # The seconds `sync` waits before each new try.
 SANDBOX_SYNC_WAITS=(5 10 20 40)
 

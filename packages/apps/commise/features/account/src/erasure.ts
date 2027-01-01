@@ -101,7 +101,7 @@ export interface ErasureLists<T> {
     readonly offered: readonly T[];
     /** One group for each reason that has a recipe. */
     readonly deleted: readonly ErasureGroup<T>[];
-    /** There, and `true`, when nothing is offered and a private recipe is among the deleted ones. */
+    /** There, and `true`, when nothing is offered and a private recipe or a draft is among the deleted ones. */
     readonly noneKeepable?: true;
 }
 
@@ -111,7 +111,11 @@ export function erasureListsOf<T extends ErasureElectionRecipe>(recipes: readonl
     const offered = placed.filter(({ place }) => place.kind === 'offered').map(({ recipe }) => recipe);
     const noneKeepable =
         offered.length === 0 &&
-        placed.some(({ recipe, place }) => place.kind === 'deleted' && recipe.visibility === RecipeVisibility.PRIVATE);
+        placed.some(
+            ({ recipe, place }) =>
+                place.kind === 'deleted' &&
+                (recipe.visibility === RecipeVisibility.PRIVATE || recipe.status === RecipeStatus.DRAFT),
+        );
 
     return {
         offered,

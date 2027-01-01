@@ -12,8 +12,7 @@
  * with nothing to move them. Taps persist through the keyboard, so the first tap on Erase presses it. On a card too low
  * to hold the phrase field and the two buttons together, the buttons are the last item of the scroller, so the cook
  * reaches both by scrolling. The busy line and the error line sit at the end of the content, under the phrase field,
- * so a refused erase never changes the footer's height. The footer holds the buttons and, while they wait for the
- * recipes, the line that says why.
+ * so a refused erase never changes the footer's height. The footer holds the buttons and the line at the button.
  *
  * @pattern Adapter over `@commise/ui/dialog-frame`.
  * @pattern Compound Components — the dialog nests the design system's `DialogFrame` parts (`DialogBody`,

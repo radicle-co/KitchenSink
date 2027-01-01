@@ -47,7 +47,14 @@ export function cookingDockElement(
         );
 
     return (
-        <CookingDock ground={ground} edges={edges} flow={flow} maxHeight={layout?.maxHeight}>
+        <CookingDock
+            ground={ground}
+            // The end page is calm to both edges (D202).
+            beyond={done === undefined ? 'readingGround' : 'paperCalm'}
+            edges={edges}
+            flow={flow}
+            maxHeight={layout?.maxHeight}
+        >
             <CookingDockSection fill={flow === 'row'}>{timerSectionElement(section, space)}</CookingDockSection>
             {edges === 'padded' ? (
                 buttons

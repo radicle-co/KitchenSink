@@ -10,6 +10,3 @@
  * the owned board CookingModeDockRowWeb.
  */
 export const SNACKBAR_COLUMN = { maxRem: 27.5 } as const;
-
-/** The narrower centred column of the notice screens (load error, no steps, gone), with its complete web class. */
-export const NOTICE_COLUMN = { maxPx: 480, webClassName: 'max-w-[480px]' } as const;

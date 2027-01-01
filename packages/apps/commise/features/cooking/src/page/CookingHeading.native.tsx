@@ -46,6 +46,8 @@ export const CookingHeading: FC<CookingHeadingProps> = ({ exit, place, ingredien
                     {fit.place}
                 </Text>
             )}
+            {/* Nothing stands at the place's right: a box as wide as Exit keeps it in the middle. */}
+            {listButton === undefined && fit !== undefined && !hasAside ? <XStack aria-hidden width={48} /> : null}
             {listButton === undefined ? null : (
                 <Button
                     variant="soft"

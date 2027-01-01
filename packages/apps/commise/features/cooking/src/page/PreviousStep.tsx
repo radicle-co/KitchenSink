@@ -22,13 +22,14 @@ export const PreviousStep: FC<PreviousStepProps> = ({ step, stepCount }) => {
     const copy = useMessages(pageMessages);
 
     return (
-        <div className={`relative ${pageClass(stepCount).previous}`}>
-            <span className={`absolute ${pageClass(stepCount).number}`}>
+        <div className={`relative pb-[1.75rem] ${pageClass(stepCount).previous}`}>
+            {/* As high as a body line, so the tick stands on the middle of the first line. */}
+            <span className={`absolute flex h-[1.5rem] items-center ${pageClass(stepCount).number}`}>
                 <Icon name="check" size={16} tone="inkMuted" />
             </span>
-            <p className="break-words text-meta text-ink-muted">
+            <p className="break-words text-body text-ink-muted">
                 <span className="sr-only">{fillTemplate(copy.laterStep, { n: step.number })}</span>{' '}
-                <StepWords text={step.lines.slice(0, 1).join(' ')} time={undefined} typeRole="meta" />
+                <StepWords text={step.lines.slice(0, 1).join(' ')} time={undefined} typeRole="body" />
             </p>
         </div>
     );

@@ -22,6 +22,9 @@ import { DONE_SETTLE_MS } from '../doneSettle.js';
 // The casts in the two doubles below: each forwards every prop to the component it stands for, and neither React
 // Native's nor Tamagui's prop types can be written for a component that forwards any prop.
 //
+/** A phone upright, unless a test sets another window. */
+const windowSize = vi.hoisted(() => ({ width: 390, height: 844 }));
+
 // react-native-web has no screen-reader focus event, and it drops `accessible`: the View and the Pressable put it on
 // the node instead. A Pressable is one element unless it says `accessible={false}`.
 vi.mock('react-native', async (importOriginal) => {
@@ -42,7 +45,7 @@ vi.mock('react-native', async (importOriginal) => {
         Pressable: recording(actual.Pressable, (accessible) => accessible !== false),
         AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: vi.fn() },
         // A phone upright: the swipe leaves the screen edges to the system, so it needs a width.
-        useWindowDimensions: () => ({ ...actual.useWindowDimensions(), width: 390, height: 844 }),
+        useWindowDimensions: () => ({ ...actual.useWindowDimensions(), ...windowSize }),
     };
 });
 
@@ -135,6 +138,7 @@ const spoken = () =>
 
 afterEach(() => {
     cleanup();
+    Object.assign(windowSize, { width: 390, height: 844 });
     vi.useRealTimers();
     vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
 });
@@ -151,6 +155,9 @@ describe('the screen reader after a move', () => {
 
         await press(/^Next step/u);
         expect(spoken().at(-1)).toContain('Add the butter.');
+        // The focus move says the step: a polite region with the same words would say it twice.
+        const polite = Array.from(document.querySelectorAll('[aria-live="polite"]'), (node) => node.textContent);
+        expect(polite.join(' ')).not.toContain('Add the butter.');
 
         await press(/^Back to step 1/u);
         expect(spoken().at(-1)).toContain('Chop the onion.');
@@ -253,6 +260,18 @@ describe('the page', () => {
         expect(nav.getByRole('button', { name: 'Next step, step 3' }).textContent).toBe('Next step');
         // Both rows stay: a tick moves nothing.
         expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    });
+
+    it('lays the calm ground over the whole width behind the Done dock', async () => {
+        Object.assign(windowSize, { width: 1280, height: 800 });
+        await open();
+        await press(/^Next step/u);
+        await press(/^Next step/u);
+        await press('Finish');
+
+        const groundOf = (testId: string) => getComputedStyle(screen.getByTestId(testId)).backgroundColor;
+
+        expect(groundOf('cooking-beyond-dock')).toBe(groundOf('cooking-behind-dock'));
     });
 
     it('ends with the last words under the last step and one Finish button', async () => {

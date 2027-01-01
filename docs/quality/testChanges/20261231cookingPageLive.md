@@ -287,10 +287,10 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/messages.test
 - coverage: `packages/apps/commise/features/cooking/src/page/__tests__/pageMessages.test.ts` holds the no-break spaces of the new words.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/useCookingSessionScreen.test.tsx` blob=2fb702a6aae58b6bd8dfd190298e796441f46b9d
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/useCookingSessionScreen.test.tsx` blob=eb0d2d3654a51c81e8219266370d416d101089cc
 
 - kind: assertionEdit
-- reason: the live region words end (KTD17); a move is counted in `moves`; `tick` is `toggleLine`.
+- reason: the live region words end (KTD17); a move is counted in `moves`; `tick` is `toggleLine`; a new row: Cook it again has no glyph (D202).
 - coverage: this file.
 - reviewer: qse
 
@@ -371,7 +371,7 @@ TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingMode.spec.ts` blob=d311
 - coverage: this file, with rows for a new step at its top and the coming steps sideways. The 200% row sets the browser text size before the page opens and checks the root is 32px, because the page reads its width in rem; the sideways rows find the coming steps by their words, one visible, because the column is a named region only where it scrolls.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingLargeText.spec.ts` blob=4a7fb36874ca0ab36371ee4c84f22cea2ac997a4
+TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingLargeText.spec.ts` blob=ab54a6460a3307048db32ad0f9ff855d3f67e2c2
 
 - kind: assertionEdit
 - reason: "Up next" is replaced by the coming steps; a box has its own column, so later lines start under the first. The browser text size is set before the page opens and checked on the root. At 200% "temperature" breaks at a hyphen at full size (R36), and so does the long word on the current line at 360; the coming line keeps it whole. The checked paragraphs are the visible ones of the page but the place in the top bar, whose spoken form is hidden, and they hold the coming long words. The place is left out by `Step`, any space and a digit, because it is written with a no-break space; the coming line at 360 is found by the plain word, which the runner compares without soft hyphens.
@@ -395,7 +395,7 @@ TEST-CHANGE: `packages/tools/repoGuards/__tests__/maestroCookingStepLabel.test.t
 TEST-CHANGE: `packages/tools/repoGuards/__tests__/patternRegister.test.ts` blob=78e7e51cc23a9edbb519104e3a8b4c239e7dff9a
 
 - kind: assertionEdit
-- reason: the entries of deleted files are removed.
+- reason: the entries of deleted files are removed, and `page/CookingEnd` joins `REF_SITES` (its title is a screen-reader focus target).
 - coverage: this file.
 - reviewer: qse
 
@@ -406,11 +406,32 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingLineTe
 - coverage: `packages/apps/commise/features/cooking/src/page/__tests__/stepParts.test.tsx` and `packages/apps/commise/features/cooking/src/page/__tests__/stepParts.native.test.tsx`: "breaks a word that the row beside the box cannot hold" and "measures its words in the face and size it draws them in".
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/cookingLayout.test.ts` blob=362f14d8ee72c6ed854ce9877b73cd81ed916d96
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/cookingLayout.test.ts` blob=absent
+
+- kind: delete
+- reason: its one row held the 480 notice column, which the notices no longer have (D203).
+- coverage: none: the constant is deleted; the notices stand in the end page's column, held by `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.notice.test.tsx`.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingStateNotice.test.tsx` blob=5715ec82c72cd4af5eca4b97c3dff51b5a6039d0
 
 - kind: assertionEdit
-- reason: the layout constants only the old screen read are deleted.
-- coverage: `packages/apps/commise/features/cooking/src/page/__tests__/pageLayout.test.ts` holds the page's sizes; this file keeps the notice column.
+- reason: the notice is the end page's words said as an alert (R33, D203): its rows on buttons inside it and on 480 go.
+- coverage: this file, and the two `CookingScreen.notice` files for Exit, the look and the focus.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingStateNotice.native.test.tsx` blob=4eb374bbbb8b26535cde34086b268624bce794ac
+
+- kind: assertionEdit
+- reason: the notice is the end page's words said as an alert (R33, D203): its rows on buttons inside it and on 480 go.
+- coverage: this file, and the two `CookingScreen.notice` files for Exit, the look and the focus.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/cookingEntryView.test.ts` blob=127e21fb1871e851345a6568963ba24665d2ed50
+
+- kind: assertionEdit
+- reason: the notice actions carry no glyph (D203).
+- coverage: this file: the whole `toEqual` stays.
 - reviewer: qse
 
 TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/screenState.test.ts` blob=69a74678155a9558bc00efd545ec8ac9cca1a31a
@@ -427,7 +448,7 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageView
 - coverage: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.page.test.tsx` and `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.page.native.test.tsx`.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/end.native.test.tsx` blob=ef4b7d296870790017280c4c946ce3e821d5c561
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/end.native.test.tsx` blob=51dc602d6fbe0761658965d979741178e276bd11
 
 - kind: assertionEdit
 - reason: the dock asks for the title's focus, so the part no longer takes it on mount.
@@ -481,4 +502,74 @@ TEST-CHANGE: `packages/shared/cooking/tests/stepWalk.integration.test.ts` blob=f
 - kind: assertionEdit
 - reason: `linePlace` is deleted.
 - coverage: this file keeps the focus index of every line.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/nativeElevation.test.ts` blob=b9b8ed1ddc544878b5aae47270de53469ff5864c
+
+- kind: assertionEdit
+- reason: the level `edge` joins the elevation table for the raised button (D202, staff on point 2).
+- coverage: this file, with the row of the new level.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/scale.test.ts` blob=d45d434ab7fdc2c726514a0948c8e845486165d5
+
+- kind: assertionEdit
+- reason: the level `edge` joins the elevation table for the raised button (D202, staff on point 2).
+- coverage: this file, with the row of the new level.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/webTokens.snapshot.test.ts` blob=968db3153abc3facf11f921f809af80fd5dd5f59
+
+- kind: assertionEdit
+- reason: the level `edge` joins the elevation table for the raised button (D202, staff on point 2).
+- coverage: this file, with the row of the new level.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__fixtures__/redesignValues.ts` blob=6423aa5899015ab16dbb395cde3d809f95ea6f50
+
+- kind: assertionEdit
+- reason: the level `edge` joins the elevation table for the raised button (D202, staff on point 2).
+- coverage: this file, with the row of the new level.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/theme/__tests__/tamaguiThemes.test.ts` blob=4cb5fb36676db414fd85be68f27de0b7df2e952a
+
+- kind: assertionEdit
+- reason: the level `edge` joins the elevation table for the raised button (D202, staff on point 2).
+- coverage: this file, with the row of the new level.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/button/__tests__/surfaceClass.test.ts` blob=17706ba0192706b2540af5e346cd188de4f70086
+
+- kind: assertionEdit
+- reason: `raised` casts `edge` in the place of `sm` (D202); `soft` casts no shadow at all.
+- coverage: this file.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/button/__tests__/Button.native.test.tsx` blob=a781d66264ade31f8556f8d5d998c48eba01d975
+
+- kind: assertionEdit
+- reason: `raised` casts `edge` in the place of `sm` (D202); `soft` casts no shadow at all.
+- coverage: this file.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/button/__tests__/shortButtonLabels.test.ts` blob=f1527a1d4809a371e8d5b4bf151f33819ae5c87f
+
+- kind: assertionEdit
+- reason: the register row of cooking's `done.backToRecipeShort` was missing, so the row over the register failed.
+- coverage: this file, which measures the label.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageClassTable.test.ts` blob=38c90418d69caa1ce8950515a933a5c9559e3986
+
+- kind: assertionEdit
+- reason: two sideways rows go from 16 to 24 (D203); the file comes from #832.
+- coverage: this file.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageLayout.test.ts` blob=4db23a1e89b0f88b6ffb0ce2584cd0455f85cf8c
+
+- kind: assertionEdit
+- reason: new rows for the ground behind the dock (D202). Three answers changed with D203: the small pad sideways (16 to 24), the two text widths (812 to 796), and what `behindDock` answers.
+- coverage: this file.
 - reviewer: qse

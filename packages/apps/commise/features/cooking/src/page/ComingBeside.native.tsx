@@ -18,7 +18,7 @@ import type { CookingScrollProps } from './pageProps.js';
  */
 export const ComingBeside: FC<CookingScrollProps> = ({ label, children }) =>
     pageLayout(useCookingRoom()).comingBeside ? (
-        <YStack flex={1} minHeight={0}>
+        <YStack flex={1} minHeight={0} borderStartWidth={1} borderColor="$lineRule">
             <FadingScroller label={label}>{children}</FadingScroller>
         </YStack>
     ) : null;

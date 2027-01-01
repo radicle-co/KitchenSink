@@ -51,6 +51,11 @@ type Entry =
 
 /** Keyed `<file>#<dictionary>.<path>`, without the locale. */
 const REGISTER: Readonly<Record<string, Entry>> = {
+    'packages/apps/commise/features/cooking/src/messages.ts#cookingMessages.done.backToRecipeShort': {
+        // The control has no other name: where it draws these words, they are what is spoken.
+        name: 'done.backToRecipeShort',
+        button: { icon: false, outlined: false },
+    },
     'packages/apps/commise/features/cooking/src/page/pageMessages.ts#pageMessages.placeShort': {
         // Filled with figures when drawn, so the template's width says nothing: the cooking header's fit holds it.
         name: 'placeShortName',

@@ -1,19 +1,28 @@
 /**
- * @module CookingStateNotice — the native cooking notices: the load error, no steps and recipe gone. The house `StateNotice`, centred in a column at most 480 wide in every band.
+ * @module CookingStateNotice — the native cooking notices: the load error, no steps and recipe gone, drawn as the end
+ * page draws its words (D203). The title is the alert. The ways out stand in the dock (R33).
  */
-import { StateNotice, type StateNoticeProps } from '@commise/ui/state-notice';
+import { LiveRegion } from '@commise/ui/live-region';
+import { ScrollerText } from '@commise/ui/scroller-text';
 import type { FC } from 'react';
-import { YStack } from 'tamagui';
 
-import { NOTICE_COLUMN } from './cookingLayout.js';
+import { CookingEndFrame } from './page/CookingEndFrame.native.js';
+import type { CookingStateNoticeProps } from './page/dockProps.js';
 
 /**
  * The native cooking notice.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
-export const CookingStateNotice: FC<StateNoticeProps> = (props) => (
-    <YStack testID="cooking-notice-column" flex={1} width="100%" maxWidth={NOTICE_COLUMN.maxPx} alignSelf="center">
-        <StateNotice {...props} />
-    </YStack>
+export const CookingStateNotice: FC<CookingStateNoticeProps> = ({ title, body }) => (
+    <CookingEndFrame label={title}>
+        <LiveRegion politeness="assertive" typeRole="largeTitle" tone="ink">
+            {title}
+        </LiveRegion>
+        {body === undefined ? null : (
+            <ScrollerText typeRole="body" color="$inkSoft">
+                {body}
+            </ScrollerText>
+        )}
+    </CookingEndFrame>
 );

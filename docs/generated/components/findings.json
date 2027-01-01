@@ -5,10 +5,10 @@
         "cross-platform-props-diverge": 29,
         "missing-component-doc": 161,
         "missing-module-doc": 76,
-        "platform-singleton": 125,
+        "platform-singleton": 126,
         "ref-api": 26,
         "undeclared-kind": 176,
-        "undocumented-prop": 305
+        "undocumented-prop": 308
     },
     "findings": [
         {
@@ -6867,6 +6867,28 @@
         {
             "rule": "undocumented-prop",
             "severity": "gap",
+            "component": "featuresCooking/CookingStateNotice",
+            "sourcePath": "packages/apps/commise/features/cooking/src/CookingStateNotice.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "body",
+                "title"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/CookingStateNotice",
+            "sourcePath": "packages/apps/commise/features/cooking/src/CookingStateNotice.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "body",
+                "title"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
             "component": "featuresCooking/page/CookingAside",
             "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingAside.native.tsx",
             "message": "props carry no JSDoc description",
@@ -6948,6 +6970,26 @@
             "message": "refs are near-forbidden; permitted only to wrap an external non-declarative system",
             "evidence": [
                 "useRef"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresCooking/page/CookingEndFrame",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingEndFrame.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/page/CookingEndFrame",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingEndFrame.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "label"
             ]
         },
         {

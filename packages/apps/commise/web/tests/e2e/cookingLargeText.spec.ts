@@ -180,6 +180,8 @@ test.describe('a line with a very long word at 360 and 100% text', () => {
         await openCooking(page);
         await page.getByRole('checkbox', { name: LINES[0] }).click();
         await page.getByRole('checkbox', { name: LINES[1] }).click();
+        // A tick shows only after the store write, so measure after it.
+        await expect(page.getByRole('checkbox', { name: LINES[1] })).toBeChecked();
 
         const row = page.getByRole('checkbox', { name: LINES[2] });
         expect(await problemsOf(row)).toEqual([]);

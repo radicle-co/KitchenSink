@@ -830,8 +830,8 @@ describe('the raised tier’s shadow (native)', () => {
         const shadowOf = (name: string) =>
             resolvedStyle(pillOf(screen.getByRole('button', { name })).parentElement ?? document.body, 'boxShadow');
 
-        expect(shadowOf('Back')).toBe(elevationBoxShadow('sm'));
-        expect(shadowOf('Exit')).not.toBe(elevationBoxShadow('sm'));
+        expect(shadowOf('Back')).toBe(elevationBoxShadow('edge'));
+        expect(shadowOf('Exit')).toBe('');
     });
 });
 

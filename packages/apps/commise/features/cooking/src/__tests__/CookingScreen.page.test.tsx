@@ -15,6 +15,7 @@ import { settle } from '../__fixtures__/settleKept.js';
 import { CookingScreen } from '../CookingScreen.js';
 import { COOKING_STEP_FOCUS_ID } from '../cookingFocusIds.js';
 import { DONE_SETTLE_MS } from '../doneSettle.js';
+import { BEHIND_DOCK_BEYOND_CLASS } from '../page/pageLayout.js';
 
 const { Wrapper } = makeCookingWrapper();
 
@@ -213,6 +214,17 @@ describe('the page', () => {
 
         expect(screen.getAllByText('This is the last step.').length).toBeGreaterThan(0);
         expect(within(screen.getByRole('navigation')).getByRole('button', { name: 'Finish' })).toBeTruthy();
+    });
+
+    it('lays the calm ground over the whole width behind the Done dock', async () => {
+        await open();
+        await press(/^Next step/u);
+        await press(/^Next step/u);
+        await press('Finish');
+
+        const behind = screen.getByRole('navigation').closest('[data-cooking-foot]')?.parentElement;
+
+        expect(behind?.className).toContain(BEHIND_DOCK_BEYOND_CLASS.paperCalm);
     });
 
     it('ends with Cook it again, quiet, before a filled Back to the recipe', async () => {

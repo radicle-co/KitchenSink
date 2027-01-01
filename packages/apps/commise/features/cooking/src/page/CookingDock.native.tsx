@@ -13,7 +13,7 @@ import { styled, YStack } from 'tamagui';
 import { useCookingRoom } from '../room/useCookingRoom.native.js';
 import { useReportDockHeight } from '../useReportDockHeight.native.js';
 import type { CookingDockProps } from './dockProps.js';
-import { frameEdges, pageLayout } from './pageLayout.js';
+import { behindDock, frameEdges, pageLayout } from './pageLayout.js';
 
 // The measured foot is React Native's View: Tamagui's stacks measure by their own loop.
 const FootArea = styled(View, { name: 'CookingDockFoot' });
@@ -41,6 +41,7 @@ const Ground = styled(YStack, {
  */
 export const CookingDock: FC<CookingDockProps> = ({
     ground,
+    beyond = 'readingGround',
     edges = 'padded',
     flow = 'column',
     maxHeight,
@@ -50,10 +51,32 @@ export const CookingDock: FC<CookingDockProps> = ({
     const room = useCookingRoom();
     const { dockIsOneRow } = pageLayout(room);
     const { top, side, bottom, gap } = frameEdges(room).dock;
+    const split = behindDock(room);
 
     return (
         <ToneScope tone={ground}>
             <FootArea onLayout={onLayout}>
+                {/* The ground behind the round corners (D202). */}
+                <YStack
+                    testID="cooking-behind-dock"
+                    position="absolute"
+                    top={0}
+                    bottom={0}
+                    left={0}
+                    right={0}
+                    backgroundColor="$paperCalm"
+                />
+                {split === undefined ? null : (
+                    <YStack
+                        testID="cooking-beyond-dock"
+                        position="absolute"
+                        top={0}
+                        bottom={0}
+                        left={split}
+                        right={0}
+                        backgroundColor={`$${beyond}`}
+                    />
+                )}
                 <Ground
                     testID="cooking-foot"
                     ground={ground}

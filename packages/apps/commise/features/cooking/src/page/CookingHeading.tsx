@@ -47,6 +47,10 @@ export const CookingHeading: FC<CookingHeadingProps> = ({ exit, place, ingredien
                     )}
                 </p>
             )}
+            {listButton === undefined && fit !== undefined && !hasAside ? (
+                // Nothing stands at the place's right: a box as wide as Exit keeps it in the middle.
+                <span aria-hidden="true" className={`w-[48px] ${PAGE_CLASS.phoneOnlyAside}`} />
+            ) : null}
             {listButton === undefined ? null : (
                 <div className={PAGE_CLASS.phoneOnlyAside}>
                     <Button

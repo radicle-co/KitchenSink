@@ -1,20 +1,23 @@
 'use client';
 
 /**
- * @module CookingStateNotice — the web cooking notices: the load error, no steps and recipe gone. The house `StateNotice`, centred at a max width of 480 in every band.
+ * @module CookingStateNotice — the web cooking notices: the load error, no steps and recipe gone, drawn as the end page
+ * draws its words (D203), and said as an alert. The ways out stand in the dock (R33).
+ *
+ * @pattern Decorator — the alert role around the end page's words
  */
-import { StateNotice, type StateNoticeProps } from '@commise/ui/state-notice';
 import type { FC } from 'react';
 
-import { NOTICE_COLUMN } from './cookingLayout.js';
+import { CookingEnd } from './page/CookingEnd.js';
+import type { CookingStateNoticeProps } from './page/dockProps.js';
 
 /**
  * The web cooking notice.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
-export const CookingStateNotice: FC<StateNoticeProps> = (props) => (
-    <div className={`mx-auto w-full px-4 ${NOTICE_COLUMN.webClassName}`}>
-        <StateNotice {...props} />
+export const CookingStateNotice: FC<CookingStateNoticeProps> = ({ title, body }) => (
+    <div role="alert">
+        <CookingEnd title={title} {...(body === undefined ? {} : { words: body })} />
     </div>
 );

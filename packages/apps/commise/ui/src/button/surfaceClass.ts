@@ -128,7 +128,7 @@ export const buttonSquareClass = (size: ButtonSize): string => SQUARE[size];
  * - `quiet`: an `ink` label with no surface at rest, its glyph in `actionText` ({@link buttonGlyphClass}). It takes the
  *   same `surfaceMuted` press fill as every other tier, so a mouse still sees the control respond, and nothing
  *   depends on that hover. It has no tonal fill, because that fill now marks a chip (`componentFixes.md` §4).
- * - `soft`: the chip fill, for the cooking page's header. `raised`: the back fill with a small shadow, for its "Back".
+ * - `soft`: the chip fill, for the cooking page's header. `raised`: the back fill with the `edge` shadow, for its "Back".
  * - `actionSoft`, `onRinging`, `ringingButton`: the timer section's Start, "Stop" and "+ 5 min", each named by the
  *   role it fills. "Stop" is already the darkest fill on the amber, so its press is the scale alone.
  * - `destructive` inline: a `dangerText` label on the neutral surface; `confirm`: the `danger` fill with an `onAction`
@@ -141,7 +141,7 @@ const SURFACE: Readonly<Record<ButtonSurface, string>> = {
     ghost: 'text-action-text',
     quiet: 'text-ink',
     soft: 'bg-chip-fill text-on-action-soft',
-    raised: 'bg-back-fill text-on-action-soft shadow-sm',
+    raised: 'bg-back-fill text-on-action-soft shadow-edge',
     actionSoft: 'bg-action-soft text-on-action-soft',
     onRinging: 'bg-on-ringing text-on-ringing-fill',
     ringingButton: 'bg-ringing-button text-on-ringing',

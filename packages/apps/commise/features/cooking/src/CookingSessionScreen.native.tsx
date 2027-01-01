@@ -32,6 +32,7 @@ import { ComingSteps } from './page/ComingSteps.native.js';
 import { CookingAside } from './page/CookingAside.native.js';
 import { CookingBody } from './page/CookingBody.native.js';
 import { CookingEnd } from './page/CookingEnd.native.js';
+import { CookingEndReading } from './page/CookingEndReading.native.js';
 import { CookingHeading } from './page/CookingHeading.native.js';
 import { CookingPage } from './page/CookingPage.native.js';
 import { CookingReading } from './page/CookingReading.native.js';
@@ -82,13 +83,13 @@ const doneFrame = ({ recipeTitle, exit, done, tap, stepHidden, dock }: DoneFrame
             <CookingHeading exit={exit} />
             <ReadingArea display={stepHidden ? 'none' : 'flex'}>
                 <CookingBody>
-                    <CookingReading label={recipeTitle}>
+                    <CookingEndReading label={recipeTitle}>
                         <ScrollerArea ground="readingGround">
-                            <CookingEnd title={done.title} enjoy={done.enjoy} screenNote={done.screenNote} />
+                            <CookingEnd title={done.title} words={done.enjoy} screenNote={done.screenNote} />
                             <StepRule />
                         </ScrollerArea>
                         <ScrollerArea ground="paperCalm">{null}</ScrollerArea>
-                    </CookingReading>
+                    </CookingEndReading>
                 </CookingBody>
             </ReadingArea>
         </PageArea>

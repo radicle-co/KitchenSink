@@ -33,6 +33,7 @@ import { ComingSteps } from './page/ComingSteps.js';
 import { CookingAside } from './page/CookingAside.js';
 import { CookingBody } from './page/CookingBody.js';
 import { CookingEnd } from './page/CookingEnd.js';
+import { CookingEndReading } from './page/CookingEndReading.js';
 import { CookingHeading } from './page/CookingHeading.js';
 import { CookingPage } from './page/CookingPage.js';
 import { CookingReading } from './page/CookingReading.js';
@@ -138,17 +139,17 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
                                 <CookingHeading exit={exit} />
                                 <div className={layout?.step === 'hidden' ? 'hidden' : 'contents'}>
                                     <CookingBody>
-                                        <CookingReading label={recipe.title}>
+                                        <CookingEndReading label={recipe.title}>
                                             <ScrollerArea ground="readingGround">
                                                 <CookingEnd
                                                     title={done.title}
-                                                    enjoy={done.enjoy}
+                                                    words={done.enjoy}
                                                     screenNote={done.screenNote}
                                                 />
                                                 <StepRule />
                                             </ScrollerArea>
                                             <ScrollerArea ground="paperCalm">{null}</ScrollerArea>
-                                        </CookingReading>
+                                        </CookingEndReading>
                                     </CookingBody>
                                 </div>
                             </div>

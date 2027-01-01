@@ -88,7 +88,9 @@ export function describeResumeSection({ name, render, nameRole, openMenu, expect
             await vi.advanceTimersByTimeAsync(100);
         });
     };
+
     const cards = () => screen.queryAllByRole('listitem');
+
     const press = async (element: HTMLElement) => {
         fireEvent.click(element);
         await advance();

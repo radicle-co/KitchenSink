@@ -53,6 +53,7 @@ describe('homeTimerLineOf (R2, AE11)', () => {
     });
 
     const FORTY = 40 * MINUTE;
+
     const fractionOf = (timer: Parameters<typeof homeTimerLineOf>[0][number], nowMs = T0) => {
         const line = homeTimerLineOf([timer], 'r1', undefined, nowMs);
 

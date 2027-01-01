@@ -56,9 +56,11 @@ function resumeCardDataOf(
     { viewer, nowMs, online, copy }: { viewer: ResumeViewer; nowMs: number; online: boolean; copy: ResumeCopy },
 ): ResumeCardData {
     const gone = error !== null && isNotFoundError(error);
+
     const retry = (): void => {
         void refetch();
     };
+
     let read: CookingScreenRead = { kind: 'pending', retry };
 
     if (data !== undefined) {

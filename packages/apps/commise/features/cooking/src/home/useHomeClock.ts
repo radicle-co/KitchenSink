@@ -47,6 +47,7 @@ export function useHomeClock(doc: KeptDocument | undefined, visit: number): Home
     const subscribe = useCallback(
         (notify: () => void) => {
             let timeout: ReturnType<typeof setTimeout> | undefined;
+
             const tick = (): void => {
                 clock.refresh(visit);
                 notify();

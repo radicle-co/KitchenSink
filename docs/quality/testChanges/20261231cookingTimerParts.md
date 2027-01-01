@@ -87,7 +87,7 @@ TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/typeScale.test.ts` b
 TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/webTokens.snapshot.test.ts` blob=458e9b3b374c4bd6ad01152a6eb7965b9e7699db
 
 - kind: assertionEdit
-- reason: staff C11, the generated theme.css holds the six lines of the two new roles, and three new variables for the ringing tone in each theme block. Only added lines.
+- reason: staff C11 and D191. Each theme block of theme.css gains the lines of two type roles and of the ringing tone. Only added lines.
 - coverage: this file, the inline snapshot. Red when any theme line changes.
 - reviewer: qse
 

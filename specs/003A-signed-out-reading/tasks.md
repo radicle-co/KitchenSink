@@ -165,18 +165,18 @@ know both key forms. The second makes `photos.service.ts` and the version archiv
 `confirm` containment check, and adds migration `0117`: every saved removed id has an entry in the job's key map.
 Previews that share buckets keep their objects when a preview's database is dropped.
 
-- [x] T018 {U15} [P] Unit test in `RC/src/__tests__/recipeObjectKeys.test.ts`.
+- [ ] T018 {U15} [P] Unit test in `RC/src/__tests__/recipeObjectKeys.test.ts`.
     - No key built for a seeded recipe contains its row id or owner id.
     - The `confirm` call refuses a key under another recipe's media key. Containment is pinned.
     - Every media key and object id made is a version 4 UUID, never v7.
 - [x] T019 {U15} [P] Synth test: `MediaResponseHeadersPolicy`'s `RemoveHeadersConfig.Items` is exactly `[{ Header: 'Last-Modified' }, { Header: 'x-amz-version-id' }]`, and the nosniff and `Cache-Control` assertions still hold, in the existing `IG/__tests__/mediaDelivery.test.ts`.
-- [x] T020 {U15} [P] Integration test (mocked): presign answers under the recipe's media key, in `RS/__tests__/integration/photos/photoConfirm.integration.test.ts`.
-- [x] T021 {U15} [P] LOCAL e2e: the migrated `recipes.media_key` and `owner_media_keys` columns, `UNIQUE`, defaults that make version 4 UUIDs, no time column on `owner_media_keys`. After the `confirm` call, the upload is under the two media keys (`RS/tests/e2e/photos/upload.e2e.test.ts`). The test reset and the orphan sweeper empty the owner media prefix, in `RS/tests/e2e/database/mediaKeys.e2e.test.ts`.
+- [ ] T020 {U15} [P] Integration test (mocked): presign answers under the recipe's media key, in `RS/__tests__/integration/photos/photoConfirm.integration.test.ts`.
+- [ ] T021 {U15} [P] LOCAL e2e: the migrated `recipes.media_key` and `owner_media_keys` columns, `UNIQUE`, defaults that make version 4 UUIDs, no time column on `owner_media_keys`. After the `confirm` call, the upload is under the two media keys (`RS/tests/e2e/photos/upload.e2e.test.ts`). The test reset and the orphan sweeper empty the owner media prefix, in `RS/tests/e2e/database/mediaKeys.e2e.test.ts`.
 - [x] T022 {U15} Write the migration for `recipes.media_key` and `owner_media_keys` in `RS/src/database/migrations/`, and the schema files.
     - Defaults use `gen_random_uuid()`. `owner_media_keys` has no time column.
     - Take the next free recipe-service number at the time you cut the PR.
     - 003B also starts at 0101, so the second PR to merge renumbers.
-- [x] T023 {U15} Change `RC/src/recipeObjectKeys.ts` (`ownerMediaPrefix`, `recipeMediaPrefix` take the media keys) and the callers: `RS/src/photos/photos.service.ts:263` and `:284`, the version-archive key, `eraseRecipeObjects`, `eraseOwnerObjects`, `erasureOrphanSweeper` and `cdnOwnerPrefixInvalidationPath`. `RecipeWorkersStack.ts:62-70` is unchanged.
+- [ ] T023 {U15} Change `RC/src/recipeObjectKeys.ts` (`ownerMediaPrefix`, `recipeMediaPrefix` take the media keys) and the callers: `RS/src/photos/photos.service.ts:263` and `:284`, the version-archive key, `eraseRecipeObjects`, `eraseOwnerObjects`, `erasureOrphanSweeper` and `cdnOwnerPrefixInvalidationPath`. `RecipeWorkersStack.ts:62-70` is unchanged.
 - [ ] T024 {U15} Change `IG/lib/platform/mediaDelivery.ts:117-125` (`removeHeaders`). It deploys through `packages/infra/global`'s own pipeline, to a stage before the U3b worker runs there.
 
 ### U1: Token contracts, `PublicReaderKeyStack`, the signer

@@ -112,8 +112,7 @@ export function useCookingSessionScreen({
 
         session.back();
     };
-    // The dock's words never follow the ticks: Next step stays when every line is ticked (R48).
-    const pageNav = navOf({ place: where, everyLineTicked: false, copy: copy.nav });
+    const pageNav = navOf({ place: where, copy: copy.nav });
     const leaveSettled = (): void => {
         if (settled) {
             onLeave();

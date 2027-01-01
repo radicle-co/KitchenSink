@@ -334,15 +334,14 @@ describe('useCookingSession with the real copy — the Back and Next the cook re
     const navFor = (result: { current: ReturnType<typeof useCookingSession> }) =>
         navOf({
             place: result.current.place,
-            everyLineTicked: result.current.everyLineTicked,
             copy: copy.nav,
         });
 
-    it('reads as the buttons do: Back names where it goes, Next fills once every line is ticked', async () => {
+    it('reads as the buttons do: Back names where it goes, Next step stays when every line is ticked', async () => {
         const { result } = await mount();
 
         expect(navFor(result).back.a11yName).toBe('Back to the recipe');
-        expect(navFor(result).forward).toMatchObject({ kind: 'next', label: 'Next step', filled: false });
+        expect(navFor(result).forward).toMatchObject({ kind: 'next', label: 'Next step' });
 
         await press(() => {
             result.current.tick(0);
@@ -350,7 +349,7 @@ describe('useCookingSession with the real copy — the Back and Next the cook re
         await press(() => {
             result.current.tick(1);
         });
-        expect(navFor(result).forward).toMatchObject({ kind: 'startStep', label: 'Start step\u00a02', filled: true });
+        expect(navFor(result).forward).toMatchObject({ kind: 'next', label: 'Next step' });
 
         await press(() => {
             result.current.next();
@@ -360,7 +359,7 @@ describe('useCookingSession with the real copy — the Back and Next the cook re
         await press(() => {
             result.current.next();
         });
-        expect(navFor(result).forward).toMatchObject({ kind: 'finish', label: 'Finish', filled: false });
+        expect(navFor(result).forward).toMatchObject({ kind: 'finish', label: 'Finish' });
     });
 });
 

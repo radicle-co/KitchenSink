@@ -23,53 +23,32 @@ describe('the cooking copy through the house helpers', () => {
 });
 
 describe('navOf — the Back and Next pair', () => {
-    const nav = (stepIndex: number, totalSteps: number, everyLineTicked: boolean) =>
+    const nav = (stepIndex: number, totalSteps: number) =>
         navOf({
             place: stepPlace(
                 stepIndex,
                 Array.from({ length: totalSteps }, (_, i) => ({ stepNumber: i + 1, lines: ['A line.'] })),
             ),
-            everyLineTicked,
             copy: en.nav,
         });
 
     it('names Back for the recipe on step 1, and for the step it goes to otherwise', () => {
-        expect(nav(0, 6, false).back).toEqual({ label: 'Back', a11yName: 'Back to the recipe' });
-        expect(nav(1, 6, false).back).toEqual({ label: 'Back', a11yName: 'Back to step 1' });
-        expect(nav(4, 6, false).back).toEqual({ label: 'Back', a11yName: 'Back to step 4' });
+        expect(nav(0, 6).back).toEqual({ label: 'Back', a11yName: 'Back to the recipe' });
+        expect(nav(1, 6).back).toEqual({ label: 'Back', a11yName: 'Back to step 1' });
+        expect(nav(4, 6).back).toEqual({ label: 'Back', a11yName: 'Back to step 4' });
     });
 
-    it('offers a quiet Next step while lines are unticked, naming the step it opens', () => {
-        expect(nav(1, 6, false).forward).toEqual({
-            kind: 'next',
-            label: 'Next step',
-            a11yName: 'Next step, step 3',
-            filled: false,
-        });
+    it('offers Next step, naming the step it opens', () => {
+        expect(nav(1, 6).forward).toEqual({ kind: 'next', label: 'Next step', a11yName: 'Next step, step 3' });
     });
 
-    it('replaces Next with a filled Start step n once every line is ticked', () => {
-        expect(nav(1, 6, true).forward).toEqual({
-            kind: 'startStep',
-            label: 'Start step\u00a03',
-            a11yName: 'Start step\u00a03',
-            filled: true,
-        });
-    });
-
-    it('is Finish on the last step: quiet until every line is ticked, then filled', () => {
-        expect(nav(5, 6, false).forward).toEqual({
-            kind: 'finish',
-            label: 'Finish',
-            a11yName: 'Finish',
-            filled: false,
-        });
-        expect(nav(5, 6, true).forward).toEqual({ kind: 'finish', label: 'Finish', a11yName: 'Finish', filled: true });
+    it('is Finish on the last step', () => {
+        expect(nav(5, 6).forward).toEqual({ kind: 'finish', label: 'Finish', a11yName: 'Finish' });
     });
 
     it('is Finish on a one-step recipe, where step 1 is also the last', () => {
-        expect(nav(0, 1, false).forward.kind).toBe('finish');
-        expect(nav(0, 1, false).back.a11yName).toBe('Back to the recipe');
+        expect(nav(0, 1).forward.kind).toBe('finish');
+        expect(nav(0, 1).back.a11yName).toBe('Back to the recipe');
     });
 });
 

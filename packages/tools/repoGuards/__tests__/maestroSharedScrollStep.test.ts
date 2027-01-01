@@ -1,6 +1,7 @@
 /**
  * The shared scroll step `common/scrollIntoTapView.yaml`: it leaves an on-screen target where it is, settles every
- * swipe, lifts the target clear of the tab bar, and clears the editor's pinned header. Rules and one mutant each.
+ * swipe, lifts the target clear of the tab bar, and clears the editor's pinned action bar and pinned header. Rules and
+ * one mutant each.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -105,14 +106,15 @@ describe('every swipe in the shared step settles before the next command', () =>
         return swipeAt === -1 || settleAt === -1 ? source : lines.filter((_, at) => at !== settleAt).join('\n');
     };
 
-    it('holds on the real step, in all three blocks', () => {
-        expect(source.match(/- swipe:/gu)).toHaveLength(3);
+    it('holds on the real step, in all four blocks', () => {
+        expect(source.match(/- swipe:/gu)).toHaveLength(4);
         expect(unsettledSwipes(SHARED_STEP_FILE, source)).toEqual([]);
     });
 
     it.each([
         ['the default lift', '50%, 70%', '50%, 60%'],
         ['the tall lift', '50%, 70%', '50%, 52%'],
+        ['the pinned-bar swipe', '50%, 65%', '50%, 35%'],
         ['the pinned-header swipe', '50%, 40%', '50%, 60%'],
     ])('refuses the step with the settle removed after %s', (_name, start, end) => {
         const mutant = withoutSettleAfter(start, end);
@@ -705,6 +707,59 @@ describe('the shared step clears the editor’s pinned header', () => {
 
     it('selects only ids that app source declares as a testID', () => {
         expect(selectedIds(source).filter((id) => !declaredInAppSource(id))).toEqual([]);
+    });
+});
+
+/** The testID of the editor's action bar while it is pinned under the scroller. */
+const BAR_ID = 'pinnedActionBar';
+
+/**
+ * The step's pinned-bar block, in the one shape that clears the bar: on iOS, downward, with the bar on screen; then only
+ * for a target INSIDE the scroller (Publish and Preview sit in the bar itself); then only when the target is not above
+ * the bar. It makes one swipe up, settles it, and asserts the target is above the bar.
+ */
+const BAR_BLOCK = {
+    when: { platform: 'iOS', true: "${DIRECTION != 'UP'}", visible: { id: BAR_ID } },
+    commands: [
+        {
+            runFlow: {
+                when: { visible: { text: '${TARGET}', childOf: { id: HEADER_ID } } },
+                commands: [
+                    {
+                        runFlow: {
+                            when: { notVisible: { text: '${TARGET}', above: { id: BAR_ID } } },
+                            commands: [
+                                { swipe: { start: '50%, 65%', end: '50%, 35%', duration: 500 } },
+                                { runFlow: 'settleAfterScroll.yaml' },
+                                {
+                                    assertVisible: {
+                                        label: `scrollIntoTapView: \${TARGET} is under the pinned action bar (${BAR_ID})`,
+                                        text: '${TARGET}',
+                                        above: { id: BAR_ID },
+                                    },
+                                },
+                            ],
+                        },
+                    },
+                ],
+            },
+        },
+    ],
+};
+
+/**
+ * XCUITest also counts a target visible while the editor's pinned action bar covers it, so the tap lands on the bar
+ * (pastePublishOpenChoices on an iPad, 2026-12-27: "Add step" at y 1121 to 1165 under a bar whose top is near 1084).
+ */
+describe('the shared step clears the editor’s pinned action bar', () => {
+    const blocks = topLevelBlocks(readFileSync(join(REPO_ROOT, SHARED_STEP_FILE), 'utf8'));
+
+    it('has the one pinned-bar block, whole', () => {
+        expect(blocks.filter((block) => JSON.stringify(block).includes(BAR_ID))).toEqual([BAR_BLOCK]);
+    });
+
+    it('runs it straight before the header block, which repairs a lift that went too far', () => {
+        expect(JSON.stringify(blocks.at(-2))).toContain(BAR_ID);
     });
 });
 

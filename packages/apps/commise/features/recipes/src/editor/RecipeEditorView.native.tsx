@@ -276,7 +276,11 @@ const EditorScreen: FC<RecipeEditorViewProps & { readonly bind: ScrollBind }> = 
                         </ScrollerDragContext.Provider>
                     </FieldRevealContext.Provider>
                 </View>
-                {unpinned ? null : <View onLayout={pinning.onFooterLayout}>{actionBar}</View>}
+                {unpinned ? null : (
+                    <View testID="pinnedActionBar" collapsable={false} onLayout={pinning.onFooterLayout}>
+                        {actionBar}
+                    </View>
+                )}
             </View>
             {chrome.discard === undefined ? null : (
                 <ConfirmDialog

@@ -7,14 +7,46 @@ appId: ${APP_ID}
 # something near a section's start: a free scroll stops wherever the target comes in, and on iOS (XCUITest) a target
 # under the sticky Sections bar still counts as visible, so the tap opens the bar instead (preparationGroups, full local
 # iOS run, 2026-10-19). `editorSections.yaml` drives the same sheet and asserts what it does.
-- tapOn:
-      text: 'Sections\. Current: .*'
+#
+# On a tablet the same index is drawn open, with no bar and no sheet: a strip under the header in portrait, a rail beside
+# the page in landscape (`SectionIndex.native.tsx`). Both are one container named 'Recipe sections' that holds a link for
+# each section, so one branch drives both. Its selectors stay inside that container, because the section's own heading on
+# the page has the same text.
+#
+# The flow first waits for either form of the index. A `when: visible` that does not match costs about 7 s (iPhone run of
+# 2026-12-27), and two of them that both miss would pass the step with no jump. So only the phone branch looks at the
+# screen, and the tablet branch is its "else", by a flag that is reset here because a flow calls this step many times.
+- evalScript: ${output.jumpedFromBar = false}
 - extendedWaitUntil:
-      visible: 'Close sections'
+      visible: 'Sections\. Current: .*|Recipe sections'
       timeout: 20000
-- tapOn: ${SECTION}
-- extendedWaitUntil:
-      notVisible: 'Close sections'
-      timeout: 20000
-# A dropped tap leaves the page somewhere else; the section index names the section the page is on.
-- assertVisible: 'Sections\. Current: ${SECTION}\..*'
+- runFlow:
+      when:
+          visible: 'Sections\. Current: .*'
+      commands:
+          - tapOn:
+                text: 'Sections\. Current: .*'
+          - extendedWaitUntil:
+                visible: 'Close sections'
+                timeout: 20000
+          - tapOn: ${SECTION}
+          - extendedWaitUntil:
+                notVisible: 'Close sections'
+                timeout: 20000
+          # A dropped tap leaves the page somewhere else; the section index names the section the page is on.
+          - assertVisible: 'Sections\. Current: ${SECTION}\..*'
+          - evalScript: ${output.jumpedFromBar = true}
+- runFlow:
+      when:
+          true: ${!output.jumpedFromBar}
+      commands:
+          - tapOn:
+                text: ${SECTION}
+                childOf: 'Recipe sections'
+          # A dropped tap leaves another section selected.
+          - extendedWaitUntil:
+                visible:
+                    text: ${SECTION}
+                    childOf: 'Recipe sections'
+                    selected: true
+                timeout: 20000

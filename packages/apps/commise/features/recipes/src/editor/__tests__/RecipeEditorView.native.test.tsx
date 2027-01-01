@@ -669,6 +669,21 @@ describe('the native editor', () => {
         expect(document.querySelectorAll('[data-testid="pinnedHeaderScroller"]')).toHaveLength(1);
     });
 
+    /** The same scroll step clears the action bar by this id. Unpinned, the bar covers nothing, so it has no such name. */
+    it('names the action bar `pinnedActionBar` only while it is pinned', () => {
+        const pinnedBar = (): Element | null => document.querySelector('[data-testid="pinnedActionBar"]');
+
+        render(view(makeEditorResult()));
+        expect(pinnedBar()?.contains(screen.getByRole('group', { name: 'Recipe actions' }))).toBe(true);
+        cleanup();
+
+        keyboard.shown = true;
+        render(view(makeEditorResult()));
+
+        expect(barInContent()).toBe(true);
+        expect(pinnedBar()).toBeNull();
+    });
+
     it('draws nothing once the editor has handed off', () => {
         const { container } = render(view(makeEditorResult({ state: { status: 'done' } })));
 

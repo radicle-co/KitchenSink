@@ -112,6 +112,35 @@ function pairsOf(name: string, theme: Theme): readonly Pair[] {
         );
     }
 
+    // The cooking page (build spec section 5).
+    pairs.push(
+        pair('ink on readingGround', theme.ink, theme.readingGround, TEXT),
+        pair('inkMuted on readingGround', theme.inkMuted, theme.readingGround, TEXT),
+        pair('actionText on readingGround', theme.actionText, theme.readingGround, TEXT),
+        pair('inkSoft on paperCalm', theme.inkSoft, theme.paperCalm, TEXT),
+        pair('inkMuted on paperCalm', theme.inkMuted, theme.paperCalm, TEXT),
+        pair('onActionSoft on paperCalm', theme.onActionSoft, theme.paperCalm, TEXT),
+        pair('inkSoft on paperRaised', theme.inkSoft, theme.paperRaised, TEXT),
+        pair('onActionSoft on actionSoft', theme.onActionSoft, theme.actionSoft, TEXT),
+        pair('onActionSoft on chipFill', theme.onActionSoft, theme.chipFill, TEXT),
+        pair('onActionSoft on backFill', theme.onActionSoft, theme.backFill, TEXT),
+        pair('onRinging on ringing', theme.onRinging, theme.ringing, TEXT),
+        pair('onRingingFill on onRinging', theme.onRingingFill, theme.onRinging, TEXT),
+        pair('ringing glyph on onRinging', theme.ringing, theme.onRinging, NON_TEXT),
+        pair(
+            'onRinging on ringingButton over ringing',
+            theme.onRinging,
+            over(theme.ringingButton, theme.ringing),
+            TEXT,
+        ),
+        pair(
+            'progressFill on progressTrack over paperRaised',
+            theme.progressFill,
+            over(theme.progressTrack, theme.paperRaised),
+            NON_TEXT,
+        ),
+    );
+
     // A photo chip and the bar sit over anything, so measure over the two extremes a photo can be.
     for (const photo of ['#000000', '#FFFFFF']) {
         pairs.push(pair(`ink on photoChip over ${photo}`, theme.ink, over(theme.photoChip, photo), TEXT));

@@ -105,6 +105,11 @@ describe('reportableError', () => {
     it.each([
         ['an ordinary error', new Error('not a statement')],
         ['an error with only a code', Object.assign(new Error('connect refused'), { code: 'ECONNREFUSED' })],
+        ['an error with a query and no params', Object.assign(new Error('bad address'), { query: 'page=2' })],
+        [
+            'a severity and a longer code',
+            Object.assign(new Error('too long'), { severity: 'ERROR', code: 'E_TOO_LONG' }),
+        ],
         ['a text', 'boom'],
     ])('hands back %s as it is', (_case, thrown) => {
         expect(reportableError(thrown)).toBe(thrown);

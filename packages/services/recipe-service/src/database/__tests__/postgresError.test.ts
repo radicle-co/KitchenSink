@@ -66,6 +66,7 @@ describe('the logger and the real error classes', () => {
         );
 
         expect(written).toContain('recipes_title_check');
+        expect(written).toContain('insert into "recipes" ("title") values ($1)');
         expect(written).not.toContain(MARKER);
     });
 });

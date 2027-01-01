@@ -200,7 +200,7 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
         },
         /** Close the window that a notice opened. */
         dismissNotice: () => {
-            dispatch({ type: 'noticed', notice: null });
+            dispatch({ type: 'noticeClosed' });
         },
         /** "Try again" of a read that failed. */
         reload: reads.reread,

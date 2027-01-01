@@ -1024,6 +1024,41 @@ describe('useImportChoice — a private food is refused', () => {
     });
 });
 
+describe('useImportChoice — a Start refused after "Share a public version"', () => {
+    const lines = [{ foodId: 'food-1', sortOrder: 1 }];
+
+    it('rests once its window is closed, and does not wait for a Start that is over', async () => {
+        const setup = await opened(RECIPE, { job: makeJob('failed'), queryClient: appCache() });
+        setup.spies.start.mockRejectedValue(new PrivateFoodsOnPublicRecipeError(lines));
+
+        await press(setup, (choice) => {
+            choice.actions.share();
+        });
+
+        expect(kind(setup)).toBe('idle');
+        expect(setup.result.current.notice).toEqual({ kind: 'privateFoods', lines });
+
+        act(() => {
+            setup.result.current.actions.dismissNotice();
+        });
+        await pass(60_000);
+
+        expect(kind(setup)).toBe('idle');
+        expect(setup.spies.start).toHaveBeenCalledTimes(1);
+    });
+
+    it('waits while the Start is still under way', async () => {
+        const setup = await opened(RECIPE, { job: makeJob('failed'), queryClient: appCache() });
+        setup.spies.start.mockReturnValue(new Promise(() => undefined));
+
+        await press(setup, (choice) => {
+            choice.actions.share();
+        });
+
+        expect(kind(setup)).toBe('loading');
+    });
+});
+
 describe('useImportChoice — after a command', () => {
     it('says nothing of a Start that went through though its answer was lost', async () => {
         const setup = await opened(ITEM, { queryClient: appCache() });

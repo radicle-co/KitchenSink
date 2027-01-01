@@ -2,16 +2,16 @@
     "schemaVersion": 2,
     "generatedBy": "@kitchensink/docgen-components",
     "totals": {
-        "components": 534,
-        "implementations": 782,
-        "props": 4811,
-        "documentedComponents": 531,
-        "implementationsWithModuleDoc": 758,
-        "implementationsWithComponentDoc": 621,
-        "documentedProps": 3743,
-        "implementationsWithKind": 606,
-        "componentsWithPatternTag": 319,
-        "crossPlatformComponents": 249
+        "components": 551,
+        "implementations": 817,
+        "props": 4877,
+        "documentedComponents": 548,
+        "implementationsWithModuleDoc": 793,
+        "implementationsWithComponentDoc": 656,
+        "documentedProps": 3807,
+        "implementationsWithKind": 641,
+        "componentsWithPatternTag": 332,
+        "crossPlatformComponents": 267
     },
     "groups": [
         {
@@ -21,16 +21,16 @@
             "layer": "design-system",
             "catalogue": "docs/generated/components/groups/designSystem.json",
             "coverage": {
-                "components": 123,
-                "implementations": 190,
-                "props": 1788,
-                "documentedComponents": 123,
-                "implementationsWithModuleDoc": 190,
-                "implementationsWithComponentDoc": 176,
-                "documentedProps": 1394,
-                "implementationsWithKind": 159,
-                "componentsWithPatternTag": 122,
-                "crossPlatformComponents": 67
+                "components": 124,
+                "implementations": 192,
+                "props": 1790,
+                "documentedComponents": 124,
+                "implementationsWithModuleDoc": 192,
+                "implementationsWithComponentDoc": 178,
+                "documentedProps": 1396,
+                "implementationsWithKind": 161,
+                "componentsWithPatternTag": 123,
+                "crossPlatformComponents": 68
             }
         },
         {
@@ -40,15 +40,15 @@
             "layer": "feature",
             "catalogue": "docs/generated/components/groups/featuresRecipes.json",
             "coverage": {
-                "components": 212,
-                "implementations": 357,
-                "props": 2456,
-                "documentedComponents": 212,
-                "implementationsWithModuleDoc": 357,
-                "implementationsWithComponentDoc": 247,
-                "documentedProps": 1889,
-                "implementationsWithKind": 282,
-                "componentsWithPatternTag": 108,
+                "components": 211,
+                "implementations": 356,
+                "props": 2454,
+                "documentedComponents": 211,
+                "implementationsWithModuleDoc": 356,
+                "implementationsWithComponentDoc": 246,
+                "documentedProps": 1887,
+                "implementationsWithKind": 281,
+                "componentsWithPatternTag": 107,
                 "crossPlatformComponents": 145
             }
         },
@@ -78,16 +78,16 @@
             "layer": "feature",
             "catalogue": "docs/generated/components/groups/featuresCooking.json",
             "coverage": {
-                "components": 26,
-                "implementations": 45,
-                "props": 183,
-                "documentedComponents": 26,
-                "implementationsWithModuleDoc": 45,
-                "implementationsWithComponentDoc": 45,
-                "documentedProps": 163,
-                "implementationsWithKind": 45,
-                "componentsWithPatternTag": 13,
-                "crossPlatformComponents": 20
+                "components": 43,
+                "implementations": 79,
+                "props": 249,
+                "documentedComponents": 43,
+                "implementationsWithModuleDoc": 79,
+                "implementationsWithComponentDoc": 79,
+                "documentedProps": 227,
+                "implementationsWithKind": 79,
+                "componentsWithPatternTag": 26,
+                "crossPlatformComponents": 37
             }
         },
         {

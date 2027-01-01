@@ -1134,3 +1134,10 @@ describe('the paste-match review call site (ADR-0071)', () => {
         expect(new Set(SPEND_CALL_SITES).size).toBe(SPEND_CALL_SITES.length);
     });
 });
+
+describe('the public-rewrite call site (ADR-0024)', () => {
+    it("has 'import-public-rewrite' as a claimant of its own on the one pool", () => {
+        expect(SPEND_CALL_SITES).toContain('import-public-rewrite');
+        expect(new Set(SPEND_CALL_SITES).size).toBe(SPEND_CALL_SITES.length);
+    });
+});

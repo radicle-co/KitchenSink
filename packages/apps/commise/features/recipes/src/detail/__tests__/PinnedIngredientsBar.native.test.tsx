@@ -24,7 +24,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CookMarksTestProvider, idleDetailBodyState } from '../../__fixtures__/cookMarks.js';
 import { idleUnreachableRetry, makeIngredientView, makeRecipeDetail } from '../../__fixtures__/index.js';
 import { recipeMessages } from '../../messages.js';
-import { resetServingScale } from '../servingScale.js';
 import { RecipeDetailBody } from '../RecipeDetailBody.native.js';
 import { useCookMarks } from '../useCookMarks.js';
 import { useIngredientsCardScrollWatch } from '../useIngredientsCardScrollWatch.native.js';
@@ -72,7 +71,6 @@ let back: HardwareBackHandle;
 beforeEach(() => {
     windowState.height = 844;
     windowState.fontScale = 1;
-    resetServingScale();
     back = installHardwareBackHandler();
 });
 afterEach(() => {
@@ -109,7 +107,7 @@ const Page: FC<{ readonly lines?: typeof ingredients; readonly startOpen?: boole
 }) => {
     const page = makeRecipeDetail({ servings: 4, ingredients: lines });
     const scale = useServingScale(page.id, page.servings);
-    const marks = useCookMarks(page.id, page.ingredients);
+    const marks = useCookMarks(page.id, page.ingredients, page.steps);
     const [open, setOpen] = useState(startOpen);
 
     return (

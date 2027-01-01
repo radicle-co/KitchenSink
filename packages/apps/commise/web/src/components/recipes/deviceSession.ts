@@ -3,7 +3,7 @@
 /**
  * @module @commise/web — the ONE key/value store the browser keeps a cook's editor work in, and its end with their
  * session (ADR-0057, ADR-0054): the editor's drafts and the outbox journal, both in the tab's session storage (owner D7,
- * as amended 2026-10-09). The end itself — drafts, journal and the tab's cook marks — is `@commise/features-recipes`'
+ * as amended 2026-10-09). The end itself — drafts, journal and the kept cooking session — is `@commise/features-recipes`'
  * `endDeviceSession`, shared with mobile; this module binds it to this store.
  *
  * ⛔ ONE OBJECT for the app: `draftStoreFor` and `outboxMutatorFor` each memoize one serial writer per store object, so

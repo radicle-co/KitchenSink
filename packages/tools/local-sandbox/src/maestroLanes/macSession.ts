@@ -14,6 +14,7 @@ import { quote } from 'shell-quote';
 
 import { macHostFromEnv, parseHostFacts, sshConfigText, type MacHostFacts, type Tunnel } from './iosLane.js';
 import { NEVER_LOST, type RunContext } from './laneTypes.js';
+import type { SlotPlan } from './slotPlan.js';
 
 /** The I/O a session needs. A real one wraps `child_process` and `fs`; a test scripts it. */
 export interface MacShell {
@@ -37,6 +38,8 @@ export interface MacSessionOptions {
     readonly shell: MacShell;
     readonly env: Readonly<Record<string, string | undefined>>;
     readonly repoRoot: string;
+    /** This run's share of the machine: its Mac folders and control socket. */
+    readonly slot: SlotPlan;
     /** Waits `ms`. Injected so a test counts the wait and does not spend it. */
     readonly sleep?: (ms: number) => Promise<void>;
     /** The time in ms. Injected, with `sleep`, so a test moves the clock and the probe deadline is real wall time. */
@@ -73,15 +76,15 @@ export const MAC_DIR = 'packages/tools/local-sandbox/bin/mac';
  * Mac folder name). With the Mac's HOME the paths are absolute; without it they are relative to HOME, for a command that
  * runs there.
  */
-export function macPathsOf(home?: string) {
+export function macPathsOf(slot: SlotPlan, home?: string) {
     const at = (relative: string): string => (home === undefined ? relative : `${home}/${relative}`);
 
     return {
-        laneFolder: at('ksIos/lane'),
-        laneHostScript: at('ksIos/lane/laneHost.sh'),
-        androidLaneHostScript: at('ksIos/lane/androidLaneHost.sh'),
-        laneHome: (index: number): string => at(`ksIos/lanes/lane${String(index)}`),
-        runTree: (runId: string): string => at(`ksIos/run/${runId}`),
+        laneFolder: at(`ksIos/${slot.macLaneScripts}`),
+        laneHostScript: at(`ksIos/${slot.macLaneScripts}/laneHost.sh`),
+        androidLaneHostScript: at(`ksIos/${slot.macLaneScripts}/androidLaneHost.sh`),
+        laneHome: (index: number): string => at(`ksIos/${slot.macLaneHomes}/lane${String(index)}`),
+        runTree: (runId: string): string => at(`ksIos/${slot.macRunTrees}/${runId}`),
         iosApp: (key: string): string => at(`ksIos/apps/ios/${key}`),
         androidApp: (key: string): string => at(`ksIos/apps/android/${key}`),
         androidEnv: at('ksAndroid/env.sh'),
@@ -128,7 +131,12 @@ export class MacSession {
             throw new Error('the Mac folders are asked for before the session was opened (open() reads the Mac HOME)');
         }
 
-        return macPathsOf(this.home);
+        return macPathsOf(this.options.slot, this.home);
+    }
+
+    /** The same folders relative to HOME, for a command that runs there; they need no open session. */
+    get fromHome(): MacPaths {
+        return macPathsOf(this.options.slot);
     }
 
     get runId(): string {
@@ -139,19 +147,19 @@ export class MacSession {
         return this.options.shell.run('ssh', ['-F', this.sshConfig, this.host, command]);
     }
 
-    /** Runs `ksIos/lane/laneHost.sh` (the iOS lane script) with every word quoted. */
+    /** Runs this slot's `laneHost.sh` (the iOS lane script) with every word quoted. */
     laneHost(...args: readonly string[]): Promise<string> {
-        return this.ssh(remote('bash', macPathsOf().laneHostScript, ...args));
+        return this.ssh(remote('bash', this.fromHome.laneHostScript, ...args));
     }
 
-    /** Runs `ksIos/lane/androidLaneHost.sh` with every word quoted, told where the Mac's Android environment file is. */
+    /** Runs this slot's `androidLaneHost.sh` with every word quoted, told where the Mac's Android environment file is. */
     androidLaneHost(...args: readonly string[]): Promise<string> {
         return this.ssh(
             remote(
                 'env',
                 `KS_ANDROID_ENV=${this.paths.androidEnv}`,
                 'bash',
-                macPathsOf().androidLaneHostScript,
+                this.fromHome.androidLaneHostScript,
                 ...args,
             ),
         );
@@ -166,15 +174,15 @@ export class MacSession {
         const options = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20'];
         const run = (command: string, args: readonly string[]): Promise<string> =>
             shell.run(command, args, undefined, signal);
-        await run('ssh', [...options, this.host, remote('mkdir', '-p', macPathsOf().laneFolder)]);
+        await run('ssh', [...options, this.host, remote('mkdir', '-p', this.fromHome.laneFolder)]);
         await run('scp', [
             ...options,
             path.join(repoRoot, MAC_DIR, 'laneHost.sh'),
-            `${this.host}:${macPathsOf().laneHostScript}`,
+            `${this.host}:${this.fromHome.laneHostScript}`,
         ]);
 
         return parseHostFacts(
-            await run('ssh', [...options, this.host, remote('bash', macPathsOf().laneHostScript, 'facts')]),
+            await run('ssh', [...options, this.host, remote('bash', this.fromHome.laneHostScript, 'facts')]),
         );
     }
 
@@ -198,17 +206,20 @@ export class MacSession {
 
         await shell.writeFile(
             this.sshConfig,
-            sshConfigText({ host: this.host, controlPath: path.join(tmpdir(), 'ksIosCm-%C') }),
+            sshConfigText({
+                host: this.host,
+                controlPath: path.join(tmpdir(), `${this.options.slot.sshControlName}-%C`),
+            }),
         );
         this.home = (await this.ssh('printenv HOME')).trim();
-        await this.ssh(remote('mkdir', '-p', macPathsOf().laneFolder));
+        await this.ssh(remote('mkdir', '-p', this.fromHome.laneFolder));
 
         for (const script of ['laneHost.sh', 'androidLaneHost.sh']) {
             await shell.run('scp', [
                 '-F',
                 this.sshConfig,
                 path.join(repoRoot, MAC_DIR, script),
-                `${this.host}:${macPathsOf().laneFolder}/${script}`,
+                `${this.host}:${this.fromHome.laneFolder}/${script}`,
             ]);
         }
     }
@@ -240,7 +251,7 @@ export class MacSession {
             '-e',
             `ssh -F ${this.sshConfig}`,
             `${path.join(repoRoot, 'packages/apps/commise/mobile/.maestro')}/`,
-            `${this.host}:${macPathsOf().runTree(this.run)}/mobile/.maestro/`,
+            `${this.host}:${this.fromHome.runTree(this.run)}/mobile/.maestro/`,
         ]);
     }
 

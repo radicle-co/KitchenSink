@@ -4,12 +4,12 @@
  * button and the sheet exists. Wide, the column exists and neither control does. The sheet closes whenever the band
  * changes, so a window that goes wide and back never reopens it.
  */
-import { CookMarksProvider, useServingScale } from '@commise/features-recipes/cook';
+import { useServingScale } from '@commise/features-recipes/cook';
 import { resolveMessages } from '@commise/i18n';
 import { act, renderHook } from '@testing-library/react';
-import type { FC, ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { makeKeptWrapper } from '../../__fixtures__/makeKeptWrapper.js';
 import { makeCookingRecipe } from '../../__fixtures__/makeCookingRecipe.js';
 import { makeRecipeIngredientView } from '../../__fixtures__/makeRecipeIngredientView.js';
 import { cookingMessages } from '../../messages.js';
@@ -17,17 +17,15 @@ import { panelForBand, useCookingIngredientsPanel } from '../useCookingIngredien
 
 const copy = resolveMessages(cookingMessages, 'en');
 
-const Wrapper: FC<{ readonly children: ReactNode }> = ({ children }) => (
-    <CookMarksProvider subject="user_test">{children}</CookMarksProvider>
-);
+let Wrapper = makeKeptWrapper();
 
 afterEach(() => {
-    window.sessionStorage.clear();
+    Wrapper = makeKeptWrapper();
 });
 
 let counter = 0;
 
-/** The panel for a fresh recipe (the serving scale is a module singleton keyed by recipe id). */
+/** The panel for a fresh recipe under this test's kept store. */
 function mount(options: { readonly wide: boolean; readonly lines?: number } = { wide: false }) {
     counter += 1;
     const id = `rec_panel_${String(counter)}`;
@@ -56,13 +54,13 @@ describe('useCookingIngredientsPanel', () => {
         expect(panel.column?.view.kind).toBe('list');
     });
 
-    it('opens the sheet from the top bar and closes it from onClose', () => {
+    it('opens the sheet from the top bar and closes it from onClose', async () => {
         const { result } = mount();
 
-        act(() => result.current.panel.topAction?.onPress());
+        await act(() => Promise.resolve(result.current.panel.topAction?.onPress()));
         expect(result.current.panel.sheet?.open).toBe(true);
 
-        act(() => result.current.panel.sheet?.onClose());
+        await act(() => Promise.resolve(result.current.panel.sheet?.onClose()));
         expect(result.current.panel.sheet?.open).toBe(false);
     });
 
@@ -70,11 +68,13 @@ describe('useCookingIngredientsPanel', () => {
         expect(mount().result.current.panel.scaleNote).toBeUndefined();
     });
 
-    it('gives the scale note an open button that opens the sheet, once the servings differ', () => {
+    it('gives the scale note an open button that opens the sheet, once the servings differ', async () => {
         const { result } = mount();
 
-        act(() => {
+        await act(() => {
             result.current.scale.setServings(4);
+
+            return Promise.resolve();
         });
 
         const note = result.current.panel.scaleNote;
@@ -82,15 +82,15 @@ describe('useCookingIngredientsPanel', () => {
         expect(note?.note).toBe('The steps give amounts for 2. You’re making 4, so use the amounts in Ingredients.');
         expect(note?.openLabel).toBe('Open ingredients');
 
-        act(() => note?.onOpen?.());
+        await act(() => Promise.resolve(note?.onOpen?.()));
         expect(result.current.panel.sheet?.open).toBe(true);
     });
 
     describe('crossing the band', () => {
-        it('closes an open sheet when the window goes wide, and keeps it closed when it narrows again', () => {
+        it('closes an open sheet when the window goes wide, and keeps it closed when it narrows again', async () => {
             const { result, rerender } = mount();
 
-            act(() => result.current.panel.topAction?.onPress());
+            await act(() => Promise.resolve(result.current.panel.topAction?.onPress()));
             expect(result.current.panel.sheet?.open).toBe(true);
 
             rerender({ wide: true });
@@ -101,11 +101,13 @@ describe('useCookingIngredientsPanel', () => {
     });
 
     describe('panelForBand', () => {
-        it('keeps the top bar action, the sheet and the open button when narrow, and drops the column', () => {
+        it('keeps the top bar action, the sheet and the open button when narrow, and drops the column', async () => {
             const { result } = mount();
 
-            act(() => {
+            await act(() => {
                 result.current.scale.setServings(4);
+
+                return Promise.resolve();
             });
 
             const narrow = panelForBand(result.current.panel, false);
@@ -116,11 +118,13 @@ describe('useCookingIngredientsPanel', () => {
             expect(narrow.column).toBeUndefined();
         });
 
-        it('keeps the column and the bare note when wide, and drops the action, the sheet and the open button', () => {
+        it('keeps the column and the bare note when wide, and drops the action, the sheet and the open button', async () => {
             const { result } = mount();
 
-            act(() => {
+            await act(() => {
                 result.current.scale.setServings(4);
+
+                return Promise.resolve();
             });
 
             const wide = panelForBand(result.current.panel, true);
@@ -163,19 +167,19 @@ describe('useCookingIngredientsPanel', () => {
     });
 
     // Each frame hands the list its own onSetServings, so both are exercised, not only the store the test reads.
-    it.each(['sheet', 'column'] as const)('sets the servings through the %s the panel hands out', (frame) => {
+    it.each(['sheet', 'column'] as const)('sets the servings through the %s the panel hands out', async (frame) => {
         const { result } = mount();
 
-        act(() => result.current.panel[frame]?.onSetServings(4));
+        await act(() => Promise.resolve(result.current.panel[frame]?.onSetServings(4)));
 
         expect(result.current.scale.servings).toBe(4);
         expect(result.current.panel.scaleNote?.note).toContain('You’re making 4');
     });
 
-    it('ticks a line through the panel, and the column reads it back', () => {
+    it('ticks a line through the panel, and the column reads it back', async () => {
         const { result } = mount({ wide: true });
 
-        act(() => result.current.panel.column?.onToggle(0));
+        await act(() => Promise.resolve(result.current.panel.column?.onToggle(0)));
 
         expect(result.current.panel.column?.view.checked.has(0)).toBe(true);
     });

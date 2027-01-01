@@ -28,7 +28,6 @@ import {
 import { idleUnreachableRetry, makeIngredientView, makeRecipeDetail } from '../../__fixtures__/index.js';
 import { DetailTestScope } from '../../__fixtures__/detailScope.js';
 import { recipeMessages } from '../../messages.js';
-import { resetServingScale } from '../servingScale.js';
 import { PINNED_OVERLAY_WEB_MAX_HEIGHT_CLASS_NAME } from '../pinnedOverlayLimit.js';
 import { RecipeDetailView } from '../RecipeDetailView.js';
 
@@ -111,7 +110,6 @@ const moveCard = (place: CardPlace): void => {
 };
 
 beforeEach(() => {
-    resetServingScale();
     StandInObserver.all.length = 0;
     vi.stubGlobal('IntersectionObserver', StandInObserver);
 });

@@ -64,7 +64,7 @@ export EXPO_PUBLIC_FOOD_API_URL='http://localhost:13002'
 export EXPO_PUBLIC_IDP_PUBLISHABLE_KEY="$CLERK_PUBLISHABLE_KEY"
 export DEVELOPER_DIR="$MAC_DEVELOPER_DIR"
 
-# The app's folder on the Mac, relative to its HOME, is stated by the caller (`macPathsOf().iosApp(key)`): this script builds
+# The app's folder on the Mac, relative to its HOME, is stated by the caller (`macPathsOf(slot).iosApp(key)`): this script builds
 # no Mac path of its own. It becomes part of a remote command, so it is plain words and slashes, never absolute or `..`.
 app_folder() {
     local folder="${1:-}"

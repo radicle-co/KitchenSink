@@ -33,13 +33,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stopProcessesUnder } from './__fixtures__/processesUnder.js';
 
 import { macPathsOf } from '../../src/maestroLanes/macSession.js';
+import { slotPlanOf } from '../../src/maestroLanes/slotPlan.js';
 
 const CLIENT = fileURLToPath(new URL('../mac/buildIosApp.sh', import.meta.url));
 const REAL_JOB_SCRIPT = fileURLToPath(new URL('../mac/iosBuildJob.sh', import.meta.url));
 const JOB_PATH = 'packages/tools/local-sandbox/bin/mac/iosBuildJob.sh';
 const BUILD_STUB_PATH = 'packages/apps/commise/mobile/scripts/buildTestApp.sh';
 const KEY = 'abc123';
-const APP = macPathsOf().iosApp(KEY);
+const APP = macPathsOf(slotPlanOf('ios')).iosApp(KEY);
 const PUBLISHABLE = 'pk_test_FAKEPUBLISHABLE';
 const TIMEOUT_MS = 90_000;
 /** The limit of the case that runs two client builds, in milliseconds. */

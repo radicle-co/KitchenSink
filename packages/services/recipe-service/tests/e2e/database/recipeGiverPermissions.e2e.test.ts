@@ -407,18 +407,32 @@ describe('recipe_giver_permissions (migration 0122)', () => {
             await expect(act(pool, id, 'revoked', { extra })).rejects.toMatchObject({ code: '23514' });
         });
 
-        it.each<[string, Record<string, unknown>]>([
-            ['no wording', { wording_version: null }],
-            ['no locale', { locale: null }],
-            ['no terms version', { terms_version: null }],
-            ['no answer on the name', { names_giver: null }],
-            ['a recipe id other than its reference', { recipe_ref: rid(999_999) }],
-            ['an erased actor of the wrong shape', { actor_account_id: 'erased_short' }],
-            ['a locale that is free text', { locale: 'en US' }],
-        ])('refuses a grant with %s', async (_label, extra) => {
+        it.each<[string, Record<string, unknown>, string]>([
+            ['no wording', { wording_version: null }, 'grant_fields'],
+            ['no locale', { locale: null }, 'grant_fields'],
+            ['no terms version', { terms_version: null }, 'grant_fields'],
+            ['no answer on the name', { names_giver: null }, 'grant_fields'],
+            ['a recipe id other than its reference', { recipe_ref: rid(999_999) }, 'ref_matches'],
+            ['a locale that is free text', { locale: 'en US' }, 'locale_check'],
+        ])('refuses a grant with %s', async (_label, extra, rule) => {
             const id = await recipe();
 
-            await expect(act(pool, id, 'granted', { extra })).rejects.toMatchObject({ code: '23514' });
+            await expect(act(pool, id, 'granted', { extra })).rejects.toMatchObject({
+                code: '23514',
+                constraint: `recipe_giver_permissions_${rule}`,
+            });
+        });
+
+        // A withdrawal, because the trigger refuses a grant by any account but the owner before the rule is read.
+        it('refuses an erased actor of the wrong shape', async () => {
+            const id = await recipe();
+
+            await act(pool, id, 'granted');
+
+            await expect(act(pool, id, 'revoked', { actor: 'erased_short' })).rejects.toMatchObject({
+                code: '23514',
+                constraint: 'recipe_giver_permissions_actor_shape',
+            });
         });
 
         it('refuses a truncate', async () => {

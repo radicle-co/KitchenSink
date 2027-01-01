@@ -264,6 +264,7 @@ describe('the buttons while a timer comes and goes', () => {
         origin: { kind: 'added' },
         durationMs: 60_000,
     } as const;
+
     const room = (width: number, height: number): void => {
         vi.stubGlobal('innerWidth', width);
         vi.stubGlobal('innerHeight', height);

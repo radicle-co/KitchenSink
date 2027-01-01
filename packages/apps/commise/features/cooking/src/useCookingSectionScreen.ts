@@ -133,6 +133,7 @@ export function useCookingSectionScreen(recipe: CookingRecipe, model: CookingSes
         section.closeQuietly();
         model.goForward();
     };
+
     const goBack = (): void => {
         section.closeQuietly();
         model.goBack();

@@ -119,6 +119,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
     }
 
     const dock = cookingDockElement(screen, screen.doneActions);
+
     // Escape closes the open section (KTD14). The sheet and the alarm stand outside this handler.
     const closeOnEscape = (event: KeyboardEvent): void => {
         if (open && event.key === 'Escape') {
@@ -126,6 +127,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
             section.close();
         }
     };
+
     // A completed tap above the dock closes the open section and still does its own work; a scroll is no tap.
     const closeOnTap = open ? section.closeQuietly : undefined;
 

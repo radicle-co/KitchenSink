@@ -639,6 +639,7 @@ describe('the width a done row’s words are fitted to', () => {
 /** A tab whose list is behind the record: another tab's tenth timer is kept, and this tab has not read it. */
 const staleTab = async () => {
     const data = new Map<string, string>();
+
     const tab = async (): Promise<TimerStore> => {
         const { kept } = makeKeptStore(data);
         const store = createTimerStore(undefined, kept);
@@ -649,6 +650,7 @@ const staleTab = async () => {
 
         return store;
     };
+
     const one = await tab();
 
     // Nine of the ten places are taken before the second tab reads the record.
@@ -658,6 +660,7 @@ const staleTab = async () => {
 
     await settleKept();
     const two = await tab();
+
     const other = () => {
         two.start({
             recipeId: 'r1',
@@ -796,6 +799,7 @@ describe('the rows follow the store', () => {
 
     it('counts a running timer down while another is paused', () => {
         const drawn = openWith({ timers: [makePaused({ id: 'a' }), minute('b')], undo: [] });
+
         const timeOfRunning = () => {
             const { view } = drawn.hook.result.current;
 

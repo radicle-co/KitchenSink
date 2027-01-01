@@ -845,6 +845,7 @@ describe('useImportChoice — after a command', () => {
 
     it('follows the job a lost second Start made', async () => {
         const setup = await opened(ITEM);
+
         const start = async () => {
             act(() => {
                 setup.result.current.actions.select('public');
@@ -853,6 +854,7 @@ describe('useImportChoice — after a command', () => {
                 choice.actions.continueChoice();
             });
         };
+
         await start();
         setup.state.job = makeJob('ready');
         await pass(5000);

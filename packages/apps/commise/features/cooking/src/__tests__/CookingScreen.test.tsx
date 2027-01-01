@@ -341,10 +341,16 @@ describe('CookingScreen: a step', () => {
         expect(focusedStep()).toContain('Add 2 tbsp. butter.');
     });
 
-    it('says nothing in the live region on opening, only after a move', async () => {
+    // The move sends the focus to the words, so a live region that held them would say them twice.
+    it('holds no step words in a live region, on opening or after a move', async () => {
+        const said = () => screen.queryAllByRole('status').map((region) => region.textContent ?? '');
         await setup();
+        expect(said().join('')).toBe('');
 
-        expect(screen.getAllByRole('status').every((region) => region.textContent === '')).toBe(true);
+        await press(/^Next step/u);
+
+        expect(screen.getByText(/butter/u)).toBeTruthy();
+        expect(said().join('')).not.toContain('butter');
     });
 
     it('reads the recipe once: a refetch with edited text changes nothing under the cook', async () => {
@@ -670,7 +676,8 @@ describe('CookingScreen: Done', () => {
         const title = screen.getByRole('heading', { level: 1, name: 'All 6 steps done' });
         const backToRecipe = screen.getByRole('button', { name: 'Back to the recipe' });
 
-        expect(backToRecipe.closest('[data-cooking-scroll]')).toBeNull();
+        expect(title.closest('[data-ground="readingGround"]')).not.toBeNull();
+        expect(backToRecipe.closest('[data-ground="readingGround"]')).toBeNull();
         expect(backToRecipe.closest('[data-cooking-foot]')).not.toBeNull();
         expect(title.compareDocumentPosition(backToRecipe) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });

@@ -7,26 +7,25 @@ import { Test } from '@nestjs/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { publicVersionMarketsOf, publicVersionsOpen } from '../../../src/import/publicVersion/publicVersionSwitch.js';
+import { RECIPE_APP_ENV_DEFAULTS } from '../../../tests/support/recipeAppEnv.js';
+
+/** A queue address nothing listens on: the config asks for one, and this suite sends nothing. */
+const UNUSED_QUEUE = 'http://127.0.0.1:9/000000000000/unused';
 
 /** Whether the switch is open for a service that starts with `setting` in its environment. */
 async function openFor(setting: string | undefined): Promise<boolean> {
-    for (const [name, value] of Object.entries({
-        NODE_ENV: 'staging',
-        CLERK_JWT_KEY: 'key',
-        CLERK_AUTHORIZED_PARTIES: 'https://commise.app',
-        S3_BUCKET_PHOTOS: 'photos',
-        S3_BUCKET_VERSIONS: 'versions',
-        DATABASE_URL: 'postgres://recipe_app@localhost:5432/kitchensink_recipes',
-        ACCOUNT_ERASURE_QUEUE_URL: 'https://sqs.us-east-1.amazonaws.com/000000000000/account-erasure',
-        INGREDIENT_VERIFICATION_QUEUE_URL: 'https://sqs.us-east-1.amazonaws.com/000000000000/recipe-verification',
-        RECIPE_PARSE_QUEUE_URL: 'https://sqs.us-east-1.amazonaws.com/000000000000/recipe-parse-line',
-        MEDIA_CDN_URL: 'https://media.commise.app',
-        MEDIA_DISTRIBUTION_ID: 'E1234567890',
-        FOOD_SERVICE_URL: 'https://food.commise.app',
-        PUBLIC_VERSION_MARKETS: setting,
-    })) {
+    for (const [name, value] of Object.entries(RECIPE_APP_ENV_DEFAULTS)) {
         vi.stubEnv(name, value);
     }
+
+    for (const name of ['ACCOUNT_ERASURE_QUEUE_URL', 'INGREDIENT_VERIFICATION_QUEUE_URL', 'RECIPE_PARSE_QUEUE_URL']) {
+        vi.stubEnv(name, UNUSED_QUEUE);
+    }
+
+    vi.stubEnv('NODE_ENV', 'staging');
+    vi.stubEnv('MEDIA_DISTRIBUTION_ID', 'E1234567890');
+    vi.stubEnv('DATABASE_URL', 'postgres://recipe_app@127.0.0.1:9/kitchensink_recipes');
+    vi.stubEnv('PUBLIC_VERSION_MARKETS', setting);
     // `ConfigModule.forRoot` reads the environment when the module is imported.
     vi.resetModules();
     const { AppConfigModule } = await import('../../../src/config/config.module.js');

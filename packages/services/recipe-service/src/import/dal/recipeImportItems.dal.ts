@@ -155,6 +155,11 @@ function toItem(
     return { ...row, stage, review, visibility, refusal, heldReason };
 }
 
+/** An item read for a list, which selects neither the payload nor the page's facts. Pure. */
+function toListedItem(row: Omit<RecipeImportItemRow, 'payload' | 'evidence' | 'payloadBytes'>): ImportItem {
+    return toItem({ ...row, payload: null, evidence: null });
+}
+
 /** The columns a request's statement, when it has one, writes. Pure. */
 function statementPatch(statement: ImportStatement | undefined) {
     if (statement === undefined) {
@@ -425,7 +430,6 @@ export class RecipeImportItemsDal {
                 .set({
                     title: input.recipe.title,
                     payload: input.recipe,
-                    // The facts and the wording were about the recipe being replaced.
                     evidence: input.evidence ?? null,
                     statementWordingVersion: null,
                     statementWordingLocale: null,
@@ -548,7 +552,7 @@ export class RecipeImportItemsDal {
                 stepCount,
                 ...row
             }) => ({
-                ...toItem({ ...row, payload: null, evidence: null }),
+                ...toListedItem(row),
                 saveFacts: {
                     file: {
                         cuisine: fileCuisine,
@@ -591,7 +595,7 @@ export class RecipeImportItemsDal {
             .orderBy(order)
             .limit(limit);
 
-        return rows.map((row) => toItem({ ...row, payload: null, evidence: null }));
+        return rows.map((row) => toListedItem(row));
     }
 
     /**
@@ -646,7 +650,7 @@ export class RecipeImportItemsDal {
             .orderBy(asc(recipeImportItems.updatedAt), asc(recipeImportItems.ordinal))
             .limit(limit);
 
-        return rows.map((row) => toItem({ ...row, payload: null, evidence: null }));
+        return rows.map((row) => toListedItem(row));
     }
 
     /**
@@ -802,9 +806,7 @@ export class RecipeImportItemsDal {
                     ),
                 )
                 .for('update');
-            const byOrdinal = new Map(
-                held.map((row) => [row.ordinal, toItem({ ...row, payload: null, evidence: null })] as const),
-            );
+            const byOrdinal = new Map(held.map((row) => [row.ordinal, toListedItem(row)] as const));
 
             const unwritable = unwritableEntryOf(entries, byOrdinal);
 

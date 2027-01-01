@@ -180,3 +180,16 @@ describe('the words of a closed bar', () => {
         expect(screen.getByText('paused').className.split(' ')).toEqual(['text-body-strong', 'text-ink-soft']);
     });
 });
+
+describe('the count of a closed bar', () => {
+    it.each([
+        ['words', <BarCountWords key="words" text="2 timers" ink="inkMuted" />, '2 timers'],
+        ['clock', <BarCountClock key="clock" n={2} ink="inkMuted" />, '2'],
+    ])('is a semibold caption at the end of the bar, as %s', (_, count, text) => {
+        render(count);
+
+        expect(screen.getByText(text).className.split(' ')).toEqual(
+            expect.arrayContaining(['ms-auto', 'text-caption', 'font-semibold']),
+        );
+    });
+});

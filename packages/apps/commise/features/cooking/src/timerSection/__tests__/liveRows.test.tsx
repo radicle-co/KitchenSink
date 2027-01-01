@@ -69,3 +69,15 @@ describe('the words and figures of a live row', () => {
         expect(screen.getByRole('group').childElementCount).toBe(1);
     });
 });
+
+describe('the narrow page of a live row', () => {
+    it('gives the words the first row, and grows the time beside the buttons', () => {
+        render(<RunningTrayRow {...props()} />);
+        const words = screen.getByRole('group').className.split(' ');
+
+        expect(words).toEqual(
+            expect.arrayContaining(['[@media(max-width:15rem)]:order-first', '[@media(max-width:15rem)]:basis-full']),
+        );
+        expect(screen.getByText('3:12').parentElement?.className).toContain('[@media(max-width:15rem)]:grow');
+    });
+});

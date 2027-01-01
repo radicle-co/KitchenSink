@@ -601,7 +601,7 @@ describe('runReading, the comparison with the source', () => {
     it.each([
         ['two harder controls', controls.slice(1)],
         ['four harder controls', [...controls, { ...controls.at(0), model: 'another' }]],
-        ['a fault kind', [...controls, { ...plant, model: 'hand' }]],
+        ['a fault kind', [...controls, { ...plant, model: 'fault' }]],
     ])('refuses a comparison with %s', (_, planted) => {
         expect(() => compare(makeComparisonFolder(planted))).toThrow('planted ones of each kind');
     });

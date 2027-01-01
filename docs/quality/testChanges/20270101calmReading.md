@@ -1,6 +1,6 @@
 # Test change: a fault reading needs a planted wrong order
 
-TEST-CHANGE: `packages/clients/bedrock/scripts/bakeOff/__tests__/readingCommands.test.ts` blob=cc85201dcc835e41d8dce145b0aefd82f4f0e8e7
+TEST-CHANGE: `packages/clients/bedrock/scripts/bakeOff/__tests__/readingCommands.test.ts` blob=4878cf37ff979d89825836711129e4465037e926
 
 - kind: assertionEdit
 - reason: a fault reading now refuses a plants file without one of the kind "wrong order", so the shared plants have a third entry and each pack of them holds one result more. Each fault line of a second reading now ends with its words.

@@ -1,6 +1,7 @@
 import { Button } from '@commise/ui/button';
 import type { FC } from 'react';
 
+import { PAGE_CLASS } from '../page/pageLayout.js';
 import type { FinishChoiceProps } from './sectionProps.js';
 import { TIMER_FINISH_FOCUS_ID } from './timerFocusIds.js';
 import { useTimerFocus } from './useTimerFocus.js';
@@ -11,7 +12,7 @@ import { useTimerFocus } from './useTimerFocus.js';
  * @componentKind render
  */
 export const FinishChoice: FC<FinishChoiceProps> = ({ words, back, stop, keep }) => (
-    <div className="flex flex-col gap-[8px]">
+    <div className={PAGE_CLASS.question}>
         <h2 tabIndex={-1} className="text-body-strong text-ink" {...useTimerFocus(TIMER_FINISH_FOCUS_ID)}>
             {words}
         </h2>

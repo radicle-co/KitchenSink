@@ -150,14 +150,19 @@ for (const size of [
             const section = row.firstElementChild!.getBoundingClientRect();
             const buttons = row.lastElementChild!.getBoundingClientRect();
 
+            const scroller = Array.from(foot.querySelectorAll('*')).find((node) =>
+                ['auto', 'scroll'].includes(getComputedStyle(node).overflowY),
+            )!;
+
             return {
-                height: foot.getBoundingClientRect().height,
+                // How far the rows' scroller ends under the foot: a dock that cannot give height cuts its rows there.
+                below: scroller.getBoundingClientRect().bottom - foot.getBoundingClientRect().bottom,
                 limit: Number.parseFloat(getComputedStyle(foot).maxHeight),
                 gap: buttons.left - section.right,
             };
         });
 
-        expect(dock.height).toBeLessThanOrEqual(dock.limit);
+        expect(dock.below).toBeLessThanOrEqual(0);
         expect(dock.gap).toBe(size.gap);
 
         if (size.limit !== undefined) {
@@ -165,6 +170,28 @@ for (const size of [
         }
     });
 }
+
+for (const size of [
+    { width: 844, height: 390, bar: 424, pair: 340 },
+    { width: 1280, height: 800, bar: 640, pair: 512 },
+]) {
+    test(`the closed bar has its width at ${String(size.width)} by ${String(size.height)}`, async ({ page }) => {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await startOnStepOne(page);
+
+        expect((await closedBar(page).boundingBox())?.width).toBe(size.bar);
+        const pair = page.getByRole('navigation').filter({ has: page.getByRole('button', { name: /^Next step/u }) });
+        expect((await pair.boundingBox())?.width).toBe(size.pair);
+    });
+}
+
+test('the Finish question leaves the closed bar its width on a sideways phone', async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await startOnStepOne(page);
+    await finish(page);
+
+    expect((await closedBar(page).boundingBox())?.width).toBe(424);
+});
 
 test('AE45: Cancel during the question shows the end screen, with the focus on Undo', async ({ page }) => {
     await setBrowserFontSize(page, 32);

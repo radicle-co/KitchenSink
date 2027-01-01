@@ -10,7 +10,7 @@
         "implementationsWithComponentDoc": 707,
         "documentedProps": 3783,
         "implementationsWithKind": 692,
-        "componentsWithPatternTag": 346,
+        "componentsWithPatternTag": 347,
         "crossPlatformComponents": 292
     },
     "groups": [
@@ -86,7 +86,7 @@
                 "implementationsWithComponentDoc": 140,
                 "documentedProps": 209,
                 "implementationsWithKind": 140,
-                "componentsWithPatternTag": 45,
+                "componentsWithPatternTag": 46,
                 "crossPlatformComponents": 66
             }
         },

@@ -157,6 +157,11 @@ export const PAGE_CLASS = {
     /** The coming steps under the step: everywhere else. */
     below: 'flex grow flex-col [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:hidden min-[1024px]:min-[62rem]:flex!',
     /** The dock's two buttons: a sideways row keeps their least width, a desktop's second column does not. */
+    // A sideways one-row dock: the bar’s place is what is left beside the buttons, or beside the question in their place.
+    barPlace:
+        'contents [@media(min-width:640px)_and_(max-height:416px)]:block [@media(min-width:640px)_and_(max-height:416px)]:w-full [@media(min-width:640px)_and_(max-height:416px)]:min-w-0 min-[1024px]:min-[62rem]:contents!',
+    question:
+        'flex flex-col gap-[8px] [@media(min-width:640px)_and_(max-height:416px)]:w-[340px] [@media(min-width:640px)_and_(max-height:416px)]:shrink-0 min-[1024px]:min-[62rem]:col-start-2 min-[1024px]:min-[62rem]:w-auto!',
     pair: 'flex min-w-0 flex-auto flex-wrap gap-[12px] [@media(min-width:640px)_and_(max-height:416px)]:min-w-[340px] min-[1024px]:min-[62rem]:col-start-2 min-[1024px]:min-[62rem]:min-w-0!',
     phoneOnlyAside: 'min-[1024px]:min-[62rem]:hidden',
     /** The step before: a desktop alone shows it (R2). */

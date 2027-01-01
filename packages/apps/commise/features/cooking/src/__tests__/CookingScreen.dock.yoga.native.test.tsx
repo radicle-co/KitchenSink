@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.native.js';
 import { cookingDockElement } from '../cookingDockElement.js';
 import { makeRunning } from '../timerSection/__fixtures__/makeSectionTimers.js';
+import type { FinishChoiceProps } from '../timerSection/sectionProps.js';
 import { createFocusRequestStore } from '@commise/ui/focus-request';
 import { useTimerSection } from '../timerSection/useTimerSection.js';
 import { createTimerStore } from '../timer/timerStore.js';
@@ -74,7 +75,7 @@ const Dock: FC = () => {
             section,
             space: { room },
             layout: undefined,
-            question: undefined,
+            question: asked,
             actions: {
                 quiet: { label: 'Back', accessibilityLabel: 'Back to step 1', icon: 'chevronLeft', onPress: vi.fn() },
                 primary: { label: 'Next step', accessibilityLabel: 'Next step, step 3', onPress: vi.fn() },
@@ -83,6 +84,9 @@ const Dock: FC = () => {
         undefined,
     );
 };
+
+/** The Finish question of the next dock, where a row asks it. */
+let asked: FinishChoiceProps | undefined;
 
 const layOutDock = (window: typeof env, timers = [makeRunning()]) => {
     Object.assign(env, window);
@@ -156,6 +160,17 @@ describe('the dock in the Yoga engine', () => {
 
         expect(boxOf(screen.getByTestId('bar-row')).width).toBe(bar);
         expect(boxOf(screen.getByRole('navigation')).width).toBe(pair);
+    });
+
+    it('gives the Finish question the pair’s least width beside the bar on a phone sideways', () => {
+        const words = 'One timer still running: the roast in the oven, with twelve minutes left on it';
+        const answer = (label: string) => ({ label, onPress: vi.fn() });
+        asked = { words, back: answer('Back'), stop: answer('Stop it'), keep: answer('Keep it running') };
+        const boxOf = layOutDock({ width: 844, height: 390, fontScale: 1 });
+        asked = undefined;
+
+        expect(boxOf(screen.getByTestId('bar-row')).width).toBe(424);
+        expect(boxOf(screen.getByTestId('finish-question')).width).toBe(340);
     });
 
     it('keeps both buttons whole inside a 320 phone at 125% text', () => {

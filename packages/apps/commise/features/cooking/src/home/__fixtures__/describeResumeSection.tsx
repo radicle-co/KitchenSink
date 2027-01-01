@@ -19,6 +19,7 @@ import { makeKeptSession } from '../../__fixtures__/makeKeptSession.js';
 import { settle } from '../../__fixtures__/settleKept.js';
 import { AlarmSoundContext, NULL_ALARM_SOUND } from '../../timer/alarmSound.js';
 import { ResumeSection } from '../ResumeSection.js';
+import { ResumeShownContext } from '../resumeShownContext.js';
 
 const MINUTE = 60_000;
 
@@ -96,12 +97,9 @@ export function describeResumeSection({ name, render, nameRole, openMenu, expect
                     <session.wrapper>
                         <AlarmSoundContext value={sound}>
                             <SnackbarHost>
-                                <ResumeSection
-                                    visit={0}
-                                    viewer={{ id: 'usr_1', known: true }}
-                                    shown={shown}
-                                    {...calls}
-                                />
+                                <ResumeShownContext value={shown}>
+                                    <ResumeSection visit={0} viewer={{ id: 'usr_1', known: true }} {...calls} />
+                                </ResumeShownContext>
                             </SnackbarHost>
                         </AlarmSoundContext>
                     </session.wrapper>

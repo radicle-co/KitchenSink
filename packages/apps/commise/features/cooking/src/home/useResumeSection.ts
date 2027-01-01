@@ -9,9 +9,10 @@
  */
 import { useEndSession, useKeptSession, type EndSession } from '@commise/features-recipes/session';
 import { useMessages } from '@commise/i18n/react';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 
 import { useAlarmSound } from '../timer/alarmSound.js';
+import { ResumeShownContext } from './resumeShownContext.js';
 import { NOTHING_SEEN, seenAfter, type HomeSeen } from './homeSeen.js';
 import { homeResumeMessages, type HomeResumeMessages } from './messages.js';
 import { useHomeSessions } from './useHomeSessions.js';
@@ -27,8 +28,6 @@ export interface ResumeSectionInput {
     readonly viewer: ResumeViewer;
     /** Where the focus goes when the last card is gone. */
     readonly focusAfterSection: () => void;
-    /** Whether Home is on the screen. While it is not, nothing is said and no card takes the focus. */
-    readonly shown: boolean;
 }
 
 export interface ResumeSectionCard extends ResumeCardData {
@@ -61,7 +60,9 @@ export interface ResumeSectionState {
  * @returns What to draw and what the cards can do.
  * @sideEffect Reads the recipes; End and Undo write the kept record.
  */
-export function useResumeSection({ visit, viewer, shown, focusAfterSection }: ResumeSectionInput): ResumeSectionState {
+export function useResumeSection({ visit, viewer, focusAfterSection }: ResumeSectionInput): ResumeSectionState {
+    // While Home is not on the screen, nothing is said and no card takes the focus.
+    const shown = useContext(ResumeShownContext);
     const { doc } = useKeptSession();
     const { sessions, nowMs, stripKey } = useHomeSessions(visit);
     const [expanded, setExpanded] = useState(false);

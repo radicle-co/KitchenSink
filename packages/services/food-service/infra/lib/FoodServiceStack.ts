@@ -634,7 +634,6 @@ export class FoodServiceStack extends Stack {
                     remoteSearchOriginParameter(stage),
                 ),
                 REMOTE_SEARCH_KEY_PAIR_ID: signingKeyParameter('key-pair-id'),
-                // The public keys of the base stage's public-reader token (003A). The API alone verifies it.
                 FOOD_PUBLIC_READER_JWKS: ssm.StringParameter.valueForStringParameter(
                     this,
                     publicReaderKeyParameter(baseStage, 'jwks'),

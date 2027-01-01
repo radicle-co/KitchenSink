@@ -1682,7 +1682,7 @@ describe('FoodServiceClient.resolveRefs', () => {
         const fetchMock = vi.fn<typeof fetch>((url) =>
             Promise.resolve(
                 new Response(
-                    JSON.stringify(String(url).includes('nutrition') ? { foods: [], unknownIds: [] } : ANSWER),
+                    JSON.stringify(new Request(url).url.includes('nutrition') ? { foods: [], unknownIds: [] } : ANSWER),
                 ),
             ),
         );

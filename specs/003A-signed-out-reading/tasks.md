@@ -214,7 +214,7 @@ Previews that share buckets keep their objects when a preview's database is drop
     - The public-read controller takes the food service alone, so it has no hold to call.
     - An unknown `kid` is refused.
 - [x] T029 {U2} [P] Integration test (mocked): a private food is `absent`, no hold is written, `no-store`, no `/v1` alias, in `FS/tests/publicRead.integration.test.ts`.
-    - One known key and token (`recipe-core` test code) tie the services: recipe's signer makes exactly it, the key's provisioner publishes exactly its public key, and food accepts exactly it and refuses it changed or 121 s old. T028 covers each claim.
+    - One known key and token (`recipe-core/src/testing/publicReaderTokenVector.ts`) tie the services: recipe's signer makes exactly it, the key's provisioner publishes exactly its public key, and food accepts exactly it and refuses it changed or 121 s old. T028 covers each claim.
     - Red, one at a time: the signer drops `kid`; the key's kind drops `alg`; one letter of the audience changes; food's verifier takes another issuer.
 - [x] T030 {U2} [P] LOCAL e2e: against Postgres, a test-picked root stays unheld after a public read, in `FS/tests/e2e/publicRead.e2e.test.ts`.
 - [x] T031 {U2} Implement the food side:

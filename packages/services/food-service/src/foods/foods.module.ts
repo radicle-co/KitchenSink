@@ -106,7 +106,6 @@ import { UnconfiguredReferenceSealer } from './remote/UnconfiguredReferenceSeale
         // so the machine-auth path is structurally distinct from the Clerk user path.
         FoodServiceErasureAuthService,
         FoodServiceErasureGuard,
-        // 003A: the public-read routes' verifier and guard, a third auth path of its own (no user, no account).
         {
             provide: PublicReaderAuthService,
             useFactory: (): PublicReaderAuthService =>

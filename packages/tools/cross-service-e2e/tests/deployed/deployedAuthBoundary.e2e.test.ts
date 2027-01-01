@@ -40,6 +40,7 @@
  */
 import { generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 
+import { buildPublicReaderClaims } from '@kitchensink/recipe-core/public-reader-token';
 import { dataSourcesResponseSchema, type DataSourceView } from '@kitchensink/schema-food';
 import { describe, expect, it } from 'vitest';
 
@@ -203,17 +204,7 @@ const FORGED_BEARER = [
  * (`specs/003A-signed-out-reading/contracts/publicReaderToken.md`). Every claim is right, so only the signature fails.
  */
 const FORGED_READER_BEARER = ((): string => {
-    const issuedAt = Math.floor(Date.now() / 1000);
-    const signed = [
-        { alg: 'EdDSA', typ: 'JWT', kid: 'forged' },
-        {
-            iss: 'urn:commise:recipe-service:public-reader',
-            aud: 'urn:commise:food-service:public-read',
-            sub: 'svc_public-reader',
-            iat: issuedAt,
-            exp: issuedAt + 60,
-        },
-    ]
+    const signed = [{ alg: 'EdDSA', typ: 'JWT', kid: 'forged' }, buildPublicReaderClaims(Math.floor(Date.now() / 1000))]
         .map((part) => Buffer.from(JSON.stringify(part)).toString('base64url'))
         .join('.');
 

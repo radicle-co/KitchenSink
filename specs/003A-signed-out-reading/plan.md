@@ -180,10 +180,9 @@ packages/services/recipe-service/
   src/config/config.types.ts, loadConfig.ts           C  signing key, caller secrets
   infra/lib/RecipeServiceStack.ts                     C  reads the signing key and the two caller secrets
 packages/services/food-service/
-  src/foods/publicRead.controller.ts                  N  two internal routes
+  src/foods/publicRead.controller.ts                  N  two internal routes, holds no root
   src/auth/publicReader.guard.ts                      N
   src/auth/publicReaderAuth.service.ts                N  the trusted key set
-  src/foods/publicRead.controller.ts                  N  holds no root
   src/foods/foods.module.ts, src/config/env.schema.ts C
   infra/lib/FoodServiceStack.ts                       C  public key set from SSM
 packages/shared/recipe-core/src/publicReaderToken.ts  N

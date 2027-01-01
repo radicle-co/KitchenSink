@@ -74,6 +74,7 @@ const mount = (sheetOpen = false, recipe = RECIPE) =>
             const alarm = useCookingAlarm({
                 recipe,
                 sheetOpen: open,
+                sectionOpen: true,
                 focus: dock.focusStore,
                 focusAfterGone: dock.timerDock.focusAfterGone,
             });
@@ -221,6 +222,7 @@ describe('useCookingAlarm over the real timer store', () => {
                     const alarm = useCookingAlarm({
                         recipe,
                         sheetOpen: false,
+                        sectionOpen: true,
                         focus: dock.focusStore,
                         focusAfterGone: dock.timerDock.focusAfterGone,
                     });
@@ -476,6 +478,7 @@ describe('useCookingAlarm over the real timer store', () => {
             const alarm = useCookingAlarm({
                 recipe: RECIPE,
                 sheetOpen: false,
+                sectionOpen: true,
                 focus: dock.focusStore,
                 focusAfterGone: dock.timerDock.focusAfterGone,
             });

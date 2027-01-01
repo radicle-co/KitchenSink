@@ -25,6 +25,7 @@ import { alarmView, spokenLine } from './alarmView.js';
 import type { CookingAlarmProps } from './cookingAlarmProps.js';
 import { quoteLanguageOf } from './quoteLanguage.js';
 import { useAlarmSoundDriver } from './useAlarmSoundDriver.js';
+import { TIMER_SECTION_FOCUS_ID } from '../timerSection/timerFocusIds.js';
 
 const MINUTE_MS = 60_000;
 
@@ -33,6 +34,8 @@ export interface CookingAlarmInput {
     readonly recipe: Pick<CookingRecipe, 'id' | 'steps'>;
     /** Whether a sheet (Ingredients) is open under the alarm: focus then stays with it, never the dock behind it. */
     readonly sheetOpen: boolean;
+    /** Whether the timer section is open: only then has a timer a row of its own to take the focus. */
+    readonly sectionOpen: boolean;
     /** The screen's focus store. */
     readonly focus: Pick<FocusRequestStore, 'request'>;
     /** The dock's rule for where focus goes once a timer's row is gone. */
@@ -49,6 +52,7 @@ export interface CookingAlarmInput {
 export function useCookingAlarm({
     recipe,
     sheetOpen,
+    sectionOpen,
     focus,
     focusAfterGone,
 }: CookingAlarmInput): CookingAlarmProps | undefined {
@@ -117,7 +121,7 @@ export function useCookingAlarm({
             if (target === 'sheetTitle') {
                 focus.request(COOKING_SHEET_TITLE_FOCUS_ID);
             } else if (target === 'timerPause') {
-                focus.request(timerPrimaryFocusId(id));
+                focus.request(sectionOpen ? timerPrimaryFocusId(id) : TIMER_SECTION_FOCUS_ID);
             } else {
                 focusAfterGone(id);
             }

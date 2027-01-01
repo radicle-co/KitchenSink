@@ -11,12 +11,21 @@ import { COOKING_FOOT_ID, useFootRef } from '../CookingFootInsets.js';
 import type { CookingDockProps } from './dockProps.js';
 import { PAGE_CLASS } from './pageLayout.js';
 
+/** A bare dock has no pads and no gap: what stands in it pads itself. */
+const BARE_CLASS = { column: 'flex flex-col', row: 'flex flex-row items-end' } as const;
+
 /**
  * The dock.
  *
  * @componentKind orchestration
  */
-export const CookingDock: FC<CookingDockProps> = ({ ground, children }) => {
+export const CookingDock: FC<CookingDockProps> = ({
+    ground,
+    edges = 'padded',
+    flow = 'column',
+    maxHeight,
+    children,
+}) => {
     const footRef = useFootRef();
 
     return (
@@ -24,7 +33,8 @@ export const CookingDock: FC<CookingDockProps> = ({ ground, children }) => {
             ref={footRef}
             id={COOKING_FOOT_ID}
             data-cooking-foot
-            className={`relative rounded-t-xl border-t border-raised-edge shadow-up ${PAGE_CLASS.dock} ${surfaceToneClass(ground)}`}
+            className={`relative rounded-t-xl border-t border-raised-edge shadow-up ${edges === 'padded' ? PAGE_CLASS.dock : BARE_CLASS[flow]} ${surfaceToneClass(ground)}`}
+            style={{ maxHeight }}
         >
             {children}
         </div>

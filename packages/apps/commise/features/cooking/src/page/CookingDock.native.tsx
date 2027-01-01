@@ -28,6 +28,7 @@ const Ground = styled(YStack, {
     variants: {
         ground: {
             paperRaised: { backgroundColor: '$paperRaised' },
+            ringing: { backgroundColor: '$ringing' },
         } satisfies Record<CookingDockProps['ground'], object>,
         oneRow: { true: { flexDirection: 'row', alignItems: 'center' } },
     } as const,

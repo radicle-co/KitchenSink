@@ -61,8 +61,9 @@ const press = async (name: string | RegExp): Promise<void> => {
 /** Starts the Roast timer and finishes the recipe, so Done is showing. */
 const timeThenFinish = async (): Promise<void> => {
     await press(/^Next step, step 2/u);
-    await press('Time 20 min');
+    await press('Start 20 min');
     await press(/^Finish/u);
+    await press('Keep it');
 };
 
 const lastHold = (): boolean | undefined => keepAwake.calls.at(-1);
@@ -98,9 +99,11 @@ describe('CookingScreen: keep awake with a timer', () => {
     it('lets the screen go when the only timer is paused', async () => {
         await setup();
         await press(/^Next step, step 2/u);
-        await press('Time 20 min');
+        await press('Start 20 min');
+        await press(/Open\.$/u);
         await press(/^Pause /);
         await press(/^Finish/u);
+        await press('Keep it');
 
         expect(lastHold()).toBe(false);
         expect(screen.getByText('The screen can turn off again.')).toBeTruthy();

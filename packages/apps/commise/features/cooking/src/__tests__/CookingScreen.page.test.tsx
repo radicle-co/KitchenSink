@@ -281,7 +281,7 @@ describe('the rule under the step', () => {
         await press(/^Next step/u);
         expect(rules()).toBe(0);
 
-        await press(/^Time /u);
+        await press(/^Start \d/u);
         expect(rules()).toBe(0);
     });
 });

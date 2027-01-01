@@ -28,8 +28,23 @@ export interface CookingDockActionsProps {
 }
 
 export interface CookingDockProps {
-    /** The surface the dock is. A ringing timer adds its own tone with the timers section. */
-    readonly ground: Extract<SurfaceTone, 'paperRaised'>;
+    /** The surface the dock is: amber where a one-row dock holds a ringing bar. */
+    readonly ground: Extract<SurfaceTone, 'paperRaised' | 'ringing'>;
+    /** `bare` where the timer section pads itself and reaches the edges. */
+    readonly edges?: 'padded' | 'bare';
+    /** A bare dock's direction. A padded dock takes its own from the page. */
+    readonly flow?: 'column' | 'row';
+    /** The most the dock takes while the section is open. */
+    readonly maxHeight?: number | undefined;
+    readonly children: ReactNode;
+}
+
+export interface CookingDockFootProps {
+    readonly start: number;
+    readonly end: number;
+    /** The space between the section's rows and what stands here (px). */
+    readonly top: number;
+    readonly flow?: 'column' | 'row';
     readonly children: ReactNode;
 }
 

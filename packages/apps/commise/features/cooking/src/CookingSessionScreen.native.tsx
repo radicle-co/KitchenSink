@@ -123,6 +123,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
     const alarm = useCookingAlarm({
         recipe,
         sheetOpen: panel.sheet?.open === true,
+        sectionOpen: true,
         focus: focusStore,
         focusAfterGone: timerDock.focusAfterGone,
     });

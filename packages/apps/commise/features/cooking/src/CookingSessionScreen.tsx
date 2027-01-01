@@ -14,15 +14,13 @@
  *     the dock and the controls never reach for each other
  */
 import { FocusRequestProvider } from '@commise/ui/focus-request';
-import { ScrollerArea, ScrollerControl } from '@commise/ui/fading-scroller';
+import { ScrollerArea } from '@commise/ui/fading-scroller';
 import { useLocale, useMessages } from '@commise/i18n/react';
-import type { FC } from 'react';
+import type { FC, KeyboardEvent } from 'react';
 
 import { CookingAlarm } from './alarm/CookingAlarm.js';
 import { useCookingAlarm } from './alarm/useCookingAlarm.js';
 import { CookingFootInsets } from './CookingFootInsets.js';
-import { CookingTimerOffer } from './CookingTimerOffer.js';
-import { CookingTimerDock } from './CookingTimerDock.js';
 import { CookingIngredientsColumn } from './ingredients/CookingIngredientsColumn.js';
 import { CookingIngredientsSheet } from './ingredients/CookingIngredientsSheet.js';
 import { useCookingIngredientsPanel } from './ingredients/useCookingIngredientsPanel.js';
@@ -36,6 +34,8 @@ import { CookingAside } from './page/CookingAside.js';
 import { CookingBody } from './page/CookingBody.js';
 import { CookingDock } from './page/CookingDock.js';
 import { CookingDockActions } from './page/CookingDockActions.js';
+import { CookingDockFoot } from './page/CookingDockFoot.js';
+import { dockArrangement } from './page/dockArrangement.js';
 import { CookingEnd } from './page/CookingEnd.js';
 import { CookingHeading } from './page/CookingHeading.js';
 import { CookingPage } from './page/CookingPage.js';
@@ -51,11 +51,13 @@ import { ServingsNote } from './page/ServingsNote.js';
 import { StepRule } from './page/StepRule.js';
 import { useCookingRoom } from './room/useCookingRoom.js';
 import { hasAsideColumn } from './room/cookingRoom.js';
-import { timerDockRows } from './timer/timerDockRows.js';
+import { FinishQuestion } from './timerSection/FinishQuestion.js';
+import { startOfferElement } from './timerSection/startOfferElement.js';
+import { timerSectionElement, trayHeadingElement } from './timerSection/timerSectionElement.js';
 import { useHoldingTimers } from './timer/useHoldingTimers.js';
 import type { CookingRecipe } from './cookingViewProps.js';
 import { useArrowKeys } from './useArrowKeys.js';
-import { useCookingSessionDock } from './useCookingSessionDock.js';
+import { useCookingSectionScreen } from './useCookingSectionScreen.js';
 import { useCookingSessionScreen } from './useCookingSessionScreen.js';
 import { useStepSwipe } from './useStepSwipe.js';
 
@@ -76,28 +78,20 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
     const model = useCookingSessionScreen({ recipe, onLeave, holding: useHoldingTimers() });
     const copy = useMessages(cookingMessages);
     const pageCopy = useMessages(pageMessages);
-    const panel = useCookingIngredientsPanel({
-        recipe,
-        copy,
-        locale: useLocale(),
-        wide: hasAsideColumn(useCookingRoom()),
-    });
-    const { session, done, hasPrevious, hasNext, goForward, goBack, exit } = model;
-    const { focusStore, timerDock } = useCookingSessionDock({
-        recipe,
-        position: session.place.position,
-        finished: done !== null,
-        moves: model.moves,
-    });
+    const room = useCookingRoom();
+    const panel = useCookingIngredientsPanel({ recipe, copy, locale: useLocale(), wide: hasAsideColumn(room) });
+    const { session, done, hasPrevious, hasNext, exit } = model;
+    const { focusStore, section, space, layout, started, actions, question, goForward, goBack, focusAfterGone } =
+        useCookingSectionScreen(recipe, model);
+    const open = section.view.kind === 'open';
     const alarm = useCookingAlarm({
         recipe,
         sheetOpen: panel.sheet?.open === true,
+        sectionOpen: open,
         focus: focusStore,
-        focusAfterGone: timerDock.focusAfterGone,
+        focusAfterGone,
     });
     const alarmDialog = alarm === undefined ? null : <CookingAlarm {...alarm} />;
-    const dock =
-        timerDock.rows.length === 0 ? null : <CookingTimerDock>{timerDockRows(timerDock.rows)}</CookingTimerDock>;
     const { loading } = session;
     const loadingPhaseNow = useLoadingPhase(loading);
     const finished = done !== null;
@@ -128,25 +122,71 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
         return loadingFrame({ copy, phase, onLeave });
     }
 
+    // The dock is built once for a step and for Done, so Finish does not mount the section anew.
+    const headingBeside = layout?.heading === 'withActions';
+    const arrangement = dockArrangement(room, section.view, headingBeside);
+    const buttons =
+        question === undefined ? (
+            <CookingDockActions {...(done === null ? actions : done.actions)} />
+        ) : (
+            <FinishQuestion {...question} />
+        );
+    const dock = (
+        <CookingDock
+            ground={arrangement.ground}
+            edges={arrangement.edges}
+            flow={arrangement.flow}
+            maxHeight={layout?.maxHeight}
+        >
+            <div className={arrangement.flow === 'row' ? 'flex min-h-0 flex-1 flex-col' : 'contents'}>
+                {timerSectionElement(section, space)}
+            </div>
+            {arrangement.edges === 'padded' ? (
+                buttons
+            ) : (
+                <CookingDockFoot {...arrangement.foot} flow={headingBeside ? 'row' : 'column'}>
+                    {headingBeside ? trayHeadingElement(section, space) : null}
+                    {buttons}
+                </CookingDockFoot>
+            )}
+        </CookingDock>
+    );
+    // Escape closes the open section (KTD14). The sheet and the alarm stand outside this handler.
+    const closeOnEscape = (event: KeyboardEvent): void => {
+        if (open && event.key === 'Escape') {
+            event.preventDefault();
+            section.close();
+        }
+    };
+    // A completed tap above the dock closes the open section and still does its own work; a scroll is no tap.
+    const closeOnTap = open ? section.closeQuietly : undefined;
+
     if (done !== null) {
         return (
             <FocusRequestProvider store={focusStore}>
                 <CookingFootInsets>
                     <CookingPage>
-                        <CookingHeading exit={exit} />
-                        <CookingBody>
-                            <CookingReading label={recipe.title}>
-                                <ScrollerArea ground="readingGround">
-                                    <CookingEnd title={done.title} enjoy={done.enjoy} screenNote={done.screenNote} />
-                                    <StepRule />
-                                </ScrollerArea>
-                                <ScrollerArea ground="paperCalm">{null}</ScrollerArea>
-                            </CookingReading>
-                        </CookingBody>
-                        <CookingDock ground="paperRaised">
+                        <div role="presentation" className="contents" onKeyDown={closeOnEscape}>
+                            <div role="presentation" className="contents" onClick={closeOnTap}>
+                                <CookingHeading exit={exit} />
+                                <div className={layout?.step === 'hidden' ? 'hidden' : 'contents'}>
+                                    <CookingBody>
+                                        <CookingReading label={recipe.title}>
+                                            <ScrollerArea ground="readingGround">
+                                                <CookingEnd
+                                                    title={done.title}
+                                                    enjoy={done.enjoy}
+                                                    screenNote={done.screenNote}
+                                                />
+                                                <StepRule />
+                                            </ScrollerArea>
+                                            <ScrollerArea ground="paperCalm">{null}</ScrollerArea>
+                                        </CookingReading>
+                                    </CookingBody>
+                                </div>
+                            </div>
                             {dock}
-                            <CookingDockActions {...done.actions} />
-                        </CookingDock>
+                        </div>
                     </CookingPage>
                 </CookingFootInsets>
                 {alarmDialog}
@@ -157,10 +197,11 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
     const { now, coming, previous, lastWords } = pageViewOf({
         session,
         recipe,
-        started: timerDock.started,
+        started,
         copy: { duration: copy.duration, lastStep: pageCopy.lastStep },
     });
 
+    const start = startOfferElement(section, { room, stepCount: now.total });
     const onlyLine = now.lines.length === 1 ? now.lines[0] : undefined;
     const comingSteps = (
         <ScrollerArea ground="paperCalm">
@@ -172,69 +213,71 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
         <FocusRequestProvider store={focusStore}>
             <CookingFootInsets>
                 <CookingPage>
-                    <CookingHeading
-                        exit={exit}
-                        place={model.placeLabels}
-                        {...(panel.topAction === undefined ? {} : { ingredients: panel.topAction })}
-                    />
-                    <CookingBody>
-                        {/* A new step is a new scroller, so it opens at its top. */}
-                        <CookingReading key={now.number} label={recipe.title}>
-                            {/* The swipe surface: pan-y leaves vertical scrolling to the browser,
+                    <div role="presentation" className="contents" onKeyDown={closeOnEscape}>
+                        <div role="presentation" className="contents" onClick={closeOnTap}>
+                            <CookingHeading
+                                exit={exit}
+                                place={model.placeLabels}
+                                {...(panel.topAction === undefined ? {} : { ingredients: panel.topAction })}
+                            />
+                            <div className={layout?.step === 'hidden' ? 'hidden' : 'contents'}>
+                                <CookingBody>
+                                    {/* A new step is a new scroller, so it opens at its top. */}
+                                    <CookingReading key={now.number} label={recipe.title}>
+                                        {/* The swipe surface: pan-y leaves vertical scrolling to the browser,
                                 so a sideways touch is ours. */}
-                            <div data-cooking-swipe className="flex grow touch-pan-y flex-col" {...swipe}>
-                                <ScrollerArea ground="readingGround">
-                                    {previous === undefined ? null : (
-                                        <div className={PAGE_CLASS.desktopOnly}>
-                                            <PreviousStep step={previous} stepCount={now.total} />
-                                        </div>
-                                    )}
-                                    <NowStep
-                                        label={model.place}
-                                        stepCount={now.total}
-                                        {...(onlyLine === undefined ? {} : { number: now.number })}
-                                    >
-                                        {onlyLine === undefined ? (
-                                            // The position is a line's identity: a step's lines never move.
-                                            Array.from(now.lines.entries(), ([index, line]) => (
-                                                <NowStepLine
-                                                    key={index}
-                                                    line={line}
+                                        <div data-cooking-swipe className="flex grow touch-pan-y flex-col" {...swipe}>
+                                            <ScrollerArea ground="readingGround">
+                                                {previous === undefined ? null : (
+                                                    <div className={PAGE_CLASS.desktopOnly}>
+                                                        <PreviousStep step={previous} stepCount={now.total} />
+                                                    </div>
+                                                )}
+                                                <NowStep
+                                                    label={model.place}
                                                     stepCount={now.total}
-                                                    onToggle={() => {
-                                                        session.toggleLine(index);
-                                                    }}
-                                                />
-                                            ))
-                                        ) : (
-                                            <NowStepText line={onlyLine} stepCount={now.total} />
-                                        )}
-                                        {panel.scaleNote === undefined ? null : <ServingsNote note={panel.scaleNote} />}
-                                        {timerDock.offer === undefined ? null : (
-                                            // A control: no fade lies over it at an edge.
-                                            <ScrollerControl>
-                                                <CookingTimerOffer offer={timerDock.offer} />
-                                            </ScrollerControl>
-                                        )}
-                                        {timerDock.offer === undefined && !timerDock.started ? <StepRule /> : null}
-                                    </NowStep>
-                                </ScrollerArea>
-                                <ComingBelow>{comingSteps}</ComingBelow>
+                                                    {...(onlyLine === undefined ? {} : { number: now.number })}
+                                                >
+                                                    {onlyLine === undefined ? (
+                                                        // The position is a line's identity: a step's lines never move.
+                                                        Array.from(now.lines.entries(), ([index, line]) => (
+                                                            <NowStepLine
+                                                                key={index}
+                                                                line={line}
+                                                                stepCount={now.total}
+                                                                onToggle={() => {
+                                                                    session.toggleLine(index);
+                                                                }}
+                                                            />
+                                                        ))
+                                                    ) : (
+                                                        <NowStepText line={onlyLine} stepCount={now.total} />
+                                                    )}
+                                                    {panel.scaleNote === undefined ? null : (
+                                                        <ServingsNote note={panel.scaleNote} />
+                                                    )}
+                                                    {start ?? <StepRule />}
+                                                </NowStep>
+                                            </ScrollerArea>
+                                            <ComingBelow>{comingSteps}</ComingBelow>
+                                        </div>
+                                    </CookingReading>
+                                    <ComingBeside key={`beside-${String(now.number)}`} label={pageCopy.comingSteps}>
+                                        {comingSteps}
+                                    </ComingBeside>
+                                    {panel.column === undefined ? null : (
+                                        <CookingAside
+                                            label={copy.top.ingredients}
+                                            scrollerLabel={panel.column.view.title}
+                                        >
+                                            <CookingIngredientsColumn {...panel.column} />
+                                        </CookingAside>
+                                    )}
+                                </CookingBody>
                             </div>
-                        </CookingReading>
-                        <ComingBeside key={`beside-${String(now.number)}`} label={pageCopy.comingSteps}>
-                            {comingSteps}
-                        </ComingBeside>
-                        {panel.column === undefined ? null : (
-                            <CookingAside label={copy.top.ingredients} scrollerLabel={panel.column.view.title}>
-                                <CookingIngredientsColumn {...panel.column} />
-                            </CookingAside>
-                        )}
-                    </CookingBody>
-                    <CookingDock ground="paperRaised">
+                        </div>
                         {dock}
-                        <CookingDockActions {...model.actions} />
-                    </CookingDock>
+                    </div>
                 </CookingPage>
                 {panel.sheet === undefined ? null : <CookingIngredientsSheet {...panel.sheet} />}
             </CookingFootInsets>

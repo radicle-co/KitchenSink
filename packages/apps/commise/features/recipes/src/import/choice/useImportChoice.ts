@@ -198,6 +198,10 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
         dismiss: () => {
             dispatch({ type: 'unasked' });
         },
+        /** Close the window that a notice opened. */
+        dismissNotice: () => {
+            dispatch({ type: 'noticed', notice: null });
+        },
         /** "Try again" of a read that failed. */
         reload: reads.reread,
     };

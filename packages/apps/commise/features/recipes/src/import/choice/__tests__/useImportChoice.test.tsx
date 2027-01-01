@@ -13,6 +13,7 @@ import {
     NotFoundError,
     PrivateSlotsFullError,
     PublicVersionRefusedError,
+    PrivateFoodsOnPublicRecipeError,
     ServiceUnreachableError,
 } from '@kitchensink/recipe-service-client';
 import { recipeServiceKeys, RecipeServiceProvider } from '@kitchensink/recipe-service-client/hooks';
@@ -967,6 +968,59 @@ describe('useImportChoice — her edits', () => {
 
         expect(setup.spies.publish).not.toHaveBeenCalled();
         expect(setup.result.current.notice).toEqual({ kind: 'titleRequired' });
+    });
+});
+
+describe('useImportChoice — a private food is refused', () => {
+    const lines = [{ foodId: 'food-1', sortOrder: 1 }];
+
+    it('says so at Start and keeps her choice, sending once', async () => {
+        const setup = await opened(ITEM, { queryClient: appCache() });
+        setup.spies.start.mockRejectedValue(new PrivateFoodsOnPublicRecipeError(lines));
+        act(() => {
+            setup.result.current.actions.select('public');
+        });
+
+        await press(setup, (choice) => {
+            choice.actions.continueChoice();
+        });
+
+        expect(kind(setup)).toBe('choice');
+        expect(setup.result.current.selected).toBe('public');
+        expect(setup.result.current.notice).toEqual({ kind: 'privateFoods', lines });
+        expect(setup.spies.start).toHaveBeenCalledTimes(1);
+    });
+
+    it('says so at Publish and keeps her edits, without reading the job again', async () => {
+        const setup = await opened(ITEM, { ...readyItem(), queryClient: appCache() });
+        editTitle(setup, 'My soup');
+        setup.spies.publish.mockRejectedValue(new PrivateFoodsOnPublicRecipeError(lines));
+        const reads = setup.spies.job.mock.calls.length;
+
+        await press(setup, (choice) => {
+            choice.actions.publish();
+        });
+
+        expect(kind(setup)).toBe('review');
+        expect(edits(setup)).toMatchObject({ title: 'My soup' });
+        expect(setup.result.current.notice).toMatchObject({ kind: 'privateFoods', lines });
+        expect(setup.spies.job.mock.calls.length).toBe(reads);
+        expect(setup.spies.publish).toHaveBeenCalledTimes(1);
+    });
+
+    it('drops the notice when its window is closed', async () => {
+        const setup = await opened(ITEM, { ...readyItem(), queryClient: appCache() });
+        setup.spies.publish.mockRejectedValue(new PrivateFoodsOnPublicRecipeError(lines));
+        await press(setup, (choice) => {
+            choice.actions.publish();
+        });
+
+        act(() => {
+            setup.result.current.actions.dismissNotice();
+        });
+
+        expect(setup.result.current.notice).toBeNull();
+        expect(kind(setup)).toBe('review');
     });
 });
 

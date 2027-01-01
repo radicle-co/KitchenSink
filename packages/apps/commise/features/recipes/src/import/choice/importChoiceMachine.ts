@@ -5,7 +5,7 @@
  *
  * @pattern State - the pages are the states, and `screenOf` with the reducer name every transition
  */
-import { PUBLIC_VERSION_LIVE_JOB_STATES } from '@kitchensink/recipe-core';
+import { PUBLIC_VERSION_LIVE_JOB_STATES, type PrivateFoodLine } from '@kitchensink/recipe-core';
 import { MAX_PUBLIC_ATTEMPTS } from '@kitchensink/recipe-core/public-version/job-expiry';
 import type { ImportItemRead } from '@kitchensink/recipe-service-client';
 import type {
@@ -80,6 +80,8 @@ export type Notice = { readonly of?: VersionKey; readonly on?: ImportChoiceScree
     | { readonly kind: 'factFlags'; readonly flags: Refusal<'FACT_FLAGS'>['details']['flags'] }
     | { readonly kind: 'publicExists'; readonly recipeId: string | null }
     | { readonly kind: 'unreadLines'; readonly lines: Refusal<'LINES_UNREAD'>['details']['lines'] }
+    /** A public recipe cannot use a food only she can see. A window over the page, so it does not stand. */
+    | { readonly kind: 'privateFoods'; readonly lines: readonly PrivateFoodLine[] }
 );
 
 export interface VersionEdits {

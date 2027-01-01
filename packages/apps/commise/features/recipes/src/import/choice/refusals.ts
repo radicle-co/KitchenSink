@@ -4,6 +4,7 @@
 import {
     isImportQuotaExceededError,
     isInvalidRequestError,
+    isPrivateFoodsOnPublicRecipeError,
     isPrivateSlotsFullError,
     isPublicVersionRefusedError,
 } from '@kitchensink/recipe-service-client';
@@ -82,6 +83,15 @@ export function reactionTo(error: unknown, context: RefusalContext): Reaction {
 
     if (isImportQuotaExceededError(error)) {
         return say({ kind: 'allowance', resetsAt: error.resetsAt });
+    }
+
+    // The server refused it, so it is not a publish with no answer.
+    if (isPrivateFoodsOnPublicRecipeError(error)) {
+        return say({
+            kind: 'privateFoods',
+            lines: error.lines,
+            ...(context.version !== undefined && { of: context.version }),
+        });
     }
 
     if (context.command === 'save') {

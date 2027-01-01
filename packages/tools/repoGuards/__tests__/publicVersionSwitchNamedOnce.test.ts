@@ -1,6 +1,6 @@
 /**
- * FR-090: the public-version switch is read in one place. The source of recipe-service names its setting only where
- * it is listed here, so a second read cannot appear unseen. Comments do not count.
+ * FR-090: the public-version switch is read in one place. The source files of recipe-service that name its setting
+ * are listed here, so a second read in that service cannot appear unseen. Comments do not count.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';

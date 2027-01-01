@@ -15,6 +15,7 @@ describe('publicVersionMarketsOf and publicVersionsOpen', () => {
         ['a market named twice', 'US,US', ['US']],
         ['spaces around the codes', ' us , gb ', ['GB', 'US']],
         ['a word that is no code', 'all', []],
+        ['a market outside the English formats', 'BR', ['BR']],
     ])('reads %s', (_name, setting, markets) => {
         const read = publicVersionMarketsOf(setting);
 

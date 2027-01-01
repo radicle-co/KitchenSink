@@ -69,7 +69,7 @@ function inEditorBody(node: EventTarget | Element | null): node is HTMLElement {
  *
  * @param measured - Whether the action bar holds the viewport's foot, its last measured height, and the header's: a change
  *     of any reads the page again. The padding itself comes from the layout.
- * @sideEffect Sets `scroll-padding-top` and `scroll-padding-bottom` on the document element, re-reads them when the
+ * @sideEffect Sets `scroll-padding-top` and `--foot-reserve` on the document element, re-reads them when the
  *     window resizes, and clears both on unmount.
  */
 export function useEditorScrollPadding(measured: {
@@ -94,7 +94,8 @@ export function useEditorScrollPadding(measured: {
             const previousTop = Number.parseFloat(root.style.scrollPaddingTop) || 0;
 
             root.style.scrollPaddingTop = padding.top > 0 ? `${String(padding.top)}px` : '';
-            root.style.scrollPaddingBottom = padding.bottom > 0 ? `${String(padding.bottom)}px` : '';
+            // The foot goes in as the reserve `globals.css` adds the snackbar's block to; an empty value removes it.
+            root.style.setProperty('--foot-reserve', padding.bottom > 0 ? `${String(padding.bottom)}px` : '');
 
             // A header that grew can cover the control the focus scroll placed at its old edge; bring that control back, by the
             // padding just set. Only a control inside the editor, and only when it is now under the chrome.
@@ -148,7 +149,7 @@ export function useEditorScrollPadding(measured: {
     useLayoutEffect(
         () => () => {
             document.documentElement.style.scrollPaddingTop = '';
-            document.documentElement.style.scrollPaddingBottom = '';
+            document.documentElement.style.removeProperty('--foot-reserve');
         },
         [],
     );

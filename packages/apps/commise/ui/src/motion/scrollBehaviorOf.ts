@@ -1,5 +1,5 @@
 /**
- * @module @commise/ui/horizontal-scroller — the scroll behaviour for a programmatic move.
+ * @module @commise/ui/motion — the one reduced-motion rule for a programmatic scroll (web).
  */
 
 /**
@@ -9,6 +9,7 @@
  * @sideEffect Reads the `prefers-reduced-motion` media query.
  */
 export function scrollBehaviorOf(): ScrollBehavior {
+    // A browser without `matchMedia` reports no preference, so the move keeps the default motion.
     return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
         ? 'auto'
         : 'smooth';

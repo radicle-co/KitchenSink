@@ -49,7 +49,7 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/timerPr
 - coverage: this file: the exact `order` with its one held slot.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/timerStoreKept.test.ts` blob=7f50b0b2efd3e0d1e9423c0d1cd654d7050ce973
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/timerStoreKept.test.ts` blob=a03e44935813adbf8aaa4e93cecad1afe3a40693
 
 - kind: assertionEdit
 - reason: the Undo is a list; new rows cover refusals, two tabs and two Undos.
@@ -105,7 +105,7 @@ TEST-CHANGE: `packages/apps/commise/features/recipes/src/session/kept/__tests__/
 - coverage: this file and `keptTimerCommands.test.ts`. Red when `pausedAt` is wrong.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/recipes/src/session/kept/__tests__/keptTimerCommands.test.ts` blob=f632e7a366d51a6d92e018c09da5561873ba7aad
+TEST-CHANGE: `packages/apps/commise/features/recipes/src/session/kept/__tests__/keptTimerCommands.test.ts` blob=a54b9d8e7af7a8eb697950ac5e767b83090f6485
 
 - kind: assertionEdit
 - reason: the command takes a list of Undos; new rows cover `silence` and two Undos.
@@ -126,7 +126,7 @@ TEST-CHANGE: `packages/shared/cooking/src/__tests__/timer.property.test.ts` blob
 - coverage: this file, which also proves that it reaches two Undos. Red with a start that drops every Undo.
 - reviewer: qse
 
-TEST-CHANGE: `packages/shared/cooking/src/__tests__/timer.test.ts` blob=44fef08f8f649834b6ce6343a598693f438f2b44
+TEST-CHANGE: `packages/shared/cooking/src/__tests__/timer.test.ts` blob=23437656fa77ee7aaddebfffdf2f41bed07d4d58
 
 - kind: assertionEdit
 - reason: each cancelled timer keeps its own Undo, so "a second cancel replaces it" is now "both are held"; limit rows type `limit: 1`.

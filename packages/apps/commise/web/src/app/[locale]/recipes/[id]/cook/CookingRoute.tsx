@@ -4,10 +4,11 @@
  * The cook route's client orchestration (`/[locale]/recipes/[id]/cook`): it reads the recipe and the viewer, and
  * hands `CookingScreen` the read and where each way out goes.
  *
- * The read is the SAME `recipeQueries(client).detail(id)` the page prefetched, behind `ClientQueryBoundary`: a prefetch
- * that succeeded ships the screen in the server HTML; one that failed (the API down, or every mocked Playwright run)
- * ships the loading frame, and the browser reads after hydration. A 404 is S32; any other failure is
- * S29, whose Try again resets the boundary and reads again.
+ * The read is the SAME `recipeQueries(client).detail(id)` the page prefetched, behind `ClientQueryBoundary`. The server
+ * HTML is the loading frame either way, because the cook's kept step is on their device. After a prefetch that
+ * succeeded the browser draws the step without reading; after one that failed (the API down, or every mocked
+ * Playwright run) it reads after hydration. A 404 is S32; any other failure is S29, whose Try again resets the boundary
+ * and reads again.
  *
  * The viewer is the detail page's one rule (`viewerIdOf`). Until it is known the screen is told
  * `pending`, so no cook-link decision is ever taken on a guess and nothing of the recipe is painted.

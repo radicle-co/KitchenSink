@@ -111,6 +111,41 @@ describe('createImportRequestSchema', () => {
         expect(createImportRequestSchema.safeParse(body).success).toBe(false);
     });
 
+    it('reads a create without the word as before: no channel is added', () => {
+        expect(createImportRequestSchema.parse(CREATE)).not.toHaveProperty('channel');
+    });
+
+    it.each(['bulk', 'paste'] as const)('accepts a create of one recipe that says %s', (channel) => {
+        expect(createImportRequestSchema.parse({ ...CREATE, channel }).channel).toBe(channel);
+    });
+
+    it.each([
+        ['a paste of two recipes', { ...CREATE, channel: 'paste', expectedTotal: 2 }],
+        ['an invented channel', { ...CREATE, channel: 'email' }],
+        ['a paste whose item is past place 0', { ...CREATE, channel: 'paste', items: [{ ...ITEM, ordinal: 1 }] }],
+        ['a counter on an item', { ...CREATE, channel: 'paste', items: [{ ...ITEM, publicAttempts: 0 }] }],
+    ])('rejects %s', (_name, body) => {
+        expect(createImportRequestSchema.safeParse(body).success).toBe(false);
+    });
+
+    it('names the total as the field a paste of two recipes breaks', () => {
+        const result = createImportRequestSchema.safeParse({ ...CREATE, channel: 'paste', expectedTotal: 2 });
+
+        expect(result.error?.issues).toEqual([
+            expect.objectContaining({ path: ['expectedTotal'], message: 'a paste holds exactly one recipe' }),
+        ]);
+    });
+
+    it('lets a bulk create name more than one recipe', () => {
+        expect(createImportRequestSchema.safeParse({ ...CREATE, channel: 'bulk', expectedTotal: 2 }).success).toBe(
+            true,
+        );
+    });
+
+    it('takes no channel on a later request for items: the channel is fixed at the create', () => {
+        expect(putImportItemsRequestSchema.safeParse({ channel: 'paste', items: [ITEM] }).success).toBe(false);
+    });
+
     it('accepts exactly the per-request maximum', () => {
         const items = Array.from({ length: MAX_IMPORT_ITEMS_PER_REQUEST }, (_n, ordinal) => ({ ...ITEM, ordinal }));
 

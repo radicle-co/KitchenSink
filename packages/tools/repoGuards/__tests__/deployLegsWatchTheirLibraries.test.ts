@@ -161,13 +161,22 @@ function watchedBy(text: string): {
         throw new Error('a deploy workflow has two `id: changes` steps, so which one sets its legs is ambiguous');
     }
 
-    const filters = changeSteps[0]?.with?.filters;
+    const inputFilters = changeSteps[0]?.with?.filters;
+    const envFilters = changeSteps[0]?.env?.['FILTERS'];
+    let parsed: unknown;
 
-    if (filters === undefined) {
-        throw new Error('a path-triggered deploy workflow has no `id: changes` paths-filter step to set its legs');
+    if (typeof envFilters === 'string' && inputFilters === undefined) {
+        parsed = JSON.parse(envFilters);
+    } else if (typeof inputFilters === 'string' && envFilters === undefined) {
+        parsed = parse(inputFilters);
+    } else {
+        throw new Error(
+            'a path-triggered deploy workflow has no `id: changes` step with exactly one path map: ' +
+                '`with.filters` (the change tool) or `env.FILTERS` (the script, as JSON)',
+        );
     }
 
-    const groups = (parse(filters) as Record<string, readonly string[] | null> | null) ?? {};
+    const groups = (parsed as Record<string, readonly string[] | null> | null) ?? {};
     const lists = Object.fromEntries(Object.entries(groups).map(([name, patterns]) => [name, patterns ?? []] as const));
 
     return { triggers, global: lists['global'] ?? [], groups: lists };
@@ -367,6 +376,21 @@ describe('the readers, over fixtures', () => {
 
         expect(() => watchedBy(`jobs: { a: { steps: [${step}] }, b: { steps: [${step}] } }`)).toThrow(
             /two `id: changes`/u,
+        );
+    });
+
+    it('reads the map the script takes from `env.FILTERS`', () => {
+        const workflow = 'jobs: { deploy: { steps: [{ id: changes, env: { FILTERS: \'{"global": ["a/**"]}\' } }] } }';
+
+        expect(watchedBy(workflow).global).toEqual(['a/**']);
+    });
+
+    it.each([
+        ['both maps', 'with: { filters: "global: [a/**]" }, env: { FILTERS: "{}" }'],
+        ['no map', 'run: ./detect.sh'],
+    ])('refuses a `changes` step with %s', (_what, step) => {
+        expect(() => watchedBy(`jobs: { deploy: { steps: [{ id: changes, ${step} }] } }`)).toThrow(
+            'exactly one path map',
         );
     });
 

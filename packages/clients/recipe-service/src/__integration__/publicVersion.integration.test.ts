@@ -10,7 +10,7 @@ import {
     startPublicVersionRequestSchema,
 } from '@kitchensink/schema-recipe';
 
-import { PublicVersionRefusedError, RecipeServiceClient } from '../index.js';
+import { FetchUnavailableError, PublicVersionRefusedError, RecipeServiceClient } from '../index.js';
 import { resetContractSkewLatchForTests } from '../contractSkew.js';
 import {
     FIXTURE_IMPORT_UUID,
@@ -57,7 +57,8 @@ describe('public versions (integration, real HTTP server)', () => {
             request: { shownOffer: SHOWN },
         });
 
-        const [item, later] = server.received;
+        const item = server.received.at(0);
+        const later = server.received.at(1);
         expect([item?.url, later?.url]).toEqual([
             `/api/v1/import/${FIXTURE_IMPORT_UUID}/items/17/public-version`,
             `/api/v1/recipes/${FIXTURE_PRIVATE_RECIPE_UUID}/public-version`,
@@ -90,6 +91,38 @@ describe('public versions (integration, real HTTP server)', () => {
         });
         expect(server.received[0]?.url).toBe(`/api/v1/public-version-jobs/${FIXTURE_JOB_UUID}/publish`);
         expect(publishPublicVersionRequestSchema.parse(JSON.parse(server.received[0]?.body ?? ''))).toEqual(request);
+    });
+
+    const TIMEOUT_MS = 30;
+    const PUBLISH = { title: 'Soup', steps: [{ text: 'Boil it.' }], shownOffer: SHOWN, shownVersion: 'v1' };
+
+    it.each<[string, (client: RecipeServiceClient) => Promise<unknown>]>([
+        [
+            'Start',
+            (client) =>
+                client.startPublicVersion({
+                    target: 'recipe',
+                    recipeId: FIXTURE_PRIVATE_RECIPE_UUID,
+                    request: { shownOffer: SHOWN },
+                }),
+        ],
+        ['Publish', (client) => client.publishPublicVersion(FIXTURE_JOB_UUID, PUBLISH)],
+        ['keep private', (client) => client.keepPrivatePublicVersion(FIXTURE_JOB_UUID)],
+        ['Retry', (client) => client.retryPublicVersion(FIXTURE_JOB_UUID)],
+        ['Cancel', (client) => client.cancelPublicVersionJob(FIXTURE_JOB_UUID)],
+    ])('never sends %s once its time is spent on the token', async (_name, command) => {
+        server = await startServer([{ status: 200, json: STARTED }]);
+        const client = new RecipeServiceClient({
+            baseUrl: server.baseUrl,
+            token: () =>
+                new Promise((resolve) => {
+                    setTimeout(resolve, TIMEOUT_MS * 5, 'tok');
+                }),
+            timeoutMs: TIMEOUT_MS,
+        });
+
+        await expect(command(client)).rejects.toBeInstanceOf(FetchUnavailableError);
+        expect(server.received).toEqual([]);
     });
 
     it('maps a real refusal, with its details, to the typed error', async () => {

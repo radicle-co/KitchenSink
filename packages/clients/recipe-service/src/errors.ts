@@ -572,7 +572,7 @@ export function isInvalidRequestError(error: unknown): error is InvalidRequestEr
 /**
  * A refusal of a public-version route: one class for every code of the contract's refusal list, with the parsed
  * `refusal` to switch on by `code`. The status is the response's own, because the routes use several. Terminal for the
- * retry policy: the same request meets the same answer until the cook or the recipe changes.
+ * retry policy: the cook decides whether to send again.
  */
 export class PublicVersionRefusedError extends RecipeServiceClientError {
     public readonly refusal: PublicVersionRefusal;

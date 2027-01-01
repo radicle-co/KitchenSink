@@ -814,18 +814,26 @@ export class RecipeServiceClient {
         return this.expect(res, 202, startPublicVersionResponseSchema);
     }
 
+    /**
+     * `POST` a public-version command with one deadline over the token, its replay and the request. The request's own
+     * limit starts after the token, so a slow token would send a command long after the press.
+     *
+     * @sideEffect Performs an authenticated HTTP request.
+     */
+    private sendCommand(path: string, body?: unknown): Promise<RawResponse> {
+        return this.send('POST', path, body, undefined, AbortSignal.timeout(this.timeoutMs));
+    }
+
     /** The request of {@link startPublicVersion}, one arm for each route. */
     private sendStart(input: StartPublicVersionInput): Promise<RawResponse> {
         switch (input.target) {
             case 'item':
-                return this.send(
-                    'POST',
+                return this.sendCommand(
                     `/api/v1/import/${encodeURIComponent(input.importId)}/items/${encodeURIComponent(String(input.ordinal))}/public-version`,
                     this.request('startPublicVersion', startPublicVersionRequestSchema, input.request),
                 );
             case 'recipe':
-                return this.send(
-                    'POST',
+                return this.sendCommand(
                     `/api/v1/recipes/${encodeURIComponent(input.recipeId)}/public-version`,
                     this.request('startPublicVersion', startLaterPublicVersionRequestSchema, input.request),
                 );
@@ -859,14 +867,18 @@ export class RecipeServiceClient {
         jobId: string,
         request: PublishPublicVersionRequest,
     ): Promise<PublishPublicVersionResult> {
-        const res = await this.send(
-            'POST',
+        const res = await this.sendCommand(
             `${publicVersionJobPath(jobId)}/publish`,
             this.request('publishPublicVersion', publishPublicVersionRequestSchema, request),
         );
-        const published = this.expect<PublicVersionRecipeResponse>(res, [201, 200], publicVersionRecipeResponseSchema);
+        const replayed = res.status === 200;
+        const published = this.expect<PublicVersionRecipeResponse>(
+            res,
+            replayed ? 200 : 201,
+            publicVersionRecipeResponseSchema,
+        );
 
-        return { ...published, replayed: res.status === 200 };
+        return { ...published, replayed };
     }
 
     /**
@@ -877,9 +889,9 @@ export class RecipeServiceClient {
      * @sideEffect Performs an authenticated HTTP request that writes a recipe.
      */
     public async keepPrivatePublicVersion(jobId: string): Promise<PublicVersionRecipeResponse> {
-        const res = await this.send('POST', `${publicVersionJobPath(jobId)}/keepPrivate`);
+        const res = await this.sendCommand(`${publicVersionJobPath(jobId)}/keepPrivate`);
 
-        return this.expect(res, [201, 200], publicVersionRecipeResponseSchema);
+        return this.expect(res, res.status === 200 ? 200 : 201, publicVersionRecipeResponseSchema);
     }
 
     /**
@@ -889,7 +901,7 @@ export class RecipeServiceClient {
      * @sideEffect Performs an authenticated HTTP request that puts the job back in the queue.
      */
     public async retryPublicVersion(jobId: string): Promise<PublicVersionStateResponse> {
-        const res = await this.send('POST', `${publicVersionJobPath(jobId)}/retry`);
+        const res = await this.sendCommand(`${publicVersionJobPath(jobId)}/retry`);
 
         return this.expect(res, 202, publicVersionStateResponseSchema);
     }
@@ -901,7 +913,7 @@ export class RecipeServiceClient {
      *   the import.
      */
     public async cancelPublicVersionJob(jobId: string): Promise<PublicVersionStateResponse> {
-        const res = await this.send('POST', `${publicVersionJobPath(jobId)}/cancel`);
+        const res = await this.sendCommand(`${publicVersionJobPath(jobId)}/cancel`);
 
         return this.expect(res, 200, publicVersionStateResponseSchema);
     }
@@ -1765,8 +1777,8 @@ export class RecipeServiceClient {
      * @throws the typed error (via {@link toError}) on any non-`status` response, or a `ZodError` when the
      *   `status` body fails the schema.
      */
-    private expect<T>(res: RawResponse, status: number | readonly number[], schema: z.ZodType): T {
-        if ([status].flat().includes(res.status)) {
+    private expect<T>(res: RawResponse, status: number, schema: z.ZodType): T {
+        if (res.status === status) {
             return schema.parse(res.body) as T;
         }
 

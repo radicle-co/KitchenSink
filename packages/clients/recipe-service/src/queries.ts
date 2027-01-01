@@ -764,7 +764,8 @@ const PUBLIC_VERSION_POLL_INTERVAL_MS = 4000;
 
 /**
  * When to read a public-version job again, or `false` to stop. Only `pending` and `writing` move. A read answered
- * "not found" stops it too: the last answer held still says `writing`. Any other failed read keeps polling. Pure.
+ * "not found" stops it too: the last answer held still says `writing`. Any other failed read keeps polling while an
+ * answer is held; a first read that fails is the page's own "try again". Pure.
  */
 function publicVersionPollIntervalOf(job: PublicVersionJobResponse | undefined, error: unknown): number | false {
     if (isNotFoundError(error)) {
@@ -796,6 +797,8 @@ export function publicVersionQueries(client: RecipeServiceClient) {
                 queryFn: () => client.getPublicVersionOffer(recipeId),
                 staleTime: 0,
                 gcTime: 0,
+                // Asked at the press: without a connection it fails at once, where the app's default would wait.
+                networkMode: 'always',
             }),
     };
 }

@@ -1,7 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { recipeServiceKeys } from '../queries.js';
-import { PUBLIC_VERSION_COMMAND, rereadPublicVersionJobAndImports } from './publicVersionCommand.js';
+import {
+    applyPublicVersionSaved,
+    PUBLIC_VERSION_COMMAND,
+    readAgain,
+    rereadPublicVersionJobAndImports,
+} from './publicVersionCommand.js';
 import { useRecipeServiceClient } from './recipeServiceProvider.js';
 
 /**
@@ -14,13 +19,16 @@ export function useCancelPublicVersionJob() {
 
     return useMutation({
         ...PUBLIC_VERSION_COMMAND,
-        mutationFn: ({ jobId }: { readonly jobId: string; readonly recipeId?: string }) =>
+        mutationFn: ({ jobId }: { readonly jobId: string; readonly recipeId: string | undefined }) =>
             client.cancelPublicVersionJob(jobId),
-        onSuccess: async (_state, { jobId, recipeId }) => {
-            await rereadPublicVersionJobAndImports(queryClient, jobId);
+        onSuccess: async ({ state }, { jobId, recipeId }) => {
+            // A published job stays published, so the recipe lists, the search and the places are old too.
+            await (state === 'published'
+                ? applyPublicVersionSaved(queryClient, jobId)
+                : rereadPublicVersionJobAndImports(queryClient, jobId));
 
             if (recipeId !== undefined) {
-                void queryClient.invalidateQueries({ queryKey: recipeServiceKeys.recipe(recipeId) });
+                await readAgain(queryClient, recipeServiceKeys.recipe(recipeId));
             }
         },
     });

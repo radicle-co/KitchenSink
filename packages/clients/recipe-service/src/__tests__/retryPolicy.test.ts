@@ -93,7 +93,7 @@ const CLASSIFICATION: Readonly<Record<string, { readonly error: RecipeServiceCli
         // The ALB's own 404 page: a routing outage, so transient like a dropped connection.
         ServiceUnreachableError: { error: new ServiceUnreachableError(), retry: true },
         InvalidRequestError: { error: new InvalidRequestError('createRecipe', new Error('bad')), retry: false },
-        // The public-version routes refuse on the cook's or the recipe's state; the same request meets the same answer.
+        // A refusal of a public-version route, also one that can pass: the cook decides whether to send again.
         PublicVersionRefusedError: {
             error: new PublicVersionRefusedError(503, { code: 'CHECK_UNAVAILABLE', message: 'no' }),
             retry: false,

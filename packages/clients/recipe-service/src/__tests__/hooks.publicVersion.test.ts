@@ -5,9 +5,11 @@
  * That no command is sent again by itself is proved against the app's own query client, in `@commise/query`.
  */
 import { act, cleanup } from '@testing-library/react';
-import { onlineManager } from '@tanstack/react-query';
+import { onlineManager, useQuery } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { PUBLIC_VERSION_JOB_STATES } from '@kitchensink/recipe-core';
+import { publicVersionJobResponseSchema } from '@kitchensink/schema-recipe';
 import type { PublicVersionJobResponse } from '@kitchensink/schema-recipe';
 
 import { RecipeServiceClient } from '../client.js';
@@ -21,8 +23,9 @@ import {
     useRetryPublicVersion,
     useStartPublicVersion,
 } from '../hooks.js';
+import { recipeServiceKeys } from '../queries.js';
 import { makeChoiceOffer, makeReadyJob, makeWritingJob } from '../__fixtures__/publicVersion.js';
-import { invalidatedProbes, seedCacheProbes } from './utils/cacheProbes.js';
+import { expectedProbes, invalidatedProbes, seedCacheProbes } from './utils/cacheProbes.js';
 import type { CacheProbeName } from './utils/cacheProbes.js';
 import { stubFetch } from './utils/fetchDouble.js';
 import { makeGuardedClient, makeTestQueryClient, renderRecipeHook } from './utils/hookHarness.js';
@@ -74,13 +77,14 @@ const COMMANDS = [
         use: () => {
             const start = useStartPublicVersion();
 
-            return () =>
+            return () => {
                 start.mutate({
                     target: 'item',
                     importId: 'imp_a',
                     ordinal: 0,
                     request: { choice: 'public', shownOffer: SHOWN },
                 });
+            };
         },
         sent: [{ target: 'item', importId: 'imp_a', ordinal: 0, request: { choice: 'public', shownOffer: SHOWN } }],
         readAgain: ['importItem', 'publicVersionJob'],
@@ -91,13 +95,14 @@ const COMMANDS = [
         use: () => {
             const start = useStartPublicVersion();
 
-            return () =>
+            return () => {
                 start.mutate({
                     target: 'item',
                     importId: 'imp_a',
                     ordinal: 0,
                     request: { choice: 'both', shownOffer: SHOWN },
                 });
+            };
         },
         sent: [{ target: 'item', importId: 'imp_a', ordinal: 0, request: { choice: 'both', shownOffer: SHOWN } }],
         readAgain: ['importItem', 'publicVersionJob', ...EVERY_RECIPE_READ],
@@ -108,7 +113,9 @@ const COMMANDS = [
         use: () => {
             const start = useStartPublicVersion();
 
-            return () => start.mutate({ target: 'recipe', recipeId: 'rec_a', request: { shownOffer: SHOWN } });
+            return () => {
+                start.mutate({ target: 'recipe', recipeId: 'rec_a', request: { shownOffer: SHOWN } });
+            };
         },
         sent: [{ target: 'recipe', recipeId: 'rec_a', request: { shownOffer: SHOWN } }],
         readAgain: ['publicVersionJob', ...RECIPE_A],
@@ -120,7 +127,9 @@ const COMMANDS = [
         use: () => {
             const publish = usePublishPublicVersion();
 
-            return () => publish.mutate({ jobId: 'job_a', request: PUBLISH });
+            return () => {
+                publish.mutate({ jobId: 'job_a', request: PUBLISH });
+            };
         },
         sent: ['job_a', PUBLISH],
         readAgain: ['publicVersionJob', ...BOTH_IMPORTS, ...EVERY_RECIPE_READ],
@@ -132,7 +141,9 @@ const COMMANDS = [
         use: () => {
             const keep = useKeepPrivatePublicVersion();
 
-            return () => keep.mutate('job_a');
+            return () => {
+                keep.mutate('job_a');
+            };
         },
         sent: ['job_a'],
         readAgain: ['publicVersionJob', ...BOTH_IMPORTS, ...EVERY_RECIPE_READ],
@@ -144,7 +155,9 @@ const COMMANDS = [
         use: () => {
             const retry = useRetryPublicVersion();
 
-            return () => retry.mutate('job_a');
+            return () => {
+                retry.mutate('job_a');
+            };
         },
         sent: ['job_a'],
         readAgain: ['publicVersionJob'],
@@ -156,10 +169,26 @@ const COMMANDS = [
         use: () => {
             const cancel = useCancelPublicVersionJob();
 
-            return () => cancel.mutate({ jobId: 'job_a', recipeId: 'rec_a' });
+            return () => {
+                cancel.mutate({ jobId: 'job_a', recipeId: 'rec_a' });
+            };
         },
         sent: ['job_a'],
         readAgain: ['publicVersionJob', ...BOTH_IMPORTS, ...RECIPE_A],
+    },
+    {
+        name: 'Cancel that finds the job published',
+        answers: (client: RecipeServiceClient) =>
+            vi.spyOn(client, 'cancelPublicVersionJob').mockResolvedValue({ state: 'published' }),
+        use: () => {
+            const cancel = useCancelPublicVersionJob();
+
+            return () => {
+                cancel.mutate({ jobId: 'job_a', recipeId: undefined });
+            };
+        },
+        sent: ['job_a'],
+        readAgain: ['publicVersionJob', ...BOTH_IMPORTS, ...EVERY_RECIPE_READ],
     },
     {
         name: 'Cancel without one',
@@ -168,7 +197,9 @@ const COMMANDS = [
         use: () => {
             const cancel = useCancelPublicVersionJob();
 
-            return () => cancel.mutate({ jobId: 'job_a' });
+            return () => {
+                cancel.mutate({ jobId: 'job_a', recipeId: undefined });
+            };
         },
         sent: ['job_a'],
         readAgain: ['publicVersionJob', ...BOTH_IMPORTS],
@@ -181,11 +212,13 @@ describe.each(COMMANDS)('$name', ({ answers, use, sent, readAgain }) => {
         const call = answers(client);
         const { result, queryClient } = render(use, client);
 
-        act(() => result.current());
+        act(() => {
+            result.current();
+        });
         await pass(0);
 
         expect(call.mock.calls).toEqual([sent]);
-        expect(invalidatedProbes(queryClient)).toEqual([...readAgain].sort());
+        expect(invalidatedProbes(queryClient)).toEqual(expectedProbes(readAgain));
     });
 
     it('is attempted at the press without a connection, and never later', async () => {
@@ -194,11 +227,15 @@ describe.each(COMMANDS)('$name', ({ answers, use, sent, readAgain }) => {
         const { result } = render(use, client);
         onlineManager.setOnline(false);
 
-        act(() => result.current());
+        act(() => {
+            result.current();
+        });
         await pass(0);
         expect(call).toHaveBeenCalledTimes(1);
 
-        act(() => onlineManager.setOnline(true));
+        act(() => {
+            onlineManager.setOnline(true);
+        });
         await pass(60_000);
         expect(call).toHaveBeenCalledTimes(1);
     });
@@ -241,6 +278,17 @@ describe('usePublicVersionJob', () => {
         expect(result.current.data?.state).toBe('ready');
         await pass(60_000);
         expect(read).toHaveBeenCalledTimes(3);
+    });
+
+    it.each(PUBLIC_VERSION_JOB_STATES)('reads a %s job again only while it can move by itself', async (state) => {
+        const job = state === 'ready' ? makeReadyJob() : publicVersionJobResponseSchema.parse({ state, attempts: 1 });
+        const { client, read } = readsInTurn(job);
+        render(() => usePublicVersionJob('job_a'), client);
+
+        await pass(0);
+        await pass(4_000);
+
+        expect(read).toHaveBeenCalledTimes(state === 'pending' || state === 'writing' ? 2 : 1);
     });
 
     it('stops when the job is gone', async () => {
@@ -305,11 +353,43 @@ describe('usePublicVersionJob', () => {
         );
         await pass(0);
 
-        act(() => result.current.retry.mutate('job_c'));
+        act(() => {
+            result.current.retry.mutate('job_c');
+        });
         await pass(0);
 
         expect(read).toHaveBeenCalledTimes(2);
         expect(result.current.job.data?.state).toBe('writing');
+    });
+});
+
+describe('useStartPublicVersion', () => {
+    it('drops a first read of the item that Start overtook, and reads again', async () => {
+        const client = makeGuardedClient();
+        vi.spyOn(client, 'startPublicVersion').mockResolvedValue(STARTED);
+        const readItem = vi
+            .fn<() => Promise<string>>()
+            .mockReturnValueOnce(new Promise(() => undefined))
+            .mockResolvedValue('after Start');
+        const { result } = render(() => {
+            const { data } = useQuery({ queryKey: recipeServiceKeys.importItem('imp_c', 0), queryFn: readItem });
+
+            return { data, start: useStartPublicVersion() };
+        }, client);
+        await pass(0);
+
+        act(() => {
+            result.current.start.mutate({
+                target: 'item',
+                importId: 'imp_c',
+                ordinal: 0,
+                request: { choice: 'public', shownOffer: SHOWN },
+            });
+        });
+        await pass(0);
+        await rendered();
+
+        expect(result.current.data).toBe('after Start');
     });
 });
 
@@ -341,11 +421,12 @@ describe('usePublicVersionOffer', () => {
         const client = makeGuardedClient();
         vi.spyOn(client, 'getPublicVersionOffer').mockResolvedValue({});
         const { result } = render(() => {
-            const { data, isSuccess } = usePublicVersionOffer('rec_a', { enabled: true });
+            const { data, isSuccess, refetch } = usePublicVersionOffer('rec_a');
 
-            return { data, isSuccess };
+            return { data, isSuccess, refetch };
         }, client);
 
+        await act(() => result.current.refetch());
         await rendered();
 
         expect(result.current.isSuccess).toBe(true);

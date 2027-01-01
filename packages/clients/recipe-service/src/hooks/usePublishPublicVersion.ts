@@ -2,8 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import type { PublishPublicVersionRequest } from '@kitchensink/schema-recipe';
 
-import { applyPublicVersionSaved } from './applyPublicVersionSaved.js';
-import { PUBLIC_VERSION_COMMAND } from './publicVersionCommand.js';
+import { applyPublicVersionSaved, PUBLIC_VERSION_COMMAND } from './publicVersionCommand.js';
 import { useRecipeServiceClient } from './recipeServiceProvider.js';
 
 /** Publish the cook's edited version. */

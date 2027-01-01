@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { applyPublicVersionSaved } from './applyPublicVersionSaved.js';
-import { PUBLIC_VERSION_COMMAND } from './publicVersionCommand.js';
+import { applyPublicVersionSaved, PUBLIC_VERSION_COMMAND } from './publicVersionCommand.js';
 import { useRecipeServiceClient } from './recipeServiceProvider.js';
 
 /** Keep the paste as a private recipe instead of publishing. */

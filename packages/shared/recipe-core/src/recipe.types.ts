@@ -1076,6 +1076,8 @@ export interface RecipeIngredient {
     variantParts?: IngredientVariantPart[];
     /** Whether the cook declared this line's name, frozen at save. */
     isUserEntered: boolean;
+    /** The name is a whole line kept as written, frozen at save so a restore declares it with the same mark. */
+    isWholeLine?: boolean;
     userCalories?: number;
     userProteinG?: number;
     userCarbsG?: number;
@@ -1106,6 +1108,7 @@ export const recipeIngredientSchema = z.object({
     ingredientName: z.string().min(1).optional(),
     variantParts: z.array(ingredientVariantPartSchema).min(1).optional(),
     isUserEntered: z.boolean(),
+    isWholeLine: z.boolean().optional(),
     userCalories: nonNegativeNumberSchema.optional(),
     userProteinG: nonNegativeNumberSchema.optional(),
     userCarbsG: nonNegativeNumberSchema.optional(),

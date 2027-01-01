@@ -60,6 +60,7 @@ const DECLARED: FoodLookupArm = {
         tiersUnavailable: [],
         attempts: 1,
         settledLookupId: null,
+        isWholeLine: false,
     },
 };
 const AWAITING: FoodLookupArm = {

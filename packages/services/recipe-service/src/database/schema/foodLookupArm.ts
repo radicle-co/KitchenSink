@@ -56,6 +56,8 @@ export interface FailureFacts {
      * that still names a settled failure is planned onto this binding.
      */
     readonly settledLookupId: string | null;
+    /** The name is a whole line, kept as written because no name was read from it. */
+    readonly isWholeLine: boolean;
 }
 
 /** A binding to a root food. */
@@ -148,6 +150,7 @@ export function failureFactsOf(lookupId: string, failure: FailureRow): FailureFa
         tiersUnavailable: parseTiers(lookupId, 'tiers_unavailable', failure.tiersUnavailable),
         attempts: failure.attempts,
         settledLookupId: failure.settledLookupId,
+        isWholeLine: failure.isWholeLine,
     };
 }
 

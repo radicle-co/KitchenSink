@@ -75,6 +75,10 @@ export const UNCARDED: Readonly<Record<string, string>> = {
         "Native-only engine of the centred dialog's card (Tamagui's Dialog inside the host's window). Screens place DialogFrame, which the DialogFrame card covers.",
     DialogFooter:
         'Native-only footer of a DialogFrame: under the body while the card has room, the last item of the scroller when it does not. A part of DialogFrame, never placed on its own; the DialogFrame card draws it.',
+    DialogFooterInBody:
+        "Native-only place for a DialogFrame host's footer inside DialogBody: it draws the footer when the card is too low to hold it still. A part of DialogFrame, never placed on its own; the DialogFrame card draws it.",
+    DialogFooterPinned:
+        "Native-only place for a DialogFrame host's footer after DialogBody: it draws the footer while the card has room to hold it still. A part of DialogFrame, never placed on its own; the DialogFrame card draws it.",
     KeyboardLift:
         "Native-only frame that lifts the Sheet's content above the keyboard. It has no look of its own and is placed only by the Sheet's engine.",
     LiveRegionText:

@@ -4968,6 +4968,8 @@ components:
                                     - text
                               isUserEntered:
                                 type: boolean
+                              isWholeLine:
+                                type: boolean
                               userCalories:
                                 type: number
                                 minimum: 0
@@ -5155,6 +5157,8 @@ components:
                                     - attribute
                                     - text
                               isUserEntered:
+                                type: boolean
+                              isWholeLine:
                                 type: boolean
                               userCalories:
                                 type: number
@@ -8765,6 +8769,8 @@ components:
                         - attribute
                         - text
                   isUserEntered:
+                    type: boolean
+                  isWholeLine:
                     type: boolean
                   userCalories:
                     type: number

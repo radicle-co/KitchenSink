@@ -290,7 +290,7 @@ describe('what a newer place or the cook takes over', () => {
             result.current.onCookScroll();
         });
         act(() => {
-            result.current.onScrollSettled();
+            result.current.onDragEnd();
         });
         await settle();
         seam.scrolls.length = 0;
@@ -308,6 +308,9 @@ describe('what a newer place or the cook takes over', () => {
         await ask({ kind: 'focus', field: fieldAt(500) });
         act(() => {
             result.current.onCookScroll();
+        });
+        act(() => {
+            result.current.onDragEnd();
         });
 
         await setBar(BAR);
@@ -335,6 +338,168 @@ describe('what a newer place or the cook takes over', () => {
         await setBar(BAR);
 
         expect(seam.scrolls).toHaveLength(1);
+    });
+});
+
+describe('a look while the cook scrolls', () => {
+    /** A held `clear` at 300, in sight, and a scroll that can move it. */
+    async function held() {
+        const rendered = await host(BAR);
+        await rendered.ask({ kind: 'clear', field: fieldAt(300) });
+        let height = 2000;
+
+        return {
+            ...rendered,
+            report: async (offset: number): Promise<void> => {
+                seam.offset = offset;
+                height += 1;
+                act(() => {
+                    rendered.result.current.onContentSizeChange(400, height);
+                });
+                await settle();
+            },
+        };
+    }
+
+    it('neither moves nor records during one drag', async () => {
+        const { result, report } = await held();
+        act(() => {
+            result.current.onCookScroll();
+        });
+
+        await report(-90);
+        await report(-240);
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('waits through the coast that follows a drag', async () => {
+        const { result, report } = await held();
+        act(() => {
+            result.current.onCookScroll();
+        });
+        seam.offset = -90;
+        act(() => {
+            result.current.onDragEnd();
+        });
+        await settle();
+        act(() => {
+            result.current.onMomentumBegin();
+        });
+
+        await report(-240);
+        act(() => {
+            result.current.onScrollSettled();
+        });
+        await settle();
+        await report(-240);
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('ignores the momentum end of its own scroll while the finger is down', async () => {
+        const { result, report } = await held();
+        act(() => {
+            result.current.onCookScroll();
+        });
+        act(() => {
+            result.current.onScrollSettled();
+        });
+
+        await report(-90);
+        await report(-240);
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('moves nothing for a bar that comes during a drag, until the drag ends', async () => {
+        const { ask, setBar, result } = await host(null);
+        await ask({ kind: 'clear', field: fieldAt(500) });
+        act(() => {
+            result.current.onCookScroll();
+        });
+
+        await setBar(BAR);
+
+        expect(seam.scrolls).toEqual([]);
+
+        act(() => {
+            result.current.onDragEnd();
+        });
+        await settle();
+
+        expect(seam.scrolls).toHaveLength(1);
+    });
+});
+
+describe('the cover of the bar, measured at each change of the bar and the height', () => {
+    const drag = (result: Awaited<ReturnType<typeof host>>['result'], offset: number): void => {
+        act(() => {
+            result.current.onCookScroll();
+        });
+        seam.offset = offset;
+        act(() => {
+            result.current.onDragEnd();
+        });
+    };
+
+    it('shows a field the cook left under a bar that has since left, when the keyboard rises', async () => {
+        const { ask, setBar, result } = await host(BAR);
+        await ask({ kind: 'focus', field: fieldAt(500) });
+        drag(result, -40);
+        await settle();
+        await setBar(null);
+        seam.scrolls.length = 0;
+
+        act(() => {
+            result.current.onViewportLayout(layout(300));
+        });
+        await settle();
+
+        expect(seam.scrolls).toHaveLength(1);
+    });
+
+    it('leaves a field the cook put under the bar after the keyboard closed over it', async () => {
+        const { ask, result } = await host(BAR);
+        seam.bottom = 300;
+        act(() => {
+            result.current.onViewportLayout(layout(300));
+        });
+        await settle();
+        await ask({ kind: 'focus', field: fieldAt(260) });
+        drag(result, -280);
+        await settle();
+        seam.bottom = HEIGHT;
+        act(() => {
+            result.current.onViewportLayout(layout(HEIGHT));
+        });
+        await settle();
+        seam.scrolls.length = 0;
+
+        act(() => {
+            result.current.onViewportLayout(layout(HEIGHT - 10));
+        });
+        await settle();
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('moves nothing when a list closes over a field dragged under the bar', async () => {
+        const { ask, setBar, result } = await host(null);
+        const field = fieldAt(500);
+        await ask({ kind: 'focus', field });
+        const close = await ask({ kind: 'list', field, below: 600 });
+        await setBar(BAR);
+        drag(result, -40);
+        await settle();
+        seam.scrolls.length = 0;
+
+        act(() => {
+            close();
+        });
+        await settle();
+
+        expect(seam.scrolls).toEqual([]);
     });
 });
 
@@ -468,7 +633,7 @@ describe('the room a reveal needs', () => {
         });
         seam.offset = -200;
         act(() => {
-            result.current.onScrollSettled();
+            result.current.onDragEnd();
         });
         await settle();
         act(() => {

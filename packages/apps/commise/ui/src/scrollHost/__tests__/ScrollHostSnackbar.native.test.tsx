@@ -31,7 +31,12 @@ vi.mock('../../fieldReveal/measureField.native.js', async (importOriginal) => ({
         });
     },
 }));
-const { onCookScroll, onScrollSettled } = vi.hoisted(() => ({ onCookScroll: vi.fn(), onScrollSettled: vi.fn() }));
+const { onCookScroll, onScrollSettled, onDragEnd, onMomentumBegin } = vi.hoisted(() => ({
+    onCookScroll: vi.fn(),
+    onScrollSettled: vi.fn(),
+    onDragEnd: vi.fn(),
+    onMomentumBegin: vi.fn(),
+}));
 
 // The real reveal host, with its cook-scroll handler recorded.
 vi.mock('../../fieldReveal/useFieldRevealHost.native.js', async (importOriginal) => {
@@ -43,6 +48,8 @@ vi.mock('../../fieldReveal/useFieldRevealHost.native.js', async (importOriginal)
             ...actual.useFieldRevealHost(ref),
             onCookScroll,
             onScrollSettled,
+            onDragEnd,
+            onMomentumBegin,
         }),
     };
 });
@@ -354,18 +361,20 @@ describe('ScrollHost (native): the cook`s own scroll (#793)', () => {
 });
 
 describe('ScrollHost (native): the end of the cook`s scroll', () => {
-    // The status-bar tap reports after its scroll, and no momentum end follows it.
-    it.each(['onScrollEndDrag', 'onMomentumScrollEnd', 'onScrollToTop'] as const)(
-        'reaches the reveal host: %s',
-        (event) => {
-            onScrollSettled.mockClear();
-            render(tree(null, true));
+    // The status-bar tap reports after its scroll, and no momentum end follows it: it ends as a drag does.
+    it.each([
+        ['onScrollEndDrag', onDragEnd],
+        ['onScrollToTop', onDragEnd],
+        ['onMomentumScrollBegin', onMomentumBegin],
+        ['onMomentumScrollEnd', onScrollSettled],
+    ] as const)('reaches the reveal host: %s', (event, reached) => {
+        reached.mockClear();
+        render(tree(null, true));
 
-            act(() => {
-                seen.bind?.[event]?.();
-            });
+        act(() => {
+            seen.bind?.[event]?.();
+        });
 
-            expect(onScrollSettled).toHaveBeenCalledOnce();
-        },
-    );
+        expect(reached).toHaveBeenCalledOnce();
+    });
 });

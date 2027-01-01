@@ -12,7 +12,7 @@ const RANGE = 'The recipe says 35 to 40 min. Check it now.';
 
 afterEach(cleanup);
 
-const drawn = (element: HTMLElement): string => (element.textContent ?? '').replaceAll('\u00ad', '');
+const drawn = (element: HTMLElement): string => element.textContent.replaceAll('\u00ad', '');
 
 describe('DoneStepWords', () => {
     it('draws the lines as one paragraph with the step after them, all one link', () => {

@@ -21,10 +21,12 @@ export const DoneStepWords: FC<DoneStepWordsProps> = ({ lines, range, label, wid
     const { scale } = useCookingRoom();
     const words = lines.join(' ');
     const fitted = fitLine(words, width, 'body', scale);
+    const linked = lines.length > 0 || label !== undefined;
+    const gap = lines.length > 0 ? ' ' : '';
 
     return (
         <YStack>
-            {lines.length === 0 && label === undefined ? null : (
+            {linked && (
                 // `PressScale` owns the one press responder (G6), and states the link role.
                 <PressScale accessibilityRole="link" onPress={onOpen}>
                     <YStack minHeight={48}>
@@ -38,7 +40,7 @@ export const DoneStepWords: FC<DoneStepWordsProps> = ({ lines, range, label, wid
                             {fitted.text}
                             {label === undefined ? null : (
                                 <>
-                                    {lines.length === 0 ? null : ' '}
+                                    {gap}
                                     <Text typeRole="cardTitle" color="$onRinging" textDecorationLine="underline">
                                         {label}
                                     </Text>

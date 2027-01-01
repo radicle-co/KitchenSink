@@ -12,8 +12,7 @@ import { AlarmSoundContext, type AlarmSound } from '../../../timer/alarmSound.js
 import { TimerStoreContext } from '../../../timer/timerContext.js';
 import { createTimerStore, type TimerStore } from '../../../timer/timerStore.js';
 import { NOW, makeRinging, makeRunning } from '../../__fixtures__/makeSectionTimers.js';
-import { CRUMBLE, SOUP } from '../../__fixtures__/makeViewInput.js';
-import type { TimerRecipe } from '../../trayRows.js';
+import { makeViewInput } from '../../__fixtures__/makeViewInput.js';
 import { useRinging, type RingingInput } from '../useRinging.js';
 
 const sound = { prime: vi.fn(), play: vi.fn(), stop: vi.fn() } satisfies AlarmSound;
@@ -22,7 +21,7 @@ const garlic = makeRinging({ id: 'g', stepIndex: 2, label: { kind: 'typed', text
 const water = makeRinging({ id: 'w', label: { kind: 'typed', text: 'Water' } });
 const lateWater = makeRunning({ id: 'w', label: { kind: 'typed', text: 'Water' }, endsAt: NOW + 5_000 });
 
-const recipeOf = (id: string): TimerRecipe | undefined => (id === 'r1' ? SOUP : id === 'r2' ? CRUMBLE : undefined);
+const { recipeOf } = makeViewInput();
 
 const INPUT: RingingInput = { sectionShown: true, recipeId: 'r1', recipeOf };
 

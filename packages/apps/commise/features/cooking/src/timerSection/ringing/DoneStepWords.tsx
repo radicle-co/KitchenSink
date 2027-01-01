@@ -13,24 +13,31 @@ import type { DoneStepWordsProps } from './doneStepWordsProps.js';
  *
  * @componentKind render
  */
-export const DoneStepWords: FC<DoneStepWordsProps> = ({ lines, range, label, width, onOpen }) => (
-    <div className="text-body text-on-ringing">
-        {lines.length === 0 && label === undefined ? null : (
-            <button
-                type="button"
-                role="link"
-                onClick={onOpen}
-                className={`block min-h-12 w-full text-start ${FOCUS_RING_CLASS.offset}`}
-            >
-                <StepWords text={lines.join(' ')} time={undefined} typeRole="body" rowPx={width} />
-                {label === undefined ? null : (
-                    <>
-                        {lines.length === 0 ? null : ' '}
-                        <span className="whitespace-nowrap font-semibold underline underline-offset-4">{label}</span>
-                    </>
-                )}
-            </button>
-        )}
-        {range === undefined ? null : <p>{range}</p>}
-    </div>
-);
+export const DoneStepWords: FC<DoneStepWordsProps> = ({ lines, range, label, width, onOpen }) => {
+    const linked = lines.length > 0 || label !== undefined;
+    const gap = lines.length > 0 ? ' ' : '';
+
+    return (
+        <div className="text-body text-on-ringing">
+            {linked && (
+                <button
+                    type="button"
+                    role="link"
+                    onClick={onOpen}
+                    className={`block min-h-12 w-full text-start ${FOCUS_RING_CLASS.offset}`}
+                >
+                    <StepWords text={lines.join(' ')} time={undefined} typeRole="body" rowPx={width} />
+                    {label === undefined ? null : (
+                        <>
+                            {gap}
+                            <span className="whitespace-nowrap font-semibold underline underline-offset-4">
+                                {label}
+                            </span>
+                        </>
+                    )}
+                </button>
+            )}
+            {range === undefined ? null : <p>{range}</p>}
+        </div>
+    );
+};

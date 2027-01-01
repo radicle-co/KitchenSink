@@ -22,6 +22,7 @@ import { RecipeImportItemsDal } from './dal/recipeImportItems.dal.js';
 import { RecipeImportLinesDal } from './dal/recipeImportLines.dal.js';
 import { RecipeImportsDal } from './dal/recipeImports.dal.js';
 import { DEFAULT_IMPORT_ADVANCE_LIMITS } from './domain/importLimits.js';
+import { FingerprintKeyModule } from './publicVersion/fingerprintKey.module.js';
 import { ImportController } from './import.controller.js';
 import { ImportService } from './import.service.js';
 import {
@@ -39,7 +40,7 @@ import { PRIVATE_SLOTS, privateSlotsOf } from './privateSlots.port.js';
 import { FingerprintReadiness } from './publicVersion/fingerprintReadiness.js';
 
 @Module({
-    imports: [RecipesModule, IngredientsModule],
+    imports: [RecipesModule, IngredientsModule, FingerprintKeyModule],
     controllers: [ImportController],
     providers: [
         {

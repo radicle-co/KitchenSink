@@ -53,6 +53,7 @@
         "./step-writing/invisible-characters": "./src/stepWriting/invisibleCharacters.ts",
         "./step-text": "./src/stepText.ts",
         "./source-link-key": "./src/sourceLinkKey.ts",
+        "./public-version/fingerprint-keyring-name": "./src/publicVersion/fingerprintKeyringName.ts",
         "./external-url": "./src/externalUrl.ts",
         "./recipe-state": "./src/recipeState/recipeState.ts",
         "./recipe-state/planned": "./src/recipeState/plannedTransitions.ts",

@@ -40,7 +40,7 @@
 # check (ADR-0035) and by their migration-runner Lambdas for the one apply engine.
 !packages/shared/db-schema-guard/dist
 !packages/shared/db-schema-guard/prod.package.json
-# The wording fingerprint package, a runtime import of recipe-service.
+# The fingerprint keyring's parser, a runtime import of recipe-service.
 !packages/shared/wording-fingerprint/dist
 !packages/shared/wording-fingerprint/prod.package.json
 

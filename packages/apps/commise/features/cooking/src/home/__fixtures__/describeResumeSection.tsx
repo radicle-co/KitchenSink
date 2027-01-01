@@ -12,27 +12,17 @@ import { RecipeServiceProvider } from '@kitchensink/recipe-service-client/hooks'
 import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { useSyncExternalStore, type ComponentProps, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeKeptSession } from '../../__fixtures__/makeKeptSession.js';
 import { settle } from '../../__fixtures__/settleKept.js';
 import { AlarmSoundContext, NULL_ALARM_SOUND } from '../../timer/alarmSound.js';
+import { ResumeOfflineContext } from '../resumeOfflineContext.js';
 import { ResumeSection } from '../ResumeSection.js';
 import { ResumeShownContext } from '../resumeShownContext.js';
 
 const MINUTE = 60_000;
-
-/** The host's part: it reads the network and hands it in. */
-const HostedSection = (props: Omit<ComponentProps<typeof ResumeSection>, 'online'>): ReactElement => (
-    <ResumeSection
-        {...props}
-        online={useSyncExternalStore(
-            (notify) => onlineManager.subscribe(notify),
-            () => onlineManager.isOnline(),
-        )}
-    />
-);
 
 /** What differs between the platforms. */
 export interface ResumePlatform {
@@ -80,9 +70,20 @@ export function describeResumeSection({
         readonly stepless?: string;
         /** Recipes whose read fails. */
         readonly failing?: readonly string[];
+        /** The device has no network, as the host says it. */
+        readonly offline?: boolean;
     }
 
-    async function mount({ entries, timers = [], missing = [], cached, stepless, step, failing = [] }: Setup) {
+    async function mount({
+        entries,
+        timers = [],
+        missing = [],
+        cached,
+        stepless,
+        step,
+        failing = [],
+        offline = false,
+    }: Setup) {
         const session = await makeKeptSession(
             new Map([[`${KEPT_KEY_PREFIX}user_1`, rawKeptDocument({ entries, timers: [...timers] })]]),
         );
@@ -123,9 +124,11 @@ export function describeResumeSection({
                     <session.wrapper>
                         <AlarmSoundContext value={sound}>
                             <SnackbarHost>
-                                <ResumeShownContext value={shown}>
-                                    <HostedSection visit={0} viewer={{ id: 'usr_1', known: true }} {...calls} />
-                                </ResumeShownContext>
+                                <ResumeOfflineContext value={offline}>
+                                    <ResumeShownContext value={shown}>
+                                        <ResumeSection visit={0} viewer={{ id: 'usr_1', known: true }} {...calls} />
+                                    </ResumeShownContext>
+                                </ResumeOfflineContext>
                             </SnackbarHost>
                         </AlarmSoundContext>
                     </session.wrapper>
@@ -226,7 +229,7 @@ export function describeResumeSection({
 
         it('says once that it is offline, and still offers the way back in', async () => {
             onlineManager.setOnline(false);
-            await mount({ entries: { r1: touched(MINUTE), r2: touched(2 * MINUTE) } });
+            await mount({ entries: { r1: touched(MINUTE), r2: touched(2 * MINUTE) }, offline: true });
 
             expect(screen.getAllByText(/offline/i)).toHaveLength(1);
             expect(screen.getAllByRole('button', { name: 'Continue cooking this recipe' })).toHaveLength(2);

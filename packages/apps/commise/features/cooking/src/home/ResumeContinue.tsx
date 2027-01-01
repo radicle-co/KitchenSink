@@ -1,14 +1,14 @@
 /**
  * @module home/ResumeContinue — the card's Continue button.
  *
- * @pattern Compound Component — its parts nest as plain children
+ * @pattern Compound Component — one part of the Home card, nested by its orchestrator
  */
 import { buttonSurfaceClass } from '@commise/ui/button';
 import { Icon } from '@commise/ui/icon';
 import { RouteAction } from '@commise/ui/route-link';
 import type { FC } from 'react';
 
-import type { ResumeNavigation } from './resumeCardClasses.js';
+import type { ResumeNavigation } from './resumeCardProps.js';
 
 /**
  * "Continue cooking", or "Continue" on a card too narrow for it. The hidden words are hidden from a screen reader too,

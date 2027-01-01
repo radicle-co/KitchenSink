@@ -1,6 +1,8 @@
 import type { FC, ReactNode } from 'react';
 
 /**
+ * The card is a CSS container, so its buttons choose their words from the card's width.
+ *
  * @componentKind render
  */
 export const ResumeCardFrame: FC<{ readonly children: ReactNode }> = ({ children }) => (

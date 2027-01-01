@@ -3,18 +3,25 @@ import { focusManager, onlineManager } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const section = vi.hoisted(() => ({ props: null as ResumeSectionProps | null }));
+const section = vi.hoisted(() => ({ props: null as ResumeSectionProps | null, offline: false }));
 const push = vi.hoisted(() => vi.fn());
 const session = vi.hoisted(() => ({ claimed: 'usr_1' as string | undefined, loading: false }));
 
-vi.mock('@commise/features-cooking/home', async (importOriginal) => ({
-    useAppReturns: (await importOriginal<typeof import('@commise/features-cooking/home')>()).useAppReturns,
-    ResumeSection: (props: ResumeSectionProps) => {
-        section.props = props;
+vi.mock('@commise/features-cooking/home', async (importOriginal) => {
+    const { createContext, useContext } = await import('react');
+    const ResumeOfflineContext = createContext(false);
 
-        return <h2>open dishes</h2>;
-    },
-}));
+    return {
+        useAppReturns: (await importOriginal<typeof import('@commise/features-cooking/home')>()).useAppReturns,
+        ResumeOfflineContext,
+        ResumeSection: (props: ResumeSectionProps) => {
+            section.props = props;
+            section.offline = useContext(ResumeOfflineContext);
+
+            return <h2>open dishes</h2>;
+        },
+    };
+});
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('@commise/i18n/react', () => ({ useRouteLocale: () => 'en-US' }));
 vi.mock('@clerk/nextjs', () => ({ useAuth: () => ({ sessionClaims: { appUserId: session.claimed } }) }));
@@ -90,12 +97,12 @@ describe('ResumeCookingHost (web)', () => {
         act(() => {
             onlineManager.setOnline(false);
         });
-        expect(drawn().online).toBe(false);
+        expect(section.offline).toBe(true);
 
         act(() => {
             onlineManager.setOnline(true);
         });
-        expect(drawn().online).toBe(true);
+        expect(section.offline).toBe(false);
     });
 
     it('moves the focus to the next widget’s heading after the last card, never to its own', () => {

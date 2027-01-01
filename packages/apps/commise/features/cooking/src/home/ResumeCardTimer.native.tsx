@@ -1,7 +1,7 @@
 /**
  * @module home/ResumeCardTimer — the timer of a card.
  *
- * @pattern Compound Component — its parts nest as plain children
+ * @pattern Compound Component — one part of the Home card, nested by its orchestrator
  */
 import { Text } from '@commise/ui/text';
 import type { FC } from 'react';
@@ -9,7 +9,7 @@ import { XStack, YStack } from 'tamagui';
 
 import { TimerLine } from '../timerSection/TimerLine.js';
 import type { ResumeTimerView } from './resumeTimerView.js';
-import { Name } from './resumeCardStyles.js';
+import { Name } from './resumeCardStyles.native.js';
 
 /**
  * The timer that matters now: its time, its name, how many there are and the line that empties.

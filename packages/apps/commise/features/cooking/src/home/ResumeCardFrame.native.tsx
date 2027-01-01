@@ -1,6 +1,6 @@
 import type { FC, ReactNode } from 'react';
 
-import { Frame } from './resumeCardStyles.js';
+import { Frame } from './resumeCardStyles.native.js';
 
 /**
  * @componentKind render

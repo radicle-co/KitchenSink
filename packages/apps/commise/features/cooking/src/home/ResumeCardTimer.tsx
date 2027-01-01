@@ -1,8 +1,3 @@
-/**
- * @module home/ResumeCardTimer — the timer of a card.
- *
- * @pattern Compound Component — its parts nest as plain children
- */
 import type { FC } from 'react';
 
 import { TimerLine } from '../timerSection/TimerLine.js';
@@ -11,7 +6,7 @@ import type { ResumeTimerView } from './resumeTimerView.js';
 /**
  * The timer that matters now: its time, its name, how many there are and the line that empties.
  *
- * @componentKind orchestration
+ * @componentKind render
  */
 export const ResumeCardTimer: FC<{ readonly timer: ResumeTimerView }> = ({ timer }) => (
     <div className="mx-[10px] mt-4 tabular-nums">

@@ -5,20 +5,23 @@ import { act, cleanup } from '@testing-library/react';
 import { useContext, type JSX } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const section = vi.hoisted(() => ({ props: null as ResumeSectionProps | null, shown: true }));
+const section = vi.hoisted(() => ({ props: null as ResumeSectionProps | null, shown: true, offline: false }));
 const session = vi.hoisted(() => ({ claimed: 'usr_1' as string | undefined, loading: false }));
 const navigation = vi.hoisted(() => ({ focused: true, focus: null as (() => void) | null }));
 
 vi.mock('@commise/features-cooking/home', async (importOriginal) => {
     const { createContext } = await import('react');
     const ResumeShownContext = createContext(true);
+    const ResumeOfflineContext = createContext(false);
 
     return {
         useAppReturns: (await importOriginal<typeof import('@commise/features-cooking/home')>()).useAppReturns,
         ResumeShownContext,
+        ResumeOfflineContext,
         ResumeSection: (props: ResumeSectionProps): null => {
             section.props = props;
             section.shown = useContext(ResumeShownContext);
+            section.offline = useContext(ResumeOfflineContext);
 
             return null;
         },
@@ -113,12 +116,12 @@ describe('ResumeCookingHost (mobile)', () => {
         act(() => {
             onlineManager.setOnline(false);
         });
-        expect(drawn().online).toBe(false);
+        expect(section.offline).toBe(true);
 
         act(() => {
             onlineManager.setOnline(true);
         });
-        expect(drawn().online).toBe(true);
+        expect(section.offline).toBe(false);
     });
 
     it('counts a new visit on a return to the tab and on a return to the app', () => {

@@ -12,6 +12,7 @@ import { useMessages } from '@commise/i18n/react';
 import { useContext, useState } from 'react';
 
 import { useAlarmSound } from '../timer/alarmSound.js';
+import { ResumeOfflineContext } from './resumeOfflineContext.js';
 import { ResumeShownContext } from './resumeShownContext.js';
 import { NOTHING_SEEN, seenAfter, type HomeSeen } from './homeSeen.js';
 import { homeResumeMessages, type HomeResumeMessages } from './messages.js';
@@ -26,8 +27,6 @@ export interface ResumeSectionInput {
     readonly visit: number;
     /** Who is looking. */
     readonly viewer: ResumeViewer;
-    /** Whether the device has a network. */
-    readonly online: boolean;
     /** Where the focus goes when the last card is gone. */
     readonly focusAfterSection: () => void;
 }
@@ -58,13 +57,14 @@ export interface ResumeSectionState {
 /**
  * The section's state.
  *
- * @param input - The visit, the viewer, the network and where the focus goes at the end.
+ * @param input - The visit, the viewer and where the focus goes at the end.
  * @returns What to draw and what the cards can do.
  * @sideEffect Reads the recipes; End and Undo write the kept record.
  */
-export function useResumeSection({ visit, viewer, online, focusAfterSection }: ResumeSectionInput): ResumeSectionState {
+export function useResumeSection({ visit, viewer, focusAfterSection }: ResumeSectionInput): ResumeSectionState {
     // While Home is not on the screen, nothing is said and no card takes the focus.
     const shown = useContext(ResumeShownContext);
+    const online = !useContext(ResumeOfflineContext);
     const { doc } = useKeptSession();
     const { sessions, nowMs, stripKey } = useHomeSessions(visit);
     const [expanded, setExpanded] = useState(false);

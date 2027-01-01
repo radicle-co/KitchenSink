@@ -1,12 +1,12 @@
 /**
  * @module home/ResumeEnd — the unavailable card's End button.
  *
- * @pattern Compound Component — its parts nest as plain children
+ * @pattern Compound Component — one part of the Home card, nested by its orchestrator
  */
 import { Button } from '@commise/ui/button';
 import type { FC } from 'react';
 
-import type { ResumeEndProps } from './resumeCardClasses.js';
+import type { ResumeEndProps } from './resumeCardProps.js';
 
 /**
  * "End this session", or "End session" where that does not fit the card (D213).

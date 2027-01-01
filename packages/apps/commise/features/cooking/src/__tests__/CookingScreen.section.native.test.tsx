@@ -246,7 +246,7 @@ describe('the end title on a small phone (D215)', () => {
         delete viewport.fontScale;
     });
 
-    it('says the short words where the title with the count needs a third line', async () => {
+    it('says the short words where the title with the count needs a second line', async () => {
         Object.assign(viewport, { width: 320, height: 568, fontScale: 2 });
         const steps = Array.from({ length: 12 }, (_, n) => ({ stepNumber: n + 1, instruction: 'Serve.' }));
         await setup(vi.fn(), steps);

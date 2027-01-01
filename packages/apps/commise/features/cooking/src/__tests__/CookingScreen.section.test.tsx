@@ -581,7 +581,7 @@ describe('the end title on a small page (D215)', () => {
         document.documentElement.style.fontSize = '';
     });
 
-    it('says the short words where the title with the count needs a third line', async () => {
+    it('says the short words where the title with the count needs a second line', async () => {
         vi.stubGlobal('innerWidth', 320);
         vi.stubGlobal('innerHeight', 568);
         document.documentElement.style.fontSize = '32px';

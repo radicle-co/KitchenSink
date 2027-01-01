@@ -7,14 +7,14 @@ import type { CookingRoom } from '../room/cookingRoom.js';
 import { lineCount } from '../timerSection/lineCount.js';
 import { frameEdges } from './pageLayout.js';
 
-/** The title stands above the dock only this high (R34). A smaller size is not a choice: titles grow to 2x. */
-const LINES = 2;
+/** One line stands whole above the dock with the section open (R34). A smaller size is no choice: titles grow to 2x. */
+const LINES = 1;
 
 /**
  * @param full - The title with the count of steps.
  * @param short - The words with no count.
  * @param room - The window and the cook's text size.
- * @returns `full` while it takes no more than two lines, else `short`. Pure.
+ * @returns `full` while it takes one line, else `short`. Pure.
  *
  * @pattern Specification — one measured rule says which words stand
  */

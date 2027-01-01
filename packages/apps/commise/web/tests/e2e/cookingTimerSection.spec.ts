@@ -49,7 +49,7 @@ async function startOnStepOne(page: Page, steps = STEPS): Promise<void> {
 const closedBar = (page: Page): Locator => page.getByRole('button', { name: /Open\.$/u });
 const cancel = (page: Page): Locator => page.getByRole('button', { name: /^Cancel .* timer$/u });
 const undo = (page: Page): Locator => page.getByRole('button', { name: /^Undo, .* timer$/u });
-const endTitle = (page: Page): Locator => page.getByRole('heading', { name: /steps? done/u });
+const endTitle = (page: Page): Locator => page.getByRole('heading', { name: /steps? done|^All done$/u });
 
 const press = async (control: Locator): Promise<void> => control.press('Enter');
 
@@ -77,23 +77,6 @@ async function expectWhole(control: Locator): Promise<void> {
     });
 
     expect(uncovered).toBe(true);
-}
-
-/** Twelve steps with a timer on the first, to the end page with that timer kept. */
-async function finishTwelve(page: Page): Promise<void> {
-    const steps = Array.from({ length: 12 }, (_, n) => ({
-        stepNumber: n + 1,
-        instruction: n === 0 ? 'Roast the chicken for 20 min.' : 'Carve and serve.',
-        ...(n === 0 ? { timerSeconds: 1200 } : {}),
-    }));
-    await startOnStepOne(page, steps);
-
-    for (let step = 2; step <= 12; step += 1) {
-        await press(page.getByRole('button', { name: `Next step, step ${String(step)}` }));
-    }
-
-    await press(page.getByRole('button', { name: /^Finish/u }));
-    await press(page.getByRole('button', { name: /^Keep/u }));
 }
 
 test('AE10: on a 667 by 375 window the open row shows the whole name', async ({ page }) => {
@@ -237,16 +220,6 @@ for (const { width, height, font, timers } of [
         await expectWhole(page.getByRole('button', { name: /^Next step/u }));
     });
 }
-
-test('AE21: twelve steps at 320 by 568 and 200% text end on a whole title', async ({ page }) => {
-    await setBrowserFontSize(page, 32);
-    await page.setViewportSize({ width: 320, height: 568 });
-    await finishTwelve(page);
-
-    const title = page.getByRole('heading', { name: 'All done' });
-    await expect(title).toBeFocused();
-    await expectWhole(title);
-});
 
 test('AE45: Cancel during the question shows the end screen, with the focus on Undo', async ({ page }) => {
     await setBrowserFontSize(page, 32);

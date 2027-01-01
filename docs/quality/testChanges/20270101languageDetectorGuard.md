@@ -18,9 +18,9 @@ TEST-CHANGE: `packages/services/recipe-service/__tests__/integration/publicVersi
 
 ## The dependency list of recipe-core
 
-TEST-CHANGE: `packages/services/recipe-service/contract/__tests__/contract.test.ts` blob=fa17af1e6bb3ca3e794187510b8d0fb5b1564239
+TEST-CHANGE: `packages/services/recipe-service/contract/__tests__/contract.test.ts` blob=5fe3d19ae52f9e2f18520dc1f962dd8f9d342b10
 
 - kind: assertionEdit
-- reason: `recipe-core` gains one runtime dependency, `eld` 2.1.1, for the language check. The row's rule is kept: the list is pinned, and the new entry has no dependencies of its own.
+- reason: `recipe-core` gains one runtime dependency, `eld` 2.1.1, for the language check. The row's rule is kept: the list is pinned, and the new entry has no dependencies of its own. The list is now sorted with `localeCompare`, which gives the same order for these names.
 - coverage: this file, with one new assertion, and `languageDetectorImporters.test.ts`, which keeps the module that imports `eld` out of every app.
 - reviewer: qse

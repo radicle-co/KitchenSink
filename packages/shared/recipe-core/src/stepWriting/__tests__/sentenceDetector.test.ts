@@ -163,27 +163,30 @@ describe('the vote over the library', () => {
     const SENTENCE = 'Stir the sauce gently and season it to taste, then serve it hot.';
 
     /**
-     * The shortest of three runs of one call, and at least a millisecond, under which the clock's noise is the measure.
+     * The time of one call, and at least a millisecond, under which the clock's noise is the measure.
      *
      * @sideEffect Reads a clock.
      */
-    const fastest = (call: () => unknown): number =>
-        Math.max(
-            1,
-            Math.min(
-                ...[1, 2, 3].map(() => {
-                    const start = performance.now();
+    const timeOf = (call: () => unknown): number => {
+        const start = performance.now();
 
-                    call();
+        call();
 
-                    return performance.now() - start;
-                }),
-            ),
+        return Math.max(1, performance.now() - start);
+    };
+
+    /**
+     * How much longer the call takes for a text sixteen times as long: about 16 when linear, about 256 when quadratic.
+     * The two sizes are measured in turn, three times, so that a change of the machine's load falls on both, and the
+     * shortest time of each counts.
+     */
+    const growth = (callOfSize: (size: number) => unknown, size: number): number => {
+        const rounds = [1, 2, 3].map(
+            () => [timeOf(() => callOfSize(size)), timeOf(() => callOfSize(16 * size))] as const,
         );
 
-    /** How much longer the call takes for a text four times as long: about 4 when linear, about 16 when quadratic. */
-    const growth = (callOfSize: (size: number) => unknown, size: number): number =>
-        fastest(() => callOfSize(4 * size)) / fastest(() => callOfSize(size));
+        return Math.min(...rounds.map(([, long]) => long)) / Math.min(...rounds.map(([short]) => short));
+    };
 
     it.each([
         ['one long sentence', 'stir the sauce '],
@@ -201,7 +204,7 @@ describe('the vote over the library', () => {
         (_label, unit) => {
             const textOf = (size: number): string => unit.repeat(Math.ceil(size / unit.length));
 
-            expect(growth((size) => decide([textOf(size)], 'en', NAMES), 10_000)).toBeLessThan(8);
+            expect(growth((size) => decide([textOf(size)], 'en', NAMES), 10_000)).toBeLessThan(64);
         },
         SLOW_RUNNER,
     );
@@ -219,7 +222,7 @@ describe('the vote over the library', () => {
                         ),
                     500,
                 ),
-            ).toBeLessThan(8);
+            ).toBeLessThan(64);
         },
         SLOW_RUNNER,
     );

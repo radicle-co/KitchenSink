@@ -322,7 +322,12 @@ describe('the leaf property', () => {
             return Object.keys({ ...parser.dependencies, ...parser.peerDependencies });
         };
 
-        expect(Object.keys(manifest.dependencies).sort()).toStrictEqual(['eld', 'numeric-quantity', 'tldts', 'zod']);
+        expect(Object.keys(manifest.dependencies).sort((a, b) => a.localeCompare(b))).toStrictEqual([
+            'eld',
+            'numeric-quantity',
+            'tldts',
+            'zod',
+        ]);
         expect(await dependenciesOf('eld')).toStrictEqual([]);
         expect(await dependenciesOf('numeric-quantity')).toStrictEqual([]);
         expect(await dependenciesOf('tldts')).toStrictEqual(['tldts-core']);

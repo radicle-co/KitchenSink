@@ -7,7 +7,7 @@
  */
 import { pillOf } from '@commise/ui/testing/button-pill';
 import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { RecipeStatus } from '@kitchensink/recipe-core';
 import { AccessibilityInfo } from 'react-native';
 import type { FC } from 'react';
@@ -19,6 +19,9 @@ import { settle } from '../__fixtures__/settleKept.js';
 import { CookingScreen } from '../CookingScreen.native.js';
 import { DONE_SETTLE_MS } from '../doneSettle.js';
 
+// The casts in the two doubles below: each forwards every prop to the component it stands for, and neither React
+// Native's nor Tamagui's prop types can be written for a component that forwards any prop.
+//
 // react-native-web has no screen-reader focus event, and it drops `accessible`: the View and the Pressable put it on
 // the node instead. A Pressable is one element unless it says `accessible={false}`.
 vi.mock('react-native', async (importOriginal) => {
@@ -132,6 +135,7 @@ const spoken = () =>
 
 afterEach(() => {
     cleanup();
+    vi.useRealTimers();
     vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
 });
 
@@ -193,8 +197,9 @@ describe('a move the cook did not make', () => {
         await open();
         await press(/^Next step/u);
         await press(/^Next step/u);
+        vi.useFakeTimers();
         await press('Finish');
-        await act(() => new Promise((resolve) => setTimeout(resolve, DONE_SETTLE_MS + 50)));
+        await settle(() => vi.advanceTimersByTime(DONE_SETTLE_MS + 50));
         await press('Cook it again');
 
         expect(spoken().at(-1)).toContain('Chop the onion.');

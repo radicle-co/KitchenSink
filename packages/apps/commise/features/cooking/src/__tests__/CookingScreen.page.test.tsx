@@ -5,7 +5,7 @@
  * Mutation lens: keep the focus on the button, ask for it on opening, say the step twice, rename Next step once every
  * line is ticked, or lose the coming step, and a row fails.
  */
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { RecipeStatus } from '@kitchensink/recipe-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -64,6 +64,7 @@ const focused = () => document.activeElement;
 
 afterEach(() => {
     cleanup();
+    vi.useRealTimers();
     window.localStorage.clear();
 });
 
@@ -137,8 +138,9 @@ describe('the focus the cook did not move', () => {
         await open();
         await press(/^Next step/u);
         await press(/^Next step/u);
+        vi.useFakeTimers();
         await press('Finish');
-        await act(() => new Promise((resolve) => setTimeout(resolve, DONE_SETTLE_MS + 50)));
+        await settle(() => vi.advanceTimersByTime(DONE_SETTLE_MS + 50));
         await press('Cook it again');
 
         expect(focused()?.id).toBe(COOKING_STEP_FOCUS_ID);

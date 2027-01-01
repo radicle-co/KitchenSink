@@ -51,6 +51,8 @@ export const OWNER_COLUMNS = [
     // `recipe_statement_attestations.account_id` (0088): the cook who made a statement, kept after the recipe is gone
     // (0090). An app-user ULID until erasure swaps it for a token, so a reset must reach it like any other owner column.
     'account_id',
+    // The staff or cook who acted on an append-only record (0092, 0100, 0122), swapped for a token like `account_id`.
+    'actor_account_id',
 ] as const;
 
 /**

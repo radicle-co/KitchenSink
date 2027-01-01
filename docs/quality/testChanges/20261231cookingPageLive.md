@@ -217,14 +217,14 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen
 - coverage: this file and `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.page.native.test.tsx`. Left out: "still moves focus to the new focus line on a tick after that opening", because no tick moves focus.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.ingredients.test.tsx` blob=5fa2a958b665ccfdb5ee5232beaf29a898fa6e2c
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.ingredients.test.tsx` blob=29273263177498065a1fbf88bfc7e3c12fae1116
 
 - kind: assertionEdit
 - reason: the column starts at 1024 and 62rem; the note has no button.
 - coverage: this file, on both sides of the edge.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.ingredients.native.test.tsx` blob=98c9cc067e308c0653c265eef43f53877dae7bac
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.ingredients.native.test.tsx` blob=11d18c12387c3c4a2e1f2942c92405cb25fb8678
 
 - kind: assertionEdit
 - reason: the column starts at 1024; the note has no button.
@@ -294,7 +294,7 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/useCookingSes
 - coverage: this file.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/ingredients/__tests__/useCookingIngredientsPanel.test.tsx` blob=972f54443d44288295a986ee91247e71af54f116
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/ingredients/__tests__/useCookingIngredientsPanel.test.tsx` blob=5760c6341711c5cfd3cc0596d0551641d1778076
 
 - kind: assertionEdit
 - reason: the scale note is its words; its open button ends.
@@ -336,7 +336,7 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCo
 - coverage: this file.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCookingSession.integration.test.tsx` blob=57368f601b85bf7039b7cb1d1f74b03f919a7f31
+TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCookingSession.integration.test.tsx` blob=0eb5ee7c5f74262bf6761a505581fae1a615e4f8
 
 - kind: assertionEdit
 - reason: the counts, the focus place and "every line ticked" leave the session hook, which no screen reads; `isTicked` says the same of each line. `tick` and `untick` are `toggleLine`: the row for a command queued behind Next now ticks line 0 in an earlier press and then sends Next and three toggles from one render, with the old expectation.
@@ -567,7 +567,7 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageClas
 - coverage: this file.
 - reviewer: qse
 
-TEST-CHANGE: `packages/tools/repoGuards/__tests__/oneFileOneThing.test.ts` blob=031357db13c9d210d080090b595d64a98ecf2884
+TEST-CHANGE: `packages/tools/repoGuards/__tests__/oneFileOneThing.test.ts` blob=a1bd2eaa5d733c135dc1de80c3cc050113e32c08
 
 - kind: assertionEdit
 - reason: the count of classes in shared/cooking/src/errors.ts goes from 4 to 3: `InvalidLineIndexError` is deleted.

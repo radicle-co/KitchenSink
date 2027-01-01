@@ -135,4 +135,3 @@ recipes/common/scrollOpenList
 recipes/common/typeIngredientFilter	
 offline/signOutWhileOffline	HomeScreen, RecipeListScreen, login, profile
 visual/shellCapture	HomeScreen, RecipeDiscoveryScreen, RecipeListScreen, login, profile
-visual/cookingCapture	CookingModeScreen, HomeScreen, RecipeDetailScreen, RecipeListScreen

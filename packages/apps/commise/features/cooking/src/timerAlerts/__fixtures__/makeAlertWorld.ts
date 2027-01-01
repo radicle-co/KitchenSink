@@ -78,8 +78,9 @@ export function setup({
         });
     };
 
-    const record = (...next: KeptTimer[]): void =>
+    const record = (...next: KeptTimer[]): void => {
         tell({ status: 'ready', doc: { v: 2, rev: 1, entries: {}, timers: next } });
+    };
 
     function mount() {
         const ended = new Set<(event: { id: string; run: number }) => void>();

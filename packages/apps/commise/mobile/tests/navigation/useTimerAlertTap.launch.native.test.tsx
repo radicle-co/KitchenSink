@@ -75,7 +75,12 @@ function Navigator(): JSX.Element {
     useTimerAlertTap(ready);
 
     return (
-        <NavigationContainer ref={navigationRef} onReady={() => setReady(true)}>
+        <NavigationContainer
+            ref={navigationRef}
+            onReady={() => {
+                setReady(true);
+            }}
+        >
             <Stack.Navigator>
                 <Stack.Screen name="Tabs" component={Tabs} />
                 <Stack.Screen name="CookingMode" component={Blank} />
@@ -125,7 +130,9 @@ describe('the tap that started the app', () => {
                 </TimerProvider>
             </LocaleProvider>,
         );
-        await waitFor(() => expect(connect).toHaveBeenCalled());
+        await waitFor(() => {
+            expect(connect).toHaveBeenCalled();
+        });
         expect(tapped).not.toHaveBeenCalled();
 
         await act(async () => {
@@ -133,9 +140,9 @@ describe('the tap that started the app', () => {
             await ready;
         });
 
-        await waitFor(() =>
-            expect(navigationRef.getRootState()?.routes.map(({ name }) => name)).toEqual(['Tabs', 'CookingMode']),
-        );
+        await waitFor(() => {
+            expect(navigationRef.getRootState()?.routes.map(({ name }) => name)).toEqual(['Tabs', 'CookingMode']);
+        });
         expect(tapped).toHaveBeenCalledWith(TIMER, 1);
         expect(connect.mock.invocationCallOrder[0]).toBeLessThan(tapped.mock.invocationCallOrder[0]);
         const snapshot = nativeKeptSessionStore.getSnapshot();

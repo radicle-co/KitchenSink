@@ -14,7 +14,7 @@ import type { TimerAlerts as RealTimerAlerts } from '@commise/features-cooking/m
 
 type Props = Parameters<typeof RealTimerAlerts>[0];
 
-const seen = vi.hoisted(() => vi.fn());
+const seen = vi.hoisted(() => vi.fn<(props: Props) => void>());
 
 vi.mock('@clerk/expo', () => ({
     useAuth: () => ({ getToken: vi.fn().mockResolvedValue('tok'), userId: 'user_abc' }),

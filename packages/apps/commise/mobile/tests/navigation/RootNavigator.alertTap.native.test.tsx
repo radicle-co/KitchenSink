@@ -19,7 +19,9 @@ describe('RootNavigator', () => {
     it('listens to the alert taps only once it can move', async () => {
         renderWithProviders(<RootNavigator />);
 
-        await waitFor(() => expect(tapHook).toHaveBeenLastCalledWith(true));
+        await waitFor(() => {
+            expect(tapHook).toHaveBeenLastCalledWith(true);
+        });
         expect(tapHook.mock.calls[0]).toEqual([false]);
     });
 });

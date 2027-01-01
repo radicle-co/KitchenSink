@@ -7,7 +7,7 @@
  */
 interface StackRoute {
     readonly name: string;
-    readonly params?: object | undefined;
+    readonly params?: object;
 }
 
 interface CookingRoute {

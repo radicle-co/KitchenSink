@@ -11,7 +11,7 @@ import { TimerAlertsContext } from '../timerAlertsContext.js';
 
 function fakeReconciler() {
     const disconnect = vi.fn();
-    const connect = vi.fn((_session: AlertSession) => disconnect);
+    const connect = vi.fn<(session: AlertSession) => () => void>(() => disconnect);
     const alerts: Reconciler = {
         connect,
         getSnapshot: () => undefined,

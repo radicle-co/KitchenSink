@@ -81,7 +81,10 @@ export function createAlertPhone(channelName: () => string, asked: AlertsAsked):
 
     return {
         async permission() {
-            const { status, granted, canAskAgain } = await getPermissionsAsync();
+            const answer = await getPermissionsAsync();
+            const { granted, canAskAgain } = answer;
+            // Widened from the library's enum: its words are what the phone says.
+            const status: string = answer.status;
 
             if (status !== 'granted') {
                 // `granted` with another status is Android's app switch turned off, which no question can undo.

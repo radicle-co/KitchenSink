@@ -109,7 +109,7 @@ async function mountWithAlerts() {
     const endWhileAway = async (shown: boolean) => {
         await go('background');
 
-        if (shown && id !== undefined) {
+        if (shown) {
             phone.fire(id, false);
         }
 

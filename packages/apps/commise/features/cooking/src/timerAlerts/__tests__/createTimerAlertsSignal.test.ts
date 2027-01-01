@@ -92,7 +92,12 @@ describe('createTimerAlerts: one end, one signal', () => {
     });
 
     it.each([
-        { why: 'alerts were turned off', break: (w: Awaited<ReturnType<typeof away>>) => w.fake.permit('off') },
+        {
+            why: 'alerts were turned off',
+            break: (w: Awaited<ReturnType<typeof away>>) => {
+                w.fake.permit('off');
+            },
+        },
         {
             why: 'the permission cannot be read',
             break: (w: Awaited<ReturnType<typeof away>>) => w.fake.failing.add('permission'),
@@ -137,7 +142,10 @@ describe('createTimerAlerts: one end, one signal', () => {
 
                 world.fake.pending.delete(ID);
                 await settled();
-                world.fake.pending.set(ID, alert!);
+                if (alert !== undefined) {
+                    world.fake.pending.set(ID, alert);
+                }
+
                 world.fake.fire(ID, true);
             }
 

@@ -29,8 +29,6 @@ export function resetToHome(): void {
  * @param routes - The root stack's new routes, bottom first.
  * @sideEffect Replaces the root stack.
  */
-export function resetRootStack(
-    routes: readonly { readonly name: string; readonly params?: object | undefined }[],
-): void {
+export function resetRootStack(routes: readonly { readonly name: string; readonly params?: object }[]): void {
     navigationRef.resetRoot({ routes: [...routes], index: routes.length - 1 });
 }

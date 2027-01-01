@@ -167,7 +167,7 @@ describe('the vote over the library', () => {
      *
      * @sideEffect Reads a clock.
      */
-    const fastest = (call: () => void): number =>
+    const fastest = (call: () => unknown): number =>
         Math.max(
             1,
             Math.min(
@@ -182,7 +182,7 @@ describe('the vote over the library', () => {
         );
 
     /** How much longer the call takes for a text four times as long: about 4 when linear, about 16 when quadratic. */
-    const growth = (callOfSize: (size: number) => void, size: number): number =>
+    const growth = (callOfSize: (size: number) => unknown, size: number): number =>
         fastest(() => callOfSize(4 * size)) / fastest(() => callOfSize(size));
 
     it.each([

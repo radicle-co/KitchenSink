@@ -13,7 +13,7 @@ import { withoutTsComments } from './sourceComments.js';
 const SOURCE = 'packages/services/recipe-service/src';
 
 describe('the setting of the public-version switch', () => {
-    it('is named by the config schema and by nothing else', () => {
+    it('is named by the config schema and by its one reader, and by nothing else', () => {
         const naming = presentFiles([SOURCE])
             .filter((file) => file.endsWith('.ts') && !file.includes('__tests__'))
             .filter((file) =>
@@ -22,6 +22,9 @@ describe('the setting of the public-version switch', () => {
                 ),
             );
 
-        expect(naming).toStrictEqual([`${SOURCE}/config/config.types.ts`]);
+        expect([...naming].sort((a, b) => a.localeCompare(b))).toStrictEqual([
+            `${SOURCE}/config/config.types.ts`,
+            `${SOURCE}/import/publicVersion/publicVersionSwitch.ts`,
+        ]);
     });
 });

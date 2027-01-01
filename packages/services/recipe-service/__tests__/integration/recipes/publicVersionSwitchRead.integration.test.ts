@@ -6,7 +6,8 @@ import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { publicVersionMarketsOf, publicVersionsOpen } from '../../../src/import/publicVersion/publicVersionSwitch.js';
+import type { ApiConfig } from '../../../src/config/config.types.js';
+import { publicVersionMarketsIn, publicVersionsOpen } from '../../../src/import/publicVersion/publicVersionSwitch.js';
 import { RECIPE_APP_ENV_DEFAULTS } from '../../../tests/support/recipeAppEnv.js';
 
 /** A queue address nothing listens on: the config asks for one, and this suite sends nothing. */
@@ -24,17 +25,17 @@ async function openFor(setting: string | undefined): Promise<boolean> {
 
     vi.stubEnv('NODE_ENV', 'staging');
     vi.stubEnv('MEDIA_DISTRIBUTION_ID', 'E1234567890');
-    vi.stubEnv('DATABASE_URL', 'postgres://recipe_app@127.0.0.1:9/kitchensink_recipes');
+    vi.stubEnv('DATABASE_URL', 'postgres://127.0.0.1:9/mocked-tier');
     vi.stubEnv('PUBLIC_VERSION_MARKETS', setting);
     // `ConfigModule.forRoot` reads the environment when the module is imported.
     vi.resetModules();
     const { AppConfigModule } = await import('../../../src/config/config.module.js');
     const moduleRef = await Test.createTestingModule({ imports: [AppConfigModule] }).compile();
-    const configured = moduleRef.get(ConfigService).getOrThrow<string>('PUBLIC_VERSION_MARKETS');
+    const markets = publicVersionMarketsIn(moduleRef.get<ConfigService<ApiConfig, true>>(ConfigService));
 
     await moduleRef.close();
 
-    return publicVersionsOpen(publicVersionMarketsOf(configured));
+    return publicVersionsOpen(markets);
 }
 
 describe('the public-version switch of a started service', () => {

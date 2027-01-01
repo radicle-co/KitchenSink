@@ -136,25 +136,43 @@ function makeTie(copy: string, found: readonly NameFound[]): (measure: DigitMeas
     };
 }
 
+/** What a fact is: the one list of the kinds and of what each holds. */
+export type Fact =
+    | { readonly kind: 'amount'; readonly fact: AmountFact }
+    | { readonly kind: 'temperature'; readonly fact: TemperatureFact }
+    | { readonly kind: 'time'; readonly fact: TimeFact }
+    | { readonly kind: 'ingredient'; readonly fact: string };
+
+/** A fact and where it stands in the reading copy. */
+type ReadFact = { readonly at: number; readonly length: number } & Fact;
+
+/** The reading copy of one step and its facts: amounts and temperatures, then times, then names, each in reading order. */
+interface ReadStep {
+    readonly copy: string;
+    readonly facts: readonly ReadFact[];
+}
+
 /**
- * Build the sheet of a recipe.
+ * The one reader of a step's facts. The sheet is built on it, and so is whatever shows where a fact stands.
  *
- * @param source - The steps, the names of the ingredient lines and the language of both.
+ * @param source - The names of the ingredient lines and the language.
  * @param readTimes - The time reader, which answers in reading order. A number inside a time it answers is no
  *     amount and no temperature.
- * @returns One entry for each step, in order. The names are kept as they were given. Pure when `readTimes` is.
+ * @returns The reader of one step. Pure when `readTimes` is.
  */
-export function buildFactsSheet({ language, ingredientNames, steps }: FactsSource, readTimes: TimeReader): FactsSheet {
+export function stepReader(
+    { language, ingredientNames }: Omit<FactsSource, 'steps'>,
+    readTimes: TimeReader,
+): (step: string) => ReadStep {
     const findNames = nameFinder(ingredientNames, language);
 
-    const factsOf = (step: string): StepFacts => {
+    return (step) => {
         const copy = readingCopyOf(step);
         const written = ({ at, length }: { at: number; length: number }): string => copy.slice(at, at + length);
         const times = readTimes(copy);
         const found = findNames(copy);
         const tiedName = makeTie(copy, found);
-        const amounts: AmountFact[] = [];
-        const temperatures: TemperatureFact[] = [];
+        const measures: ReadFact[] = [];
         // Times and measures are both in reading order, so one pass over the times is enough.
         let next = 0;
 
@@ -171,27 +189,70 @@ export function buildFactsSheet({ language, ingredientNames, steps }: FactsSourc
                 continue;
             }
 
-            const { low, high, unit } = measure;
+            const { at, length, low, high, unit } = measure;
             const scale = TEMPERATURE_SCALES.get(unit);
 
             if (scale === undefined) {
-                const ingredient = tiedName(measure);
-                amounts.push({ low, high, unit, ingredient, written: written(measure) });
+                const fact = { low, high, unit, ingredient: tiedName(measure), written: written(measure) };
+                measures.push({ at, length, kind: 'amount', fact });
             } else {
-                temperatures.push({ low, high, scale, written: written(measure) });
+                const fact = { low, high, scale, written: written(measure) };
+                measures.push({ at, length, kind: 'temperature', fact });
             }
         }
 
         return {
-            amounts,
-            temperatures,
-            times: times.map((time) => ({
-                lowSeconds: time.lowSeconds,
-                highSeconds: time.highSeconds,
-                written: written(time),
-            })),
-            ingredients: found.map((hit) => hit.name),
+            copy,
+            facts: [
+                ...measures,
+                ...times.map((time): ReadFact => {
+                    const { at, length, lowSeconds, highSeconds } = time;
+
+                    return { at, length, kind: 'time', fact: { lowSeconds, highSeconds, written: written(time) } };
+                }),
+                ...found.map(({ at, length, name }): ReadFact => ({ at, length, kind: 'ingredient', fact: name })),
+            ],
         };
+    };
+}
+
+/**
+ * Build the sheet of a recipe.
+ *
+ * @param source - The steps, the names of the ingredient lines and the language of both.
+ * @param readTimes - As {@link stepReader} takes it.
+ * @returns One entry for each step, in order. The names are kept as they were given. Pure when `readTimes` is.
+ */
+export function buildFactsSheet({ language, ingredientNames, steps }: FactsSource, readTimes: TimeReader): FactsSheet {
+    const read = stepReader({ language, ingredientNames }, readTimes);
+
+    const factsOf = (step: string): StepFacts => {
+        const amounts: AmountFact[] = [];
+        const temperatures: TemperatureFact[] = [];
+        const times: TimeFact[] = [];
+        const ingredients: string[] = [];
+
+        for (const hit of read(step).facts) {
+            switch (hit.kind) {
+                case 'amount':
+                    amounts.push(hit.fact);
+                    break;
+                case 'temperature':
+                    temperatures.push(hit.fact);
+                    break;
+                case 'time':
+                    times.push(hit.fact);
+                    break;
+                case 'ingredient':
+                    ingredients.push(hit.fact);
+                    break;
+                default:
+                    // A new kind has to get its list here, or this does not compile.
+                    throw new Error(`unreachable fact kind: ${String(hit satisfies never)}`);
+            }
+        }
+
+        return { amounts, temperatures, times, ingredients };
     };
 
     return { language, ingredientNames, steps: steps.map(factsOf) };

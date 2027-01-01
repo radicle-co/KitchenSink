@@ -74,7 +74,7 @@ function digestOf(folder: string, file: string): string {
 }
 
 /** Every line of a file of the set, or a refusal that names the first bad one by its number. */
-function everyLine<Schema extends z.ZodType>(
+export function everyLine<Schema extends z.ZodType>(
     folder: string,
     file: string,
     schema: Schema,
@@ -196,6 +196,22 @@ export function recipesFor(set: EvaluationSet, part: SetPart, asked?: readonly s
 
         return recipe;
     });
+}
+
+/**
+ * @returns The recipe, whichever part it is in.
+ * @throws {BakeOffRefusal} When the id is held or is not in the set. Pure.
+ */
+export function recipeOf(set: EvaluationSet, id: string): SetRecipe {
+    requireNotHeld(set, [id]);
+
+    const recipe = [...set.parts.values()].flat().find((candidate) => candidate.id === id);
+
+    if (recipe === undefined) {
+        throw new BakeOffRefusal(`${id} is not in the set`);
+    }
+
+    return recipe;
 }
 
 /**

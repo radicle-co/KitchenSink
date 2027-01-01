@@ -151,7 +151,11 @@ for (const { width, height, scale } of [
                 expect(Math.abs(offset)).toBeLessThan(2);
             }
 
-            const paragraphs = page.getByRole('main').getByRole('paragraph').filter({ visible: true });
+            // Not the place in the top bar: its spoken form is a hidden span, which has no width to stay inside.
+            const paragraphs = page
+                .getByRole('main')
+                .getByRole('paragraph')
+                .filter({ hasNotText: /^Step \d/u, visible: true });
 
             await expect(paragraphs.filter({ hasText: /^Then step/u })).toBeVisible();
 
@@ -183,7 +187,7 @@ test.describe('a line with a very long word at 360 and 100% text', () => {
         const coming = page
             .getByRole('main')
             .getByRole('paragraph')
-            .filter({ hasText: /Schwarz\u00ad?w/u, visible: true });
+            .filter({ hasText: 'Schwarzwälderkirschtorte', visible: true });
         expect(await problemsOf(coming)).toEqual([]);
         expect(await onOneLine(coming, 'Schwarzwälderkirschtorte')).toBe(true);
     });

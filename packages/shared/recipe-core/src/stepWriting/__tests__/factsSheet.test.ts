@@ -306,7 +306,7 @@ describe('stepReader', () => {
         const step = 'Boil 2 eggs and 3 l of water for 1 h 30 min at 180 °C, then 5 min.';
         const source = { language: makeOutputLanguage('en'), ingredientNames: ['eggs', 'water'] };
         const read = stepReader(source, digitTimesOf)(step).facts;
-        const [sheet] = buildFactsSheet({ ...source, steps: [step] }, digitTimesOf).steps;
+        const sheet = buildFactsSheet({ ...source, steps: [step] }, digitTimesOf).steps.at(0);
         const kept = [sheet?.amounts, sheet?.temperatures, sheet?.times, sheet?.ingredients].reduce(
             (count, facts) => count + (facts?.length ?? 0),
             0,

@@ -248,7 +248,7 @@ export function buildFactsSheet({ language, ingredientNames, steps }: FactsSourc
                     break;
                 default:
                     // A new kind has to get its list here, or this does not compile.
-                    hit satisfies never;
+                    throw new Error(`unreachable fact kind: ${String(hit satisfies never)}`);
             }
         }
 

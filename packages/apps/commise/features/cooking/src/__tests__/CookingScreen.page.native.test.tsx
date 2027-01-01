@@ -1,0 +1,174 @@
+/**
+ * The native session on the Page look (plan 0019, C1): where the screen reader goes after a move, what the page shows of
+ * the steps, and the one button for the step forward.
+ *
+ * Mutation lens: leave the screen reader on the button, move it on opening or on a tick, rename Next step once every line
+ * is ticked, or lose the coming step, and a row fails.
+ */
+import { render } from '@commise/ui/testing/tamagui';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { RecipeStatus } from '@kitchensink/recipe-core';
+import { AccessibilityInfo } from 'react-native';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
+import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.native.js';
+import { settle } from '../__fixtures__/settleKept.js';
+import { CookingScreen } from '../CookingScreen.native.js';
+import { DONE_SETTLE_MS } from '../doneSettle.js';
+
+// react-native-web has no screen-reader focus event.
+vi.mock('react-native', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('react-native')>();
+
+    return {
+        ...actual,
+        AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: vi.fn() },
+    };
+});
+
+const { Wrapper } = makeCookingWrapper();
+
+const STEPS = [
+    { stepNumber: 1, instruction: 'Chop the onion.' },
+    { stepNumber: 2, instruction: 'Add the butter. Stir well.' },
+    { stepNumber: 3, instruction: 'Roast the meat. Baste it.' },
+];
+
+const screenOf = (visit: string) => {
+    const recipe = makeCookingRecipe({ id: 'page', status: RecipeStatus.PUBLISHED, steps: STEPS });
+
+    return (
+        <CookingScreen
+            key={visit}
+            read={{ kind: 'ready', recipe, viewerIsOwner: false }}
+            recipeId="page"
+            onLeave={vi.fn()}
+            onEdit={vi.fn()}
+            onHome={vi.fn()}
+        />
+    );
+};
+
+const open = async () => {
+    const view = render(screenOf('first'), { wrapper: Wrapper });
+    await settle();
+    await settle();
+
+    return {
+        // The same providers, so the kept session is read again by a new screen.
+        reopen: async () => {
+            view.rerender(screenOf('again'));
+            await settle();
+            await settle();
+        },
+    };
+};
+
+const press = async (name: string | RegExp) => {
+    await settle(() => {
+        fireEvent.click(screen.getByRole('button', { name }));
+    });
+};
+
+/** The words of each node the screen reader was sent to since the last clear. */
+const spoken = () =>
+    vi
+        .mocked(AccessibilityInfo.sendAccessibilityEvent)
+        .mock.calls.map(([node]) => (node as unknown as HTMLElement).textContent);
+
+afterEach(() => {
+    cleanup();
+    vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
+});
+
+describe('the screen reader after a move', () => {
+    it('is not moved when cooking opens', async () => {
+        await open();
+
+        expect(spoken()).toEqual([]);
+    });
+
+    it('goes to the new step’s words after Next step and Back', async () => {
+        await open();
+
+        await press(/^Next step/u);
+        expect(spoken().at(-1)).toContain('Add the butter.');
+
+        await press(/^Back to step 1/u);
+        expect(spoken().at(-1)).toContain('Chop the onion.');
+    });
+});
+
+describe('a move the cook did not make', () => {
+    it('is not made by a tick', async () => {
+        await open();
+        await press(/^Next step/u);
+        vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
+        await settle(() => {
+            fireEvent.click(screen.getByRole('checkbox', { name: 'Add the butter.' }));
+        });
+
+        expect(spoken()).toEqual([]);
+    });
+
+    it('is not made by a kept session that opens on step 3 with a ticked line', async () => {
+        const { reopen } = await open();
+        await press(/^Next step/u);
+        await press(/^Next step/u);
+        await settle(() => {
+            fireEvent.click(screen.getByRole('checkbox', { name: 'Baste it.' }));
+        });
+        vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
+        await reopen();
+
+        expect(screen.getByRole('checkbox', { name: 'Baste it.' }).getAttribute('aria-checked')).toBe('true');
+        expect(spoken()).toEqual([]);
+    });
+
+    it('goes to step 1’s words after Cook it again, from a session finished on step 3', async () => {
+        await open();
+        await press(/^Next step/u);
+        await press(/^Next step/u);
+        await press('Finish');
+        await act(() => new Promise((resolve) => setTimeout(resolve, DONE_SETTLE_MS + 50)));
+        await press('Cook it again');
+
+        expect(spoken().at(-1)).toContain('Chop the onion.');
+    });
+});
+
+describe('the page', () => {
+    it('shows the coming step under the current one', async () => {
+        await open();
+
+        expect(screen.getAllByText(/Then step\s2/u).length).toBeGreaterThan(0);
+        expect(screen.getByRole('region', { name: 'Step\u00a01 of 3' }).textContent).toContain('Chop the onion.');
+    });
+
+    it('keeps the name Next step when every line of the step is ticked', async () => {
+        await open();
+        await press(/^Next step/u);
+        await settle(() => {
+            fireEvent.click(screen.getByRole('checkbox', { name: 'Add the butter.' }));
+        });
+        await settle(() => {
+            fireEvent.click(screen.getByRole('checkbox', { name: 'Stir well.' }));
+        });
+
+        const nav = within(screen.getByRole('navigation'));
+
+        expect(nav.getByRole('button', { name: 'Next step, step 3' }).textContent).toBe('Next step');
+        // Both rows stay: a tick moves nothing.
+        expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    });
+
+    it('ends with the last words under the last step and one Finish button', async () => {
+        await open();
+        await press(/^Next step/u);
+        await press(/^Next step/u);
+
+        expect(screen.getAllByText('This is the last step.').length).toBeGreaterThan(0);
+        expect(within(screen.getByRole('navigation')).getByRole('button', { name: 'Finish' })).toBeTruthy();
+    });
+});

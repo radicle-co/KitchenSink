@@ -4,7 +4,7 @@
 import type { FC } from 'react';
 import { XStack } from 'tamagui';
 
-import { DoneButtonPair } from './DoneButtonPair.native.js';
+import { DoneButtonPair } from './DoneButtonPair.js';
 import type { DoneRowButtonsProps } from './sectionProps.js';
 
 /**

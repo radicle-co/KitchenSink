@@ -4,11 +4,11 @@
         "boolean-prop-selects-subtree": 8,
         "cross-platform-props-diverge": 35,
         "missing-component-doc": 161,
-        "missing-module-doc": 70,
-        "platform-singleton": 129,
+        "missing-module-doc": 67,
+        "platform-singleton": 133,
         "ref-api": 26,
         "undeclared-kind": 176,
-        "undocumented-prop": 315
+        "undocumented-prop": 314
     },
     "findings": [
         {
@@ -7171,7 +7171,7 @@
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresCooking/timerSection/BarCountClock",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarCount.native.tsx",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarCountClock.native.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
                 "ink",
@@ -7182,7 +7182,7 @@
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresCooking/timerSection/BarCountClock",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarCount.tsx",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarCountClock.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
                 "ink",
@@ -7193,7 +7193,7 @@
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresCooking/timerSection/BarCountWords",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarCount.native.tsx",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarCountWords.native.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
                 "ink",
@@ -7204,7 +7204,7 @@
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresCooking/timerSection/BarCountWords",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarCount.tsx",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarCountWords.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
                 "ink",
@@ -7237,7 +7237,7 @@
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresCooking/timerSection/BarNameOwnRow",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarName.native.tsx",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarNameOwnRow.native.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
                 "name",
@@ -7248,7 +7248,7 @@
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresCooking/timerSection/BarNameOwnRow",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarName.tsx",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarNameOwnRow.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
                 "name",
@@ -7259,7 +7259,7 @@
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresCooking/timerSection/BarPaused",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarName.native.tsx",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarPaused.native.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
                 "words"
@@ -7269,7 +7269,7 @@
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresCooking/timerSection/BarPaused",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarName.tsx",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarPaused.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
                 "words"
@@ -7358,10 +7358,20 @@
             ]
         },
         {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresCooking/timerSection/DoneButtonPair",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneButtonPair.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "web"
+            ]
+        },
+        {
             "rule": "undocumented-prop",
             "severity": "gap",
-            "component": "featuresCooking/timerSection/DoneButtonsBeside",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneRowButtons.native.tsx",
+            "component": "featuresCooking/timerSection/DoneButtonPair",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneButtonPair.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
                 "add",
@@ -7372,7 +7382,18 @@
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresCooking/timerSection/DoneButtonsBeside",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneRowButtons.tsx",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneButtonsBeside.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "add",
+                "stop"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/DoneButtonsBeside",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneButtonsBeside.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
                 "add",
@@ -7383,7 +7404,7 @@
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresCooking/timerSection/DoneButtonsUnder",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneRowButtons.native.tsx",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneButtonsUnder.native.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
                 "add",
@@ -7394,7 +7415,7 @@
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresCooking/timerSection/DoneButtonsUnder",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneRowButtons.tsx",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneButtonsUnder.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
                 "add",
@@ -7405,7 +7426,7 @@
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresCooking/timerSection/DoneRowAgo",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneRowWords.native.tsx",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneRowAgo.native.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
                 "line"
@@ -7415,7 +7436,7 @@
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresCooking/timerSection/DoneRowAgo",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneRowWords.tsx",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneRowAgo.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
                 "line"
@@ -7478,24 +7499,24 @@
         {
             "rule": "missing-module-doc",
             "severity": "gap",
-            "component": "featuresCooking/timerSection/FinishQuestion",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishQuestion.native.tsx",
+            "component": "featuresCooking/timerSection/FinishChoice",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishChoice.native.tsx",
             "message": "the file has no module docblock",
             "evidence": []
         },
         {
             "rule": "missing-module-doc",
             "severity": "gap",
-            "component": "featuresCooking/timerSection/FinishQuestion",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishQuestion.tsx",
+            "component": "featuresCooking/timerSection/FinishChoice",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishChoice.tsx",
             "message": "the file has no module docblock",
             "evidence": []
         },
         {
             "rule": "undocumented-prop",
             "severity": "gap",
-            "component": "featuresCooking/timerSection/FinishQuestion",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishQuestion.native.tsx",
+            "component": "featuresCooking/timerSection/FinishChoice",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishChoice.native.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
                 "back",
@@ -7507,8 +7528,8 @@
         {
             "rule": "undocumented-prop",
             "severity": "gap",
-            "component": "featuresCooking/timerSection/FinishQuestion",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishQuestion.tsx",
+            "component": "featuresCooking/timerSection/FinishChoice",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishChoice.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
                 "back",
@@ -7668,14 +7689,6 @@
                 "bar",
                 "strip"
             ]
-        },
-        {
-            "rule": "missing-module-doc",
-            "severity": "gap",
-            "component": "featuresCooking/timerSection/PausedTrayRow",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/PausedTrayRow.native.tsx",
-            "message": "the file has no module docblock",
-            "evidence": []
         },
         {
             "rule": "missing-module-doc",
@@ -7686,17 +7699,13 @@
             "evidence": []
         },
         {
-            "rule": "undocumented-prop",
-            "severity": "gap",
+            "rule": "platform-singleton",
+            "severity": "review",
             "component": "featuresCooking/timerSection/PausedTrayRow",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/PausedTrayRow.native.tsx",
-            "message": "props carry no JSDoc description",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/PausedTrayRow.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
             "evidence": [
-                "cancel",
-                "fraction",
-                "name",
-                "time",
-                "toggle"
+                "web"
             ]
         },
         {
@@ -7805,30 +7814,18 @@
             "rule": "missing-module-doc",
             "severity": "gap",
             "component": "featuresCooking/timerSection/RunningTrayRow",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/RunningTrayRow.native.tsx",
-            "message": "the file has no module docblock",
-            "evidence": []
-        },
-        {
-            "rule": "missing-module-doc",
-            "severity": "gap",
-            "component": "featuresCooking/timerSection/RunningTrayRow",
             "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/RunningTrayRow.tsx",
             "message": "the file has no module docblock",
             "evidence": []
         },
         {
-            "rule": "undocumented-prop",
-            "severity": "gap",
+            "rule": "platform-singleton",
+            "severity": "review",
             "component": "featuresCooking/timerSection/RunningTrayRow",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/RunningTrayRow.native.tsx",
-            "message": "props carry no JSDoc description",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/RunningTrayRow.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
             "evidence": [
-                "cancel",
-                "fraction",
-                "name",
-                "time",
-                "toggle"
+                "web"
             ]
         },
         {
@@ -8126,18 +8123,20 @@
         {
             "rule": "missing-module-doc",
             "severity": "gap",
-            "component": "featuresCooking/timerSection/TrayRows",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/TrayRows.native.tsx",
+            "component": "featuresCooking/timerSection/TrayScroller",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/TrayScroller.tsx",
             "message": "the file has no module docblock",
             "evidence": []
         },
         {
-            "rule": "missing-module-doc",
-            "severity": "gap",
-            "component": "featuresCooking/timerSection/TrayRows",
-            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/TrayRows.tsx",
-            "message": "the file has no module docblock",
-            "evidence": []
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresCooking/timerSection/TrayScroller",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/TrayScroller.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "web"
+            ]
         },
         {
             "rule": "missing-module-doc",

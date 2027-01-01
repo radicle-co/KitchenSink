@@ -118,3 +118,10 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/timerSection/__tests__/
 - reason: the started and done offers also give the spoken words. Two new rows hold the lengths that are not said in minutes.
 - coverage: this file. Red when an offer loses its spoken words.
 - reviewer: qse
+
+TEST-CHANGE: `packages/tools/repoGuards/__tests__/patternRegister.test.ts` blob=e2875e3dd1c686c76d7b0eec0a15717a35e1e3d0
+
+- kind: assertionEdit
+- reason: the timer section adds four components of mixed kind (GrabBar, LiveRowLayout, TimerBar, TimerTray) and one ref module, useTimerFocus.native.ts.
+- coverage: this file. Red when a listed id is not mixed, a mixed one is not listed, or a ref module is not in the register.
+- reviewer: qse

@@ -8,7 +8,7 @@
  * stop its flow from running at all — a flow driven against an unknown world produces failures that read
  * like app defects, which is exactly what turned one broken reseed into twenty-four misattributed reds.
  *
- * Usage: `e2e-seed reset [--mode seeded|empty|ambiguity|library|needsReview|cooking]`
+ * Usage: `e2e-seed reset [--mode seeded|empty|ambiguity|library|needsReview|cooking|collections]`
  *
  * `ambiguity` reconciles like `seeded`, then creates the signer's gate-AMBIGUOUS probe and waits for the gate's verdict
  * (`ensureAmbiguityProbe`). The probe is named for the word `provision` chose, read from the session state. It needs
@@ -102,5 +102,5 @@ await settingsResetVia(readIdentityOrigin(process.env)).reset(state.signer);
 
 console.error(
     `e2e-seed reset (${mode}): -${plan.deleteRecipeIds.length} recipes, ` +
-        `-${plan.deleteCollectionIds.length} collections, +${plan.create.length} recipes`,
+        `-${plan.deleteCollectionIds.length} collections, +${plan.create.length} recipes, +${plan.createCollections.length} collections`,
 );

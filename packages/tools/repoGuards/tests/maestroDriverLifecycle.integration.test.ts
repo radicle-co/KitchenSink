@@ -241,7 +241,10 @@ describe('maestro flow loop — the first failed reset stops the shard, a failed
      *
      * @sideEffect Writes stubs and a manifest to a temp directory, spawns bash, removes the directory.
      */
-    function runWith(failing: 'npx' | 'maestro'): { calls: string[]; output: string; status: number } {
+    function runWith(
+        failing: 'npx' | 'maestro',
+        flows: readonly string[] = FLOWS,
+    ): { calls: string[]; output: string; status: number } {
         const dir = mkdtempSync(join(tmpdir(), `maestro-${failing}-fails-`));
 
         try {
@@ -269,7 +272,7 @@ describe('maestro flow loop — the first failed reset stops the shard, a failed
                 'utf8',
             );
 
-            const result = spawnSync('bash', [SCRIPT, 'run-one', ...FLOWS], {
+            const result = spawnSync('bash', [SCRIPT, 'run-one', ...flows], {
                 cwd: REPO_ROOT, // where CI runs it: the script names the flows and the seed door by repository path
                 encoding: 'utf8',
                 env: {
@@ -297,6 +300,13 @@ describe('maestro flow loop — the first failed reset stops the shard, a failed
 
     const resets = (calls: readonly string[]) => calls.filter((call) => /^npx\t.*e2e-seed\/src\/reset\.ts/u.test(call));
     const flowRuns = (calls: readonly string[]) => calls.filter((call) => /^maestro\t.*\btest\b/u.test(call));
+
+    it('⛔ gives recipes/collectionsPagination the reset that seeds its collections', () => {
+        // `maestro` fails so the run is short; the reset has already happened by then.
+        const run = runWith('maestro', ['recipes/collectionsPagination']);
+
+        expect(resets(run.calls).map((call) => call.split('\t').slice(-2))).toEqual([['--mode', 'collections']]);
+    }, 60_000);
 
     describe('when the first reset fails', () => {
         let run: ReturnType<typeof runWith>;

@@ -664,6 +664,8 @@ LONG_LIBRARY_FLOWS=" recipes/headerScrollsAway recipes/pinnedIngredients "
 # decisions/0019), and the recipe with two identical lines that `recipes/detailLineTicks` ticks (ADR-0096). Only
 # these hold them, so every other flow's `^4 recipes$` count stays true.
 COOKING_FLOWS=" cooking/cookingModeFlow cooking/cookingSystemBack cooking/cookingIngredients cooking/cookingAlarm cooking/cookingAlert recipes/detailLineTicks "
+# The flows whose reset seeds more than one page of collections (`reset.ts --mode collections`), so the flow does not tap them in.
+COLLECTIONS_FLOWS=" recipes/collectionsPagination "
 
 # Where `e2e-seed provision` writes this run's fixture MANIFEST, and how it reaches the flows.
 #
@@ -2191,7 +2193,7 @@ maestro_announce_sandbox_stopped() {
 
 # maestro_seed_reset <mode>
 #
-# Reset the shard's seeded world before one flow (`e2e-seed reset --mode <mode>`: `seeded`, `empty`, `ambiguity`, `library`, `cooking` or `needsReview`). The
+# Reset the shard's seeded world before one flow (`e2e-seed reset --mode <mode>`). The
 # ONE place this script runs Node: it goes through `packages/tools/e2e-seed/runCli.sh`, which runs the bundle CI built
 # when `E2E_SEED_CLI_DIR` is set (a Maestro shard installs no `node_modules`) and the source through `tsx` when it is not
 # (a developer's machine). `maestroSeedCli.test.ts` holds that this is the script's only call to it.
@@ -2327,7 +2329,12 @@ maestro_run_flow_list() {
                                     *)
                                         case "$COOKING_FLOWS" in
                                             *" ${f} "*) reseed_mode=cooking ;;
-                                            *) reseed_mode=seeded ;;
+                                            *)
+                                                case "$COLLECTIONS_FLOWS" in
+                                                    *" ${f} "*) reseed_mode=collections ;;
+                                                    *) reseed_mode=seeded ;;
+                                                esac
+                                                ;;
                                         esac
                                         ;;
                                 esac

@@ -547,6 +547,12 @@ export async function applyPlan(
         await sleep(spacing);
     }
 
+    // Serial: the service lists newest first, so creation order decides which page a collection lands on.
+    for (const name of plan.createCollections) {
+        await client.createCollection({ name, visibility: 'private' });
+        await sleep(spacing);
+    }
+
     if (plan.create.length === 0) {
         return;
     }

@@ -45,7 +45,7 @@ describe('planWorldReset — seeded mode', () => {
 
         // The flat case matters: this runs ~35 times per job, and a plan that recreated the world every
         // time would spend the write throttle and add a minute per flow for no change.
-        expect(plan).toEqual({ deleteRecipeIds: [], deleteCollectionIds: [], create: [] });
+        expect(plan).toEqual({ deleteRecipeIds: [], deleteCollectionIds: [], create: [], createCollections: [] });
     });
 
     it('creates every signer recipe against an empty world, and NEVER the co-author"s', () => {
@@ -205,6 +205,7 @@ describe('planWorldReset — empty mode', () => {
             deleteRecipeIds: [],
             deleteCollectionIds: [],
             create: [],
+            createCollections: [],
         });
     });
 });
@@ -418,6 +419,7 @@ describe('planWorldReset — library mode', () => {
             deleteRecipeIds: [],
             deleteCollectionIds: [],
             create: [],
+            createCollections: [],
         });
     });
 
@@ -465,6 +467,7 @@ describe('planWorldReset — cooking mode', () => {
             deleteRecipeIds: [],
             deleteCollectionIds: [],
             create: [],
+            createCollections: [],
         });
     });
 
@@ -540,5 +543,29 @@ describe('resetModeFrom', () => {
     it('refuses a mode the planner does not define, or a missing value', () => {
         expect(() => resetModeFrom(['--mode', 'cookng'])).toThrow(/--mode must be one of/u);
         expect(() => resetModeFrom(['--mode'])).toThrow(/--mode must be one of/u);
+    });
+});
+
+describe('planWorldReset — collections mode', () => {
+    it('creates the pagination target FIRST, then twenty fillers, so the target lands on the second page', () => {
+        const plan = planWorldReset(settled(), manifest, 'collections');
+
+        expect(plan.createCollections).toEqual([
+            'Maestro pagination target',
+            ...Array.from({ length: 20 }, () => 'Maestro pagination filler'),
+        ]);
+        expect(plan.create).toEqual([]);
+    });
+
+    it('still clears the collections already there', () => {
+        const plan = planWorldReset({ ...settled(), collections: [{ id: 'old' }] }, manifest, 'collections');
+
+        expect(plan.deleteCollectionIds).toEqual(['old']);
+    });
+
+    it('creates no collection in any other mode', () => {
+        for (const mode of RESET_MODES.filter((candidate) => candidate !== 'collections')) {
+            expect(planWorldReset(snapshot(), manifest, mode).createCollections, mode).toEqual([]);
+        }
     });
 });

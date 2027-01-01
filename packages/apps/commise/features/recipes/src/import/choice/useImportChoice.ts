@@ -57,16 +57,16 @@ function freePlaceOf({ kind }: ReturnType<typeof slotStandingOf>): boolean | und
 export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
     const [cooksState, dispatch] = useReducer(importChoiceReducer, INITIAL_IMPORT_CHOICE);
     const reads = useImportChoiceReads(entry, cooksState);
-    const { facts, local, item, slots } = reads;
+    const { facts, local, slots } = reads;
 
     const screen = screenOf(facts, local);
     const path = pathOf(entry, local);
     // A refused save says the places are full until they are read again.
     const saidFull = local.slotsFullAt !== null && slots.dataUpdatedAt <= local.slotsFullAt;
     const freeSlot = saidFull ? false : freePlaceOf(slotStandingOf(slots.data, slots.isPending));
-    const hasChoice = shownOfferOf(item.data?.item.offer) !== undefined;
+    const hasChoice = shownOfferOf(facts.item.data?.item.offer) !== undefined;
     const exits = exitsOf(screen, { path, freeSlot, hasChoice });
-    const privateRecipeId = entry.kind === 'recipe' ? entry.recipeId : (item.data?.item.recipeId ?? undefined);
+    const privateRecipeId = entry.kind === 'recipe' ? entry.recipeId : (facts.item.data?.item.recipeId ?? undefined);
 
     const { startChoice, share, publishShown, publishVersion, sendExit, sending } = useImportChoiceCommands({
         reads,
@@ -81,7 +81,7 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
 
     const walkBy = (exit: Exit) => {
         if (exit.landing === 'choice') {
-            const shown = reads.job.data;
+            const shown = facts.job.data;
             dispatch({
                 type: 'wentToChoice',
                 from: shown === undefined ? null : { jobId: reads.jobId, attempts: shown.attempts },
@@ -108,7 +108,7 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
 
     // A Publish that got no answer is found by a later read: the lists and private places are then out of date.
     const queryClient = useQueryClient();
-    const jobState = reads.job.data?.state;
+    const jobState = facts.job.data?.state;
     const settle = useEffectEvent(() => {
         if (local.unansweredPublish !== null && jobState === 'published') {
             dispatch({ type: 'publishSettled' });
@@ -229,7 +229,7 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
         notice: noticeFor(screen, local.notice),
         standing: noticeFor(screen, local.standing),
         ageQuestion: local.age.kind === 'asking',
-        allowance: item.data?.allowance,
+        allowance: facts.item.data?.allowance,
         busy: sending,
     };
 }

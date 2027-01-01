@@ -510,7 +510,8 @@ const wentBack = ({ atChoice }: ImportChoiceLocal, jobId: string, job: PublicVer
 
 /** The item still names a job that is cancelled: it is older than the job, and never shows the choice. Pure. */
 const behind = (item: Read<ImportItemRead>): ImportChoiceScreen => ({
-    kind: item.lastFailed ? 'notLoaded' : 'loading',
+    // While it is read again the cache still holds the last try's error.
+    kind: item.lastFailed && !item.fetching ? 'notLoaded' : 'loading',
 });
 
 /** The job of this visit, which goes before everything else the item says while it is not `cancelled`. Pure. */

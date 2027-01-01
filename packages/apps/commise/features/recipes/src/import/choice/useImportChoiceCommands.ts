@@ -230,7 +230,7 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
     };
 
     const startChoice = (choice: 'public' | 'both') => {
-        const offer = shownOfferOf(reads.item.data?.item.offer);
+        const offer = shownOfferOf(reads.facts.item.data?.item.offer);
 
         if (offer !== undefined && !rereadIfOfferStale()) {
             send('start', () => startFrom(choice, offer));
@@ -388,14 +388,18 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
                 });
 
                 return;
-            case 'deleteImport':
-                sendDiscard(exit, 'delete', async () => {
-                    await remove.mutateAsync(entry.kind === 'item' ? entry.importId : '');
 
-                    return () => {
-                        dispatch({ type: 'discarded' });
-                    };
-                });
+            case 'deleteImport':
+                // A saved recipe has no import to delete.
+                if (entry.kind === 'item') {
+                    sendDiscard(exit, 'delete', async () => {
+                        await remove.mutateAsync(entry.importId);
+
+                        return () => {
+                            dispatch({ type: 'discarded' });
+                        };
+                    });
+                }
         }
     };
 

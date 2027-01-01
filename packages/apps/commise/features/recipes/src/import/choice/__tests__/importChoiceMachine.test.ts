@@ -437,6 +437,7 @@ describe('screenOf — a job another device cancelled', () => {
     it.each([
         ['is read again', {}, 'loading'],
         ['failed to be read again', { lastFailed: true }, 'notLoaded'],
+        ['failed and is being read again', { lastFailed: true, fetching: true }, 'loading'],
     ])('never offers the choice while an item that names it %s', (_name, extra, page) => {
         const facts = makeItemFacts(item, { job, item: makeRead(item, extra) });
 

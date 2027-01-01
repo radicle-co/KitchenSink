@@ -1008,6 +1008,66 @@ describe('useImportChoice — after a command', () => {
         expect(setup.result.current.notice).toMatchObject({ kind: 'publishNoAnswer' });
     });
 
+    it('finds a lost publish though the app takes a fresh read as current', async () => {
+        const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 } } });
+        const setup = await opened(ITEM, { ...readyItem(), queryClient });
+        setup.spies.publish.mockImplementation(() => {
+            setup.state.job = makeJob('published');
+            setup.state.item = makeItemRead({ stage: 'saved', recipeId: RECIPE_ID, jobState: 'published' });
+
+            return Promise.reject(new ServiceUnreachableError('lost'));
+        });
+
+        await press(setup, (choice) => {
+            choice.actions.publish();
+        });
+
+        expect(kind(setup)).toBe('done');
+    });
+
+    it('is gone at once when a lost discard finds nothing left to read', async () => {
+        const setup = await opened(ITEM, { ...readyItem(), full: true });
+        setup.spies.cancel.mockImplementation(() => {
+            setup.spies.job.mockRejectedValue(new NotFoundError('gone'));
+            setup.spies.item.mockRejectedValue(new NotFoundError('gone'));
+
+            return Promise.reject(new ServiceUnreachableError('lost'));
+        });
+
+        await press(setup, (choice) => {
+            choice.actions.press('discard');
+        });
+
+        expect(setup.result.current.screen).toEqual({ kind: 'gone', announce: null });
+        expect(setup.host.announce).not.toHaveBeenCalled();
+    });
+
+    it('finds the published version once the connection is back', async () => {
+        const setup = await opened(ITEM, { ...readyItem(), queryClient: appCache() });
+        setup.spies.publish.mockImplementation(() => {
+            onlineManager.setOnline(false);
+            setup.spies.job.mockRejectedValue(new ServiceUnreachableError('down'));
+            setup.spies.item.mockRejectedValue(new ServiceUnreachableError('down'));
+
+            return Promise.reject(new ServiceUnreachableError('lost'));
+        });
+        await press(setup, (choice) => {
+            choice.actions.publish();
+        });
+
+        setup.spies.job.mockResolvedValue(makeJob('published'));
+        setup.spies.item.mockResolvedValue(
+            makeItemRead({ stage: 'saved', recipeId: RECIPE_ID, jobState: 'published' }),
+        );
+        await act(() => {
+            onlineManager.setOnline(true);
+
+            return vi.advanceTimersByTimeAsync(5000);
+        });
+
+        expect(kind(setup)).toBe('done');
+    });
+
     it('follows the job a lost second Start made', async () => {
         const setup = await opened(ITEM);
 
@@ -1066,7 +1126,7 @@ describe('useImportChoice — after a command', () => {
         );
         await pass(20000);
 
-        expect(kind(setup)).toBe('writing');
+        expect(setup.result.current.screen).toMatchObject({ kind: 'writing', version: { jobId: THIRD_JOB } });
         expect(askedStarted()).toBe(before);
     });
 

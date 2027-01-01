@@ -3,12 +3,14 @@
  * the later route's offer. Nothing is copied out of the query cache.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { QueryClient, QueryKey, QueryObserverResult } from '@tanstack/react-query';
+import type { FetchQueryOptions, QueryClient, QueryKey, QueryObserverResult } from '@tanstack/react-query';
 
 import { isNotFoundError } from '@kitchensink/recipe-service-client';
 import {
+    importQueries,
     publicVersionQueries,
     recipeServiceKeys,
+    rereadPublicVersionJobAndImports,
     useImportItem,
     usePrivateSlots,
     usePublicVersionJob,
@@ -40,15 +42,16 @@ function readOf<TData>(
  *
  * @sideEffect Reads from the service and writes the cache.
  */
-async function readOnce<TData>(queryClient: QueryClient, queryKey: QueryKey, queryFn: () => Promise<TData>) {
+async function readOnce<TData, TKey extends QueryKey>(
+    queryClient: QueryClient,
+    options: FetchQueryOptions<TData, Error, TData, TKey>,
+): Promise<TData | undefined> {
     // A try that is already waiting would be joined, and it may never end.
-    await queryClient.cancelQueries({ queryKey, exact: true });
+    await queryClient.cancelQueries({ queryKey: options.queryKey, exact: true });
 
     try {
-        const data = await queryFn();
-        queryClient.setQueryData(queryKey, data);
-
-        return data;
+        // Never the cache's answer, and no retry: she waits on this press.
+        return await queryClient.fetchQuery({ ...options, staleTime: 0, retry: () => false, networkMode: 'always' });
     } catch {
         return undefined;
     }
@@ -104,22 +107,17 @@ export function useImportChoiceReads(entry: ImportChoiceEntry, cooksState: Impor
      */
     const readAgain = async (afterStart: boolean) => {
         if (entry.kind === 'item') {
-            await readOnce(queryClient, recipeServiceKeys.importItem(importId, ordinal), () =>
-                client.getImportItem(importId, ordinal),
-            );
+            await readOnce(queryClient, importQueries(client).item(importId, ordinal));
         } else if (afterStart) {
             void queryClient.invalidateQueries({ queryKey: recipeServiceKeys.recipe(recipeId) });
         }
 
-        return jobId === ''
-            ? undefined
-            : readOnce(queryClient, recipeServiceKeys.publicVersionJob(jobId), () => client.getPublicVersionJob(jobId));
+        return jobId === '' ? undefined : readOnce(queryClient, publicVersionQueries(client).job(jobId));
     };
 
     /** Read the item and the job again. @sideEffect Invalidates queries. */
     const reread = () => {
-        void queryClient.invalidateQueries({ queryKey: recipeServiceKeys.imports });
-        void queryClient.invalidateQueries({ queryKey: recipeServiceKeys.publicVersionJob(jobId) });
+        void rereadPublicVersionJobAndImports(queryClient, jobId);
 
         if (entry.kind === 'recipe') {
             void queryClient.invalidateQueries({ queryKey: recipeServiceKeys.publicVersionOffer(recipeId) });
@@ -149,7 +147,7 @@ export function useImportChoiceReads(entry: ImportChoiceEntry, cooksState: Impor
     /** When the offer on the page was read. */
     const offerReadAt = entry.kind === 'item' ? item.dataUpdatedAt : versionOffer.dataUpdatedAt;
 
-    return { facts, local, jobId, item, job, slots, shareOffer, offerReadAt, reread, readAgain, holdOffer };
+    return { facts, local, jobId, slots, shareOffer, offerReadAt, reread, readAgain, holdOffer };
 }
 
 export type ImportChoiceReads = ReturnType<typeof useImportChoiceReads>;

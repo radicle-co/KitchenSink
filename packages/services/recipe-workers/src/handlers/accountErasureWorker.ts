@@ -1251,7 +1251,7 @@ export const purgeTestPrincipalRows = async (
         `);
 
         // Its recipes are locked in id order first, as in the erasure (migration 0122): a grant in flight is waited for, so
-        //     its act is relabelled below.
+        // its act is relabelled below.
         await tx.execute(sql`SELECT 1 FROM recipes WHERE owner_id = ${ownerId} ORDER BY id FOR UPDATE`);
 
         // 2b. The principal's statement records are relabelled, never deleted: the append-only trigger (0090) refuses every

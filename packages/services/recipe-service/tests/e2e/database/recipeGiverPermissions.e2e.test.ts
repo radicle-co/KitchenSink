@@ -186,6 +186,15 @@ describe('recipe_giver_permissions (migration 0122)', () => {
             expect(await held(id)).toBe(true);
         });
 
+        it('holds a granted recipe again once its origin is no longer person, though it still counts as from a person', async () => {
+            const id = await recipe();
+
+            await act(pool, id, 'granted');
+            await pool.query('UPDATE recipes SET statement_kind = NULL WHERE id = $1', [id]);
+
+            expect(await held(id)).toBe(true);
+        });
+
         it('keeps a granted recipe with a correction hold hidden', async () => {
             const id = await recipe({ hold: true });
 
@@ -343,6 +352,7 @@ describe('recipe_giver_permissions (migration 0122)', () => {
 
             await expect(act(pool, id, 'namingWithdrawn')).rejects.toThrow('account is being erased');
             await act(pool, id, 'revoked');
+            await act(pool, id, 'namingWithdrawn', { actor: STAFF });
         });
 
         it('needs a grant before a withdrawal, and one of each act per recipe', async () => {

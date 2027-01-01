@@ -4886,6 +4886,8 @@ components:
                                     - text
                               isUserEntered:
                                 type: boolean
+                              isWholeLine:
+                                type: boolean
                               userCalories:
                                 type: number
                                 minimum: 0
@@ -5073,6 +5075,8 @@ components:
                                     - attribute
                                     - text
                               isUserEntered:
+                                type: boolean
+                              isWholeLine:
                                 type: boolean
                               userCalories:
                                 type: number
@@ -5950,6 +5954,8 @@ components:
           type: boolean
         hiddenReason:
           type: string
+        notKeepableReason:
+          type: string
         deletedAt:
           type: string
           format: date-time
@@ -6105,6 +6111,8 @@ components:
         holdsPrivateFood:
           type: boolean
         hiddenReason:
+          type: string
+        notKeepableReason:
           type: string
         deletedAt:
           type: string
@@ -8653,6 +8661,8 @@ components:
                         - text
                   isUserEntered:
                     type: boolean
+                  isWholeLine:
+                    type: boolean
                   userCalories:
                     type: number
                     minimum: 0
@@ -9104,6 +9114,8 @@ components:
         holdsPrivateFood:
           type: boolean
         hiddenReason:
+          type: string
+        notKeepableReason:
           type: string
         deletedAt:
           type: string

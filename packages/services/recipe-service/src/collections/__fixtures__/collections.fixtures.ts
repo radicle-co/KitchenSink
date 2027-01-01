@@ -3,7 +3,7 @@
  * fully-populated Drizzle row (dates as real `Date`s, matching what `node-postgres` hands back), so the
  * service/DAL mapping and date→ISO conversion can be exercised without a database.
  */
-import { decodeOrigin } from '@kitchensink/recipe-core/recipe-state';
+import { decodeOrigin, readSourceOf } from '@kitchensink/recipe-core/recipe-state';
 
 import type { CollectionRow, RecipeCollectionRow } from '../../database/schema/collections.js';
 import type { RecipeRow } from '../../database/schema/recipes.js';
@@ -62,7 +62,7 @@ export function makeRecipeRow(overrides: Partial<RecipeRow> = {}): RecipeRow {
         sourceConfirmedAt: FIXED_DATE,
         sourceCorrectionHold: false,
         origin,
-        ...decodeOrigin(origin),
+        ...readSourceOf(decodeOrigin(origin)),
         contentPastedAt: null,
         sourceUrl: null,
         sourceAttribution: null,

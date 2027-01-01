@@ -126,7 +126,7 @@ TEST-CHANGE: `packages/shared/cooking/src/__tests__/timer.property.test.ts` blob
 - coverage: this file, which also proves that it reaches two Undos. Red with a start that drops every Undo.
 - reviewer: qse
 
-TEST-CHANGE: `packages/shared/cooking/src/__tests__/timer.test.ts` blob=23437656fa77ee7aaddebfffdf2f41bed07d4d58
+TEST-CHANGE: `packages/shared/cooking/src/__tests__/timer.test.ts` blob=5e8eeb8c8253aaf75a40ed47be46ad670e991f5a
 
 - kind: assertionEdit
 - reason: each cancelled timer keeps its own Undo, so "a second cancel replaces it" is now "both are held"; limit rows type `limit: 1`.

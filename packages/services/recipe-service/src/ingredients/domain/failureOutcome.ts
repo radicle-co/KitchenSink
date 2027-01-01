@@ -33,6 +33,8 @@ export interface NewFailure {
     readonly tiersUnavailable: readonly CascadeTierId[];
     /** ⛔ Operator-only text, never on the wire (R5). */
     readonly detail: string | null;
+    /** The name is a whole line, kept as written because no name was read from it. */
+    readonly isWholeLine: boolean;
 }
 
 /** What the resolution cascade concluded before food was asked. */
@@ -148,6 +150,7 @@ export function failureOf(input: {
         ...reasonOf(input.food, cascade),
         tiersConsulted: cascade.kind === 'exhausted' ? cascade.consulted : [],
         tiersUnavailable: cascade.kind === 'exhausted' ? cascade.unavailable : [],
+        isWholeLine: false,
     };
 }
 
@@ -157,9 +160,10 @@ export function failureOf(input: {
  *
  * @param name - The cook's name.
  * @param normalizedKey - Its key (unused for convergence, which the dedup index skips for declarations).
+ * @param isWholeLine - Whether the name is a whole line, kept as written.
  * @returns The record to write. Pure.
  */
-export function declaredFailure(name: string, normalizedKey: string): NewFailure {
+export function declaredFailure(name: string, normalizedKey: string, isWholeLine: boolean): NewFailure {
     return {
         name,
         normalizedKey,
@@ -169,6 +173,7 @@ export function declaredFailure(name: string, normalizedKey: string): NewFailure
         tiersConsulted: [],
         tiersUnavailable: [],
         detail: null,
+        isWholeLine,
     };
 }
 

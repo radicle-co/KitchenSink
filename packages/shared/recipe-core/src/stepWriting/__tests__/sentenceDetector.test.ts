@@ -2,6 +2,8 @@
  * The detector over the real library, and the vote's examples through it. One file loads the library, so that a test run
  * loads its data once.
  */
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import { languageProfile } from '../languageProfile.js';
@@ -192,5 +194,161 @@ describe('the vote over the library', () => {
         );
 
         expect(performance.now() - start).toBeLessThan(1_000);
+    });
+});
+
+/**
+ * The calibration: both parts of `fixtures/languageCalibration/`, each recipe with no page language, its own, and `en`.
+ * The columns say what the vote answers; `record.md` there says how the parts were written and read.
+ */
+interface Fixture {
+    readonly id: string;
+    readonly language: string;
+    readonly pageLanguage: string;
+    readonly expected: readonly string[];
+    readonly names: readonly string[];
+    readonly steps: readonly string[];
+}
+
+const HEADER = 'id\tlanguage\tpageLanguage\tnoPage\trightPage\tenPage\tnames\tsteps';
+
+/** @sideEffect Reads the file. */
+function partOf(name: string): readonly Fixture[] {
+    const [header, ...lines] = readFileSync(
+        new URL(`./fixtures/languageCalibration/${name}.tsv`, import.meta.url),
+        'utf8',
+    )
+        .trimEnd()
+        .split('\n');
+
+    expect(header).toBe(HEADER);
+
+    return lines.map((line) => {
+        const [
+            id = '',
+            language = '',
+            pageLanguage = '',
+            noPage = '',
+            rightPage = '',
+            enPage = '',
+            names = '',
+            steps = '',
+        ] = line.split('\t');
+
+        return {
+            id,
+            language,
+            pageLanguage,
+            expected: [noPage, rightPage, enPage],
+            names: names.split(' | '),
+            steps: steps.split(' | '),
+        };
+    });
+}
+
+const setting = partOf('setting');
+const bar = partOf('bar');
+
+const RUNS = ['noPage', 'rightPage', 'enPage'] as const;
+const pagesOf = (recipe: Fixture): readonly (string | undefined)[] => [undefined, recipe.pageLanguage, 'en'];
+
+const answer = (recipe: Fixture, page: string | undefined, added: readonly string[] = []): string =>
+    decide([...recipe.steps, ...added], page, recipe.names) ?? 'unsure';
+
+const ofOneLanguage = (recipe: Fixture): boolean =>
+    [...sentenceDetector.languages].some((language) => language === recipe.language);
+
+const isLonger = (recipe: Fixture): boolean => recipe.steps.length >= 3;
+
+/**
+ * Recipes of one language that are answered with another one, each accepted by name by the product owner.
+ * `ku-long-1`: the detector reads this Kurdish text as Basque with confidence, which no threshold repairs.
+ */
+const ACCEPTED_WRONG: ReadonlySet<string> = new Set(['ku-long-1']);
+
+/**
+ * How many longer recipes of the held-out part, pasted, may end "not sure" (Malay, Hindi and Marathi apart, which
+ * mostly do). The product owner's bar was 1 in 50; he accepted this count, mostly Russian and Bulgarian, which a page
+ * that names its language decides.
+ */
+const MOST_UNSURE = 16;
+
+const NEAR_PAIRS = ['no', 'da', 'hr', 'sr', 'cs', 'sk', 'pt', 'ms', 'uk', 'ru', 'hi', 'mr', 'nl'];
+
+describe('the calibration', () => {
+    it.each([
+        ['setting', setting],
+        ['held-out', bar],
+    ])('answers each recipe of the %s part as its columns say', (_label, part) => {
+        const differing = part.flatMap((recipe) =>
+            pagesOf(recipe).flatMap((page, run) => {
+                const got = answer(recipe, page);
+
+                return got === recipe.expected[run] ? [] : [`${recipe.id}/${RUNS[run]}: ${got}`];
+            }),
+        );
+
+        expect(differing).toEqual([]);
+    });
+
+    it('answers no recipe of one known language with another language', () => {
+        const wrong = [...setting, ...bar].filter(
+            (recipe) =>
+                ofOneLanguage(recipe) &&
+                !ACCEPTED_WRONG.has(recipe.id) &&
+                pagesOf(recipe).some((page) => ![recipe.language, 'unsure'].includes(answer(recipe, page))),
+        );
+
+        expect(wrong.map((recipe) => recipe.id)).toEqual([]);
+    });
+
+    const withLine = (line: string): string[] =>
+        bar
+            .filter((recipe) => ofOneLanguage(recipe) && isLonger(recipe) && recipe.language !== 'en')
+            .filter((recipe) => !ACCEPTED_WRONG.has(recipe.id))
+            .flatMap((recipe) =>
+                [undefined, recipe.pageLanguage].flatMap((page) => {
+                    const got = answer(recipe, page, [line]);
+
+                    return [recipe.language, 'unsure'].includes(got)
+                        ? []
+                        : [`${recipe.id}/${page === undefined ? 'noPage' : 'rightPage'}: ${got}`];
+                }),
+            );
+
+    it('lets one English line after the last step decide no longer recipe', () => {
+        expect(withLine(ENGLISH_LINE)).toEqual([]);
+    });
+
+    it('is turned by a long English line only for the recipes named here, a known limit', () => {
+        expect(withLine('Serve hot with rice or naan and a big spoon of yogurt on the side.')).toEqual([
+            'am-long-2/noPage: en',
+            'am-long-2/rightPage: en',
+            'zh-long-2/noPage: en',
+            'zh-long-2/rightPage: en',
+        ]);
+    });
+
+    it('leaves few longer recipes "not sure" with no page language', () => {
+        const unsure = bar.filter(
+            (recipe) =>
+                ofOneLanguage(recipe) &&
+                isLonger(recipe) &&
+                !['ms', 'hi', 'mr'].includes(recipe.language) &&
+                answer(recipe, undefined) === 'unsure',
+        );
+
+        expect(unsure.length).toBeLessThanOrEqual(MOST_UNSURE);
+    });
+
+    it('holds enough held-out recipes of each language for its numbers to mean something', () => {
+        const count = (language: string, longer: boolean): number =>
+            bar.filter((recipe) => recipe.language === language && isLonger(recipe) === longer).length;
+        const thin = [...sentenceDetector.languages].filter(
+            (language) =>
+                count(language, true) < (NEAR_PAIRS.includes(language) ? 10 : 2) || count(language, false) < 1,
+        );
+
+        expect(thin).toEqual([]);
     });
 });

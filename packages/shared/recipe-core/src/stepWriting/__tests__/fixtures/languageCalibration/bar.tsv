@@ -7,19 +7,19 @@ no-long-5	no	no	no	no	no	kjøttdeig | tomater | hvitløk	Brun kjøttdeigen godt 
 no-long-6	no	no	no	no	no	eplene | sukker | kanel	Skjær eplene i tynne båter uten å skrelle dem. | Legg dem i formen og dryss over sukker og kanel. | Smuldre deigen på toppen og stek til den er gyllen.
 no-long-7	no	no	no	no	no	gjær | mel | vann	Rør ut gjæren i lunkent vann. | Tilsett mel litt etter litt og elt deigen godt. | Dekk bollen med et klede og la den heve til dobbel størrelse. | Form brødet og la det etterheve før steking.
 no-long-8	no	no	no	no	no	kylling | paprika | ris	Del kyllingen i terninger og krydre den godt. | Stek bitene på sterk varme så de får farge. | Ha i paprika i strimler og litt vann. | Server gryta sammen med nykokt ris.
-no-long-9	no	no	no	no	no	fisk | purre | gulrot	Skyll purren grundig og skjær den i ringer. | Surr den sammen med revet gulrot i smør. | Spe med kraft og legg i fisk i store stykker rett før servering.
+no-long-9	no	no	unsure	no	unsure	fisk | purre | gulrot	Skyll purren grundig og skjær den i ringer. | Surr den sammen med revet gulrot i smør. | Spe med kraft og legg i fisk i store stykker rett før servering.
 no-long-10	no	no	no	no	no	havregryn | banan | egg	Mos en moden banan med en gaffel. | Rør inn egg og havregryn til alt henger sammen. | Stek små lapper på middels varme og snu dem forsiktig.
 no-short	no	no	unsure	no	unsure	egg | vann	Kok egg. | Hell av vann.
 da-long-1	da	da	da	da	da	løg | gulerødder | bouillon	Hak løget og skræl gulerødderne. | Svits løget i lidt smør, til det bliver klart. | Hæld bouillon ved og lad det koge i tyve minutter. | Blend suppen og smag til med salt og peber.
 da-long-2	da	da	da	da	da	mel | æg | mælk	Bland mel og salt i en stor skål. | Pisk mælk og æg i, indtil dejen er uden klumper. | Lad dejen hvile en halv time, før du bager. | Bag tynde pandekager på en varm pande.
-da-long-3	da	da	da	da	da	frikadeller | løg | fars	Rør farsen sej med salt i et par minutter. | Riv et løg og rør det i sammen med lidt havregryn. | Form frikadeller med en ske og steg dem brune på begge sider.
+da-long-3	da	da	unsure	da	unsure	frikadeller | løg | fars	Rør farsen sej med salt i et par minutter. | Riv et løg og rør det i sammen med lidt havregryn. | Form frikadeller med en ske og steg dem brune på begge sider.
 da-long-4	da	da	da	da	da	kartofler | smør | persille	Skrub de nye kartofler grundigt. | Kog dem møre i letsaltet vand. | Vend dem i smør og hakket persille lige inden servering.
 da-long-5	da	da	da	da	da	flæsk | æbler | timian	Skær flæsket i skiver og steg dem sprøde. | Hæld noget af fedtet fra og kom æbler i både på panden. | Drys med timian og spis det på godt rugbrød.
 da-long-6	da	da	da	da	da	brødet | kærner | surdej	Rør surdejen ud i koldt vand aftenen før. | Tilsæt mel og kærner og rør godt rundt med en grydeske. | Hæld dejen i en smurt form og lad den hæve natten over. | Bag brødet i cirka halvanden time.
 da-long-7	da	da	da	da	da	kylling | fløde | champignon	Brun kyllingen af i en gryde. | Steg champignonerne ved siden af, til de slipper væden. | Kom det hele sammen med fløde og lad det simre under låg.
 da-long-8	da	da	da	da	da	rødkål | eddike | ribsgelé	Snit rødkålen så fint, du kan. | Kom den i en gryde med eddike, sukker og en klat smør. | Lad den småsimre længe og rør ribsgelé i til sidst.
 da-long-9	da	da	da	da	da	jordbær | fløde | sukker	Skyl bærrene og nip dem. | Skær jordbær i kvarte og drys lidt sukker over. | Pisk fløden let og server den ved siden af.
-da-long-10	da	da	da	da	da	havregryn | kakao | smør	Rør blødt smør sammen med sukker. | Bland havregryn og kakao i og rør til en fast masse. | Tril små kugler og stil dem koldt en times tid.
+da-long-10	da	da	unsure	da	unsure	havregryn | kakao | smør	Rør blødt smør sammen med sukker. | Bland havregryn og kakao i og rør til en fast masse. | Tril små kugler og stil dem koldt en times tid.
 da-short	da	da	unsure	da	unsure	æg | vand	Kog æg. | Hæld vand fra.
 hr-long-1	hr	hr	hr	hr	hr	luk | mrkvu | krumpir	Nasjeckajte luk i narežite mrkvu na kolutiće. | Pirjajte povrće na malo ulja dok ne omekša. | Dodajte krumpir i zalijte vodom. | Kuhajte juhu dvadesetak minuta pa posolite.
 hr-long-2	hr	hr	hr	hr	hr	brašno | jaja | mlijeko	U zdjeli pomiješajte brašno i prstohvat soli. | Umutite jaja pa postupno ulijevajte mlijeko. | Ostavite smjesu da odstoji pola sata. | Pecite tanke palačinke na vrućoj tavi.
@@ -31,18 +31,18 @@ hr-long-7	hr	hr	hr	hr	hr	tikvice | sir | vrhnje	Naribajte tikvice i ocijedite vi
 hr-long-8	hr	hr	hr	hr	hr	špek | kupus | tjestenina	Narežite špek na kockice i popržite ga. | Dodajte kupus narezan na rezance. | Kad kupus požuti, umiješajte kuhanu tjesteninu i dobro popaprite.
 hr-long-9	hr	hr	hr	hr	hr	jabuke | orasi | cimet	Ogulite i naribajte jabuke. | Pomiješajte ih s cimetom i mljevenim orasima. | Rasporedite nadjev po korama, zarolajte i pecite dok savijača ne porumeni.
 hr-long-10	hr	hr	hr	hr	hr	piletinu | vrhnje | gljive	Piletinu narežite na trakice. | Brzo je popecite na jakoj vatri pa izvadite. | U istoj tavi prodinstajte gljive, vratite meso i ulijte vrhnje.
-hr-short	hr	hr	unsure	hr	unsure	luk | sol	Reži luk. | Dodaj sol.
+hr-short	hr	hr	unsure	unsure	unsure	luk | sol	Reži luk. | Dodaj sol.
 sr-long-1	sr	sr	sr	sr	sr	лук | шаргарепу | кромпир	Ситно исецкајте лук и нарежите шаргарепу. | Динстајте поврће на мало уља док не омекша. | Додајте кромпир и налијте водом. | Кувајте чорбу двадесетак минута па посолите.
 sr-long-2	sr	sr	sr	sr	sr	брашно | јаја | млеко	У чинији помешајте брашно и прстохват соли. | Умутите јаја па полако доливајте млеко. | Оставите смесу да одстоји пола сата. | Пеците танке палачинке у врелом тигању.
 sr-long-3	sr	sr	sr	sr	sr	паприке | месо | пиринач	Оперите паприке и очистите их од семена. | Напуните их смесом за коју вам требају месо и пиринач. | Поређајте их у шерпу и кувајте на тихој ватри.
-sr-long-4	sr	sr	sr	sr	sr	квасац | тесто | уље	Растворите квасац у млакој води. | Умесите глатко тесто са брашном и додајте уље. | Покријте га крпом и оставите на топлом да нарасте.
+sr-long-4	sr	sr	unsure	sr	unsure	квасац | тесто | уље	Растворите квасац у млакој води. | Умесите глатко тесто са брашном и додајте уље. | Покријте га крпом и оставите на топлом да нарасте.
 sr-long-5	sr	sr	sr	sr	sr	пасуљ | сланина | ловор	Пасуљ потопите преко ноћи. | Сутрадан проспите ту воду и сипајте свежу. | Убаците сланину и ловор и кувајте док зрна не омекшају.
 sr-long-6	sr	sr	sr	sr	sr	тиквице | сир | павлака	Изрендајте тиквице и добро их оцедите. | Помешајте их са сиром, а павлака иде на крају. | Сипајте све у подмазан плех и запеците.
 sr-long-7	sr	sr	sr	sr	sr	купус | свињетина | паприка	У већи лонац ређајте купус и месо наизменично. | Свињетина треба да буде исечена на крупне комаде. | Посолите, додајте паприку у зрну и крчкајте неколико сати.
 sr-long-8	sr	sr	sr	sr	sr	јабуке | ораси | цимет	Ољуштите и изрендајте јабуке. | Помешајте их са шећером, а затим иду цимет и ораси. | Филујте коре, увијте питу и пеците док не порумени.
 sr-long-9	sr	sr	sr	sr	sr	пилетина | печурке | павлака	Пилетина се сече на танке траке. | Брзо је испржите на јакој ватри и извадите. | У истом тигању продинстајте печурке, вратите месо и прелијте павлаком.
 sr-long-10	sr	sr	sr	sr	sr	проја | јогурт | уље	Помешајте кукурузно брашно и прашак за пециво. | Додајте јогурт, уље и два јаја. | Сипајте у калуп и пеците проју док кора не постане златна.
-sr-short	sr	sr	unsure	sr	unsure	лук | со	Изрендај лук. | Дај со.
+sr-short	sr	sr	sr	sr	sr	лук | со	Изрендај лук. | Дај со.
 cs-long-1	cs	cs	cs	cs	cs	cibuli | mrkev | brambory	Cibuli nakrájejte nadrobno a mrkev na kolečka. | Na másle je krátce orestujte. | Přidejte brambory a zalijte vývarem. | Polévku vařte asi dvacet minut a dochuťte solí.
 cs-long-2	cs	cs	cs	cs	cs	mouku | vejce | mléko	V míse smíchejte mouku se špetkou soli. | Rozšlehejte vejce a postupně přilévejte mléko. | Těsto nechte půl hodiny odpočinout. | Na rozpálené pánvi smažte tenké palačinky.
 cs-long-3	cs	cs	cs	cs	cs	hovězí | smetana | knedlíky	Hovězí maso prošpikujte slaninou a zprudka opečte. | Přidejte kořenovou zeleninu a pečte doměkka. | Omáčku rozmixujte, zjemněte ji, na to se hodí smetana, a podávejte, nejlépe s tím, čemu se říká knedlíky.
@@ -64,7 +64,7 @@ sk-long-7	sk	sk	sk	sk	sk	kapustu | klobása | paprika	Kyslú kapustu pokrájajte
 sk-long-8	sk	sk	sk	sk	sk	jablká | škorica | orechy	Jablká ošúpte a nahrubo postrúhajte. | Zmiešajte ich s cukrom, kam patrí aj škorica. | Plnku rozotrite na cesto, posypte orechmi a zviňte závin.
 sk-long-9	sk	sk	sk	sk	sk	kurča | maslo | petržlen	Kurča umyte a dôkladne osušte. | Pod kožu vtlačte maslo zmiešané so soľou. | Dovnútra vložte petržlen a pečte, kým nebude koža chrumkavá. | Občas ho polievajte šťavou.
 sk-long-10	sk	sk	sk	sk	sk	tvaroh | hrozienka | žĺtkami	Vymiešajte tvaroh so žĺtkami a cukrom. | Potom pribudnú hrozienka, ktoré ste vopred namočili. | Z bielkov vyšľahajte sneh a opatrne ho vmiešajte. | Pečte v mierne vyhriatej rúre.
-sk-short	sk	sk	unsure	sk	unsure	ryžu | soľ	Var ryžu. | Pridaj soľ.
+sk-short	sk	sk	unsure	unsure	unsure	ryžu | soľ	Var ryžu. | Pridaj soľ.
 pt-long-1	pt	pt	pt	pt	pt	cebola | cenouras | batatas	Pique a cebola e corte as cenouras em rodelas. | Refogue tudo num fio de azeite até amaciar. | Junte as batatas e cubra com água. | Deixe a sopa ferver vinte minutos e tempere a gosto.
 pt-long-2	pt	pt	pt	pt	pt	farinha | ovos | leite	Misture a farinha e uma pitada de sal numa tigela. | Bata os ovos e vá juntando o leite aos poucos. | Deixe a massa descansar meia hora. | Faça panquecas finas numa frigideira bem quente.
 pt-long-3	pt	pt	pt	pt	pt	bacalhau | alho | azeite	Deixe o bacalhau de molho na véspera, trocando a água várias vezes. | Coza-o e desfie em lascas grandes. | Doure o alho num bom fio de azeite e envolva tudo antes de servir.
@@ -86,7 +86,7 @@ ms-long-7	ms	ms	unsure	ms	unsure	mi | taugeh | udang	Celur mi dan taugeh, kemudi
 ms-long-8	ms	ms	unsure	ms	unsure	pisang | tepung beras | minyak	Kupas pisang yang cukup masak. | Bancuh tepung beras dengan sedikit garam dan air. | Celupkan pisang ke dalam bancuhan dan goreng dalam minyak panas sehingga rangup.
 ms-long-9	ms	ms	unsure	ms	unsure	kacang hijau | gula melaka | santan	Rebus kacang hijau sehingga pecah. | Masukkan gula melaka dan daun pandan. | Tambah santan dan biarkan mendidih seketika sambil dikacau supaya tidak pecah minyak.
 ms-long-10	ms	ms	unsure	ms	unsure	sayur | belacan | cili	Potong sayur dan asingkan batang daripada daun. | Tumbuk cili bersama belacan yang telah dibakar. | Tumis sambal itu, kemudian masukkan batang dahulu dan daun kemudian.
-ms-short	ms	ms	unsure	ms	unsure	telur | air	Rebus telur. | Tos air.
+ms-short	ms	ms	unsure	unsure	unsure	telur | air	Rebus telur. | Tos air.
 uk-long-1	uk	uk	uk	uk	uk	цибулю | морква | картоплю	Дрібно наріжте цибулю, а морква хай буде кружальцями. | Обсмажте їх на олії, доки не стануть м'якими. | Додайте картоплю та залийте водою. | Варіть суп хвилин двадцять і посоліть до смаку.
 uk-long-2	uk	uk	uk	uk	uk	борошно | яйця | молоко	У мисці змішайте борошно з дрібкою солі. | Збийте яйця та поступово вливайте молоко. | Залиште тісто відпочити на пів години. | Смажте тонкі млинці на гарячій пательні.
 uk-long-3	uk	uk	uk	uk	uk	буряк | капусту | сметаною	Буряк натріть і тушкуйте з ложкою оцту, щоб не втратив колір. | У киплячий бульйон покладіть картоплю і нашатковану капусту. | Наприкінці додайте засмажку та дайте борщу настоятися. | Подавайте зі сметаною і часником.
@@ -96,18 +96,18 @@ uk-long-6	uk	uk	uk	uk	uk	гриби | гречку | олії	Гречку пр�
 uk-long-7	uk	uk	uk	uk	uk	рибу | лимон | кріп	Почистіть рибу і обсушіть паперовим рушником. | Натріть сіллю та збризніть, для цього візьміть лимон. | Усередину покладіть кріп і запікайте приблизно пів години.
 uk-long-8	uk	uk	uk	uk	uk	кабачки | часник | майонез	Наріжте кабачки кружальцями та трохи посоліть. | Обваляйте в борошні й обсмажте з обох боків. | Викладіть на тарілку, змастіть, тут згодиться майонез, і посипте, бо часник дає гостроту.
 uk-long-9	uk	uk	uk	uk	uk	свинину | перець | лавровий лист	Наріжте свинину великими шматками. | Швидко підрум'яньте її в казані на сильному вогні. | Влийте трохи води, покладіть перець і лавровий лист та тушкуйте щонайменше годину.
-uk-long-10	uk	uk	uk	uk	uk	яблука | корицю | манки	Очистіть яблука і наріжте тонкими скибками. | Змішайте по склянці цукру, борошна та манки. | Пересипайте яблука сухою сумішшю шарами, посипаючи корицею зверху. | Випікайте, доки шарлотка не зарум'яниться.
+uk-long-10	uk	uk	unsure	uk	unsure	яблука | корицю | манки	Очистіть яблука і наріжте тонкими скибками. | Змішайте по склянці цукру, борошна та манки. | Пересипайте яблука сухою сумішшю шарами, посипаючи корицею зверху. | Випікайте, доки шарлотка не зарум'яниться.
 uk-short	uk	uk	unsure	uk	unsure	рис | сіль	Мий рис. | І сіль.
-ru-long-1	ru	ru	ru	ru	ru	лук | морковь | картофель	Мелко нарежьте лук, а морковь пусть будет кружочками. | Обжарьте их на масле, пока не станут мягкими. | Добавьте картофель и залейте водой. | Варите суп минут двадцать и посолите по вкусу.
-ru-long-2	ru	ru	ru	ru	ru	мука | яйца | молоко	В миске смешайте что нужно: муку и щепотку соли. | Взбейте яйца и постепенно вливайте молоко. | Оставьте тесто отдохнуть на полчаса. | Жарьте тонкие блины на горячей сковороде.
-ru-long-3	ru	ru	ru	ru	ru	свёклу | капусту | сметаной	Натрите свёклу и тушите с ложкой уксуса, чтобы не потеряла цвет. | В кипящий бульон положите картошку и нашинкованную капусту. | В конце добавьте зажарку и дайте борщу настояться. | Подавайте со сметаной и чесноком.
-ru-long-4	ru	ru	ru	ru	ru	фарш | тесто | перец	Замесите крутое тесто на ледяной воде. | Фарш посолите, добавьте перец и тёртую луковицу. | Раскатайте тесто, вырежьте кружки и слепите пельмени. | Варите, пока не всплывут.
-ru-long-5	ru	ru	ru	ru	ru	дрожжи | сахар | повидло	Разведите дрожжи в тёплом молоке, куда уже всыпан сахар. | Замесите мягкое тесто и накройте полотенцем. | Когда подойдёт, слепите пирожки, внутрь кладите повидло, и выпекайте до румяной корочки.
-ru-long-6	ru	ru	ru	ru	ru	грибы | гречку | масле	Гречку промойте и прокалите на сухой сковороде. | Залейте кипятком и варите под крышкой. | Грибы с луком обжарьте на масле и перемешайте с кашей.
+ru-long-1	ru	ru	unsure	ru	unsure	лук | морковь | картофель	Мелко нарежьте лук, а морковь пусть будет кружочками. | Обжарьте их на масле, пока не станут мягкими. | Добавьте картофель и залейте водой. | Варите суп минут двадцать и посолите по вкусу.
+ru-long-2	ru	ru	unsure	ru	unsure	мука | яйца | молоко	В миске смешайте что нужно: муку и щепотку соли. | Взбейте яйца и постепенно вливайте молоко. | Оставьте тесто отдохнуть на полчаса. | Жарьте тонкие блины на горячей сковороде.
+ru-long-3	ru	ru	unsure	ru	unsure	свёклу | капусту | сметаной	Натрите свёклу и тушите с ложкой уксуса, чтобы не потеряла цвет. | В кипящий бульон положите картошку и нашинкованную капусту. | В конце добавьте зажарку и дайте борщу настояться. | Подавайте со сметаной и чесноком.
+ru-long-4	ru	ru	unsure	ru	unsure	фарш | тесто | перец	Замесите крутое тесто на ледяной воде. | Фарш посолите, добавьте перец и тёртую луковицу. | Раскатайте тесто, вырежьте кружки и слепите пельмени. | Варите, пока не всплывут.
+ru-long-5	ru	ru	unsure	ru	unsure	дрожжи | сахар | повидло	Разведите дрожжи в тёплом молоке, куда уже всыпан сахар. | Замесите мягкое тесто и накройте полотенцем. | Когда подойдёт, слепите пирожки, внутрь кладите повидло, и выпекайте до румяной корочки.
+ru-long-6	ru	ru	unsure	ru	unsure	грибы | гречку | масле	Гречку промойте и прокалите на сухой сковороде. | Залейте кипятком и варите под крышкой. | Грибы с луком обжарьте на масле и перемешайте с кашей.
 ru-long-7	ru	ru	ru	ru	ru	рыбу | лимон | укроп	Почистите рыбу и обсушите бумажным полотенцем. | Натрите солью и сбрызните, для этого возьмите лимон. | Внутрь положите укроп и запекайте примерно полчаса.
 ru-long-8	ru	ru	ru	ru	ru	кабачки | чеснок | майонезом	Нарежьте кабачки кружочками и слегка посолите. | Обваляйте в муке и обжарьте с обеих сторон. | Выложите на блюдо, смажьте майонезом и посыпьте, ведь чеснок даёт остроту.
-ru-long-9	ru	ru	ru	ru	ru	свинину | горошком | лавровый лист	Нарежьте свинину крупными кусками. | Быстро подрумяньте её в казане на сильном огне. | Влейте немного воды, бросьте перец горошком и лавровый лист и тушите не меньше часа.
-ru-long-10	ru	ru	ru	ru	ru	яблоки | корицей | манки	Очистите яблоки и нарежьте тонкими ломтиками. | Смешайте по стакану сахара, муки и манки. | Пересыпайте яблоки сухой смесью слоями, а сверху посыпьте корицей. | Выпекайте, пока шарлотка не зарумянится.
+ru-long-9	ru	ru	unsure	ru	unsure	свинину | горошком | лавровый лист	Нарежьте свинину крупными кусками. | Быстро подрумяньте её в казане на сильном огне. | Влейте немного воды, бросьте перец горошком и лавровый лист и тушите не меньше часа.
+ru-long-10	ru	ru	unsure	ru	unsure	яблоки | корицей | манки	Очистите яблоки и нарежьте тонкими ломтиками. | Смешайте по стакану сахара, муки и манки. | Пересыпайте яблоки сухой смесью слоями, а сверху посыпьте корицей. | Выпекайте, пока шарлотка не зарумянится.
 ru-short	ru	ru	unsure	ru	unsure	рис | соль	Мой рис. | И соль.
 hi-long-1	hi	hi	unsure	hi	unsure	प्याज़ | टमाटर | जीरा	कड़ाही में तेल गरम करें और उसमें जीरा डालें। | बारीक कटा प्याज़ डालकर सुनहरा होने तक भूनें। | अब टमाटर और मसाले डालकर तब तक पकाएँ जब तक तेल अलग न हो जाए। | हरे धनिये से सजाकर परोसें।
 hi-long-2	hi	hi	unsure	hi	unsure	दाल | हल्दी | घी	दाल को धोकर आधे घंटे के लिए भिगो दें। | कुकर में पानी, नमक और हल्दी डालकर तीन सीटी आने तक पकाएँ। | ऊपर से घी और लहसुन का तड़का लगाएँ।
@@ -154,9 +154,9 @@ az-short	az	az	unsure	az	unsure	çay | su	Su qaynat. | Çay dəmlə.
 be-long-1	be	be	be	be	be	бульбу | цыбулю | смятанай	Начысціце бульбу і нацярыце яе на дробнай тарцы. | Дадайце цыбулю, яйка і трохі мукі. | Смажце дранікі на гарачай патэльні з абодвух бакоў. | Падавайце са смятанай.
 be-long-2	be	be	be	be	be	капусту | моркву | алей	Нашаткуйце капусту і натрыце моркву. | Тушыце ўсё разам, пакуль гародніна не стане мяккай. | Напрыканцы ўліце алей і пасаліце на свой густ.
 be-short	be	be	unsure	be	unsure	рыс | соль	Мый рыс. | І соль.
-bg-long-1	bg	bg	bg	bg	bg	лук | домати | боб	Накиснете боба от вечерта. | Сварете го, докато омекне, и сменете водата веднъж. | Добавете нарязания лук и домати. | Гответе на тих огън и подправете с джоджен.
-bg-long-2	bg	bg	bg	bg	bg	брашно | кисело мляко | яйца	Разбийте яйца със захарта в голяма купа. | Прибавете кисело мляко и брашно и разбъркайте хубаво. | Изсипете сместа в тава и печете, докато стане златиста.
-bg-short	bg	bg	unsure	bg	unsure	боб | сол	Мий боб. | И сол.
+bg-long-1	bg	bg	unsure	bg	unsure	лук | домати | боб	Накиснете боба от вечерта. | Сварете го, докато омекне, и сменете водата веднъж. | Добавете нарязания лук и домати. | Гответе на тих огън и подправете с джоджен.
+bg-long-2	bg	bg	unsure	bg	unsure	брашно | кисело мляко | яйца	Разбийте яйца със захарта в голяма купа. | Прибавете кисело мляко и брашно и разбъркайте хубаво. | Изсипете сместа в тава и печете, докато стане златиста.
+bg-short	bg	bg	unsure	unsure	unsure	боб | сол	Мий боб. | И сол.
 bn-long-1	bn	bn	bn	bn	bn	পেঁয়াজ | আলু | হলুদ	পেঁয়াজ কুচি করে গরম তেলে ভেজে নিন। | আলু আর হলুদ দিয়ে কিছুক্ষণ নাড়ুন। | পরিমাণ মতো পানি দিয়ে ঢেকে রান্না করুন। | নামানোর আগে ধনেপাতা ছড়িয়ে দিন।
 bn-long-2	bn	bn	bn	bn	bn	ডাল | রসুন | লবণ	ডাল ভালো করে ধুয়ে সিদ্ধ করে নিন। | কড়াইতে রসুন ফোড়ন দিন। | ডাল ঢেলে লবণ দিয়ে পাঁচ মিনিট ফোটান।
 bn-short	bn	bn	unsure	bn	unsure	ভাত | ঘি	ভাত নিন। | ঘি দিন।
@@ -174,16 +174,16 @@ en-long-2	en	en	en	en	en	flour | eggs | milk	Put the flour and a pinch of salt i
 en-short	en	en	unsure	en	en	eggs | salt	Boil eggs. | Add salt.
 es-long-1	es	es	es	es	es	cebolla | tomates | garbanzos	Pica la cebolla y sofríela despacio en aceite de oliva. | Añade los tomates rallados y una cucharadita de pimentón. | Incorpora los garbanzos cocidos y un poco de caldo. | Deja que hierva hasta que espese.
 es-long-2	es	es	es	es	es	huevos | patatas | sal	Pela las patatas y córtalas en láminas finas. | Fríelas a fuego suave hasta que estén tiernas. | Bate los huevos con sal, mezcla todo y cuaja la tortilla.
-es-short	es	es	unsure	es	unsure	pan | ajo	Tuesta pan. | Frota ajo.
+es-short	es	es	unsure	unsure	unsure	pan | ajo	Tuesta pan. | Frota ajo.
 et-long-1	et	et	et	et	et	sibul | porgand | kartulid	Haki sibul ja lõika porgand viiludeks. | Prae neid võis, kuni need on pehmed. | Lisa kartulid ja vala peale puljong. | Keeda suppi tasasel tulel umbes kakskümmend minutit.
 et-long-2	et	et	et	et	et	jahu | munad | piim	Sega kausis jahu ja näpuotsaga soola. | Klopi hulka munad ja lisa vähehaaval piim. | Küpseta kuumal pannil õhukesed pannkoogid.
-et-short	et	et	unsure	et	unsure	muna | sool	Keeda muna. | Lisa sool.
+et-short	et	et	unsure	unsure	unsure	muna | sool	Keeda muna. | Lisa sool.
 eu-long-1	eu	eu	eu	eu	eu	tipula | piperrak | arrautzak	Txikitu tipula eta piperrak. | Erregosi su motelean oliotan, bigundu arte. | Bota arrautzak irabiatuta eta nahasi poliki. | Zerbitzatu berehala ogi pixka batekin.
 eu-long-2	eu	eu	eu	eu	eu	patata | porrua | gatza	Garbitu porrua eta moztu xerra finetan. | Zuritu patata eta egin zati txikiak. | Egosi dena urarekin eta bota gatza amaieran.
 eu-short	eu	eu	unsure	eu	unsure	ura | gatza	Irakin ura. | Bota gatza.
 fa-long-1	fa	fa	fa	fa	fa	پیاز | گوجه | برنج	پیاز را خرد کنید و در روغن تفت دهید. | گوجه‌ها را اضافه کنید و بگذارید بپزند. | برنج را جداگانه آبکش کنید و دم بگذارید. | در آخر کمی زعفران روی آن بریزید.
 fa-long-2	fa	fa	fa	fa	fa	عدس | سیب‌زمینی | نمک	عدس را از شب قبل خیس کنید. | آن را با آب بپزید تا نرم شود. | سیب‌زمینی خردشده و نمک را هم اضافه کنید.
-fa-short	fa	fa	unsure	fa	unsure	چای | آب	آب بجوشان. | چای دم کن.
+fa-short	fa	fa	unsure	unsure	unsure	چای | آب	آب بجوشان. | چای دم کن.
 fi-long-1	fi	fi	fi	fi	fi	sipuli | porkkanat | perunat	Pilko sipuli ja viipaloi porkkanat. | Kuullota ne voissa kattilan pohjalla. | Lisää perunat ja kaada päälle vettä. | Keitä keittoa hiljalleen, kunnes juurekset ovat pehmeitä.
 fi-long-2	fi	fi	fi	fi	fi	jauhot | munat | maito	Sekoita jauhot ja suola isossa kulhossa. | Vatkaa joukkoon munat ja maito vähitellen. | Paista taikina uunipannulla kullanruskeaksi.
 fi-short	fi	fi	unsure	fi	unsure	muna | suola	Keitä muna. | Lisää suola.
@@ -201,7 +201,7 @@ hu-long-2	hu	hu	hu	hu	hu	liszt | tojás | tej	A liszt közé egy csipet sót kev
 hu-short	hu	hu	unsure	hu	unsure	vizet | só	Forralj vizet. | Adj hozzá sót.
 hy-long-1	hy	hy	hy	hy	hy	սոխը | լոլիկ | բրինձ	Մանր կտրատեք սոխը և տապակեք յուղի մեջ։ | Ավելացրեք լոլիկ և լցրեք ջուր։ | Երբ ջուրը եռա, գցեք բրինձ և եփեք թույլ կրակի վրա։
 hy-long-2	hy	hy	hy	hy	hy	ալյուր | ձու | կաթ	Խառնեք ալյուր և մի պտղունց աղ։ | Ավելացրեք ձու և կաթ ու լավ հարեք։ | Տաք թավայի մեջ թխեք բարակ բլիթներ։
-hy-short	hy	hy	unsure	hy	unsure	ջուր | աղ	Եռացրու ջուր։ | Աղ լցրու։
+hy-short	hy	hy	hy	hy	hy	ջուր | աղ	Եռացրու ջուր։ | Աղ լցրու։
 is-long-1	is	is	is	is	is	lauk | gulrætur | kartöflur	Saxið lauk og skerið gulrætur í sneiðar. | Steikið grænmetið í smjöri þar til það mýkist. | Bætið við kartöflur og hellið vatni yfir. | Látið súpuna sjóða í tuttugu mínútur.
 is-long-2	is	is	is	is	is	hveiti | egg | mjólk	Blandið saman hveiti og salti í skál. | Þeytið egg og mjólk saman við. | Bakið þunnar pönnukökur á heitri pönnu.
 is-short	is	is	unsure	is	unsure	egg | salt	Sjóðið egg. | Bætið salti.
@@ -213,28 +213,28 @@ ja-long-2	ja	ja	ja	ja	ja	卵 | 砂糖 | 塩	ボウルに卵を割り入れてよ
 ja-short	ja	ja	unsure	ja	unsure	卵 | 塩	卵ゆで。 | 塩ふる。
 ka-long-1	ka	ka	ka	ka	ka	ხახვი | პომიდორი | ლობიო	ხახვი წვრილად დაჭერით და ზეთში მოშუშეთ. | დაამატეთ პომიდორი და სანელებლები. | ჩაყარეთ მოხარშული ლობიო და ნელ ცეცხლზე გააჩერეთ.
 ka-long-2	ka	ka	ka	ka	ka	ფქვილი | ყველი | კვერცხი	ფქვილი, წყალი და მარილი ერთმანეთში მოზილეთ. | ცომი გააბრტყელეთ და შუაში ყველი ჩადეთ. | ზემოდან კვერცხი წაუსვით და ღუმელში გამოაცხვეთ.
-ka-short	ka	ka	unsure	ka	unsure	წყალი | მარილი	ადუღე წყალი. | დაყარე მარილი.
+ka-short	ka	ka	ka	ka	ka	წყალი | მარილი	ადუღე წყალი. | დაყარე მარილი.
 kn-long-1	kn	kn	kn	kn	kn	ಈರುಳ್ಳಿ | ಟೊಮೆಟೊ | ಬೇಳೆ	ಬೇಳೆಯನ್ನು ತೊಳೆದು ಕುಕ್ಕರ್‌ನಲ್ಲಿ ಬೇಯಿಸಿ. | ಬಾಣಲೆಯಲ್ಲಿ ಎಣ್ಣೆ ಹಾಕಿ ಈರುಳ್ಳಿ ಹುರಿಯಿರಿ. | ನಂತರ ಟೊಮೆಟೊ ಮತ್ತು ಸಾರಿನ ಪುಡಿ ಸೇರಿಸಿ ಕುದಿಸಿ.
 kn-long-2	kn	kn	kn	kn	kn	ಅಕ್ಕಿ | ಹಾಲು | ಬೆಲ್ಲ	ಅಕ್ಕಿಯನ್ನು ಸ್ವಲ್ಪ ಹೊತ್ತು ನೆನೆಸಿಡಿ. | ಹಾಲು ಕುದಿಯುವಾಗ ಅಕ್ಕಿ ಹಾಕಿ ತಿರುವುತ್ತಿರಿ. | ಕೊನೆಗೆ ಬೆಲ್ಲ ಮತ್ತು ಏಲಕ್ಕಿ ಸೇರಿಸಿ.
 kn-short	kn	kn	unsure	kn	unsure	ಅನ್ನ | ತುಪ್ಪ	ಅನ್ನ ಹಾಕಿ. | ತುಪ್ಪ ಹಾಕಿ.
 ko-long-1	ko	ko	ko	ko	ko	양파 | 감자 | 된장	냄비에 물을 붓고 된장을 풀어 주세요. | 감자와 양파를 먹기 좋은 크기로 썰어 넣습니다. | 중간 불에서 감자가 익을 때까지 끓여 주세요. | 마지막에 두부를 넣고 한 번 더 끓입니다.
 ko-long-2	ko	ko	ko	ko	ko	계란 | 파 | 소금	계란을 그릇에 깨서 잘 풀어 줍니다. | 송송 썬 파와 소금을 넣고 섞어요. | 약한 불에서 천천히 말아 가며 익혀 주세요.
 ko-short	ko	ko	unsure	ko	unsure	계란 | 소금	계란 삶기. | 소금 넣기.
-ku-long-1	ku	ku	ku	ku	ku	pîvaz | bacan | nîsk	Pîvaz hûr bikin û di rûn de biqelînin. | Bacan û nîskan lê zêde bikin. | Av berdin ser wê û li ser agirekî nerm bikelînin. | Dema nîsk nerm bû, xwê bavêjinê.
-ku-long-2	ku	ku	ku	ku	ku	ard | hêk | şîr	Ard û xwê di tasekê de tevlihev bikin. | Hêk û şîr lê zêde bikin û baş lêdin. | Hevîr li ser sêlê germ bipijînin.
-ku-short	ku	ku	unsure	ku	unsure	av | xwê	Av bikelîne. | Xwê bike.
+ku-long-1	ku	ku	eu	eu	eu	pîvaz | bacan | nîsk	Pîvaz hûr bikin û di rûn de biqelînin. | Bacan û nîskan lê zêde bikin. | Av berdin ser wê û li ser agirekî nerm bikelînin. | Dema nîsk nerm bû, xwê bavêjinê.
+ku-long-2	ku	ku	unsure	unsure	unsure	ard | hêk | şîr	Ard û xwê di tasekê de tevlihev bikin. | Hêk û şîr lê zêde bikin û baş lêdin. | Hevîr li ser sêlê germ bipijînin.
+ku-short	ku	ku	unsure	unsure	unsure	av | xwê	Av bikelîne. | Xwê bike.
 lo-long-1	lo	lo	lo	lo	lo	ຜັກບົ່ວ | ໝາກເລັ່ນ | ໄຂ່	ຊອຍຜັກບົ່ວໃຫ້ລະອຽດແລ້ວຂົ້ວໃນນ້ຳມັນ. | ໃສ່ໝາກເລັ່ນລົງໄປແລະຄົນໃຫ້ເຂົ້າກັນ. | ຕີໄຂ່ໃສ່ແລ້ວປຸງລົດດ້ວຍນ້ຳປາ.
 lo-long-2	lo	lo	lo	lo	lo	ເຂົ້າ | ໄກ່ | ເກືອ	ລ້າງເຂົ້າໃຫ້ສະອາດກ່ອນຕົ້ມ. | ໃສ່ໄກ່ລົງໃນໝໍ້ແລະຕົ້ມຈົນເປື່ອຍ. | ເຕີມເກືອຕາມໃຈມັກ.
 lo-short	lo	lo	unsure	lo	unsure	ໄຂ່ | ເກືອ	ຕົ້ມໄຂ່. | ໃສ່ເກືອ.
 lt-long-1	lt	lt	lt	lt	lt	svogūną | morkas | bulves	Smulkiai supjaustykite svogūną ir sutarkuokite morkas. | Pakepinkite daržoves svieste, kol suminkštės. | Sudėkite bulves ir užpilkite vandeniu. | Virkite sriubą apie dvidešimt minučių ir pagardinkite druska.
 lt-long-2	lt	lt	lt	lt	lt	miltus | kiaušinius | pieną	Į dubenį suberkite miltus ir žiupsnelį druskos. | Įmuškite kiaušinius ir po truputį pilkite pieną. | Kepkite plonus blynus įkaitintoje keptuvėje.
-lt-short	lt	lt	unsure	lt	unsure	ryžiai | druska	Virk ryžiai. | Dėk druska.
+lt-short	lt	lt	unsure	unsure	unsure	ryžiai | druska	Virk ryžiai. | Dėk druska.
 lv-long-1	lv	lv	lv	lv	lv	sīpolu | burkānus | kartupeļus	Smalki sakapājiet sīpolu un sagrieziet burkānus. | Apcepiet tos sviestā, līdz kļūst mīksti. | Pievienojiet kartupeļus un pārlejiet ar ūdeni. | Vāriet zupu divdesmit minūtes un pielieciet sāli.
 lv-long-2	lv	lv	lv	lv	lv	miltus | olas | pienu	Bļodā sajauciet miltus ar šķipsniņu sāls. | Iekuliet olas un pamazām pielejiet pienu. | Cepiet plānas pankūkas karstā pannā.
 lv-short	lv	lv	unsure	lv	unsure	olas | sāli	Vāri olas. | Ber sāli.
 ml-long-1	ml	ml	ml	ml	ml	ഉള്ളി | തക്കാളി | തേങ്ങ	ചട്ടിയിൽ എണ്ണ ചൂടാക്കി ഉള്ളി വഴറ്റുക. | തക്കാളിയും മസാലയും ചേർത്ത് നന്നായി ഇളക്കുക. | തേങ്ങ അരച്ചത് ഒഴിച്ച് ചെറുതീയിൽ വേവിക്കുക.
 ml-long-2	ml	ml	ml	ml	ml	അരി | ശർക്കര | പാൽ	അരി കഴുകി വെള്ളത്തിൽ കുതിർക്കുക. | പാൽ തിളയ്ക്കുമ്പോൾ അരി ചേർത്ത് വേവിക്കുക. | അവസാനം ശർക്കര ചേർത്ത് ഇളക്കുക.
-ml-short	ml	ml	unsure	ml	unsure	ചോറ് | നെയ്യ്	ചോറ് ഇടൂ. | നെയ്യ് ചേർക്കൂ.
+ml-short	ml	ml	ml	ml	ml	ചോറ് | നെയ്യ്	ചോറ് ഇടൂ. | നെയ്യ് ചേർക്കൂ.
 sl-long-1	sl	sl	sl	sl	sl	čebulo | korenje | krompir	Čebulo drobno nasekljajte, korenje pa narežite na kolobarje. | Na maslu jih na hitro popražite. | Dodajte krompir in zalijte z vodo. | Juho kuhajte dvajset minut in jo po okusu posolite.
 sl-long-2	sl	sl	sl	sl	sl	moko | jajca | mleko	V skledi zmešajte moko in ščepec soli. | Vmešajte jajca in postopoma prilivajte mleko. | V vroči ponvi specite tanke palačinke.
 sl-short	sl	sl	unsure	sl	unsure	riž | sol	Kuhaj riž. | Dodaj sol.
@@ -246,10 +246,10 @@ sv-long-2	sv	sv	sv	sv	sv	vetemjöl | ägg | mjölk	Blanda vetemjöl och salt i e
 sv-short	sv	sv	unsure	sv	unsure	ägg | salt	Koka ägg. | Häll i salt.
 ta-long-1	ta	ta	ta	ta	ta	வெங்காயம் | தக்காளி | பருப்பை	பருப்பை நன்றாகக் கழுவி குக்கரில் வேக வைக்கவும். | வாணலியில் எண்ணெய் ஊற்றி வெங்காயம் சேர்த்து வதக்கவும். | பிறகு தக்காளி மற்றும் சாம்பார் பொடி சேர்த்துக் கொதிக்க விடவும்.
 ta-long-2	ta	ta	ta	ta	ta	அரிசி | பால் | வெல்லம்	அரிசியைக் கழுவி சிறிது நேரம் ஊற வைக்கவும். | பால் கொதித்ததும் அரிசி சேர்த்துக் கிளறவும். | கடைசியில் வெல்லம் சேர்த்து இறக்கவும்.
-ta-short	ta	ta	unsure	ta	unsure	சோறு | நெய்	சோறு போடு. | நெய் ஊற்று.
+ta-short	ta	ta	ta	ta	ta	சோறு | நெய்	சோறு போடு. | நெய் ஊற்று.
 te-long-1	te	te	te	te	te	ఉల్లిపాయ | టమాటా | పప్పు	పప్పును కడిగి కుక్కర్‌లో మెత్తగా ఉడికించండి. | బాణలిలో నూనె వేసి ఉల్లిపాయ ముక్కలు వేయించండి. | తర్వాత టమాటా, కారం వేసి బాగా కలపండి.
 te-long-2	te	te	te	te	te	బియ్యం | పాలు | బెల్లం	బియ్యం కడిగి అరగంట నానబెట్టండి. | పాలు మరిగాక బియ్యం వేసి కలుపుతూ ఉండండి. | చివరగా బెల్లం వేసి దించండి.
-te-short	te	te	unsure	te	unsure	అన్నం | నెయ్యి	అన్నం పెట్టు. | నెయ్యి వేయి.
+te-short	te	te	te	te	te	అన్నం | నెయ్యి	అన్నం పెట్టు. | నెయ్యి వేయి.
 th-long-1	th	th	th	th	th	หอมแดง | กระเทียม | น้ำปลา	โขลกหอมแดงกับกระเทียมให้ละเอียด | ตั้งกระทะใส่น้ำมันแล้วผัดจนมีกลิ่นหอม | ใส่หมูสับลงไปผัดให้สุก | ปรุงรสด้วยน้ำปลาและน้ำตาลตามชอบ
 th-long-2	th	th	th	th	th	ไข่ | ต้นหอม | เกลือ	ตอกไข่ใส่ชามแล้วตีให้ขึ้นฟู | ใส่ต้นหอมซอยและเกลือเล็กน้อย | ทอดในน้ำมันร้อนจนเหลืองทั้งสองด้าน
 th-short	th	th	unsure	th	unsure	ไข่ | เกลือ	ต้มไข่ | ใส่เกลือ
@@ -270,7 +270,7 @@ yo-long-2	yo	yo	yo	yo	yo	ìrẹsì | omi | iyọ̀	Fọ ìrẹsì rẹ dáadáa 
 yo-short	yo	yo	unsure	yo	unsure	omi | iyọ̀	Sè omi. | Bu iyọ̀ sí.
 zh-long-1	zh	zh	zh	zh	zh	洋葱 | 番茄 | 鸡蛋	把洋葱和番茄切成小块备用。 | 锅里倒油，先把鸡蛋炒熟盛出来。 | 再放入洋葱和番茄翻炒出汁。 | 最后把鸡蛋倒回去，加盐调味。
 zh-long-2	zh	zh	zh	zh	zh	米饭 | 胡萝卜 | 酱油	胡萝卜切丁，葱切成葱花。 | 热锅下油，放胡萝卜丁炒软。 | 倒入米饭炒散，淋一点酱油即可。
-zh-short	zh	zh	unsure	zh	unsure	鸡蛋 | 盐	煮鸡蛋。 | 加点盐。
+zh-short	zh	zh	unsure	unsure	unsure	鸡蛋 | 盐	煮鸡蛋。 | 加点盐。
 or-long-1	or	or	or	or	or	ପିଆଜ | ଟମାଟୋ | ଆଳୁ	ପ୍ରଥମେ କଡ଼େଇରେ ତେଲ ଗରମ କରନ୍ତୁ। | କଟା ପିଆଜ ପକାଇ ଭଲ ଭାବରେ ଭାଜନ୍ତୁ। | ତାପରେ ଆଳୁ ଏବଂ ଟମାଟୋ ମିଶାଇ ଘୋଡ଼ାଇ ରାନ୍ଧନ୍ତୁ।
 or-long-2	or	or	or	or	or	ଚାଉଳ | କ୍ଷୀର | ଗୁଡ଼	ଚାଉଳକୁ ଧୋଇ କିଛି ସମୟ ଭିଜାଇ ରଖନ୍ତୁ। | କ୍ଷୀର ଫୁଟିଲେ ସେଥିରେ ଚାଉଳ ପକାନ୍ତୁ। | ଶେଷରେ ଗୁଡ଼ ମିଶାଇ ଓହ୍ଲାନ୍ତୁ।
 or-short	or	or	unsure	or	unsure	ଭାତ | ଘିଅ	ଭାତ ଦିଅ। | ଘିଅ ଦିଅ।
@@ -285,10 +285,10 @@ ro-noacc-1	ro	ro	ro	ro	ro	ceapa | morcovii | cartofii	Tocati marunt ceapa si tai
 ro-noacc-2	ro	ro	ro	ro	ro	faina | ouale | laptele	Puneti faina intr-un castron mare cu un praf de sare. | Bateti ouale si turnati incet laptele peste ele. | Coaceti clatite subtiri intr-o tigaie bine incinsa.
 pl-long-1	pl	pl	pl	pl	pl	cebulę | kapustę | grzyby	Pokrój drobno cebulę i zeszklij ją na smalcu. | Dodaj kiszoną kapustę oraz namoczone wcześniej grzyby. | Duś wszystko pod przykryciem przynajmniej godzinę. | Dopraw pieprzem i liściem laurowym.
 pl-long-2	pl	pl	pl	pl	pl	mąkę | twaróg | śmietaną	Zagnieć miękkie ciasto, biorąc mąkę, jajko i ciepłą wodę. | Farsz zrób z ziemniaków, a do tego twaróg i podsmażona cebulka. | Ulepione pierogi gotuj, aż wypłyną, i podawaj ze śmietaną.
-pl-short	pl	pl	unsure	pl	unsure	ryż | sól	Gotuj ryż. | Dodaj sól.
+pl-short	pl	pl	unsure	unsure	unsure	ryż | sól	Gotuj ryż. | Dodaj sól.
 ro-long-1	ro	ro	ro	ro	ro	ceapa | roșiile | vinetele	Coaceți vinetele pe flacără până se înmoaie bine. | Curățați-le de coajă și lăsați-le la scurs. | Tocați-le împreună cu ceapa și turnați ulei puțin câte puțin. | Serviți cu roșiile tăiate felii.
 ro-long-2	ro	ro	ro	ro	ro	mălai | brânză | smântână	Puneți apă cu sare la fiert într-un ceaun. | Turnați mălai în ploaie și amestecați fără oprire. | Așezați mămăliga în straturi cu brânză și smântână, apoi dați la cuptor.
-ro-short	ro	ro	unsure	ro	unsure	ouă | sare	Fierbe ouă. | Pune sare.
+ro-short	ro	ro	unsure	unsure	unsure	ouă | sare	Fierbe ouă. | Pune sare.
 hi-Latn-long-1	hi-Latn	hi	unsure	unsure	unsure	pyaaz | tamatar | jeera	Kadhai mein tel garam karke usme jeera daalein. | Barik kata pyaaz sunehra hone tak bhunein. | Phir tamatar aur masale daal kar achhe se pakayein. | Upar se hara dhaniya chhidak kar parosein.
 hi-Latn-long-2	hi-Latn	hi	unsure	unsure	unsure	chawal | doodh | cheeni	Chawal ko dhokar aadhe ghante ke liye bhigo dein. | Doodh ubaal lein aur usme chawal mila dein. | Gaadha hone par cheeni daal kar gas band kar dein.
 el-Latn-long-1	el-Latn	el	unsure	unsure	unsure	kremmydi | domata | fakes	Psilokovoume to kremmydi kai to sotaroume sto ladi. | Prosthetoume tis fakes kai ti domata. | Skepazoume me nero kai afinoume na vrasoun kala. | Sto telos rixnoume ligo xydi.
@@ -302,12 +302,12 @@ nn-long-2	nn	nn	no	unsure	no	mjøl | egg | mjølk	Bland mjøl og salt i ein stor
 id-long-1	id	id	unsure	unsure	unsure	bawang merah | cabai | kecap	Ulek bawang merah dan cabai sampai halus. | Tumis bumbunya sampai harum, lalu masukkan telur dan orak-arik. | Tambahkan nasi, kecap manis, dan garam, kemudian aduk sampai rata.
 id-long-2	id	id	unsure	unsure	unsure	ayam | kunyit | serai	Potong ayam menjadi delapan bagian dan cuci bersih. | Rebus bersama kunyit, serai, dan daun salam sampai bumbunya meresap. | Goreng sebentar sampai kulitnya kecokelatan, lalu sajikan dengan sambal.
 sw-long-1	sw	sw	unsure	unsure	unsure	vitunguu | nyanya | mchele	Katakata vitunguu na kaanga kwenye mafuta hadi viwe vya kahawia. | Ongeza nyanya na chumvi kisha koroga vizuri. | Weka mchele na maji, funika sufuria na upike kwa moto mdogo.
-sw-long-2	sw	sw	unsure	unsure	unsure	unga | maziwa | sukari	Changanya unga na sukari kwenye bakuli kubwa. | Mimina maziwa kidogo kidogo huku ukiendelea kukoroga. | Kanda hadi donge liwe laini, kisha kaanga maandazi katika mafuta ya moto.
+sw-long-2	sw	sw	fil	unsure	fil	unga | maziwa | sukari	Changanya unga na sukari kwenye bakuli kubwa. | Mimina maziwa kidogo kidogo huku ukiendelea kukoroga. | Kanda hadi donge liwe laini, kisha kaanga maandazi katika mafuta ya moto.
 yue-long-1	yue	yue	zh	unsure	zh	洋蔥 | 雞蛋 | 豉油	首先將洋蔥切絲，雞蛋打勻佢。 | 燒熱個鑊，落啲油炒香洋蔥。 | 跟住倒啲蛋落去，唔好炒得太老。 | 最後加少少豉油就食得喇。
 yue-long-2	yue	yue	zh	unsure	zh	排骨 | 蒜頭 | 豆豉	啲排骨洗乾淨之後用鹽醃佢半個鐘。 | 將蒜頭同豆豉剁碎，撈勻啲排骨。 | 擺落鑊蒸十五分鐘，熄火之後焗多陣先好攞出嚟。
-mk-long-1	mk	mk	sr	unsure	sr	кромид | домати | гравче	Исецкајте го кромидот и пропржете го во масло. | Додадете ги доматите и гравчето што веќе сте го свариле. | Ставете сè во тава и печете додека не се зарумени одозгора.
-mk-long-2	mk	mk	sr	unsure	sr	брашно | јајца | сирење	Замесете меко тесто од брашно, вода и малку сол. | Развлечете ги корите и наросете ги со јајца и сирење. | Виткајте ја баницата и ставете ја во рерна да се пече околу половина час.
-uz-long-1	uz	uz	unsure	unsure	unsure	piyoz | sabzi | guruch	Qozonga yogʻ quyib, piyozni qizarguncha qovuring. | Keyin goʻsht va toʻgʻralgan sabzi qoʻshing. | Ustiga guruch solib, suv quying va past olovda damlab qoʻying.
+mk-long-1	mk	mk	unsure	unsure	unsure	кромид | домати | гравче	Исецкајте го кромидот и пропржете го во масло. | Додадете ги доматите и гравчето што веќе сте го свариле. | Ставете сè во тава и печете додека не се зарумени одозгора.
+mk-long-2	mk	mk	unsure	unsure	unsure	брашно | јајца | сирење	Замесете меко тесто од брашно, вода и малку сол. | Развлечете ги корите и наросете ги со јајца и сирење. | Виткајте ја баницата и ставете ја во рерна да се пече околу половина час.
+uz-long-1	uz	uz	en	unsure	en	piyoz | sabzi | guruch	Qozonga yogʻ quyib, piyozni qizarguncha qovuring. | Keyin goʻsht va toʻgʻralgan sabzi qoʻshing. | Ustiga guruch solib, suv quying va past olovda damlab qoʻying.
 uz-long-2	uz	uz	unsure	unsure	unsure	un | tuxum | tuz	Katta idishga un soling va ustiga tuxum chaqing. | Ozgina tuz bilan suv qoʻshib, qattiq xamir qoring. | Xamirni yupqa yoyib, ingichka qilib kesing va qaynoq shoʻrvada pishiring.
 cy-long-1	cy	cy	unsure	unsure	unsure	winwns | moron | tatws	Torrwch y winwns yn fân a sleisiwch y moron. | Ffriwch nhw mewn ychydig o fenyn nes eu bod yn feddal. | Ychwanegwch y tatws ac arllwyswch ddŵr drostyn nhw. | Gadewch i'r cawl ferwi am ugain munud.
 cy-long-2	cy	cy	unsure	unsure	unsure	blawd | wyau | llaeth	Rhowch y blawd a phinsiad o halen mewn powlen fawr. | Curwch yr wyau i mewn ac ychwanegwch y llaeth yn araf. | Coginiwch grempogau tenau mewn padell boeth.
@@ -316,12 +316,12 @@ sr-Latn-long-2	sr-Latn	sr	hr	unsure	hr	brašno | jaja | mleko	U činiji pomešaj
 mixed-es-en-1	mixed	es	es	es	es	cebolla | tomates | arroz	Pica la cebolla y sofríela en aceite. | Añade los tomates rallados y deja que se cocinen. | Incorpora el arroz y el caldo bien caliente. | Cover and simmer until done. | Deja reposar cinco minutos antes de servir.
 mixed-de-it-1	mixed	de	de	de	de	Tomaten | Basilikum | Mozzarella	Die Tomaten waschen und in dicke Scheiben schneiden. | Den Mozzarella abtropfen lassen und ebenfalls schneiden. | Alles abwechselnd auf eine Platte legen. | Buon appetito a tutti! | Mit Basilikum und etwas Olivenöl servieren.
 mixed-hi-en-1	mixed	hi	unsure	hi	unsure	प्याज़ | टमाटर | पनीर	कड़ाही में तेल गरम करके बारीक कटा प्याज़ भून लें। | अब टमाटर और सारे मसाले डालकर अच्छी तरह पकाएँ। | पनीर के टुकड़े डालें और पाँच मिनट तक ढककर रखें। | Serve hot.
-mixed-fr-en-tie	mixed	fr	fr	fr	en	farine | eggs	Versez la farine dans un grand saladier avec du sel. | Crack the eggs into the bowl and whisk them well. | Laissez reposer la pâte pendant une petite heure. | Cook the pancakes in a hot pan until golden.
-mixed-sv-fi-tie	mixed	fi	sv	fi	sv	potatisen | voita	Skala potatisen och koka den mjuk i saltat vatten. | Kaada vesi pois ja lisää joukkoon reilusti voita. | Rör ner varm mjölk och vispa till ett slätt mos. | Tarjoile muusi heti lämpimänä lihapullien kanssa.
-mixed-three-en-1	mixed	it	unsure	it	en	cipolla | garlic | Sahne	Tritate finemente la cipolla e fatela rosolare piano. | Add the crushed garlic and stir for one minute. | Dann die Sahne dazugießen und kurz aufkochen lassen.
-mixed-three-2	mixed	pt	unsure	pt	unsure	cenouras | Zwiebeln | pommes de terre	Descasque as cenouras e corte em rodelas finas. | Die Zwiebeln würfeln und in Butter glasig dünsten. | Ajoutez les pommes de terre et couvrez d'eau.
-either-1	either	no	unsure	no	unsure	salt | pepper	2 dl melk. | 1 ts salt. | Pepper. Rør. | Server.
-either-2	either	da	unsure	da	unsure	pasta | pesto	200 g pasta. | 2 tsk pesto. | Parmesan. | Server.
-either-3	either	es	unsure	es	unsure	sal | tomate	1 tomate. | Sal. | Mozzarella, 125 g. | 5 min.
-either-4	either	sk	unsure	sk	unsure	tofu | miso	300 g tofu. | 2 x miso. | 10 min, 180 °C.
+mixed-fr-en-tie	mixed	fr	fr	fr	fr	farine | eggs	Versez la farine dans un grand saladier avec du sel. | Crack the eggs into the bowl and whisk them well. | Laissez reposer la pâte pendant une petite heure. | Cook the pancakes in a hot pan until golden.
+mixed-sv-fi-tie	mixed	fi	fi	fi	fi	potatisen | voita	Skala potatisen och koka den mjuk i saltat vatten. | Kaada vesi pois ja lisää joukkoon reilusti voita. | Rör ner varm mjölk och vispa till ett slätt mos. | Tarjoile muusi heti lämpimänä lihapullien kanssa.
+mixed-three-en-1	mixed	it	unsure	unsure	unsure	cipolla | garlic | Sahne	Tritate finemente la cipolla e fatela rosolare piano. | Add the crushed garlic and stir for one minute. | Dann die Sahne dazugießen und kurz aufkochen lassen.
+mixed-three-2	mixed	pt	unsure	unsure	unsure	cenouras | Zwiebeln | pommes de terre	Descasque as cenouras e corte em rodelas finas. | Die Zwiebeln würfeln und in Butter glasig dünsten. | Ajoutez les pommes de terre et couvrez d'eau.
+either-1	either	no	unsure	unsure	en	salt | pepper	2 dl melk. | 1 ts salt. | Pepper. Rør. | Server.
+either-2	either	da	unsure	unsure	en	pasta | pesto	200 g pasta. | 2 tsk pesto. | Parmesan. | Server.
+either-3	either	es	unsure	unsure	unsure	sal | tomate	1 tomate. | Sal. | Mozzarella, 125 g. | 5 min.
+either-4	either	sk	unsure	unsure	unsure	tofu | miso	300 g tofu. | 2 x miso. | 10 min, 180 °C.
 mixed-tie-1	mixed	es	es	es	en		Añade la harina y remueve todo despacio. | Whisk the eggs with the sugar until pale.

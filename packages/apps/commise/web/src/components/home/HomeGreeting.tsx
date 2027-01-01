@@ -52,8 +52,6 @@ const GREETING_LINE = 'break-words text-card-title text-ink focus:outline-none';
 /** The date line's typography — same single-statement reason as {@link GREETING_LINE}. */
 const DATE_LINE = 'text-body text-ink-muted';
 
-/** The id of Home's H1. */
-
 /** Props for {@link HomeGreeting}. */
 export interface HomeGreetingProps {
     /** The cook's display name, if any. */

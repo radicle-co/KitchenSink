@@ -16,7 +16,7 @@ import type { ScrollBind } from '@commise/ui/scroll-host';
 import type { JSX } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { HomeCreateButton, usePageScrolls } from '../components/home/HomeCreateButton.js';
+import { HomeCreateButton, PageScrollsContext, usePageScrolls } from '../components/home/HomeCreateButton.js';
 import { HomeWidgetSurface } from '../components/home/HomeWidgetSurface.js';
 import { useScreenTrace } from '../screenTrace/useScreenTrace.js';
 
@@ -70,7 +70,9 @@ export function HomeScreen({
                 onFindOnDiscover={onFindOnDiscover}
             />
             {/* One tap opens the empty editor (build spec §3.4, slice 8); paste lives in its Ingredients section. */}
-            <HomeCreateButton onCreateRecipe={onCreateRecipe} pageScrolls={page.scrolls} />
+            <PageScrollsContext value={page.scrolls}>
+                <HomeCreateButton onCreateRecipe={onCreateRecipe} />
+            </PageScrollsContext>
         </View>
     );
 }

@@ -1,11 +1,10 @@
-import type { ScrollHostApi } from '@commise/ui/scroll-host';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const facts = vi.hoisted(() => ({ libraryYields: false, dishOpen: true, low: true, atTop: true, pageHeight: 3000 }));
 
 vi.mock('@commise/features-cooking/home', async (importOriginal) => ({
-    createButtonAway: (await importOriginal<typeof import('@commise/features-cooking/home')>()).createButtonAway,
+    ...(await importOriginal<typeof import('@commise/features-cooking/home')>()),
     useDishOpen: () => facts.dishOpen,
 }));
 vi.mock('@commise/features-recipes/widget', () => ({ useHomeCreateEntryYields: () => facts.libraryYields }));
@@ -14,7 +13,7 @@ vi.mock('@commise/features-recipes', () => ({
         yielded ? null : <button type="button">New recipe</button>,
 }));
 vi.mock('@commise/ui/media-query', () => ({ useMediaQuery: () => facts.low }));
-vi.mock('@commise/ui/scroll-host', () => ({ useScrollHost: () => ({ atTop: facts.atTop }) as ScrollHostApi }));
+vi.mock('@commise/ui/scroll-host', () => ({ useScrollHost: () => ({ atTop: facts.atTop }) }));
 
 const { HomeCreateButton } = await import('../HomeCreateButton');
 

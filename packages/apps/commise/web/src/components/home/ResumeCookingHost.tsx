@@ -7,12 +7,12 @@
  * @pattern Adapter — the router, the session and the page's visibility, to `ResumeSection`'s props
  */
 import { useAuth } from '@clerk/nextjs';
-import { ResumeSection } from '@commise/features-cooking/home';
+import { ResumeSection, useAppReturns } from '@commise/features-cooking/home';
 import { claimedViewerIdOf, viewerIdOf, viewerKnown } from '@commise/features-recipes/detail';
 import { useRouteLocale } from '@commise/i18n/react';
 import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, type JSX } from 'react';
+import type { JSX } from 'react';
 
 import { useUserProfile } from '@/hooks/useUserProfile';
 import { withBasePath } from '@/lib/basePath';
@@ -20,32 +20,6 @@ import { withBasePath } from '@/lib/basePath';
 import { HOME_TITLE_ID, HOME_WIDGETS_ID } from './homeIds';
 
 const HOST_ID = 'home-open-dishes';
-
-/**
- * How many times the page came back into view while Home was mounted.
- *
- * @sideEffect Listens to the document's visibility.
- */
-function useVisits(): number {
-    const [visits, setVisits] = useState(0);
-
-    // A subscription to the browser, which has no declarative form.
-    useEffect(() => {
-        const onChange = (): void => {
-            if (document.visibilityState === 'visible') {
-                setVisits((last) => last + 1);
-            }
-        };
-
-        document.addEventListener('visibilitychange', onChange);
-
-        return () => {
-            document.removeEventListener('visibilitychange', onChange);
-        };
-    }, []);
-
-    return visits;
-}
 
 /**
  * The heading of the next widget, else Home's title (D7).
@@ -74,7 +48,7 @@ function focusAfterSection(): void {
 export function ResumeCookingHost(): JSX.Element {
     const router = useRouter();
     const locale = useRouteLocale();
-    const visit = useVisits();
+    const visit = useAppReturns();
     const { sessionClaims } = useAuth();
     const profile = useUserProfile();
     const viewerId = viewerIdOf(claimedViewerIdOf(sessionClaims), profile.data?.user.id);
@@ -90,8 +64,12 @@ export function ResumeCookingHost(): JSX.Element {
                 focusAfterSection={focusAfterSection}
                 recipeHref={(recipeId) => withBasePath(recipePath(recipeId))}
                 cookHref={(recipeId) => withBasePath(cookPath(recipeId))}
-                onOpenRecipe={(recipeId) => router.push(recipePath(recipeId) as Route)}
-                onContinue={(recipeId) => router.push(cookPath(recipeId) as Route)}
+                onOpenRecipe={(recipeId) => {
+                    router.push(recipePath(recipeId) as Route);
+                }}
+                onContinue={(recipeId) => {
+                    router.push(cookPath(recipeId) as Route);
+                }}
             />
         </div>
     );

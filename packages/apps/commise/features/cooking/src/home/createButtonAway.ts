@@ -4,6 +4,9 @@
  *
  * @pattern Specification — one rule of four facts, which each platform measures
  */
+/** The window height, in root font sizes, below which the button would cover "Continue cooking". */
+export const LOW_BELOW_REM = 40;
+
 export interface CreateButtonFacts {
     readonly dishOpen: boolean;
     readonly lowWindow: boolean;

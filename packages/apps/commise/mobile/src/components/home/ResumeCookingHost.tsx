@@ -4,11 +4,10 @@
  *
  * @pattern Adapter — the session, the navigator and the app's state, to `ResumeSection`'s props
  */
-import { ResumeSection, ResumeShownContext } from '@commise/features-cooking/home';
+import { ResumeSection, ResumeShownContext, useAppReturns } from '@commise/features-cooking/home';
 import { claimedViewerIdOf, viewerIdOf, viewerKnown } from '@commise/features-recipes/detail';
-import { useFocusEffect, useIsFocused } from '@react-navigation/native';
-import { useCallback, useContext, useEffect, useState, type JSX } from 'react';
-import { AppState } from 'react-native';
+import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
+import { useCallback, useContext, useState, type JSX } from 'react';
 
 import { useSessionClaims } from '../../hooks/useSessionClaims.js';
 import { useUserProfile } from '../../hooks/useUserProfile.js';
@@ -17,30 +16,19 @@ import { ResumeCookingRoutesContext } from './resumeCookingRoutes.js';
 /**
  * How many times Home came back into view: the tab gets the focus, or the app returns with Home mounted.
  *
- * @sideEffect Listens to the navigator's focus and to the app's state.
+ * @sideEffect Listens to the navigator's focus and to the app's focus.
  */
 function useVisits(): number {
-    const [visits, setVisits] = useState(0);
+    const returns = useAppReturns();
+    const [focuses, setFocuses] = useState(0);
 
     useFocusEffect(
         useCallback(() => {
-            setVisits((last) => last + 1);
+            setFocuses((last) => last + 1);
         }, []),
     );
-    // A subscription to the operating system, which has no declarative form.
-    useEffect(() => {
-        const subscription = AppState.addEventListener('change', (state) => {
-            if (state === 'active') {
-                setVisits((last) => last + 1);
-            }
-        });
 
-        return () => {
-            subscription.remove();
-        };
-    }, []);
-
-    return visits;
+    return returns + focuses;
 }
 
 /**
@@ -60,6 +48,7 @@ export function ResumeCookingHost(): JSX.Element {
     const visit = useVisits();
     // A tab keeps Home mounted behind another screen.
     const focused = useIsFocused();
+    const navigation = useNavigation();
     const sessionClaims = useSessionClaims();
     const profile = useUserProfile();
     const viewerId = viewerIdOf(claimedViewerIdOf(sessionClaims), profile.data?.user.id);
@@ -70,6 +59,12 @@ export function ResumeCookingHost(): JSX.Element {
                 visit={visit}
                 viewer={{ id: viewerId, known: viewerKnown(viewerId, profile.isLoading) }}
                 {...routes}
+                // It runs after a write: by then another screen may cover Home.
+                focusAfterSection={() => {
+                    if (navigation.isFocused()) {
+                        routes.focusAfterSection();
+                    }
+                }}
             />
         </ResumeShownContext>
     );

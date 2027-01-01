@@ -190,7 +190,11 @@ export function HomeWidgetSurface({ container = homeContainer, renderers }: Home
                 <HomeGreeting
                     {...(cookName === undefined ? {} : { name: cookName })}
                     afterTitle={
-                        <HomeCreateButton onCreateRecipe={() => router.push(`/${locale}/recipes/new` as Route)} />
+                        <HomeCreateButton
+                            onCreateRecipe={() => {
+                                router.push(`/${locale}/recipes/new` as Route);
+                            }}
+                        />
                     }
                 />
 

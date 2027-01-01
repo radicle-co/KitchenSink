@@ -136,7 +136,9 @@ export function HomeWidgetSurface({
             onOpenRecipe: onSelectRecipe,
             onContinue: onContinueCooking,
             // D7's fallback only: the next widget's heading is inside its package.
-            focusAfterSection: () => setGreetingFocus((last) => last + 1),
+            focusAfterSection: () => {
+                setGreetingFocus((last) => last + 1);
+            },
         }),
         [onSelectRecipe, onContinueCooking],
     );

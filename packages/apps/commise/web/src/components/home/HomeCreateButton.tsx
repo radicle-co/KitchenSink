@@ -6,7 +6,7 @@
  *
  * @pattern Mediator — the library, the open dishes, the window and the scroller decide one button
  */
-import { createButtonAway, useDishOpen } from '@commise/features-cooking/home';
+import { createButtonAway, LOW_BELOW_REM, useDishOpen } from '@commise/features-cooking/home';
 import { RecipeCreateButton } from '@commise/features-recipes';
 import { useHomeCreateEntryYields } from '@commise/features-recipes/widget';
 import { FAB_FLOATS_FROM_HEIGHT_PX } from '@commise/ui/create-fab';
@@ -15,7 +15,7 @@ import { useScrollHost } from '@commise/ui/scroll-host';
 import { useEffect, useState, type FC } from 'react';
 
 /** Below the first height the button stands in the page and covers nothing; `em` follows the reader's font size. */
-const LOW_WINDOW = `(min-height: ${String(FAB_FLOATS_FROM_HEIGHT_PX)}px) and (max-height: 39.99em)`;
+const LOW_WINDOW = `(min-height: ${String(FAB_FLOATS_FROM_HEIGHT_PX)}px) and (max-height: ${String(LOW_BELOW_REM - 0.01)}em)`;
 
 /**
  * Whether the page is taller than the window. Not measured yet counts as "yes".

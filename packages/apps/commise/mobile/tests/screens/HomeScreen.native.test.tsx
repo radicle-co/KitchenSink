@@ -82,9 +82,9 @@ afterEach(() => {
 
 const noop = (): void => undefined;
 
-/** Render Home in its scroll host, as the Home tab's root does, handing back a way to scroll it. */
 const { Wrapper } = makeCookingWrapper();
 
+/** Render Home in its scroll host, as the Home tab's root does, handing back a way to scroll it. */
 function renderHome(
     onCreateRecipe = noop,
     queryClient = new QueryClient(),

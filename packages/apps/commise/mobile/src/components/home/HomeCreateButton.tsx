@@ -4,16 +4,16 @@
  *
  * @pattern Mediator — the library, the open dishes, the window and the scroller decide one button
  */
-import { createButtonAway, useDishOpen } from '@commise/features-cooking/home';
+import { createButtonAway, LOW_BELOW_REM, useDishOpen } from '@commise/features-cooking/home';
 import { RecipeCreateButton } from '@commise/features-recipes';
 import { useHomeCreateEntryYields } from '@commise/features-recipes/widget';
 import { useScrollHost } from '@commise/ui/scroll-host';
 import { isShortWindow } from '@commise/ui/short-window';
-import { useCallback, useMemo, useState, type FC } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState, type FC } from 'react';
 import { useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 
-/** The window height, in root font sizes, below which the button would cover "Continue cooking". */
-const LOW_BELOW_REM = 40;
+/** Whether Home is taller than its scroller, which the screen that holds the scroller provides. */
+export const PageScrollsContext = createContext(true);
 
 /** What Home's scroller reports of itself. */
 export interface PageMeasure {
@@ -29,11 +29,12 @@ export interface PageMeasure {
 export function usePageScrolls(): { readonly scrolls: boolean; readonly measure: PageMeasure } {
     const [own, setOwn] = useState<number>();
     const [content, setContent] = useState<number>();
-    const onLayout = useCallback(
-        (event: Pick<LayoutChangeEvent, 'nativeEvent'>) => setOwn(event.nativeEvent.layout.height),
-        [],
-    );
-    const onContentSizeChange = useCallback((_width: number, height: number) => setContent(height), []);
+    const onLayout = useCallback((event: Pick<LayoutChangeEvent, 'nativeEvent'>) => {
+        setOwn(event.nativeEvent.layout.height);
+    }, []);
+    const onContentSizeChange = useCallback((_width: number, height: number) => {
+        setContent(height);
+    }, []);
     const measure = useMemo(() => ({ onLayout, onContentSizeChange }), [onLayout, onContentSizeChange]);
 
     return { scrolls: own === undefined || content === undefined || content > own, measure };
@@ -42,24 +43,23 @@ export function usePageScrolls(): { readonly scrolls: boolean; readonly measure:
 /** Props for {@link HomeCreateButton}. */
 export interface HomeCreateButtonProps {
     readonly onCreateRecipe: () => void;
-    readonly pageScrolls: boolean;
 }
 
 /**
  * Home's create button.
  *
- * @param props - What the button opens, and whether the page scrolls.
+ * @param props - What the button opens.
  * @returns The button, or nothing while it is away.
  * @componentKind orchestration
  */
-export const HomeCreateButton: FC<HomeCreateButtonProps> = ({ onCreateRecipe, pageScrolls }) => {
+export const HomeCreateButton: FC<HomeCreateButtonProps> = ({ onCreateRecipe }) => {
     const { height, fontScale } = useWindowDimensions();
     const libraryYields = useHomeCreateEntryYields();
     const away = createButtonAway({
         dishOpen: useDishOpen(),
         lowWindow: isShortWindow(height, fontScale, LOW_BELOW_REM),
         atTop: useScrollHost().atTop,
-        pageScrolls,
+        pageScrolls: useContext(PageScrollsContext),
     });
 
     return <RecipeCreateButton yielded={libraryYields || away} onCreateRecipe={onCreateRecipe} />;

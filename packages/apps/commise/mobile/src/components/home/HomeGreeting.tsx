@@ -14,8 +14,7 @@ import { useHomeGreeting } from '@commise/features-core/home';
 import { nativeTokens } from '@commise/ui/native';
 import { useScreenReaderFocusOnSignal } from '@commise/ui/screen-reader-focus';
 import { Text } from '@commise/ui/text';
-import type { JSX } from 'react';
-import { View } from 'react-native';
+import type { ComponentRef, JSX } from 'react';
 import { XStack, YStack } from 'tamagui';
 
 /**
@@ -45,7 +44,7 @@ export interface HomeGreetingProps {
  */
 export function HomeGreeting({ name, focusSignal = 0 }: HomeGreetingProps = {}): JSX.Element {
     const { title, subtitle } = useHomeGreeting(name);
-    const heading = useScreenReaderFocusOnSignal<View>(focusSignal);
+    const heading = useScreenReaderFocusOnSignal<ComponentRef<typeof Text>>(focusSignal);
 
     return (
         <XStack
@@ -58,11 +57,9 @@ export function HomeGreeting({ name, focusSignal = 0 }: HomeGreetingProps = {}):
         >
             {/* Takes the free width and wraps, so a long name or a large text size never pushes the button away. */}
             <YStack flex={1} flexShrink={1} minWidth={0}>
-                <View ref={heading} accessible accessibilityRole="header">
-                    <Text typeRole="cardTitle" color="$ink">
-                        {title}
-                    </Text>
-                </View>
+                <Text ref={heading} typeRole="cardTitle" color="$ink" role="heading">
+                    {title}
+                </Text>
                 <Text typeRole="body" color="$inkMuted">
                     {subtitle}
                 </Text>

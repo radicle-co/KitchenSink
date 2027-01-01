@@ -1,4 +1,5 @@
 import type { ResumeSectionProps } from '@commise/features-cooking/home';
+import { focusManager } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -6,7 +7,8 @@ const section = vi.hoisted(() => ({ props: null as ResumeSectionProps | null }))
 const push = vi.hoisted(() => vi.fn());
 const session = vi.hoisted(() => ({ claimed: 'usr_1' as string | undefined, loading: false }));
 
-vi.mock('@commise/features-cooking/home', () => ({
+vi.mock('@commise/features-cooking/home', async (importOriginal) => ({
+    useAppReturns: (await importOriginal<typeof import('@commise/features-cooking/home')>()).useAppReturns,
     ResumeSection: (props: ResumeSectionProps) => {
         section.props = props;
 
@@ -34,10 +36,9 @@ const drawn = (): ResumeSectionProps => {
     return section.props;
 };
 
-const visibility = (state: DocumentVisibilityState): void => {
-    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
+const appFocus = (focused: boolean): void => {
     act(() => {
-        document.dispatchEvent(new Event('visibilitychange'));
+        focusManager.setFocused(focused);
     });
 };
 
@@ -45,6 +46,7 @@ describe('ResumeCookingHost (web)', () => {
     afterEach(() => {
         cleanup();
         vi.restoreAllMocks();
+        focusManager.setFocused(undefined);
         push.mockClear();
         Object.assign(session, { claimed: 'usr_1', loading: false });
     });
@@ -74,10 +76,10 @@ describe('ResumeCookingHost (web)', () => {
 
         const first = drawn().visit;
 
-        visibility('hidden');
+        appFocus(false);
         expect(drawn().visit).toBe(first);
 
-        visibility('visible');
+        appFocus(true);
         expect(drawn().visit).toBe(first + 1);
     });
 

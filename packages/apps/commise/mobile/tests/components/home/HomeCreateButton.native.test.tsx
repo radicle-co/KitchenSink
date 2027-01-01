@@ -1,11 +1,10 @@
-import type { ScrollHostApi } from '@commise/ui/scroll-host';
 import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const facts = vi.hoisted(() => ({ libraryYields: false, dishOpen: true, low: true, atTop: true }));
 
 vi.mock('@commise/features-cooking/home', async (importOriginal) => ({
-    createButtonAway: (await importOriginal<typeof import('@commise/features-cooking/home')>()).createButtonAway,
+    ...(await importOriginal<typeof import('@commise/features-cooking/home')>()),
     useDishOpen: () => facts.dishOpen,
 }));
 vi.mock('@commise/features-recipes/widget', () => ({ useHomeCreateEntryYields: () => facts.libraryYields }));
@@ -14,14 +13,19 @@ vi.mock('@commise/features-recipes', () => ({
         yielded ? null : <button type="button">New recipe</button>,
 }));
 vi.mock('@commise/ui/short-window', () => ({ isShortWindow: () => facts.low }));
-vi.mock('@commise/ui/scroll-host', () => ({ useScrollHost: () => ({ atTop: facts.atTop }) as ScrollHostApi }));
+vi.mock('@commise/ui/scroll-host', () => ({ useScrollHost: () => ({ atTop: facts.atTop }) }));
 
-const { HomeCreateButton, usePageScrolls } = await import('../../../src/components/home/HomeCreateButton.js');
+const { HomeCreateButton, PageScrollsContext, usePageScrolls } =
+    await import('../../../src/components/home/HomeCreateButton.js');
 
 const button = (): HTMLElement | null => screen.queryByRole('button', { name: 'New recipe' });
 
 const draw = (pageScrolls = true): void => {
-    render(<HomeCreateButton onCreateRecipe={() => {}} pageScrolls={pageScrolls} />);
+    render(
+        <PageScrollsContext value={pageScrolls}>
+            <HomeCreateButton onCreateRecipe={() => {}} />
+        </PageScrollsContext>,
+    );
 };
 
 const layout = (height: number) => ({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height } } });
@@ -67,13 +71,19 @@ describe('HomeCreateButton (mobile, D4)', () => {
 
         expect(result.current.scrolls).toBe(true);
 
-        act(() => result.current.measure.onContentSizeChange(390, 500));
+        act(() => {
+            result.current.measure.onContentSizeChange(390, 500);
+        });
         expect(result.current.scrolls).toBe(true);
 
-        act(() => result.current.measure.onLayout(layout(700)));
+        act(() => {
+            result.current.measure.onLayout(layout(700));
+        });
         expect(result.current.scrolls).toBe(false);
 
-        act(() => result.current.measure.onContentSizeChange(390, 900));
+        act(() => {
+            result.current.measure.onContentSizeChange(390, 900);
+        });
         expect(result.current.scrolls).toBe(true);
     });
 });

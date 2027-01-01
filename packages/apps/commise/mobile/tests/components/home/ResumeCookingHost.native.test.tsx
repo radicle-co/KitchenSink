@@ -1,18 +1,19 @@
 import type { ResumeSectionProps } from '@commise/features-cooking/home';
+import { focusManager } from '@tanstack/react-query';
 import { act, cleanup, render } from '@testing-library/react';
 import { useContext, type JSX } from 'react';
-import { AppState, type AppStateStatus } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const section = vi.hoisted(() => ({ props: null as ResumeSectionProps | null, shown: true }));
 const session = vi.hoisted(() => ({ claimed: 'usr_1' as string | undefined, loading: false }));
 const navigation = vi.hoisted(() => ({ focused: true, focus: null as (() => void) | null }));
 
-vi.mock('@commise/features-cooking/home', async () => {
+vi.mock('@commise/features-cooking/home', async (importOriginal) => {
     const { createContext } = await import('react');
     const ResumeShownContext = createContext(true);
 
     return {
+        useAppReturns: (await importOriginal<typeof import('@commise/features-cooking/home')>()).useAppReturns,
         ResumeShownContext,
         ResumeSection: (props: ResumeSectionProps): null => {
             section.props = props;
@@ -27,6 +28,7 @@ vi.mock('@react-navigation/native', async () => {
 
     return {
         useIsFocused: () => navigation.focused,
+        useNavigation: () => ({ isFocused: () => navigation.focused }),
         useFocusEffect: (effect: () => void) => {
             navigation.focus = effect;
             useEffect(effect, [effect]);
@@ -64,6 +66,7 @@ describe('ResumeCookingHost (mobile)', () => {
     afterEach(() => {
         cleanup();
         vi.restoreAllMocks();
+        focusManager.setFocused(undefined);
         navigation.focused = true;
         Object.assign(session, { claimed: 'usr_1', loading: false });
     });
@@ -72,7 +75,8 @@ describe('ResumeCookingHost (mobile)', () => {
         render(tree());
 
         expect(drawn().viewer).toEqual({ id: 'usr_1', known: true });
-        expect(drawn()).toMatchObject(routes);
+        expect(drawn().onOpenRecipe).toBe(routes.onOpenRecipe);
+        expect(drawn().onContinue).toBe(routes.onContinue);
         expect(section.shown).toBe(true);
     });
 
@@ -83,6 +87,17 @@ describe('ResumeCookingHost (mobile)', () => {
         expect(drawn().viewer.known).toBe(false);
     });
 
+    it('moves the screen reader after the last card only while Home is still in front', () => {
+        render(tree());
+
+        drawn().focusAfterSection();
+        expect(routes.focusAfterSection).toHaveBeenCalledTimes(1);
+
+        navigation.focused = false;
+        drawn().focusAfterSection();
+        expect(routes.focusAfterSection).toHaveBeenCalledTimes(1);
+    });
+
     it('says Home is off the screen while another screen covers it', () => {
         navigation.focused = false;
         render(tree());
@@ -91,12 +106,6 @@ describe('ResumeCookingHost (mobile)', () => {
     });
 
     it('counts a new visit on a return to the tab and on a return to the app', () => {
-        const listeners: ((state: AppStateStatus) => void)[] = [];
-        vi.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
-            listeners.push(listener);
-
-            return { remove: () => {} };
-        });
         render(tree());
 
         const first = drawn().visit;
@@ -107,12 +116,12 @@ describe('ResumeCookingHost (mobile)', () => {
         expect(drawn().visit).toBe(first + 1);
 
         act(() => {
-            listeners.forEach((listener) => listener('background'));
+            focusManager.setFocused(false);
         });
         expect(drawn().visit).toBe(first + 1);
 
         act(() => {
-            listeners.forEach((listener) => listener('active'));
+            focusManager.setFocused(true);
         });
         expect(drawn().visit).toBe(first + 2);
     });

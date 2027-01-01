@@ -58,7 +58,6 @@ const draw = ({
                 locale: 'en-US',
                 press,
                 room: { width: 390, height: 844, scale },
-                width: 358,
                 focus,
                 hint,
                 step: page.step,

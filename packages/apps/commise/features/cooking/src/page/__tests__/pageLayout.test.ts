@@ -16,6 +16,7 @@ describe('pageLayout', () => {
     it('stacks an upright phone: no aside, one coming block, the number shown', () => {
         expect(at(390, 844)).toEqual({
             sectionWidth: 358,
+            openSectionWidth: 358,
             dockIsOneRow: false,
             comingBeside: false,
             hasAside: false,
@@ -27,6 +28,7 @@ describe('pageLayout', () => {
     it('sets a phone on its side in one dock row, with the coming steps beside the step', () => {
         expect(at(844, 390)).toEqual({
             sectionWidth: 424,
+            openSectionWidth: 424,
             dockIsOneRow: true,
             comingBeside: true,
             hasAside: false,
@@ -34,6 +36,12 @@ describe('pageLayout', () => {
             comingFlowsOn: false,
         });
         expect(at(667, 375).sectionWidth).toBe(247);
+    });
+
+    it('gives the open section the whole width of a sideways page below 832 px of normal text (spec 17)', () => {
+        expect(at(831, 390).openSectionWidth).toBe(783);
+        expect(at(832, 390).openSectionWidth).toBe(at(832, 390).sectionWidth);
+        expect(at(1200, 390, 2).openSectionWidth).toBe(1152);
     });
 
     it('keeps one dock row at large text sideways, but stacks the coming steps and drops the number', () => {

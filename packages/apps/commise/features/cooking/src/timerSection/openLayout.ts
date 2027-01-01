@@ -7,16 +7,10 @@
 import { labelWidth } from '@commise/ui/label-fit';
 import { typeRole } from '@commise/ui/typography';
 
-import type { CookingRoom } from '../room/cookingRoom.js';
+import { isNarrowSideways, isSideways, type CookingRoom } from '../room/cookingRoom.js';
 import type { DoneWords } from './doneRow.js';
 import { lineCount } from './lineCount.js';
 import { isNarrowestPage, isNarrowPage } from './narrowPage.js';
-
-/** Sideways: a wide, low page (pageLayout's query). */
-const SIDEWAYS_MIN_WIDTH = 640;
-const SIDEWAYS_MAX_HEIGHT = 416;
-const ASIDE_MIN_WIDTH = 1024;
-const ASIDE_MIN_EM = 62;
 
 const ceil4 = (px: number): number => Math.ceil(px / 4) * 4;
 const button = (scale: number): number => Math.max(48, 24 * scale + 16);
@@ -127,13 +121,6 @@ export function footHeightOf(input: FootInput): number {
     return words + 8 + rows * footButton(scale) + (rows - 1) * BUTTON_GAP_PX;
 }
 
-/** Whether the page is laid out sideways (pageLayout). A page wide enough for the ingredients column never is. */
-function isSideways({ width, height, scale }: CookingRoom): boolean {
-    const hasAside = width >= ASIDE_MIN_WIDTH && width >= ASIDE_MIN_EM * 16 * scale;
-
-    return !hasAside && width >= SIDEWAYS_MIN_WIDTH && height <= SIDEWAYS_MAX_HEIGHT;
-}
-
 /** Between the bell, the name, the two buttons, and the row's end. */
 const ROW_GAPS_PX = 40;
 const BELL_PX = 48;
@@ -229,7 +216,7 @@ function sideOf(room: CookingRoom): Side {
         return 'upright';
     }
 
-    return room.width < 832 * room.scale ? 'narrowSideways' : 'sideways';
+    return isNarrowSideways(room) ? 'narrowSideways' : 'sideways';
 }
 
 /**

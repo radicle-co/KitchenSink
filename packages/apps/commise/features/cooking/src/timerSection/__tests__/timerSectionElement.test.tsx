@@ -38,12 +38,11 @@ const Section: FC = () => {
         locale: 'en-US',
         press: 'tap',
         room,
-        width: 358,
         focus,
         hint: { wasShown: async () => Promise.resolve(true), markShown: async () => Promise.resolve() },
         step: { stepIndex: 0, lines: ['Boil for 5 min.'], timerSeconds: 300, stepDigest: 'd' },
     });
-    const section: ReactElement | null = timerSectionElement(model, { room, width: 358 });
+    const section: ReactElement | null = timerSectionElement(model, { room });
 
     return (
         <>
@@ -124,13 +123,12 @@ describe('the open section', () => {
             language: 'en',
             locale: 'en-US',
             press: 'tap',
-            room: { ...room, scale: 1 },
-            width,
+            room: { width, height, scale: 1 },
             focus,
             hint: { wasShown: async () => Promise.resolve(true), markShown: async () => Promise.resolve() },
             step: { stepIndex: 0, lines: [], timerSeconds: undefined, stepDigest: 'd' },
         });
-        const section = timerSectionElement(model, { room: { width, height, scale: 1 }, width });
+        const section = timerSectionElement(model, { room: { width, height, scale: 1 } });
 
         return (
             <>

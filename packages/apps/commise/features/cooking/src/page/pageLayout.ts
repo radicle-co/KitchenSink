@@ -7,7 +7,7 @@
 import { gapFor } from '@commise/ui/gap';
 import { typeRole } from '@commise/ui/typography';
 
-import { hasAsideColumn, isSideways, type CookingRoom } from '../room/cookingRoom.js';
+import { hasAsideColumn, isNarrowSideways, isSideways, type CookingRoom } from '../room/cookingRoom.js';
 
 /** Sideways, the coming steps stand beside the step, and the step number shows, from this many em of the text. */
 const BESIDE_MIN_EM = 40;
@@ -33,8 +33,11 @@ const FLOWS_FROM_PX = 640;
 /** The room of Back and Next step where they share a sideways dock row. */
 export const SIDEWAYS_DOCK_PX = 340;
 
+/** A sideways dock's side edge. */
+const SIDEWAYS_EDGE = 24;
+
 /** What stands beside a sideways section: both edges, the gap, and those two buttons. */
-const SIDEWAYS_REST = 48 + 32 + SIDEWAYS_DOCK_PX;
+const SIDEWAYS_REST = 2 * SIDEWAYS_EDGE + 32 + SIDEWAYS_DOCK_PX;
 
 /** A phone's two side edges, and a tablet's at their narrowest. */
 const EDGES = { phone: 2 * 16, tablet: 2 * 24 } as const;
@@ -149,6 +152,8 @@ export const pageClass = (stepCount: number): Readonly<Record<keyof typeof PAGE_
 export interface PageLayout {
     /** The width of the timer section, in px. */
     readonly sectionWidth: number;
+    /** The width of the open section: the whole page where a narrow sideways one gives it that (spec 17). */
+    readonly openSectionWidth: number;
     /** The section stands beside Back and Next step. */
     readonly dockIsOneRow: boolean;
     /** The coming steps stand beside the step. */
@@ -175,8 +180,11 @@ export function pageLayout({ width, height, scale }: CookingRoom, stepCount = 1)
     const comingFlowsOn = !sideways && width >= FLOWS_FROM_PX;
     const column = Math.min(COLUMN_PX, width - (comingFlowsOn ? EDGES.tablet : EDGES.phone));
 
+    const sectionWidth = sideways ? width - SIDEWAYS_REST : column;
+
     return {
-        sectionWidth: sideways ? width - SIDEWAYS_REST : column,
+        sectionWidth,
+        openSectionWidth: isNarrowSideways(room) ? width - 2 * SIDEWAYS_EDGE : sectionWidth,
         dockIsOneRow: sideways || hasAside,
         comingBeside: sideways && wideForText,
         hasAside,

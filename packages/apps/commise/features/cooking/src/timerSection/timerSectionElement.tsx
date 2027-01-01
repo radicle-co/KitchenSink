@@ -9,8 +9,8 @@ import { fillTemplate } from '@commise/i18n';
 import type { ReactElement } from 'react';
 
 import { timerCancelFocusId, timerPrimaryFocusId } from '../cookingFocusIds.js';
-import { frameEdges } from '../page/pageLayout.js';
-import type { CookingRoom } from '../room/cookingRoom.js';
+import { frameEdges, pageLayout } from '../page/pageLayout.js';
+import { isNarrowSideways, type CookingRoom } from '../room/cookingRoom.js';
 import { isNarrowestPage, isNarrowPage } from './narrowPage.js';
 import { barFit } from './barFit.js';
 import { BarCountClock, BarCountWords } from './BarCount.js';
@@ -42,8 +42,6 @@ import { TrayRows } from './TrayRows.js';
 /** The room the section is drawn in. */
 export interface SectionRoom {
     readonly room: CookingRoom;
-    /** The width of the section's content. */
-    readonly width: number;
 }
 
 /** The running or paused bar: on its own row the name stands after the count, else beside the time. */
@@ -68,7 +66,7 @@ function countingBarElement(
     );
 }
 
-function barElement(model: TimerSectionModel, { room, width }: SectionRoom): ReactElement | null {
+function barElement(model: TimerSectionModel, { room }: SectionRoom): ReactElement | null {
     const { view, open } = model;
 
     if (view.kind !== 'closed') {
@@ -76,7 +74,7 @@ function barElement(model: TimerSectionModel, { room, width }: SectionRoom): Rea
     }
 
     const { bar } = view;
-    const form = barFit(bar, { width, pageWidth: room.width, scale: room.scale });
+    const form = barFit(bar, { width: pageLayout(room).sectionWidth, pageWidth: room.width, scale: room.scale });
     const side = frameEdges(room).section;
     const ink = bar.kind === 'counting' ? 'inkMuted' : 'onRinging';
     const count =
@@ -226,7 +224,7 @@ export function trayHeadingElement(model: TimerSectionModel, { room }: SectionRo
  * The section.
  *
  * @param model - The mediator's view, copy and actions.
- * @param space - The room and the section's width.
+ * @param space - The room.
  * @returns The closed bar, the open section, or nothing without a timer. Pure.
  */
 export function timerSectionElement(model: TimerSectionModel, space: SectionRoom): ReactElement | null {
@@ -236,8 +234,12 @@ export function timerSectionElement(model: TimerSectionModel, space: SectionRoom
         return barElement(model, space);
     }
 
-    const { buttons, heading } = sectionLayoutOf(view.rows, copy, space);
+    const { buttons, heading } = sectionLayoutOf(view.rows, copy, {
+        room: space.room,
+        width: pageLayout(space.room).openSectionWidth,
+    });
     const narrowest = isNarrowestPage(space.room.width, space.room.scale);
+    const tight = narrowest || isNarrowSideways(space.room);
 
     return (
         <TimerTray onClose={model.close}>
@@ -249,7 +251,7 @@ export function timerSectionElement(model: TimerSectionModel, space: SectionRoom
                         {row.kind === 'done' && view.rows[index - 1]?.kind === 'done' ? <DoneRowLine /> : null}
                         <TrayRowFrame
                             side={frameEdges(space.room).section}
-                            above={trayRowPadOf(row.kind, view.rows[index - 1]?.kind, narrowest)}
+                            above={trayRowPadOf(row.kind, view.rows[index - 1]?.kind, tight)}
                         >
                             {rowElement(model, row, buttons, { narrowest, wordsInset: doneWordsInsetOf(space.room) })}
                         </TrayRowFrame>

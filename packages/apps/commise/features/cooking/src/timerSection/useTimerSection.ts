@@ -4,6 +4,7 @@
  *
  * @pattern Mediator — the section's parts know none of each other; each action comes here
  */
+import { pageLayout } from '../page/pageLayout.js';
 import type { CookingRoom } from '../room/cookingRoom.js';
 import { doneWordsInsetOf } from './openLayout.js';
 import { commonMessages, type CommonMessages } from '@commise/features-core/common';
@@ -41,8 +42,6 @@ export interface TimerSectionInput {
     readonly press: 'tap' | 'click';
     /** The page, which decides the column of a done row's words. */
     readonly room: CookingRoom;
-    /** The width of the section's content. */
-    readonly width: number;
     readonly focus: Pick<FocusRequestStore, 'request'>;
     /** Whether this device has shown the first timer's hint. */
     readonly hint: CookingHintRecord;
@@ -95,7 +94,7 @@ const serverSnapshot = (): TimerState => NO_TIMER;
  * @sideEffect Sends timer commands, primes the alarm sound inside the press and asks for focus.
  */
 export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
-    const { recipeId, recipeOf, language, locale, press, room, width, focus, step } = input;
+    const { recipeId, recipeOf, language, locale, press, room, focus, step } = input;
     const { scale } = room;
     const copy = useMessages(timerSectionMessages);
     const cooking = useMessages(cookingMessages);
@@ -136,7 +135,7 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
         locale,
         order,
         refused: refusedUndo,
-        space: { width: width - doneWordsInsetOf(room), scale },
+        space: { width: pageLayout(room).openSectionWidth - doneWordsInsetOf(room), scale },
         language,
     };
 

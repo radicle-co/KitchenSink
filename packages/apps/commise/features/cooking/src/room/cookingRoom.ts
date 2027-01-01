@@ -34,3 +34,10 @@ export const hasAsideColumn = ({ width, scale }: CookingRoom): boolean =>
 /** Whether the room is a phone held sideways. A short desktop window with the side column is not one. */
 export const isSideways = (room: CookingRoom): boolean =>
     room.width >= SIDEWAYS.minWidth && room.height <= SIDEWAYS.maxHeight && !hasAsideColumn(room);
+
+/** Below this many px of normal text a sideways page has one column. */
+const ONE_COLUMN_BELOW_PX = 832;
+
+/** Whether the room is a phone held sideways that is too narrow for two columns. */
+export const isNarrowSideways = (room: CookingRoom): boolean =>
+    isSideways(room) && room.width < ONE_COLUMN_BELOW_PX * room.scale;

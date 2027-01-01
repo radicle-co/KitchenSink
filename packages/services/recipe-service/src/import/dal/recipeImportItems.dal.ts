@@ -521,7 +521,7 @@ export class RecipeImportItemsDal {
                 stepCount,
                 ...row
             }) => ({
-                ...toItem({ ...row, payload: null }),
+                ...toItem({ ...row, payload: null, evidence: null }),
                 saveFacts: {
                     file: {
                         cuisine: fileCuisine,
@@ -564,7 +564,7 @@ export class RecipeImportItemsDal {
             .orderBy(order)
             .limit(limit);
 
-        return rows.map((row) => toItem({ ...row, payload: null }));
+        return rows.map((row) => toItem({ ...row, payload: null, evidence: null }));
     }
 
     /**
@@ -619,7 +619,7 @@ export class RecipeImportItemsDal {
             .orderBy(asc(recipeImportItems.updatedAt), asc(recipeImportItems.ordinal))
             .limit(limit);
 
-        return rows.map((row) => toItem({ ...row, payload: null }));
+        return rows.map((row) => toItem({ ...row, payload: null, evidence: null }));
     }
 
     /**
@@ -775,7 +775,9 @@ export class RecipeImportItemsDal {
                     ),
                 )
                 .for('update');
-            const byOrdinal = new Map(held.map((row) => [row.ordinal, toItem({ ...row, payload: null })] as const));
+            const byOrdinal = new Map(
+                held.map((row) => [row.ordinal, toItem({ ...row, payload: null, evidence: null })] as const),
+            );
 
             const unwritable = unwritableEntryOf(entries, byOrdinal);
 
@@ -1036,6 +1038,8 @@ function itemColumnsWithoutPayload() {
         cookTimeMinutes: rest.cookTimeMinutes,
         refusal: rest.refusal,
         channel: rest.channel,
+        statementWordingVersion: rest.statementWordingVersion,
+        statementWordingLocale: rest.statementWordingLocale,
         publicAttempts: rest.publicAttempts,
         publicWriterCalls: rest.publicWriterCalls,
         publicWriterCostMicroUsd: rest.publicWriterCostMicroUsd,

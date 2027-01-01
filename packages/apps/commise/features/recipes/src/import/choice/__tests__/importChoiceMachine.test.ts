@@ -168,6 +168,22 @@ describe('screenOf — reads that have no answer', () => {
         expect(kind(screenOf(makeRecipeFacts(JOB_ID, { job: makeUnread(extra) }), makeLocal()))).toBe(page);
     });
 
+    const deleted = makeRead(makeJob('writing'), { gone: true });
+
+    it('opens her recipe when the job is no longer found, though an answer was held', () => {
+        const saved = { kind: 'saved', recipeId: RECIPE_ID };
+        const item = makeItemRead({ stage: 'saved', recipeId: RECIPE_ID, jobState: 'writing' });
+
+        expect(screenOf(makeRecipeFacts(JOB_ID, { job: deleted }), makeLocal())).toEqual(saved);
+        expect(screenOf(makeItemFacts(item, { job: deleted }), makeLocal())).toEqual(saved);
+    });
+
+    it('is gone when the job is no longer found and there is no recipe', () => {
+        const item = makeItemRead({ jobState: 'writing' });
+
+        expect(kind(screenOf(makeItemFacts(item, { job: deleted }), makeLocal()))).toBe('gone');
+    });
+
     it('keeps the page when a later read fails', () => {
         const job = makeRead(makeJob('writing'), { failed: true });
 

@@ -170,6 +170,14 @@ export const EXIT_ROWS: readonly ExitRow[] = [
         exits: { stop: STOP, retry: RETRY, back: SAVED_BACK },
     },
     { page: 'failed', path: 'both', freeSlot: true, job: true, final: true, exits: { stop: STOP, back: SAVED_BACK } },
+    {
+        page: 'failed',
+        path: 'later',
+        freeSlot: true,
+        job: false,
+        final: true,
+        exits: { stop: 'none>recipe', back: SAVED_BACK },
+    },
     { page: 'budget', path: 'later', freeSlot: true, job: true, exits: { stop: STOP, back: SAVED_BACK } },
     { page: 'privateOnly', path: 'later', freeSlot: true, job: true, exits: { done: STOP, back: SAVED_BACK } },
     {

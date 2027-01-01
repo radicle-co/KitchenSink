@@ -79,7 +79,27 @@ describe('the sentence detector', () => {
     });
 });
 
-describe('the vote over the library', () => {
+/**
+ * The processor time one call may take. It is far above what a linear reading needs on a slow runner, and far below what
+ * a reading that grows with the square of its text takes.
+ */
+const MOST_MILLISECONDS = 3_000;
+
+/** This thread's processor time since the call, which other work on the machine does not add to. @sideEffect Reads a clock. */
+function stopwatch(): () => number {
+    const start = process.threadCpuUsage();
+
+    return () => {
+        const { user, system } = process.threadCpuUsage(start);
+
+        return (user + system) / 1_000;
+    };
+}
+
+// The clock time of a row is several times its processor time on a loaded runner.
+const SLOW_RUNNER = { timeout: 60_000 };
+
+describe('the vote over the library', SLOW_RUNNER, () => {
     it('names Spanish steps, also on a page that says en', () => {
         expect(decide(SPANISH)).toBe('es');
         expect(decide(SPANISH, 'en')).toBe('es');
@@ -116,7 +136,7 @@ describe('the vote over the library', () => {
     });
 
     it('uses the page for two very short steps only when it is the best guess', () => {
-        const guess = sentenceDetector.read('Mix.\nBake.')?.language;
+        const guess: string | undefined = sentenceDetector.read('Mix.\nBake.')?.language;
 
         expect(decide(['Mix.', 'Bake.'], 'en-GB')).toBe(guess === 'en' ? 'en' : undefined);
         expect(decide(['Mix.', 'Bake.'], 'nl')).toBe(guess === 'nl' ? 'nl' : undefined);
@@ -167,18 +187,18 @@ describe('the vote over the library', () => {
         ['schemes', 'http:'.repeat(40_000)],
         ['numbers with units', '25 min '.repeat(28_000)],
         ['spaces', ' '.repeat(200_000)],
-    ])('reads 200,000 characters of %s within a second', (_label, text) => {
+    ])('reads 200,000 characters of %s in little processor time', (_label, text) => {
         const names = Array.from({ length: 100 }, (_, index) => `ingredient number ${'x'.repeat(index % 20)}`);
-        const start = performance.now();
+        const spent = stopwatch();
 
         decide([text], 'en', names);
 
-        expect(performance.now() - start).toBeLessThan(1_000);
+        expect(spent()).toBeLessThan(MOST_MILLISECONDS);
     });
 
-    it('reads 2,000 steps with 100 names within a second', () => {
+    it('reads 2,000 steps with 100 names in little processor time', () => {
         const names = Array.from({ length: 100 }, (_, index) => `ingredient ${'x'.repeat(index)}`);
-        const start = performance.now();
+        const spent = stopwatch();
 
         decide(
             Array.from({ length: 2_000 }, () => 'Stir the sauce gently and season it to taste, then serve it hot.'),
@@ -186,7 +206,7 @@ describe('the vote over the library', () => {
             names,
         );
 
-        expect(performance.now() - start).toBeLessThan(1_000);
+        expect(spent()).toBeLessThan(MOST_MILLISECONDS);
     });
 });
 
@@ -269,7 +289,7 @@ const MOST_UNSURE = 16;
 
 const NEAR_PAIRS = ['no', 'da', 'hr', 'sr', 'cs', 'sk', 'pt', 'ms', 'uk', 'ru', 'hi', 'mr', 'nl'];
 
-describe('the calibration', () => {
+describe('the calibration', SLOW_RUNNER, () => {
     it.each([
         ['setting', setting],
         ['held-out', bar],

@@ -17,7 +17,7 @@ const SURE = MIN_MARGIN;
 const DOUBTED = MIN_MARGIN / 2;
 
 /** A stand-in detector: `marks` gives the reading of each first character. It notes each text it is given. */
-function standIn(marks: Record<string, [string, number]>, seen: string[] = []): LanguageDetector {
+function standIn(marks: Readonly<Record<string, [string, number] | undefined>>, seen: string[] = []): LanguageDetector {
     return {
         languages: KNOWN,
         read: (text) => {

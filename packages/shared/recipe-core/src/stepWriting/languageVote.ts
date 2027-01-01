@@ -199,6 +199,11 @@ function leadersOf(sentences: readonly ReadSentence[]): readonly OutputLanguage[
     return doubtedElsewhere + rival > own || scattered ? [] : leaders;
 }
 
+/** Indonesian reads as Malay, as strongly as Malay does; and the detector knows Serbian in Cyrillic only. Pure. */
+function isUnsafeAnswer(decided: string | undefined, page: string | undefined): boolean {
+    return (decided === 'ms' && page !== 'ms') || (decided === 'hr' && page === 'sr');
+}
+
 /** What the vote reads. */
 interface LanguageSource {
     readonly steps: readonly string[];
@@ -233,10 +238,7 @@ export function decideLanguage(
         decided = page;
     }
 
-    // Indonesian reads as Malay, as strongly as Malay does; and the detector knows Serbian in Cyrillic only.
-    const unsafe = (decided === 'ms' && page !== 'ms') || (decided === 'hr' && page === 'sr');
-
-    return unsafe ? undefined : decided;
+    return isUnsafeAnswer(decided, page) ? undefined : decided;
 }
 
 /** What the answer check reads. */

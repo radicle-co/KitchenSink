@@ -6,7 +6,7 @@
  * document declares every field), and the object keys of photo copies resolved to CDN URLs. The impure assembly (the
  * DB reads) lives in `AccountExportService`; these are the composable, exhaustively-testable core.
  */
-import { decodeOrigin, Origin, ORIGIN_STORED_SOURCE } from '@kitchensink/recipe-core/recipe-state';
+import { decodeOrigin } from '@kitchensink/recipe-core/recipe-state';
 
 import { resolveCdnUrl } from '../photos/photoView.js';
 import type { PhotoDownload } from '../photos/photos.service.js';
@@ -37,14 +37,10 @@ export function toIsoStringOrNull(value: Date | string | null): string | null {
 }
 
 /**
- * The source a recipe is exported with. A public version keeps its own source type's name, and an origin this release does
+ * The source a recipe is exported with: the stored one, so a public version keeps its own name. An origin this release does
  * not know is exported as the stored word: the export never drops a recipe. Pure.
  */
 function exportedSourceOf(origin: string): Pick<RecipeExport, 'sourceType' | 'sourceKind'> {
-    if (origin === Origin.ORIGIN_COMMISE_WRITTEN) {
-        return { sourceType: ORIGIN_STORED_SOURCE.ORIGIN_COMMISE_WRITTEN.sourceType, sourceKind: null };
-    }
-
     const source = decodableRows([origin], decodeOrigin).read.at(0);
 
     return source === undefined

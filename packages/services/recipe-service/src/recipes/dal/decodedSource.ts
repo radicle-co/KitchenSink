@@ -1,4 +1,4 @@
-import { decodeOrigin, type OriginSource } from '@kitchensink/recipe-core/recipe-state';
+import { decodeOrigin, readSourceOf, type OriginSource } from '@kitchensink/recipe-core/recipe-state';
 
 /**
  * A selected row with the source the domain reads decoded from its `origin` (ADR-0104): the one place a DAL read turns the stored
@@ -18,5 +18,5 @@ export function withDecodedSource<T extends { readonly origin: string }>(
 
     const { origin, ...rest } = row;
 
-    return { ...rest, ...decodeOrigin(origin) };
+    return { ...rest, ...readSourceOf(decodeOrigin(origin)) };
 }

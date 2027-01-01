@@ -55,3 +55,24 @@ TEST-CHANGE: `packages/services/recipe-service/__tests__/integration/publicVersi
 - reason: a bulk create names its channel, so the expected call has `bulk` as its third argument.
 - coverage: this file, stricter than before.
 - reviewer: qse
+
+TEST-CHANGE: `packages/shared/recipe-core/src/recipeState/__tests__/originCodec.test.ts` blob=071e1b17ebc5ba72d930cc9ecd458ec4bf2f33b6
+
+- kind: assertionEdit
+- reason: the codec decodes `commiseWritten` to its own stored row; what a reader sees moved to `readSourceOf`.
+- coverage: this file and `readSource.test.ts`.
+- reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/src/recipes/dal/__tests__/sourceCorrections.dal.test.ts` blob=7a89984d953f5400e6526a310f2e3436860ed46a
+
+- kind: fixtureEdit
+- reason: a locked recipe now carries its stored origin. A new row records a public version by that origin.
+- coverage: this file, stricter than before.
+- reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/src/recipes/__tests__/sourceCorrection.service.test.ts` blob=cb2433c0ed81618a5a59eeb2ede0252fb8662adb
+
+- kind: fixtureEdit
+- reason: a locked recipe now carries its stored origin. The assertions are the same.
+- coverage: this file.
+- reviewer: qse

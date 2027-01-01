@@ -26,7 +26,12 @@ import {
     type VerifyIngredientLineMessage,
 } from '@kitchensink/recipe-core/resolution/verification-message';
 import { PROVISIONAL_VERIFICATION_THRESHOLDS } from '@kitchensink/recipe-core/resolution/verification-gate-policy';
-import { decodeOrigin, isUnmappedOriginError, type OriginSource } from '@kitchensink/recipe-core/recipe-state';
+import {
+    decodeOrigin,
+    readSourceOf,
+    isUnmappedOriginError,
+    type OriginSource,
+} from '@kitchensink/recipe-core/recipe-state';
 import { RecipeSourceType, RecipeStatus, RecipeVisibility, recipeStatusSchema } from '@kitchensink/recipe-core';
 
 import { toPageEnvelope } from '../common/pagination.js';
@@ -1384,7 +1389,7 @@ export class RecipesService {
      */
     private readableSourceOf(recipe: Pick<RecipeRow, 'id' | 'origin'>): OriginSource {
         try {
-            return decodeOrigin(recipe.origin);
+            return readSourceOf(decodeOrigin(recipe.origin));
         } catch (error) {
             if (!isUnmappedOriginError(error)) {
                 throw error;
@@ -1457,7 +1462,7 @@ export class RecipesService {
         // cuisine, and is private). The stored source is read from the aggregate this write's compare-and-swap on
         // `expectedVersion` then pins: a write that lands in between makes this one a 409 rather than a stale pass.
         const storedSource: StoredSource = {
-            ...decodeOrigin(existing.recipe.origin),
+            ...readSourceOf(decodeOrigin(existing.recipe.origin)),
             clonedFromId: existing.recipe.clonedFromId,
             sourceAttribution: existing.recipe.sourceAttribution,
             sourceUrl: existing.recipe.sourceUrl,

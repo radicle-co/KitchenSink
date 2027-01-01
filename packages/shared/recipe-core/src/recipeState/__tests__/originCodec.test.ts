@@ -96,12 +96,8 @@ describe('encodeOrigin / decodeOrigin', () => {
         );
     });
 
-    it('reads commiseWritten as a recipe with no stated source', () => {
-        expect(decodeOrigin('commiseWritten')).toEqual({
-            sourceType: 'user_created',
-            sourceKind: null,
-            statementKind: null,
-        });
+    it('decodes commiseWritten to its own stored row, so a write can tell it from a recipe with no stated source', () => {
+        expect(decodeOrigin('commiseWritten')).toEqual(COMMISE_WRITTEN);
     });
 
     it('refuses an unknown origin', () => {

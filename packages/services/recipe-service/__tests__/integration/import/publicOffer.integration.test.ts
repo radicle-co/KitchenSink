@@ -162,6 +162,35 @@ describe('the source and offer of a pasted item', () => {
         expect(after.version).not.toBe(before.version);
     });
 
+    it('gives a holder to the item of its own page only', async () => {
+        page = [pasted(0), pasted(1, { evidence: evidenceAt(`${ADDRESS}-1`) })];
+        tables.set(recipes, [{ pageKey: `${ADDRESS}-1`, recipeId: HELD_ID, open: true }]);
+
+        const answered = await view(open);
+
+        expect(answered.items.map((item) => item.offer)).toStrictEqual([
+            { kind: 'choice', credit: 'free' },
+            { kind: 'publicExists', status: 'published', recipeId: HELD_ID },
+        ]);
+    });
+
+    it('dates each undated paid page from its own first record', async () => {
+        page = [0, 1].map((ordinal) =>
+            pasted(ordinal, { evidence: evidenceAt(`${ADDRESS}-${String(ordinal)}`, 'paid') }),
+        );
+        tables.set(recipeSourceRecords, [
+            { pageKey: `${ADDRESS}-0`, day: daysAgo(60) },
+            { pageKey: `${ADDRESS}-1`, day: daysAgo(220) },
+        ]);
+
+        const answered = await view(open);
+
+        expect(answered.items.map((item) => item.offer)).toStrictEqual([
+            { kind: 'privateOnly', reason: 'paidRecent' },
+            { kind: 'choice', credit: 'paid' },
+        ]);
+    });
+
     it('says the switch is off, tells no source and reads nothing, but asks for the slot', async () => {
         page = [pasted(0)];
         hasAvailable.mockClear();
@@ -230,7 +259,7 @@ describe('the source and offer of a pasted item', () => {
         await view(open);
 
         const asked = conditions.flatMap((condition) => new PgDialect().sqlToQuery(condition).params);
-        expect(asked).toEqual(expect.arrayContaining([IMPORT_ID, 7, ADDRESS]));
+        expect(asked).toEqual(expect.arrayContaining([makePrincipal().userId, IMPORT_ID, 7, ADDRESS]));
     });
 
     it.each(['open', 'closed'] as const)('is absent for a saved paste, the switch %s', async (state) => {

@@ -76,6 +76,34 @@ describe('sourceFactsOf', () => {
         });
     });
 
+    it('carries every fact that the page states', () => {
+        const facts = sourceFactsOf(
+            evidence({
+                address: 'https://example.com/soup',
+                payment: 'paid',
+                publisherOptOut: true,
+                aiOptOut: null,
+                licence: 'CC BY 4.0',
+                publishedOn: '2020-01-01',
+                credit: { publisher: 'Delish' },
+            }),
+            'Delish Lasagne',
+        );
+
+        expect(facts).toStrictEqual({
+            address: 'https://example.com/soup',
+            source: {
+                site: 'example.com',
+                payment: 'paid',
+                publisherOptOut: true,
+                aiOptOut: null,
+                licence: 'CC BY 4.0',
+                publishedOn: '2020-01-01',
+                paidSignature: true,
+            },
+        });
+    });
+
     it.each<[string, 'free' | 'paid', string]>([
         ['a paid page that names its publisher in the title is a signature', 'paid', 'privateOnly'],
         ['a free page that does is a choice', 'free', 'choice'],

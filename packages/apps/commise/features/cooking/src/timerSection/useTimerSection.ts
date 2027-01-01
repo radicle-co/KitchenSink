@@ -1,0 +1,216 @@
+/**
+ * @module useTimerSection — the one place where the timer store, the alarm sound, the focus and the copy meet for the
+ * timer section and the Start parts.
+ *
+ * @pattern Mediator — the section's parts know none of each other; each action comes here
+ */
+import { fillTemplate } from '@commise/i18n';
+import { useMessages } from '@commise/i18n/react';
+import type { FocusRequestStore } from '@commise/ui/focus-request';
+import { NO_TIMER, type CatalogLanguage, type TimerState } from '@kitchensink/cooking-core';
+import { useState, useSyncExternalStore } from 'react';
+
+import { timerPrimaryFocusId } from '../cookingFocusIds.js';
+import { cookingMessages } from '../messages.js';
+import { useAlarmSound } from '../timer/alarmSound.js';
+import { shownDuration } from '../timer/timerCopy.js';
+import { useSecondTick } from '../timer/useSecondTick.js';
+import { useTimerStore } from '../timer/useTimerStore.js';
+import { finishQuestionOf, type FinishQuestionView } from './finishQuestion.js';
+import { sectionView, type TimerSectionView } from './sectionView.js';
+import { startOffer, type StartOffer } from './startOffer.js';
+import { TIMER_SECTION_FOCUS_ID, TIMER_TRAY_HEADING_FOCUS_ID } from './timerFocusIds.js';
+import { timerSectionMessages } from './timerSectionMessages.js';
+import { trayRows, type TimerRecipe, type TrayRow, type TrayRowsInput } from './trayRows.js';
+
+/** "+ 5 min". */
+const ADD_MS = 5 * 60 * 1000;
+
+/** What the section needs from the page: plain values, and the one focus command. */
+export interface TimerSectionInput {
+    /** The recipe now on screen. */
+    readonly recipeId: string;
+    readonly recipeOf: (recipeId: string) => TimerRecipe | undefined;
+    readonly language: CatalogLanguage | undefined;
+    readonly locale: string;
+    readonly press: 'tap' | 'click';
+    readonly scale: number;
+    /** The width of the section's content. */
+    readonly width: number;
+    readonly focus: Pick<FocusRequestStore, 'request'>;
+    /** The step on screen, for Start. */
+    readonly step: {
+        readonly stepIndex: number;
+        readonly lines: readonly string[];
+        readonly timerSeconds: number | undefined;
+        readonly stepDigest: string;
+    };
+}
+
+/** A row an action is on: its timer and the run it was drawn for. */
+type RowRef = Pick<TrayRow, 'id' | 'run'>;
+
+/** What the section draws and does. */
+export interface TimerSectionModel {
+    readonly view: TimerSectionView;
+    readonly offer: StartOffer;
+    readonly finish: FinishQuestionView | undefined;
+    /** Said once, politely, after a Start: a higher `occurrence` says it again. */
+    readonly announcement: { readonly text: string; readonly occurrence: number };
+    open(): void;
+    close(): void;
+    start(): void;
+    pause(row: RowRef): void;
+    resume(row: RowRef): void;
+    cancel(row: RowRef): void;
+    undo(row: RowRef): void;
+    add(row: RowRef): void;
+    stop(row: RowRef): void;
+    /** Finish, "Stop all". */
+    stopAll(): void;
+}
+
+const serverSnapshot = (): TimerState => NO_TIMER;
+
+/**
+ * The timer section of one screen.
+ *
+ * @param input - The recipe and step on screen, the room and the focus command.
+ * @returns The views and the actions.
+ * @throws {Error} When no `TimerProvider` is above.
+ * @sideEffect Sends timer commands, primes the alarm sound inside the press and asks for focus.
+ */
+export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
+    const { recipeId, recipeOf, language, locale, press, scale, width, focus, step } = input;
+    const copy = useMessages(timerSectionMessages);
+    const cooking = useMessages(cookingMessages);
+    const store = useTimerStore();
+    const sound = useAlarmSound();
+    const state = useSyncExternalStore(store.subscribe, store.getSnapshot, serverSnapshot);
+    const nowMs = useSecondTick(state.timers.some((timer) => timer.kind === 'running'));
+    // The order the rows had when the section opened; `undefined` while it is closed.
+    const [order, setOrder] = useState<readonly string[] | undefined>(undefined);
+    const [refusedUndo, setRefusedUndo] = useState<ReadonlySet<string>>(new Set<string>());
+    const [refusedStep, setRefusedStep] = useState<number | undefined>(undefined);
+    const [announcement, setAnnouncement] = useState({ text: '', occurrence: 0 });
+    const open = order !== undefined;
+
+    const viewInput: TrayRowsInput = {
+        state,
+        recipeId,
+        recipeOf,
+        nowMs,
+        copy,
+        cooking,
+        locale,
+        order,
+        refused: refusedUndo,
+        space: { width, scale },
+        language,
+    };
+
+    // A timer that appears while the section is open takes the last place, and keeps it.
+    if (order !== undefined) {
+        const added = trayRows(viewInput)
+            .map(({ id }) => id)
+            .filter((id) => !order.includes(id));
+
+        if (added.length > 0) {
+            setOrder([...order, ...added]);
+        }
+    }
+
+    const offer = startOffer({
+        recipeId,
+        ...step,
+        timers: state.timers,
+        refused: refusedStep === step.stepIndex,
+        copy,
+        duration: cooking.duration,
+    });
+
+    return {
+        view: sectionView({ ...viewInput, open, press }),
+        offer,
+        finish: finishQuestionOf(state.timers, recipeId, copy, locale),
+        announcement,
+        open: () => {
+            setOrder(trayRows({ ...viewInput, order: undefined }).map(({ id }) => id));
+            focus.request(TIMER_TRAY_HEADING_FOCUS_ID);
+        },
+        close: () => {
+            setOrder(undefined);
+
+            // An Undo lives as long as the row that offers it.
+            for (const held of store.getSnapshot().undo) {
+                store.command({ kind: 'discardUndo', id: held.id });
+            }
+
+            focus.request(TIMER_SECTION_FOCUS_ID);
+        },
+        start: () => {
+            if (offer.kind !== 'start') {
+                return;
+            }
+
+            sound.prime();
+            const id = store.start({
+                recipeId,
+                stepIndex: step.stepIndex,
+                stepDigest: step.stepDigest,
+                label: undefined,
+                origin: { kind: 'offer', lineIndex: offer.lineIndex ?? null },
+                durationMs: offer.seconds * 1000,
+            });
+            setRefusedStep(id === undefined ? step.stepIndex : undefined);
+
+            if (id !== undefined) {
+                const duration = shownDuration(offer.seconds * 1000, cooking.duration);
+
+                setAnnouncement(({ occurrence }) => ({
+                    text: fillTemplate(copy.start.started, { duration }),
+                    occurrence: occurrence + 1,
+                }));
+            }
+        },
+        pause: ({ id, run }) => {
+            store.command({ kind: 'pause', id, run });
+            // The paused row is another component: its button mounts new and takes this request.
+            focus.request(timerPrimaryFocusId(id));
+        },
+        resume: ({ id, run }) => {
+            sound.prime();
+            store.command({ kind: 'resume', id, run });
+            focus.request(timerPrimaryFocusId(id));
+        },
+        cancel: ({ id, run }) => {
+            store.command({ kind: 'cancel', id, run });
+            focus.request(timerPrimaryFocusId(id));
+        },
+        undo: ({ id }) => {
+            sound.prime();
+            store.command({ kind: 'restore', id });
+
+            // Still held: the restore was refused at the limit.
+            if (store.getSnapshot().undo.some((held) => held.id === id)) {
+                setRefusedUndo((refused) => new Set(refused).add(id));
+
+                return;
+            }
+
+            focus.request(timerPrimaryFocusId(id));
+        },
+        add: ({ id, run }) => {
+            sound.prime();
+            store.command({ kind: 'addTime', id, run, addMs: ADD_MS });
+        },
+        stop: ({ id, run }) => {
+            store.command({ kind: 'stop', id, run });
+        },
+        stopAll: () => {
+            for (const { id, run } of finishQuestionOf(state.timers, recipeId, copy, locale)?.timers ?? []) {
+                store.command({ kind: 'stop', id, run });
+            }
+        },
+    };
+}

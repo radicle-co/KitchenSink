@@ -1,0 +1,52 @@
+import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
+import type { FC } from 'react';
+
+import { GrabBar } from './GrabBar.js';
+import type { TimerBarProps } from './sectionProps.js';
+import { TimerLine } from './TimerLine.js';
+import { useBarButton } from './useBarButton.js';
+
+const NAME = {
+    timerFigure: 'font-display text-timer-figure',
+    timerName: 'font-display text-timer-name',
+    body: 'text-body',
+} as const;
+
+/**
+ * The closed section of a running or paused timer: one button that opens the tray.
+ *
+ * @componentKind render
+ */
+export const TimerBar: FC<TimerBarProps> = ({
+    time,
+    name,
+    nameRole,
+    nameOwnRow,
+    pausedWord,
+    fraction,
+    children,
+    spoken,
+    onPress,
+}) => (
+    <button
+        type="button"
+        aria-expanded={false}
+        aria-label={spoken}
+        onClick={onPress}
+        className={`flex w-full flex-col gap-[12px] p-[16px] text-start ${FOCUS_RING_CLASS.inset}`}
+        {...useBarButton()}
+    >
+        <GrabBar fill="lineControl" />
+        <span className="flex w-full flex-wrap items-baseline gap-x-[12px]">
+            <span className="font-display text-timer-figure text-ink">{time}</span>
+            {pausedWord === undefined ? null : <span className="text-body text-ink-muted">{pausedWord}</span>}
+            {name === undefined ? null : (
+                <span className={`min-w-0 break-words text-ink ${NAME[nameRole]} ${nameOwnRow ? 'basis-full' : ''}`}>
+                    {name}
+                </span>
+            )}
+            <span className="ms-auto">{children}</span>
+        </span>
+        <TimerLine fraction={fraction} fill={pausedWord === undefined ? 'progressFill' : 'lineControl'} />
+    </button>
+);

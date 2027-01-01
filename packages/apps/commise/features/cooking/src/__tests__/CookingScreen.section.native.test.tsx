@@ -17,12 +17,15 @@ import { settle } from '../__fixtures__/settleKept.js';
 import { CookingScreen } from '../CookingScreen.native.js';
 
 const backs = vi.hoisted((): (() => boolean)[] => []);
+/** Empty: the window the test environment gives, which measures nothing. */
+const viewport = vi.hoisted((): { width?: number; height?: number } => ({}));
 
 vi.mock('react-native', async (importOriginal) => {
     const actual = await importOriginal<typeof import('react-native')>();
 
     return {
         ...actual,
+        useWindowDimensions: () => ({ ...actual.useWindowDimensions(), ...viewport }),
         AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: vi.fn() },
         // React Native asks the listener added last first.
         BackHandler: {
@@ -85,6 +88,8 @@ function touch(travel: number): void {
 }
 
 afterEach(() => {
+    delete viewport.width;
+    delete viewport.height;
     cleanup();
     backs.length = 0;
 });
@@ -114,6 +119,8 @@ describe('the open section and the page', () => {
 
 describe('a press on Start with the section open', () => {
     it('closes it with no touch, and the cursor goes to the started line (AE38)', async () => {
+        // A phone, where the step and its Start stay with the section open.
+        Object.assign(viewport, { width: 390, height: 844 });
         const { store } = await setup();
         act(() => {
             store.start({
@@ -128,6 +135,7 @@ describe('a press on Start with the section open', () => {
         await press(/Open\.$/u);
 
         // A screen reader presses with no finger on the page, so nothing else closes the section.
+        vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
         await press('Start 20 min');
 
         expect(button('Close')).toBeNull();

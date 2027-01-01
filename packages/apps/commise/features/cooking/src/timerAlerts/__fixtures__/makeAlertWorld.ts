@@ -90,7 +90,7 @@ export function setup({
                 () => ended.delete(listener)
             ),
             labelOf: (): TimerLabel | undefined => undefined,
-            recipeOf: vi.fn((_recipeId: string): AlertRecipe | undefined => undefined),
+            recipeOf: vi.fn<(recipeId: string) => AlertRecipe | undefined>(() => undefined),
             copy: () => cookingMessages.en,
             alerted: vi.fn(),
             alertMissed: vi.fn(),

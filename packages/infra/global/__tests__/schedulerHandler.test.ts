@@ -22,15 +22,21 @@ import {
 } from '../lib/sandbox-scheduler/scheduler.js';
 import { isInvalidSchedulerRequestError } from '../lib/sandbox-scheduler/invalidSchedulerRequestError.js';
 
-const { runSchedulerAction, announceSilentNoOp, eventBridgeSend, eventBridgeConfigs, cloudFormationSend } = vi.hoisted(
-    () => ({
-        runSchedulerAction: vi.fn(),
-        announceSilentNoOp: vi.fn(),
-        eventBridgeSend: vi.fn(),
-        eventBridgeConfigs: [] as unknown[],
-        cloudFormationSend: vi.fn(),
-    }),
-);
+const {
+    runSchedulerAction,
+    announceSilentNoOp,
+    eventBridgeSend,
+    eventBridgeConfigs,
+    cloudFormationSend,
+    cloudFormationConfigs,
+} = vi.hoisted(() => ({
+    runSchedulerAction: vi.fn(),
+    announceSilentNoOp: vi.fn(),
+    eventBridgeSend: vi.fn(),
+    eventBridgeConfigs: [] as unknown[],
+    cloudFormationSend: vi.fn(),
+    cloudFormationConfigs: new Array<unknown>(),
+}));
 
 vi.mock('../lib/sandbox-scheduler/scheduler.js', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../lib/sandbox-scheduler/scheduler.js')>()),
@@ -64,6 +70,10 @@ vi.mock('@aws-sdk/client-cloudformation', async (importOriginal) => {
         ...actual,
         CloudFormationClient: class {
             public send = cloudFormationSend;
+
+            public constructor(config: unknown) {
+                cloudFormationConfigs.push(config);
+            }
         },
     };
 });
@@ -362,6 +372,10 @@ describe('the EventBridge adapter', () => {
         // EventBridge's control plane answered `ThrottlingException: Rate exceeded` (run 38317348271), and the
         // SDK's default three attempts failed the ingredient-parser deploy and skipped the recipe deploys behind it.
         expect(eventBridgeConfigs).toEqual([{ retryMode: 'adaptive', maxAttempts: 10 }]);
+    });
+
+    it('⛔ gives CloudFormation the same patience: a sync asks it who owns each rule, in the same burst', () => {
+        expect(cloudFormationConfigs).toEqual([{ retryMode: 'adaptive', maxAttempts: 10 }]);
     });
 
     it('enables and disables a rule by NAME, on the default bus', async () => {

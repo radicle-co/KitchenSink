@@ -2,6 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import { runReading } from '../readingCommands.js';
 import { MARKER, makeRecipe, makeSetFolder } from './makeSet.js';
@@ -15,6 +16,9 @@ const judged = (recipeId: string, over: Record<string, unknown> = {}) => ({
     verdict: 'passed',
     ...over,
 });
+const rowSchema = z.record(z.string(), z.unknown());
+const keySchema = z.object({ items: z.array(z.object({ label: z.string(), planted: z.string().nullable() })) });
+const pageSchema = z.object({ page: z.string() });
 const plant = { recipeId: 'e003', model: 'm1', steps: [`Boil ${MARKER}.`], kind: 'lost', where: 'step 1' };
 
 /** A folder with one real result in each of the two parts, one invented one, and one planted answer. */
@@ -47,13 +51,11 @@ const read = (path: string) =>
     readFileSync(path, 'utf8')
         .trim()
         .split('\n')
-        .map((line) => JSON.parse(line) as Record<string, unknown>);
+        .map((line) => rowSchema.parse(JSON.parse(line)));
 
 /** The answers of a reader who marks the planted one by `kind`. */
 function answer(folder: string, file: string, kind: string): string {
-    const key = JSON.parse(readFileSync(join(folder, 'readings/one/key.json'), 'utf8')) as {
-        items: { label: string; planted: string | null }[];
-    };
+    const key = keySchema.parse(JSON.parse(readFileSync(join(folder, 'readings/one/key.json'), 'utf8')));
     const path = join(folder, file);
 
     writeFileSync(
@@ -128,7 +130,7 @@ describe('runReading', () => {
         run('page', folder, '--list', 'owner', '--model', 'm1');
 
         const answers = join(folder, 'owner-answers.json');
-        const { page } = JSON.parse(readFileSync(join(folder, 'owner.json'), 'utf8')) as { page: string };
+        const { page } = pageSchema.parse(JSON.parse(readFileSync(join(folder, 'owner.json'), 'utf8')));
 
         expect(() => run('delete', folder, '--owner-answers', answers)).toThrow('does not read');
         writeFileSync(answers, JSON.stringify({ page: 'another', answers: [] }));

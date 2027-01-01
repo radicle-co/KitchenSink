@@ -6,7 +6,7 @@
  */
 import { randomInt } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { z } from 'zod';
@@ -21,13 +21,13 @@ import { assertPrivateFolder, readJsonFile } from './privateFolder.js';
 import { judgedSchema, pairSchema, plantSchema } from './readingFiles.js';
 import { buildPack, type PackItem } from './readingPack.js';
 import { BakeOffRefusal } from './refusal.js';
-import { FAULT_KINDS, READING_WORDS, scoreFirst, scoreSecond, type ReadingKind } from './scoreReading.js';
+import { FAULT_KINDS, scoreFirst, scoreSecond, type ReadingKind } from './scoreReading.js';
 
 type Print = (line: string) => void;
 
 const listSchema = z.strictObject({ ids: z.array(z.string()), digest: z.string() });
 const keySchema = z.strictObject({
-    kind: z.enum(Object.keys(READING_WORDS) as [ReadingKind, ...ReadingKind[]]),
+    kind: z.enum(['reading', 'refused', 'pairs']),
     items: z.array(
         z.strictObject({
             label: z.string(),
@@ -241,8 +241,7 @@ function score(command: Command): void {
     const target = readingFolder(command);
     const { kind, items } = requireJson(join(target, 'key.json'), keySchema, 'key.json');
     const path = required(command.options.answers, '--answers');
-    const folder = join(path, '..');
-    const answers = everyLine(folder, path.slice(folder.length + 1), answerSchema);
+    const answers = everyLine(dirname(path), basename(path), answerSchema);
     const answersDigest = sha256Hex(readFileSync(path));
     const firstPath = join(target, 'first.json');
 

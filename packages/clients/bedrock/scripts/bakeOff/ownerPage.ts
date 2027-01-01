@@ -46,7 +46,7 @@ export function pageDigestOf(recipes: readonly PageRecipe[]): string {
 
 /** @sideEffect Reads the page's own script and style. */
 export function ownerPage(recipes: readonly PageRecipe[]): string {
-    const script = asset('ownerPage.client.js');
+    const script = asset('ownerPage.client.mjs');
     const style = asset('ownerPage.css');
     const policy = `default-src 'none'; script-src ${allows(script)}; style-src ${allows(style)}; base-uri 'none'; form-action 'none'`;
 

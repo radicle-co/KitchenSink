@@ -7,7 +7,7 @@ import { digitTimesOf } from '@kitchensink/recipe-core/step-writing/digit-times'
 import { factCheck } from '@kitchensink/recipe-core/step-writing/fact-check';
 import { buildFactsSheet } from '@kitchensink/recipe-core/step-writing/facts-sheet';
 import { nameFinder } from '@kitchensink/recipe-core/step-writing/names-in-text';
-import { parseOutputLanguage } from '@kitchensink/recipe-core/step-writing/output-language';
+import { parseOutputLanguage, type OutputLanguage } from '@kitchensink/recipe-core/step-writing/output-language';
 import { readingCopyOf } from '@kitchensink/recipe-core/step-writing/reading-copy';
 
 export interface Segment {
@@ -55,8 +55,16 @@ function cut(text: string, places: readonly Place[], differing: ReadonlySet<stri
     return segments.filter((segment) => segment.text !== '');
 }
 
-// The owner reads English only.
-const ENGLISH = parseOutputLanguage('en');
+/** The owner reads English only. Pure. */
+function english(): OutputLanguage {
+    const language = parseOutputLanguage('en');
+
+    if (language === undefined) {
+        throw new RangeError('en is no output language');
+    }
+
+    return language;
+}
 
 /**
  * @param steps - The steps of one side.
@@ -69,12 +77,10 @@ export function markFacts(
     names: readonly string[],
     differing: ReadonlySet<string> = new Set(),
 ): readonly (readonly Segment[])[] {
-    const findNames = ENGLISH === undefined ? () => [] : nameFinder(names, ENGLISH);
+    const language = english();
+    const findNames = nameFinder(names, language);
     // The sheet knows which ingredient each amount ties to, in the reading order of the amounts.
-    const sheet =
-        ENGLISH === undefined
-            ? undefined
-            : buildFactsSheet({ language: ENGLISH, ingredientNames: names, steps }, digitTimesOf);
+    const sheet = buildFactsSheet({ language, ingredientNames: names, steps }, digitTimesOf);
 
     return steps.map((step, index) => {
         const copy = readingCopyOf(step);
@@ -83,7 +89,7 @@ export function markFacts(
             value: timeValue(time.lowSeconds, time.highSeconds),
         }));
         const found = findNames(copy).map((hit) => ({ ...hit, value: nameValue(hit.name) }));
-        const amounts = [...(sheet?.steps.at(index)?.amounts ?? [])];
+        const amounts = [...(sheet.steps.at(index)?.amounts ?? [])];
         const inTime = (at: number): boolean => times.some((time) => at >= time.at && at < time.at + time.length);
         const measures = digitMeasuresOf(copy)
             .filter(({ at }) => !inTime(at))
@@ -127,15 +133,9 @@ export function markPair(
     versionSteps: readonly string[],
     names: readonly string[],
 ): { readonly source: readonly (readonly Segment[])[]; readonly version: readonly (readonly Segment[])[] } {
-    const check =
-        ENGLISH === undefined
-            ? undefined
-            : factCheck(
-                  buildFactsSheet({ language: ENGLISH, ingredientNames: names, steps: sourceSteps }, digitTimesOf),
-                  versionSteps,
-                  digitTimesOf,
-              );
-    const differs = check?.kind === 'differs' ? check : { missing: [], added: [] };
+    const sheet = buildFactsSheet({ language: english(), ingredientNames: names, steps: sourceSteps }, digitTimesOf);
+    const check = factCheck(sheet, versionSteps, digitTimesOf);
+    const differs = check.kind === 'differs' ? check : { missing: [], added: [] };
 
     return {
         source: markFacts(sourceSteps, names, new Set(differs.missing.map(valueOf))),

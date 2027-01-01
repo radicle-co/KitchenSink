@@ -4,8 +4,7 @@
  * read by the same reader, and no model judges anything. No unit is converted.
  *
  * Known limits, which pass: unit words and number words ("25 minutes" for "25 seconds"); an ingredient that is not on
- * the recipe's list; amounts without a tie, times and temperatures that change places. Which are refused though
- * honest: "2 or 3" for "2–3", "180 °C–200 °C" for "180–200 °C", and a sheet stored by an older reader.
+ * the recipe's list; amounts without a tie, times and temperatures that change places. Refused though honest: "2 or 3" for "2–3", "180 °C–200 °C" for "180–200 °C", and a sheet stored by an older reader.
  *
  * @pattern Specification
  */
@@ -18,6 +17,7 @@ import {
     type TimeFact,
     type TimeReader,
 } from './factsSheet.js';
+import { stepCountRange } from './stepCountRange.js';
 
 /** One fact of a sheet and the step it stands in, counted from 0. The fact is the sheet's own entry. */
 type PlacedFact = { readonly stepIndex: number } & (
@@ -129,8 +129,8 @@ export function factCheck(source: FactsSheet, resultSteps: readonly string[], re
     const resultFacts = placedFacts(result);
     const missing = surplus(sourceFacts, resultFacts);
     const added = surplus(resultFacts, sourceFacts);
-    const stepCountInRange =
-        resultSteps.length >= Math.ceil(sourceCount / 2) && resultSteps.length <= 2 * sourceCount + 1;
+    const { least, most } = stepCountRange(sourceCount);
+    const stepCountInRange = resultSteps.length >= least && resultSteps.length <= most;
 
     return missing.length === 0 && added.length === 0
         ? { kind: 'faithful', stepCountInRange }

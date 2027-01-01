@@ -74,7 +74,7 @@ export const CookingDock: FC<CookingDockProps> = ({
                         bottom={0}
                         left={split}
                         right={0}
-                        backgroundColor={`$${beyond}`}
+                        backgroundColor={beyond === 'readingGround' ? '$readingGround' : '$paperCalm'}
                     />
                 )}
                 <Ground

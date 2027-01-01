@@ -139,7 +139,8 @@ const GOD_FILE_EXEMPTIONS: readonly GodFileExemption[] = [
             "GREW 2026-11-27: the recipe client added `ServiceUnreachableError`, the load balancer's own 404, kept " +
             'apart from `SourceUnavailableError` because logs and alerts read the code and status. ' +
             "GREW 2026-11-27 (second): the food client added its own `ServiceUnreachableError`, the load balancer's " +
-            'own 404 for food, kept apart from `SourceBusyError` (food answered busy) so a caller can tell the two.',
+            'own 404 for food, kept apart from `SourceBusyError` (food answered busy) so a caller can tell the two. ' +
+            'SHRANK 2026-12-31 (0019-C1): `InvalidLineIndexError` deleted; cooking mode no longer takes a line index.',
         files: [
             { file: 'packages/apps/commise/features/account/src/authState.errors.ts', classes: 2, components: 0 },
             { file: 'packages/apps/commise/features/account/src/errors.ts', classes: 7, components: 0 },
@@ -147,7 +148,7 @@ const GOD_FILE_EXEMPTIONS: readonly GodFileExemption[] = [
             { file: 'packages/clients/recipe-service/src/errors.ts', classes: 23, components: 0 },
             { file: 'packages/clients/bedrock/src/errors.ts', classes: 6, components: 0 },
             { file: 'packages/clients/usda/src/errors.ts', classes: 7, components: 0 },
-            { file: 'packages/shared/cooking/src/errors.ts', classes: 4, components: 0 },
+            { file: 'packages/shared/cooking/src/errors.ts', classes: 3, components: 0 },
             { file: 'packages/services/food-service/src/foods/dao/dao.errors.ts', classes: 3, components: 0 },
             {
                 file: 'packages/services/recipe-service/src/import/dal/recipeImportItems.errors.ts',

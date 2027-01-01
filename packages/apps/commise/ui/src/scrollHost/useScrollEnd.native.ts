@@ -10,7 +10,7 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { FieldRevealContext, type FieldRevealer, type RevealRequest } from '../fieldReveal/fieldRevealContext.js';
-import { measureCover, measureScrollerFrame, revealScrollerOf } from '../fieldReveal/measureField.native.js';
+import { measureScrollerFrame, revealScrollerOf } from '../fieldReveal/measureField.native.js';
 import { useFieldRevealHost } from '../fieldReveal/useFieldRevealHost.native.js';
 import { SnackbarBarContext } from '../snackbar/snackbarBarContext.js';
 import { coveredByBar, nextSnackbarRoom } from '../snackbar/snackbarCover.js';
@@ -60,7 +60,7 @@ export function useScrollEnd(scroller: ScrollTarget | null): ScrollEndHost {
     const bar = useContext(SnackbarBarContext);
     const [room, setRoom] = useState(0);
     const geometry = useRef<Geometry>({ offset: 0, viewport: 0, natural: 0, room: 0, top: 0, cover: 0 });
-    const { needsRoom, revealer: own, onScrollSettled, endScroll } = reveal;
+    const { needsRoom, revealer: own, onScrollSettled, endScroll, cover: barCover } = reveal;
 
     const evaluate = useCallback((): void => {
         const { top, natural, offset, viewport, cover, room: drawn } = geometry.current;
@@ -92,23 +92,23 @@ export function useScrollEnd(scroller: ScrollTarget | null): ScrollEndHost {
         geometry.current.room = room;
     }, [room]);
 
-    // The frame and the cover are read again when the bar's box, or the scroller's own layout, changes.
+    // The cover is the reveal host's measure: it is the one place that reads the bar against this scroller.
+    useEffect(() => {
+        geometry.current.cover = barCover;
+        evaluate();
+    }, [barCover, evaluate]);
+
+    // The frame is read again when the bar's box, or the scroller's own layout, changes.
     const [layouts, setLayouts] = useState(0);
     useEffect(() => {
         const view = revealScrollerOf(scroller);
         let released = false;
 
-        const measured: Promise<Partial<Geometry>> =
-            bar === null || view === null
-                ? Promise.resolve({ cover: 0 })
-                : Promise.all([measureScrollerFrame(view), measureCover(view, bar)]).then(([frame, cover]) => ({
-                      top: frame?.top ?? 0,
-                      cover,
-                  }));
+        const measured = bar === null || view === null ? Promise.resolve(null) : measureScrollerFrame(view);
 
-        void measured.then((patch) => {
+        void measured.then((frame) => {
             if (!released) {
-                Object.assign(geometry.current, patch);
+                geometry.current.top = frame?.top ?? geometry.current.top;
                 evaluate();
             }
 

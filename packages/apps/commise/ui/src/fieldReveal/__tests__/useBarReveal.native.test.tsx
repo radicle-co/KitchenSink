@@ -432,6 +432,24 @@ describe('a look while the cook scrolls', () => {
     });
 });
 
+describe('a held focus that waited for room', () => {
+    it('does not pull the page back to it for a new bar', async () => {
+        const { ask, setBar, result } = await host(BAR);
+        act(() => {
+            result.current.onContentSizeChange(400, HEIGHT);
+        });
+        await ask({ kind: 'focus', field: fieldAt(520) });
+        await setBar(null);
+        // The page moved on with no scroll of the cook's, and the field is above the screen.
+        seam.offset = -700;
+        seam.scrolls.length = 0;
+
+        await setBar({ ...BAR, top: 590 });
+
+        expect(seam.scrolls).toEqual([]);
+    });
+});
+
 describe('the cover of the bar, measured at each change of the bar and the height', () => {
     const drag = (result: Awaited<ReturnType<typeof host>>['result'], offset: number): void => {
         act(() => {

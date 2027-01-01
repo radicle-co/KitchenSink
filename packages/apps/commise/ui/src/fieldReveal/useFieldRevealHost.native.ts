@@ -87,6 +87,8 @@ export interface FieldRevealHost {
     readonly onContentSizeChange: (width: number, height: number) => void;
     /** The cook's scroll ended (a drag or its momentum). */
     readonly onScrollSettled: () => void;
+    /** How much of the scroller the bar takes, measured at each change of the bar or the layout; 0 without a bar. */
+    readonly cover: number;
     /** For the scroller's `onScrollEndDrag`, after `onCookScroll`: without it the cook's scroll never ends. */
     readonly onDragEnd: () => void;
     /** For the scroller's `onMomentumScrollBegin`. */
@@ -122,11 +124,14 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         tallestSinceCookScroll: number | null;
         /** How much of the scroller the bar takes, as last measured; 0 without a bar. */
         cover: number;
+        /** Counts the layouts reported while the bar shows: the scroller can move without a change of height. */
+        layouts: number;
     }>({
         height: 0,
         shrinks: 0,
         tallestSinceCookScroll: null,
         cover: 0,
+        layouts: 0,
     });
 
     const forgetCookScroll = (): void => {
@@ -162,7 +167,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         bar === null ? 0 : measureCover(view, bar),
     );
 
-    // The cover is measured at each change of the bar or of the height, whatever is held: the record of the cook's
+    // The cover is measured at each change of the bar or of the layout, whatever is held: the record of the cook's
     // scroll is the height the cook can see, and it rises when the bar takes less of it.
     useEffect(() => {
         const view = currentScroller();
@@ -189,7 +194,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         return () => {
             released = true;
         };
-    }, [bar, viewport]);
+    }, [bar, viewport, area.layouts]);
     const focus = pending?.kind === 'focus' ? pending : null;
     // A list that is open shows its own rows by its own rule, and a focus waits for it to close.
     const listOpen = state.kind !== 'closed';
@@ -525,6 +530,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
     return {
         revealer,
         needsRoom,
+        cover: area.cover,
         onScrollSettled,
         onDragEnd: barReveal.onDragEnd,
         onMomentumBegin: barReveal.onMomentumBegin,
@@ -536,7 +542,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
             const { height } = event.nativeEvent.layout;
 
             setArea((previous) =>
-                previous.height === height
+                previous.height === height && bar === null
                     ? previous
                     : {
                           ...previous,
@@ -546,6 +552,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                                   ? previous.tallestSinceCookScroll
                                   : Math.max(previous.tallestSinceCookScroll, height),
                           height,
+                          layouts: previous.layouts + (bar === null ? 0 : 1),
                           shrinks: previous.shrinks + (previous.height > 0 && height < previous.height ? 1 : 0),
                       },
             );

@@ -31,11 +31,12 @@ vi.mock('../../fieldReveal/measureField.native.js', async (importOriginal) => ({
         });
     },
 }));
-const { onCookScroll, onScrollSettled, onDragEnd, onMomentumBegin } = vi.hoisted(() => ({
+const { onCookScroll, onScrollSettled, onDragEnd, onMomentumBegin, endScroll } = vi.hoisted(() => ({
     onCookScroll: vi.fn(),
     onScrollSettled: vi.fn(),
     onDragEnd: vi.fn(),
     onMomentumBegin: vi.fn(),
+    endScroll: vi.fn(),
 }));
 
 // The real reveal host, with its cook-scroll handler recorded.
@@ -50,6 +51,7 @@ vi.mock('../../fieldReveal/useFieldRevealHost.native.js', async (importOriginal)
             onScrollSettled,
             onDragEnd,
             onMomentumBegin,
+            endScroll,
         }),
     };
 });
@@ -286,9 +288,12 @@ describe('ScrollHost (native): the room and the scroll', () => {
         const { rerender } = render(tree(null, true));
         await layOut(600, 4000);
         await scrollTo(3000);
+        endScroll.mockClear();
         act(() => {
             seen.bind?.ref({ ...scroller });
         });
+        // A drag that the old scroller never ended does not silence the new one.
+        expect(endScroll).toHaveBeenCalledOnce();
 
         rerender(tree(BAR, true));
         act(() => {

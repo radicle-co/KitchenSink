@@ -38,7 +38,7 @@
  * tier exists to remove. Deciding whether anything is deployed is the CALLER's job — `deployedE2e.yml`
  * asks `deployGate.sh` and skips the job — so by the time these specs run, absence IS a failure.
  */
-import { randomUUID } from 'node:crypto';
+import { generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 
 import { dataSourcesResponseSchema, type DataSourceView } from '@kitchensink/schema-food';
 import { describe, expect, it } from 'vitest';
@@ -199,6 +199,28 @@ const FORGED_BEARER = [
 ].join('.');
 
 /**
+ * A token with the shape food accepts from a reader with no account, signed with a key no stage holds
+ * (`specs/003A-signed-out-reading/contracts/publicReaderToken.md`). Every claim is right, so only the signature fails.
+ */
+const FORGED_READER_BEARER = ((): string => {
+    const issuedAt = Math.floor(Date.now() / 1000);
+    const signed = [
+        { alg: 'EdDSA', typ: 'JWT', kid: 'forged' },
+        {
+            iss: 'urn:commise:recipe-service:public-reader',
+            aud: 'urn:commise:food-service:public-read',
+            sub: 'svc_public-reader',
+            iat: issuedAt,
+            exp: issuedAt + 60,
+        },
+    ]
+        .map((part) => Buffer.from(JSON.stringify(part)).toString('base64url'))
+        .join('.');
+
+    return `${signed}.${sign(null, Buffer.from(signed), generateKeyPairSync('ed25519').privateKey).toString('base64url')}`;
+})();
+
+/**
  * The protected READ routes probed on each service. Every one writes nothing: a GET, or a POST-shaped read that
  * carries a `body` because its answer varies by caller (plan 002 U9's batch food nutrition).
  */
@@ -226,6 +248,13 @@ const PROTECTED_ROUTES: readonly {
     { service: 'food', path: '/api/v1/foods/search/progressive?query=salt' },
     // One food, which the public data sources list beside it on the same controller must not have opened (ADR-0114).
     { service: 'food', path: '/api/v1/foods/01JDEPLOYEDPROBEFOOD000000' },
+    // The two reads for a reader with no account: outside the sign-in middleware, behind their own guard.
+    {
+        service: 'food',
+        path: '/api/v1/internal/foods/refs/resolve',
+        body: { refs: [{ kind: 'root', id: '01JDEPLOYEDPROBEFOOD000000' }] },
+    },
+    { service: 'food', path: '/api/v1/internal/foods/nutrition?ids=01JDEPLOYEDPROBEFOOD000000' },
 ];
 
 /**
@@ -279,6 +308,21 @@ describe('⛔ every protected route refuses a FORGED bearer, so the deployed bui
             ).toBe('rejected');
         },
     );
+});
+
+describe('⛔ the reads for a reader with no account refuse a token signed with another key', () => {
+    it.each(
+        PROTECTED_ROUTES.filter((route) => route.path.includes('/internal/foods/')).map(
+            (route) => [route.path, route] as const,
+        ),
+    )('%s answers 401/403', async (_path, route) => {
+        const url = `${FOOD_URL}${route.path}`;
+        const verdict = classifyBoundary(
+            await probe(url, { authorization: `Bearer ${FORGED_READER_BEARER}` }, route.body),
+        );
+
+        expect(verdict.kind, explain(url, verdict)).toBe('rejected');
+    });
 });
 
 /**

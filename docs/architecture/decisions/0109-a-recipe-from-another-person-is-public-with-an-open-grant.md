@@ -17,6 +17,8 @@
   held body calls `recipe_is_from_person(` or the wrapper, and that the wrapper keeps `recipe_is_from_person`.
 - **Supersedes:** [ADR-0095](0095-a-recorded-source-is-kept-and-a-recipe-is-public-only-with-a-statement.md), the
   rule that a recipe the cook states is from another person stays out of Public. It can be public with an open grant.
+  Also its clone rule, in part: a clone whose own origin is `person` takes a statement row too, and another account's
+  row goes before the owner's.
 - **Relates to:** [ADR-0102](0102-public-versions-of-imported-recipes.md): the public version of an import is a
   separate path, and this ADR does not change it. [ADR-0108](0108-a-bulk-import-item-can-state-from-another-person.md):
   an import item can state "From another person". [ADR-0105](0105-a-held-recipe-is-hidden-never-made-private.md): a revoke
@@ -35,12 +37,13 @@ the feature must ship dark, so that no stage can store a grant until it is switc
 ## Decision
 
 1. **A grant is an append-only act on the recipe.** The table `recipe_giver_permissions` holds three acts: `granted`,
-   `revoked` and `namingWithdrawn`. Every act keys on `recipe_ref`, which is kept after the recipe is deleted, with a
-   partial unique key per act. No act is updated or deleted, with two exceptions: the erasure scrub replaces the cook id by a token, and a recipe delete sets `recipe_id` to NULL while `recipe_ref` is kept. A grant stores the wording key and version, its locale,
+   `revoked` and `namingWithdrawn`. Every act keys on `recipe_ref`, which is kept after the recipe is deleted, with one
+   `UNIQUE (recipe_ref, act)`. No act is updated or deleted, with two exceptions: the erasure and the test-account reset replace the actor id by a token, and a recipe delete sets `recipe_id` to NULL while `recipe_ref` is kept. A grant stores the wording key and version, its locale,
    whether it names the giver, and the server's terms version (`GIVER_PERMISSION_TERMS_VERSION`, a constant in
-   `recipe-core` until a terms record exists). The table holds no free text.
+   `recipe-core` until a terms record exists). The table holds no free text. `family_ref` is the
+   top of the same owner's copy chain at the grant, stamped by the database and never changed.
 2. **The read term is a wrapper.** `recipe_held_from_readers` keeps its signature and key format. Its fourth term becomes
-   `recipe_from_person_unpermitted(r)`: from-person AND NOT (`r.origin = 'person'` AND an open grant). Only a recipe whose origin is `person` can take a grant. A recipe that is from another person only by an attestation stays `unstated`, and the grant route refuses it with `NOT_FROM_PERSON`. An open
+   `recipe_from_person_unpermitted(r.id)`: from-person AND NOT (`r.origin = 'person'` AND an open grant). Only a recipe whose origin is `person` can take a grant. A recipe that is from another person only by an attestation stays `unstated`, and the grant route refuses it with `NOT_FROM_PERSON`. An open
    grant is a `granted` act with no `revoked` act. With no grant row the wrapper answers what ADR-0106 answered, so
    schema-ahead and rollback fail closed. A recipe made public again after private asks for no new tick: the grant
    belongs to the recipe. An edit never asks for one. Edits still pass the wording and source checks.
@@ -49,7 +52,9 @@ the feature must ship dark, so that no stage can store a grant until it is switc
    ends the permission clears the name in the same transaction.
 4. **Revoke is staff-only and final.** Only the staff route writes `revoked`, with a reason from a closed list. A
    revoke hides the recipe and never makes it private (ADR-0105 D1). It clears `giver_name` and writes `namingWithdrawn`
-   in the same transaction, when a name is stored. There is no re-grant and no staff lift. A cook takes a granted recipe
+   in the same transaction, when a name is stored. There is no re-grant and no staff lift. A
+   revoke refuses every later grant in the cook's family of copies. The family relies on a live account's recipes
+   only ever being soft-deleted. A cook takes a granted recipe
    from view only by making it private, under the slot rules.
 5. **The cook can withdraw the name.** It is its own Command, a cook route with an owner check, never toggled. It writes
    `namingWithdrawn` and clears `giver_name` in one transaction when a name is stored, and answers `200` on a replay. A
@@ -83,8 +88,8 @@ the feature must ship dark, so that no stage can store a grant until it is switc
 
 ## Consequences
 
-- A from-person recipe can be public, and the read rule stays one function. The per-row cost grows by one EXISTS probe,
-  which the recipe-list k6 run records.
+- A from-person recipe can be public, and the read rule stays one function. Each row that reaches the fourth term
+  costs one more function call, and a from-person row also pays the grant probes. The recipe-list k6 run records it.
 - A revoke is final. The cook can state the recipe again as a new recipe.
 - Rolling the worker back past the erasure step after switch-on needs a forward fix.
 - ADR-0095, ADR-0105 and ADR-0106 each gain a "Superseded in part by" line, and ADR-0097 and ADR-0082 gain "Amended by".

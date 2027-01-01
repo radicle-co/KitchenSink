@@ -2,7 +2,7 @@ import { recipeStepSchema } from '@kitchensink/recipe-core';
 import type { RecipeStep } from '@kitchensink/recipe-core';
 import { describe, expect, it } from 'vitest';
 
-import { cookingStepsOf, createLineTicks, focusLineOf, stepDigest, tickLine } from '@kitchensink/cooking-core';
+import { cookingStepsOf, focusLineOf, stepDigest } from '@kitchensink/cooking-core';
 import type { TappedLine } from '@kitchensink/cooking-core';
 
 /**
@@ -44,7 +44,7 @@ describe('the tapped focus, over the real splitter and digest', () => {
     it('holds on the line the cook tapped while the recipe is unchanged', () => {
         expect(
             focusLineOf({
-                ticks: createLineTicks(),
+                ticks: { ticked: [] },
                 stepIndex: 1,
                 steps: stepsOf(INSTRUCTIONS),
                 stepDigest: digestOf(INSTRUCTIONS, 1),
@@ -58,7 +58,7 @@ describe('the tapped focus, over the real splitter and digest', () => {
 
         expect(
             focusLineOf({
-                ticks: createLineTicks(),
+                ticks: { ticked: [] },
                 stepIndex: 1,
                 steps: stepsOf(edited),
                 stepDigest: digestOf(edited, 1),
@@ -72,7 +72,7 @@ describe('the tapped focus, over the real splitter and digest', () => {
 
         expect(
             focusLineOf({
-                ticks: createLineTicks(),
+                ticks: { ticked: [] },
                 stepIndex: 1,
                 steps: stepsOf(edited),
                 stepDigest: digestOf(edited, 1),
@@ -83,7 +83,7 @@ describe('the tapped focus, over the real splitter and digest', () => {
 
     it('ends when the cook ticks the line after tapping it, and the focus is the first unticked line', () => {
         const steps = stepsOf(INSTRUCTIONS);
-        const ticks = tickLine(createLineTicks(), { stepIndex: 1, lineIndex: 2 }, steps);
+        const ticks = { ticked: [{ stepIndex: 1, lineIndex: 2 }] };
 
         expect(
             focusLineOf({

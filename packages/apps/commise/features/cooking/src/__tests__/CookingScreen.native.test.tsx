@@ -12,8 +12,8 @@
  */
 import { nativeTokens } from '@commise/ui/native';
 import { render } from '@commise/ui/testing/tamagui';
+import { KeptSessionContext } from '@commise/features-recipes/session';
 import { RecipeStatus } from '@kitchensink/recipe-core';
-import { fillTemplate, resolveMessages } from '@commise/i18n';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
@@ -21,6 +21,9 @@ import { AccessibilityInfo } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commonMessages } from '@commise/features-core/common';
 
+import { settle } from '../__fixtures__/settleKept.js';
+import { makeKeptStore } from '../__fixtures__/makeKeptStore.js';
+import { makeKeptTicks } from '../__fixtures__/makeKeptTicks.js';
 import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
 import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.native.js';
 import { CookingScreen } from '../CookingScreen.native.js';
@@ -104,9 +107,11 @@ const ready = (over: Partial<Extract<CookingScreenRead, { kind: 'ready' }>> = {}
     ...over,
 });
 
-function setup(read: CookingScreenRead = ready()) {
+async function setup(read: CookingScreenRead = ready()) {
     const props: CookingScreenProps = { read, recipeId: 'r1', onLeave: vi.fn(), onEdit: vi.fn(), onHome: vi.fn() };
     const view = render(<CookingScreen {...props} />, { wrapper: Marks });
+    await settle();
+    await settle();
 
     return { ...props, ...view };
 }
@@ -118,7 +123,12 @@ const back = () => nav().getByRole('button', { name: /^Back to /u });
 const fill = (button: HTMLElement) => getComputedStyle(pillOf(button)).backgroundColor;
 // The filled tier paints a different surface from the quiet pair; Back is always quiet, so it is the reference.
 const isFilled = (button: HTMLElement) => fill(button) !== fill(back());
-const press = (name: string | RegExp) => user.click(screen.getByRole('button', { name }));
+
+const press = async (name: string | RegExp) => {
+    await user.click(screen.getByRole('button', { name }));
+    await settle();
+};
+
 const tick = (text: string) => user.click(screen.getByRole('checkbox', { name: text }));
 const isDisabled = (button: HTMLElement) => button.getAttribute('aria-disabled') === 'true';
 
@@ -168,8 +178,8 @@ describe('CookingScreen (native): loading', () => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
     });
 
-    it('shows no skeleton before 300 ms, then the skeleton, then the label after 1 s', () => {
-        setup({ kind: 'pending', retry: vi.fn() });
+    it('shows no skeleton before 300 ms, then the skeleton, then the label after 1 s', async () => {
+        await setup({ kind: 'pending', retry: vi.fn() });
 
         expect(screen.queryByTestId('cooking-loading-skeleton')).toBeNull();
 
@@ -186,7 +196,7 @@ describe('CookingScreen (native): loading', () => {
     });
 
     it('is busy, with the place muted, Back and Next drawn disabled, and Exit live', async () => {
-        const { onLeave } = setup({ kind: 'pending', retry: vi.fn() });
+        const { onLeave } = await setup({ kind: 'pending', retry: vi.fn() });
 
         expect(screen.getByRole('main').getAttribute('aria-busy')).toBe('true');
         expect(screen.getByText('Step –')).toBeTruthy();
@@ -199,7 +209,7 @@ describe('CookingScreen (native): loading', () => {
 
     it('offers Try again after 10 s, and it reads again', async () => {
         const retry = vi.fn();
-        setup({ kind: 'pending', retry });
+        await setup({ kind: 'pending', retry });
 
         act(() => {
             vi.advanceTimersByTime(10_000);
@@ -214,7 +224,7 @@ describe('CookingScreen (native): loading', () => {
 describe('CookingScreen (native): load error', () => {
     it('alerts with the online body, Try again and a way back', async () => {
         const retry = vi.fn();
-        const { onLeave } = setup({ kind: 'failed', offline: false, retry });
+        const { onLeave } = await setup({ kind: 'failed', offline: false, retry });
 
         expect(screen.getByRole('alert').textContent).toBe('We couldn’t open this recipe');
         expect(screen.getByText('Check your connection, then try again.')).toBeTruthy();
@@ -225,8 +235,8 @@ describe('CookingScreen (native): load error', () => {
         expect(onLeave).toHaveBeenCalledTimes(1);
     });
 
-    it('says the offline body when the device is offline', () => {
-        setup({ kind: 'failed', offline: true, retry: vi.fn() });
+    it('says the offline body when the device is offline', async () => {
+        await setup({ kind: 'failed', offline: true, retry: vi.fn() });
 
         expect(screen.getByText('You’re offline, and this recipe isn’t saved on this device yet.')).toBeTruthy();
     });
@@ -241,7 +251,7 @@ describe('CookingScreen (native): no steps', () => {
     });
 
     it('offers its owner Edit recipe', async () => {
-        const { onEdit } = setup(ready({ recipe: blank, viewerIsOwner: true }));
+        const { onEdit } = await setup(ready({ recipe: blank, viewerIsOwner: true }));
 
         expect(screen.getByRole('alert').textContent).toBe('This recipe has no steps yet');
         expect(screen.getByText(/Add some to cook from it here\./u)).toBeTruthy();
@@ -249,8 +259,8 @@ describe('CookingScreen (native): no steps', () => {
         expect(onEdit).toHaveBeenCalledTimes(1);
     });
 
-    it('tells another cook its cook has added none, with no Edit recipe', () => {
-        setup(ready({ recipe: blank, viewerIsOwner: false }));
+    it('tells another cook its cook has added none, with no Edit recipe', async () => {
+        await setup(ready({ recipe: blank, viewerIsOwner: false }));
 
         expect(screen.getByText('Its cook hasn’t added any steps.')).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Edit recipe' })).toBeNull();
@@ -260,7 +270,7 @@ describe('CookingScreen (native): no steps', () => {
 
 describe('CookingScreen (native): recipe gone', () => {
     it('says the title and Go to Home, and never why', async () => {
-        const { onHome, container } = setup({ kind: 'gone' });
+        const { onHome, container } = await setup({ kind: 'gone' });
 
         expect(screen.getByRole('alert').textContent).toBe(commonMessages.en.recipeUnavailable);
         expect(container.textContent).toBe(`${commonMessages.en.recipeUnavailable}${cookingMessages.en.gone.home}`);
@@ -272,8 +282,8 @@ describe('CookingScreen (native): recipe gone', () => {
 describe('CookingScreen (native): where a cook link goes', () => {
     const draft = makeCookingRecipe({ id: 'r1', title: TITLE, status: RecipeStatus.DRAFT, steps: STEPS });
 
-    it('sends the owner of a draft to the editor, painting only the loading frame, never the recipe', () => {
-        const { onEdit, container } = setup(ready({ recipe: draft, viewerIsOwner: true }));
+    it('sends the owner of a draft to the editor, painting only the loading frame, never the recipe', async () => {
+        const { onEdit, container } = await setup(ready({ recipe: draft, viewerIsOwner: true }));
 
         expect(onEdit).toHaveBeenCalledTimes(1);
         expect(screen.getByRole('main').getAttribute('aria-busy')).toBe('true');
@@ -283,9 +293,9 @@ describe('CookingScreen (native): where a cook link goes', () => {
     });
 
     // A redirect has no read to retry, so past 10 s it stays on the label frame and never shows the load error.
-    it('keeps a slow draft redirect on the loading label, with no load error', () => {
+    it('keeps a slow draft redirect on the loading label, with no load error', async () => {
         vi.useFakeTimers();
-        setup(ready({ recipe: draft, viewerIsOwner: true }));
+        await setup(ready({ recipe: draft, viewerIsOwner: true }));
 
         act(() => {
             vi.advanceTimersByTime(10_000);
@@ -296,31 +306,31 @@ describe('CookingScreen (native): where a cook link goes', () => {
         expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     });
 
-    it('tells another cook a draft is not available, and never why', () => {
-        const { onEdit, container } = setup(ready({ recipe: draft, viewerIsOwner: false }));
+    it('tells another cook a draft is not available, and never why', async () => {
+        const { onEdit, container } = await setup(ready({ recipe: draft, viewerIsOwner: false }));
 
         expect(screen.getByRole('alert').textContent).toBe(commonMessages.en.recipeUnavailable);
         expect(container.textContent).not.toMatch(/draft/iu);
         expect(onEdit).not.toHaveBeenCalled();
     });
 
-    it('cooks another cook’s published recipe', () => {
-        setup(ready({ viewerIsOwner: false }));
+    it('cooks another cook’s published recipe', async () => {
+        await setup(ready({ viewerIsOwner: false }));
 
         expect(screen.getByText('Step 1 of 6')).toBeTruthy();
     });
 });
 
 describe('CookingScreen (native): a step', () => {
-    it('opens on step 1, counting only the steps with text', () => {
-        setup();
+    it('opens on step 1, counting only the steps with text', async () => {
+        await setup();
 
         expect(screen.getByText('Step 1 of 6')).toBeTruthy();
         expect(screen.getByRole('region', { name: 'Step\u00a01 of 6' })).toBeTruthy();
     });
 
-    it('shows the focus line with its line count, and the rest as Then lines', () => {
-        setup();
+    it('shows the focus line with its line count, and the rest as Then lines', async () => {
+        await setup();
 
         expect(screen.getByText('Line 1 of 2')).toBeTruthy();
         expect(screen.getAllByRole('checkbox').map((box) => box.textContent)).toEqual([
@@ -329,8 +339,8 @@ describe('CookingScreen (native): a step', () => {
         ]);
     });
 
-    it('previews the next step’s first line in the pinned foot, outside the scrolling body', () => {
-        setup();
+    it('previews the next step’s first line in the pinned foot, outside the scrolling body', async () => {
+        await setup();
 
         const body = screen.getByTestId('cooking-scroll');
         const preview = screen.getByText('Add 2 tbsp. butter.');
@@ -343,49 +353,49 @@ describe('CookingScreen (native): a step', () => {
         ).toBeTruthy();
     });
 
-    it('cuts the preview to one line under 700 tall, and keeps the whole line in its text', () => {
+    it('cuts the preview to one line under 700 tall, and keeps the whole line in its text', async () => {
         viewport.height = 699;
-        const { unmount } = setup();
+        const { unmount } = await setup();
         expect(getComputedStyle(screen.getByText('Add 2 tbsp. butter.')).textOverflow).toBe('ellipsis');
         unmount();
 
         viewport.height = 700;
-        setup();
+        await setup();
         const line = screen.getByText('Add 2 tbsp. butter.');
         expect(getComputedStyle(line).textOverflow).not.toBe('ellipsis');
         expect(line.textContent).toBe('Add 2 tbsp. butter.');
     });
 
     // The cut is measured in text, not pixels: at 1.2 times the text size an 800-tall phone holds 667 of the 700, so it cuts.
-    it('cuts the preview at larger text on a phone that is tall enough at the normal size', () => {
+    it('cuts the preview at larger text on a phone that is tall enough at the normal size', async () => {
         viewport.height = 800;
         viewport.fontScale = 1.2;
-        const { unmount } = setup();
+        const { unmount } = await setup();
         expect(getComputedStyle(screen.getByText('Add 2 tbsp. butter.')).textOverflow).toBe('ellipsis');
         unmount();
 
         viewport.fontScale = 1;
-        setup();
+        await setup();
         expect(getComputedStyle(screen.getByText('Add 2 tbsp. butter.')).textOverflow).not.toBe('ellipsis');
     });
 
     // D47 moved the preview into the scrolling step at 640 and under, where it has room, so it is never cut there.
-    it('never cuts the preview once it sits in the scrolling step', () => {
+    it('never cuts the preview once it sits in the scrolling step', async () => {
         viewport.fontScale = 2;
-        setup();
+        await setup();
         expect(getComputedStyle(screen.getByText('Add 2 tbsp. butter.')).textOverflow).not.toBe('ellipsis');
     });
 
     // D47: under 40 rem of window height the preview is the last item of the scrolling step, so Back and Next keep the foot.
-    it('keeps the preview in the pinned foot on a tall window and moves it into the scrolling step on a short one', () => {
-        setup();
+    it('keeps the preview in the pinned foot on a tall window and moves it into the scrolling step on a short one', async () => {
+        await setup();
         expect(within(screen.getByTestId('cooking-foot')).getByText('Next · step 2')).toBeTruthy();
         expect(within(screen.getByTestId('cooking-scroll')).queryByText('Next · step 2')).toBeNull();
         cleanup();
 
         // 844 / 2 = 422 text units tall, under 640: the cook's text size counts, not the pixels.
         viewport.fontScale = 2;
-        setup();
+        await setup();
         expect(within(screen.getByTestId('cooking-scroll')).getByText('Next · step 2')).toBeTruthy();
         expect(within(screen.getByTestId('cooking-foot')).queryByText('Next · step 2')).toBeNull();
         expect(within(screen.getByTestId('cooking-foot')).getByRole('button', { name: /^Back to / })).toBeTruthy();
@@ -394,22 +404,23 @@ describe('CookingScreen (native): a step', () => {
         ).toBeTruthy();
     });
 
-    it('cuts over at 640 text units tall, 640 stays in the foot', () => {
+    it('cuts over at 640 text units tall, 640 stays in the foot', async () => {
         viewport.height = 640;
-        setup();
+        await setup();
         expect(within(screen.getByTestId('cooking-foot')).getByText('Next · step 2')).toBeTruthy();
         cleanup();
 
         viewport.height = 639;
-        setup();
+        await setup();
         expect(within(screen.getByTestId('cooking-scroll')).getByText('Next · step 2')).toBeTruthy();
     });
 
     it('shows neither the preview nor Up next on the last step', async () => {
-        setup();
+        await setup();
 
         for (let move = 0; move < 5; move += 1) {
             await user.click(forward());
+            await settle();
         }
 
         expect(screen.getByText('Step 6 of 6')).toBeTruthy();
@@ -418,23 +429,24 @@ describe('CookingScreen (native): a step', () => {
     });
 
     it('names Back for the recipe on step 1, and leaves with it', async () => {
-        const { onLeave } = setup();
+        const { onLeave } = await setup();
 
         expect(back().getAttribute('aria-label')).toBe('Back to the recipe');
         expect(back().textContent).toContain('Back');
         await user.click(back());
+        await settle();
         expect(onLeave).toHaveBeenCalledTimes(1);
     });
 
-    it('names Next by the step it opens, quiet and last', () => {
-        setup();
+    it('names Next by the step it opens, quiet and last', async () => {
+        await setup();
 
         expect(forward().getAttribute('aria-label')).toBe('Next step, step 2');
         expect(isFilled(forward())).toBe(false);
     });
 
     it('moves the focus to the next unticked line when the focus line is ticked', async () => {
-        setup();
+        await setup();
 
         await tick('Heat 1.5 tbsp. oil.');
 
@@ -447,17 +459,18 @@ describe('CookingScreen (native): a step', () => {
     });
 
     it('keeps Next quiet and working with lines unticked (ticking is never required)', async () => {
-        setup();
+        await setup();
 
         await tick('Heat 1.5 tbsp. oil.');
         expect(isFilled(forward())).toBe(false);
         await user.click(forward());
+        await settle();
 
         expect(screen.getByText('Step 2 of 6')).toBeTruthy();
     });
 
     it('opens the ticked lines with Show, and an unticked line above the focus becomes the focus again', async () => {
-        setup();
+        await setup();
 
         await tick('Heat 1.5 tbsp. oil.');
         await press('Show');
@@ -470,8 +483,9 @@ describe('CookingScreen (native): a step', () => {
     });
 
     it('says the plural once two lines are ticked', async () => {
-        setup();
+        await setup();
         await user.click(forward());
+        await settle();
 
         await tick('Add 2 tbsp. butter.');
         await tick('Stir well.');
@@ -480,7 +494,7 @@ describe('CookingScreen (native): a step', () => {
     });
 
     it('shows Up next in the body, with no preview, and a filled Start step n once every line is ticked', async () => {
-        setup();
+        await setup();
 
         await tick('Heat 1.5 tbsp. oil.');
         await tick('Add the onion and cook 5 min.');
@@ -494,16 +508,19 @@ describe('CookingScreen (native): a step', () => {
         expect(isFilled(forward())).toBe(true);
 
         await user.click(forward());
+        await settle();
         expect(screen.getByText('Step 2 of 6')).toBeTruthy();
     });
 
     it('keeps a step’s ticks when the cook goes on and comes back', async () => {
-        setup();
+        await setup();
 
         await tick('Heat 1.5 tbsp. oil.');
         await user.click(forward());
+        await settle();
         expect(back().getAttribute('aria-label')).toBe('Back to step 1');
         await user.click(back());
+        await settle();
 
         expect(screen.getByText('Step 1 of 6')).toBeTruthy();
         expect(screen.getByText('You ticked 1 line')).toBeTruthy();
@@ -511,9 +528,11 @@ describe('CookingScreen (native): a step', () => {
     });
 
     it('hides the line count for a one-line step', async () => {
-        setup();
+        await setup();
         await user.click(forward());
+        await settle();
         await user.click(forward());
+        await settle();
 
         expect(screen.getByText('Step 3 of 6')).toBeTruthy();
         expect(screen.queryByText(/^Line \d/u)).toBeNull();
@@ -521,10 +540,11 @@ describe('CookingScreen (native): a step', () => {
     });
 
     it('makes the last step’s forward Finish, quiet until its line is ticked, then filled', async () => {
-        setup();
+        await setup();
 
         for (let step = 1; step < 6; step++) {
             await user.click(forward());
+            await settle();
         }
 
         expect(screen.getByText('Step 6 of 6')).toBeTruthy();
@@ -537,16 +557,17 @@ describe('CookingScreen (native): a step', () => {
     });
 
     it('announces a step change politely with the place and the focus line', async () => {
-        const { container } = setup();
+        const { container } = await setup();
 
         await user.click(forward());
+        await settle();
 
         const polite = Array.from(container.querySelectorAll('[aria-live="polite"]'));
         expect(polite.some((region) => region.textContent === 'Step 2 of 6. Add 2 tbsp. butter.')).toBe(true);
     });
 
-    it('says nothing in the live region on opening, only after a move', () => {
-        const { container } = setup();
+    it('says nothing in the live region on opening, only after a move', async () => {
+        const { container } = await setup();
 
         const polite = Array.from(container.querySelectorAll('[aria-live="polite"]'));
         // The region is mounted empty before there is anything to say (LiveRegion's Android rule).
@@ -555,17 +576,18 @@ describe('CookingScreen (native): a step', () => {
     });
 
     it('starts Show closed again on every step', async () => {
-        setup();
+        await setup();
         await tick('Heat 1.5 tbsp. oil.');
         await press('Show');
         await user.click(forward());
+        await settle();
         await tick('Add 2 tbsp. butter.');
 
         expect(screen.getByRole('button', { name: 'Show' }).getAttribute('aria-expanded')).toBe('false');
     });
 
-    it('reads the recipe once: a refetch with edited text changes nothing under the cook', () => {
-        const { rerender, onLeave, onEdit, onHome } = setup();
+    it('reads the recipe once: a refetch with edited text changes nothing under the cook', async () => {
+        const { rerender, onLeave, onEdit, onHome } = await setup();
 
         rerender(
             <CookingScreen
@@ -583,14 +605,17 @@ describe('CookingScreen (native): a step', () => {
                 onHome={onHome}
             />,
         );
+        await settle();
+        await settle();
 
         expect(screen.getByText('Step 1 of 6')).toBeTruthy();
         expect(screen.getByRole('checkbox', { name: 'Heat 1.5 tbsp. oil.' })).toBeTruthy();
     });
 
     it('opens a fresh session when the screen is given another recipe', async () => {
-        const { rerender, onLeave, onEdit, onHome } = setup();
+        const { rerender, onLeave, onEdit, onHome } = await setup();
         await user.click(forward());
+        await settle();
 
         rerender(
             <CookingScreen
@@ -608,13 +633,15 @@ describe('CookingScreen (native): a step', () => {
                 onHome={onHome}
             />,
         );
+        await settle();
+        await settle();
 
         expect(screen.getByText('Step 1 of 1')).toBeTruthy();
         expect(screen.getByRole('checkbox', { name: 'Simmer the soup.' })).toBeTruthy();
     });
 
     it('exits to the recipe with Exit', async () => {
-        const { onLeave } = setup();
+        const { onLeave } = await setup();
 
         await press('Exit cooking mode');
 
@@ -628,9 +655,9 @@ describe('CookingScreen (native): the under-360 layout', () => {
     const glyphs = (el: HTMLElement) => el.querySelectorAll('[data-commise-stub="icon"]').length;
     const topBar = () => screen.getByTestId('cooking-top-bar');
 
-    it('at 359 puts the place on its own row and draws no chevrons, keeping both labels', () => {
+    it('at 359 puts the place on its own row and draws no chevrons, keeping both labels', async () => {
         viewport.width = 359;
-        setup();
+        await setup();
 
         expect(getComputedStyle(topBar()).flexDirection).toBe('column');
         expect(glyphs(back())).toBe(0);
@@ -643,7 +670,7 @@ describe('CookingScreen (native): the under-360 layout', () => {
     // its chevron when narrow and only the quiet controls lose theirs. Web hides it with CSS, so the platforms differ here.
     it('at 359 keeps the chevron on a filled forward control, and both labels whole', async () => {
         viewport.width = 359;
-        setup();
+        await setup();
         await tick('Heat 1.5 tbsp. oil.');
         await tick('Add the onion and cook 5 min.');
 
@@ -654,9 +681,9 @@ describe('CookingScreen (native): the under-360 layout', () => {
         expect(back().textContent).toContain('Back');
     });
 
-    it('at 360 keeps the place beside Exit and draws a chevron on each', () => {
+    it('at 360 keeps the place beside Exit and draws a chevron on each', async () => {
         viewport.width = 360;
-        setup();
+        await setup();
 
         expect(getComputedStyle(topBar()).flexDirection).toBe('row');
         expect(glyphs(back())).toBe(1);
@@ -664,17 +691,17 @@ describe('CookingScreen (native): the under-360 layout', () => {
     });
 
     // The 360 is measured in text, like web's 22.5rem: the width is divided by the cook's text size.
-    it('at twice the text size takes the narrow layout under 720 wide, and the wide one at 720', () => {
+    it('at twice the text size takes the narrow layout under 720 wide, and the wide one at 720', async () => {
         viewport.fontScale = 2;
         viewport.width = 719;
-        const { unmount } = setup();
+        const { unmount } = await setup();
         expect(getComputedStyle(topBar()).flexDirection).toBe('column');
         expect(glyphs(back())).toBe(0);
         expect(glyphs(forward())).toBe(0);
         unmount();
 
         viewport.width = 720;
-        setup();
+        await setup();
         expect(getComputedStyle(topBar()).flexDirection).toBe('row');
         expect(glyphs(back())).toBe(1);
         expect(glyphs(forward())).toBe(1);
@@ -683,8 +710,8 @@ describe('CookingScreen (native): the under-360 layout', () => {
 
 // At the largest text the step body scrolls; the place, Exit, Back and Next stay pinned, nothing truncated.
 describe('CookingScreen (native): the body scrolls between a pinned top bar and nav', () => {
-    it('puts the step in the scrolling body, and the top bar and nav outside it', () => {
-        setup();
+    it('puts the step in the scrolling body, and the top bar and nav outside it', async () => {
+        await setup();
 
         const body = screen.getByTestId('cooking-scroll');
 
@@ -699,11 +726,11 @@ describe('CookingScreen (native): the body scrolls between a pinned top bar and 
  * test names), moves, and lifts. Nothing here calls the screen's handlers directly, so a handler that is not wired to an
  * ancestor of the touched element fails these tests.
  */
-function drag(
+async function drag(
     from: { readonly x: number; readonly y: number },
     to: { readonly x: number; readonly y: number },
     on: HTMLElement = screen.getByRole('region', { name: /^Step\s/u }),
-): void {
+): Promise<void> {
     const step = on;
     const at = (point: { readonly x: number; readonly y: number }) => ({
         identifier: 0,
@@ -714,9 +741,9 @@ function drag(
         target: step,
     });
 
-    fireEvent.touchStart(step, { touches: [at(from)], changedTouches: [at(from)], timeStamp: 1 });
-    fireEvent.touchMove(step, { touches: [at(to)], changedTouches: [at(to)], timeStamp: 2 });
-    fireEvent.touchEnd(step, { touches: [], changedTouches: [at(to)], timeStamp: 3 });
+    await settle(() => fireEvent.touchStart(step, { touches: [at(from)], changedTouches: [at(from)], timeStamp: 1 }));
+    await settle(() => fireEvent.touchMove(step, { touches: [at(to)], changedTouches: [at(to)], timeStamp: 2 }));
+    await settle(() => fireEvent.touchEnd(step, { touches: [], changedTouches: [at(to)], timeStamp: 3 }));
 }
 
 const SWIPE_LEFT = { from: { x: 330, y: 300 }, to: { x: 60, y: 310 } } as const;
@@ -725,38 +752,40 @@ const SWIPE_RIGHT = { from: { x: 60, y: 300 }, to: { x: 330, y: 310 } } as const
 // A swipe on the step is an extra route between steps, and only between steps.
 describe('CookingScreen (native): the step swipe', () => {
     it('moves to the next step on a left swipe and back on a right swipe, and says where it went', async () => {
-        const { container } = setup();
+        const { container } = await setup();
         await user.click(forward());
+        await settle();
         expect(screen.getByText('Step 2 of 6')).toBeTruthy();
 
-        drag(SWIPE_LEFT.from, SWIPE_LEFT.to);
+        await drag(SWIPE_LEFT.from, SWIPE_LEFT.to);
         expect(screen.getByText('Step 3 of 6')).toBeTruthy();
         const polite = Array.from(container.querySelectorAll('[aria-live="polite"]'));
         expect(polite.some((region) => region.textContent === 'Step 3 of 6. Roast for 40 min.')).toBe(true);
 
-        drag(SWIPE_RIGHT.from, SWIPE_RIGHT.to);
+        await drag(SWIPE_RIGHT.from, SWIPE_RIGHT.to);
         expect(screen.getByText('Step 2 of 6')).toBeTruthy();
     });
 
-    it('does not leave cooking mode on a right swipe at step 1', () => {
-        const { onLeave } = setup();
+    it('does not leave cooking mode on a right swipe at step 1', async () => {
+        const { onLeave } = await setup();
 
-        drag(SWIPE_RIGHT.from, SWIPE_RIGHT.to);
+        await drag(SWIPE_RIGHT.from, SWIPE_RIGHT.to);
 
         expect(onLeave).not.toHaveBeenCalled();
         expect(screen.getByText('Step 1 of 6')).toBeTruthy();
     });
 
     it('does not finish on a left swipe at the last step', async () => {
-        setup();
+        await setup();
 
         for (let move = 0; move < 5; move += 1) {
             await user.click(forward());
+            await settle();
         }
 
         expect(screen.getByText('Step 6 of 6')).toBeTruthy();
 
-        drag(SWIPE_LEFT.from, SWIPE_LEFT.to);
+        await drag(SWIPE_LEFT.from, SWIPE_LEFT.to);
 
         expect(screen.getByText('Step 6 of 6')).toBeTruthy();
         expect(screen.queryByText('All 6 steps done')).toBeNull();
@@ -764,42 +793,46 @@ describe('CookingScreen (native): the step swipe', () => {
 
     // A short step leaves most of the scrolling body empty, and a cook swipes wherever the screen is free.
     it('takes a swipe that starts in the empty body below a short step', async () => {
-        setup();
+        await setup();
         await user.click(forward());
+        await settle();
 
-        drag(SWIPE_LEFT.from, SWIPE_LEFT.to, screen.getByTestId('cooking-scroll'));
+        await drag(SWIPE_LEFT.from, SWIPE_LEFT.to, screen.getByTestId('cooking-scroll'));
 
         expect(screen.getByText('Step 3 of 6')).toBeTruthy();
     });
 
     it('leaves a swipe from the left screen edge to the system', async () => {
-        setup();
+        await setup();
         await user.click(forward());
+        await settle();
 
-        drag({ x: 4, y: 300 }, { x: 330, y: 300 });
+        await drag({ x: 4, y: 300 }, { x: 330, y: 300 });
 
         expect(screen.getByText('Step 2 of 6')).toBeTruthy();
     });
 
     it('leaves a swipe from the right screen edge to the system', async () => {
-        setup();
+        await setup();
         await user.click(forward());
+        await settle();
 
-        drag({ x: 380, y: 300 }, { x: 110, y: 300 });
+        await drag({ x: 380, y: 300 }, { x: 110, y: 300 });
 
         expect(screen.getByText('Step 2 of 6')).toBeTruthy();
     });
 
     // The system can take a gesture away part way (a call, a notification pull): that is a cancel, never a swipe.
     it('makes no move when the system takes the gesture away', async () => {
-        setup();
+        await setup();
         await user.click(forward());
+        await settle();
         const step = screen.getByRole('region', { name: /^Step\s/u });
         const at = (x: number) => ({ identifier: 0, pageX: x, pageY: 300, clientX: x, clientY: 300, target: step });
 
-        fireEvent.touchStart(step, { touches: [at(330)], changedTouches: [at(330)], timeStamp: 1 });
-        fireEvent.touchMove(step, { touches: [at(60)], changedTouches: [at(60)], timeStamp: 2 });
-        fireEvent.touchCancel(step, { touches: [], changedTouches: [at(60)], timeStamp: 3 });
+        await settle(() => fireEvent.touchStart(step, { touches: [at(330)], changedTouches: [at(330)], timeStamp: 1 }));
+        await settle(() => fireEvent.touchMove(step, { touches: [at(60)], changedTouches: [at(60)], timeStamp: 2 }));
+        await settle(() => fireEvent.touchCancel(step, { touches: [], changedTouches: [at(60)], timeStamp: 3 }));
 
         expect(screen.getByText('Step 2 of 6')).toBeTruthy();
     });
@@ -808,7 +841,7 @@ describe('CookingScreen (native): the step swipe', () => {
 // The focus line and the title never share a size: readingLarge and largeTitle never appear on one screen.
 describe('CookingScreen (native): the focus-line role and the title role never share a screen', () => {
     it('draws nothing in the largeTitle face in any step state', async () => {
-        const { container } = setup();
+        const { container } = await setup();
 
         expect(inFace(container, LARGE_TITLE)).toHaveLength(0);
         await tick('Heat 1.5 tbsp. oil.');
@@ -819,10 +852,11 @@ describe('CookingScreen (native): the focus-line role and the title role never s
     });
 
     it('draws nothing in the focus-line face on Done', async () => {
-        const { container } = setup();
+        const { container } = await setup();
 
         for (let step = 0; step < 6; step++) {
             await user.click(forward());
+            await settle();
         }
 
         expect(screen.getByRole('heading', { name: 'All 6 steps done' })).toBeTruthy();
@@ -832,9 +866,9 @@ describe('CookingScreen (native): the focus-line role and the title role never s
 
 /** S24 and D15: Done ignores a press for 400 ms, so the tap on Finish cannot also choose a Done action. */
 describe('CookingScreen (native): the Done settle window', () => {
-    const toDone = () => {
+    const toDone = async () => {
         for (let step = 1; step <= 6; step++) {
-            fireEvent.click(forward());
+            await settle(() => fireEvent.click(forward()));
         }
     };
 
@@ -846,36 +880,36 @@ describe('CookingScreen (native): the Done settle window', () => {
 
     it.each(['Cook it again', 'Back to the recipe'])(
         'ignores %s at 100 ms and at 399 ms, and takes it at 400 ms',
-        (name) => {
+        async (name) => {
             vi.useFakeTimers();
-            const { onLeave } = setup();
-            toDone();
+            const { onLeave } = await setup();
+            await toDone();
             const acted = () =>
                 name === 'Back to the recipe'
                     ? vi.mocked(onLeave).mock.calls.length > 0
                     : screen.queryByRole('heading', { name: 'All 6 steps done' }) === null;
 
             after(100);
-            fireEvent.click(screen.getByRole('button', { name }));
+            await settle(() => fireEvent.click(screen.getByRole('button', { name })));
             expect(acted()).toBe(false);
 
             after(299);
-            fireEvent.click(screen.getByRole('button', { name }));
+            await settle(() => fireEvent.click(screen.getByRole('button', { name })));
             expect(acted()).toBe(false);
 
             after(1);
-            fireEvent.click(screen.getByRole('button', { name }));
+            await settle(() => fireEvent.click(screen.getByRole('button', { name })));
             expect(acted()).toBe(true);
         },
     );
 
-    it.each(['Cook it again', 'Back to the recipe'])('takes %s at 500 ms', (name) => {
+    it.each(['Cook it again', 'Back to the recipe'])('takes %s at 500 ms', async (name) => {
         vi.useFakeTimers();
-        const { onLeave } = setup();
-        toDone();
+        const { onLeave } = await setup();
+        await toDone();
 
         after(500);
-        fireEvent.click(screen.getByRole('button', { name }));
+        await settle(() => fireEvent.click(screen.getByRole('button', { name })));
 
         expect(
             name === 'Back to the recipe'
@@ -884,16 +918,16 @@ describe('CookingScreen (native): the Done settle window', () => {
         ).toBe(name === 'Back to the recipe' ? 1 : null);
     });
 
-    it('waits again when Done comes back after Cook it again', () => {
+    it('waits again when Done comes back after Cook it again', async () => {
         vi.useFakeTimers();
-        const { onLeave } = setup();
-        toDone();
+        const { onLeave } = await setup();
+        await toDone();
         after(DONE_SETTLE_MS);
-        fireEvent.click(screen.getByRole('button', { name: 'Cook it again' }));
-        toDone();
+        await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Cook it again' })));
+        await toDone();
 
         after(100);
-        fireEvent.click(screen.getByRole('button', { name: 'Back to the recipe' }));
+        await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Back to the recipe' })));
 
         expect(onLeave).not.toHaveBeenCalled();
     });
@@ -901,47 +935,51 @@ describe('CookingScreen (native): the Done settle window', () => {
 
 describe('CookingScreen (native): the names a cook hears on the way to Done', () => {
     it('names the forward control Start step 6 once the step 5 line is ticked, and Finish on step 6', async () => {
-        setup();
+        await setup();
 
         for (let step = 1; step < 5; step++) {
             await user.click(forward());
+            await settle();
         }
 
         await tick('Carve.');
         expect(screen.getByRole('button', { name: 'Start step 6' })).toBeTruthy();
 
         await user.click(forward());
+        await settle();
         expect(screen.getByRole('button', { name: 'Finish' })).toBeTruthy();
         expect(screen.getByRole('region', { name: 'Step 6 of 6' })).toBeTruthy();
     });
 
-    it('names Next by the step it opens, with the visible words just Next step', () => {
-        setup();
+    it('names Next by the step it opens, with the visible words just Next step', async () => {
+        await setup();
 
         expect(screen.getByRole('button', { name: 'Next step, step 2' }).textContent).toBe('Next step');
     });
 
     it('names Back for the step it returns to, with the visible word just Back', async () => {
-        setup();
+        await setup();
         expect(screen.getByRole('button', { name: 'Back to the recipe' }).textContent).toBe('Back');
 
         await user.click(forward());
+        await settle();
 
         expect(screen.getByRole('button', { name: 'Back to step 1' }).textContent).toBe('Back');
         expect(screen.getByRole('region', { name: 'Step 2 of 6' })).toBeTruthy();
     });
 
     it('titles Done "All 6 steps done" for six steps and "All done" for one', async () => {
-        const { unmount } = setup();
+        const { unmount } = await setup();
 
         for (let step = 1; step <= 6; step++) {
             await user.click(forward());
+            await settle();
         }
 
         expect(screen.getByRole('heading', { level: 1, name: 'All 6 steps done' })).toBeTruthy();
         unmount();
 
-        setup(
+        await setup(
             ready({
                 recipe: makeCookingRecipe({
                     id: 'r1',
@@ -952,13 +990,14 @@ describe('CookingScreen (native): the names a cook hears on the way to Done', ()
             }),
         );
         await user.click(forward());
+        await settle();
 
         expect(screen.getByRole('heading', { level: 1, name: 'All done' })).toBeTruthy();
     });
 });
 
 describe('CookingScreen (native): the read wins over the session at the join', () => {
-    const rerenderWith = (view: ReturnType<typeof setup>, read: CookingScreenRead) => {
+    const rerenderWith = async (view: Awaited<ReturnType<typeof setup>>, read: CookingScreenRead) => {
         view.rerender(
             <CookingScreen
                 read={read}
@@ -968,30 +1007,33 @@ describe('CookingScreen (native): the read wins over the session at the join', (
                 onHome={view.onHome}
             />,
         );
+        await settle();
+        await settle();
     };
 
     const finish = async () => {
         for (let step = 1; step <= 6; step++) {
             await user.click(forward());
+            await settle();
         }
     };
 
     it('shows only the busy loading frame, never Done, when the read goes back to pending after Done', async () => {
-        const view = setup();
+        const view = await setup();
         await finish();
         expect(screen.getByRole('heading', { level: 1, name: 'All 6 steps done' })).toBeTruthy();
 
-        rerenderWith(view, { kind: 'pending', retry: vi.fn() });
+        await rerenderWith(view, { kind: 'pending', retry: vi.fn() });
 
         expect(screen.getByRole('main').getAttribute('aria-busy')).toBe('true');
         expect(screen.queryByRole('heading', { level: 1, name: 'All 6 steps done' })).toBeNull();
     });
 
     it('shows no steps, never Done, when the same recipe arrives with every step blank after Done', async () => {
-        const view = setup();
+        const view = await setup();
         await finish();
 
-        rerenderWith(
+        await rerenderWith(
             view,
             ready({
                 recipe: makeCookingRecipe({
@@ -1014,8 +1056,9 @@ describe('CookingScreen (native): what the live region says after a tick', () =>
         Array.from(document.querySelectorAll('[aria-live="polite"]')).map((region) => region.textContent);
 
     it('keeps the words of the move when a line is ticked afterwards', async () => {
-        setup();
+        await setup();
         await user.click(forward());
+        await settle();
         expect(said()).toContain('Step 2 of 6. Add 2 tbsp. butter.');
 
         await tick('Add 2 tbsp. butter.');
@@ -1025,13 +1068,16 @@ describe('CookingScreen (native): what the live region says after a tick', () =>
     });
 
     it('says only the place on arriving at a step whose lines are all ticked', async () => {
-        setup();
+        await setup();
         await user.click(forward());
+        await settle();
         await tick('Add 2 tbsp. butter.');
         await tick('Stir well.');
         await tick('Season.');
         await user.click(forward());
+        await settle();
         await user.click(back());
+        await settle();
 
         expect(said()).toContain('Step 2 of 6.');
     });
@@ -1044,14 +1090,15 @@ describe('CookingScreen (native): screen-reader focus when the focused control g
     const focused = () => vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mock.calls.map(([node]) => node);
 
     it('does not take focus on opening, and leaves it on Next after a Next', async () => {
-        setup();
+        await setup();
         await user.click(forward());
+        await settle();
 
         expect(focused()).toEqual([]);
     });
 
     it('moves focus to the new focus line when a Then line is ticked', async () => {
-        setup();
+        await setup();
 
         await tick('Heat 1.5 tbsp. oil.');
 
@@ -1060,7 +1107,7 @@ describe('CookingScreen (native): screen-reader focus when the focused control g
 
     // A request is lowered when its control takes it, so a second request for the same control is heard too.
     it('moves focus again when the next Then line is ticked straight after', async () => {
-        setup(
+        await setup(
             ready({
                 recipe: makeCookingRecipe({
                     id: 'r1',
@@ -1083,7 +1130,7 @@ describe('CookingScreen (native): screen-reader focus when the focused control g
     });
 
     it('moves focus to the forward control when the last line is ticked', async () => {
-        setup();
+        await setup();
         await tick('Heat 1.5 tbsp. oil.');
         vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
 
@@ -1094,10 +1141,11 @@ describe('CookingScreen (native): screen-reader focus when the focused control g
 
     it('moves focus to step 1’s forward control after Cook it again', async () => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
-        setup();
+        await setup();
 
         for (let step = 1; step <= 6; step++) {
             await user.click(forward());
+            await settle();
         }
 
         act(() => {
@@ -1114,13 +1162,15 @@ describe('CookingScreen (native): Done', () => {
     const finish = async () => {
         for (let step = 1; step < 6; step++) {
             await user.click(forward());
+            await settle();
         }
 
         await user.click(forward());
+        await settle();
     };
 
     it('says all the steps are done and moves screen-reader focus to the title', async () => {
-        setup();
+        await setup();
         await finish();
 
         const title = screen.getByRole('heading', { name: 'All 6 steps done' });
@@ -1130,7 +1180,7 @@ describe('CookingScreen (native): Done', () => {
     });
 
     it('keeps the labelled Exit in the top bar, with no place', async () => {
-        const { onLeave } = setup();
+        const { onLeave } = await setup();
         await finish();
 
         expect(screen.queryByText(/^Step \d+ of \d+$/u)).toBeNull();
@@ -1140,7 +1190,7 @@ describe('CookingScreen (native): Done', () => {
     });
 
     it('pins its two actions in the foot, outside the scrolling body', async () => {
-        setup();
+        await setup();
         await finish();
 
         const body = screen.getByTestId('cooking-scroll');
@@ -1152,7 +1202,7 @@ describe('CookingScreen (native): Done', () => {
 
     it('holds the screen on while cooking and lets it go on Done', async () => {
         keepAwake.available = true;
-        setup();
+        await setup();
 
         expect(keepAwake.calls.at(-1)).toBe(true);
         await finish();
@@ -1163,7 +1213,7 @@ describe('CookingScreen (native): Done', () => {
 
     it('promises nothing about the screen where it could not be held', async () => {
         keepAwake.available = false;
-        setup();
+        await setup();
         await finish();
 
         expect(screen.queryByText('The screen can turn off again.')).toBeNull();
@@ -1171,7 +1221,7 @@ describe('CookingScreen (native): Done', () => {
 
     it('goes back to the recipe', async () => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
-        const { onLeave } = setup();
+        const { onLeave } = await setup();
         await finish();
 
         act(() => {
@@ -1185,7 +1235,7 @@ describe('CookingScreen (native): Done', () => {
     // Android does not reliably speak text a live region mounts with, and Cook it again mounts the step's region again.
     it('mounts the step announcement empty and fills it, so Cook it again is spoken on Android', async () => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
-        setup();
+        await setup();
         await finish();
         liveRegions.announceOnMount = [];
 
@@ -1200,7 +1250,7 @@ describe('CookingScreen (native): Done', () => {
 
     it('cooks it again from step 1, line 1, with every tick cleared', async () => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
-        setup();
+        await setup();
         await tick('Heat 1.5 tbsp. oil.');
         await finish();
 
@@ -1221,8 +1271,7 @@ describe('CookingScreen (native): Done', () => {
  * screen can be in. A timer of another recipe says nothing. The real store, the real host and the real copy.
  */
 describe('CookingScreen: leaving with a timer', () => {
-    const en = resolveMessages(cookingMessages, 'en');
-    const RICE = fillTemplate(en.exit.timerRunningNative, { label: 'Rice' });
+    const RICE = 'Your Rice timer keeps running. It rings only in cooking mode.';
 
     const startTimer = (store: TimerStore, recipeId: string): void => {
         store.start({
@@ -1235,7 +1284,7 @@ describe('CookingScreen: leaving with a timer', () => {
         });
     };
 
-    const mount = (read: CookingScreenRead, timerOf?: string) => {
+    const mount = async (read: CookingScreenRead, timerOf?: string) => {
         const { store, Wrapper } = makeCookingWrapper();
 
         if (timerOf !== undefined) {
@@ -1244,58 +1293,65 @@ describe('CookingScreen: leaving with a timer', () => {
 
         const ways = { onLeave: vi.fn(), onEdit: vi.fn(), onHome: vi.fn() };
         render(<CookingScreen read={read} recipeId="r1" {...ways} />, { wrapper: Wrapper });
+        await settle();
+        await settle();
 
         return ways;
     };
 
     it('says the timer keeps running on Exit, then leaves', async () => {
-        const ways = mount(ready(), 'r1');
+        const ways = await mount(ready(), 'r1');
 
         await user.click(screen.getByRole('button', { name: 'Exit cooking mode' }));
+        await settle();
 
         expect(screen.getByText(RICE)).toBeTruthy();
         expect(ways.onLeave).toHaveBeenCalledTimes(1);
     });
 
     it('says it on Back from step 1, which leaves to the recipe', async () => {
-        const ways = mount(ready(), 'r1');
+        const ways = await mount(ready(), 'r1');
 
         await user.click(screen.getByRole('button', { name: 'Back to the recipe' }));
+        await settle();
 
         expect(screen.getByText(RICE)).toBeTruthy();
         expect(ways.onLeave).toHaveBeenCalledTimes(1);
     });
 
     it('says it from the loading frame too, by the route\u2019s recipe id', async () => {
-        const ways = mount({ kind: 'pending', retry: vi.fn() }, 'r1');
+        const ways = await mount({ kind: 'pending', retry: vi.fn() }, 'r1');
 
         await user.click(screen.getByRole('button', { name: 'Exit cooking mode' }));
+        await settle();
 
         expect(screen.getByText(RICE)).toBeTruthy();
         expect(ways.onLeave).toHaveBeenCalledTimes(1);
     });
 
     it('leaves with no message when no timer runs', async () => {
-        const ways = mount(ready());
+        const ways = await mount(ready());
 
         await user.click(screen.getByRole('button', { name: 'Exit cooking mode' }));
+        await settle();
 
         expect(screen.queryByText(/timer/u)).toBeNull();
         expect(ways.onLeave).toHaveBeenCalledTimes(1);
     });
 
     it('leaves with no message when the only timer is another recipe\u2019s', async () => {
-        const ways = mount(ready(), 'other');
+        const ways = await mount(ready(), 'other');
 
         await user.click(screen.getByRole('button', { name: 'Exit cooking mode' }));
+        await settle();
 
         expect(screen.queryByText(/timer/u)).toBeNull();
         expect(ways.onLeave).toHaveBeenCalledTimes(1);
     });
 
-    it('says it on Android Back, through the back-intercept registry, then leaves', () => {
+    it('says it on Android Back, through the back-intercept registry, then leaves', async () => {
         const back = installHardwareBackHandler();
-        const ways = mount(ready(), 'r1');
+        const ways = await mount(ready(), 'r1');
 
         try {
             expect(back.press()).toBe(true);
@@ -1304,5 +1360,64 @@ describe('CookingScreen: leaving with a timer', () => {
         } finally {
             back.restore();
         }
+    });
+});
+
+describe('CookingScreen (native): the kept session has not answered', () => {
+    it('shows the busy frame and no step, never a step the cook may not be on', async () => {
+        const { kept } = makeKeptStore(new Map(), { gate: () => new Promise(() => undefined) });
+        void kept.scope('user_test');
+        const read = ready();
+
+        render(
+            <KeptSessionContext value={kept}>
+                <CookingScreen read={read} recipeId="r1" onLeave={vi.fn()} onEdit={vi.fn()} onHome={vi.fn()} />
+            </KeptSessionContext>,
+            { wrapper: Marks },
+        );
+        await settle();
+
+        expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
+        expect(screen.queryByText(/of 6/u)).toBeNull();
+    });
+});
+
+/** One step of three lines, so a tick after the opening still has a next line to go to. */
+const KEPT_STEPS = [{ stepNumber: 1, instruction: 'Chop the onion. Heat the oil. Stir well.' }];
+
+/** Open the screen over a kept session with these lines ticked; the record is read only after the screen mounted. */
+const openOverTicks = async (lines: readonly number[]) => {
+    const kept = await makeKeptTicks(KEPT_STEPS, lines);
+    const recipe = makeCookingRecipe({ id: 'r1', title: TITLE, status: RecipeStatus.PUBLISHED, steps: KEPT_STEPS });
+    render(
+        <KeptSessionContext value={kept}>
+            <CookingScreen read={ready({ recipe })} recipeId="r1" onLeave={vi.fn()} onEdit={vi.fn()} onHome={vi.fn()} />
+        </KeptSessionContext>,
+        { wrapper: Marks },
+    );
+    await settle();
+    await settle(() => kept.scope('user_test'));
+    await settle();
+};
+
+describe('CookingScreen (native): opening over kept ticks', () => {
+    const focused = () => vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mock.calls.map(([node]) => node);
+
+    it.each([
+        ['one line of three', [0]],
+        ['every line', [0, 1, 2]],
+    ])('does not take focus when %s arrives ticked with the record', async (_name, lines) => {
+        await openOverTicks(lines);
+
+        expect(screen.getByRole('button', { name: 'Show' })).toBeTruthy();
+        expect(focused()).toEqual([]);
+    });
+
+    it('still moves focus to the new focus line on a tick after that opening', async () => {
+        await openOverTicks([0]);
+
+        await tick('Heat the oil.');
+
+        expect(focused()).toEqual([screen.getByRole('checkbox', { name: 'Stir well.' })]);
     });
 });

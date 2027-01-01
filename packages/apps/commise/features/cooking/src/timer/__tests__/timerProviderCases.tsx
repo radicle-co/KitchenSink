@@ -126,7 +126,7 @@ export function timerProviderCases(holds: () => number): void {
         });
 
         expect(id).toBeDefined();
-        expect(view.timers().undoId).toBe(id);
+        expect(view.timers().order).toEqual([{ kind: 'held', id }]);
     });
 
     it('clears the timers when the cook changes, in the same commit', () => {
@@ -139,8 +139,8 @@ export function timerProviderCases(holds: () => number): void {
 
         view.rerender('B');
 
+        // The order holds the live rows and the held Undo slots, so empty means neither.
         expect(view.timers().order).toEqual([]);
-        expect(view.timers().undoId).toBeUndefined();
     });
 
     it('keeps the timers while Clerk is loading (undefined) and for a first signed-out value', () => {

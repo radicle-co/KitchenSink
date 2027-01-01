@@ -1,9 +1,10 @@
 /** CL-651: the web half of the line fit, a CSS step down and the words set apart to break. */
 import { describe, expect, it } from 'vitest';
 
-import { hangingThresholdStyle, lineSegments, readingBodyEms, stepDownStyle } from '../webLineFit.js';
+import { hangingThresholdStyle, lineEms, lineSegments as segmentsIn, stepDownStyle } from '../webLineFit.js';
 
 const SHY = '\u00ad';
+const lineSegments = (text: string, wideEm: number) => segmentsIn(text, wideEm, 'readingBody');
 
 describe('stepDownStyle', () => {
     // "Worcestershire." is the widest word, 7.53 em: at the 28 px role that is 13.20 rem.
@@ -15,9 +16,10 @@ describe('stepDownStyle', () => {
     });
 });
 
-describe('readingBodyEms', () => {
-    it('gives a width in em of the 18 px role at the web text scale', () => {
-        expect(readingBodyEms(236, 2)).toBeCloseTo(6.56, 2);
+describe('lineEms', () => {
+    it('gives a width in em of the role’s own size at the web text scale', () => {
+        expect(lineEms(236, 2, 'readingBody')).toBeCloseTo(6.56, 2);
+        expect(lineEms(236, 2, 'stepText')).toBeCloseTo(4.21, 2);
     });
 });
 

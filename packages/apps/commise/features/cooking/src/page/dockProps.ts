@@ -7,11 +7,11 @@ import type { ReactNode } from 'react';
 
 import type { CookingAction, CookingDoneProps } from '../cookingViewProps.js';
 
-export interface DockAction extends CookingAction {
+interface DockAction extends CookingAction {
     readonly icon?: IconName;
 }
 
-export interface PrimaryDockAction extends DockAction {
+interface PrimaryDockAction extends DockAction {
     /** The label where the full one has no row of its own; the full one stays the spoken name. */
     readonly shortLabel?: string;
 }

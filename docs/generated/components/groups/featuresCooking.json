@@ -4,16 +4,16 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 44,
-        "implementations": 81,
+        "components": 43,
+        "implementations": 79,
         "props": 249,
-        "documentedComponents": 44,
-        "implementationsWithModuleDoc": 81,
-        "implementationsWithComponentDoc": 81,
+        "documentedComponents": 43,
+        "implementationsWithModuleDoc": 79,
+        "implementationsWithComponentDoc": 79,
         "documentedProps": 227,
-        "implementationsWithKind": 81,
+        "implementationsWithKind": 79,
         "componentsWithPatternTag": 26,
-        "crossPlatformComponents": 38
+        "crossPlatformComponents": 37
     },
     "components": [
         {
@@ -5190,76 +5190,6 @@
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
                         }
                     ],
-                    "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
-                }
-            ]
-        },
-        {
-            "id": "featuresCooking/page/StepRule",
-            "name": "StepRule",
-            "group": "featuresCooking",
-            "packageName": "@commise/features-cooking",
-            "layer": "feature",
-            "dir": "packages/apps/commise/features/cooking/src/page",
-            "patterns": [],
-            "platforms": [
-                "web",
-                "native"
-            ],
-            "crossPlatform": true,
-            "propsDiverge": false,
-            "documented": true,
-            "implementations": [
-                {
-                    "name": "StepRule",
-                    "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/page/StepRule.tsx",
-                    "dir": "packages/apps/commise/features/cooking/src/page",
-                    "moduleDoc": "page/StepRule — the thin rule that ends a step with no timer (web).",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "page/StepRule — the thin rule that ends a step with no timer (web)."
-                        }
-                    ],
-                    "description": "A decorative rule.",
-                    "tags": [
-                        {
-                            "name": "componentKind",
-                            "text": "render"
-                        }
-                    ],
-                    "detectedBy": "react-docgen-typescript",
-                    "exportKind": "named",
-                    "props": [],
-                    "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
-                },
-                {
-                    "name": "StepRule",
-                    "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/page/StepRule.native.tsx",
-                    "dir": "packages/apps/commise/features/cooking/src/page",
-                    "moduleDoc": "page/StepRule (native) — the rule between two steps. Decoration only.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "page/StepRule (native) — the rule between two steps. Decoration only."
-                        }
-                    ],
-                    "description": "The rule.",
-                    "tags": [
-                        {
-                            "name": "componentKind",
-                            "text": "render"
-                        }
-                    ],
-                    "detectedBy": "react-docgen-typescript",
-                    "exportKind": "named",
-                    "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "render"

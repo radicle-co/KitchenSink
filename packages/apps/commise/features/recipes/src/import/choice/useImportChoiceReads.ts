@@ -3,7 +3,7 @@
  * the later route's offer. Nothing is copied out of the query cache.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { FetchQueryOptions, QueryClient, QueryKey, QueryObserverResult } from '@tanstack/react-query';
+import type { QueryClient, QueryExecuteOptions, QueryKey, QueryObserverResult } from '@tanstack/react-query';
 
 import { isNotFoundError } from '@kitchensink/recipe-service-client';
 import {
@@ -44,14 +44,14 @@ function readOf<TData>(
  */
 async function readOnce<TData, TKey extends QueryKey>(
     queryClient: QueryClient,
-    options: FetchQueryOptions<TData, Error, TData, TKey>,
+    options: QueryExecuteOptions<TData, Error, TData, TData, TKey>,
 ): Promise<TData | undefined> {
     // A try that is already waiting would be joined, and it may never end.
     await queryClient.cancelQueries({ queryKey: options.queryKey, exact: true });
 
     try {
         // Never the cache's answer, and no retry: she waits on this press.
-        return await queryClient.fetchQuery({ ...options, staleTime: 0, retry: () => false, networkMode: 'always' });
+        return await queryClient.query({ ...options, staleTime: 0, retry: () => false, networkMode: 'always' });
     } catch {
         return undefined;
     }

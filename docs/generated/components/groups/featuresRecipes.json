@@ -4,16 +4,16 @@
     "packageName": "@commise/features-recipes",
     "layer": "feature",
     "coverage": {
-        "components": 211,
-        "implementations": 356,
-        "props": 2454,
-        "documentedComponents": 211,
-        "implementationsWithModuleDoc": 356,
-        "implementationsWithComponentDoc": 246,
-        "documentedProps": 1887,
-        "implementationsWithKind": 281,
+        "components": 212,
+        "implementations": 358,
+        "props": 2460,
+        "documentedComponents": 212,
+        "implementationsWithModuleDoc": 358,
+        "implementationsWithComponentDoc": 248,
+        "documentedProps": 1893,
+        "implementationsWithKind": 283,
         "componentsWithPatternTag": 107,
-        "crossPlatformComponents": 145
+        "crossPlatformComponents": 146
     },
     "components": [
         {
@@ -17662,6 +17662,132 @@
                             "defaultValue": null,
                             "description": "The draft as the detail page draws it (`previewRecipeOf`).",
                             "declaredIn": "packages/apps/commise/features/recipes/src/editor/previewSheetProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresRecipes/editor/RefusedFoodLines",
+            "name": "RefusedFoodLines",
+            "group": "featuresRecipes",
+            "packageName": "@commise/features-recipes",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/recipes/src/editor",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "RefusedFoodLines",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/recipes/src/editor/RefusedFoodLines.tsx",
+                    "dir": "packages/apps/commise/features/recipes/src/editor",
+                    "moduleDoc": "@commise/features-recipes/editor — `RefusedFoodLines` (web): why a public recipe is refused for a food only\nthe cook can see, and the refused lines, each with its own \"Open food\". It knows no window: no sheet, no title, no\nclose. Whoever shows it nests the ways out as its children.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-recipes/editor — `RefusedFoodLines` (web): why a public recipe is refused for a food only"
+                        }
+                    ],
+                    "description": "The reason and the refused lines.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "What follows the lines in the window that holds them: the ways out.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/editor/privateFoodsRefusalSheetProps.ts"
+                        },
+                        {
+                            "name": "lines",
+                            "type": "readonly RefusedLineView[]",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "At least one.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/editor/privateFoodsRefusalSheetProps.ts"
+                        },
+                        {
+                            "name": "onOpenFood",
+                            "type": "(foodId: string) => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Open the food’s page, as the host does it on this platform.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/editor/privateFoodsRefusalSheetProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "RefusedFoodLines",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/recipes/src/editor/RefusedFoodLines.native.tsx",
+                    "dir": "packages/apps/commise/features/recipes/src/editor",
+                    "moduleDoc": "@commise/features-recipes/editor — `RefusedFoodLines` (native): why a public recipe is refused for a food only\nthe cook can see, and the refused lines, each with its own \"Open food\". It knows no window: no sheet, no title, no\nclose. Whoever shows it nests the ways out as its children.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-recipes/editor — `RefusedFoodLines` (native): why a public recipe is refused for a food only"
+                        }
+                    ],
+                    "description": "The reason and the refused lines.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "What follows the lines in the window that holds them: the ways out.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/editor/privateFoodsRefusalSheetProps.ts"
+                        },
+                        {
+                            "name": "lines",
+                            "type": "readonly RefusedLineView[]",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "At least one.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/editor/privateFoodsRefusalSheetProps.ts"
+                        },
+                        {
+                            "name": "onOpenFood",
+                            "type": "(foodId: string) => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Open the food’s page, as the host does it on this platform.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/editor/privateFoodsRefusalSheetProps.ts"
                         }
                     ],
                     "usesRefApi": [],

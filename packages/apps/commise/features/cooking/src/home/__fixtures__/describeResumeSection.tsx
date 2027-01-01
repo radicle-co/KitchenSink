@@ -5,8 +5,9 @@
 import { makeCooking, makeTimer, rawKeptDocument, iso, T0 } from '@commise/features-recipes/testing/session';
 import { KEPT_KEY_PREFIX } from '@commise/features-recipes/session';
 import { SnackbarHost } from '@commise/ui/snackbar';
+import { stepDigestsOf } from '@kitchensink/cooking-core';
 import { makeRecipeDetail } from '@kitchensink/recipe-core/testing';
-import { NotFoundError } from '@kitchensink/recipe-service-client';
+import { NotFoundError, recipeQueries } from '@kitchensink/recipe-service-client';
 import { RecipeServiceProvider } from '@kitchensink/recipe-service-client/hooks';
 import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -24,7 +25,7 @@ const MINUTE = 60_000;
 export interface ResumePlatform {
     readonly name: string;
     /** Native's brings the theme. */
-    readonly render: (ui: ReactElement) => unknown;
+    readonly render: (ui: ReactElement) => { readonly rerender: (ui: ReactElement) => void };
     /** A native link has no address to be a link by on web, where the name is a button. */
     readonly nameRole: 'button' | 'link';
     readonly openMenu: (trigger: HTMLElement) => void;
@@ -49,37 +50,64 @@ export function describeResumeSection({ name, render, nameRole, openMenu, expect
         readonly entries: Record<string, ReturnType<typeof makeCooking>>;
         readonly timers?: readonly ReturnType<typeof makeTimer>[];
         readonly missing?: readonly string[];
+        /** A recipe the cache still holds from an earlier read. */
+        readonly cached?: string;
+        /** What every recipe's one step says. */
+        readonly step?: string;
+        /** A recipe with no step to cook. */
+        readonly stepless?: string;
     }
 
-    async function mount({ entries, timers = [], missing = [] }: Setup) {
+    async function mount({ entries, timers = [], missing = [], cached, stepless, step }: Setup) {
         const session = await makeKeptSession(
             new Map([[`${KEPT_KEY_PREFIX}user_1`, rawKeptDocument({ entries, timers: [...timers] })]]),
         );
         const client = createFakeRecipeServiceClient();
-        vi.spyOn(client, 'getRecipeById').mockImplementation(async (id) => {
+        const reads = vi.spyOn(client, 'getRecipeById').mockImplementation(async (id) => {
             if (missing.includes(id)) {
                 throw new NotFoundError('gone');
             }
 
-            return makeRecipeDetail({ id, title: `Dish ${id}` });
+            return makeRecipeDetail({
+                id,
+                title: `Dish ${id}`,
+                ...(step === undefined ? {} : { steps: [{ stepNumber: 1, instruction: step }] }),
+                ...(id === stepless ? { steps: [] } : {}),
+            });
         });
         const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+        if (cached !== undefined) {
+            queryClient.setQueryData(
+                recipeQueries(client).detail(cached).queryKey,
+                makeRecipeDetail({ id: cached, title: `Dish ${cached}` }),
+                { updatedAt: 0 },
+            );
+        }
+
         const calls = { onContinue: vi.fn(), onOpenRecipe: vi.fn(), focusAfterSection: vi.fn() };
 
-        render(
+        const tree = (shown: boolean) => (
             <QueryClientProvider client={queryClient}>
                 <RecipeServiceProvider client={client}>
                     <session.wrapper>
                         <SnackbarHost>
-                            <ResumeSection visit={0} viewer={{ id: 'usr_1', known: true }} {...calls} />
+                            <ResumeSection visit={0} viewer={{ id: 'usr_1', known: true }} shown={shown} {...calls} />
                         </SnackbarHost>
                     </session.wrapper>
                 </RecipeServiceProvider>
-            </QueryClientProvider>,
+            </QueryClientProvider>
         );
+        const view = render(tree(true));
+
+        const setShown = async (shown: boolean) => {
+            view.rerender(tree(shown));
+            await advance();
+        };
+
         await advance();
 
-        return { ...session, ...calls };
+        return { ...session, ...calls, reads, setShown };
     }
 
     /** The recipe reads answer through timers. */
@@ -189,6 +217,104 @@ export function describeResumeSection({ name, render, nameRole, openMenu, expect
 
             expect(cards()).toHaveLength(2);
             expectFocusOn(screen.getByRole('button', { name: 'More actions for Dish r1' }));
+        });
+
+        const eight = () =>
+            Object.fromEntries(
+                Array.from({ length: 8 }, (_unused, at) => [`r${String(at)}`, touched((at + 1) * MINUTE)]),
+            );
+        const menuOf = (id: string) => screen.getByRole('button', { name: `More actions for Dish ${id}` });
+
+        const endDish = async (id: string) => {
+            openMenu(menuOf(id));
+            await advance();
+            await press(screen.getByRole('menuitem', { name: 'End this session' }));
+        };
+
+        it('reads only the drawn recipes, and gives the focus to the first card Show all brought', async () => {
+            const { reads } = await mount({ entries: eight() });
+
+            expect(reads).toHaveBeenCalledTimes(6);
+            await press(screen.getByRole('button', { name: 'Show all 8 cooking sessions' }));
+
+            expect(reads).toHaveBeenCalledTimes(8);
+            expectFocusOn(menuOf('r6'));
+        });
+
+        it('says nothing about a dish that ended while Home was not on the screen', async () => {
+            const { kept, setShown } = await mount({ entries: { r1: touched(MINUTE), r2: touched(2 * MINUTE) } });
+
+            await setShown(false);
+            await settle(() => {
+                void kept.dispatch({ type: 'endSession', recipeId: 'r2' });
+            });
+            await advance();
+            await setShown(true);
+
+            expect(cards()).toHaveLength(1);
+            expect(screen.queryByText(/session ended/)).toBeNull();
+        });
+
+        it('brings back an unavailable card with Undo, with the focus on its End', async () => {
+            await mount({ entries: { r1: touched(MINUTE) }, missing: ['r1'] });
+
+            await press(screen.getByRole('button', { name: 'End session' }));
+            await press(screen.getByRole('button', { name: 'Undo' }));
+
+            expect(screen.getByText('This recipe is no longer available.')).not.toBeNull();
+            expectFocusOn(screen.getByRole('button', { name: 'End session' }));
+        });
+
+        it('gives the focus to the End of an unavailable neighbour', async () => {
+            await mount({ entries: { r1: touched(MINUTE), r2: touched(2 * MINUTE) }, missing: ['r2'] });
+
+            await endDish('r1');
+
+            expectFocusOn(screen.getByRole('button', { name: 'End session' }));
+        });
+
+        it('gives the focus to the card before, on End of the last one', async () => {
+            await mount({ entries: { r1: touched(MINUTE), r2: touched(2 * MINUTE) } });
+
+            await endDish('r2');
+
+            expectFocusOn(menuOf('r1'));
+        });
+
+        it('draws the unavailable card for a recipe the cache holds and the read no longer finds', async () => {
+            await mount({ entries: { r1: touched(MINUTE) }, cached: 'r1', missing: ['r1'] });
+
+            expect(screen.getByText('This recipe is no longer available.')).not.toBeNull();
+            expect(screen.queryByText('Dish r1')).toBeNull();
+        });
+
+        it.each([
+            ['a recipe that is gone', { missing: ['r1'] }],
+            ['a recipe with no step', { stepless: 'r1' }],
+        ])('writes nothing for %s', async (_case, setup) => {
+            const { data } = await mount({ entries: { r1: touched(MINUTE) }, ...setup });
+
+            expect(screen.getByText('This recipe is no longer available.')).not.toBeNull();
+            expect(data.get(`${KEPT_KEY_PREFIX}user_1`)).toBe(
+                rawKeptDocument({ entries: { r1: touched(MINUTE) }, timers: [] }),
+            );
+        });
+
+        it('names the timer on its card after the line of the step that offered it', async () => {
+            await mount({
+                entries: { r1: touched(MINUTE) },
+                step: 'Roast 20 min.',
+                timers: [
+                    makeTimer({
+                        recipeId: 'r1',
+                        stepIndex: 0,
+                        stepDigest: stepDigestsOf([{ stepNumber: 1, instruction: 'Roast 20 min.' }])[0] ?? '',
+                        origin: { kind: 'offer', lineIndex: 0 },
+                    }),
+                ],
+            });
+
+            expect(screen.getByText('Roast')).not.toBeNull();
         });
     });
 }

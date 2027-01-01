@@ -15,7 +15,6 @@ import { onlineManager, useQueries, type UseQueryResult } from '@tanstack/react-
 import { useSyncExternalStore } from 'react';
 
 import { cookingReadOf, cookingReadSourceOf } from '../cookingRead.js';
-import type { CookingScreenRead } from '../cookingViewProps.js';
 import { cookingMessages, type CookingMessages } from '../messages.js';
 import { timerNameOf } from '../timer/timerCopy.js';
 import { timerStepOf } from '../timer/timerStep.js';
@@ -34,10 +33,6 @@ export interface ResumeViewer {
 export interface ResumeCardData {
     readonly recipeId: string;
     readonly card: HomeCard;
-    /** The recipe's name and photo, once read and still available. */
-    readonly title: string | undefined;
-    readonly photoUrl: string | undefined;
-    readonly cuisine: string | undefined;
     readonly timer: ResumeTimerView | undefined;
 }
 
@@ -61,15 +56,26 @@ function resumeCardDataOf(
         void refetch();
     };
 
-    let read: CookingScreenRead = { kind: 'pending', retry };
-
-    if (data !== undefined) {
-        read = cookingReadOf(cookingReadSourceOf(data, viewer, retry, gone));
-    } else if (error !== null) {
-        read = gone ? { kind: 'gone' } : { kind: 'failed', offline: !online, retry };
-    }
-
-    const card = homeCardOf({ entry, read, parked: fetchStatus === 'paused', online });
+    // One rule decides gone and failed, for a read with a recipe and for one without.
+    const read = cookingReadOf(
+        data === undefined
+            ? {
+                  recipeId,
+                  subject: viewer.id,
+                  recipe: undefined,
+                  failure: error === null ? undefined : { gone, offline: !online },
+                  viewer: { known: viewer.known, isOwner: false },
+                  retry,
+              }
+            : cookingReadSourceOf(data, viewer, retry, gone),
+    );
+    const card = homeCardOf({
+        entry,
+        read,
+        ...(data === undefined ? {} : { cover: data }),
+        parked: fetchStatus === 'paused',
+        online,
+    });
     const recipe = card.kind === 'unavailable' ? undefined : data;
     const line = homeTimerLineOf(
         timers,
@@ -87,9 +93,6 @@ function resumeCardDataOf(
     return {
         recipeId,
         card,
-        title: recipe?.title,
-        photoUrl: recipe?.coverPhotoUrl,
-        cuisine: recipe?.cuisine,
         timer:
             line && resumeTimerViewOf(line, { home: copy.home, duration: copy.cooking.duration, locale: copy.locale }),
     };

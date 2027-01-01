@@ -41,14 +41,19 @@ export const ResumeCardMenuSlot: FC<{ readonly children: ReactNode }> = ({ child
     <div className="absolute end-3.5 top-3.5 z-10">{children}</div>
 );
 
+/** The photo's rounded box. @componentKind render */
+export const ResumeCardPhoto: FC<{ readonly children: ReactNode }> = ({ children }) => (
+    <div className="overflow-hidden rounded-[0.875rem]">{children}</div>
+);
+
 /**
- * The photo's rounded box. `onPress` is for the platform whose name link cannot cover the card; this one's does.
+ * The photo of a recipe that can be opened. The name's link covers it here, so the press is the link's.
  *
  * @componentKind render
  */
-export const ResumeCardPhoto: FC<{ readonly children: ReactNode; readonly onPress?: () => void }> = ({ children }) => (
-    <div className="overflow-hidden rounded-[0.875rem]">{children}</div>
-);
+export const ResumeCardPressablePhoto: FC<{ readonly children: ReactNode; readonly onPress: () => void }> = ({
+    children,
+}) => <ResumeCardPhoto>{children}</ResumeCardPhoto>;
 
 /** The photo of a card that cannot name its recipe. @componentKind render */
 export const ResumeCardNoPhoto: FC = () => (

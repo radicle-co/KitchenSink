@@ -6,20 +6,56 @@
  *
  * @pattern Compound Component — the strip, its cards and its closing tile nest as plain children
  */
+import { fillTemplate } from '@commise/i18n';
 import { Button } from '@commise/ui/button';
 import { CardStrip, CardStripItem, CardStripWide } from '@commise/ui/card-strip';
 import { LiveRegion } from '@commise/ui/live-region';
-import type { FC } from 'react';
+import type { FC, ReactElement } from 'react';
 
-import { ResumeCard } from './ResumeCard.js';
+import {
+    FallbackResumeFace,
+    FullResumeFace,
+    GoneResumeCard,
+    LoadingResumeFace,
+    OpenResumeCard,
+    type ResumeCardProps,
+} from './ResumeCard.js';
 import { ResumeOfflineNote, ResumeSectionFrame } from './ResumeSectionParts.js';
-import { useResumeSection, type ResumeSectionInput } from './useResumeSection.js';
+import { useResumeSection, type ResumeSectionCard, type ResumeSectionInput } from './useResumeSection.js';
 
 export interface ResumeSectionProps extends ResumeSectionInput {
     readonly recipeHref?: (recipeId: string) => string;
     readonly cookHref?: (recipeId: string) => string;
     readonly onOpenRecipe: (recipeId: string) => void;
     readonly onContinue: (recipeId: string) => void;
+}
+
+/** The card of the form the read is in. Pure. */
+function cardOf(data: ResumeSectionCard, props: ResumeCardProps): ReactElement {
+    const { card } = data;
+
+    switch (card.kind) {
+        case 'loading':
+            return (
+                <OpenResumeCard {...props}>
+                    <LoadingResumeFace {...props} stepNumber={card.stepNumber} />
+                </OpenResumeCard>
+            );
+        case 'fallback':
+            return (
+                <OpenResumeCard {...props}>
+                    <FallbackResumeFace {...props} stepNumber={card.stepNumber} />
+                </OpenResumeCard>
+            );
+        case 'full':
+            return (
+                <OpenResumeCard {...props} title={card.title}>
+                    <FullResumeFace {...props} recipeId={data.recipeId} card={card} />
+                </OpenResumeCard>
+            );
+        case 'unavailable':
+            return <GoneResumeCard {...props} />;
+    }
 }
 
 /** @componentKind orchestration */
@@ -38,21 +74,21 @@ export const ResumeSection: FC<ResumeSectionProps> = ({ recipeHref, cookHref, on
                     <CardStrip key={stripKey} label={copy.title}>
                         {cards.map((data) => (
                             <CardStripItem key={data.recipeId}>
-                                <ResumeCard
-                                    data={data}
-                                    {...(recipeHref === undefined ? {} : { recipeHref: recipeHref(data.recipeId) })}
-                                    {...(cookHref === undefined ? {} : { cookHref: cookHref(data.recipeId) })}
-                                    onOpenRecipe={() => {
+                                {cardOf(data, {
+                                    data,
+                                    ...(recipeHref === undefined ? {} : { recipeHref: recipeHref(data.recipeId) }),
+                                    ...(cookHref === undefined ? {} : { cookHref: cookHref(data.recipeId) }),
+                                    onOpenRecipe: () => {
                                         onOpenRecipe(data.recipeId);
-                                    }}
-                                    onContinue={() => {
+                                    },
+                                    onContinue: () => {
                                         onContinue(data.recipeId);
-                                    }}
-                                    onEnd={() => {
+                                    },
+                                    onEnd: () => {
                                         end(data.recipeId);
-                                    }}
-                                    onFocusRequestHandled={onFocusRequestHandled}
-                                />
+                                    },
+                                    onFocusRequestHandled,
+                                })}
                             </CardStripItem>
                         ))}
                         {count > cards.length ? (
@@ -61,9 +97,9 @@ export const ResumeSection: FC<ResumeSectionProps> = ({ recipeHref, cookHref, on
                                     variant="secondary"
                                     width="fill"
                                     onPress={showAll}
-                                    accessibilityLabel={copy.showAllA11y.replace('{count}', String(count))}
+                                    accessibilityLabel={fillTemplate(copy.showAllA11y, { count })}
                                 >
-                                    {copy.showAll.replace('{count}', String(count))}
+                                    {fillTemplate(copy.showAll, { count })}
                                 </Button>
                             </CardStripWide>
                         ) : null}

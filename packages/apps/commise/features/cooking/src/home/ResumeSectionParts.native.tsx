@@ -23,8 +23,6 @@ export const ResumeSectionFrame: FC<{ readonly title: string; readonly children:
 /** @componentKind render */
 export const ResumeOfflineNote: FC<{ readonly message: string }> = ({ message }) => (
     <YStack backgroundColor="$surfaceMuted" borderRadius={14} paddingHorizontal="$4" paddingVertical="$3">
-        <Text typeRole="meta" accessibilityLiveRegion="polite">
-            {message}
-        </Text>
+        <Text typeRole="meta">{message}</Text>
     </YStack>
 );

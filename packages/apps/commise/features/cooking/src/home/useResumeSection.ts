@@ -11,6 +11,7 @@ import { useEndSession, useKeptSession, type EndSession } from '@commise/feature
 import { useMessages } from '@commise/i18n/react';
 import { useState } from 'react';
 
+import { NOTHING_SEEN, seenAfter, type HomeSeen } from './homeSeen.js';
 import { homeResumeMessages, type HomeResumeMessages } from './messages.js';
 import { useHomeSessions } from './useHomeSessions.js';
 import { useResumeCards, type ResumeCardData, type ResumeViewer } from './useResumeCards.js';
@@ -25,6 +26,8 @@ export interface ResumeSectionInput {
     readonly viewer: ResumeViewer;
     /** Where the focus goes when the last card is gone. */
     readonly focusAfterSection: () => void;
+    /** Whether Home is on the screen. While it is not, nothing is said and no card takes the focus. */
+    readonly shown: boolean;
     /** Runs inside the press on Undo. */
     readonly onUndoPress?: (recipeId: string) => void;
 }
@@ -46,20 +49,11 @@ export interface ResumeSectionState {
     readonly stripKey: number;
     /** Say once that the device is offline: some card has no recipe to show. */
     readonly offline: boolean;
-    readonly announcement: { readonly text: string; readonly occurrence: number };
+    readonly announcement: HomeSeen['announcement'];
     readonly showAll: () => void;
     readonly end: (recipeId: string) => void;
     readonly onFocusRequestHandled: () => void;
 }
-
-interface Seen {
-    readonly ids: readonly string[];
-    readonly titles: Readonly<Record<string, string>>;
-    readonly undos: number;
-    readonly announcement: ResumeSectionState['announcement'];
-}
-
-const NOTHING_SEEN: Seen = { ids: [], titles: {}, undos: 0, announcement: { text: '', occurrence: 0 } };
 
 /**
  * The section's state.
@@ -71,6 +65,7 @@ const NOTHING_SEEN: Seen = { ids: [], titles: {}, undos: 0, announcement: { text
 export function useResumeSection({
     visit,
     viewer,
+    shown,
     focusAfterSection,
     onUndoPress,
 }: ResumeSectionInput): ResumeSectionState {
@@ -82,76 +77,46 @@ export function useResumeSection({
     const { end, endLabelOf, shortEndOf, undone } = useEndSession(onUndoPress);
     const copy = useMessages(homeResumeMessages);
     const [focusFor, setFocusFor] = useState<string>();
-    // The dishes this screen ended: their going needs no announcement.
-    const [mine, setMine] = useState<readonly string[]>([]);
     const [seen, setSeen] = useState(NOTHING_SEEN);
 
-    const ids = sessions.map(({ recipeId }) => recipeId);
-    const titles = { ...seen.titles };
+    const titles: Record<string, string> = {};
 
-    for (const { recipeId, title } of cards) {
-        if (title !== undefined) {
-            titles[recipeId] = title;
+    for (const { recipeId, card } of cards) {
+        if (card.kind === 'full') {
+            titles[recipeId] = card.title;
         }
     }
 
-    const next = nextSeen();
+    const next = seenAfter(seen, {
+        ids: doc === undefined ? undefined : sessions.map(({ recipeId }) => recipeId),
+        titles,
+        shown,
+        undone,
+        words: copy,
+    });
 
     // State replaced during render, as React allows for state derived from a changed input; no effect, no ref.
     if (next !== seen) {
         setSeen(next);
 
-        if (next.undos !== seen.undos && undone !== undefined) {
+        if (shown && next.undos !== seen.undos && undone !== undefined) {
             setFocusFor(undone.recipeId);
-            setMine(mine.filter((id) => id !== undone.recipeId));
         }
     }
 
-    function nextSeen(): Seen {
-        // No record (loading, or signed out) is not a dish that ended.
-        if (doc === undefined) {
-            return seen.ids.length === 0 ? seen : { ...NOTHING_SEEN, undos: seen.undos };
-        }
-
-        const undos = undone?.occurrence ?? 0;
-        const removed = seen.ids.filter((id) => !ids.includes(id) && !mine.includes(id));
-        let text: string | undefined;
-
-        if (undos !== seen.undos) {
-            text = undone?.announcement;
-        } else if (removed[0] !== undefined) {
-            const title = titles[removed[0]];
-
-            text = title === undefined ? copy.endedUnnamed : copy.ended.replace('{recipe}', title);
-        }
-
-        const unchanged =
-            undos === seen.undos &&
-            ids.length === seen.ids.length &&
-            ids.every((id, at) => id === seen.ids[at]) &&
-            Object.keys(titles).length === Object.keys(seen.titles).length;
-
-        if (unchanged) {
-            return seen;
-        }
-
-        return {
-            ids,
-            titles,
-            undos,
-            announcement:
-                text === undefined ? seen.announcement : { text, occurrence: seen.announcement.occurrence + 1 },
-        };
+    // A request for a card that is not drawn, or made before Home left the screen, would take the focus later.
+    if (focusFor !== undefined && (!shown || !drawn.some(({ recipeId }) => recipeId === focusFor))) {
+        setFocusFor(undefined);
     }
 
     const endDish = async (recipeId: string): Promise<void> => {
         const at = drawn.findIndex((session) => session.recipeId === recipeId);
         // Chosen before the card is gone.
         const neighbour = (drawn[at + 1] ?? drawn[at - 1])?.recipeId;
-        setMine((ended) => [...ended, recipeId]);
+        setSeen((last) => ({ ...last, mine: [...last.mine, recipeId] }));
 
         if (!(await end(recipeId))) {
-            setMine((ended) => ended.filter((id) => id !== recipeId));
+            setSeen((last) => ({ ...last, mine: last.mine.filter((id) => id !== recipeId) }));
         } else if (neighbour === undefined) {
             focusAfterSection();
         } else {
@@ -172,6 +137,8 @@ export function useResumeSection({
         offline: !online && cards.some(({ card }) => card.kind === 'fallback'),
         announcement: seen.announcement,
         showAll: () => {
+            // The pressed button goes away, so the focus goes to the first card it brought (KTD6).
+            setFocusFor(sessions[FIRST_CARDS]?.recipeId);
             setExpanded(true);
         },
         end: (recipeId) => {

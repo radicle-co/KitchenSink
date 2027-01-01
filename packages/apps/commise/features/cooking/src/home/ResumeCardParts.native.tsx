@@ -68,18 +68,21 @@ export const ResumeCardMenuSlot: FC<{ readonly children: ReactNode }> = ({ child
     </YStack>
 );
 
-/**
- * The photo's rounded box. A press opens the recipe; a screen reader has the name for that, so the photo is hidden.
- *
- * @componentKind render
- */
-export const ResumeCardPhoto: FC<{ readonly children: ReactNode; readonly onPress?: () => void }> = ({
+/** The photo's rounded box, hidden from a screen reader: the name says what it is. @componentKind render */
+export const ResumeCardPhoto: FC<{ readonly children: ReactNode }> = ({ children }) => (
+    <YStack borderRadius={14} overflow="hidden" aria-hidden>
+        {children}
+    </YStack>
+);
+
+/** The photo of a recipe that can be opened: a press on it opens it too. @componentKind render */
+export const ResumeCardPressablePhoto: FC<{ readonly children: ReactNode; readonly onPress: () => void }> = ({
     children,
     onPress,
 }) => (
-    <YStack borderRadius={14} overflow="hidden" aria-hidden>
-        {onPress === undefined ? children : <PressScale onPress={onPress}>{children}</PressScale>}
-    </YStack>
+    <ResumeCardPhoto>
+        <PressScale onPress={onPress}>{children}</PressScale>
+    </ResumeCardPhoto>
 );
 
 /** The photo of a card that cannot name its recipe. @componentKind render */

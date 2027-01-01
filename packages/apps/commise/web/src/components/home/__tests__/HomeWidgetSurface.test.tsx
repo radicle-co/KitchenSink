@@ -23,6 +23,7 @@ import {
 import { useHomeNudge } from '@commise/features-core/home';
 import { RECIPE_HOME_WIDGET_ID } from '@commise/features-recipes';
 import { RESUME_COOKING_WIDGET_ID } from '@commise/features-cooking/home';
+import { makeCookingWrapper } from '@commise/features-cooking/testing/web';
 import { RECENT_RECIPE_LIMIT } from '@commise/features-recipes/widget';
 import { renderWithProviders } from '@commise/test-utils';
 import { recipeServiceKeys } from '@kitchensink/recipe-service-client';
@@ -95,10 +96,14 @@ const containerWith = (...descriptors: readonly HomeWidgetDescriptor[]): Contain
     return container;
 };
 
+const { Wrapper } = makeCookingWrapper();
+
 const renderSurface = (props: Parameters<typeof HomeWidgetSurface>[0], queryClient = new QueryClient()): void => {
     renderWithProviders(
         <QueryClientProvider client={queryClient}>
-            <HomeWidgetSurface {...props} />
+            <Wrapper>
+                <HomeWidgetSurface {...props} />
+            </Wrapper>
         </QueryClientProvider>,
     );
 };

@@ -4,3 +4,5 @@
 export { addCookingFeature, RESUME_COOKING_WIDGET_ID } from './descriptor.js';
 export { ResumeSection, type ResumeSectionProps } from './ResumeSection.js';
 export { ResumeShownContext } from './resumeShownContext.js';
+export { createButtonAway } from './createButtonAway.js';
+export { useDishOpen } from './useDishOpen.js';

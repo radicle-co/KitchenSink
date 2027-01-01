@@ -12,12 +12,11 @@
  *
  * @pattern Mediator — floats the create button over the Home surface's one scroller
  */
-import { RecipeCreateButton } from '@commise/features-recipes';
-import { useHomeCreateEntryYields } from '@commise/features-recipes/widget';
 import type { ScrollBind } from '@commise/ui/scroll-host';
 import type { JSX } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { HomeCreateButton, usePageScrolls } from '../components/home/HomeCreateButton.js';
 import { HomeWidgetSurface } from '../components/home/HomeWidgetSurface.js';
 import { useScreenTrace } from '../screenTrace/useScreenTrace.js';
 
@@ -56,9 +55,7 @@ export function HomeScreen({
     onFindOnDiscover,
 }: HomeScreenProps): JSX.Element {
     useScreenTrace('HomeScreen');
-    // The library's state, from the cache: the floating button yields while the recent recipes load, and on the first run
-    // whose own start buttons take its place (§3.4). Offline or on a load error it shows.
-    const createEntryYields = useHomeCreateEntryYields();
+    const page = usePageScrolls();
 
     return (
         <View style={styles.container}>
@@ -67,12 +64,13 @@ export function HomeScreen({
                 onSeeAllRecipes={onOpenRecipes}
                 onSelectRecipe={onOpenRecipe}
                 onContinueCooking={onContinueCooking}
+                pageMeasure={page.measure}
                 onCreateRecipe={onCreateRecipe}
                 onPasteIngredients={onPasteIngredients}
                 onFindOnDiscover={onFindOnDiscover}
             />
             {/* One tap opens the empty editor (build spec §3.4, slice 8); paste lives in its Ingredients section. */}
-            <RecipeCreateButton onCreateRecipe={onCreateRecipe} yielded={createEntryYields} />
+            <HomeCreateButton onCreateRecipe={onCreateRecipe} pageScrolls={page.scrolls} />
         </View>
     );
 }

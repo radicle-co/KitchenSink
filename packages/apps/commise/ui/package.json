@@ -88,6 +88,7 @@
         "./line-fit": "./src/lineFit/fitLine.ts",
         "./line-fit/web": "./src/lineFit/webLineFit.ts",
         "./media-query": "./src/screenEnvironment/useMediaQuery.ts",
+        "./short-window": "./src/layout/shortWindow.ts",
         "./label-fit": "./src/lineFit/labelFit.ts",
         "./horizontal-scroller": "./src/horizontalScroller/index.ts",
         "./icon": "./src/icon/index.ts",

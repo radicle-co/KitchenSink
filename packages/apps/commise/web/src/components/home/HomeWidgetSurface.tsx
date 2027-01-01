@@ -28,8 +28,8 @@ import {
     useOncePerSessionNudge,
     type HomeWidgetSlot,
 } from '@commise/features-core/home';
-import { RECIPE_HOME_WIDGET_ID, RecipeCreateButton } from '@commise/features-recipes';
-import { LIVE_CAPABILITIES, useHomeCreateEntryYields } from '@commise/features-recipes/widget';
+import { RECIPE_HOME_WIDGET_ID } from '@commise/features-recipes';
+import { LIVE_CAPABILITIES } from '@commise/features-recipes/widget';
 import { homeMessages } from '@commise/features-core/home';
 import { RESUME_COOKING_WIDGET_ID } from '@commise/features-cooking/home';
 import { useRouteLocale, useMessages } from '@commise/i18n/react';
@@ -43,6 +43,7 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { AppShell } from '@/components/app/AppShell';
 import { useUserProfile } from '@/hooks/useUserProfile';
 
+import { HomeCreateButton } from './HomeCreateButton';
 import { HomeGreeting } from './HomeGreeting';
 import { homeContainer } from './homeContainer';
 import { HomeWidgetErrorNotice } from './HomeWidgetErrorNotice';
@@ -107,10 +108,6 @@ export function HomeWidgetSurface({ container = homeContainer, renderers }: Home
     // B23/DA9 — a widget render throw must never be silent. Resolved from the injected `errorReporterToken`
     // (never a hard-coded Sentry import), mirroring the mobile host so both platforms share ONE seam.
     const reportWidgetError = resolveErrorReporter(container);
-
-    // The library's state, from the cache: the floating button yields while the recent recipes load and on the first run
-    // (§3.4), and shows when they are unreachable.
-    const createEntryYields = useHomeCreateEntryYields();
 
     // The slot's OWN inner boundaries catch a throw before the per-widget boundary below ever sees it, so without
     // this seam a recipe-widget failure goes unobserved (B23/DA9). It travels by context to a module-level host
@@ -193,10 +190,7 @@ export function HomeWidgetSurface({ container = homeContainer, renderers }: Home
                 <HomeGreeting
                     {...(cookName === undefined ? {} : { name: cookName })}
                     afterTitle={
-                        <RecipeCreateButton
-                            yielded={createEntryYields}
-                            onCreateRecipe={() => router.push(`/${locale}/recipes/new` as Route)}
-                        />
+                        <HomeCreateButton onCreateRecipe={() => router.push(`/${locale}/recipes/new` as Route)} />
                     }
                 />
 

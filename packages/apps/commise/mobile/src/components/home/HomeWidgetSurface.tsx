@@ -41,6 +41,7 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useUserProfile } from '../../hooks/useUserProfile.js';
+import type { PageMeasure } from './HomeCreateButton.js';
 import { HomeGreeting } from './HomeGreeting.js';
 import { HomeWidgetErrorNotice } from './HomeWidgetErrorNotice.js';
 import { homeContainer } from './homeContainer.js';
@@ -67,6 +68,8 @@ export interface HomeWidgetSurfaceProps {
     readonly onContinueCooking: (recipeId: string) => void;
     /** The bind for this screen's one vertical scroller, from its `ScrollHost` (`TabRootScreen`). */
     readonly scrollBind?: ScrollBind;
+    /** What the scroller reports of its own size and its content's. */
+    readonly pageMeasure?: PageMeasure;
     /** The recent block's first run: open an empty editor (`buildSpec.md` §4.2). With Discover, its ways in show. */
     readonly onCreateRecipe?: () => void;
     /** The first run: paste an ingredient list. */
@@ -90,6 +93,7 @@ export function HomeWidgetSurface({
     onSelectRecipe,
     onContinueCooking,
     scrollBind,
+    pageMeasure,
     onCreateRecipe,
     onPasteIngredients,
     onFindOnDiscover,
@@ -204,6 +208,7 @@ export function HomeWidgetSurface({
                         <ScrollView
                             keyboardShouldPersistTaps="handled"
                             {...scrollBind}
+                            {...pageMeasure}
                             accessibilityLabel={home.regionLabel}
                             style={styles.region}
                             contentContainerStyle={[styles.regionContent, { paddingBottom: fabRoom }]}

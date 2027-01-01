@@ -11,6 +11,7 @@ import { ResumeOfflineContext, ResumeSection, useAppReturns } from '@commise/fea
 import { claimedViewerIdOf, viewerIdOf, viewerKnown } from '@commise/features-recipes/detail';
 import { useIsOffline } from '@commise/query';
 import { useRouteLocale } from '@commise/i18n/react';
+import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
 import type { JSX } from 'react';
 
@@ -53,8 +54,8 @@ export function ResumeCookingHost(): JSX.Element {
     const { sessionClaims } = useAuth();
     const profile = useUserProfile();
     const viewerId = viewerIdOf(claimedViewerIdOf(sessionClaims), profile.data?.user.id);
-    const recipePath = (recipeId: string): string => `/${locale}/recipes/${encodeURIComponent(recipeId)}`;
-    const cookPath = (recipeId: string): string => `${recipePath(recipeId)}/cook`;
+    const recipePath = (recipeId: string): Route => `/${locale}/recipes/${encodeURIComponent(recipeId)}` as Route;
+    const cookPath = (recipeId: string): Route => `${recipePath(recipeId)}/cook` as Route;
 
     // No box of its own, so an empty section adds no gap to the column.
     return (

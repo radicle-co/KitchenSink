@@ -13,17 +13,17 @@ import type { KeptSessionStore, KeptSnapshot } from './keptSessionStore.js';
  */
 export function settledKeptSnapshot(kept: KeptSessionStore): Promise<Exclude<KeptSnapshot, { status: 'loading' }>> {
     return new Promise((resolve) => {
-        let stop: (() => void) | undefined;
         const look = (): void => {
             const snapshot = kept.getSnapshot();
 
             if (snapshot.status !== 'loading') {
-                stop?.();
+                stop();
                 resolve(snapshot);
             }
         };
 
-        stop = kept.subscribe(look);
+        // The store only adds the listener here, so `look` first runs after `stop` is set.
+        const stop = kept.subscribe(look);
         look();
     });
 }

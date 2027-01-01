@@ -95,6 +95,7 @@ async function mountWithAlerts() {
     });
 
     const [id] = [...phone.pending.keys()];
+
     const recordKinds = () => {
         const snapshot = kept.getSnapshot();
 
@@ -102,6 +103,7 @@ async function mountWithAlerts() {
             ? snapshot.doc.timers.map((timer) => activeTimerOf(timer).kind)
             : snapshot.status;
     };
+
     const endWhileAway = async (shown: boolean) => {
         await go('background');
 

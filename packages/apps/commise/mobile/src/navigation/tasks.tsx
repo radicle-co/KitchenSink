@@ -181,6 +181,7 @@ function FoodDetailRoute({ navigation, route }: TaskProps<'FoodDetail'>): JSX.El
  */
 function CookingModeRoute({ navigation, route }: TaskProps<'CookingMode'>): JSX.Element {
     const { recipeId } = route.params;
+
     const edit = (): void => {
         const routes = routesToEditorOf(navigation.getState().routes, recipeId);
 

@@ -156,7 +156,7 @@ export function useCookingSessionScreen({
                   enjoy: fillTemplate(copy.done.enjoy, { recipe: recipe.title }),
                   ...(keepAwakeAvailable ? screenLineOf(holding, recipe, copy) : {}),
                   actions: {
-                      quiet: { label: copy.done.cookAgain, icon: 'rotateCcw', onPress: cookAgainSettled },
+                      quiet: { label: copy.done.cookAgain, onPress: cookAgainSettled },
                       primary: {
                           label: copy.done.backToRecipe,
                           shortLabel: copy.done.backToRecipeShort,

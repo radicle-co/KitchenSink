@@ -39,6 +39,7 @@ import { CookingDockActions } from './page/CookingDockActions.js';
 import { CookingEnd } from './page/CookingEnd.js';
 import { CookingHeading } from './page/CookingHeading.js';
 import { CookingPage } from './page/CookingPage.js';
+import { CookingEndReading } from './page/CookingEndReading.js';
 import { CookingReading } from './page/CookingReading.js';
 import { NowStep } from './page/NowStep.js';
 import { NowStepLine } from './page/NowStepLine.js';
@@ -135,15 +136,15 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
                     <CookingPage>
                         <CookingHeading exit={exit} />
                         <CookingBody>
-                            <CookingReading label={recipe.title}>
+                            <CookingEndReading label={recipe.title}>
                                 <ScrollerArea ground="readingGround">
                                     <CookingEnd title={done.title} enjoy={done.enjoy} screenNote={done.screenNote} />
                                     <StepRule />
                                 </ScrollerArea>
                                 <ScrollerArea ground="paperCalm">{null}</ScrollerArea>
-                            </CookingReading>
+                            </CookingEndReading>
                         </CookingBody>
-                        <CookingDock ground="paperRaised">
+                        <CookingDock ground="paperRaised" beyond="paperCalm">
                             {dock}
                             <CookingDockActions {...done.actions} />
                         </CookingDock>

@@ -38,6 +38,7 @@ import { CookingDockActions } from './page/CookingDockActions.native.js';
 import { CookingEnd } from './page/CookingEnd.native.js';
 import { CookingHeading } from './page/CookingHeading.native.js';
 import { CookingPage } from './page/CookingPage.native.js';
+import { CookingEndReading } from './page/CookingEndReading.native.js';
 import { CookingReading } from './page/CookingReading.native.js';
 import { NowStep } from './page/NowStep.native.js';
 import { NowStepLine } from './page/NowStepLine.native.js';
@@ -77,15 +78,15 @@ const doneFrame = ({ recipeTitle, exit, done, timers }: DoneFrameInput) => (
     <CookingPage>
         <CookingHeading exit={exit} />
         <CookingBody>
-            <CookingReading label={recipeTitle}>
+            <CookingEndReading label={recipeTitle}>
                 <ScrollerArea ground="readingGround">
                     <CookingEnd title={done.title} enjoy={done.enjoy} screenNote={done.screenNote} />
                     <StepRule />
                 </ScrollerArea>
                 <ScrollerArea ground="paperCalm">{null}</ScrollerArea>
-            </CookingReading>
+            </CookingEndReading>
         </CookingBody>
-        <CookingDock ground="paperRaised">
+        <CookingDock ground="paperRaised" beyond="paperCalm">
             {timers}
             <CookingDockActions {...done.actions} />
         </CookingDock>

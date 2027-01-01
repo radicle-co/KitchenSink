@@ -4,16 +4,16 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 31,
-        "implementations": 58,
-        "props": 161,
-        "documentedComponents": 31,
-        "implementationsWithModuleDoc": 58,
-        "implementationsWithComponentDoc": 58,
-        "documentedProps": 147,
-        "implementationsWithKind": 58,
-        "componentsWithPatternTag": 20,
-        "crossPlatformComponents": 28
+        "components": 32,
+        "implementations": 60,
+        "props": 165,
+        "documentedComponents": 32,
+        "implementationsWithModuleDoc": 60,
+        "implementationsWithComponentDoc": 60,
+        "documentedProps": 151,
+        "implementationsWithKind": 60,
+        "componentsWithPatternTag": 21,
+        "crossPlatformComponents": 29
     },
     "components": [
         {
@@ -2267,6 +2267,18 @@
                     "exportKind": "named",
                     "props": [
                         {
+                            "name": "beyond",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"paperCalm\"",
+                                "\"readingGround\""
+                            ],
+                            "required": false,
+                            "defaultValue": "readingGround",
+                            "description": "The ground behind its round corners beyond a desktop's recipe column: the page's white unless given.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        },
+                        {
                             "name": "ground",
                             "type": "\"paperRaised\"",
                             "typeDetail": null,
@@ -2306,6 +2318,18 @@
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
+                        {
+                            "name": "beyond",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"paperCalm\"",
+                                "\"readingGround\""
+                            ],
+                            "required": false,
+                            "defaultValue": "readingGround",
+                            "description": "The ground behind its round corners beyond a desktop's recipe column: the page's white unless given.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        },
                         {
                             "name": "ground",
                             "type": "\"paperRaised\"",
@@ -2587,6 +2611,106 @@
                     "usesRefApi": [
                         "useRef"
                     ],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/CookingEndReading",
+            "name": "CookingEndReading",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Template — a scrolling column around the host's children"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingEndReading",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingEndReading.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingEndReading — the end page's column and its scroller (web). Nothing stands beside it, so on a\ndesktop its line and ground take the whole width (D202).",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingEndReading — the end page's column and its scroller (web). Nothing stands beside it, so on a"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Template — a scrolling column around the host's children"
+                        }
+                    ],
+                    "description": "The end page's reading area.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The scroller's name.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "CookingEndReading",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingEndReading.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingEndReading (native) — the end page's column and its scroller. Nothing stands beside it, so on a\ndesktop its line and ground take the whole width (D202).",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingEndReading (native) — the end page's column and its scroller. Nothing stands beside it, so on a"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Template — a scrolling column around the host's children"
+                        }
+                    ],
+                    "description": "The end page's reading area.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The scroller's name.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "orchestration"
                 }

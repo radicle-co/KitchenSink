@@ -14,7 +14,7 @@ interface DockAction extends CookingAction {
 interface PrimaryDockAction extends DockAction {
     /** Why the action is offered, as its accessible description (a notice's body). */
     readonly description?: string;
-    /** The label where the full one has no row of its own; the full one stays the spoken name. */
+    /** The label where the full one has no row of its own. It is the spoken name too, unless one is given. */
     readonly shortLabel?: string;
 }
 
@@ -30,6 +30,8 @@ export interface CookingDockActionsProps {
 export interface CookingDockProps {
     /** The surface the dock is. A ringing timer adds its own tone with the timers section. */
     readonly ground: Extract<SurfaceTone, 'paperRaised'>;
+    /** The ground behind its round corners beyond a desktop's recipe column: the page's white unless given. */
+    readonly beyond?: 'paperCalm' | 'readingGround';
     readonly children: ReactNode;
 }
 

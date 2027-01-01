@@ -177,6 +177,12 @@ describe('useCookingSessionScreen: the Done settle window', () => {
         return mounted;
     };
 
+    it('draws Cook it again with no glyph, as the approved end page does (D202)', async () => {
+        const { result } = await reachDone();
+
+        expect(result.current.done?.actions.quiet.icon).toBeUndefined();
+    });
+
     it('ignores Cook it again at 100 ms, and starts over at 500 ms', async () => {
         const { result } = await reachDone();
 

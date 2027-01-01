@@ -39,7 +39,7 @@ export const CookingEnd: FC<CookingEndProps> = ({ title, enjoy, screenNote }) =>
             collapsable={false}
             gap="$3"
             paddingHorizontal={side}
-            paddingVertical="$5"
+            paddingBottom="$5"
         >
             {/* The focus move takes a host node, which a Tamagui Text's ref is not typed as. */}
             <View ref={heading} accessible role="heading" aria-level={1}>

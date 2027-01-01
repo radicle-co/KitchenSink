@@ -105,8 +105,17 @@ export const PAGE_CLASS = {
     header: 'px-[16px] pt-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(min-height:416.02px)]:pt-[24px] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pt-[12px] min-[1024px]:min-[62rem]:w-full min-[1024px]:min-[62rem]:max-w-[704px] min-[1024px]:min-[62rem]:px-[32px]! min-[1024px]:min-[62rem]:pt-[24px]!',
     /** The dock: its direction and edges. */
     dock: 'flex flex-col gap-[16px] p-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(max-height:416px)]:flex-row [@media(min-width:640px)_and_(max-height:416px)]:items-center [@media(min-width:640px)_and_(max-height:416px)]:gap-[32px] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pt-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pb-[12px] min-[1024px]:min-[62rem]:grid min-[1024px]:min-[62rem]:grid-cols-[640px_1fr] min-[1024px]:min-[62rem]:items-center min-[1024px]:min-[62rem]:gap-x-[64px]! min-[1024px]:min-[62rem]:px-[32px]! min-[1024px]:min-[62rem]:py-[24px]!',
-    /** The end view's edges. */
-    end: 'px-[16px] py-[24px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] min-[1024px]:min-[62rem]:px-[32px]!',
+    /**
+     * Behind the dock's round corners the calm ground goes on; white beside the recipe column's ground on a
+     * desktop, and sideways (D202).
+     */
+    behindDock:
+        'relative bg-paper-calm [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:bg-reading-ground min-[1024px]:min-[62rem]:bg-[linear-gradient(to_right,var(--color-paper-calm)_704px,var(--behind-beyond)_704px)]',
+    /** The end page's column: nothing stands beside it, so it takes the whole width from 1024. */
+    endReading:
+        'flex min-h-0 flex-1 flex-col [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:w-[62%] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:flex-none min-[1024px]:min-[62rem]:w-full! min-[1024px]:min-[62rem]:flex-1!',
+    /** The end view's edges. The space above a step stands over it already. */
+    end: 'px-[16px] pb-[24px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] min-[1024px]:min-[62rem]:px-[32px]!',
     /** The row of the page: a column, a row sideways and beside the ingredients. */
     body: 'flex min-h-0 flex-1 flex-col [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:flex-row min-[1024px]:min-[62rem]:flex-row',
     /** The step's column: the share a sideways page leaves beside the coming steps, or the desktop's recipe column. */
@@ -308,4 +317,27 @@ export function stepColumnWidth(room: CookingRoom): number | `${number}%` | unde
 
     // Cast: `String` widens the number that the template's type names, and the scanners ask for `String`.
     return comingBeside ? (`${String(Math.round((1 - COMING_SHARE) * 100))}%` as `${number}%`) : undefined;
+}
+
+/** The ground behind the dock's round corners. */
+export interface BehindDock {
+    readonly ground: 'paperCalm' | 'readingGround';
+    /** Where the ground beyond the recipe column starts, in px; none where one ground takes the width. */
+    readonly split?: number;
+}
+
+/**
+ * The ground behind the dock for a room, the native side of `PAGE_CLASS.behindDock`.
+ *
+ * @param room - The window less its safe areas, and the cook's text size.
+ * @returns The ground, and where a second one starts. Pure.
+ */
+export function behindDock(room: CookingRoom): BehindDock {
+    const { comingBeside, hasAside } = pageLayout(room);
+
+    if (hasAside) {
+        return { ground: 'paperCalm', split: RECIPE_COLUMN_PX };
+    }
+
+    return { ground: comingBeside ? 'readingGround' : 'paperCalm' };
 }

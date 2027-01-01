@@ -459,7 +459,7 @@ export function applyKeptCommand(doc: KeptDocument, command: KeptCommand, now: s
  * @returns What Undo needs to bring the entry and its timers back, or `undefined` unless the recipe has a `cooking`
  * entry (End only ever ends a session).
  */
-export function snapshotForEnd(doc: KeptDocument, recipeId: string): EndedSnapshot | undefined {
+function snapshotForEnd(doc: KeptDocument, recipeId: string): EndedSnapshot | undefined {
     const entry = doc.entries[recipeId];
 
     if (entry?.kind !== 'cooking') {

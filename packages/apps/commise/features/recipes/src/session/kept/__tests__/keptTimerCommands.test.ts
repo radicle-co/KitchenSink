@@ -7,7 +7,7 @@
 import type { TimerCommand } from '@kitchensink/cooking-core';
 import { describe, expect, it } from 'vitest';
 
-import { applyKeptCommand, snapshotForEnd, type KeptCommand, type KeptOutcome } from '../keptCommands.js';
+import { applyKeptCommand, type EndedSnapshot, type KeptCommand, type KeptOutcome } from '../keptCommands.js';
 import { activeTimerOf } from '../keptTimerAdapter.js';
 import type { KeptDocument } from '../keptRecord.js';
 
@@ -298,17 +298,16 @@ describe('two Undos against the record, limit 10', () => {
 
 describe('restoreSession, re-admitted through the reducer', () => {
     const entry = makeCooking();
-    const ended = (timers: KeptDocument['timers']): ReturnType<typeof snapshotForEnd> =>
-        snapshotForEnd(makeDoc({ entries: { r1: entry }, timers }), 'r1');
 
-    const snapshotOf = (timers: KeptDocument['timers']) => {
-        const snapshot = ended(timers);
+    /** The copy `endSession` answers for the session with these timers, which Undo hands back. */
+    const snapshotOf = (timers: KeptDocument['timers']): EndedSnapshot => {
+        const outcome = run(makeDoc({ entries: { r1: entry }, timers }), { type: 'endSession', recipeId: 'r1' });
 
-        if (snapshot === undefined) {
-            throw new Error('no snapshot');
+        if (outcome.kind !== 'applied' || outcome.ended === undefined) {
+            throw new Error('no copy');
         }
 
-        return snapshot;
+        return outcome.ended;
     };
 
     it('is refused whole past the limit: the entry does not come back either, and nothing is written', () => {

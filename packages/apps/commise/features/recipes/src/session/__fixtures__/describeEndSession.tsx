@@ -199,6 +199,7 @@ export function describeEndSession(platform: string, render: (ui: ReactElement) 
             expect(screen.queryByRole('button', { name: 'End this session and its timer' })).toBeNull();
             expect(screen.getByText('Cooking session ended')).toBeDefined();
             expect(screen.getByText('nothing undone')).toBeDefined();
+            expect(onEnded).toHaveBeenCalledExactlyOnceWith(true);
 
             await press('Undo');
 
@@ -326,6 +327,19 @@ export function describeEndSession(platform: string, render: (ui: ReactElement) 
             expect(screen.queryByText('Cooking session ended')).toBeNull();
             expect(screen.queryByRole('button', { name: 'End this session and its timer' })).toBeNull();
             expect(onEnded).toHaveBeenCalledExactlyOnceWith(true);
+        });
+
+        it('answers false while the session is still there', async () => {
+            await mount();
+            const held = stored();
+            vi.spyOn(kept, 'dispatch').mockResolvedValueOnce({ kind: 'unchanged' });
+
+            await press('End this session and its timer');
+
+            expect(onEnded).toHaveBeenCalledExactlyOnceWith(false);
+            expect(stored()).toBe(held);
+            expect(screen.getByRole('button', { name: 'End this session and its timer' })).toBeDefined();
+            expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
         });
 
         it('brings back what the device held at End, also what this store had not heard of', async () => {

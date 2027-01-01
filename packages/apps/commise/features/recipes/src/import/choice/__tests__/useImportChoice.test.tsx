@@ -46,13 +46,17 @@ function setUp(entry: ImportChoiceEntry, world: World = {}) {
     const client = createFakeRecipeServiceClient();
     const state = { ...world };
     const spies = {
-        item: vi.spyOn(client, 'getImportItem').mockImplementation(async () => state.item ?? makeItemRead()),
-        job: vi.spyOn(client, 'getPublicVersionJob').mockImplementation(async () => state.job ?? makeJob('writing')),
-        slots: vi.spyOn(client, 'getPrivateSlots').mockImplementation(async () => ({
-            kind: 'limited',
-            used: state.full === true ? 3 : 0,
-            limit: 3,
-        })),
+        item: vi.spyOn(client, 'getImportItem').mockImplementation(() => Promise.resolve(state.item ?? makeItemRead())),
+        job: vi
+            .spyOn(client, 'getPublicVersionJob')
+            .mockImplementation(() => Promise.resolve(state.job ?? makeJob('writing'))),
+        slots: vi.spyOn(client, 'getPrivateSlots').mockImplementation(() =>
+            Promise.resolve({
+                kind: 'limited',
+                used: state.full === true ? 3 : 0,
+                limit: 3,
+            }),
+        ),
         offer: vi.spyOn(client, 'getPublicVersionOffer').mockResolvedValue({ offer: OFFERS.choice }),
         start: vi.spyOn(client, 'startPublicVersion').mockResolvedValue({ jobId: JOB_ID, state: 'pending' }),
         publish: vi.spyOn(client, 'publishPublicVersion').mockResolvedValue({ recipeId: RECIPE_ID, replayed: false }),
@@ -73,7 +77,7 @@ function setUp(entry: ImportChoiceEntry, world: World = {}) {
     const host = {
         openRecipe: vi.fn(),
         leave: vi.fn(),
-        saveRecipe: vi.fn(async () => {}),
+        saveRecipe: vi.fn(() => Promise.resolve()),
         announce: vi.fn(),
         isOnline: () => onlineManager.isOnline(),
     };
@@ -95,7 +99,9 @@ type Setup = ReturnType<typeof setUp>;
 const pass = (ms = 20) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 const press = async (setup: Setup, run: (choice: Setup['result']['current']) => void) => {
-    act(() => run(setup.result.current));
+    act(() => {
+        run(setup.result.current);
+    });
     await pass();
 };
 
@@ -106,6 +112,15 @@ async function opened(entry: ImportChoiceEntry, world: World = {}): Promise<Setu
     await pass();
 
     return setup;
+}
+
+/** An answer that arrives after `ms`. */
+function after<TData>(ms: number, data: TData): Promise<TData> {
+    return new Promise((resolve) => {
+        setTimeout(() => {
+            resolve(data);
+        }, ms);
+    });
 }
 
 const readyItem = (): World => ({ item: makeItemRead({ jobState: 'ready' }), job: makeJob('ready') });
@@ -132,7 +147,7 @@ describe('useImportChoice — the poll', () => {
         await pass(4000);
         const atRest = setup.spies.job.mock.calls.length;
         await pass(20_000);
-        expect(setup.spies.job.mock.calls.length).toBe(atRest);
+        expect(setup.spies.job).toHaveBeenCalledTimes(atRest);
         expect(kind(setup)).toBe('review');
     });
 
@@ -143,7 +158,7 @@ describe('useImportChoice — the poll', () => {
         const asked = setup.spies.job.mock.calls.length;
         await pass(20_000);
 
-        expect(setup.spies.job.mock.calls.length).toBe(asked);
+        expect(setup.spies.job).toHaveBeenCalledTimes(asked);
     });
 });
 
@@ -163,19 +178,29 @@ describe('useImportChoice — one press, one request', () => {
         const setup = await opened(ITEM, readyItem());
         setup.spies.publish.mockReturnValue(new Promise(() => {}));
 
-        await press(setup, (choice) => choice.actions.publish());
-        await press(setup, (choice) => choice.actions.press('keepPrivate'));
+        await press(setup, (choice) => {
+            choice.actions.publish();
+        });
+        await press(setup, (choice) => {
+            choice.actions.press('keepPrivate');
+        });
 
         expect(setup.spies.keep).not.toHaveBeenCalled();
     });
 
     it('sends nothing offline, and nothing when the connection is back', async () => {
         const setup = await opened(ITEM, readyItem());
-        act(() => onlineManager.setOnline(false));
+        act(() => {
+            onlineManager.setOnline(false);
+        });
 
-        await press(setup, (choice) => choice.actions.publish());
+        await press(setup, (choice) => {
+            choice.actions.publish();
+        });
         expect(setup.result.current.notice).toEqual({ kind: 'offline' });
-        act(() => onlineManager.setOnline(true));
+        act(() => {
+            onlineManager.setOnline(true);
+        });
         await pass(60_000);
 
         expect(setup.spies.publish).not.toHaveBeenCalled();
@@ -185,10 +210,14 @@ describe('useImportChoice — one press, one request', () => {
 describe('useImportChoice — publishing', () => {
     it('sends what the page shows and lands on done, though the item then reads saved', async () => {
         const setup = await opened(ITEM, readyItem());
-        act(() => setup.result.current.actions.edit({ title: 'My soup' }));
+        act(() => {
+            setup.result.current.actions.edit({ title: 'My soup' });
+        });
         setup.state.item = makeItemRead({ stage: 'saved', recipeId: RECIPE_ID, jobState: 'published' });
 
-        await press(setup, (choice) => choice.actions.publish());
+        await press(setup, (choice) => {
+            choice.actions.publish();
+        });
 
         expect(setup.spies.publish.mock.calls).toEqual([
             [
@@ -208,13 +237,16 @@ describe('useImportChoice — publishing', () => {
     it('finds a publish whose answer was lost, and reads the recipes again', async () => {
         const setup = await opened(ITEM, readyItem());
         const invalidate = vi.spyOn(setup.queryClient, 'invalidateQueries');
-        setup.spies.publish.mockImplementation(async () => {
+        setup.spies.publish.mockImplementation(() => {
             setup.state.job = makeJob('published');
             setup.state.item = makeItemRead({ stage: 'saved', recipeId: RECIPE_ID, jobState: 'published' });
-            throw new ServiceUnreachableError('lost');
+
+            return Promise.reject(new ServiceUnreachableError('lost'));
         });
 
-        await press(setup, (choice) => choice.actions.publish());
+        await press(setup, (choice) => {
+            choice.actions.publish();
+        });
 
         expect(setup.result.current.screen).toEqual({ kind: 'done', recipeId: RECIPE_ID, replayed: false });
         expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toContainEqual([
@@ -227,9 +259,13 @@ describe('useImportChoice — publishing', () => {
         const setup = await opened(ITEM, readyItem());
         setup.spies.publish.mockRejectedValue(refused({ code: 'AGE_CONFIRM_NEEDED' }));
 
-        await press(setup, (choice) => choice.actions.publish());
+        await press(setup, (choice) => {
+            choice.actions.publish();
+        });
         expect(setup.result.current.ageQuestion).toBe(true);
-        await press(setup, (choice) => choice.actions.ageConfirmed());
+        await press(setup, (choice) => {
+            choice.actions.ageConfirmed();
+        });
 
         expect(setup.spies.publish.mock.calls[1]).toEqual(setup.spies.publish.mock.calls[0]);
         expect(setup.result.current.ageQuestion).toBe(false);
@@ -243,7 +279,9 @@ describe('useImportChoice — publishing', () => {
             full: true,
         });
 
-        await press(setup, (choice) => choice.actions.publish());
+        await press(setup, (choice) => {
+            choice.actions.publish();
+        });
 
         expect(setup.spies.publish).not.toHaveBeenCalled();
         // No version of it can be public any more, so nothing is written again.
@@ -254,16 +292,22 @@ describe('useImportChoice — publishing', () => {
 describe('useImportChoice — starting', () => {
     it('shows writing after a Both start, and Stop cancels and opens the recipe without deleting', async () => {
         const setup = await opened(ITEM);
-        setup.spies.start.mockImplementation(async () => {
+        setup.spies.start.mockImplementation(() => {
             setup.state.item = makeItemRead({ stage: 'saved', recipeId: RECIPE_ID, jobState: 'writing' });
 
-            return { jobId: JOB_ID, state: 'pending' };
+            return Promise.resolve({ jobId: JOB_ID, state: 'pending' });
         });
-        act(() => setup.result.current.actions.select('both'));
-        await press(setup, (choice) => choice.actions.continueChoice());
+        act(() => {
+            setup.result.current.actions.select('both');
+        });
+        await press(setup, (choice) => {
+            choice.actions.continueChoice();
+        });
 
         expect(kind(setup)).toBe('writing');
-        await press(setup, (choice) => choice.actions.press('stop'));
+        await press(setup, (choice) => {
+            choice.actions.press('stop');
+        });
 
         expect(setup.spies.cancel.mock.calls).toEqual([[JOB_ID]]);
         expect(setup.spies.remove).not.toHaveBeenCalled();
@@ -273,7 +317,9 @@ describe('useImportChoice — starting', () => {
     it('asks her to pick one first', async () => {
         const setup = await opened(ITEM);
 
-        await press(setup, (choice) => choice.actions.continueChoice());
+        await press(setup, (choice) => {
+            choice.actions.continueChoice();
+        });
 
         expect(setup.result.current.notice).toEqual({ kind: 'pickOne' });
         expect(setup.spies.start).not.toHaveBeenCalled();
@@ -282,17 +328,26 @@ describe('useImportChoice — starting', () => {
     it('sends the new offer after the offer changed, and never the old one again', async () => {
         const setup = await opened(ITEM);
         const paid = { kind: 'choice', credit: 'paid' } as const;
-        setup.spies.start.mockImplementationOnce(async () => {
+        setup.spies.start.mockImplementationOnce(() => {
             setup.state.item = makeItemRead({ offer: paid });
-            throw refused({ code: 'OFFER_CHANGED', details: { offer: paid } });
+
+            return Promise.reject(refused({ code: 'OFFER_CHANGED', details: { offer: paid } }));
         });
-        act(() => setup.result.current.actions.select('public'));
-        await press(setup, (choice) => choice.actions.continueChoice());
+        act(() => {
+            setup.result.current.actions.select('public');
+        });
+        await press(setup, (choice) => {
+            choice.actions.continueChoice();
+        });
 
         expect(setup.result.current.notice).toEqual({ kind: 'offerChanged' });
         expect(setup.result.current.selected).toBeNull();
-        act(() => setup.result.current.actions.select('public'));
-        await press(setup, (choice) => choice.actions.continueChoice());
+        act(() => {
+            setup.result.current.actions.select('public');
+        });
+        await press(setup, (choice) => {
+            choice.actions.continueChoice();
+        });
 
         expect(setup.spies.start.mock.calls[1]?.[0]).toMatchObject({ request: { shownOffer: paid } });
     });
@@ -309,7 +364,9 @@ describe('useImportChoice — starting', () => {
             return Promise.resolve({ jobId: JOB_ID, state: 'pending' });
         });
 
-        await press(setup, (choice) => choice.actions.share());
+        await press(setup, (choice) => {
+            choice.actions.share();
+        });
 
         expect(setup.spies.start.mock.calls).toEqual([
             [{ target: 'recipe', recipeId: RECIPE_ID, request: { shownOffer: OFFERS.choice } }],
@@ -321,7 +378,9 @@ describe('useImportChoice — starting', () => {
         const setup = await opened({ kind: 'recipe', recipeId: RECIPE_ID });
         setup.spies.offer.mockResolvedValue({ offer: OFFERS.publicExists });
 
-        await press(setup, (choice) => choice.actions.share());
+        await press(setup, (choice) => {
+            choice.actions.share();
+        });
 
         expect(setup.result.current.screen).toMatchObject({ kind: 'oneWay', offer: OFFERS.publicExists });
         expect(setup.spies.start).not.toHaveBeenCalled();
@@ -354,13 +413,15 @@ describe('useImportChoice — leaving', () => {
         setup.state.full = true;
         await setup.queryClient.invalidateQueries();
         await pass();
-        setup.spies.cancel.mockImplementation(async () => {
+        setup.spies.cancel.mockImplementation(() => {
             setup.spies.item.mockRejectedValue(new NotFoundError());
 
-            return { state: 'cancelled' };
+            return Promise.resolve({ state: 'cancelled' });
         });
 
-        await press(setup, (choice) => choice.actions.press('discard'));
+        await press(setup, (choice) => {
+            choice.actions.press('discard');
+        });
 
         expect(setup.host.announce.mock.calls).toEqual([['discardDone']]);
         expect(setup.host.leave.mock.calls).toEqual([['myRecipes']]);
@@ -369,7 +430,9 @@ describe('useImportChoice — leaving', () => {
     it('says nothing when a cancel leaves the import in place', async () => {
         const setup = await opened(ITEM, { ...readyItem(), full: true });
 
-        await press(setup, (choice) => choice.actions.press('discard'));
+        await press(setup, (choice) => {
+            choice.actions.press('discard');
+        });
 
         expect(setup.host.announce).not.toHaveBeenCalled();
         expect(setup.host.leave).not.toHaveBeenCalled();
@@ -377,13 +440,15 @@ describe('useImportChoice — leaving', () => {
 
     it('shows done when the cancel finds the version published', async () => {
         const setup = await opened(ITEM, { ...readyItem(), full: true });
-        setup.spies.cancel.mockImplementation(async () => {
+        setup.spies.cancel.mockImplementation(() => {
             setup.state.job = makeJob('published');
 
-            return { state: 'published' };
+            return Promise.resolve({ state: 'published' });
         });
 
-        await press(setup, (choice) => choice.actions.press('discard'));
+        await press(setup, (choice) => {
+            choice.actions.press('discard');
+        });
 
         expect(kind(setup)).toBe('done');
         expect(setup.host.announce).not.toHaveBeenCalled();
@@ -392,18 +457,18 @@ describe('useImportChoice — leaving', () => {
     it('never shows the choice when a keep answer is lost', async () => {
         const setup = await opened(ITEM, readyItem());
         const seen: string[] = [];
-        setup.spies.keep.mockImplementation(async () => {
+        setup.spies.keep.mockImplementation(() => {
             setup.state.job = makeJob('cancelled');
-            setup.spies.item.mockImplementation(
-                () =>
-                    new Promise((resolve) => {
-                        setTimeout(() => resolve(makeItemRead({ stage: 'saved', recipeId: RECIPE_ID })), 1000);
-                    }),
+            setup.spies.item.mockImplementation(() =>
+                after(1000, makeItemRead({ stage: 'saved', recipeId: RECIPE_ID })),
             );
-            throw new ServiceUnreachableError('lost');
+
+            return Promise.reject(new ServiceUnreachableError('lost'));
         });
 
-        await press(setup, (choice) => choice.actions.press('keepPrivate'));
+        await press(setup, (choice) => {
+            choice.actions.press('keepPrivate');
+        });
 
         for (let step = 0; step < 20; step += 1) {
             seen.push(kind(setup));
@@ -431,7 +496,9 @@ describe('useImportChoice — leaving', () => {
     it('closes a dead end by deleting the import, and announces it', async () => {
         const setup = await opened(ITEM, { item: makeItemRead({ offer: OFFERS.deadEnd }), full: true });
 
-        await press(setup, (choice) => choice.actions.press('close'));
+        await press(setup, (choice) => {
+            choice.actions.press('close');
+        });
 
         expect(setup.spies.remove.mock.calls).toEqual([[IMPORT_ID]]);
         expect(setup.host.announce.mock.calls).toEqual([['deadEndClosed']]);
@@ -439,12 +506,18 @@ describe('useImportChoice — leaving', () => {
 
     it('asks first when Back would drop edits, and calls no route either way', async () => {
         const setup = await opened(ITEM, readyItem());
-        act(() => setup.result.current.actions.edit({ title: 'My soup' }));
+        act(() => {
+            setup.result.current.actions.edit({ title: 'My soup' });
+        });
 
-        await press(setup, (choice) => choice.actions.press('back'));
+        await press(setup, (choice) => {
+            choice.actions.press('back');
+        });
         expect(setup.result.current.asking).toBe('back');
         expect(kind(setup)).toBe('review');
-        await press(setup, (choice) => choice.actions.confirm());
+        await press(setup, (choice) => {
+            choice.actions.confirm();
+        });
 
         expect(kind(setup)).toBe('choice');
         expect(setup.spies.cancel).not.toHaveBeenCalled();
@@ -455,15 +528,23 @@ describe('useImportChoice — leaving', () => {
         const setup = await opened(ITEM, { item: makeItemRead({ jobState: 'writing' }), job: makeJob('writing') });
         setup.spies.cancel.mockReturnValue(new Promise(() => {}));
 
-        await press(setup, (choice) => choice.actions.press('discard'));
-        await press(setup, (choice) => choice.actions.press('back'));
+        await press(setup, (choice) => {
+            choice.actions.press('discard');
+        });
+        await press(setup, (choice) => {
+            choice.actions.press('back');
+        });
 
         // The discard is on its way, so nothing says that her version was kept.
         expect(setup.host.announce).not.toHaveBeenCalled();
         expect(setup.host.leave).toHaveBeenCalledWith('previous');
 
-        act(() => onlineManager.setOnline(false));
-        await press(setup, (choice) => choice.actions.press('back'));
+        act(() => {
+            onlineManager.setOnline(false);
+        });
+        await press(setup, (choice) => {
+            choice.actions.press('back');
+        });
         expect(setup.host.leave).toHaveBeenCalledTimes(2);
     });
 });
@@ -475,33 +556,47 @@ const sentOffer = (setup: Setup, call: number) => setup.spies.publish.mock.calls
 describe('useImportChoice — a changed offer', () => {
     it('sends the new offer on a saved recipe', async () => {
         const setup = await opened(RECIPE, { job: makeJob('ready') });
-        setup.spies.publish.mockImplementationOnce(async () => {
+        setup.spies.publish.mockImplementationOnce(() => {
             setup.spies.offer.mockResolvedValue({ offer: paid });
-            throw refused({ code: 'OFFER_CHANGED', details: { offer: paid } });
+
+            return Promise.reject(refused({ code: 'OFFER_CHANGED', details: { offer: paid } }));
         });
 
-        await press(setup, (choice) => choice.actions.publish());
-        await press(setup, (choice) => choice.actions.publish());
+        await press(setup, (choice) => {
+            choice.actions.publish();
+        });
+        await press(setup, (choice) => {
+            choice.actions.publish();
+        });
 
         expect(sentOffer(setup, 1)).toEqual(paid);
     });
 
     it('keeps the page and sends nothing until an unreadable offer is read again', async () => {
         const setup = await opened(ITEM, readyItem());
-        setup.spies.publish.mockImplementationOnce(async () => {
+        setup.spies.publish.mockImplementationOnce(() => {
             setup.spies.item.mockRejectedValue(new ServiceUnreachableError('down'));
-            throw refused({ code: 'OFFER_CHANGED', details: { offer: { kind: 'aNewKind' } } });
+
+            return Promise.reject(refused({ code: 'OFFER_CHANGED', details: { offer: { kind: 'aNewKind' } } }));
         });
 
-        await press(setup, (choice) => choice.actions.publish());
-        await press(setup, (choice) => choice.actions.publish());
+        await press(setup, (choice) => {
+            choice.actions.publish();
+        });
+        await press(setup, (choice) => {
+            choice.actions.publish();
+        });
 
         expect(kind(setup)).toBe('review');
         expect(setup.spies.publish).toHaveBeenCalledTimes(1);
 
         setup.spies.item.mockResolvedValue(makeItemRead({ jobState: 'ready', offer: paid }));
-        await press(setup, (choice) => choice.actions.reload());
-        await press(setup, (choice) => choice.actions.publish());
+        await press(setup, (choice) => {
+            choice.actions.reload();
+        });
+        await press(setup, (choice) => {
+            choice.actions.publish();
+        });
 
         expect(sentOffer(setup, 1)).toEqual(paid);
     });
@@ -511,13 +606,16 @@ describe('useImportChoice — an answer that never came', () => {
     it('reads the recipes again when a later read finds the publish', async () => {
         const setup = await opened(ITEM, readyItem());
         const invalidate = vi.spyOn(setup.queryClient, 'invalidateQueries');
-        setup.spies.publish.mockImplementation(async () => {
+        setup.spies.publish.mockImplementation(() => {
             setup.spies.job.mockRejectedValueOnce(new ServiceUnreachableError('down'));
             setup.state.job = makeJob('published');
-            throw new ServiceUnreachableError('lost');
+
+            return Promise.reject(new ServiceUnreachableError('lost'));
         });
 
-        await press(setup, (choice) => choice.actions.publish());
+        await press(setup, (choice) => {
+            choice.actions.publish();
+        });
         await pass();
 
         expect(kind(setup)).toBe('done');
@@ -528,16 +626,25 @@ describe('useImportChoice — an answer that never came', () => {
 
     it.each(['lost', 'offline'])('does not announce a discard that got no answer (%s)', async (how) => {
         const setup = await opened(ITEM, { ...readyItem(), full: true });
-        setup.spies.cancel.mockImplementation(async () => {
+        setup.spies.cancel.mockImplementation(() => {
             setup.spies.item.mockRejectedValue(new NotFoundError());
-            throw new ServiceUnreachableError('lost');
-        });
-        act(() => onlineManager.setOnline(how !== 'offline'));
 
-        await press(setup, (choice) => choice.actions.press('discard'));
+            return Promise.reject(new ServiceUnreachableError('lost'));
+        });
+        act(() => {
+            onlineManager.setOnline(how !== 'offline');
+        });
+
+        await press(setup, (choice) => {
+            choice.actions.press('discard');
+        });
         setup.spies.item.mockRejectedValue(new NotFoundError());
-        act(() => onlineManager.setOnline(true));
-        await press(setup, (choice) => choice.actions.reload());
+        act(() => {
+            onlineManager.setOnline(true);
+        });
+        await press(setup, (choice) => {
+            choice.actions.reload();
+        });
 
         expect(kind(setup)).toBe('gone');
         expect(setup.host.announce).not.toHaveBeenCalled();
@@ -547,7 +654,9 @@ describe('useImportChoice — an answer that never came', () => {
         const setup = await opened(ITEM);
         setup.host.saveRecipe.mockRejectedValue(new Error('no'));
 
-        await press(setup, (choice) => choice.actions.press('saveCopy'));
+        await press(setup, (choice) => {
+            choice.actions.press('saveCopy');
+        });
 
         expect(setup.result.current.notice).toEqual({ kind: 'saveFailed' });
     });
@@ -556,9 +665,13 @@ describe('useImportChoice — an answer that never came', () => {
 describe('useImportChoice — sharing', () => {
     it('keeps the page when it cannot send', async () => {
         const setup = await opened(RECIPE, { job: makeJob('failed') });
-        act(() => onlineManager.setOnline(false));
+        act(() => {
+            onlineManager.setOnline(false);
+        });
 
-        await press(setup, (choice) => choice.actions.share());
+        await press(setup, (choice) => {
+            choice.actions.share();
+        });
 
         expect(kind(setup)).toBe('failed');
     });
@@ -568,7 +681,9 @@ describe('useImportChoice — what a command names', () => {
     it.each(['keepPrivate', 'retry'] as const)('%s names the job on the page', async (button) => {
         const setup = await opened(ITEM, readyItem());
 
-        await press(setup, (choice) => choice.actions.press(button));
+        await press(setup, (choice) => {
+            choice.actions.press(button);
+        });
 
         const spy = button === 'retry' ? setup.spies.retry : setup.spies.keep;
         expect(spy.mock.calls).toEqual([[JOB_ID]]);
@@ -579,14 +694,19 @@ describe('useImportChoice — what a command names', () => {
         ['a saved recipe', RECIPE, { job: makeJob('ready') }],
     ])('sends the answered offer of %s, though it cannot be read again', async (_name, entry, world) => {
         const setup = await opened(entry, world);
-        setup.spies.publish.mockImplementationOnce(async () => {
+        setup.spies.publish.mockImplementationOnce(() => {
             setup.spies.item.mockRejectedValue(new ServiceUnreachableError('down'));
             setup.spies.offer.mockRejectedValue(new ServiceUnreachableError('down'));
-            throw refused({ code: 'OFFER_CHANGED', details: { offer: paid } });
+
+            return Promise.reject(refused({ code: 'OFFER_CHANGED', details: { offer: paid } }));
         });
 
-        await press(setup, (choice) => choice.actions.publish());
-        await press(setup, (choice) => choice.actions.publish());
+        await press(setup, (choice) => {
+            choice.actions.publish();
+        });
+        await press(setup, (choice) => {
+            choice.actions.publish();
+        });
 
         expect(sentOffer(setup, 1)).toEqual(paid);
     });
@@ -594,7 +714,9 @@ describe('useImportChoice — what a command names', () => {
 
 describe('useImportChoice — a first read that fails', () => {
     const failing = async (entry: ImportChoiceEntry, read: 'item' | 'job', how: 'offline' | 'a 500') => {
-        act(() => onlineManager.setOnline(how !== 'offline'));
+        act(() => {
+            onlineManager.setOnline(how !== 'offline');
+        });
 
         return opened(entry, { failing: read });
     };
@@ -611,7 +733,9 @@ describe('useImportChoice — a first read that fails', () => {
         const setup = await opened({ kind: 'recipe', recipeId: RECIPE_ID });
         setup.spies.offer.mockRejectedValue(new ServiceUnreachableError('down'));
 
-        await press(setup, (choice) => choice.actions.share());
+        await press(setup, (choice) => {
+            choice.actions.share();
+        });
 
         expect(setup.result.current.notice).toEqual({ kind: 'laterFailed' });
         expect(setup.spies.start).not.toHaveBeenCalled();
@@ -622,7 +746,9 @@ describe('useImportChoice — a first read that fails', () => {
 async function sharedOverFinal(refusal: object): Promise<Setup> {
     const setup = await opened(RECIPE, { job: makeJob('failed', 3) });
     setup.spies.start.mockRejectedValue(refused(refusal));
-    await press(setup, (choice) => choice.actions.share());
+    await press(setup, (choice) => {
+        choice.actions.share();
+    });
 
     return setup;
 }
@@ -631,7 +757,9 @@ describe('useImportChoice — a refusal after a press', () => {
     it('stops without a cancel when a Start finds every attempt used', async () => {
         const setup = await sharedOverFinal({ code: 'ATTEMPTS_USED' });
 
-        await press(setup, (choice) => choice.actions.press('stop'));
+        await press(setup, (choice) => {
+            choice.actions.press('stop');
+        });
 
         expect(setup.spies.cancel).not.toHaveBeenCalled();
         expect(setup.host.openRecipe.mock.calls).toEqual([[RECIPE_ID]]);
@@ -641,7 +769,9 @@ describe('useImportChoice — a refusal after a press', () => {
         const setup = await opened(ITEM, readyItem());
         setup.spies.publish.mockRejectedValue(refused({ code: 'PUBLIC_VERSION_EXISTS', details: { recipeId: null } }));
 
-        await press(setup, (choice) => choice.actions.publish());
+        await press(setup, (choice) => {
+            choice.actions.publish();
+        });
 
         expect(setup.result.current.screen).toMatchObject({ kind: 'oneWay', offer: { kind: 'publicExists' } });
     });
@@ -651,12 +781,15 @@ describe('useImportChoice — a refusal after a press', () => {
         ['a word the app does not know', { kind: 'aNewKind' }],
     ])('shows the page of a changed offer after share, answered with %s', async (_name, answered) => {
         const setup = await opened(RECIPE, { job: makeJob('failed', 3) });
-        setup.spies.start.mockImplementationOnce(async () => {
+        setup.spies.start.mockImplementationOnce(() => {
             setup.spies.offer.mockResolvedValue({ offer: OFFERS.publicExists });
-            throw refused({ code: 'OFFER_CHANGED', details: { offer: answered } });
+
+            return Promise.reject(refused({ code: 'OFFER_CHANGED', details: { offer: answered } }));
         });
 
-        await press(setup, (choice) => choice.actions.share());
+        await press(setup, (choice) => {
+            choice.actions.share();
+        });
 
         expect(setup.result.current.screen).toMatchObject({ kind: 'oneWay', offer: { kind: 'publicExists' } });
     });
@@ -665,9 +798,15 @@ describe('useImportChoice — a refusal after a press', () => {
         const setup = await opened(ITEM, readyItem());
         setup.spies.publish.mockRejectedValue(refused({ code: 'AGE_CONFIRM_NEEDED' }));
 
-        await press(setup, (choice) => choice.actions.publish());
-        await press(setup, (choice) => choice.actions.ageDismissed());
-        await press(setup, (choice) => choice.actions.publish());
+        await press(setup, (choice) => {
+            choice.actions.publish();
+        });
+        await press(setup, (choice) => {
+            choice.actions.ageDismissed();
+        });
+        await press(setup, (choice) => {
+            choice.actions.publish();
+        });
 
         expect(setup.result.current.ageQuestion).toBe(true);
     });
@@ -683,7 +822,9 @@ describe('useImportChoice — what is not yet known', () => {
         );
 
         setup.spies.slots.mockResolvedValue({ kind: 'limited', used: 0, limit: 3 });
-        act(() => void setup.queryClient.resetQueries());
+        act(() => {
+            void setup.queryClient.resetQueries();
+        });
         await pass();
 
         expect(setup.result.current.exits.keepPrivate).toBeDefined();
@@ -697,8 +838,12 @@ describe('useImportChoice — what is not yet known', () => {
         expect(kind(setup)).toBe('notLoaded');
 
         setup.spies.offer.mockResolvedValue({ offer: OFFERS.choice });
-        await press(setup, (choice) => choice.actions.reload());
-        await press(setup, (choice) => choice.actions.publish());
+        await press(setup, (choice) => {
+            choice.actions.reload();
+        });
+        await press(setup, (choice) => {
+            choice.actions.publish();
+        });
 
         expect(setup.spies.publish).toHaveBeenCalledTimes(1);
     });
@@ -709,7 +854,9 @@ describe('useImportChoice — a command that fails or hangs', () => {
         const setup = await opened(RECIPE, { job: makeJob('failed') });
         setup.spies.start.mockRejectedValue(new ServiceUnreachableError('lost'));
 
-        await press(setup, (choice) => choice.actions.share());
+        await press(setup, (choice) => {
+            choice.actions.share();
+        });
 
         expect(kind(setup)).toBe('idle');
         expect(setup.result.current.notice).toMatchObject({ kind: 'notSent' });
@@ -718,10 +865,16 @@ describe('useImportChoice — a command that fails or hangs', () => {
     it.each(['unreachable', 'offline'])('leaves for her recipe when Stop fails (%s)', async (how) => {
         const setup = await opened(RECIPE);
         setup.spies.cancel.mockRejectedValue(new ServiceUnreachableError('lost'));
-        act(() => onlineManager.setOnline(how !== 'offline'));
+        act(() => {
+            onlineManager.setOnline(how !== 'offline');
+        });
 
-        await press(setup, (choice) => choice.actions.press('stop'));
-        act(() => onlineManager.setOnline(true));
+        await press(setup, (choice) => {
+            choice.actions.press('stop');
+        });
+        act(() => {
+            onlineManager.setOnline(true);
+        });
         await pass(60_000);
 
         expect(setup.host.openRecipe.mock.calls).toEqual([[RECIPE_ID]]);
@@ -731,7 +884,9 @@ describe('useImportChoice — a command that fails or hangs', () => {
     it('is busy while a command of an earlier visit hangs', async () => {
         const first = await opened(ITEM, readyItem());
         first.spies.keep.mockReturnValue(new Promise(() => {}));
-        await press(first, (choice) => choice.actions.press('keepPrivate'));
+        await press(first, (choice) => {
+            choice.actions.press('keepPrivate');
+        });
         first.unmount();
 
         const second = await opened(ITEM, { ...readyItem(), queryClient: first.queryClient });

@@ -94,7 +94,13 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
         }
     };
 
-    const leaveBy = (exit: Exit) => (exit.command === 'none' ? walkBy(exit) : sendExit(exit));
+    const leaveBy = (exit: Exit) => {
+        if (exit.command === 'none') {
+            walkBy(exit);
+        } else {
+            sendExit(exit);
+        }
+    };
 
     // A Publish that got no answer is found by a later read: the lists and private places are then out of date.
     const queryClient = useQueryClient();
@@ -146,7 +152,9 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
     };
 
     const actions = {
-        select: (choice: 'public' | 'both') => dispatch({ type: 'selected', choice }),
+        select: (choice: 'public' | 'both') => {
+            dispatch({ type: 'selected', choice });
+        },
         continueChoice: () => {
             if (local.selected === null) {
                 dispatch({ type: 'noticed', notice: { kind: 'pickOne' } });
@@ -155,9 +163,13 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
             }
         },
         /** "For everyone" on the page that offers nothing else. */
-        startPublic: () => startChoice('public'),
+        startPublic: () => {
+            startChoice('public');
+        },
         share,
-        toggleLeaveOut: (place: number) => dispatch({ type: 'leaveOutToggled', place }),
+        toggleLeaveOut: (place: number) => {
+            dispatch({ type: 'leaveOutToggled', place });
+        },
         edit: (edits: Pick<VersionEdits, 'title' | 'steps'>) => {
             const version = versionOf(screen);
 
@@ -172,7 +184,9 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
                 publishVersion(local.ageRequest);
             }
         },
-        ageDismissed: () => dispatch({ type: 'ageDismissed' }),
+        ageDismissed: () => {
+            dispatch({ type: 'ageDismissed' });
+        },
         press,
         confirm: () => {
             const exit = local.asking === null ? undefined : exits[local.asking];
@@ -183,7 +197,9 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
                 leaveBy(exit);
             }
         },
-        dismiss: () => dispatch({ type: 'unasked' }),
+        dismiss: () => {
+            dispatch({ type: 'unasked' });
+        },
         /** "Try again" of a read that failed. */
         reload: reads.reread,
     };

@@ -7,7 +7,7 @@ import type { ImportView, PublicVersionJobResponse, PublicVersionOffer } from '@
 import type { ImportItemRead } from '@kitchensink/recipe-service-client';
 
 import { INITIAL_IMPORT_CHOICE } from '../importChoiceMachine.js';
-import type { ImportChoiceFacts, ImportChoiceLocal, Read } from '../importChoiceMachine.js';
+import type { ImportChoiceFacts, ImportChoiceLocal, Read, ReadyJob } from '../importChoiceMachine.js';
 
 export const IMPORT_ID = '00000000-0000-4000-8000-00000000f001';
 export const JOB_ID = '00000000-0000-4000-8000-00000000f002';
@@ -23,11 +23,11 @@ export const OFFERS = {
 } as const satisfies Record<PublicVersionOffer['kind'], PublicVersionOffer>;
 
 interface ItemOptions {
-    readonly offer?: PublicVersionOffer | undefined;
+    readonly offer?: PublicVersionOffer;
     readonly stage?: 'matched' | 'saved';
     readonly recipeId?: string | null;
-    readonly channel?: 'paste' | 'bulk' | undefined;
-    readonly jobState?: PublicVersionJobResponse['state'] | undefined;
+    readonly channel?: 'paste' | 'bulk';
+    readonly jobState?: PublicVersionJobResponse['state'];
     readonly expectedTotal?: number;
 }
 
@@ -70,7 +70,13 @@ export function makeImportBody(options: ItemOptions = {}): ImportView {
 export function makeItemRead(options: ItemOptions = {}): ImportItemRead {
     const view = makeImportBody(options);
 
-    return { item: view.items[0]!, allowance: view.allowance };
+    const item = view.items.at(0);
+
+    if (item === undefined) {
+        throw new Error('The page holds no item.');
+    }
+
+    return { item, allowance: view.allowance };
 }
 
 const READY = {
@@ -94,6 +100,17 @@ export function makeJob(
     refusal?: 'factMissing' | 'factAdded' | 'tooSimilar' | 'unreadable',
 ): PublicVersionJobResponse {
     return publicVersionJobResponseSchema.parse({ state, attempts, refusal, ...(state === 'ready' && READY) });
+}
+
+/** A ready job, narrowed by its state. */
+export function makeReadyJob(attempts = 1): ReadyJob {
+    const job = makeJob('ready', attempts);
+
+    if (job.state !== 'ready') {
+        throw new Error('The job is not ready.');
+    }
+
+    return job;
 }
 
 /** A read with no answer: still on its way unless `extra` says otherwise. */

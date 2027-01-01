@@ -99,7 +99,7 @@ function open(entry: ImportChoiceEntry, world = service()) {
     const host = {
         openRecipe: vi.fn(),
         leave: vi.fn(),
-        saveRecipe: vi.fn(async () => {}),
+        saveRecipe: vi.fn(() => Promise.resolve()),
         announce: vi.fn(),
         isOnline: () => onlineManager.isOnline(),
     };
@@ -120,7 +120,9 @@ type Opened = ReturnType<typeof open>;
 const pass = (ms = 50) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 const press = async (view: Opened, run: (choice: Opened['result']['current']) => void) => {
-    act(() => run(view.result.current));
+    act(() => {
+        run(view.result.current);
+    });
     await pass();
 };
 
@@ -133,7 +135,9 @@ async function finishWriting(view: Opened, state: JobState = 'ready') {
 }
 
 const startAs = async (view: Opened, choice: 'public' | 'both') => {
-    act(() => view.result.current.actions.select(choice));
+    act(() => {
+        view.result.current.actions.select(choice);
+    });
     await press(view, (current) => current.actions.continueChoice());
 };
 
@@ -156,12 +160,18 @@ describe('the public version on the wire (integration)', () => {
         await startAs(view, 'public');
         expect(view.result.current.screen).toEqual({ kind: 'unreadLines', lines: [{ place: 0, text: 'a glug' }] });
 
-        await press(view, (choice) => choice.actions.press('back'));
-        act(() => view.result.current.actions.toggleLeaveOut(0));
+        await press(view, (choice) => {
+            choice.actions.press('back');
+        });
+        act(() => {
+            view.result.current.actions.toggleLeaveOut(0);
+        });
         await startAs(view, 'public');
         expect(kind(view)).toBe('writing');
         await finishWriting(view);
-        await press(view, (choice) => choice.actions.publish());
+        await press(view, (choice) => {
+            choice.actions.publish();
+        });
 
         expect(view.result.current.screen).toEqual({ kind: 'done', recipeId: PUBLIC_ID, replayed: false });
         expect(view.sent().map(({ body }) => body)).toEqual([
@@ -180,10 +190,14 @@ describe('the public version on the wire (integration)', () => {
         const view = open(RECIPE);
         await pass();
 
-        await press(view, (choice) => choice.actions.share());
+        await press(view, (choice) => {
+            choice.actions.share();
+        });
         expect(kind(view)).toBe('writing');
         await finishWriting(view);
-        await press(view, (choice) => choice.actions.publish());
+        await press(view, (choice) => {
+            choice.actions.publish();
+        });
 
         expect(kind(view)).toBe('done');
         expect(view.sent()).toHaveLength(2);
@@ -196,11 +210,15 @@ describe('the public version on the wire (integration)', () => {
             await pass();
             await startAs(view, choice);
 
-            act(() => onlineManager.setOnline(false));
+            act(() => {
+                onlineManager.setOnline(false);
+            });
             view.world.state.job = 'ready';
             await pass(20_000);
             expect(kind(view)).toBe('writing');
-            act(() => onlineManager.setOnline(true));
+            act(() => {
+                onlineManager.setOnline(true);
+            });
             await pass(5000);
 
             expect(kind(view)).toBe('review');
@@ -225,7 +243,9 @@ describe('the public version on the wire (integration)', () => {
         const view = open(ITEM, world);
         await pass();
 
-        await press(view, (choice) => choice.actions.publish());
+        await press(view, (choice) => {
+            choice.actions.publish();
+        });
 
         expect(kind(view)).toBe('review');
         expect(view.result.current.exits.keepPrivate).toBeDefined();

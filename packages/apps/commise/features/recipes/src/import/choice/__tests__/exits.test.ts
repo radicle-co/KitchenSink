@@ -1,11 +1,11 @@
 /** Every page's buttons and the one command behind each. The expected rows are literals in `choiceTables`. */
 import { describe, expect, it } from 'vitest';
 
-import { JOB_ID, makeJob, OFFERS } from '../__fixtures__/choiceFacts.js';
+import { JOB_ID, makeReadyJob, OFFERS } from '../__fixtures__/choiceFacts.js';
 import { EXIT_ROWS } from '../__fixtures__/choiceTables.js';
 import type { ExitRow } from '../__fixtures__/choiceTables.js';
 import { asksFirst, exitsOf } from '../exits.js';
-import type { ImportChoiceScreen, ReadyJob } from '../importChoiceMachine.js';
+import type { ImportChoiceScreen } from '../importChoiceMachine.js';
 
 const version = { jobId: JOB_ID, attempts: 1 };
 
@@ -28,7 +28,7 @@ function screenFor(row: ExitRow): ImportChoiceScreen {
             return {
                 kind: 'review',
                 version,
-                job: makeJob('ready') as ReadyJob,
+                job: makeReadyJob(),
                 offer: OFFERS.choice,
                 edits: null,
                 canPublish: true,

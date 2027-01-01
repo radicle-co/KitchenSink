@@ -41,9 +41,9 @@ export interface ImportChoiceFacts {
     /** The job of {@link jobIdOf}; not read when there is none. */
     readonly job: Read<PublicVersionJobResponse>;
     /** The later route's offer, asked at `share`. An answer without `offer` holds a word this app does not know. */
-    readonly shareOffer: Read<{ readonly offer?: PublicVersionOffer | undefined }>;
+    readonly shareOffer: Read<{ readonly offer?: PublicVersionOffer }>;
     /** The later route's offer, asked once for each version that is ready. */
-    readonly versionOffer: Read<{ readonly offer?: PublicVersionOffer | undefined }>;
+    readonly versionOffer: Read<{ readonly offer?: PublicVersionOffer }>;
 }
 
 /** Which version an edit or a notice belongs to. It is not applied to another. */

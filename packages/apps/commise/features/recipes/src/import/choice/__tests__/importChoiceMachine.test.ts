@@ -353,13 +353,11 @@ describe('a Start that finds the attempts used', () => {
     });
 });
 
-const standing: readonly Notice[] = [
-    { kind: 'tooSimilar', of: { jobId: JOB_ID, attempts: 1 } },
-    { kind: 'copyChanged', of: { jobId: JOB_ID, attempts: 1 } },
-    { kind: 'unreadLines', lines: [{ place: 2, text: 'a pinch' }] },
-    { kind: 'publicExists', recipeId: null },
-    { kind: 'attemptsUsed' },
-];
+const TOO_SIMILAR: Notice = { kind: 'tooSimilar', of: { jobId: JOB_ID, attempts: 1 } };
+const COPY_CHANGED: Notice = { kind: 'copyChanged', of: { jobId: JOB_ID, attempts: 1 } };
+const UNREAD: Notice = { kind: 'unreadLines', lines: [{ place: 2, text: 'a pinch' }] };
+const EXISTS: Notice = { kind: 'publicExists', recipeId: null };
+const standing: readonly Notice[] = [TOO_SIMILAR, COPY_CHANGED, UNREAD, EXISTS, { kind: 'attemptsUsed' }];
 
 const apply = (events: readonly ImportChoiceEvent[], local = makeLocal()) => events.reduce(importChoiceReducer, local);
 
@@ -385,20 +383,20 @@ describe('a refusal that stands', () => {
         { type: 'shared' },
         { type: 'started', jobId: 'next', path: 'public' },
     ])('is cleared by $type', (event) => {
-        const local = apply([{ type: 'noticed', notice: standing[0]! }, event]);
+        const local = apply([{ type: 'noticed', notice: TOO_SIMILAR }, event]);
 
         expect(local.standing).toBeNull();
     });
 
     it('shows the public version with the status the offer read again states', () => {
         const offer = { kind: 'publicExists', status: 'inReview', recipeId: RECIPE_ID } as const;
-        const local = apply([{ type: 'noticed', notice: standing[3]! }]);
+        const local = apply([{ type: 'noticed', notice: EXISTS }]);
 
         expect(screenOf(makeItemFacts(makeItemRead({ offer })), local)).toMatchObject({ offer });
     });
 
     it('keeps only the lines left out that are still unread', () => {
-        const local = apply([{ type: 'noticed', notice: standing[2]! }], makeLocal({ leaveOut: [0, 2] }));
+        const local = apply([{ type: 'noticed', notice: UNREAD }], makeLocal({ leaveOut: [0, 2] }));
 
         expect(local.leaveOut).toEqual([2]);
     });
@@ -418,7 +416,7 @@ describe('screenOf — whether she can publish', () => {
     });
 
     it('says no once the private copy has changed', () => {
-        const local = apply([{ type: 'noticed', notice: standing[1]! }]);
+        const local = apply([{ type: 'noticed', notice: COPY_CHANGED }]);
 
         expect(screenOf(ready(OFFERS.choice), local)).toMatchObject({ canPublish: false });
     });

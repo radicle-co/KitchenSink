@@ -92,7 +92,9 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
         networkMode: 'always',
     });
 
-    const noticed = (kind: 'offline' | 'laterFailed') => dispatch({ type: 'noticed', notice: { kind } });
+    const noticed = (kind: 'offline' | 'laterFailed') => {
+        dispatch({ type: 'noticed', notice: { kind } });
+    };
 
     /** Apply what a failed command means to the page. */
     const failed = async (
@@ -184,7 +186,11 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
         command.mutate(
             () => run().catch((error: unknown) => failed(error, name, request)),
             // Not called once she has left the page.
-            { onSuccess: (apply) => apply() },
+            {
+                onSuccess: (apply) => {
+                    apply();
+                },
+            },
         );
 
         return true;
@@ -218,7 +224,9 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
                   });
         const startedPath = entry.kind === 'recipe' ? 'later' : choice;
 
-        return () => dispatch({ type: 'started', jobId: started.jobId, path: startedPath });
+        return () => {
+            dispatch({ type: 'started', jobId: started.jobId, path: startedPath });
+        };
     };
 
     const startChoice = (choice: 'public' | 'both') => {
@@ -234,7 +242,9 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
             const { data, isError } = await reads.shareOffer.refetch();
 
             if (isError) {
-                return () => noticed('laterFailed');
+                return () => {
+                    noticed('laterFailed');
+                };
             }
 
             // The later route knows a choice only.
@@ -254,7 +264,9 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
             async () => {
                 const published = await publish.mutateAsync({ jobId, request });
 
-                return () => dispatch({ type: 'published', ...published });
+                return () => {
+                    dispatch({ type: 'published', ...published });
+                };
             },
             request,
         );
@@ -334,7 +346,9 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
                 send('keepPrivate', async () => {
                     const kept = await keepPrivate.mutateAsync(commandJob);
 
-                    return () => dispatch({ type: 'leftFor', recipeId: kept.recipeId });
+                    return () => {
+                        dispatch({ type: 'leftFor', recipeId: kept.recipeId });
+                    };
                 });
 
                 return;
@@ -342,7 +356,9 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
                 send('retry', async () => {
                     await retry.mutateAsync(commandJob);
 
-                    return () => dispatch({ type: 'noticed', notice: null });
+                    return () => {
+                        dispatch({ type: 'noticed', notice: null });
+                    };
                 });
 
                 return;
@@ -376,7 +392,9 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
                 sendDiscard(exit, 'delete', async () => {
                     await remove.mutateAsync(entry.kind === 'item' ? entry.importId : '');
 
-                    return () => dispatch({ type: 'discarded' });
+                    return () => {
+                        dispatch({ type: 'discarded' });
+                    };
                 });
         }
     };

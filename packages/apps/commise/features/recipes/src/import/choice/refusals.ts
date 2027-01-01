@@ -27,7 +27,7 @@ interface Reaction {
     readonly openRecipe?: string;
     readonly offerChanged?: boolean;
     /** The offer of a changed offer; `undefined` when it holds a word this app does not know. */
-    readonly offer?: PublicVersionOffer | undefined;
+    readonly offer?: PublicVersionOffer;
     readonly askAge?: boolean;
     readonly slotsFull?: boolean;
 }

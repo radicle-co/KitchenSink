@@ -119,6 +119,7 @@ type Reply =
     | { readonly kind: 'arrived'; readonly outcome: ConverseOutcome; readonly milliseconds: number }
     | { readonly kind: 'failed'; readonly error: unknown; readonly milliseconds: number };
 
+/** @sideEffect Calls Bedrock. */
 async function send(run: PaidRun, request: PaidRequest, clock: Clock): Promise<Reply> {
     const { systemPrompt, userMessage, settings, candidate } = request;
     const asked: ConverseRequest = {
@@ -176,7 +177,11 @@ function record(run: PaidRun, request: PaidRequest, key: AttemptKey, reply: Repl
     };
 }
 
-/** The answer is on the disk before the money is settled. */
+/**
+ * The answer is on the disk before the money is settled.
+ *
+ * @sideEffect Writes the ledger and the store.
+ */
 function keep(run: PaidRun, request: PaidRequest, reservation: string, attempt: Attempt, reply: Reply): CallResult {
     run.store.add(attempt);
     run.ledger.settle(reservation, attempt.micros);
@@ -222,7 +227,11 @@ function replay(request: PaidRequest, attempt: Attempt): CallResult {
         : { kind: 'attempt', attempt, fresh: false, failed: false };
 }
 
-/** An outage is charged in full; a call that was refused or throttled cost nothing. */
+/**
+ * An outage is charged in full; a call that was refused or throttled cost nothing.
+ *
+ * @sideEffect Writes the ledger.
+ */
 function closeRefused(run: PaidRun, reservation: string, fate: Refusal, worst: number): void {
     if (fate === 'outage') {
         run.ledger.settle(reservation, worst);

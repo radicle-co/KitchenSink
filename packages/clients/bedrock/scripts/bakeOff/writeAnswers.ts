@@ -81,7 +81,11 @@ type ProbeOutcome =
     | { readonly kind: 'definite'; readonly usable: boolean; readonly serviceTier: boolean; readonly why: string }
     | { readonly kind: 'unknown' | 'stop'; readonly why: string };
 
-/** One call, one more without the tier when the model refuses the request with it, and again after a timeout. */
+/**
+ * One call, one more without the tier when the model refuses the request with it, and again after a timeout.
+ *
+ * @sideEffect Calls Bedrock and writes the ledger and the store.
+ */
 async function probe(run: Run, model: string): Promise<ProbeOutcome> {
     let serviceTier = true;
     let attempt = 1;
@@ -165,7 +169,11 @@ export interface WriteOptions extends Omit<RunOptions, 'modelIds'> {
 
 const needsLimits = (part: SetPart): part is Opening['part'] => part === 'judging' || part === 'reserve';
 
-/** The limits that decide whether to try again, beside the shared run of five. */
+/**
+ * The limits that decide whether to try again, beside the shared run of five.
+ *
+ * @sideEffect Reads the folder.
+ */
 function limitsFor({ folder, part, withLimits }: WriteOptions): Limits | undefined {
     if (!withLimits && !needsLimits(part)) {
         return undefined;
@@ -189,7 +197,11 @@ interface Prepared {
     readonly hasher: KeyedHasher;
 }
 
-/** Everything that can refuse, before a call. Writes nothing. */
+/**
+ * Everything that can refuse, before a call. Writes nothing.
+ *
+ * @sideEffect Reads the folder.
+ */
 function prepare(options: WriteOptions, today: string): Prepared {
     const { folder, model, part, ids, secondJudgement } = options;
     const { set, cut } = loadKeptSet(folder);
@@ -226,7 +238,11 @@ async function enough({ limits, hasher }: Prepared, recipe: PreparedRecipe, answ
     return (await judgeAnswer(recipe, answer, limits ?? INTERIM_LIMITS, hasher)).verdict === 'shown';
 }
 
-/** The worst case of every attempt that is not stored yet and may be asked. */
+/**
+ * The worst case of every attempt that is not stored yet and may be asked.
+ *
+ * @sideEffect Reads the answers of the store.
+ */
 async function worstCasesOf(run: Run, prepared: Prepared, id: string, recipe: PreparedRecipe): Promise<number[]> {
     const { asking } = prepared;
     const stored = storedAttempts(run.store, asking, id, recipe);
@@ -251,7 +267,11 @@ interface Written {
     readonly errorsInARow: number;
 }
 
-/** The attempts of one recipe, after the errors that ended the calls before it. */
+/**
+ * The attempts of one recipe, after the errors that ended the calls before it.
+ *
+ * @sideEffect Calls Bedrock and writes the ledger and the store.
+ */
 async function writeRecipe(
     run: Run,
     prepared: Prepared,
@@ -293,7 +313,11 @@ async function writeRecipe(
     return written();
 }
 
-/** Print what may be paid, then mark the opening and keep the cut: after every refusal, before the first call. */
+/**
+ * Print what may be paid, then mark the opening and keep the cut: after every refusal, before the first call.
+ *
+ * @sideEffect Prints, and writes the folder.
+ */
 async function announce(run: Run, options: WriteOptions, prepared: Prepared, print: Print): Promise<void> {
     const worst: number[] = [];
 

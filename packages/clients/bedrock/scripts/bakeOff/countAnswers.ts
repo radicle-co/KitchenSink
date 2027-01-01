@@ -80,7 +80,11 @@ interface Counting {
     readonly hasher: ReturnType<typeof runHasher>;
 }
 
-/** The attempts of one recipe, up to the first that is shown, and the rows they give. */
+/**
+ * The attempts of one recipe, up to the first that is shown, and the rows they give.
+ *
+ * @sideEffect Reads the answers of the store.
+ */
 async function runOf(
     { store, asking, limits, hasher }: Counting,
     { id, groups }: AskedRecipe,
@@ -108,6 +112,7 @@ async function runOf(
 
 const numberOf = (value: number | undefined): string => (value === undefined ? '-' : value.toFixed(2));
 
+/** @sideEffect Calls `print`. */
 function printCount(count: ModelCount, print: Print): void {
     print(`shown within 1, 2, 3 attempts of ${String(count.asked)}: ${count.shownAfter.map(String).join(', ')}`);
     print(`95% time within 1, 2, 3 attempts, ms: ${count.timeAfter.map((time) => String(time ?? '-')).join(', ')}`);
@@ -134,6 +139,7 @@ function printCount(count: ModelCount, print: Print): void {
     print(`floor 90 in 100: ${count.floors.shown}; floor 30 seconds for 95 in 100: ${count.floors.time}`);
 }
 
+/** @sideEffect Calls `print`. */
 async function countPart(
     counting: Counting,
     recipes: readonly AskedRecipe[],
@@ -156,7 +162,11 @@ async function countPart(
     return { runs, rows };
 }
 
-/** A judging or reserve part counts as independent only for the values it was opened for. */
+/**
+ * A judging or reserve part counts as independent only for the values it was opened for.
+ *
+ * @sideEffect Reads the folder.
+ */
 function isSpoiled(
     folder: string,
     asking: Asking,
@@ -174,7 +184,11 @@ function isSpoiled(
     return recipe === undefined || !isIndependent(marks, part, openingValuesOf(asking, recipe, limits));
 }
 
-/** The models with a paid answer or a test call that no count reads. */
+/**
+ * The models with a paid answer or a test call that no count reads.
+ *
+ * @sideEffect Reads the folder.
+ */
 const leftOut = (folder: string, store: AnswerStore, counted: readonly Asking[]): readonly string[] =>
     [...new Set([...store.all().map((attempt) => attempt.model), ...readProbes(folder).keys()])].filter(
         (model) => !counted.some((asking) => asking.model === model),

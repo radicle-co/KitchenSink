@@ -95,6 +95,7 @@ interface Choosing {
     readonly refusedEarlier: readonly string[];
 }
 
+/** @sideEffect Reads the answers of the store. */
 async function answersOf(
     store: AnswerStore,
     asking: Asking,
@@ -119,6 +120,7 @@ async function answersOf(
     return { honest, refused };
 }
 
+/** @sideEffect Reads the folder. */
 async function choosingOf(folder: string): Promise<Choosing> {
     const { set } = loadKeptSet(folder);
     const { parts, namesDigest } = partsOf(folder, set, ['choosing']);
@@ -232,6 +234,7 @@ function readingOf(folder: string, name: string, choosing: Choosing): Reading {
 
 type Weighted = Honest & { readonly weight: number };
 
+/** @sideEffect Calls `print`. */
 function weighted(choosing: Choosing, { seen, marked }: Reading, print: Print): { unit: number; honest: Weighted[] } {
     const hasher = runHasher();
     const { unit, models, counted } = weigh(
@@ -252,7 +255,11 @@ function weighted(choosing: Choosing, { seen, marked }: Reading, print: Print): 
 
 const countOf = (weight: number, unit: number): string => String(Number((weight / unit).toFixed(1)));
 
-/** One line for each value of one limit, the other one wide open: what the choice is made from. */
+/**
+ * One line for each value of one limit, the other one wide open: what the choice is made from.
+ *
+ * @sideEffect Calls `print`.
+ */
 function printValues(rows: readonly TableRow[], unit: number, print: Print): void {
     for (const row of rows.filter((entry) => entry.whole === 1 || entry.step === 1)) {
         print(
@@ -261,7 +268,11 @@ function printValues(rows: readonly TableRow[], unit: number, print: Print): voi
     }
 }
 
-/** The length limits, from the pairs that the reader got and did not mark: an answer nobody read widens nothing. */
+/**
+ * The length limits, from the pairs that the reader got and did not mark: an answer nobody read widens nothing.
+ *
+ * @sideEffect Calls `print`.
+ */
 function lengthsOf(
     choosing: Choosing,
     read: readonly Honest[],
@@ -296,6 +307,7 @@ const namesOf = (answers: readonly Honest[]): string =>
 const shareOf = ({ share, shared }: ChosenReport['honestStep']): string =>
     share === undefined ? 'none' : `${share.toFixed(2)} with ${String(shared)} shared runs`;
 
+/** @sideEffect Calls `print`. */
 function printReport({ refused, blindUpTo, honestStep, honestShortStep }: ChosenReport, print: Print): void {
     for (const [kind, tally] of Object.entries(refused)) {
         print(`copies refused, ${kind}: ${String(tally.refused)} of ${String(tally.of)}`);
@@ -307,7 +319,11 @@ function printReport({ refused, blindUpTo, honestStep, honestShortStep }: Chosen
     print(`highest honest step: ${shareOf(honestStep)}; under ten words: ${shareOf(honestShortStep)}`);
 }
 
-/** The honest answers the chosen limits refuse, by id, and the rate for each language. */
+/**
+ * The honest answers the chosen limits refuse, by id, and the rate for each language.
+ *
+ * @sideEffect Calls `print`.
+ */
 function printHonest(
     choosing: Choosing,
     { unit, honest }: { unit: number; honest: readonly Weighted[] },

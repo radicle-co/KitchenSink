@@ -15,7 +15,7 @@
  * | no signing key anywhere                                                   | 'uses no signed URLs and no key group'         |
  * | empty cache key, long TTL                                                 | 'caches on the path alone'                     |
  * | nosniff + immutable Cache-Control                                         | 'sends nosniff and an immutable Cache-Control' |
- * | no response carries `Last-Modified` or `x-amz-version-id`                 | 'removes the upload time and the version id'   |
+ * | a response carries only the headers that a browser needs                  | 'removes every header a browser does not need' |
  * | 403/404 cached 10 s                                                       | 'caches a 403 or 404 for ten seconds only'     |
  * | RDS and bucket logical ids unchanged                                      | 'does NOT replace the database or the buckets' |
  * | CORS PUT-only, no `*`, refuses empty origins                              | 'bucket CORS for the browser PUT'              |
@@ -227,12 +227,14 @@ describe('media delivery (shape)', () => {
         });
     });
 
-    it.each(['prod', 'sandbox'])('removes the upload time and the version id from every %s response', (stage) => {
+    it.each(['prod', 'sandbox'])('removes every header a browser does not need from every %s response', (stage) => {
         const removed = resourcesOf(dataTemplate(stage), 'AWS::CloudFront::ResponseHeadersPolicy').map(
             (policy) => policy.Properties.ResponseHeadersPolicyConfig.RemoveHeadersConfig?.Items,
         );
 
-        expect(removed).toEqual([[{ Header: 'Last-Modified' }, { Header: 'x-amz-version-id' }]]);
+        expect(removed).toEqual([
+            [{ Header: 'Last-Modified' }, { Header: 'x-amz-version-id' }, { Header: 'Age' }, { Header: 'Date' }],
+        ]);
     });
 
     it('serves GET and HEAD only, over HTTPS, HTTP/2+3, TLS 1.2, the cheapest price class, on one behaviour', () => {

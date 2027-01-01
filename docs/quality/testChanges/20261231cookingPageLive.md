@@ -203,14 +203,14 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/ingredients/__tests__/c
 - coverage: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.ingredients.test.tsx` and `packages/apps/commise/features/cooking/src/ingredients/__tests__/useCookingIngredientsPanel.test.tsx`.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.test.tsx` blob=bb7b50eca9bb211e4b0fee74ce37eca41fda31e3
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.test.tsx` blob=fbeb481e7c3fd6aa5670716c6b39efe1831958f2
 
 - kind: assertionEdit
 - reason: focus follows a move (KTD17); a ticked line stays (R4); the preview, the line count and Show end.
 - coverage: this file and `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.page.test.tsx`. Left out: "closes the ticked lines when Show is pressed again", because Show ends.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.native.test.tsx` blob=1d679c9d371aed6a94f0a6c01e5ea517fa039227
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.native.test.tsx` blob=8a4e7efe7c032e809adbc618cf1ed282bdaeb026
 
 - kind: assertionEdit
 - reason: focus follows a move (KTD17); a ticked line stays (R4); the preview, the line count and Show end.
@@ -273,10 +273,10 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingFootIn
 - coverage: this file.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/cookingCopy.test.ts` blob=b23cebee1f2240e6aea71ab254e80251d83a16e1
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/cookingCopy.test.ts` blob=47c658dc8438b26e5adfad6203c73e9d86e394e7
 
 - kind: assertionEdit
-- reason: "Start step n" ends; "Next step" stays when all is ticked (R48).
+- reason: "Start step n" ends; "Next step" stays when all is ticked (R48); Exit comes in the shape the heading takes, with `name`.
 - coverage: this file.
 - reviewer: qse
 
@@ -294,7 +294,7 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/useCookingSes
 - coverage: this file.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/ingredients/__tests__/useCookingIngredientsPanel.test.tsx` blob=e8f15d8af4c8bd2b5cf385f7b1e2f6feea00f133
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/ingredients/__tests__/useCookingIngredientsPanel.test.tsx` blob=972f54443d44288295a986ee91247e71af54f116
 
 - kind: assertionEdit
 - reason: the scale note is its words; its open button ends.
@@ -336,10 +336,10 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCo
 - coverage: this file.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCookingSession.integration.test.tsx` blob=845e0c7f72d3a6eb1c576f237e6bf8d8b71155df
+TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCookingSession.integration.test.tsx` blob=302743edd8e07243a16310cf496a1ca1a598efeb
 
 - kind: assertionEdit
-- reason: the forward button says "Next step" also when every line is ticked (R48).
+- reason: the counts, the focus place and "every line ticked" leave the session hook, which no screen reads; `isTicked` says the same of each line.
 - coverage: this file.
 - reviewer: qse
 
@@ -364,10 +364,10 @@ TEST-CHANGE: `packages/apps/commise/ui/src/lineFit/__tests__/webLineFit.test.ts`
 - coverage: the other rows of this file.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingMode.spec.ts` blob=94e756781bd119ffe93454d939048ee0a4cf459e
+TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingMode.spec.ts` blob=f599d6466a1576531ccc3390f9fdada414a2ef20
 
 - kind: assertionEdit
-- reason: the preview rows end (R2), focus follows a move (KTD17), Next is wider than Back (R48).
+- reason: the preview rows end (R2), focus follows a move (KTD17), Next is wider than Back (R48); the row that lined Done up with its button is deleted, because Done is centred and the button fills the dock.
 - coverage: this file, with rows for a new step at its top and the coming steps sideways.
 - reviewer: qse
 
@@ -378,7 +378,7 @@ TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingLargeText.spec.ts` blob
 - coverage: this file.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingSnackbarColumn.spec.ts` blob=5135df13bc55c481f202e8b1b23e865c652ba6e7
+TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingSnackbarColumn.spec.ts` blob=62dfd6d661b9b70cfc32eec0c73475dee8d03841
 
 - kind: assertionEdit
 - reason: the step column ends where the ingredients column starts, and the column is on the right.
@@ -392,7 +392,7 @@ TEST-CHANGE: `packages/tools/repoGuards/__tests__/maestroCookingStepLabel.test.t
 - coverage: this file, which still refuses a typed place with a plain space.
 - reviewer: qse
 
-TEST-CHANGE: `packages/tools/repoGuards/__tests__/patternRegister.test.ts` blob=65b56cafb81cd012ba239e468b3558c719b1d787
+TEST-CHANGE: `packages/tools/repoGuards/__tests__/patternRegister.test.ts` blob=78e7e51cc23a9edbb519104e3a8b4c239e7dff9a
 
 - kind: assertionEdit
 - reason: the entries of deleted files are removed.
@@ -404,4 +404,46 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingLineTe
 - kind: delete
 - reason: `CookingLineText` is deleted; its words are `StepWords`, which measures in the role its row gives it.
 - coverage: `packages/apps/commise/features/cooking/src/page/__tests__/stepParts.test.tsx` and `packages/apps/commise/features/cooking/src/page/__tests__/stepParts.native.test.tsx`: "breaks a word that the row beside the box cannot hold" and "measures its words in the face and size it draws them in".
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/cookingLayout.test.ts` blob=362f14d8ee72c6ed854ce9877b73cd81ed916d96
+
+- kind: assertionEdit
+- reason: the layout constants only the old screen read are deleted.
+- coverage: `packages/apps/commise/features/cooking/src/page/__tests__/pageLayout.test.ts` holds the page's sizes; this file keeps the notice column.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/screenState.test.ts` blob=69a74678155a9558bc00efd545ec8ac9cca1a31a
+
+- kind: assertionEdit
+- reason: `cookingSessionStateOf` is deleted: the screens ask `session.status`.
+- coverage: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.page.test.tsx` and `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.page.native.test.tsx`.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageView.test.ts` blob=bdc607ddaa6db4c8d337e47fa078dd9a0d764b55
+
+- kind: assertionEdit
+- reason: the view draws only a step; Done is the screen's test. The first line of a step takes the focus (R42).
+- coverage: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.page.test.tsx` and `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.page.native.test.tsx`.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/end.native.test.tsx` blob=ef4b7d296870790017280c4c946ce3e821d5c561
+
+- kind: assertionEdit
+- reason: the dock asks for the title's focus, so the part no longer takes it on mount.
+- coverage: this file and `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.page.native.test.tsx`: one event after Finish.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/web/tests/components/cooking/CookingRoute.test.tsx` blob=e2da21684f6c63f0af93debaf67a924ccd18c3cb
+
+- kind: assertionEdit
+- reason: the forward button has no "Start step n"; the Ingredients button is drawn on a phone only, so the rows that open it set a phone width.
+- coverage: this file.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/mobile/tests/screens/CookingModeScreen.native.test.tsx` blob=eae9096993ee5e7697a0b32ddf0b8c3562f84e7c
+
+- kind: assertionEdit
+- reason: the forward button has no "Start step n"; the place is written in full only where there is room, so the file gives the window a phone's size.
+- coverage: this file.
 - reviewer: qse

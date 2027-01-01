@@ -18,6 +18,8 @@ import { inspect } from 'node:util';
 
 import { scrubText } from '@kitchensink/observability-scrubbers';
 
+import { reportableError } from './reportableError.js';
+
 /**
  * How deep `inspect` follows nested values. A cause chain is one level per link, so this bounds how many links
  * are printed; `inspect` marks a cycle as `[Circular]` on its own, so it also terminates on a cause that points
@@ -34,6 +36,9 @@ const CAUSE_DEPTH = 6;
  * renderer for exactly this: it prints the stack, every own property (the
  * driver's SQLSTATE `code`, `severity`, …) and each `[cause]` in turn, and it handles a cyclic chain.
  *
+ * A failed statement is written without its values, its `detail` and its causes (`reportableError`); any other error
+ * keeps its `cause` chain.
+ *
  * ⚠️ FOR LOGS ONLY — never a response body. The envelope deliberately carries none of this (a stack fragment,
  * a connection string or a row's contents must not reach a caller).
  *
@@ -41,7 +46,9 @@ const CAUSE_DEPTH = 6;
  * @returns The rendered error with its causes, or the value's string form when it is not an `Error`. Pure.
  */
 export function renderThrowable(exception: unknown): string {
-    return exception instanceof Error ? inspect(exception, { depth: CAUSE_DEPTH }) : String(exception);
+    const report = reportableError(exception);
+
+    return report instanceof Error ? inspect(report, { depth: CAUSE_DEPTH }) : String(report);
 }
 
 /**

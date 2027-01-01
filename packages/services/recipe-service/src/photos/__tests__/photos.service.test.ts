@@ -53,7 +53,7 @@ import type { RecipeMediaKeysDal } from '../../media/recipeMediaKeys.dal.js';
 import type { RecipesService } from '../../recipes/recipes.service.js';
 import { isRecipeDomainError, notOwner, recipeNotFound } from '../../recipes/recipe.error.js';
 import { makeRecipePhotoRow } from '../../__fixtures__/index.js';
-import { reportableError } from '../../database/postgresError.js';
+import { reportableError } from '@kitchensink/service-logging';
 import type { RecipePhotoRow } from '../../database/schema/index.js';
 import { makeDeepPng, ONE_PIXEL_PNG as PNG } from '../__fixtures__/pictureBytes.js';
 import { makePhotoCopies, type PhotoCopies } from '../photoCopies.js';
@@ -557,7 +557,7 @@ describe('PhotosService.confirm', () => {
         // The fault is not the cook's answer, so the log is where it stays.
         const lines = warn.mock.calls.map(([line]) => String(line));
         warn.mockRestore();
-        expect(lines).toEqual([expect.stringContaining('the answer was lost')]);
+        expect(lines).toEqual([expect.stringContaining('Database statement failed: insert')]);
         // The ORM's own message is the statement with its values, the upload's name among them.
         expect(lines.join()).not.toContain(keyFor());
     });

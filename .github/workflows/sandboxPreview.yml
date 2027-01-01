@@ -143,6 +143,7 @@ jobs:
                           - 'packages/shared/recipe-core/**'
                           - 'packages/shared/recipe-import-core/**'
                           - 'packages/shared/service-logging/**'
+                          - 'packages/shared/wording-fingerprint/**'
                       search:
                           - 'shared/infra/**'
                           - 'packages/services/remote-search/**'

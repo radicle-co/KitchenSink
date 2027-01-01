@@ -330,6 +330,14 @@ function blankIsAbsent<S extends z.ZodType>(schema: S) {
     return z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
 }
 
+/**
+ * The secret that keys the fingerprints of a public version's source. Absent, the service starts and every key read is
+ * `unreadable`.
+ */
+const fingerprintKeyConfigSchema = z.object({
+    FINGERPRINT_KEYRING_SECRET: blankIsAbsent(z.string().min(1)),
+});
+
 /** S3 and CloudFront configuration for photo storage and serving. */
 export const storageConfigSchema = z.object({
     /** S3 endpoint URL. Override for LocalStack in dev. Omit for real AWS. */
@@ -774,6 +782,7 @@ export const apiConfigSchema = baseConfigSchema
     .merge(serviceAuthConfigSchema)
     .extend(publicReaderConfigSchema.shape)
     .merge(storageConfigSchema)
+    .extend(fingerprintKeyConfigSchema.shape)
     .merge(rateLimitConfigSchema)
     .merge(foodServiceConfigSchema)
     .merge(accountErasureConfigSchema)

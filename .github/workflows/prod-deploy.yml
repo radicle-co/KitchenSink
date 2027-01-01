@@ -46,6 +46,7 @@ on:
             - 'packages/shared/rds-iam-auth/**'
             - 'packages/shared/recipe-import-core/**'
             - 'packages/shared/service-logging/**'
+            - 'packages/shared/wording-fingerprint/**'
             - 'packages/utils/identity/**'
             - 'Dockerfile'
             - '.github/workflows/prod-deploy.yml'
@@ -225,6 +226,7 @@ jobs:
                         - 'packages/shared/rds-iam-auth/**'
                         - 'packages/shared/recipe-import-core/**'
                         - 'packages/shared/service-logging/**'
+                        - 'packages/shared/wording-fingerprint/**'
                       search:
                         - 'packages/services/remote-search/**'
                         - 'packages/clients/usda/**'

@@ -149,12 +149,17 @@
             "types": "./dist/publicVersion/jobExpiry.d.ts",
             "default": "./dist/publicVersion/jobExpiry.js"
         },
+        "./public-version/fingerprint-keyring-name": {
+            "types": "./dist/publicVersion/fingerprintKeyringName.d.ts",
+            "default": "./dist/publicVersion/fingerprintKeyringName.js"
+        },
         "./source-link-key": {
             "types": "./dist/sourceLinkKey.d.ts",
             "default": "./dist/sourceLinkKey.js"
         }
     },
     "dependencies": {
+        "eld": "2.1.1",
         "numeric-quantity": "^3.3.1",
         "tldts": "^7.4.11",
         "zod": "^4.6.7"

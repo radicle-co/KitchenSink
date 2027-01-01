@@ -9,8 +9,8 @@ US1 to US6. The boards are on the two recipe detail canvases, `docs/design/canva
 FR-052. The owner's screen decisions in `docs/design/uiRefreshWorkshop5/ownerFeedback.md`. `docs/design/modalUsage.md`.
 
 **Standing.** Every judgement here about what a person prefers is expert opinion, not tested with users. The owner
-chose the look and the logo on 2026-12-26, and the web header as one floating piece of glass with a smaller logo on
-2026-12-28. This is a design document. No component or key that it calls "new" exists yet.
+chose the look and the logo on 2026-12-26, the web header as one floating piece of glass with a smaller logo on
+2026-12-28, and the app's view with its messages on glass on 2026-12-31. This is a design document. No component or key that it calls "new" exists yet.
 
 ## 1. Purpose
 
@@ -21,7 +21,7 @@ recipe first. It asks for an account second, and only twice: in the quiet header
 
 | #   | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Why                                                                                                               |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| S1  | No app shell: no sidebar and no tab bar. The web page has one header row. Native has a close control.                                                                                                                                                                                                                                                                                                                                                                  | The destinations need an account (US2 scenario 1).                                                                |
+| S1  | No app shell: no sidebar and no tab bar. The web page has one header row. So has the app: the logo and the name, which are not a control, and no close control.                                                                                                                                                                                                                                                                                                        | The destinations need an account (US2 scenario 1).                                                                |
 | S2  | The header has "Sign in" and "Create account". Both are quiet. The page's only filled button is "Create account" in the end card.                                                                                                                                                                                                                                                                                                                                      | 021-FR-050 allows two prompts. At the top, the recipe is the loudest thing.                                       |
 | S3  | The words are "Create account", not "Sign up".                                                                                                                                                                                                                                                                                                                                                                                                                         | The phone app's button says "Create account".                                                                     |
 | S4  | The actions are "Save", "Save a copy" and "Rate" (accessible name "Rate this recipe"). A recipe written by Commise also has "Report a problem". There is no Start cooking, Add to plan or Follow.                                                                                                                                                                                                                                                                      | FR-020. The short "Rate" keeps all three on one row at 390 px.                                                    |
@@ -29,7 +29,7 @@ recipe first. It asks for an account second, and only twice: in the quiet header
 | S6  | The photo sits in a box with a fixed size that crops. On a phone it is 432 px high at full width and runs under the header. From 640 px it sits beside the title and runs to the right edge of the window.                                                                                                                                                                                                                                                             | The answer gives no size, so a fixed box stops the text from jumping. The photo leads the page.                   |
 | S7  | The cook's name shows only when the answer has an author. An erased cook shows "Former member" in its place, with no link. With no author, there is no line and no gap.                                                                                                                                                                                                                                                                                                | US3 scenario 5. The answer omits the author until creator profiles ship (012).                                    |
 | S8  | On a recipe written by Commise, the credit always uses `credit.writtenNoCook`. Section 6 names the other credits.                                                                                                                                                                                                                                                                                                                                                      | A signed-out reader never gets the name of the cook who checked the steps.                                        |
-| S9  | Not available, unavailable, paused and offline share one layout: a white sheet with a heading, at most one line, and "Try again" where trying again can help. Behind it is a quiet drawing of the sea, with one weather for each message.                                                                                                                                                                                                                              | They differ in words, not in shape. The drawing carries no meaning of its own and is hidden from a screen reader. |
+| S9  | Not available, unavailable, paused and offline share one layout: a heading, at most one line, and "Try again" where trying again can help. In the app they stand on one panel of glass in the middle of the screen. On the web the same panel comes with its own boards. Until then the web boards here show the older white sheet. Behind it is a quiet drawing of the sea, with one weather for each message.                                                        | They differ in words, not in shape. The drawing carries no meaning of its own and is hidden from a screen reader. |
 | S10 | On web from 640 px, the sheet is a popover that opens under the pressed button. Below 640 px and on every native size it is a bottom sheet. It is never a centred dialog.                                                                                                                                                                                                                                                                                              | `modalUsage.md` section 4.                                                                                        |
 | S11 | After sign-in, the person lands on the app's own recipe screen. One card under the title offers the action once. Nothing opens or happens by itself, except that "Report a problem" opens its form.                                                                                                                                                                                                                                                                    | FR-020 and 021-FR-052. The report form is its own confirmation.                                                   |
 | S12 | On the public page, a tap by a signed-in person on any action opens the recipe in the app with that action offered. This is the same path as after sign-up. The sheet does not open when the browser holds a session. If the session has expired, the app address sends the person to sign-in and keeps the way back. This holds only when `then` is one of its four known values. With none, or an unknown one, an open recipe goes to the public page (003A FR-027). | It works from the first moment and needs no saving or rating code on the public page.                             |
@@ -43,12 +43,12 @@ recipe first. It asks for an account second, and only twice: in the quiet header
 - **From 640 px.** The title stands on the mist ground beside the photo. The header reaches across both halves.
 - **No photo.** The mist ground, with no placeholder. On desktop a very faint sea stands at the right.
 - **Scrolled.** On web the header stays the same piece of glass, and the page's own colour fades in behind it. In the app the
-  header takes a quiet mist ground, and "Create account" becomes plain text like "Sign in". Its place and its touch area
+  header, with its logo and name, takes a quiet mist ground, and "Create account" becomes plain text like "Sign in". Its place and its touch area
   do not change. Below 1000 px the ingredients bar stands under the header, on web with a gap of 8 px.
   From 1000 px there is no bar: the ingredients stand beside the steps. On web they stay in view, as on the current recipe
   page. In the app (an iPad on its side) they scroll with the page, as they do today.
 - **Buttons.** Save, Save a copy, Rate, and both buttons of the sheet use a soft tinted fill. "Try again" and "Go to Home"
-  have an icon and no fill.
+  have an icon. On the glass panel they have a soft fill, and no fill on a white sheet.
 - **Bold in the steps.** Only an amount ("3 tbsp") is bold. Times and temperatures are not.
 - **Dark theme.** Its own ground, cards one step lighter, and a thin light-blue edge on what floats.
 
@@ -94,18 +94,59 @@ The widths are for the default text size. The steps are 22.5rem, 40rem and 62.5r
 ### The logo
 
 The logo file `packages/apps/commise/web/public/images/logo.png` keeps its shape. No shortened or redrawn version is allowed. Only its colour changes. The app
-icon, the start screen and the browser icon do not change. The app's signed-out pages show no logo.
+icon, the start screen and the browser icon do not change.
 
-| Where on the web    | Height |
-| ------------------- | ------ |
-| 320 px and phone    | 30 px  |
-| From 640 px         | 34 px  |
-| Beside text at 200% | 44 px  |
+| Where                          | Height |
+| ------------------------------ | ------ |
+| Web at 320 px, and every phone | 30 px  |
+| Web from 640 px, and iPad      | 34 px  |
+| Beside text at 200%            | 44 px  |
 
-| Theme | Colour, over a photo too |
-| ----- | ------------------------ |
-| Light | `#325C7F`                |
-| Dark  | `#96BCDE`                |
+| Theme | Colour, on the web over a photo too |
+| ----- | ----------------------------------- |
+| Light | `#325C7F`                           |
+| Dark  | `#96BCDE`                           |
+
+In the app the logo is white while the header lies on a photo, like the words beside it. The name stands 8 px after the
+logo in 16/24, on an iPad 9 px after it in 18/28. At 200% it is 12 px after it in 32/48, and "Sign in" and "Create
+account" go to a row of their own.
+
+### The message panel in the app
+
+One panel of glass in the middle of the screen holds the text and the button. The sea fills the whole screen behind it,
+and the sun or a wave crosses the panel's edge. The panel is not a dialog: nothing lies behind it, and nothing closes it.
+
+| Size                             | Phone                              | iPad                                              | Phone, text from 150%              |
+| -------------------------------- | ---------------------------------- | ------------------------------------------------- | ---------------------------------- |
+| Width                            | the window less 20 px on each side | 480 at most, and at least 20 px free on each side | the window less 20 px on each side |
+| Corner                           | 40                                 | 40                                                | 40                                 |
+| Space inside: top, sides, bottom | 32, 24, 28                         | 36, 40, 32                                        | 28, 20, 28                         |
+
+The panel stands in the middle of the screen while it fits between the header and the bottom edge. If it does not fit, at
+any text size and on a phone on its side too, it starts 20 px under the header and the page scrolls. With the app's own
+bar at the bottom (back from sign-in), the bar counts as the bottom edge, and the panel stands in the middle of the room
+above it.
+
+The text is centred. The button stands 20 px under it, at least 48 px high, with round ends. Except for its fill it is the house's
+soft button: pressed, focus line and busy look. While "Try again" works, it keeps its words, its width and the focus.
+
+| Where                                            | The panel                               |
+| ------------------------------------------------ | --------------------------------------- |
+| iPhone and iPad with the system's glass (iOS 26) | The system's glass                      |
+| Android, and iOS without it                      | Our own colour and edge, below. No blur |
+| "Reduce transparency" is on                      | Solid `paperRaised`, on every device    |
+
+| Our own panel                             | Light                                                                  | Dark                                                            |
+| ----------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Fill                                      | `rgb(250 253 255 / .62)`                                               | `rgb(18 32 46 / .6)`                                            |
+| Light on the edge, 1.5 px, at 118 degrees | `rgb(255 255 255 / .98)`, in the middle, 32% to 66%, `.3`              | `rgb(214 232 248 / .55)`, in the middle, 32% to 66%, `.12`      |
+| Line outside, 0.5 px                      | `rgb(30 60 90 / .16)`                                                  | `rgb(0 0 0 / .35)`                                              |
+| Shadow                                    | `0 2px 6px rgb(20 40 60 / .08), 0 28px 56px -20px rgb(20 40 60 / .42)` | `0 2px 6px rgb(0 0 0 / .25), 0 28px 56px -20px rgb(0 0 0 / .7)` |
+| Fill of the button                        | `rgb(255 255 255 / .62)`                                               | `rgb(150 188 222 / .18)`                                        |
+
+The boards also draw a soft light inside the panel. It only shows what the system's glass does, and nobody builds it.
+
+If words on the system's glass miss the contrast in section 8 on a real device, iPhones get our own panel too.
 
 ## 4. Layout by width
 
@@ -128,16 +169,16 @@ No label is cut, and the page never scrolls sideways.
 
 ## 5. Web and native
 
-| Element                       | Web                                                                    | Native                                                |
-| ----------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------- |
-| Way out                       | Browser back. The logo and name go to the front door, which is sign-in | Close goes to sign-in. Android Back does the same     |
-| Loading                       | None: the page arrives whole                                           | A skeleton with a loading label                       |
-| Offline                       | The browser's own page                                                 | The offline message                                   |
-| Too many requests             | The host's own response. We draw no page for it                        | The paused message, with the time                     |
-| "Open in the app"             | A text link under the actions, below 640 px                            | None                                                  |
-| Signed-in extras              | They appear after the page loads                                       | None: a signed-in person gets the app's recipe screen |
-| The sheet                     | A popover from 640 px, else a bottom sheet                             | A bottom sheet on every size, iPad included           |
-| The ingredients, from 1000 px | They stay in view beside the steps                                     | They scroll with the page (an iPad on its side)       |
+| Element                       | Web                                                                    | Native                                                                                                                |
+| ----------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Way out                       | Browser back. The logo and name go to the front door, which is sign-in | No control of its own. iOS draws the way back to the app that the link came from. Android Back leaves the app at once |
+| Loading                       | None: the page arrives whole                                           | A skeleton with a loading label                                                                                       |
+| Offline                       | The browser's own page                                                 | The offline message                                                                                                   |
+| Too many requests             | The host's own response. We draw no page for it                        | The paused message, with the time                                                                                     |
+| "Open in the app"             | A text link under the actions, below 640 px                            | None                                                                                                                  |
+| Signed-in extras              | They appear after the page loads                                       | None: a signed-in person gets the app's recipe screen                                                                 |
+| The sheet                     | A popover from 640 px, else a bottom sheet                             | A bottom sheet on every size, iPad included                                                                           |
+| The ingredients, from 1000 px | They stay in view beside the steps                                     | They scroll with the page (an iPad on its side)                                                                       |
 
 ## 6. States
 
@@ -153,7 +194,7 @@ Board names with `Dark` always show the dark theme.
 | Written by Commise                               | The same page with "Written by Commise", its "About this recipe" details, and "Report a problem" once the report form exists (016)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `RecipeSignedOutCommiseWritten`, `RecipeSignedOutAboutOpen`                                                      |
 | Adapted, family, copied or public domain recipe  | The credit uses the words and the place that the recipe page of a signed-in person has, once 016 supplies them. No new design here                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | None                                                                                                             |
 | Erased cook, no rating, nutrition partly missing | "Former member". No rating line. When food data is missing, each ingredient line still shows in the cook’s own words. A line inside Nutrition says what is missing, and never a banner. The closed row still gives the calories that are known, as in the app. The heading row opens and closes the section, with an arrow at its end. Open, the four numbers stand in four equal columns, with the word under its number. A column is at least 4 rem wide, so large text gives fewer columns and more rows. The section ends with the source line and the "Data sources" link (`docs/design/ingredientSpecialization.md` §S15), when the public answer says `hasCatalogNutrition: true`. An answer without that field counts as true. On the web the link opens `/{locale}/legal/sources`, which needs no account. In the app it opens the Data sources sheet over the recipe. Missing for all: one sentence, no numbers, no arrow. A recipe with no ingredients has no Nutrition section | `RecipeSignedOutStates`                                                                                          |
-| Loading (native)                                 | A skeleton under a working Close                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `RecipeSignedOutLoading`                                                                                         |
+| Loading (native)                                 | A skeleton of the recipe under the header. No panel. "Sign in" and "Create account" work already                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `RecipeSignedOutLoading`                                                                                         |
 | Not available                                    | One layout for private, deleted, hidden, retired, malformed and unknown: every `404` and `410`. The header stays. No button and no end card                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `RecipeSignedOutNotAvailable`                                                                                    |
 | Unavailable                                      | Any other failed call: a timeout, a network error or a `5xx`, and on web also a `429` to our web server. The page never says which recipe it is, so a stranger learns nothing                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `RecipeSignedOutUnavailable`                                                                                     |
 | Offline (native)                                 | Only when the phone itself reports no connection. It does not try again by itself. If the phone goes offline while the recipe shows, the recipe stays                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `RecipeSignedOutOffline`                                                                                         |
@@ -176,13 +217,12 @@ means that the design in `docs/design/publicVersion/` owns the words, and the fe
 
 ### Header
 
-| Where                       | Platform | Words            | Key                          | Key today |
-| --------------------------- | -------- | ---------------- | ---------------------------- | --------- |
-| Every state                 | web      | "Sign in"        | `publicPage.signIn`          | new       |
-| Every state                 | native   | "Sign in"        | `publicRecipe.signIn`        | new       |
-| Every state                 | web      | "Create account" | `publicPage.createAccount`   | new       |
-| Every state                 | native   | "Create account" | `publicRecipe.createAccount` | new       |
-| Way out, name of the button | native   | "Close"          | `publicRecipe.close`         | new       |
+| Where       | Platform | Words            | Key                          | Key today |
+| ----------- | -------- | ---------------- | ---------------------------- | --------- |
+| Every state | web      | "Sign in"        | `publicPage.signIn`          | new       |
+| Every state | native   | "Sign in"        | `publicRecipe.signIn`        | new       |
+| Every state | web      | "Create account" | `publicPage.createAccount`   | new       |
+| Every state | native   | "Create account" | `publicRecipe.createAccount` | new       |
 
 ### Recipe page
 
@@ -297,22 +337,51 @@ No nutrition numbers are missing: no line about missing numbers. All are missing
 - App header, words on the photo: 4.5:1 or better on any photo, a plain white one included. The dark shade over the photo
   starts at the top edge of the screen, status bar included. It is 62% or more down to the end of the header words, and then
   fades. At 200% it grows with the header.
+- The message panel in the app: text 4.5:1 or better, title and icon 3:1 or better, over the sea of its own screen. The
+  message is announced once.
 - Contrast: button labels 6.7:1 or better, grey text 4.57:1 or better, icons 3.9:1 or better, in both themes. The middle
   part of the bar in "Before you start" is lighter, and the words under it carry the meaning.
 
-## 9. Design system changes
+## 9. The link preview
+
+The picture and the words that a chat shows for a shared link (021 FR-033 and FR-034, US7). The chat draws the card. We give it one
+picture of 1200 by 630 px, a title and a description. The owner chose this look on 2026-12-31. Boards:
+`RecipeSignedOutLinkPreview*` on the web canvas. It always has the light look, because a chat does not tell its theme.
+
+| Case          | Picture                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------- |
+| With a photo  | Title and logo on the mist ground at the left. The photo at the right, 660 px wide, one round corner of 72 px |
+| No photo      | The title on the sky of the sea drawing. The logo on a white pill at the bottom left                          |
+| Not available | The same sea with the logo and the name only. One picture for every such address, and nothing of the recipe   |
+
+- **Title in the picture.** Manrope 600, `#171B20`. Up to 34 characters 64/72 px, up to 64 characters 52/60 px, longer 44/52 px. If the longest word is wider than the text at that size, the title takes the next smaller size. If it is too wide at 44 px too, the word breaks. Beside a photo the text is 440 px wide, without a photo 760 px. At most
+  5 lines, at the smallest size 7, then an ellipsis. The full title is in the page's title tag.
+- **Logo.** 92 px high, its shape unchanged, `#325C7F`, with the name at 48 px. On the "not available" card 136 px and 80 px.
+- **A script that the font lacks.** The card is drawn without the title, never with empty boxes.
+
+| Words                         | Recipe                                                                                                                                                                                            | Not available  |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| Title                         | The recipe's title                                                                                                                                                                                | "Commise"      |
+| Description                   | The recipe's own description, shortened at a word. Without one, total time and servings as the page writes them: "1 h 50 min · 4 servings", or the part that exists. With neither, `home.tagline` | `home.tagline` |
+| Alternative text of the image | The recipe's title                                                                                                                                                                                | "Commise"      |
+
+A version written by Commise uses its own description and the cook's own photo, never the source's. No new key.
+
+A chat that cuts the picture to a square loses the start of the title. The dish and the title under the picture stay. Not
+checked: real chat apps.
+
+## 10. Design system changes
 
 - `Popover` on web opens from an existing button, given as a child, and uses `Sheet` below 640 px.
 - A soft tinted button.
 - The page ground from mist to sand, with a light and a dark value.
 - Web: a public header as one floating piece of glass, with a solid look. It is the same over a photo and over the page.
 - App: a public header with three looks: on a photo, on the ground, and scrolled.
+- App: a glass panel for a message, with the system's glass, our own look without blur, and a solid look.
 
-## 10. Not in this design
+## 11. Not in this design
 
-- Comments, creator pages, store prompts, the preview image, the licence panel and the report form.
+- Comments, creator pages, store prompts, the licence panel and the report form.
 - For a signed-in person who can read a recipe that is not public: the link to it in the app (021 FR-013).
 - For the owner of a version written by Commise: the link to their private copy (021 FR-014).
-- A larger photo. Today a public photo has at most 400 px on its long side (FR-026), and it is soft in this layout. The
-  design needs about 1,400 px. Each public photo gets a larger copy, at most 2,048 px, before the feature opens.
 - Not checked: hover, pressed and focus looks, right-to-left text, long names in other languages, and a real device.

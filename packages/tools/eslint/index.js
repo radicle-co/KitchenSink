@@ -247,6 +247,7 @@ const PACKAGE_INTERNALS_PATTERN = {
         // barrel because the barrel is inside the contract corpus.
         '!@kitchensink/*/public-reader-key',
         '!@kitchensink/*/public-reader-token',
+        '!@kitchensink/*/keyring',
         // `recipe-core`'s step engine: subpath entries, and no barrel.
         '!@kitchensink/*/step-writing',
         '!@kitchensink/*/step-writing/*',
@@ -447,7 +448,7 @@ const PACKAGE_INTERNALS_PATTERN = {
         '!@kitchensink/repo-guards/*',
     ],
     message:
-        "Import a package's barrel '@kitchensink/<package>' or one of its declared subpath exports (database/*, database-name, recipe-state, step-text, source-link-key, step-writing/*, public-version/*, deadClassSelectors, scaling, external-url, food-name, infra, types/*, hooks, testing, users/handle-sync-publisher, denylist, core, logAttributes, or any subpath of the shared tooling packages) — don't reach into other internals.",
+        "Import a package's barrel '@kitchensink/<package>' or one of its declared subpath exports (database/*, database-name, recipe-state, step-text, source-link-key, keyring, step-writing/*, public-version/*, deadClassSelectors, scaling, external-url, food-name, infra, types/*, hooks, testing, users/handle-sync-publisher, denylist, core, logAttributes, or any subpath of the shared tooling packages) — don't reach into other internals.",
 };
 
 /**

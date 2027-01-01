@@ -747,11 +747,11 @@ export class IngredientsService {
             { key, phrase: name },
             { userId, caller, signal: undefined },
             {
-                onTierFailure: (tier, error) =>
-                    this.logger.warn(
-                        `Resolution tier '${tier}' failed; falling through to the food service.`,
-                        error instanceof Error ? error.stack : String(error),
-                    ),
+                onTierFailure: (tier, error) => {
+                    this.logger.warn(`Resolution tier '${tier}' failed; falling through to the food service.`, {
+                        error,
+                    });
+                },
             },
         );
 
@@ -772,7 +772,7 @@ export class IngredientsService {
         if (!isAdmission(admission)) {
             // The stale-mapping case: expected traffic after a reseed, logged so a sustained rate is visible.
             this.logger.warn(
-                `Mapping for '${name}' names ${outcome.food.kind} '${outcome.food.id}', which is not bindable ` +
+                `A mapping names ${outcome.food.kind} '${outcome.food.id}', which is not bindable ` +
                     `(${admission.refused}); falling through to the food service.`,
             );
 
@@ -811,7 +811,7 @@ export class IngredientsService {
         } catch (error) {
             this.logger.warn(
                 `Resolution provenance write failed for binding '${foodLookupId}' (tier '${outcome.tier}').`,
-                error instanceof Error ? error.stack : String(error),
+                { error },
             );
         }
     }

@@ -1176,7 +1176,7 @@ export class RecipesService {
             this.logger.error(
                 `failed to enqueue ${requests.length} verification request(s) for recipe ${recipeId}; ` +
                     'the lines publish unverified, which is the behaviour that predates the gate',
-                error instanceof Error ? error.stack : String(error),
+                { error },
             );
         }
     }
@@ -1206,7 +1206,7 @@ export class RecipesService {
             (error) =>
                 this.logger.warn(
                     `recipe ${recipeId}: verdict dedup read failed; asking about all ${String(requests.length)} line(s)`,
-                    error instanceof Error ? error.stack : String(error),
+                    { error },
                 ),
         );
     }

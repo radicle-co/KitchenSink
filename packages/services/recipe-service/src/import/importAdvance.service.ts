@@ -345,7 +345,7 @@ export class ImportAdvanceService {
             } catch (error) {
                 this.logger.error(
                     `import ${header.id} item ${String(item.ordinal)}: starting its parse failed; it is retried`,
-                    errorStack(error),
+                    { error },
                 );
                 // To the back of the line: a start that keeps failing must not hold the front of every call.
                 await this.items.deferItem(header.id, item.ordinal);
@@ -419,7 +419,7 @@ export class ImportAdvanceService {
             } catch (error) {
                 this.logger.error(
                     `import ${header.id} item ${String(item.ordinal)}: matching its job failed; it is retried`,
-                    errorStack(error),
+                    { error },
                 );
             }
 
@@ -515,10 +515,7 @@ export class ImportAdvanceService {
                     outcome = 'paused';
                     privateAllowed = false;
                 } else {
-                    this.logger.error(
-                        `import ${header.id} item ${String(item.ordinal)}: saving it failed`,
-                        errorStack(error),
-                    );
+                    this.logger.error(`import ${header.id} item ${String(item.ordinal)}: saving it failed`, { error });
                     outcome = await this.failed(principal, header, item);
                 }
             }
@@ -678,7 +675,7 @@ export class ImportAdvanceService {
                 // same, because retrying a refusal nothing will change is the loop the hold exists to stop.
                 this.logger.error(
                     `import ${header.id} item ${String(item.ordinal)}: the create path refused a recipe the import judged publishable; it is held`,
-                    errorStack(error),
+                    { error },
                 );
 
                 return this.hold(header, item, holdOf('createRefused', cook));
@@ -706,7 +703,7 @@ export class ImportAdvanceService {
         } catch (error) {
             this.logger.error(
                 `import ${header.id} item ${String(item.ordinal)}: counting the failure failed; it waits`,
-                errorStack(error),
+                { error },
             );
 
             return 'waiting';
@@ -721,10 +718,9 @@ export class ImportAdvanceService {
         try {
             outcome = await this.hold(header, item, holdOf('createRefused', visibilityFactsOf(principal)));
         } catch (error) {
-            this.logger.error(
-                `import ${header.id} item ${String(item.ordinal)}: holding it failed; it waits`,
-                errorStack(error),
-            );
+            this.logger.error(`import ${header.id} item ${String(item.ordinal)}: holding it failed; it waits`, {
+                error,
+            });
 
             return 'waiting';
         }
@@ -963,9 +959,4 @@ export class ImportAdvanceService {
             throw error;
         }
     }
-}
-
-/** A thrown value as log text. Pure. */
-function errorStack(error: unknown): string {
-    return error instanceof Error ? (error.stack ?? error.message) : String(error);
 }

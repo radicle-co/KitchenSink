@@ -50,6 +50,7 @@ import {
 } from '@kitchensink/recipe-core/public-reader-key';
 import { RECIPE_QUEUE_KINDS, recipeQueueArn, recipeQueueUrl } from '@kitchensink/recipe-core/queue-names';
 import { DATABASE_ROLES } from '@kitchensink/db-schema-guard';
+import { fingerprintKeyringSecretName } from '@kitchensink/recipe-core/public-version/fingerprint-keyring-name';
 import { stageDimensions } from '@kitchensink/metric-dimensions';
 import {
     SOURCE_CORRECTED_METRIC,
@@ -388,6 +389,8 @@ export class RecipeServiceStack extends Stack {
             // not a shared one), and there is no service token to inject — recipe forwards the CALLER's own
             // Clerk bearer (see `src/ingredients/FoodServiceClients.factory.ts`).
             FOOD_SERVICE_URL: foodServiceUrl,
+            // The keyring the base stage's data stack owns; the service reads it at run time, by name.
+            FINGERPRINT_KEYRING_SECRET: fingerprintKeyringSecretName(baseStage),
         };
 
         // ── API service (ECS/Fargate behind the shared ALB) ─────────────────────────────────────
@@ -398,6 +401,12 @@ export class RecipeServiceStack extends Stack {
         database.grantConnect(apiTaskRole, DATABASE_ROLES.recipe.app);
         photosBucket.grantReadWrite(apiTaskRole);
         versionsBucket.grantReadWrite(apiTaskRole);
+        // Read only, and this one secret (FR-050a).
+        secretsmanager.Secret.fromSecretNameV2(
+            this,
+            'ImportedFingerprintKeyring',
+            fingerprintKeyringSecretName(baseStage),
+        ).grantRead(apiTaskRole);
 
         // sqs:SendMessage on each queue the API produces onto, and NOTHING more (ARCH-IT-7, ADR-0024 layer 4b,
         // plan U9/U11). One statement PER QUEUE, so each grant reads as "this role may send to exactly this

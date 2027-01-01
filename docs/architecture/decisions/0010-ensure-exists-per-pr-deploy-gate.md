@@ -369,3 +369,8 @@ is open.
     asks the function URL directly and requires IAM's refusal.
 15. **The remote search leg's probe needs the origin from SSM.** A stage whose parameter is absent probes a name
     that cannot resolve, which reads as not serving and deploys. That is the bias of §1.
+
+## Amendment — the web preview is on request
+
+The label `preview` ([ADR-0028](0028-on-demand-sandbox.md), amendment on previews on request) decides only whether the web preview is
+built. It does not gate the service deploys this ADR describes.

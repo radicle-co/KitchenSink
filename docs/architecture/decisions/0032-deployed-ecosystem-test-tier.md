@@ -141,10 +141,10 @@ Per the second ruling, restated by the third: a single job the owner can press t
 suite — _"There should also be a manual job that I can trigger that will run the end to end tests."_ It has
 two profiles, and the difference between them is not a knob — it is a safety boundary.
 
-| profile     | target             | suite                                                                   | trigger                            |
-| ----------- | ------------------ | ----------------------------------------------------------------------- | ---------------------------------- |
-| **sandbox** | the PR's preview   | **the WHOLE e2e suite** — Playwright, service e2e, linkage, Maestro, k6 | manual dispatch, or a live sandbox |
-| **prod**    | production origins | a NON-DESTRUCTIVE subset                                                | manual dispatch + post-deploy gate |
+| profile     | target             | suite                                                                                                                                             | trigger                            |
+| ----------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| **sandbox** | the PR's preview   | **the WHOLE e2e suite** — Playwright, service e2e, linkage, Maestro, k6 (on a PR, Playwright and Maestro only with the label `preview`, ADR-0028) | manual dispatch, or a live sandbox |
+| **prod**    | production origins | a NON-DESTRUCTIVE subset                                                                                                                          | manual dispatch + post-deploy gate |
 
 ⚠️ **The sandbox profile runs EVERY end-to-end tier**, not an API-level subset — _"a manual job that I can
 trigger that will run the end to end tests"_ is plural, and names the same list the ruling opens with:

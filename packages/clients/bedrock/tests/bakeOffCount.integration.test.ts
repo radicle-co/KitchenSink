@@ -457,7 +457,7 @@ describe('the writing half, from the names to the limits', () => {
         await run(['names', makeFolder()]);
         await writeChoosing(folder);
         write({ held: [], planting: [], judging: ['e010'] });
-        await expect(run(['count', folder])).rejects.toThrow(/e010/);
+        await expect(run(['count', folder])).rejects.toThrow(/moved e010/);
     });
 
     it('takes no reading of results for one of pairs, and no length from an answer nobody read', async () => {
@@ -478,5 +478,20 @@ describe('the writing half, from the names to the limits', () => {
 
         writeFileSync(join(folder, 'readings', 'pairs', 'key.json'), JSON.stringify({ kind: 'reading', items: [] }));
         await expect(run(['limits', folder, '--reading', 'pairs'])).rejects.toThrow(/not a reading of pairs/);
+    });
+
+    it('takes no old key for pairs that were picked again', async () => {
+        const folder = makeFolder();
+        const byHand = { recipeId: 'e001', kind: 'honest', steps: [sourceStep('e001')] };
+
+        await run(['names', folder]);
+        await probeNova(folder);
+        await writeChoosing(folder);
+        await run(['pairs', folder]);
+        pairsResult(folder);
+        writeFileSync(join(folder, 'hand.jsonl'), `${JSON.stringify(byHand)}\n`);
+        await run(['pairs', folder]);
+
+        await expect(run(['limits', folder, '--reading', 'pairs'])).rejects.toThrow(/does not fit the pairs/);
     });
 });

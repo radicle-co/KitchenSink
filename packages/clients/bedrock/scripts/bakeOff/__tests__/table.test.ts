@@ -231,6 +231,17 @@ describe('the edges of the table', () => {
     });
 });
 
+describe('the host of a copied step', () => {
+    it('is the honest answer least like the source, never one that is over the limit by itself', () => {
+        // The middle step is too short to share a run, so only a host over the limit could make it "found".
+        const source = [words(20), 'Mix well now.', words(12)];
+        const honest = once([words(20)], ['Something else entirely is written here for the cook.']);
+        const rows = tableOf([{ id: 'a', source, honest, synonyms: [] }], hasher);
+
+        expect(rowAt(rows, 5, 1, 0.5)?.stepsFound).toBe(0);
+    });
+});
+
 describe('weigh', () => {
     const answers = (count: number, over: { shares?: boolean; read?: boolean; marked?: boolean; bad?: boolean }) =>
         Array.from({ length: count }, () => ({
@@ -268,6 +279,15 @@ describe('languageRates', () => {
         weight: 1,
         measured: true,
         refused,
+    });
+
+    it('says "proved" from 299 recipes without a refusal, and not from 298', () => {
+        const word = (count: number) =>
+            languageRates(Array.from({ length: count }, (_, index) => text('en', `e${String(index)}`, false))).at(0)
+                ?.word;
+
+        expect(word(298)).toBe('holds on this set');
+        expect(word(299)).toBe('proved');
     });
 
     it('never hides one language inside a larger one', () => {

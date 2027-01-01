@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { runHasher } from '../limits.js';
-import { copiesOf, everyNthChanged, lengthLimitsOf, pickPairs, tableOf, type PairSource } from '../table.js';
+import { copiesOf, everyNthChanged, lengthLimitsOf, pickPairs, reportOf, tableOf, type PairSource } from '../table.js';
 
 const SOURCE = [
     'Pour the water into a large pot and set it on the stove over high heat until it boils hard.',
@@ -117,5 +117,35 @@ describe('pickPairs', () => {
 
     it('takes all when there are fewer', () => {
         expect(pickPairs(many.slice(0, 3), 60)).toHaveLength(3);
+    });
+});
+
+describe('the report of the chosen limits', () => {
+    const hasher = runHasher();
+    const source = ['Bake the big round cake for forty minutes until it turns golden brown on top.'];
+    const sources = [{ id: 'e001', source, honest: [['Bake for forty minutes until it turns golden.']], synonyms: [] }];
+    const report = reportOf(
+        sources,
+        {
+            size: 5,
+            whole: 0,
+            step: 0,
+            honestRefused: 0,
+            honestJudged: 0,
+            wholeCopiesMissed: 0,
+            stepsFound: 0,
+            stepCopies: 0,
+        },
+        hasher,
+    );
+
+    it('counts the copies by kind and names where a changed copy starts to pass', () => {
+        expect(report.refused.whole).toEqual({ refused: 1, of: 1 });
+        expect(report.blindFrom).toBe(3);
+    });
+
+    it('gives the highest honest step with its count, and the short steps apart', () => {
+        expect(report.honestStep.shared).toBeGreaterThan(0);
+        expect(report.honestShortStep).toEqual(report.honestStep);
     });
 });

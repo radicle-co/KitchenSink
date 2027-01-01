@@ -139,6 +139,7 @@ describe('the writing half, from the names to the limits', () => {
             NOVA_PRO.invocationId,
         ]);
         await run(['write', folder, ...money, '--model', NOVA_PRO.invocationId, '--part', 'choosing']);
+        await run(['pairs', folder]);
 
         mkdirSync(join(folder, 'readings', 'pairs'), { recursive: true });
         writeFileSync(
@@ -223,5 +224,24 @@ describe('the writing half, from the names to the limits', () => {
             `${JSON.stringify({ recipeId: 'e011', kind: 'honest', steps: ['Boil.'] })}\n`,
         );
         await expect(run(['limits', folder, '--reading', 'pairs'])).rejects.toThrow(/e011 is not in the choosing part/);
+    });
+
+    it('refuses a reading of texts that moved since, and a broken line by hand without its text', async () => {
+        const folder = makeFolder();
+        const byHand = (step: string) => JSON.stringify({ recipeId: 'e001', kind: 'honest', steps: [step] });
+
+        await run(['names', folder]);
+        await probeNova(folder);
+        await writeChoosing(folder);
+        writeFileSync(join(folder, 'hand.jsonl'), `${byHand(honestStep('e001'))}\n`);
+        await run(['pairs', folder]);
+        pairsResult(folder);
+        writeFileSync(join(folder, 'hand.jsonl'), `${byHand(`Then ${honestStep('e001')}`)}\n`);
+        await expect(run(['limits', folder, '--reading', 'pairs'])).rejects.toThrow(
+            'the reading does not fit the texts: e001',
+        );
+
+        writeFileSync(join(folder, 'hand.jsonl'), `{"recipeId":"e001",${MARKER}\n`);
+        await expect(run(['limits', folder, '--reading', 'pairs'])).rejects.toThrow('hand.jsonl line 1 does not read');
     });
 });

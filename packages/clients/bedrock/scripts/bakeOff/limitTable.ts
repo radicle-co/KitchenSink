@@ -20,7 +20,8 @@ import { judgeAnswer } from './judge.js';
 import { lengthRatiosOf, nearnessOf, runHasher, type LengthRatios, type Limits } from './limits.js';
 import { assertPrivateFolder, jsonLinesOf, requireJson, writeJson, writePrivate } from './privateFolder.js';
 import { PAIRS_FILE, pairSchema } from './readingFiles.js';
-import { lengthLimitsOf, padded, pickPairs, tableOf, type PairSource } from './table.js';
+import { lengthLimitsOf, padded, pickPairs, reportOf, tableOf, type ChosenReport, type PairSource } from './table.js';
+import { BakeOffRefusal } from './refusal.js';
 
 const HAND_FILE = 'hand.jsonl';
 const HAND_MODEL = 'hand';
@@ -161,7 +162,11 @@ function printValues(rows: readonly TableRow[], print: Print): void {
     }
 }
 
-function lengthsOf(choosing: Choosing, honest: readonly Honest[]): Pick<Limits, 'sentences' | 'characters'> {
+function lengthsOf(
+    choosing: Choosing,
+    honest: readonly Honest[],
+    print: Print,
+): Pick<Limits, 'sentences' | 'characters'> {
     const ratios = (id: string, steps: readonly string[]): LengthRatios => {
         const { language, sourceSteps } = choosing.recipes.find((entry) => entry.id === id)?.recipe ?? {};
 
@@ -178,26 +183,67 @@ function lengthsOf(choosing: Choosing, honest: readonly Honest[]): Pick<Limits, 
             : padded(recipe.sourceSteps, profile.sentencesOf).map((steps) => ratios(id, steps));
     });
 
-    return lengthLimitsOf(
-        honest.map((entry) => ratios(entry.recipeId, entry.steps)),
-        outside,
-    );
+    const measured = honest.map((entry) => ({ entry, ...ratios(entry.recipeId, entry.steps) }));
+    const without = measured.filter(({ sentences, characters }) => sentences === undefined || characters === undefined);
+
+    print(`honest without a length ratio: ${namesOf(without.map(({ entry }) => entry))}`);
+
+    return lengthLimitsOf(measured, outside);
+}
+
+const namesOf = (answers: readonly Honest[]): string =>
+    answers.map((entry) => `${entry.recipeId} ${entry.model}`).join(', ') || 'none';
+
+/**
+ * A reading holds only for the texts its reader saw: a text by hand that moved or changed since, or a mark on none of
+ * them, is refused.
+ */
+function requireAsRead(folder: string, honest: readonly Honest[], marked: ReadonlySet<string>): void {
+    const seen = everyLine(folder, PAIRS_FILE, pairSchema);
+    const now = new Map(honest.map((entry) => [keyOf(entry), JSON.stringify(entry.steps)]));
+    const changed = seen.filter((row) => now.get(keyOf(row)) !== JSON.stringify(row.steps));
+    const shown = new Set(seen.map(keyOf));
+    const unseen = [...marked].filter((key) => !shown.has(key));
+
+    if (changed.length > 0 || unseen.length > 0) {
+        const ids = [...changed.map((row) => row.recipeId), ...unseen].join(' ');
+
+        throw new BakeOffRefusal(`the reading does not fit the texts: ${ids}`);
+    }
+}
+
+const shareOf = ({ share, shared }: ChosenReport['honestStep']): string =>
+    share === undefined ? 'none' : `${share.toFixed(2)} with ${String(shared)} shared runs`;
+
+function printReport({ refused, blindFrom, honestStep, honestShortStep }: ChosenReport, print: Print): void {
+    for (const [kind, tally] of Object.entries(refused)) {
+        print(`copies refused, ${kind}: ${String(tally.refused)} of ${String(tally.of)}`);
+    }
+
+    const blind = blindFrom === undefined ? 'no n' : `n = ${String(blindFrom)}`;
+
+    print(`a whole copy with every n-th word changed passes from ${blind}`);
+    print(`highest honest step: ${shareOf(honestStep)}; under ten words: ${shareOf(honestShortStep)}`);
 }
 
 /** The honest pairs the chosen limits refuse, by id, and the rate by recipe. */
 function printHonest(choosing: Choosing, honest: readonly Honest[], chosen: TableRow, print: Print): void {
     const hasher = runHasher();
-    const refused = honest.filter((entry) => {
-        const near = nearnessOf(entry.steps, sourceOf(choosing, entry.recipeId), chosen.size, hasher);
-
-        return near.whole !== undefined && (near.whole > chosen.whole || (near.step ?? 0) > chosen.step);
-    });
+    const measured = honest.map((entry) => ({
+        entry,
+        near: nearnessOf(entry.steps, sourceOf(choosing, entry.recipeId), chosen.size, hasher),
+    }));
+    const without = measured.filter(({ near }) => near.whole === undefined).map(({ entry }) => entry);
+    const refused = measured
+        .filter(({ near }) => (near.whole ?? 0) > chosen.whole || (near.step ?? 0) > chosen.step)
+        .map(({ entry }) => entry);
     const recipes = new Set(honest.map((entry) => entry.recipeId)).size;
     const refusedRecipes = new Set(refused.map((entry) => entry.recipeId)).size;
 
-    print(`refused honest: ${refused.map((entry) => `${entry.recipeId} ${entry.model}`).join(', ') || 'none'}`);
+    print(`honest without a wording measure: ${namesOf(without)}`);
+    print(`refused honest: ${namesOf(refused)}`);
     print(`recipes with a refused honest answer: ${String(refusedRecipes)} of ${String(recipes)}`);
-    print(refused.length === 0 && recipes >= PROVING_RECIPES ? 'proved' : 'holds on this set');
+    print(refused.length + without.length === 0 && recipes >= PROVING_RECIPES ? 'proved' : 'holds on this set');
 }
 
 /**
@@ -209,6 +255,8 @@ export async function table(given: string, reading: string, print: Print): Promi
     const result = requireJson(join(folder, 'readings', reading, 'result.json'), resultSchema, 'result.json');
     const choosing = await choosingOf(folder);
     const notHonest = new Set(result.marked.map(keyOf));
+    requireAsRead(folder, choosing.honest, notHonest);
+
     const honest = choosing.honest.filter((entry) => !notHonest.has(keyOf(entry)));
     const sources: PairSource[] = choosing.recipes.map(({ id, recipe }) => ({
         id,
@@ -234,10 +282,11 @@ export async function table(given: string, reading: string, print: Print): Promi
         size: chosen.size,
         whole: chosen.whole,
         step: chosen.step,
-        ...lengthsOf(choosing, honest),
+        ...lengthsOf(choosing, honest, print),
     };
 
     writeJson(join(folder, LIMITS_FILE), limits);
     print(`chosen: ${JSON.stringify(limits)}`);
+    printReport(reportOf(sources, chosen, runHasher()), print);
     printHonest(choosing, honest, chosen, print);
 }

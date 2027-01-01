@@ -119,6 +119,8 @@ function printCount(count: ModelCount, print: Print): void {
         print(`${name} least, middle, most: ${[spread?.least, spread?.middle, spread?.most].map(numberOf).join(', ')}`);
     }
 
+    print(`answers without a length ratio: ${String(count.withoutRatio)}`);
+
     for (const { group, asked, shown, conclusion } of count.groups) {
         const share = conclusion ? '' : ', no conclusion';
 

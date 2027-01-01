@@ -122,6 +122,69 @@ export function tableOf(sources: readonly PairSource[], hasher: KeyedHasher): Ta
     });
 }
 
+/** A step with fewer words than this is short: one shared run is much of it. */
+const SHORT_STEP_WORDS = 10;
+
+const isShort = (step: string): boolean =>
+    [...WORDS.segment(step)].filter(({ isWordLike }) => isWordLike === true).length < SHORT_STEP_WORDS;
+
+/** The highest share of one honest step, with its count of shared runs. */
+interface HighestStep {
+    readonly share: number | undefined;
+    readonly shared: number;
+}
+
+/** What one chosen run size and pair of limits does, beyond the numbers that chose it. */
+export interface ChosenReport {
+    readonly refused: Readonly<Partial<Record<Copy['kind'], { readonly refused: number; readonly of: number }>>>;
+    /** The smallest `n` at which a whole copy with every `n`th word changed passes. */
+    readonly blindFrom: number | undefined;
+    readonly honestStep: HighestStep;
+    readonly honestShortStep: HighestStep;
+}
+
+const highestOf = (near: readonly Nearness[]): HighestStep => {
+    const highest = [...near].sort((a, b) => (b.step ?? -1) - (a.step ?? -1) || b.stepShared - a.stepShared).at(0);
+
+    return { share: highest?.step, shared: highest?.stepShared ?? 0 };
+};
+
+/** @returns The copies refused by kind, the blind point, and the highest honest steps. Pure when `hasher` is. */
+export function reportOf(
+    sources: readonly PairSource[],
+    { size, whole, step }: TableRow,
+    hasher: KeyedHasher,
+): ChosenReport {
+    const { copies } = measure(sources, size, hasher);
+    const refused: Partial<Record<Copy['kind'], { refused: number; of: number }>> = {};
+
+    for (const copy of copies) {
+        const tally = refused[copy.kind] ?? { refused: 0, of: 0 };
+
+        refused[copy.kind] = {
+            refused: tally.refused + (over(copy.near, { whole, step }) ? 1 : 0),
+            of: tally.of + 1,
+        };
+    }
+
+    const passed = copies.flatMap((copy) =>
+        copy.kind === 'wholeChanged' && copy.nth !== undefined && !over(copy.near, { whole, step }) ? [copy.nth] : [],
+    );
+    const honestOf = (keep: (text: string) => boolean): HighestStep =>
+        highestOf(
+            sources.flatMap(({ source, honest }) =>
+                honest.map((steps) => nearnessOf(steps.filter(keep), source, size, hasher)),
+            ),
+        );
+
+    return {
+        refused,
+        blindFrom: passed.length === 0 ? undefined : Math.min(...passed),
+        honestStep: honestOf(() => true),
+        honestShortStep: honestOf(isShort),
+    };
+}
+
 const spanOf = (ratios: readonly (number | undefined)[]): { least: number; most: number } | undefined => {
     const numbers = ratios.filter((ratio) => ratio !== undefined);
 

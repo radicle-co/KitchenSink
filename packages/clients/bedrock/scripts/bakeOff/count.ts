@@ -53,6 +53,8 @@ export interface ModelCount {
     readonly added: Tally;
     readonly micros: number;
     readonly spreads: Readonly<Record<'whole' | 'step' | 'sentences' | 'characters', Spread | undefined>>;
+    /** Answers with steps whose length has no ratio. */
+    readonly withoutRatio: number;
     readonly missing: readonly string[];
     readonly groups: readonly Group[];
     readonly floors: { readonly shown: Floor; readonly time: Floor };
@@ -151,6 +153,10 @@ export function countModel(runs: readonly RecipeRun[]): ModelCount {
             sentences: spreadOf(judged.map(({ sentences }) => sentences)),
             characters: spreadOf(judged.map(({ characters }) => characters)),
         },
+        withoutRatio: judged.filter(
+            ({ steps, sentences, characters }) =>
+                steps.length > 0 && (sentences === undefined || characters === undefined),
+        ).length,
         missing: runs.filter((run) => run.missing).map((run) => run.recipeId),
         groups: groupsOf(runs),
         floors: floorsOf(runs),

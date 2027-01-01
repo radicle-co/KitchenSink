@@ -81,6 +81,27 @@ describe('buildComparisonPack', () => {
         ]);
     });
 
+    it('refuses a recipe that stands twice, also when both are planted', () => {
+        const twice = [item('e001', { planted: 'harder' }), item('e001', { model: 'm2', planted: 'reworded' })];
+
+        expect(() => buildComparisonPack(twice, sourceOf, last, 'abcdef')).toThrow(
+            'e001 stands twice in one comparison',
+        );
+    });
+
+    it('gives both lists the same form, so that the form names neither', () => {
+        const steps = ['  Stir it. ', ' \n ', 'Boil\nthe   water.'];
+        const clean = ['Stir it.', 'Boil the water.'];
+        const { pack } = buildComparisonPack(
+            [item('e001', { steps })],
+            () => ({ ...source, steps }),
+            dice(0),
+            'abcdef',
+        );
+
+        expect(pack.at(0)).toMatchObject({ A: clean, B: clean });
+    });
+
     it('refuses a planted recipe that also stands among the others', () => {
         expect(() =>
             buildComparisonPack([item('e001'), item('e001', { planted: 'harder' })], sourceOf, last, 'abcdef'),

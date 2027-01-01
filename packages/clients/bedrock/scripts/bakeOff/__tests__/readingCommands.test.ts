@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -476,23 +476,33 @@ describe('runReading', () => {
     });
 });
 
-const controls = ['harder', 'reworded'].flatMap((kind) =>
-    ['e002', 'e003', 'e004'].map((recipeId, index) => ({
-        recipeId,
-        model: `${kind}${String(index)}`,
-        steps: [`Boil ${MARKER}.`],
-        kind,
-        where: 'step 1',
-    })),
-);
+/** Six controls, each on a recipe of its own, none of them in the choice. */
+const controls = ['e002', 'e003', 'e004', 'e006', 'e007', 'e008'].map((recipeId, index) => ({
+    recipeId,
+    model: 'hand',
+    steps: [`Boil ${MARKER}.`],
+    kind: index < 3 ? 'harder' : 'reworded',
+    where: 'step 1',
+}));
 const comparisonKeySchema = z.object({
     items: z.array(z.object({ label: z.string(), planted: z.string().nullable(), ours: z.enum(['A', 'B']) })),
 });
 
 /** A folder with the controls of a comparison and the choice list. */
 function makeComparisonFolder(planted: readonly unknown[] = controls): string {
-    const folder = makeFolder([judged('e001'), judged('w001'), judged('w001', { model: 'm2' })]);
+    const folder = makeSetFolder({
+        recipes: Array.from({ length: 8 }, (_, index) => makeRecipe(`e00${String(index + 1)}`)),
+        cut: {
+            choosing: ['e001'],
+            judging: ['e002'],
+            planting: ['e003', 'e006', 'e007', 'e008'],
+            reserve: ['e004'],
+            held: ['e005'],
+        },
+    });
+    const rows = [judged('e001'), judged('w001'), judged('w001', { model: 'm2' })];
 
+    writeFileSync(join(folder, 'judged.jsonl'), jsonLines(rows));
     writeFileSync(join(folder, 'plants-one.json'), JSON.stringify(planted));
     run('choose', folder, '--list', 'choice', '--model', 'm1');
 
@@ -557,9 +567,19 @@ describe('runReading, the comparison with the source', () => {
 
         expect(run('score', folder, 'one', '--answers', first)).toBe('The reading does not count.');
         expect(() => run('score', folder, 'one', '--answers', first)).toThrow('same answers');
-        expect(run('score', folder, 'one', '--answers', compared(folder, 'second.jsonl'))).toBe(
-            'easier: 0\nsame: 2\nharder: 0\nno conclusion',
-        );
+
+        const second = compared(folder, 'second.jsonl');
+        const numbers = 'easier: 0\nsame: 2\nharder: 0\nno conclusion';
+
+        expect(run('score', folder, 'one', '--answers', second)).toBe(numbers);
+        // Without the result, only the first reading still says that a second reader has answered.
+        rmSync(join(folder, 'readings/one/result.json'));
+
+        const third = compared(folder, 'third.jsonl');
+
+        writeFileSync(third, readFileSync(third, 'utf8').trim().split('\n').reverse().join('\n') + '\n');
+        expect(() => run('score', folder, 'one', '--answers', third)).toThrow('no third one');
+        expect(run('score', folder, 'one', '--answers', second)).toBe(numbers);
     });
 
     it('ends without a number when the second reader misses a control too', () => {
@@ -580,7 +600,7 @@ describe('runReading, the comparison with the source', () => {
 
     it.each([
         ['two harder controls', controls.slice(1)],
-        ['four harder controls', [...controls, { ...controls.at(0), model: 'harder3' }]],
+        ['four harder controls', [...controls, { ...controls.at(0), model: 'another' }]],
         ['a fault kind', [...controls, { ...plant, model: 'hand' }]],
     ])('refuses a comparison with %s', (_, planted) => {
         expect(() => compare(makeComparisonFolder(planted))).toThrow('planted ones of each kind');

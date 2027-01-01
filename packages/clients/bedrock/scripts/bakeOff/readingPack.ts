@@ -2,6 +2,8 @@
  * What a reader gets: sources and versions under neutral labels in a random order. What stands behind each label is a
  * second thing, which the reader never gets.
  */
+import { hasStepText } from '@kitchensink/recipe-core/step-text';
+
 import { BakeOffRefusal } from './refusal.js';
 import type { ComparisonItem } from './scoreComparison.js';
 import type { ControlKind, FaultKind, KeyItem } from './scoreReading.js';
@@ -96,10 +98,14 @@ type ComparisonLine = Omit<Source, 'steps'> & {
     readonly B: readonly string[];
 };
 
+/** The steps in one form: a blank step, padding or a line break would show which list is the source. Pure. */
+const plainSteps = (steps: readonly string[]): readonly string[] =>
+    steps.filter(hasStepText).map((step) => step.replaceAll(/\s+/gu, ' ').trim());
+
 /**
  * As {@link buildPack}, but the source steps and ours stand as `A` and `B`, on sides that the dice throw for each line.
  *
- * @throws {BakeOffRefusal} As {@link buildPack}.
+ * @throws {BakeOffRefusal} As {@link buildPack}, and when a recipe stands twice: its source would show itself.
  */
 export function buildComparisonPack(
     items: readonly PackItem[],
@@ -110,7 +116,14 @@ export function buildComparisonPack(
     readonly pack: readonly ComparisonLine[];
     readonly key: readonly (Omit<ComparisonItem, 'planted'> & Pick<PackItem, 'planted'>)[];
 } {
-    const read = labelled(items, below, part).map((item) => ({
+    const ordered = labelled(items, below, part);
+    const twice = items.find((item, index) => items.findIndex((other) => other.recipeId === item.recipeId) < index);
+
+    if (twice !== undefined) {
+        throw new BakeOffRefusal(`${twice.recipeId} stands twice in one comparison`);
+    }
+
+    const read = ordered.map((item) => ({
         ...item,
         ours: below(2) === 0 ? ('A' as const) : ('B' as const),
     }));
@@ -118,8 +131,10 @@ export function buildComparisonPack(
     return {
         pack: read.map(({ label, recipeId, steps: version, ours }) => {
             const { steps, ...shown } = sourceOf(recipeId);
+            const source = plainSteps(steps);
+            const our = plainSteps(version);
 
-            return { label, ...shown, A: ours === 'A' ? version : steps, B: ours === 'A' ? steps : version };
+            return { label, ...shown, A: ours === 'A' ? our : source, B: ours === 'A' ? source : our };
         }),
         key: read.map((item) => ({ ...keyItemOf(item), ours: item.ours })),
     };

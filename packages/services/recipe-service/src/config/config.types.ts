@@ -703,6 +703,29 @@ export const testPrincipalContainmentConfigMeta: Record<keyof TestPrincipalConta
 };
 
 // ---------------------------------------------------------------------------
+// Public Versions Config (FR-090)
+// ---------------------------------------------------------------------------
+
+/**
+ * The switch of public versions: market codes with commas, none by default. It is read as text, so that no value
+ * stops the service; `import/publicVersion/publicVersionSwitch.ts` says which codes count.
+ */
+export const publicVersionConfigSchema = z.object({
+    PUBLIC_VERSION_MARKETS: z.string().default(''),
+});
+
+/** Typed public-version configuration. */
+export type PublicVersionConfig = z.infer<typeof publicVersionConfigSchema>;
+
+/** Secret/non-secret metadata. A list of market codes is not a secret. */
+export const publicVersionConfigMeta: Record<keyof PublicVersionConfig, ConfigFieldMeta> = {
+    PUBLIC_VERSION_MARKETS: {
+        secret: false,
+        description: 'Markets where public versions are on, comma-separated codes (FR-090); empty is off',
+    },
+};
+
+// ---------------------------------------------------------------------------
 // Composite: Full API Config
 // ---------------------------------------------------------------------------
 
@@ -728,6 +751,7 @@ export const apiConfigSchema = baseConfigSchema
     .merge(ingredientVerificationConfigSchema)
     .merge(parseJobConfigSchema)
     .merge(testPrincipalContainmentConfigSchema)
+    .merge(publicVersionConfigSchema)
     // The DB connection is an either/or (URL vs discrete IAM parts), so it is intersected in rather
     // than merged — a union is not a ZodObject and cannot be `.merge()`d.
     .and(databaseConnectionSchema)

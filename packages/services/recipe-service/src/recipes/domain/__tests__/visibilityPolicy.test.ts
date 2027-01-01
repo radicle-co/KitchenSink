@@ -728,7 +728,7 @@ describe('evaluateVisibility — fromPerson', () => {
         });
 
     it('denies Public with its own discriminant, even for a DRAFT request (a draft is public by default)', () => {
-        const decision = ask({ fromPerson: true, sourceCorrected: false, publicVersionCopy: false });
+        const decision = ask({ fromPerson: true, sourceCorrected: false });
 
         expect(decision).toMatchObject({ allowed: false, denial: 'fromPerson' });
         expect(decision.reason.length).toBeGreaterThan(0);
@@ -748,7 +748,7 @@ describe('evaluateVisibility — fromPerson', () => {
             denial: 'policy',
         });
         expect(ask(all)).toMatchObject({ denial: 'sourceConflict' });
-        expect(ask({ fromPerson: true, sourceCorrected: false, publicVersionCopy: false })).toMatchObject({
+        expect(ask({ fromPerson: true, sourceCorrected: false })).toMatchObject({
             denial: 'fromPerson',
         });
     });
@@ -777,34 +777,24 @@ describe('the staff-correction hold (migration 0092)', () => {
         hasAvailablePrivateSlot: true,
         sourceConflict: false,
         fromPerson: false,
+        publicVersionCopy: false,
     } as const;
 
     it('refuses a request for Public on a held recipe, as the sourceCorrected denial', () => {
-        const decision = evaluateVisibility({
-            ...ASK,
-            requested: PUBLIC,
-            sourceCorrected: true,
-            publicVersionCopy: false,
-        });
+        const decision = evaluateVisibility({ ...ASK, requested: PUBLIC, sourceCorrected: true });
 
         expectDecision(decision, false);
         expect(!decision.allowed && decision.denial).toBe('sourceCorrected');
     });
 
     it('never refuses Private because of the hold, and allows Public once the hold is gone (the only difference)', () => {
-        expectDecision(
-            evaluateVisibility({ ...ASK, requested: PRIVATE, sourceCorrected: true, publicVersionCopy: false }),
-            true,
-        );
-        expectDecision(
-            evaluateVisibility({ ...ASK, requested: PUBLIC, sourceCorrected: false, publicVersionCopy: false }),
-            true,
-        );
+        expectDecision(evaluateVisibility({ ...ASK, requested: PRIVATE, sourceCorrected: true }), true);
+        expectDecision(evaluateVisibility({ ...ASK, requested: PUBLIC, sourceCorrected: false }), true);
     });
 
     it('a clone of a held recipe defaults to Private whoever clones it', () => {
         const held = { sourceConflict: false, fromPerson: false, sourceCorrected: true, publicVersionCopy: false };
-        const open = { ...held, sourceCorrected: false, publicVersionCopy: false };
+        const open = { ...held, sourceCorrected: false };
 
         expect(defaultCloneVisibility(RecipeSourceType.USER_CREATED, null, REAL_ENFORCING, PUBLIC, held)).toBe(PRIVATE);
         expect(defaultCloneVisibility(RecipeSourceType.USER_CREATED, null, REAL_ENFORCING, PUBLIC, open)).toBe(PUBLIC);

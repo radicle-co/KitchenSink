@@ -274,7 +274,7 @@ function publicRefusalOf(
  * never publishes, ADR-0040), then the copy guard, then private-only, then `sourceConflict` (the feature-020 seam), then `fromPerson`, then `sourceCorrected`, then
  * `statementRequired` (which survives 020). One call asks them all, so no route can ask them in another order. Pure.
  *
- * @param input - The status and visibility after the write, the source, the caller's containment, and the two evidence-derived facts.
+ * @param input - The status and visibility after the write, the source, and the caller's containment; each fact is documented on its field.
  * @returns The first refusal for a published, public result; else an allow.
  */
 export function evaluatePublishedState(

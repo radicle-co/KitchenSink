@@ -31,7 +31,6 @@ import {
     readSourceOf,
     isUnmappedOriginError,
     type OriginSource,
-    Origin,
 } from '@kitchensink/recipe-core/recipe-state';
 import { RecipeSourceType, RecipeStatus, RecipeVisibility, recipeStatusSchema } from '@kitchensink/recipe-core';
 
@@ -93,7 +92,6 @@ import {
 import {
     defaultCloneVisibility,
     evaluateVisibility,
-    copyGuard,
     NOT_A_COPY,
     savesPrivateOnChoice,
     type VisibilityPolicyInput,
@@ -2073,6 +2071,7 @@ export class RecipesService {
         // counted or refused for slots - whatever visibility it lands with. The slot is taken when the cook publishes it
         // (`update`).
         // ⛔ ONE TRANSACTION, exactly as `create` — the clone and its first version row commit together.
+        const record = copiedRecordOf(source.recipe);
         const created = await this.dal.transaction(async (tx) => {
             // The CLONER's byline: the clone is theirs, so they are its author and its first version's editor.
             const byline = await this.bylineIn(tx, principal);
@@ -2090,11 +2089,8 @@ export class RecipesService {
                     }),
                     fromPerson: await this.gate.fromPersonHeld(tx, source.recipe.id, statementKind),
                     sourceCorrected: source.recipe.sourceCorrectionHold,
-                    // The clone keeps the record and is never the public version, so it is a copy when the source has one.
-                    publicVersionCopy: copyGuard({
-                        origin: Origin.ORIGIN_UNSTATED,
-                        sourceRecordId: source.recipe.sourceRecordId,
-                    }),
+                    // The clone keeps the record and is never the public version, so it is a copy when it has one.
+                    publicVersionCopy: record !== undefined,
                 },
             );
             const cloned = await this.dal.create(
@@ -2125,7 +2121,7 @@ export class RecipesService {
                     sourceUrl: source.recipe.sourceUrl,
                     sourceAttribution: attribution,
                     clonedFromId: source.recipe.id,
-                    record: copiedRecordOf(source.recipe),
+                    record,
                     hasSubstantiveEdit: false,
                     ...bylineColumnsOf(byline),
                     ingredientNamesText: ingredientNamesText(source.ingredients, identities),

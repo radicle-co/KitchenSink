@@ -32,7 +32,6 @@ import type {
     RecipeStatus,
     RecipeVisibility,
 } from '@kitchensink/recipe-core';
-import type { CopyFacts } from '../domain/visibilityPolicy.js';
 import { encodeOrigin, Origin, type OriginSource, type OriginValue } from '@kitchensink/recipe-core/recipe-state';
 import type { RecipeListSortBy } from '../dto/listRecipes.query.dto.js';
 import {
@@ -48,6 +47,7 @@ import { withDecodedSource } from './decodedSource.js';
 import { PrivateSlotsDal } from './privateSlots.dal.js';
 import { coverPhotoLateral } from './coverPhotoSql.js';
 import type { SlotFacts } from '../domain/privateSlotPolicy.js';
+import type { CopyFacts } from '../domain/visibilityPolicy.js';
 
 /** A single instruction line to persist (the DAL assigns 1-based `stepNumber` from array order). */
 export interface StepInput {

@@ -227,6 +227,7 @@ describe('a clone of a third-party private copy', () => {
         const response = await makePublic();
 
         expect(response.status).toBe(400);
+        expect(recipeApiErrorSchema.parse(await response.json()).code).toBe('INVALID_VISIBILITY');
         expect(setVisibility).not.toHaveBeenCalled();
     });
 });

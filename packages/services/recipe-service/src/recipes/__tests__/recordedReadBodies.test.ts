@@ -94,6 +94,7 @@ describe('the bodies recorded before the public-version fields', () => {
             },
             FAKE_DATABASE,
             UNLIMITED_PRIVATE_SLOTS,
+            { offersFor: () => Promise.resolve(new Map()) },
         );
         const body = overTheWire(
             await builder.build(makePrincipal(), makeHeader({ visibility: 'private' }), { limit: 100 }),

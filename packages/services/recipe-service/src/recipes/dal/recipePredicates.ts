@@ -117,6 +117,18 @@ export function readableBy(viewerId: string): SQL {
     return and(activeRecipe(), viewableBy(viewerId), publishedOrOwnedBy(viewerId)) as SQL;
 }
 
+/** The terms under which every reader can open a row that is not deleted. No owner widening. */
+const everyReaderTerms = (): SQL[] => [
+    eq(recipes.visibility, 'public'),
+    eq(recipes.status, 'published'),
+    not(hiddenFromReadersSql()),
+];
+
+/** Whether every reader can open a row that is not deleted: `public`, `published` and not held. */
+export function openToEveryReader(): SQL {
+    return and(...everyReaderTerms()) as SQL;
+}
+
 /**
  * The community read predicate: {@link activeRecipe} AND `visibility = 'public'` AND `status = 'published'` AND NOT held AND NOT
  * owned by `viewerId` — what the Discover surface shows: other cooks' finished, shared recipes. It is STRICTER than
@@ -126,11 +138,5 @@ export function readableBy(viewerId: string): SQL {
  * @param viewerId - The requesting principal's app-user ULID, whose own recipes are excluded.
  */
 export function communityOf(viewerId: string): SQL {
-    return and(
-        activeRecipe(),
-        eq(recipes.visibility, 'public'),
-        eq(recipes.status, 'published'),
-        not(hiddenFromReadersSql()),
-        ne(recipes.ownerId, viewerId),
-    ) as SQL;
+    return and(activeRecipe(), ...everyReaderTerms(), ne(recipes.ownerId, viewerId)) as SQL;
 }

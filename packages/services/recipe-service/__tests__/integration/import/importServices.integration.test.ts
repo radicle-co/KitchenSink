@@ -57,6 +57,7 @@ import { ImportService } from '../../../src/import/import.service.js';
 import {
     IMPORT_ADVANCE_LIMITS,
     IMPORT_PASTE_MODE,
+    PUBLIC_VERSIONS_OPEN,
     RECIPE_IMPORT_ITEMS_DAL,
     RECIPE_IMPORT_LINES_DAL,
     RECIPE_IMPORTS_DAL,
@@ -65,6 +66,7 @@ import { ImportAdvanceService } from '../../../src/import/importAdvance.service.
 import { ImportLineView } from '../../../src/import/importLineView.js';
 import { ImportStepService } from '../../../src/import/importStep.service.js';
 import { ImportViewBuilder } from '../../../src/import/importView.builder.js';
+import { ItemOffers } from '../../../src/import/publicVersion/itemOffers.js';
 import { PRIVATE_SLOTS, type PrivateSlotsPort } from '../../../src/import/privateSlots.port.js';
 import {
     FREE_PRIVATE_SLOT_LIMIT,
@@ -162,6 +164,8 @@ async function compile(slots: PrivateSlotsPort = UNLIMITED_PRIVATE_SLOTS, ingred
     const module = await Test.createTestingModule({
         providers: [
             ImportViewBuilder,
+            ItemOffers,
+            { provide: PUBLIC_VERSIONS_OPEN, useValue: false },
             ImportLineView,
             ImportService,
             ImportStepService,

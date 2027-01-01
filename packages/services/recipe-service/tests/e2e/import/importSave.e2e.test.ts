@@ -38,6 +38,7 @@ import { DEFAULT_IMPORT_ADVANCE_LIMITS } from '../../../src/import/domain/import
 import { ImportAdvanceService } from '../../../src/import/importAdvance.service.js';
 import { ImportLineView } from '../../../src/import/importLineView.js';
 import { ImportViewBuilder } from '../../../src/import/importView.builder.js';
+import { ItemOffers } from '../../../src/import/publicVersion/itemOffers.js';
 import { privateSlotsOf } from '../../../src/import/privateSlots.port.js';
 import { PrivateSlotsDal } from '../../../src/recipes/dal/privateSlots.dal.js';
 import { FREE_PRIVATE_SLOT_LIMIT as LIMIT } from '../../../src/recipes/domain/privateSlotPolicy.js';
@@ -141,7 +142,7 @@ function composeAdvance(
         app.get(IngredientsService),
         create === undefined ? recipes : { create },
         slots,
-        new ImportViewBuilder(imports, items, allowance, db, slots),
+        new ImportViewBuilder(imports, items, allowance, db, slots, new ItemOffers(db, false)),
         DEFAULT_IMPORT_ADVANCE_LIMITS,
     );
 }
@@ -486,6 +487,7 @@ describe('the bulk import stops at the free private limit (LOCAL e2e, real Postg
             allowance,
             db,
             privateSlotsOf(booted.app.get(RecipesService)),
+            new ItemOffers(db, false),
         ).build(makePrincipal({ userId: FULL_COOK }), header, { limit: 10 });
 
         expect(view.pause).toStrictEqual({ reason: 'outOfSlots' });

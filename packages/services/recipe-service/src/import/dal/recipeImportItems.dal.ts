@@ -520,6 +520,8 @@ export class RecipeImportItemsDal {
         const rows = await this.db
             .select({
                 ...itemColumnsWithoutPayload(),
+                // The offer is judged from it; it is bounded, unlike the payload.
+                evidence: recipeImportItems.evidence,
                 fileCuisine: sql<string | null>`${recipeImportItems.payload} ->> 'cuisine'`,
                 fileServings: payloadInt('servings'),
                 filePrepTimeMinutes: payloadInt('prepTimeMinutes'),
@@ -552,7 +554,7 @@ export class RecipeImportItemsDal {
                 stepCount,
                 ...row
             }) => ({
-                ...toListedItem(row),
+                ...toItem({ ...row, payload: null }),
                 saveFacts: {
                     file: {
                         cuisine: fileCuisine,
@@ -1060,7 +1062,7 @@ export class RecipeImportItemsDal {
     }
 }
 
-/** The item's columns but the payload and the page's facts (the list reads neither document). */
+/** The item's columns but the payload and the page's facts; `findPage` adds the facts. */
 function itemColumnsWithoutPayload() {
     return {
         importId: recipeImportItems.importId,

@@ -23,6 +23,7 @@ import { importViewSchema } from '../../recipes/import.schema.js';
 import { cookKeyOf } from '../domain/importHold.js';
 import { visibilityFactsOf } from '../domain/importVisibility.js';
 import { ImportViewBuilder } from '../importView.builder.js';
+import type { ItemOffers } from '../publicVersion/itemOffers.js';
 import type { PrivateSlotsPort } from '../privateSlots.port.js';
 import {
     FAKE_DATABASE,
@@ -42,11 +43,13 @@ function build(options: {
     readonly unsavedPrivate?: number;
     readonly verdicts?: { count: number; latest: string | null };
     readonly allowance?: typeof ALLOWANCE;
+    readonly offers?: Awaited<ReturnType<ItemOffers['offersFor']>>;
 }) {
     const findPage = vi.fn(async (_importId: string, _after: number | undefined, _limit: number) => [
         ...(options.items ?? []),
     ]);
     const stateOf = vi.fn<ImportAllowanceDal['stateOf']>(async () => options.allowance ?? ALLOWANCE);
+    const offersFor = vi.fn<ItemOffers['offersFor']>(() => Promise.resolve(options.offers ?? new Map()));
     const builder = new ImportViewBuilder(
         {
             countsByStage: vi.fn(async () => COUNTS),
@@ -57,9 +60,10 @@ function build(options: {
         { stateOf },
         FAKE_DATABASE,
         options.slots ?? UNLIMITED_PRIVATE_SLOTS,
+        { offersFor },
     );
 
-    return { builder, findPage, stateOf };
+    return { builder, findPage, stateOf, offersFor };
 }
 
 const view = (
@@ -507,5 +511,25 @@ describe('ImportViewBuilder', () => {
 
             expect(b.version).not.toBe(a.version);
         });
+    });
+
+    it('adds each item’s source and offer, asks with the free slot, and moves the version with them', async () => {
+        const items = [makeListedItem({ ordinal: 0 }), makeListedItem({ ordinal: 1 })];
+        const added = {
+            source: { classification: 'thirdParty' as const, domain: 'example.com' },
+            offer: { kind: 'publicExists' as const, status: 'writing' as const, recipeId: null },
+        };
+        const { builder, offersFor } = build({ items, offers: new Map([[1, added]]) });
+
+        const answered = await builder.build(makePrincipal(), makeHeader({ visibility: 'private' }), { limit: 100 });
+        const without = await view({ items });
+
+        expect(importViewSchema.parse(answered).items.map((item) => item.offer)).toStrictEqual([
+            undefined,
+            added.offer,
+        ]);
+        expect(answered.items[1]).toMatchObject(added);
+        expect(offersFor).toHaveBeenCalledWith(makePrincipal().userId, items, { hasSlot: true, budgetSpent: false });
+        expect(answered.version).not.toBe(without.version);
     });
 });

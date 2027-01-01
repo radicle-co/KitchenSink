@@ -24,6 +24,15 @@ interface VersionItem {
     readonly visibility: string | null;
     readonly recipeId: string | null;
     readonly issue: { readonly reason: string } | null;
+    readonly source?: { readonly classification: string; readonly domain: string | null };
+    readonly offer?: {
+        readonly kind: string;
+        readonly credit?: string;
+        readonly reason?: string;
+        readonly holdEndsOn?: string;
+        readonly status?: string;
+        readonly recipeId?: string | null;
+    };
 }
 
 /** Everything the digest reads. */
@@ -50,6 +59,25 @@ export interface ImportVersionFacts {
     readonly nextAfter: number | null;
     /** The verdicts on record for the import's lines: how many, and when the latest landed. */
     readonly verdicts: { readonly count: number; readonly latest: string | null };
+}
+
+/** The source and offer of an item, in a fixed order; nothing for an item with neither. Pure. */
+function offerTupleOf({ source, offer }: VersionItem): unknown[] {
+    if (offer === undefined) {
+        return [];
+    }
+
+    return [
+        source === undefined ? null : [source.classification, source.domain],
+        [
+            offer.kind,
+            offer.credit ?? null,
+            offer.reason ?? null,
+            offer.holdEndsOn ?? null,
+            offer.status ?? null,
+            offer.recipeId ?? null,
+        ],
+    ];
 }
 
 /**
@@ -80,6 +108,7 @@ export function importViewVersionOf(facts: ImportVersionFacts, sha256Hex: (text:
             item.visibility,
             item.recipeId,
             item.issue === null ? null : item.issue.reason,
+            ...offerTupleOf(item),
         ]),
         facts.nextAfter,
         [verdicts.count, verdicts.latest],

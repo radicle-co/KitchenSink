@@ -98,3 +98,29 @@ describe('importViewVersionOf', () => {
         expect(versionOf(patch)).not.toBe(importViewVersionOf(BASE, sha256Hex));
     });
 });
+
+describe('importViewVersionOf: a pasted item’s source and offer', () => {
+    const source = { classification: 'thirdParty', domain: 'example.com' } as const;
+    const offer = {
+        kind: 'publicExists',
+        status: 'published',
+        recipeId: '66666666-6666-4666-8666-0000000000b1',
+    } as const;
+    const versionWith = (patch: object) => versionOf({ items: [{ ...BASE.items[0], source, offer, ...patch }] });
+
+    const changes: readonly [string, object][] = [
+        ['the source classification', { source: { ...source, classification: 'paid' } }],
+        ['the source domain', { source: { ...source, domain: null } }],
+        ['the source being told', { source: undefined }],
+        ['the offer kind', { offer: { ...offer, kind: 'publicOnly' } }],
+        ['the offer credit', { offer: { ...offer, credit: 'paid' } }],
+        ['the offer reason', { offer: { ...offer, reason: 'budget' } }],
+        ['the end of a hold', { offer: { ...offer, holdEndsOn: '2027-06-01' } }],
+        ['the holding recipe’s status', { offer: { ...offer, status: 'inReview' } }],
+        ['the holding recipe', { offer: { ...offer, recipeId: '66666666-6666-4666-8666-0000000000b2' } }],
+    ];
+
+    it.each(changes)('moves when %s changes', (_name, patch) => {
+        expect(versionWith(patch)).not.toBe(versionWith({}));
+    });
+});

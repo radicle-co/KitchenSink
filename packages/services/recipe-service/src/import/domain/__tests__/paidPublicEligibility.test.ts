@@ -40,6 +40,7 @@ const ROWS: readonly (readonly [string, SourceFacts, PaidPublicEligibility])[] =
         recent('2027-06-01'),
     ],
     ['no date at all', PAID, UNDATED],
+    ['a young first import refuses without a date', { ...PAID, firstImportedOn: '2026-10-31' }, UNDATED],
     [
         "today's page date wins over an old first import",
         { ...PAID, publishedOn: TODAY, firstImportedOn: '2025-01-15' },

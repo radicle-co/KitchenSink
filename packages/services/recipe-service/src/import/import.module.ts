@@ -12,6 +12,7 @@ import { ConfigService } from '@nestjs/config';
 
 import type { PasteImportMode } from '@kitchensink/recipe-core';
 
+import type { ApiConfig } from '../config/config.types.js';
 import { ImportAllowanceDal } from '../common/dal/importAllowance.dal.js';
 import { DrizzleProvider } from '../database/database.module.js';
 import type { RecipeDrizzle } from '../database/client.js';
@@ -28,6 +29,7 @@ import { ImportService } from './import.service.js';
 import {
     IMPORT_ADVANCE_LIMITS,
     IMPORT_PASTE_MODE,
+    PUBLIC_VERSIONS_OPEN,
     RECIPE_IMPORT_ITEMS_DAL,
     RECIPE_IMPORT_LINES_DAL,
     RECIPE_IMPORTS_DAL,
@@ -36,6 +38,8 @@ import { ImportAdvanceService } from './importAdvance.service.js';
 import { ImportLineView } from './importLineView.js';
 import { ImportStepService } from './importStep.service.js';
 import { ImportViewBuilder } from './importView.builder.js';
+import { ItemOffers } from './publicVersion/itemOffers.js';
+import { publicVersionMarketsIn, publicVersionsOpen } from './publicVersion/publicVersionSwitch.js';
 import { PRIVATE_SLOTS, privateSlotsOf } from './privateSlots.port.js';
 import { FingerprintReadiness } from './publicVersion/fingerprintReadiness.js';
 
@@ -69,6 +73,13 @@ import { FingerprintReadiness } from './publicVersion/fingerprintReadiness.js';
             useFactory: (config: ConfigService): PasteImportMode =>
                 config.getOrThrow<PasteImportMode>('IMPORT_PASTE_MODE'),
         },
+        {
+            provide: PUBLIC_VERSIONS_OPEN,
+            inject: [ConfigService],
+            useFactory: (config: ConfigService<ApiConfig, true>): boolean =>
+                publicVersionsOpen(publicVersionMarketsIn(config)),
+        },
+        ItemOffers,
         {
             provide: PRIVATE_SLOTS,
             inject: [RecipesService],

@@ -58,7 +58,7 @@ export type PaidPublicEligibility =
     | { readonly kind: 'allowed' }
     | { readonly kind: 'unknown' }
     | { readonly kind: 'refused'; readonly reason: 'publisherOptOut' | 'aiOptOut' | 'paidSignature' }
-    /** `holdEndsOn` is there only when a date of the page is known. */
+    /** `holdEndsOn` is there only when the page's own date is known. */
     | { readonly kind: 'refused'; readonly reason: 'paidRecent'; readonly holdEndsOn?: string };
 
 /** The signals whose absence from a reading means that nobody knows whether the page may be named (FR-012b). */
@@ -134,7 +134,7 @@ function creditOf(
  * @param facts - What is known of the source.
  * @param lists - The paid sites, the federal publishers and the honoured licences.
  * @param covers - How a list of sites matches a site.
- * @returns The classification. A stated opt-out does not change it: see {@link paidPublicEligibility}.
+ * @returns The classification. A stated opt-out does not change it: see {@link statedOptOut}.
  */
 export function classifySource(facts: SourceFacts, lists: SourceLists, covers: ListCovers): SourceClassification {
     const onPaidList = typeof facts.site === 'string' && covers(lists.paidSite, facts.site);
@@ -160,6 +160,17 @@ const readDay = (day: string | null | undefined, today: string): string | undefi
     return parsed.success && parsed.data >= EARLIEST_PAGE_DAY && parsed.data <= today ? parsed.data : undefined;
 };
 
+/**
+ * Whether a clearly paid page states no date its hold can start from.
+ *
+ * @param facts - What is known of the source.
+ * @param clock - Milliseconds since the epoch.
+ * @returns Whether {@link paidPublicEligibility} needs the day of the first import. Pure.
+ */
+export function lacksHoldStart(facts: SourceFacts, clock: { readonly now: () => number }): boolean {
+    return isClearlyPaid(facts) && readDay(facts.publishedOn, dayOf(clock.now())) === undefined;
+}
+
 /** The same day of the month, the hold's months later, or that month's last day. In UTC. */
 function holdEndOf(start: string): string {
     const from = new Date(start);
@@ -171,24 +182,37 @@ function holdEndOf(start: string): string {
 }
 
 /**
+ * The opt-out that the page states. It is the one refusal that an open source is asked about.
+ *
+ * @param facts - What is known of the source.
+ * @returns The refusal, or `undefined` when no opt-out is stated: an unread one states nothing. Pure.
+ */
+export function statedOptOut(facts: SourceFacts): Extract<PaidPublicEligibility, { kind: 'refused' }> | undefined {
+    if (facts.publisherOptOut === true) {
+        return { kind: 'refused', reason: 'publisherOptOut' };
+    }
+
+    return facts.aiOptOut === true ? { kind: 'refused', reason: 'aiOptOut' } : undefined;
+}
+
+/**
  * Whether a public version that Commise writes may be made of this page. A clearly read refusal wins over a signal that was
  * not read, and only a clearly paid page has a signature rule or a hold. A source that is open and is published in the
- * cook's own words does not ask this.
+ * cook's own words asks only {@link statedOptOut}.
  *
  * @param facts - What is known of the source.
  * @param clock - Milliseconds since the epoch.
- * @returns `allowed`, `unknown`, or the first reason that refuses, with the day that ends a hold when it is known.
+ * @returns `allowed`, `unknown`, or the first reason that refuses, with the day that ends a hold
+ *     when the page's own date gives it.
  */
 export function paidPublicEligibility(
     facts: SourceFacts,
     clock: { readonly now: () => number },
 ): PaidPublicEligibility {
-    if (facts.publisherOptOut === true) {
-        return { kind: 'refused', reason: 'publisherOptOut' };
-    }
+    const optOut = statedOptOut(facts);
 
-    if (facts.aiOptOut === true) {
-        return { kind: 'refused', reason: 'aiOptOut' };
+    if (optOut !== undefined) {
+        return optOut;
     }
 
     if (isClearlyPaid(facts)) {
@@ -197,7 +221,8 @@ export function paidPublicEligibility(
         }
 
         const today = dayOf(clock.now());
-        const start = readDay(facts.publishedOn, today) ?? readDay(facts.firstImportedOn, today);
+        const published = readDay(facts.publishedOn, today);
+        const start = published ?? readDay(facts.firstImportedOn, today);
 
         if (start === undefined) {
             return { kind: 'refused', reason: 'paidRecent' };
@@ -206,7 +231,8 @@ export function paidPublicEligibility(
         const holdEndsOn = holdEndOf(start);
 
         if (today < holdEndsOn) {
-            return { kind: 'refused', reason: 'paidRecent', holdEndsOn };
+            // A date from the first import would tell the cook when somebody else imported the page.
+            return { kind: 'refused', reason: 'paidRecent', ...(published === undefined ? {} : { holdEndsOn }) };
         }
     }
 

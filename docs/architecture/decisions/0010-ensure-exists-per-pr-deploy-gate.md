@@ -384,11 +384,11 @@ only, so the changes of a run that was replaced while it waited, or that failed,
 - Not two end states (the change tool with a `base`): a change that a failed run left live and that was taken back
   afterwards compares as unchanged. Each commit of the range is looked at.
 - Only the deploy job counts. The web check after it does not, in either direction.
-- When the count cannot be told, everything is deployed. A repeated run is refused instead, because only a repeated run
-  can be older than the last deploy.
+- When the count cannot be told, everything is deployed. A repeated run is refused instead: a first attempt is normally
+  the newest run, and a repeated one often is not.
 - A run older than a green deploy, or than a newer deploy that started and did not end green, is refused. Production
   goes back by a revert on `main`.
 - A first start by hand deploys everything and asks nobody.
 
 Still open: a deploy by hand through `deployInfra.yml` does not count, so that part may be deployed once more, and a
-repeat of an old run of it is not seen.
+repeat of an old run of it is not seen. An older first attempt whose count cannot be told deploys everything.

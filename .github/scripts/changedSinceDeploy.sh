@@ -54,7 +54,7 @@ changed_since_decide() {
     elif [ "$relation" = 'before' ]; then
         echo 'refuse'
     elif [ "$attempt" -gt 1 ] && { [ "$relation" = 'unknown' ] || [ "$relation" = 'unrelated' ]; }; then
-        # Only a repeated run can be older than the last green deploy, so "everything" could put old code live.
+        # A first attempt is normally the newest run, a repeated one often is not: "everything" could put old code live.
         echo 'refuse'
     elif [ "$event" = 'workflow_dispatch' ]; then
         echo 'all'
@@ -246,7 +246,8 @@ changed_since_evaluate() {
     # An empty path list would match every file of the repository, so it is an error and never "everything".
     local listed
     local -a groups
-    if ! jq -e 'type == "object" and length > 0 and all(.[]; type == "array" and length > 0)' <<<"$FILTERS" >/dev/null ||
+    if ! jq -e 'type == "object" and length > 0 and all(.[]; type == "array" and length > 0
+        and all(.[]; type == "string" and length > 0))' <<<"$FILTERS" >/dev/null ||
         ! listed=$(jq -r 'keys_unsorted[]' <<<"$FILTERS"); then
         echo '::error::changed-since: FILTERS is not an object of non-empty path lists' >&2
         return 2

@@ -35,7 +35,7 @@ describe('changedSinceDeploy decide', () => {
         ['push', '1', 'before', 'refuse'],
         ['push', '2', 'before', 'refuse'],
         ['workflow_dispatch', '2', 'before', 'refuse'],
-        // Only a repeated run can be old, so a repeated run without a count is refused.
+        // A repeated run is often not the newest, so without a count it is refused.
         ['push', '2', 'unknown', 'refuse'],
         ['push', '3', 'unrelated', 'refuse'],
         ['workflow_dispatch', '2', 'unknown', 'refuse'],

@@ -210,6 +210,8 @@ interface Scenario {
     readonly event?: 'push' | 'workflow_dispatch';
     readonly attempt?: number;
     readonly brokenPath?: string;
+    /** A path map in place of the workflow's. */
+    readonly map?: string;
 }
 
 interface Outcome {
@@ -229,7 +231,7 @@ const legs = (outputs: Record<string, string>): Flags =>
  *
  * @sideEffect Clones a repository, writes stub answers and spawns `bash`.
  */
-const evaluate = ({ history, own, runs, event = 'push', attempt = 1, brokenPath }: Scenario): Outcome => {
+const evaluate = ({ history, own, runs, event = 'push', attempt = 1, brokenPath, map }: Scenario): Outcome => {
     const clone = history.checkout(own);
     const dir = mkdtempSync(join(workdir, 'case-'));
     const outputFile = join(dir, 'output');
@@ -285,7 +287,7 @@ const evaluate = ({ history, own, runs, event = 'push', attempt = 1, brokenPath 
             GITHUB_EVENT_NAME: event,
             GITHUB_RUN_ATTEMPT: String(attempt),
             GITHUB_OUTPUT: outputFile,
-            FILTERS: filters(),
+            FILTERS: map ?? filters(),
         },
     });
     const status = result.status ?? -1;
@@ -519,6 +521,19 @@ describe('changedSinceDeploy evaluate: an old run is refused', () => {
         expectRefused(evaluate({ history, own: stacks, attempt: 2, runs: [newer, green(deployed)] }));
     });
 
+    it('a run older than one whose deploy job was cancelled after it had begun', () => {
+        const { history, deployed, stacks, recipe } = threeMerges();
+        const newer: Run = { sha: recipe, conclusion: 'cancelled', jobs: [job('cancelled')] };
+
+        expectRefused(evaluate({ history, own: stacks, attempt: 2, runs: [newer, green(deployed)] }));
+    });
+
+    it('a repeated run when a newer deploy started on a commit the checkout does not have', () => {
+        const { history, deployed, recipe } = threeMerges();
+
+        expectRefused(evaluate({ history, own: recipe, attempt: 2, runs: [failed('0'.repeat(40)), green(deployed)] }));
+    });
+
     it('does not refuse for a newer run whose deploy job was cancelled before it ran', () => {
         const { history, deployed, stacks, recipe } = threeMerges();
         const newer: Run = { sha: recipe, conclusion: 'cancelled', jobs: [job('cancelled', 'completed', 0)] };
@@ -584,6 +599,26 @@ describe('changedSinceDeploy evaluate: when the count cannot be told', () => {
 
         expectRefused(evaluate({ history, own: stacks, attempt: 2, runs }));
         expectEverything(evaluate({ history, own: recipe, runs }), reason);
+    });
+
+    it('counts past a newer run that still waits and lists no job', () => {
+        const { history, stacks, recipe } = threeMerges();
+        const pending: Run = { sha: recipe, status: 'pending', conclusion: null, jobs: [] };
+
+        expect(evaluate({ history, own: recipe, runs: [pending, green(stacks)] }).deploys).toEqual(deploys('recipe'));
+    });
+
+    it.each([
+        ['an empty group', '{"recipe": []}'],
+        ['an empty path', '{"recipe": [""]}'],
+        ['a path that is no text', '{"recipe": [1]}'],
+    ])('decides nothing on a map with %s, which would match every file or none', (_what, map) => {
+        const { history, stacks, recipe } = threeMerges();
+        const outcome = evaluate({ history, own: recipe, runs: [green(stacks)], map });
+
+        expect(outcome.status).toBe(2);
+        expect(outcome.log).toContain('FILTERS');
+        expect(outcome.argv).toBe('');
     });
 
     it('deploys everything, asking nobody, on a first start by hand (O4)', () => {

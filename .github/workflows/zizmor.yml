@@ -123,7 +123,7 @@
 #       `aws-actions/configure-aws-credentials@v4`; now the same SHAs every sibling uses
 #       (`d23441a4… # v6.1.0`, `7474bc46… # v4.3.1`).
 #     • artipacked 2 → 0. Both checkouts take `persist-credentials: false`. Verified the precondition the
-#       2 DECLARED exceptions above turn on: NEITHER workflow pushes, fetches or otherwise talks to
+#       DECLARED exceptions above turn on: NEITHER workflow pushes, fetches or otherwise talks to
 #       `origin` (and neither runs `dorny/paths-filter`), so nothing needed the credential — these are
 #       fixes, not new declared ignores, and the declared count is unchanged.
 #     • excessive-permissions 3 → 0. Both held their WRITE grants (`pull-requests: write`, and

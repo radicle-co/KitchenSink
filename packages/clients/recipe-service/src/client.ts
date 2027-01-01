@@ -76,6 +76,8 @@ import {
     VersionConflictError,
 } from './errors.js';
 import type {
+    PublishPublicVersionResult,
+    StartPublicVersionInput,
     CloneCollectionRequest,
     Collection,
     CollectionRecipeMembership,
@@ -138,6 +140,14 @@ import {
     withdrawParseJobLinesRequestSchema,
     parseJobResponseSchema,
     publicVersionRefusalSchema,
+    publicVersionJobResponseSchema,
+    publicVersionOfferResponseSchema,
+    publicVersionRecipeResponseSchema,
+    publicVersionStateResponseSchema,
+    publishPublicVersionRequestSchema,
+    startLaterPublicVersionRequestSchema,
+    startPublicVersionRequestSchema,
+    startPublicVersionResponseSchema,
     recipeNutritionRequestSchema,
     privateSlotUsageSchema,
     recipeNutritionResponseSchema,
@@ -162,6 +172,12 @@ import type {
     IngredientFoodNutritionResponse,
     IngredientNameProposalsResponse,
     ParseJobResponse,
+    PublicVersionJobResponse,
+    PublicVersionOfferResponse,
+    PublicVersionRecipeResponse,
+    PublicVersionStateResponse,
+    PublishPublicVersionRequest,
+    StartPublicVersionResponse,
     PrivateSlotUsage,
     RecipeApiError,
     RecipeNutritionResponse,
@@ -342,6 +358,11 @@ async function normalizeResponse(response: Response): Promise<RawResponse> {
     const body = response.ok ? JSON.parse(text) : safeJson(text);
 
     return { status: response.status, body };
+}
+
+/** The path of one public-version job. Pure. */
+function publicVersionJobPath(jobId: string): string {
+    return `/api/v1/public-version-jobs/${encodeURIComponent(jobId)}`;
 }
 
 export class RecipeServiceClient {
@@ -771,6 +792,131 @@ export class RecipeServiceClient {
         const res = await this.send('GET', `/api/v1/ingredients/${encodeURIComponent(id)}/status`);
 
         return this.expect(res, 200, ingredientSchema);
+    }
+
+    // ─── Public versions (003B) ─────────────────────────────────────────────────────────────────
+    //
+    // The rules of each route are in `specs/003B-public-rewrite/contracts/publicVersion.api.md`. A refusal is a
+    // `PublicVersionRefusedError`.
+
+    /**
+     * Start writing a public version, from an import item or from a saved recipe (`202`).
+     *
+     * @param input - The route, by `target`, and its body.
+     * @returns The job and its state, new or the live one of an earlier Start.
+     * @throws {PublicVersionRefusedError} on a refusal; {@link PrivateSlotsFullError} or
+     *   {@link ImportQuotaExceededError} when the private save of a Both Start is refused.
+     * @sideEffect Performs an authenticated HTTP request that creates a job.
+     */
+    public async startPublicVersion(input: StartPublicVersionInput): Promise<StartPublicVersionResponse> {
+        const res = await this.sendStart(input);
+
+        return this.expect(res, 202, startPublicVersionResponseSchema);
+    }
+
+    /** The request of {@link startPublicVersion}, one arm for each route. */
+    private sendStart(input: StartPublicVersionInput): Promise<RawResponse> {
+        switch (input.target) {
+            case 'item':
+                return this.send(
+                    'POST',
+                    `/api/v1/import/${encodeURIComponent(input.importId)}/items/${encodeURIComponent(String(input.ordinal))}/public-version`,
+                    this.request('startPublicVersion', startPublicVersionRequestSchema, input.request),
+                );
+            case 'recipe':
+                return this.send(
+                    'POST',
+                    `/api/v1/recipes/${encodeURIComponent(input.recipeId)}/public-version`,
+                    this.request('startPublicVersion', startLaterPublicVersionRequestSchema, input.request),
+                );
+        }
+    }
+
+    /**
+     * `GET /api/v1/public-version-jobs/{jobId}` — the caller's job (`200`). A state that this build does not know reads
+     * as `unrecognised`.
+     *
+     * @throws {NotFoundError} when the job is gone or belongs to another user.
+     * @sideEffect Performs an authenticated HTTP request.
+     */
+    public async getPublicVersionJob(jobId: string): Promise<PublicVersionJobResponse> {
+        const res = await this.send('GET', publicVersionJobPath(jobId));
+
+        return this.expect(res, 200, publicVersionJobResponseSchema);
+    }
+
+    /**
+     * Publish the cook's edited version (`201`, or `200` for a job that an earlier call had published).
+     *
+     * @param jobId - The job.
+     * @param request - The edited title and steps, and what the page showed.
+     * @returns The public recipe, and whether it was published before this call.
+     * @throws {PublicVersionRefusedError} on a refusal; {@link PrivateSlotsFullError} or
+     *   {@link ImportQuotaExceededError} when a limit refuses it.
+     * @sideEffect Performs an authenticated HTTP request that writes a public recipe.
+     */
+    public async publishPublicVersion(
+        jobId: string,
+        request: PublishPublicVersionRequest,
+    ): Promise<PublishPublicVersionResult> {
+        const res = await this.send(
+            'POST',
+            `${publicVersionJobPath(jobId)}/publish`,
+            this.request('publishPublicVersion', publishPublicVersionRequestSchema, request),
+        );
+        const published = this.expect<PublicVersionRecipeResponse>(res, [201, 200], publicVersionRecipeResponseSchema);
+
+        return { ...published, replayed: res.status === 200 };
+    }
+
+    /**
+     * Keep the version's paste as a private recipe instead (`201`, or `200` when it was kept before).
+     *
+     * @throws {PublicVersionRefusedError} on a refusal; {@link PrivateSlotsFullError} or
+     *   {@link ImportQuotaExceededError} when a limit refuses it.
+     * @sideEffect Performs an authenticated HTTP request that writes a recipe.
+     */
+    public async keepPrivatePublicVersion(jobId: string): Promise<PublicVersionRecipeResponse> {
+        const res = await this.send('POST', `${publicVersionJobPath(jobId)}/keepPrivate`);
+
+        return this.expect(res, [201, 200], publicVersionRecipeResponseSchema);
+    }
+
+    /**
+     * Have the version written again (`202`).
+     *
+     * @throws {PublicVersionRefusedError} when no attempt is left or the job cannot run again.
+     * @sideEffect Performs an authenticated HTTP request that puts the job back in the queue.
+     */
+    public async retryPublicVersion(jobId: string): Promise<PublicVersionStateResponse> {
+        const res = await this.send('POST', `${publicVersionJobPath(jobId)}/retry`);
+
+        return this.expect(res, 202, publicVersionStateResponseSchema);
+    }
+
+    /**
+     * Cancel the job (`200`). A published job stays published, so read the returned state.
+     *
+     * @sideEffect Performs an authenticated HTTP request that ends the job; on the public-only path it also discards
+     *   the import.
+     */
+    public async cancelPublicVersionJob(jobId: string): Promise<PublicVersionStateResponse> {
+        const res = await this.send('POST', `${publicVersionJobPath(jobId)}/cancel`);
+
+        return this.expect(res, 200, publicVersionStateResponseSchema);
+    }
+
+    /**
+     * `GET /api/v1/recipes/{recipeId}/public-version/offer` — what the later route offers for a saved recipe (`200`).
+     * The whole answer: an offer with a newer server's word has no `offer`.
+     *
+     * @throws {NotFoundError} for another cook's recipe, a missing one, or one with no source record.
+     * @sideEffect Performs an authenticated HTTP request.
+     */
+    public async getPublicVersionOffer(recipeId: string): Promise<PublicVersionOfferResponse> {
+        const res = await this.send('GET', `/api/v1/recipes/${encodeURIComponent(recipeId)}/public-version/offer`);
+
+        return this.expect(res, 200, publicVersionOfferResponseSchema);
     }
 
     // ─── Parse jobs ─────────────────────────────────────────────────────────────────────────────
@@ -1601,7 +1747,7 @@ export class RecipeServiceClient {
     }
 
     /**
-     * On the expected success `status`, **parse** the body with `schema` and return the validated value;
+     * On an expected success `status` (one, or a list), **parse** the body with `schema` and return the validated value;
      * otherwise throw the typed error for the status. This is parse-don't-validate at the wire boundary
      * (DA1): the transport returns *validated domain values*, not `as`-casts, so a server response that
      * has drifted from `@kitchensink/recipe-core` fails loudly here at the edge (a typed parse error)
@@ -1619,8 +1765,8 @@ export class RecipeServiceClient {
      * @throws the typed error (via {@link toError}) on any non-`status` response, or a `ZodError` when the
      *   `status` body fails the schema.
      */
-    private expect<T>(res: RawResponse, status: number, schema: z.ZodType): T {
-        if (res.status === status) {
+    private expect<T>(res: RawResponse, status: number | readonly number[], schema: z.ZodType): T {
+        if ([status].flat().includes(res.status)) {
             return schema.parse(res.body) as T;
         }
 

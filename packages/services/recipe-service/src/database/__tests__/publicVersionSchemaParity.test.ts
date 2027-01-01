@@ -13,7 +13,7 @@ import {
     PUBLIC_VERSION_JOB_REFUSALS,
     PUBLIC_VERSION_JOB_STATES,
     PUBLIC_VERSION_LIVE_JOB_STATES,
-} from '@kitchensink/recipe-core/public-version/job-expiry';
+} from '@kitchensink/recipe-core';
 
 import { SOURCE_RECORD_CLASSES, SOURCE_RECORD_CLASSIFICATIONS } from '../schema/recipeSourceRecords.js';
 import { RECIPE_PUBLIC_CREDITS } from '../schema/recipes.js';

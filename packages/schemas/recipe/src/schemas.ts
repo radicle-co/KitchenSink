@@ -18,6 +18,7 @@ export * from './schemas/photos.schema.js';
 export * from './schemas/ratings.schema.js';
 export * from './schemas/import.schema.js';
 export * from './schemas/parseJobs.schema.js';
+export * from './schemas/publicVersion.schema.js';
 export * from './schemas/recipes.schema.js';
 export * from './schemas/search.schema.js';
 export * from './schemas/versions.schema.js';

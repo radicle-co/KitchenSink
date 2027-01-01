@@ -322,6 +322,7 @@ describe('account-erasure worker — scoped erasure on the real schema (T137 int
 
             return rows.map((row) => row.public_id);
         };
+
         const kept = await insertRecipe(OWNER_A, 'Public Recipe', { visibility: 'public' });
         const removed = await insertRecipe(OWNER_A, 'Private Recipe');
         const given = await publicIds(kept);

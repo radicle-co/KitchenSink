@@ -10,7 +10,7 @@ TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/useAcc
   with the recipes read is still asserted.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialog.test.tsx` blob=7878588882c906de8a467d5a231e981d5d7817be
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialog.test.tsx` blob=faeb295eedbf4096485e0eb86057e54a034f2be7
 
 - kind: assertionEdit
 - reason: one row passed the list's failure text as the announcement, which the dialog is no longer given. It now

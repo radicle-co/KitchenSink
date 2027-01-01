@@ -43,7 +43,7 @@ These are settled. This spec specifies them and does not reopen them.
 | D17 | The paste box lives on the chooser path. The editor's Paste sheet stays for ingredient and step lists. No "Paste from clipboard" button on mobile (Settled 34). Section names keep the "For the glaze: " step prefix as plain text. Pasted imports appear in "Your imports".                                                                                                                                                                                                                                                                                                                                                    | UI Designer                                                   |
 | D18 | A change from a detected third-party source to "I wrote this" saves normally. The recipe cannot go public until a person clears it. Private is never blocked.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Owner ruling 2026-11-15                                       |
 | D19 | At the AI spend ceiling the paste ends with a clear message and a path to type the recipe. It never waits for next month. The page's main photo follows §6.8.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Owner rulings 2026-11-15                                      |
-| D25 | At import the cook chooses Private, Public (a Commise-written version) or Both (spec 004 `FR-065`). If the rewrite cannot run, only Private is offered. Until the Commise-written version ships (spec 003B, planned), the rewrite cannot run, so a copy shows only Private, as D8 already draws.                                                                                                                                                                                                                                                                                                                                | Owner ruling 2026-11-15                                       |
+| D25 | At import the cook chooses Private, Public (a Commise-written version) or Both (spec 004 `FR-065`). If the rewrite cannot run, only Private is offered. Until the Commise-written version ships (spec 003B, planned), the rewrite cannot run, so a copy shows only Private, as D8 already draws. With it, a question takes the place of the S10 line and button (§12).                                                                                                                                                                                                                                                          | Owner ruling 2026-11-15                                       |
 | D26 | The page is read on the device in tiers: schema.org data, then microdata, then a rule-based reader, then an on-device AI tier when the account setting allows it (on by default on mobile, off on web), each a strict yes or no (spec 004 `FR-064`). The cook never reviews the extraction. P5 keeps the ingredient match review (ADR-0071) and the statement.                                                                                                                                                                                                                                                                  | Owner ruling 2026-11-15                                       |
 | D27 | "Where is this recipe from?" is asked only when part of the recipe was pasted and the cook gave no statement (S9). Its choices are: I wrote this; from a web page; from a cookbook or magazine; from another person; keep it private (spec 016). The §7.4 keys and the S9 boards are re-specified to that set.                                                                                                                                                                                                                                                                                                                  | Owner ruling 2026-11-15                                       |
 | D28 | The private copy keeps the page's wording, with food matching, and shows the source author's name (spec 004 `FR-066`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Owner ruling 2026-11-15                                       |
@@ -275,9 +275,9 @@ There is no drag anywhere (WCAG 2.5.7 not engaged).
 
 | Element           | Longest English                                                                       | Overflow rule                                                                                                                                                                       |
 | ----------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Import button     | "Import recipe" (13)                                                                  | Full width on phone. From 840 min-width 160, wraps to 2 lines, never truncates                                                                                                      |
+| Import button     | "Import recipe" (13)                                                                  | Full width on phone. From 840 min-width 160. The label never breaks and is never cut (§6.9)                                                                                         |
 | Save button       | "Save and replace" (16)                                                               | Same                                                                                                                                                                                |
-| Duplicate actions | "Replace my copy" (15)                                                                | Stacked full width below 840. From 840 one row, each wraps to 2 lines                                                                                                               |
+| Duplicate actions | "Replace my copy" (15)                                                                | Stacked full width below 840. From 840 one row, and stacked when one label does not fit. A label never breaks (§6.9)                                                                |
 | Menu item         | "Photograph a recipe card" (24), hint "A file, or your library from another app" (41) | Title and hint wrap, no line limit. Dial width `min(312, window - 32)`, menu 320. At +35% a hint wraps to 3 lines, and the dial column scrolls inside itself if it runs out of room |
 | Card recipe name  | A title up to the recipe title cap                                                    | Wraps, at most 3 lines, then ellipsis. Full name in the accessible name                                                                                                             |
 | Card URL          | Up to 2,000 characters                                                                | `overflow-wrap: anywhere`, 2 lines, ellipsis                                                                                                                                        |
@@ -550,6 +550,22 @@ control shows it with "Remove photo". Removing it is final for that copy.
 **Credit and alt text.** Under the image in (1) and (3): "Photo from {site}" (`privateCopy.photoCredit`, `meta`, linked
 to the source page). The alt text is "{title}, photo from {site}" (`privateCopy.photoAlt`). The rights line has two forms
 (§7.4). All copy needs a check before ship.
+
+### 6.9 Short labels
+
+At the largest text, a button label that does not fit shows the copy of its short key. The rule is S19 in
+`docs/design/publicVersion/spec.md`. These labels of this spec have one. Keys
+are under `importMessages.*`:
+
+| Key                              | Copy            | Full label                  |
+| -------------------------------- | --------------- | --------------------------- |
+| `chooser.pasteShort`             | "Paste"         | `chooser.paste`             |
+| `chooser.writeShort`             | "Write it"      | `chooser.write`             |
+| `paste.writeItShort`             | "Write it"      | `paste.writeIt`             |
+| `paste.duplicate.newCopyShort`   | "Import"        | `paste.duplicate.newCopy`   |
+| `paste.duplicate.replaceShort`   | "Replace"       | `paste.duplicate.replace`   |
+| `paste.replace.saveShort`        | "Save"          | `paste.replace.save`        |
+| `paste.replace.chooseAgainShort` | "Choose a copy" | `paste.replace.chooseAgain` |
 
 ## 7. Content
 
@@ -981,9 +997,8 @@ Each new board is drawn from the decisions and the existing `ImportWizardStep` a
 old paste board. Every redrawn board uses role names, even sizes only (the existing boards use 13, 15 and 17, which the
 type-scale ruling retired), and no Public option for a web page.
 
-The boards draw the state after the spec 004 AI fallback: both platforms show the paste item with "Text, or a whole web page". The web P1
-board adds one more variant with the page-only hint, `ImportPasteEmptyWeb1280` adds a page-only S1 frame, and W6 draws S21
-with `refused.noRecipePageOnly` and the S22 board, for the PR C release (§14).
+The boards that are not redrawn (below) draw the state after the spec 004 AI fallback: both platforms show the paste item with "Text, or a whole web page". The web P1
+board adds one more variant with the page-only hint, for the PR C release (§14).
 
 **Sample values, the same on every board.** URL `https://www.allrecipes.com/recipe/26317/chicken-pot-pie-ix/` (site
 `allrecipes.com`, recipe "Chicken pot pie"). Dates as `Intl` long form, day month year: "2 November 2026". Private

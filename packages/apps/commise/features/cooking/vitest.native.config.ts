@@ -34,6 +34,8 @@ export default defineConfig({
             'expo-audio': fileURLToPath(new URL('./test-utils/expoAudioStub.ts', import.meta.url)),
             // The recipe cover's photo is `expo-image`, a native module; the design system's stand-in renders it.
             'expo-image': fileURLToPath(import.meta.resolve('@commise/ui/testing/expo-image')),
+            // The phone's notifications bind native code; the stub is a phone that was never asked.
+            'expo-notifications': fileURLToPath(new URL('./test-utils/expoNotificationsStub.ts', import.meta.url)),
             // `@commise/ui/keep-awake`'s native hold calls a native module with no jsdom runtime; the stub records holds.
             'expo-keep-awake': fileURLToPath(import.meta.resolve('@commise/ui/testing/expo-keep-awake')),
             // `react-native-safe-area-context` reports window insets from a native module with no jsdom runtime.

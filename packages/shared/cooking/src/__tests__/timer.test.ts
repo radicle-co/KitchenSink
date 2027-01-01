@@ -363,6 +363,38 @@ describe('cancel and restore (Undo)', () => {
     });
 });
 
+describe('alerted and alertMissed: the phone alert stands for the app’s sound (plan 0020, KTD5 and KTD6)', () => {
+    const alerted = { kind: 'alerted', id: 't1', run: 1, nowMs: 92 * MINUTE } as const;
+    const missed = { ...alerted, kind: 'alertMissed' } as const;
+
+    it('turns a ringing timer into endedAway, and back again, raising nothing', () => {
+        const heard = reduceTimer(ringingState(), alerted);
+        const back = reduceTimer(heard.state, missed);
+
+        expect(timerOf(heard.state)).toMatchObject({ kind: 'endedAway', endedAt: 90 * MINUTE, run: 1 });
+        expect(timerOf(back.state)).toMatchObject({ kind: 'ringing', endedAt: 90 * MINUTE, run: 1 });
+        expect([...heard.events, ...back.events]).toEqual([]);
+    });
+
+    it('lands on a timer whose end the record has not written: the list settles first', () => {
+        const result = reduceTimer(started(), alerted);
+
+        expect(timerOf(result.state)).toMatchObject({ kind: 'endedAway' });
+        expect(reduceTimer(result.state, { kind: 'ring', nowMs: 93 * MINUTE }).state).toBe(result.state);
+    });
+
+    it('changes nothing for another run, or for a timer in another state', () => {
+        const ringing = ringingState();
+        const heard = reduceTimer(ringing, alerted).state;
+        const running = started();
+
+        expect(reduceTimer(ringing, { ...alerted, run: 2 }).state).toBe(ringing);
+        expect(reduceTimer(heard, { ...missed, run: 2 }).state).toBe(heard);
+        expect(reduceTimer(ringing, missed).state).toBe(ringing);
+        expect(reduceTimer(running, { ...missed, nowMs: MINUTE }).state).toBe(running);
+    });
+});
+
 describe('silence: ended, and no longer sounding', () => {
     const silence = { kind: 'silence', id: 't1', run: 1, nowMs: 92 * MINUTE } as const;
 

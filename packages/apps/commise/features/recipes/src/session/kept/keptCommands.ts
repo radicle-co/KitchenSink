@@ -329,10 +329,13 @@ function touchedByTimer(doc: KeptDocument, command: TimerCommand): KeptDocument[
                 : withEntry(doc, recipeId, { ...entry, lastTouch: new Date(command.nowMs).toISOString() });
         }
 
+        // None of these is an act of the cook; the phone's alert, shown or not, included.
         case 'discardUndo':
         case 'restore':
         case 'readmit':
         case 'settleAway':
+        case 'alerted':
+        case 'alertMissed':
         case 'ring':
         case 'rematch':
             return doc.entries;

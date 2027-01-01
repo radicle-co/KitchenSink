@@ -12,6 +12,7 @@ export type { RecipeServicesTreeProps } from './RecipeServicesTree.js';
 export { keptTimerSchema } from './kept/keptRecord.js';
 export { endsCookSession } from './endsCookSession.js';
 export { createKeptSessionStore } from './kept/keptSessionStore.js';
+export { cookAtTimer, settledKeptSnapshot } from './kept/cookAtTimer.js';
 export { activeTimerOf } from './kept/keptTimerAdapter.js';
 export type { KeptCommand, KeptOutcome } from './kept/keptCommands.js';
 export type { KeptSessionStore, KeptSessionStoreDeps, KeptSnapshot } from './kept/keptSessionStore.js';

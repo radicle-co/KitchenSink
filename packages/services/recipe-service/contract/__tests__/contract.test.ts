@@ -305,6 +305,10 @@ describe('the leaf property', () => {
     // the Public Suffix List (`sourceLink.ts`), which the editor and the service must read one way: a hand-rolled suffix
     // table would be the reinvention library-first refuses. It is pure and browser-safe, and its ONLY dependency is its own
     // data-and-parser core, `tldts-core`, which has none (asserted below).
+    //
+    // ⚠️ Re-justified again for the language vote (003B-FR-012c): `eld`, which has no dependencies (asserted below).
+    // Only the server's detector module imports it, no barrel re-exports that module, and `languageDetectorImporters.test.ts`
+    // in repoGuards fails on any other importer, so web and mobile bundle none of it.
     it('is only safe because recipe-core is ITSELF a leaf of zod and dependency-free parsers', async () => {
         const manifest = JSON.parse(
             await readFile(join(SERVICE_ROOT, '../../shared/recipe-core/package.json'), 'utf8'),
@@ -318,7 +322,8 @@ describe('the leaf property', () => {
             return Object.keys({ ...parser.dependencies, ...parser.peerDependencies });
         };
 
-        expect(Object.keys(manifest.dependencies).sort()).toStrictEqual(['numeric-quantity', 'tldts', 'zod']);
+        expect(Object.keys(manifest.dependencies).sort()).toStrictEqual(['eld', 'numeric-quantity', 'tldts', 'zod']);
+        expect(await dependenciesOf('eld')).toStrictEqual([]);
         expect(await dependenciesOf('numeric-quantity')).toStrictEqual([]);
         expect(await dependenciesOf('tldts')).toStrictEqual(['tldts-core']);
         expect(await dependenciesOf('tldts-core')).toStrictEqual([]);

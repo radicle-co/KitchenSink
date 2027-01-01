@@ -125,7 +125,7 @@ describe('previewAsked.sh', () => {
     });
 
     it('names only paths that exist, so a rename cannot quietly stop a sign-in change from asking', () => {
-        const named = [...readFileSync(SCRIPT, 'utf8').matchAll(/(?:"\$web|packages\/apps)\/[^"*|)\s]+/gu)].map(
+        const named = [...readFileSync(SCRIPT, 'utf8').matchAll(/(?:"\$web|packages\/apps)\/[^"'*|)\s]+/gu)].map(
             ([text]) => text.replace('"$web', WEB),
         );
 

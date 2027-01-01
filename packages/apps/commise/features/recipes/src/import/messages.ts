@@ -1,4 +1,7 @@
 import { type LocalizedMessages, type PluralText } from '@commise/i18n';
+
+import { type ChoiceMessages, choiceMessages } from './choiceMessages.js';
+
 /**
  * @module @commise/features-recipes/import/messages — user-facing copy for bulk import's ingredient matching: the mode
  * choice, the review wizard, its states, Save and leave, the end summary and the lines to check
@@ -14,6 +17,8 @@ import { type LocalizedMessages, type PluralText } from '@commise/i18n';
  *
  * A matched LINE's words — Search for a food, the prompts, Change, "your choice", the late review note — are not here:
  * they are the neutral matched-line copy (`ingredientMatching/messages.ts`), which the editor's paste flow reads too.
+ *
+ * `choice` is the copy of the public version, from `./choiceMessages.ts` and `docs/design/publicVersion/spec.md`.
  *
  * ⚠️ Every accessible name that differs from its control's visible words STARTS with those words (WCAG 2.5.3, label in
  * name), and names its line, because a list shows several controls with the same words at once.
@@ -102,7 +107,10 @@ export interface ImportMessages {
         readonly confirm: string;
         /** The sheet's close control (house form "Close {thing}"). Closing keeps reviewing, and the name says so. */
         readonly close: string;
+        /** Said when the cook leaves a writing that goes on without them. */
+        readonly saved: string;
     };
+    readonly choice: ChoiceMessages;
     readonly summary: {
         readonly title: string;
         /** Contains `{source}`, `{when}` (already formatted by the host). */
@@ -222,7 +230,9 @@ export const importMessages: LocalizedMessages<ImportMessages> = {
             keep: 'Keep reviewing',
             confirm: 'Save and leave',
             close: 'Close and keep reviewing',
+            saved: 'Kept in To review in My recipes.',
         },
+        choice: choiceMessages.en,
         summary: {
             title: 'Your library is in',
             from: 'From {source}, {when}.',

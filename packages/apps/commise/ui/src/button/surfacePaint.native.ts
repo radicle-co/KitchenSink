@@ -81,6 +81,13 @@ export function buttonSurfacePaint(
         case 'ghost':
         case 'quiet':
             return { backgroundColor: pressed ? pressWash(theme, tone) : 'transparent', borderWidth: 0 };
+        case 'soft':
+            return { backgroundColor: pressed ? pressWash(theme, tone) : colors.chipFill, borderWidth: 0 };
+        case 'raised':
+            return {
+                backgroundColor: pressed ? pressWash(theme, tone) : colors.backFill,
+                borderWidth: 0,
+            };
         case 'destructiveConfirm':
             return { backgroundColor: pressed ? colors.dangerPressed : colors.danger, borderWidth: 0 };
     }

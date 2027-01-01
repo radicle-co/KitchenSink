@@ -72,6 +72,25 @@ describe.each(['light', 'dark'] as const)('native button paint (%s)', (scheme) =
 });
 
 // Parity item 4: the press fill is ONE rule (`pressWash`) that Button and the toggle both read.
+describe.each(['light', 'dark'] as const)('the soft and raised tiers (%s)', (scheme) => {
+    const theme = themeFor(scheme);
+
+    it('wear their own fill at rest, and neither paints a shadow', () => {
+        const soft = buttonSurfacePaint(theme, 'soft', 'paper');
+        const raised = buttonSurfacePaint(theme, 'raised', 'paper');
+
+        expect(soft.backgroundColor).toBe(theme.colors.chipFill);
+        expect(raised.backgroundColor).toBe(theme.colors.backFill);
+        expect(soft.elevation).toBeUndefined();
+        // The raised shadow is `Elevated`'s, drawn by the Button.
+        expect(raised.elevation).toBeUndefined();
+    });
+
+    it.each(['soft', 'raised'] as const)('%s presses to the press of the surface it sits on', (surface) => {
+        expect(buttonSurfacePaint(theme, surface, 'paper', true).backgroundColor).toBe(theme.press.paper);
+    });
+});
+
 describe.each(['light', 'dark'] as const)('the native press fill (%s)', (scheme) => {
     const theme = themeFor(scheme);
 

@@ -14,11 +14,12 @@ import { FOCUS_RING_CLASS } from '../focusRingClass.js';
 const tokens = (classes: string): readonly string[] => classes.split(/\s+/u);
 
 describe('FOCUS_RING_CLASS', () => {
-    it('has the four recipes and no more', () => {
+    it('has the five recipes and no more', () => {
         expect(Object.keys(FOCUS_RING_CLASS).sort((a, b) => a.localeCompare(b))).toEqual([
             'floating',
             'inset',
             'offset',
+            'peer',
             'within',
         ]);
     });
@@ -32,6 +33,16 @@ describe('FOCUS_RING_CLASS', () => {
                 'focus-visible:ring-offset-2',
                 `focus-visible:ring-offset-(${SURFACE_VAR},var(--color-${kebab(SURFACE_TONES.canvas.fill)}))`,
             ]),
+        );
+    });
+
+    it('peer: an inside ring drawn by a later sibling while the peer itself has the focus', () => {
+        for (const name of tokens(FOCUS_RING_CLASS.peer).filter((token) => token.includes('ring'))) {
+            expect(name).toMatch(/^peer-focus-visible:ring-/u);
+        }
+
+        expect(tokens(FOCUS_RING_CLASS.peer)).toEqual(
+            expect.arrayContaining(['hidden', 'peer-focus-visible:block', 'peer-focus-visible:ring-inset']),
         );
     });
 

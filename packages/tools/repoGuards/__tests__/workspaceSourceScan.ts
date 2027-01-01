@@ -28,8 +28,10 @@ export function trackedPackageFiles(): string[] {
         .filter((path) => path !== '');
 }
 
+const SOURCE_EXTENSION = /\.[cm]?[jt]sx?$/u;
+
 /** JavaScript and TypeScript sources, declaration files excluded. */
-export const isSource = (path: string): boolean => /\.[cm]?[jt]sx?$/u.test(path) && !path.endsWith('.d.ts');
+export const isSource = (path: string): boolean => SOURCE_EXTENSION.test(path) && !path.endsWith('.d.ts');
 
 /**
  * The names a manifest declares in any dependency field.
@@ -104,8 +106,6 @@ export function moduleSpecifiers(fileName: string, text: string): string[] {
 
     return found;
 }
-
-const SOURCE_EXTENSION = /\.[cm]?[jt]sx?$/u;
 
 /** A module as other files name it: by a package subpath, or by a relative path. */
 export interface NamedModule {

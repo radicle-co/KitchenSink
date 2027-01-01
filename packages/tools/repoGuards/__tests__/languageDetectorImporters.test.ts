@@ -14,7 +14,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { repoRoot } from './serviceSources.js';
+import { isUnitTestFile, repoRoot } from './serviceSources.js';
 import { importsModule, isSource, moduleSpecifiers, trackedPackageFiles } from './workspaceSourceScan.js';
 
 const DETECTOR = {
@@ -22,8 +22,7 @@ const DETECTOR = {
     module: 'packages/shared/recipe-core/src/stepWriting/sentenceDetector',
 };
 
-const isTestFile = (file: string): boolean =>
-    file.includes('/__tests__/') || file.includes('/tests/') || /\.test\.[cm]?[jt]sx?$/u.test(file);
+const isTestFile = (file: string): boolean => isUnitTestFile(file) || file.includes('/tests/');
 
 const importsEld = (file: string, text: string): boolean =>
     moduleSpecifiers(file, text).some((spec) => spec === 'eld' || spec.startsWith('eld/'));
@@ -43,7 +42,6 @@ describe('the language detector', () => {
         const importers = sources().filter((file) => importsModule(file, textOf(file), DETECTOR));
 
         expect(importers.filter((file) => !isTestFile(file))).toEqual([]);
-        // The scan looks at the right module: its own test names it.
         expect(importers.length).toBeGreaterThan(0);
     });
 });

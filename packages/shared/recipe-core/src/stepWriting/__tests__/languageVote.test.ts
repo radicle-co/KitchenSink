@@ -4,22 +4,14 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { makeOutputLanguage } from '../__fixtures__/makeOutputLanguage.js';
 import { checkAnswerLanguage, decideLanguage, languageOf, MIN_MARGIN, type LanguageDetector } from '../languageVote.js';
 import { languageProfile } from '../languageProfile.js';
-import { parseOutputLanguage, type OutputLanguage } from '../outputLanguage.js';
-
-function tag(code: string): OutputLanguage {
-    const language = parseOutputLanguage(code);
-
-    if (language === undefined) {
-        throw new Error(`no language: ${code}`);
-    }
-
-    return language;
-}
 
 const KNOWN = new Set(
-    ['en', 'es', 'hi', 'da', 'de', 'fr', 'it', 'nl', 'no', 'hr', 'sr', 'ms', 'zh', 'ja', 'he', 'fil'].map(tag),
+    ['en', 'es', 'hi', 'da', 'de', 'fr', 'it', 'nl', 'no', 'hr', 'sr', 'ms', 'zh', 'ja', 'he', 'fil'].map(
+        makeOutputLanguage,
+    ),
 );
 const SURE = MIN_MARGIN;
 const DOUBTED = MIN_MARGIN / 2;
@@ -32,7 +24,7 @@ function standIn(marks: Record<string, [string, number]>, seen: string[] = []): 
             seen.push(text);
             const reading = marks[text.trim().charAt(0)];
 
-            return reading === undefined ? undefined : { language: tag(reading[0]), margin: reading[1] };
+            return reading === undefined ? undefined : { language: makeOutputLanguage(reading[0]), margin: reading[1] };
         },
     };
 }
@@ -61,7 +53,7 @@ const decide = (steps: readonly string[], pageLanguage?: string, names: readonly
     decideLanguage({ steps, ingredientNames: names, pageLanguage }, standIn(MARKS));
 
 const check = (steps: readonly string[], language: string, names: readonly string[] = []): string =>
-    checkAnswerLanguage({ steps, ingredientNames: names, language: tag(language) }, standIn(MARKS));
+    checkAnswerLanguage({ steps, ingredientNames: names, language: makeOutputLanguage(language) }, standIn(MARKS));
 
 describe('languageOf', () => {
     it.each([
@@ -228,7 +220,7 @@ describe('decideLanguage', () => {
     });
 
     it('answers a decided language that has no language profile', () => {
-        const none = tag('qaa');
+        const none = makeOutputLanguage('qaa');
         const detector: LanguageDetector = { languages: new Set([none]), read: () => ({ language: none, margin: 1 }) };
 
         expect(languageProfile(none)).toBeUndefined();
@@ -274,7 +266,7 @@ describe('the cuts', () => {
     /** The sentences the detector is given. */
     const readOf = (steps: readonly string[], names: readonly string[] = []): string[] => {
         const seen: string[] = [];
-        checkAnswerLanguage({ steps, ingredientNames: names, language: tag('es') }, standIn({}, seen));
+        checkAnswerLanguage({ steps, ingredientNames: names, language: makeOutputLanguage('es') }, standIn({}, seen));
 
         return seen.map((text) => text.replace(/\s+/gu, ' ').trim());
     };

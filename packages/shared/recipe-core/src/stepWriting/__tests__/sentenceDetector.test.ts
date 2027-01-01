@@ -6,26 +6,16 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
+import { makeOutputLanguage } from '../__fixtures__/makeOutputLanguage.js';
 import { languageProfile } from '../languageProfile.js';
 import { checkAnswerLanguage, decideLanguage } from '../languageVote.js';
-import { parseOutputLanguage, type OutputLanguage } from '../outputLanguage.js';
 import { sentenceDetector } from '../sentenceDetector.js';
-
-function tag(code: string): OutputLanguage {
-    const language = parseOutputLanguage(code);
-
-    if (language === undefined) {
-        throw new Error(`no language: ${code}`);
-    }
-
-    return language;
-}
 
 const decide = (steps: readonly string[], pageLanguage?: string, ingredientNames: readonly string[] = []) =>
     decideLanguage({ steps, ingredientNames, pageLanguage }, sentenceDetector);
 
 const check = (steps: readonly string[], language: string) =>
-    checkAnswerLanguage({ steps, ingredientNames: [], language: tag(language) }, sentenceDetector);
+    checkAnswerLanguage({ steps, ingredientNames: [], language: makeOutputLanguage(language) }, sentenceDetector);
 
 const SPANISH = [
     'Calentar el aceite en una sartén grande a fuego medio.',
@@ -82,7 +72,10 @@ describe('the sentence detector', () => {
     });
 
     it('gives the same answer for the same text', () => {
-        expect(sentenceDetector.read(SPANISH[0] ?? '')).toEqual(sentenceDetector.read(SPANISH[0] ?? ''));
+        const first = sentenceDetector.read(SPANISH[0] ?? '');
+
+        expect(first?.language).toBe('es');
+        expect(sentenceDetector.read(SPANISH[0] ?? '')).toEqual(first);
     });
 });
 

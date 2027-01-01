@@ -33,7 +33,7 @@ export interface LanguageDetector {
 export const MIN_MARGIN = 0.03;
 
 /** A shorter sentence is not read: the detector reads groups of bytes, so the measure is UTF-8 bytes of letters. */
-export const MIN_LETTER_BYTES = 14;
+const MIN_LETTER_BYTES = 14;
 
 /** Tags that the platform has a name for and that name no one language. */
 const NO_ONE_LANGUAGE: ReadonlySet<string> = new Set(['mul', 'zxx']);
@@ -149,7 +149,7 @@ function readSentences(text: string, detector: LanguageDetector): readonly ReadS
 }
 
 /** The text of each language among `sentences`, in the order of each one's first sentence. Pure. */
-function textByLanguage(sentences: readonly ReadSentence[]): ReadonlyMap<OutputLanguage, number> {
+function sizeByLanguage(sentences: readonly ReadSentence[]): ReadonlyMap<OutputLanguage, number> {
     const sizes = new Map<OutputLanguage, number>();
 
     for (const { language, size } of sentences) {
@@ -171,8 +171,8 @@ const total = (sizes: Iterable<number>): number => Array.from(sizes).reduce((sum
  * Pure.
  */
 function leadersOf(sentences: readonly ReadSentence[]): readonly OutputLanguage[] {
-    const confident = textByLanguage(sentences.filter((sentence) => sentence.margin >= MIN_MARGIN));
-    const doubted = textByLanguage(sentences.filter((sentence) => sentence.margin < MIN_MARGIN));
+    const confident = sizeByLanguage(sentences.filter((sentence) => sentence.margin >= MIN_MARGIN));
+    const doubted = sizeByLanguage(sentences.filter((sentence) => sentence.margin < MIN_MARGIN));
     const most = Math.max(0, ...confident.values());
     const leaders = [...confident].filter(([, size]) => size === most).map(([language]) => language);
     const [first] = leaders;

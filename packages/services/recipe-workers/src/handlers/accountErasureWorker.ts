@@ -1156,6 +1156,8 @@ export const eraseRecipeRows = async (
  *  2b. **Statement records** — `UPDATE recipe_statement_attestations SET account_id` to one random `erased_` token. The
  *     append-only trigger refuses every DELETE and admits this swap for a registered test principal while its reset
  *     is running. The record stays, and who made it does not. Before step 3, while the rows still name their recipes.
+ *     First the principal's recipes are locked in id order, so that a grant in flight is waited for. The acts of the
+ *     giver's permission (`recipe_giver_permissions`) take the same token.
  *  3. **Every recipe** — `DELETE FROM recipes WHERE owner_id`: public and private, published and draft, tombstoned
  *     and live. Cascades (0001/0004/0010) to steps, ingredient lines, photos, versions (so `recipe_versions.created_by`
  *     goes with them — mutations are owner-only), collection memberships — including in OTHER users' collections —

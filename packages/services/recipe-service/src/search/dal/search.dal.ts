@@ -20,6 +20,7 @@
  *
  * @sideEffect Every `search` call reads `recipes` (and `ingredients` + `food_lookups` when filtering by food).
  */
+import { Logger } from '@nestjs/common';
 import { sql, type SQL } from 'drizzle-orm';
 import { RecipeSearchSortBy } from '@kitchensink/recipe-core';
 import type { Recipe, RecipeFacetCount, RecipeSearchResult } from '@kitchensink/recipe-core';
@@ -39,6 +40,7 @@ import {
 } from '../../recipes/dal/recipePredicates.js';
 import { hiddenReasonOfRow } from '../../recipes/mappers/hiddenReasonOfRow.js';
 import { recipeRowToDomain, type RecipeRowInput } from '../../recipes/mappers/recipeRowToDomain.js';
+import { decodableRows, unreadableOriginLine } from '../../recipes/domain/decodableRows.js';
 import { resolveCdnUrl } from '../../photos/photoView.js';
 import type { FoodFilter } from '../foodFilterExpansion.gateway.js';
 
@@ -136,6 +138,8 @@ export interface RecipeSearchDalResult {
     readonly results: RecipeSearchResult[];
     readonly facets: RecipeSearchFacets;
     readonly total: number;
+    /** How many rows the page read, those left out of `results` included. */
+    readonly rowCount: number;
 }
 
 /**
@@ -415,6 +419,8 @@ function groupFacets(rows: RawFacetRow[]): RecipeSearchFacets {
 }
 
 export class SearchDal {
+    private readonly logger = new Logger(SearchDal.name);
+
     /**
      * @param db The Drizzle client.
      * @param facetSampleSize How many top-ordered matches the facet CTE samples (default
@@ -524,10 +530,19 @@ export class SearchDal {
             ORDER BY facet ASC, count DESC, value ASC
         `);
 
+        const { read, skipped } = decodableRows(pageResult.rows, (row) =>
+            this.toSearchResult(row, query, filters.ownerId),
+        );
+
+        for (const row of skipped) {
+            this.logger.error(unreadableOriginLine(row));
+        }
+
         return {
-            results: pageResult.rows.map((row) => this.toSearchResult(row, query, filters.ownerId)),
+            results: read,
             facets: groupFacets(facetResult.rows),
             total,
+            rowCount: pageResult.rows.length,
         };
     }
 

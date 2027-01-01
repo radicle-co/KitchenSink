@@ -12,6 +12,7 @@ import {
     MIN_TIMER_MS,
     NO_TIMER,
     reduceTimer,
+    timeLeftFraction,
     timeLeftMs,
     timerOrder,
     type ActiveTimer,
@@ -1360,5 +1361,22 @@ describe('a command settles the list first', () => {
             { kind: 'ended', id: 't1', run: 1 },
             { kind: 'ended', id: 't2', run: 1 },
         ]);
+    });
+});
+
+describe('timeLeftFraction (the fill of a timer bar)', () => {
+    const timer = (): ActiveTimer => timerOf(started()) as ActiveTimer;
+
+    it('is the part of the length that is left', () => {
+        const running = timer() as Extract<ActiveTimer, { kind: 'running' }>;
+
+        expect(timeLeftFraction(running, running.endsAt - running.durationMs / 4)).toBe(0.25);
+    });
+
+    it('is never above 1 when the clock went back, and 0 from the end on', () => {
+        const running = timer() as Extract<ActiveTimer, { kind: 'running' }>;
+
+        expect(timeLeftFraction(running, running.endsAt - running.durationMs - MINUTE)).toBe(1);
+        expect(timeLeftFraction(running, running.endsAt + MINUTE)).toBe(0);
     });
 });

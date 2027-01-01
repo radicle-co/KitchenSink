@@ -70,7 +70,7 @@ import { sourceConflictOfEvidence, statementRequiredOfEvidence } from './domain/
 import type { RecipeResponse } from './dto/recipeResponse.dto.js';
 import { hiddenReasonOfRow } from './mappers/hiddenReasonOfRow.js';
 import type { OwnerStatementView } from './mappers/recipeResponse.js';
-import { decodeOrigin, type HiddenReason } from '@kitchensink/recipe-core/recipe-state';
+import { decodeOrigin, readSourceOf, type HiddenReason } from '@kitchensink/recipe-core/recipe-state';
 import { FoodLookupsDal } from '../ingredients/dal/foodLookups.dal.js';
 import {
     catalogStatusOf,
@@ -354,7 +354,7 @@ export class RecipeDetailAssembler {
      */
     private async ownerStatementOf(recipe: RecipeAggregate['recipe']): Promise<OwnerStatementView> {
         const evidence = await this.sourceEvidence.list(recipe.id);
-        const { sourceType, sourceKind, statementKind } = decodeOrigin(recipe.origin);
+        const { sourceType, sourceKind, statementKind } = readSourceOf(decodeOrigin(recipe.origin));
 
         return {
             ...(statementKind === null ? {} : { statementKind }),

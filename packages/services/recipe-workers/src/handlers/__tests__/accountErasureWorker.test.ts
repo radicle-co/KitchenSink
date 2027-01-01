@@ -221,9 +221,9 @@ const OWNER_2 = '01JQ8N2X4RBV6WK3ZT5Y7A9C1Q';
 /** The kept-set negation as rendered: a held or deleted recipe is not "truly public" (ADR-0105). Exact text, no regex. */
 const OWNER_ONLY_TEXT = (first: number, second: number): string =>
     `owner_id = $${String(first)} AND NOT (visibility = 'public' AND status = 'published' AND deleted_at IS NULL AND NOT recipe_held_from_readers(recipes, $${String(second)}::jsonb))`;
-/** The donate-flip as rendered: ONE held term replaces the private-only, evidence and correction-hold terms. */
+/** The donate-flip as rendered: ONE database rule says which elected recipes can stay public (migration 0114). */
 const FLIP_TEXT =
-    "UPDATE recipes SET visibility = 'public', status = 'published', updated_at = now() WHERE id IN (SELECT jsonb_array_elements_text($1::jsonb)::uuid) AND owner_id = $2 AND deleted_at IS NULL AND NOT recipe_holds_private_food(id) AND NOT recipe_held_from_readers(recipes, $3::jsonb) AND NOT recipe_needs_statement(id) AND NOT recipe_is_from_person(id)";
+    "UPDATE recipes SET visibility = 'public', status = 'published', updated_at = now() WHERE id IN (SELECT jsonb_array_elements_text($1::jsonb)::uuid) AND owner_id = $2 AND deleted_at IS NULL AND recipe_not_keepable_reason(recipes, $3::jsonb) IS NULL";
 
 beforeEach(() => {
     vi.clearAllMocks();
@@ -391,7 +391,7 @@ describe('eraseRecipeRows (CR-002 / U3 — SCOPED, owner-only erasure)', () => {
         expect(flip?.params).toEqual([JSON.stringify([DONATE_1]), OWNER, JSON.stringify(PRIVATE_ONLY_SOURCE_KEYS)]);
     });
 
-    it('⛔ donates an elected recipe ONLY if it holds no private food: a dead author’s private foods stay unreferenced (ADR-0029 section 6)', async () => {
+    it('⛔ donates an elected recipe ONLY if the database says nothing stands in its way, by the one rule the owner’s list reads', async () => {
         const control = createFakeDb();
         seedRemoved(control, REMOVED_A);
 
@@ -399,60 +399,9 @@ describe('eraseRecipeRows (CR-002 / U3 — SCOPED, owner-only erasure)', () => {
 
         const flip = control.statements().find((s) => /update recipes set visibility/i.test(s.text));
 
-        // The database's own rule (migration 0064), not a second copy of it: an elected recipe that holds a private
-        // food is not flipped, so it joins the removed set and the author's private foods are deleted with it.
-        expect(flip?.text).toMatch(/and not recipe_holds_private_food\(id\)/i);
-    });
-
-    it('⛔ donates an elected recipe ONLY if it is not private-only: a book, a paid-site recipe or a web copy is removed, never made public (ADR-0089)', async () => {
-        const control = createFakeDb();
-        seedRemoved(control, REMOVED_A);
-
-        await eraseRecipeRows(control.db, OWNER, [DONATE_1]);
-
-        const flip = control.statements().find((s) => /update recipes set visibility/i.test(s.text));
-
-        // recipe-core's private-only keys, derived from `privateRuleOf` and BOUND as one parameter: no rule text is copied
-        // here, and nothing is spliced into the statement. The flip makes a recipe public, and a private-only recipe may
-        // never be, so it joins the removed set like one that holds a private food.
-        // Rewritten for ADR-0105 (qse TEST-CHANGE): the private-only label term is now inside the ONE read function, which
-        // the flip calls with the same bound keys; no rule text or key list is copied in this statement.
+        // No term of the rule is copied here: what each refusal is, is the database's (migration 0114), and the LOCAL e2e
+        // tier proves every kind. The election, the owner and recipe-core's private-only keys are the whole parameter list.
         expect(flip?.text).toBe(FLIP_TEXT);
-        expect(flip?.params).toEqual([JSON.stringify([DONATE_1]), OWNER, JSON.stringify(PRIVATE_ONLY_SOURCE_KEYS)]);
-    });
-
-    it('⛔ donates an elected recipe ONLY if the evidence rule does not hold it: a source once stated is never made public', async () => {
-        const control = createFakeDb();
-        seedRemoved(control, REMOVED_A);
-
-        await eraseRecipeRows(control.db, OWNER, [DONATE_1]);
-
-        const flip = control.statements().find((s) => /update recipes set visibility/i.test(s.text));
-
-        // The database's own evidence rule (migration 0086), not a copy of it: the same shape as `recipe_holds_private_food`.
-        // Rewritten for ADR-0105 (qse TEST-CHANGE): the evidence rule and the correction hold (migration 0092; its CHECK was dropped
-        // in 0099) are two terms of `recipe_held_from_readers`, which the flip calls.
-        expect(flip?.text).toBe(FLIP_TEXT);
-        expect(flip?.text).not.toMatch(/recipe_holds_third_party_source|source_correction_hold/i);
-        // …and it adds no parameter: the election, the owner and the private-only keys are still the whole list.
-        expect(flip?.params).toEqual([JSON.stringify([DONATE_1]), OWNER, JSON.stringify(PRIVATE_ONLY_SOURCE_KEYS)]);
-    });
-
-    it('⛔ donates an elected recipe ONLY if the cook has no statement owed: a pasted recipe never said to be theirs is not made public', async () => {
-        const control = createFakeDb();
-        seedRemoved(control, REMOVED_A);
-
-        await eraseRecipeRows(control.db, OWNER, [DONATE_1]);
-
-        const flip = control.statements().find((s) => /update recipes set visibility/i.test(s.text));
-
-        // The database's own statement rule (migration 0087), not a copy of it, like the evidence rule beside it.
-        expect(flip?.text).toMatch(/and not recipe_needs_statement\(id\)/i);
-        // …and "from another person" (migration 0087, ADR-0095): a donation would publish a recipe the cook said is not theirs.
-        expect(flip?.text).toMatch(/and not recipe_is_from_person\(id\)/i);
-        // Rewritten for ADR-0105 (qse TEST-CHANGE): the held term (evidence, hold, private-only label) is the one function.
-        expect(flip?.text).toBe(FLIP_TEXT);
-        // …and it adds no parameter: the election, the owner and the private-only keys are still the whole list.
         expect(flip?.params).toEqual([JSON.stringify([DONATE_1]), OWNER, JSON.stringify(PRIVATE_ONLY_SOURCE_KEYS)]);
     });
 

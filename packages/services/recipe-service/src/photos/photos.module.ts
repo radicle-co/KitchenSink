@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { DrizzleProvider } from '../database/database.module.js';
 import type { RecipeDrizzle } from '../database/client.js';
 import { RecipesModule } from '../recipes/recipes.module.js';
+import { RecipeMediaKeysModule } from '../media/recipeMediaKeys.module.js';
 import { DEFAULT_AWS_REGION } from '../config/config.types.js';
 import { PhotosController } from './photos.controller.js';
 import {
@@ -29,7 +30,7 @@ import { createCloudFrontInvalidation } from './cdnInvalidation.js';
  * `ApiExceptionFilter` maps thrown errors to HTTP.
  */
 @Module({
-    imports: [RecipesModule],
+    imports: [RecipesModule, RecipeMediaKeysModule],
     controllers: [PhotosController],
     providers: [
         {

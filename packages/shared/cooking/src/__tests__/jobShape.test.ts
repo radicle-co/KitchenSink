@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { offerSecondsOf } from '../duration.js';
 import { jobShapeOf, type JobStepInput } from '../jobShape.js';
 
 const step = (stepNumber: number, ...lines: readonly string[]): JobStepInput => ({ stepNumber, lines });
@@ -25,9 +26,9 @@ describe('jobShapeOf, the roast', () => {
             total: { kind: 'partial', seconds: 7_800 },
             rows: [
                 { kind: 'untimed', fromStep: 1, toStep: 1 },
-                { kind: 'wait', stepNumber: 2, waits: [{ seconds: 5_400, offers: true }] },
+                { kind: 'wait', stepNumber: 2, waits: [{ seconds: 5_400, offers: true, lineIndex: 0 }] },
                 { kind: 'untimed', fromStep: 3, toStep: 3 },
-                { kind: 'wait', stepNumber: 4, waits: [{ seconds: 1_200, offers: true }] },
+                { kind: 'wait', stepNumber: 4, waits: [{ seconds: 1_200, offers: true, lineIndex: 0 }] },
                 { kind: 'untimed', fromStep: 5, toStep: 6 },
             ],
         });
@@ -67,8 +68,8 @@ describe('jobShapeOf, about and partial', () => {
                 kind: 'wait',
                 stepNumber: 1,
                 waits: [
-                    { seconds: 5_400, offers: true },
-                    { seconds: 1_200, offers: true },
+                    { seconds: 5_400, offers: true, lineIndex: 0 },
+                    { seconds: 1_200, offers: true, lineIndex: 1 },
                 ],
             },
         ]);
@@ -89,7 +90,11 @@ describe('jobShapeOf, about and partial', () => {
         const shape = jobShapeOf({ prepTimeMinutes: 10, steps: [step(1, 'Bake for 20-25 minutes.')] });
 
         expect(shape.rows).toEqual([
-            { kind: 'wait', stepNumber: 1, waits: [{ seconds: 1_200, highSeconds: 1_500, offers: true }] },
+            {
+                kind: 'wait',
+                stepNumber: 1,
+                waits: [{ seconds: 1_200, highSeconds: 1_500, offers: true, lineIndex: 0 }],
+            },
         ]);
         expect(shape.total).toEqual({ kind: 'about', seconds: 1_800 });
     });
@@ -160,7 +165,7 @@ describe('jobShapeOf, times outside the timer bounds', () => {
         });
 
         expect(shape.rows).toEqual([
-            { kind: 'wait', stepNumber: 1, waits: [{ seconds: 172_800, offers: false }] },
+            { kind: 'wait', stepNumber: 1, waits: [{ seconds: 172_800, offers: false, lineIndex: 0 }] },
             { kind: 'untimed', fromStep: 2, toStep: 3 },
         ]);
         expect(shape.total).toEqual({ kind: 'partial', seconds: 174_000 });
@@ -195,7 +200,7 @@ describe('jobShapeOf, step numbers', () => {
                 .rows,
         ).toEqual([
             { kind: 'untimed', fromStep: 1, toStep: 3 },
-            { kind: 'wait', stepNumber: 4, waits: [{ seconds: 300, offers: true }] },
+            { kind: 'wait', stepNumber: 4, waits: [{ seconds: 300, offers: true, lineIndex: 0 }] },
         ]);
     });
 });
@@ -212,7 +217,7 @@ describe('jobShapeOf, a time that repeats is not an exact wait (P56)', () => {
 
         expect(shape.total).toEqual({ kind: 'partial', seconds: 900 });
         expect(shape.rows).toEqual([
-            { kind: 'wait', stepNumber: 1, waits: [{ seconds: 180, offers: true, perRepeat: true }] },
+            { kind: 'wait', stepNumber: 1, waits: [{ seconds: 180, offers: true, perRepeat: true, lineIndex: 0 }] },
         ]);
     });
 
@@ -220,5 +225,54 @@ describe('jobShapeOf, a time that repeats is not an exact wait (P56)', () => {
         const steps = [step(1, 'Chill for 30 minutes.'), step(2, 'Roast 10 minutes.')];
 
         expect(jobShapeOf({ prepTimeMinutes: 10, steps }).total).toEqual({ kind: 'about', seconds: 3_000 });
+    });
+});
+
+describe('jobShapeOf, a stored timer keeps what its line says (D9)', () => {
+    const stored = (storedSeconds: number, ...lines: readonly string[]) =>
+        jobShapeOf({ prepTimeMinutes: 10, steps: [{ stepNumber: 1, storedSeconds, lines }] });
+
+    it('keeps the high end of a range, and counts the stored low end', () => {
+        const shape = stored(1_200, 'Bake for 20–25 minutes.');
+
+        expect(shape.rows).toStrictEqual([
+            {
+                kind: 'wait',
+                stepNumber: 1,
+                waits: [{ seconds: 1_200, highSeconds: 1_500, offers: true, lineIndex: 0 }],
+            },
+        ]);
+        expect(shape.total).toEqual({ kind: 'about', seconds: 1_800 });
+    });
+
+    it('keeps the repeat, so the total is partial', () => {
+        const shape = stored(120, 'Flip, 2 minutes each side.');
+
+        expect(shape.rows).toStrictEqual([
+            { kind: 'wait', stepNumber: 1, waits: [{ seconds: 120, offers: true, perRepeat: true, lineIndex: 0 }] },
+        ]);
+        expect(shape.total).toEqual({ kind: 'partial', seconds: 900 });
+    });
+
+    it('takes the range and the index from the line that says the stored time', () => {
+        expect(stored(1_200, 'Chill 5 minutes.', 'Bake for 20-25 minutes.').rows).toStrictEqual([
+            {
+                kind: 'wait',
+                stepNumber: 1,
+                waits: [{ seconds: 1_200, highSeconds: 1_500, offers: true, lineIndex: 1 }],
+            },
+        ]);
+    });
+
+    it('keeps a stored time that no line says, and counts it in full', () => {
+        const shape = stored(240, 'Fry 2 minutes each side.');
+
+        expect(shape.rows).toStrictEqual([{ kind: 'wait', stepNumber: 1, waits: [{ seconds: 240, offers: true }] }]);
+        expect(shape.total).toEqual({ kind: 'about', seconds: 900 });
+    });
+
+    it('offers the same timer as before', () => {
+        expect(offerSecondsOf({ storedSeconds: 1_200, line: 'Bake for 20–25 minutes.' })).toBe(1_200);
+        expect(offerSecondsOf({ storedSeconds: 240, line: 'Fry 2 minutes each side.' })).toBe(240);
     });
 });

@@ -22,7 +22,7 @@ describe('stepWaitsOf, the stored timer', () => {
         (storedSeconds) => {
             expect(stepWaitsOf({ storedSeconds, lines: ['Roast for 1 h 30.'] })).toEqual({
                 kind: 'lines',
-                waits: [{ seconds: 5_400, offers: true }],
+                waits: [{ seconds: 5_400, offers: true, lineIndex: 0 }],
                 unread: false,
             });
         },
@@ -37,7 +37,7 @@ describe('stepWaitsOf, the lines', () => {
     it('reads one wait from one line', () => {
         expect(stepWaitsOf({ lines: ['Roast for 1 h 30.'] })).toEqual({
             kind: 'lines',
-            waits: [{ seconds: 5_400, offers: true }],
+            waits: [{ seconds: 5_400, offers: true, lineIndex: 0 }],
             unread: false,
         });
     });
@@ -46,8 +46,8 @@ describe('stepWaitsOf, the lines', () => {
         expect(stepWaitsOf({ lines: ['Roast for 1 h 30.', 'Then rest for 20 min.'] })).toEqual({
             kind: 'lines',
             waits: [
-                { seconds: 5_400, offers: true },
-                { seconds: 1_200, offers: true },
+                { seconds: 5_400, offers: true, lineIndex: 0 },
+                { seconds: 1_200, offers: true, lineIndex: 1 },
             ],
             unread: false,
         });
@@ -56,7 +56,7 @@ describe('stepWaitsOf, the lines', () => {
     it('keeps the high end of a range, and its low end is the wait', () => {
         expect(stepWaitsOf({ lines: ['Bake for 20-25 minutes.'] })).toEqual({
             kind: 'lines',
-            waits: [{ seconds: 1_200, highSeconds: 1_500, offers: true }],
+            waits: [{ seconds: 1_200, highSeconds: 1_500, offers: true, lineIndex: 0 }],
             unread: false,
         });
     });
@@ -77,8 +77,18 @@ describe('stepWaitsOf, the lines', () => {
     it('keeps the wait of a one line beside an unread line of the same step', () => {
         expect(stepWaitsOf({ lines: ['Rest for 20 min.', 'Bake 10 minutes, then rest 5 minutes.'] })).toEqual({
             kind: 'lines',
-            waits: [{ seconds: 1_200, offers: true }],
+            waits: [{ seconds: 1_200, offers: true, lineIndex: 0 }],
             unread: true,
+        });
+    });
+});
+
+describe('stepWaitsOf, the line of a wait (D9)', () => {
+    it('is the index in the step lines, also after a line with no time', () => {
+        expect(stepWaitsOf({ lines: ['Season to taste.', 'Rest for 20 min.'] })).toStrictEqual({
+            kind: 'lines',
+            waits: [{ seconds: 1_200, offers: true, lineIndex: 1 }],
+            unread: false,
         });
     });
 });
@@ -87,7 +97,7 @@ describe('stepWaitsOf, times outside the timer bounds', () => {
     it('counts a time over 24 hours as a wait that offers no timer', () => {
         expect(stepWaitsOf({ lines: ['Marinate for 48 hours.'] })).toEqual({
             kind: 'lines',
-            waits: [{ seconds: 172_800, offers: false }],
+            waits: [{ seconds: 172_800, offers: false, lineIndex: 0 }],
             unread: false,
         });
     });
@@ -95,12 +105,12 @@ describe('stepWaitsOf, times outside the timer bounds', () => {
     it('offers an exact 24 hours, and not a minute more', () => {
         expect(stepWaitsOf({ lines: ['Rest for 24 hours.'] })).toEqual({
             kind: 'lines',
-            waits: [{ seconds: 86_400, offers: true }],
+            waits: [{ seconds: 86_400, offers: true, lineIndex: 0 }],
             unread: false,
         });
         expect(stepWaitsOf({ lines: ['Rest for 24 hours 1 minute.'] })).toEqual({
             kind: 'lines',
-            waits: [{ seconds: 86_460, offers: false }],
+            waits: [{ seconds: 86_460, offers: false, lineIndex: 0 }],
             unread: false,
         });
     });
@@ -112,7 +122,7 @@ describe('stepWaitsOf, times outside the timer bounds', () => {
     it('offers exactly 5 seconds, the shortest timer', () => {
         expect(stepWaitsOf({ lines: ['Whisk 5 seconds.'] })).toEqual({
             kind: 'lines',
-            waits: [{ seconds: 5, offers: true }],
+            waits: [{ seconds: 5, offers: true, lineIndex: 0 }],
             unread: false,
         });
     });
@@ -123,8 +133,8 @@ describe('stepWaitsOf, a time that repeats', () => {
         expect(stepWaitsOf({ lines: ['Fry 10 minutes each side.', 'Rest 5 minutes.'] })).toStrictEqual({
             kind: 'lines',
             waits: [
-                { seconds: 600, offers: true, perRepeat: true },
-                { seconds: 300, offers: true },
+                { seconds: 600, offers: true, perRepeat: true, lineIndex: 0 },
+                { seconds: 300, offers: true, lineIndex: 1 },
             ],
             unread: false,
         });
@@ -133,7 +143,7 @@ describe('stepWaitsOf, a time that repeats', () => {
     it('keeps the mark on a range wait', () => {
         expect(stepWaitsOf({ lines: ['Fry 3 to 4 minutes per side.'] })).toStrictEqual({
             kind: 'lines',
-            waits: [{ seconds: 180, highSeconds: 240, offers: true, perRepeat: true }],
+            waits: [{ seconds: 180, highSeconds: 240, offers: true, perRepeat: true, lineIndex: 0 }],
             unread: false,
         });
     });

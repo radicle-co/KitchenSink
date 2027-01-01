@@ -1097,7 +1097,7 @@ describe('useFieldRevealHost: a held focus the cook scrolled away from (#793)', 
 
     function drag(rendered: ReturnType<typeof host>): void {
         act(() => {
-            rendered.result.current.onCookScroll();
+            rendered.result.current.scrollerEvents.onScrollBeginDrag();
         });
     }
 

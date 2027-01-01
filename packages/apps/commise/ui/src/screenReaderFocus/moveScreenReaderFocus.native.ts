@@ -21,6 +21,14 @@ export type ScreenReaderFocusTarget = Parameters<typeof AccessibilityInfo.sendAc
 export type FocusableNode = ScreenReaderFocusTarget | TamaguiTextElement;
 
 /**
+ * The React Native host instance behind a focusable node. The one cast: on a device the node a Tamagui `Text` hands back
+ * IS the host instance, which Tamagui types as a DOM-style element on every platform.
+ */
+export function hostNodeOf(node: FocusableNode): ScreenReaderFocusTarget {
+    return node as ScreenReaderFocusTarget;
+}
+
+/**
  * Move screen-reader focus onto `node`.
  *
  * @param node - The mounted host node, or nothing when the target is not on screen (a no-op, never a crash).
@@ -31,7 +39,5 @@ export function moveScreenReaderFocus(node: FocusableNode | null | undefined): v
         return;
     }
 
-    // The one cast: on a device the node a Tamagui `Text` hands back IS the React Native host instance, which Tamagui types
-    // as a DOM-style element on every platform. React Native's accessibility API takes the host type.
-    AccessibilityInfo.sendAccessibilityEvent(node as ScreenReaderFocusTarget, 'focus');
+    AccessibilityInfo.sendAccessibilityEvent(hostNodeOf(node), 'focus');
 }

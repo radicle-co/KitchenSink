@@ -233,7 +233,7 @@ describe('a held control when the bar changes (item 10)', () => {
         await ask({ kind: 'focus', field: fieldAt(300) });
         seam.offset = -200;
         act(() => {
-            result.current.onScrollSettled();
+            result.current.scrollerEvents.onMomentumScrollEnd();
         });
         await settle();
         await setBar({ ...BAR, top: 320 });
@@ -271,7 +271,7 @@ describe('what a newer place or the cook takes over', () => {
         await ask({ kind: 'clear', field: fieldAt(300) });
 
         act(() => {
-            result.current.onCookScroll();
+            result.current.scrollerEvents.onScrollBeginDrag();
         });
         seam.offset = -200;
         act(() => {
@@ -287,10 +287,10 @@ describe('what a newer place or the cook takes over', () => {
         await ask({ kind: 'focus', field: fieldAt(500) });
         seam.offset = -40;
         act(() => {
-            result.current.onCookScroll();
+            result.current.scrollerEvents.onScrollBeginDrag();
         });
         act(() => {
-            result.current.onDragEnd();
+            result.current.scrollerEvents.onScrollEndDrag();
         });
         await settle();
         seam.scrolls.length = 0;
@@ -307,10 +307,10 @@ describe('what a newer place or the cook takes over', () => {
         const { ask, setBar, result } = await host(null);
         await ask({ kind: 'focus', field: fieldAt(500) });
         act(() => {
-            result.current.onCookScroll();
+            result.current.scrollerEvents.onScrollBeginDrag();
         });
         act(() => {
-            result.current.onDragEnd();
+            result.current.scrollerEvents.onScrollEndDrag();
         });
 
         await setBar(BAR);
@@ -325,7 +325,7 @@ describe('what a newer place or the cook takes over', () => {
         const held: (() => void)[] = [];
         seam.held = held;
         act(() => {
-            result.current.onScrollSettled();
+            result.current.scrollerEvents.onMomentumScrollEnd();
         });
         await setBar(null);
         seam.held = null;
@@ -364,7 +364,7 @@ describe('a look while the cook scrolls', () => {
     it('neither moves nor records during one drag', async () => {
         const { result, report } = await held();
         act(() => {
-            result.current.onCookScroll();
+            result.current.scrollerEvents.onScrollBeginDrag();
         });
 
         await report(-90);
@@ -376,20 +376,20 @@ describe('a look while the cook scrolls', () => {
     it('waits through the coast that follows a drag', async () => {
         const { result, report } = await held();
         act(() => {
-            result.current.onCookScroll();
+            result.current.scrollerEvents.onScrollBeginDrag();
         });
         seam.offset = -90;
         act(() => {
-            result.current.onDragEnd();
+            result.current.scrollerEvents.onScrollEndDrag();
         });
         await settle();
         act(() => {
-            result.current.onMomentumBegin();
+            result.current.scrollerEvents.onMomentumScrollBegin();
         });
 
         await report(-240);
         act(() => {
-            result.current.onScrollSettled();
+            result.current.scrollerEvents.onMomentumScrollEnd();
         });
         await settle();
         await report(-240);
@@ -400,10 +400,10 @@ describe('a look while the cook scrolls', () => {
     it('ignores the momentum end of its own scroll while the finger is down', async () => {
         const { result, report } = await held();
         act(() => {
-            result.current.onCookScroll();
+            result.current.scrollerEvents.onScrollBeginDrag();
         });
         act(() => {
-            result.current.onScrollSettled();
+            result.current.scrollerEvents.onMomentumScrollEnd();
         });
 
         await report(-90);
@@ -416,7 +416,7 @@ describe('a look while the cook scrolls', () => {
         const { ask, setBar, result } = await host(null);
         await ask({ kind: 'clear', field: fieldAt(500) });
         act(() => {
-            result.current.onCookScroll();
+            result.current.scrollerEvents.onScrollBeginDrag();
         });
         act(() => {
             result.current.endScroll();
@@ -432,28 +432,41 @@ describe('a look while the cook scrolls', () => {
         const { ask, setBar, result } = await host(null);
         await ask({ kind: 'clear', field: fieldAt(500) });
         act(() => {
-            result.current.onCookScroll();
+            result.current.scrollerEvents.onScrollBeginDrag();
         });
         act(() => {
-            result.current.onDragEnd();
+            result.current.scrollerEvents.onScrollEndDrag();
         });
         await settle();
         await setBar(BAR);
         expect(seam.scrolls).toHaveLength(1);
 
         act(() => {
-            result.current.onMomentumBegin();
+            result.current.scrollerEvents.onMomentumScrollBegin();
         });
         await setBar({ ...BAR, top: 300 });
 
         expect(seam.scrolls).toHaveLength(2);
     });
 
+    // No momentum end follows the iPhone's status-bar tap, so the tap itself ends the scroll.
+    it('looks at a new bar after the status-bar tap', async () => {
+        const { ask, setBar, result } = await host(null);
+        await ask({ kind: 'clear', field: fieldAt(500) });
+        act(() => {
+            result.current.scrollerEvents.onScrollToTop();
+        });
+
+        await setBar(BAR);
+
+        expect(seam.scrolls).toHaveLength(1);
+    });
+
     it('moves nothing for a bar that comes during a drag, until the drag ends', async () => {
         const { ask, setBar, result } = await host(null);
         await ask({ kind: 'clear', field: fieldAt(500) });
         act(() => {
-            result.current.onCookScroll();
+            result.current.scrollerEvents.onScrollBeginDrag();
         });
 
         await setBar(BAR);
@@ -461,7 +474,7 @@ describe('a look while the cook scrolls', () => {
         expect(seam.scrolls).toEqual([]);
 
         act(() => {
-            result.current.onDragEnd();
+            result.current.scrollerEvents.onScrollEndDrag();
         });
         await settle();
 
@@ -490,11 +503,11 @@ describe('a held focus that waited for room', () => {
 describe('the cover of the bar, measured at each change of the bar and the height', () => {
     const drag = (result: Awaited<ReturnType<typeof host>>['result'], offset: number): void => {
         act(() => {
-            result.current.onCookScroll();
+            result.current.scrollerEvents.onScrollBeginDrag();
         });
         seam.offset = offset;
         act(() => {
-            result.current.onDragEnd();
+            result.current.scrollerEvents.onScrollEndDrag();
         });
     };
 
@@ -684,11 +697,11 @@ describe('the room a reveal needs', () => {
         });
         await ask({ kind: 'clear', field: fieldAt(520) });
         act(() => {
-            result.current.onCookScroll();
+            result.current.scrollerEvents.onScrollBeginDrag();
         });
         seam.offset = -200;
         act(() => {
-            result.current.onDragEnd();
+            result.current.scrollerEvents.onScrollEndDrag();
         });
         await settle();
         act(() => {

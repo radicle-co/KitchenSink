@@ -70,29 +70,33 @@ import type { RevealSpacerProps } from './RevealSpacer.native.js';
 import { coveredSince, focusSpanBottom, spanTarget, startSpanTarget } from './spanReveal.js';
 import { useBarReveal } from './useBarReveal.native.js';
 
+/**
+ * The scroller's events of the cook's own scroll, for the scroller to spread: a scroller that misses one of them never
+ * ends the scroll, and then no new snackbar moves anything.
+ */
+export interface RevealScrollerEvents {
+    /** From here a shorter area brings back only a field it covered. A new focus or typing (`typed`) ends that. */
+    readonly onScrollBeginDrag: () => void;
+    /** The iPhone's status-bar tap: it reports after the scroll, and no momentum end follows it. */
+    readonly onScrollToTop: () => void;
+    readonly onScrollEndDrag: () => void;
+    readonly onMomentumScrollBegin: () => void;
+    readonly onMomentumScrollEnd: () => void;
+}
+
 /** What the host renders with. */
 export interface FieldRevealHost {
     /** For `FieldRevealContext`. Its identity never changes. */
     readonly revealer: FieldRevealer;
     /** For the scroller's `onLayout`: the visible area. */
     readonly onViewportLayout: (event: LayoutReport) => void;
-    /**
-     * For the scroller's events of the cook's own scroll (a drag's start, the iPhone's status-bar tap): from here a
-     * shorter area brings back only a field whose bottom edge it covered. A new focus or typing (`typed`) ends that.
-     */
-    readonly onCookScroll: () => void;
+    readonly scrollerEvents: RevealScrollerEvents;
     /** For the `RevealSpacer` after the scroller's other children; `null` while no reveal needs it. */
     readonly spacer: RevealSpacerProps | null;
     /** For the scroller's `onContentSizeChange`, where the host makes room for the snackbar. */
     readonly onContentSizeChange: (width: number, height: number) => void;
-    /** A momentum ended: for the scroller's `onMomentumScrollEnd`. */
-    readonly onScrollSettled: () => void;
     /** How much of the scroller the bar takes, measured at each change of the bar or the layout; 0 without a bar. */
     readonly cover: number;
-    /** For the scroller's `onScrollEndDrag`, after `onCookScroll`: without it the cook's scroll never ends. */
-    readonly onDragEnd: () => void;
-    /** For the scroller's `onMomentumScrollBegin`. */
-    readonly onMomentumBegin: () => void;
     /** A different scroller replaced this one. Stable. */
     readonly endScroll: () => void;
     /** A control waits for room above the bar that the content does not have. */
@@ -527,13 +531,30 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         }
     };
 
+    const onCookScroll = (): void => {
+        barReveal.onCookScroll();
+        // What the cook can see: the area less the bar. A bar that comes later covers some of it.
+        setArea((previous) =>
+            previous.tallestSinceCookScroll === previous.height - previous.cover
+                ? previous
+                : { ...previous, tallestSinceCookScroll: previous.height - previous.cover },
+        );
+    };
+
     return {
         revealer,
         needsRoom,
         cover: area.cover,
-        onScrollSettled,
-        onDragEnd: barReveal.onDragEnd,
-        onMomentumBegin: barReveal.onMomentumBegin,
+        scrollerEvents: {
+            onScrollBeginDrag: onCookScroll,
+            onScrollToTop: () => {
+                onCookScroll();
+                barReveal.onDragEnd();
+            },
+            onScrollEndDrag: barReveal.onDragEnd,
+            onMomentumScrollBegin: barReveal.onMomentumBegin,
+            onMomentumScrollEnd: onScrollSettled,
+        },
         endScroll: barReveal.endScroll,
         onContentSizeChange: (_width, height) => {
             barReveal.onContentSizeChange(height);
@@ -555,15 +576,6 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                           layouts: previous.layouts + (bar === null ? 0 : 1),
                           shrinks: previous.shrinks + (previous.height > 0 && height < previous.height ? 1 : 0),
                       },
-            );
-        },
-        onCookScroll: () => {
-            barReveal.onCookScroll();
-            // What the cook can see: the area less the bar. A bar that comes later covers some of it.
-            setArea((previous) =>
-                previous.tallestSinceCookScroll === previous.height - previous.cover
-                    ? previous
-                    : { ...previous, tallestSinceCookScroll: previous.height - previous.cover },
             );
         },
         spacer:

@@ -56,18 +56,25 @@ vi.mock('../../fieldReveal/useFieldRevealHost.native.js', async (importOriginal)
 
     return {
         ...actual,
-        useFieldRevealHost: (ref: Parameters<typeof actual.useFieldRevealHost>[0]) => ({
-            ...actual.useFieldRevealHost(ref),
-            onDragEnd: () => {
-                seam.told.push('dragEnd');
-            },
-            onMomentumBegin: () => {
-                seam.told.push('momentumBegin');
-            },
-            onScrollSettled: () => {
-                seam.told.push('momentumEnd');
-            },
-        }),
+        useFieldRevealHost: (ref: Parameters<typeof actual.useFieldRevealHost>[0]) => {
+            const host = actual.useFieldRevealHost(ref);
+
+            return {
+                ...host,
+                scrollerEvents: {
+                    ...host.scrollerEvents,
+                    onScrollEndDrag: () => {
+                        seam.told.push('dragEnd');
+                    },
+                    onMomentumScrollBegin: () => {
+                        seam.told.push('momentumBegin');
+                    },
+                    onMomentumScrollEnd: () => {
+                        seam.told.push('momentumEnd');
+                    },
+                },
+            };
+        },
     };
 });
 
@@ -290,11 +297,9 @@ describe('DialogBody — the field reveal host', () => {
         },
     );
 
-    // A host that is told only of a scroll's start would look at nothing again. The status-bar tap reports after its
-    // scroll, and no momentum end follows it.
+    // A host that is told only of a scroll's start would look at nothing again.
     it.each([
         ['onScrollEndDrag', 'dragEnd'],
-        ['onScrollToTop', 'dragEnd'],
         ['onMomentumScrollBegin', 'momentumBegin'],
         ['onMomentumScrollEnd', 'momentumEnd'],
     ] as const)('tells the reveal host of the scroll`s end: %s', (event, told) => {

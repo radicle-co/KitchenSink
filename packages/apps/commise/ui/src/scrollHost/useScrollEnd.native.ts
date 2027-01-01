@@ -11,7 +11,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState }
 
 import { FieldRevealContext, type FieldRevealer, type RevealRequest } from '../fieldReveal/fieldRevealContext.js';
 import { measureScrollerFrame, revealScrollerOf } from '../fieldReveal/measureField.native.js';
-import { useFieldRevealHost } from '../fieldReveal/useFieldRevealHost.native.js';
+import { useFieldRevealHost, type RevealScrollerEvents } from '../fieldReveal/useFieldRevealHost.native.js';
 import { SnackbarBarContext } from '../snackbar/snackbarBarContext.js';
 import { coveredByBar, nextSnackbarRoom } from '../snackbar/snackbarCover.js';
 import type { LayoutReport, ScrollReport, ScrollTarget } from './props.js';
@@ -38,12 +38,8 @@ export interface ScrollEndHost {
     readonly onLayout: (event: LayoutReport) => void;
     readonly onContentSizeChange: (width: number, height: number) => void;
     readonly onScroll: (event: ScrollReport) => void;
-    readonly onScrollSettled: () => void;
-    readonly onDragEnd: () => void;
-    readonly onMomentumBegin: () => void;
-    /** The cook scrolled the page. */
-    readonly onCookScroll: () => void;
-    /** A different scroller attached: it starts at the top. Stable. */
+    /** The reveal host's events of the cook's own scroll. */
+    readonly scrollerEvents: RevealScrollerEvents;
     readonly reset: () => void;
 }
 
@@ -60,7 +56,7 @@ export function useScrollEnd(scroller: ScrollTarget | null): ScrollEndHost {
     const bar = useContext(SnackbarBarContext);
     const [room, setRoom] = useState(0);
     const geometry = useRef<Geometry>({ offset: 0, viewport: 0, natural: 0, room: 0, top: 0, cover: 0 });
-    const { needsRoom, revealer: own, onScrollSettled, endScroll, cover: barCover } = reveal;
+    const { needsRoom, revealer: own, endScroll, cover: barCover } = reveal;
 
     const evaluate = useCallback((): void => {
         const { top, natural, offset, viewport, cover, room: drawn } = geometry.current;
@@ -154,10 +150,7 @@ export function useScrollEnd(scroller: ScrollTarget | null): ScrollEndHost {
             geometry.current.offset = event.nativeEvent.contentOffset.y;
             evaluate();
         },
-        onScrollSettled,
-        onDragEnd: reveal.onDragEnd,
-        onMomentumBegin: reveal.onMomentumBegin,
-        onCookScroll: reveal.onCookScroll,
+        scrollerEvents: reveal.scrollerEvents,
         reset,
     };
 }

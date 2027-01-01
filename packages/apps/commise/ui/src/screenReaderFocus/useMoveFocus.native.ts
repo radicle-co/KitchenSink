@@ -9,8 +9,8 @@
  */
 import { useCallback, useContext, useEffect, useRef } from 'react';
 
-import { FieldRevealContext, type RevealTarget } from '../fieldReveal/fieldRevealContext.js';
-import { moveScreenReaderFocus, type FocusableNode } from './moveScreenReaderFocus.native.js';
+import { FieldRevealContext } from '../fieldReveal/fieldRevealContext.js';
+import { hostNodeOf, moveScreenReaderFocus, type FocusableNode } from './moveScreenReaderFocus.native.js';
 
 /**
  * The move for one sender.
@@ -34,8 +34,7 @@ export function useMoveFocus(): (node: FocusableNode | null | undefined) => void
             moveScreenReaderFocus(node);
 
             if (node !== null && node !== undefined) {
-                // As `moveScreenReaderFocus`'s cast: on a device the node is the host instance, which measures.
-                release.current = reveal({ kind: 'clear', field: node as unknown as RevealTarget });
+                release.current = reveal({ kind: 'clear', field: hostNodeOf(node) });
             }
         },
         [reveal],

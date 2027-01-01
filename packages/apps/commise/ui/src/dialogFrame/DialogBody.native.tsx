@@ -70,15 +70,7 @@ export const DialogBody: FC<DialogBodyProps> = ({ children }) => {
                 scrollToOverflowEnabled
                 flexGrow={0}
                 flexShrink={1}
-                onScrollBeginDrag={reveal.onCookScroll}
-                // It reports after the scroll, and no momentum end follows.
-                onScrollToTop={() => {
-                    reveal.onCookScroll();
-                    reveal.onDragEnd();
-                }}
-                onScrollEndDrag={reveal.onDragEnd}
-                onMomentumScrollBegin={reveal.onMomentumBegin}
-                onMomentumScrollEnd={reveal.onScrollSettled}
+                {...reveal.scrollerEvents}
                 onLayout={reportViewport}
             >
                 <FieldRevealContext.Provider value={reveal.revealer}>{children}</FieldRevealContext.Provider>

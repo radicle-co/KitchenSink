@@ -31,15 +31,17 @@ vi.mock('../../fieldReveal/measureField.native.js', async (importOriginal) => ({
         });
     },
 }));
-const { onCookScroll, onScrollSettled, onDragEnd, onMomentumBegin, endScroll } = vi.hoisted(() => ({
-    onCookScroll: vi.fn(),
-    onScrollSettled: vi.fn(),
-    onDragEnd: vi.fn(),
-    onMomentumBegin: vi.fn(),
+const { scrollerEvents, endScroll } = vi.hoisted(() => ({
+    scrollerEvents: {
+        onScrollBeginDrag: vi.fn(),
+        onScrollToTop: vi.fn(),
+        onScrollEndDrag: vi.fn(),
+        onMomentumScrollBegin: vi.fn(),
+        onMomentumScrollEnd: vi.fn(),
+    },
     endScroll: vi.fn(),
 }));
 
-// The real reveal host, with its cook-scroll handler recorded.
 vi.mock('../../fieldReveal/useFieldRevealHost.native.js', async (importOriginal) => {
     const actual = await importOriginal<typeof import('../../fieldReveal/useFieldRevealHost.native.js')>();
 
@@ -47,10 +49,7 @@ vi.mock('../../fieldReveal/useFieldRevealHost.native.js', async (importOriginal)
         ...actual,
         useFieldRevealHost: (ref: Parameters<typeof actual.useFieldRevealHost>[0]) => ({
             ...actual.useFieldRevealHost(ref),
-            onCookScroll,
-            onScrollSettled,
-            onDragEnd,
-            onMomentumBegin,
+            scrollerEvents,
             endScroll,
         }),
     };
@@ -353,33 +352,14 @@ describe('ScrollHost (native): the reveal host is over the attached scroller', (
 });
 
 describe('ScrollHost (native): the cook`s own scroll (#793)', () => {
-    it.each(['onScrollBeginDrag', 'onScrollToTop'] as const)('tells the reveal host: %s', (event) => {
-        onCookScroll.mockClear();
+    it.each(Object.keys(scrollerEvents) as (keyof typeof scrollerEvents)[])('reaches the reveal host: %s', (event) => {
+        scrollerEvents[event].mockClear();
         render(tree(null, true));
 
         act(() => {
             seen.bind?.[event]?.();
         });
 
-        expect(onCookScroll).toHaveBeenCalledOnce();
-    });
-});
-
-describe('ScrollHost (native): the end of the cook`s scroll', () => {
-    // The status-bar tap reports after its scroll, and no momentum end follows it: it ends as a drag does.
-    it.each([
-        ['onScrollEndDrag', onDragEnd],
-        ['onScrollToTop', onDragEnd],
-        ['onMomentumScrollBegin', onMomentumBegin],
-        ['onMomentumScrollEnd', onScrollSettled],
-    ] as const)('reaches the reveal host: %s', (event, reached) => {
-        reached.mockClear();
-        render(tree(null, true));
-
-        act(() => {
-            seen.bind?.[event]?.();
-        });
-
-        expect(reached).toHaveBeenCalledOnce();
+        expect(scrollerEvents[event]).toHaveBeenCalledOnce();
     });
 });

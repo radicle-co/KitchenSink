@@ -40,7 +40,7 @@ const sentEnvelope = async (type: 'event' | 'span'): Promise<string[]> => {
 
 const parsed = (line: string | undefined): unknown => JSON.parse(line ?? 'null');
 
-/** Sends a span of its own, outside any page load, as the slow-interaction measure does. */
+/** Sends a standalone span with no parent, so that the envelope header takes its name from this span. */
 const sendSpan = (name: string, attributes: Record<string, string> = {}): void => {
     Sentry.withActiveSpan(null, () => {
         Sentry.startInactiveSpan({

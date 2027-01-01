@@ -46,7 +46,7 @@ export const scrubAttributes = <T>(value: T): T => scrubbers.scrubAttributes(val
 const TEXT_ATTRIBUTE = /\[(?:aria-label|name|title|alt)="/u;
 
 /** The trace data entries that hold an element description. */
-const ELEMENT_ATTRIBUTE = /^(?:lcp\.element|cls\.source\.\d+)$/u;
+const ELEMENT_DATA_KEY = /^(?:lcp\.element|cls\.source\.\d+)$/u;
 
 /** What follows an attribute value, given the text after its opening quote: nothing when the value never closes. Pure. */
 const textAfterValue = (part: string): string => {
@@ -93,7 +93,7 @@ export const scrubEvent = <T extends DescribingEvent>(event: T): T => {
     const data = event.contexts?.trace?.data ?? {};
 
     for (const [key, value] of Object.entries(data)) {
-        if (ELEMENT_ATTRIBUTE.test(key) && typeof value === 'string') {
+        if (ELEMENT_DATA_KEY.test(key) && typeof value === 'string') {
             data[key] = elementStructureOf(value);
         }
     }

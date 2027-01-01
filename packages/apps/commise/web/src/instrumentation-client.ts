@@ -29,8 +29,10 @@ const client = Sentry.init({
 client?.on('spanStart', (span) => {
     const { description } = Sentry.spanToJSON(span);
 
-    if (description !== undefined && elementStructureOf(description) !== description) {
-        span.updateName(elementStructureOf(description));
+    const structure = description === undefined ? undefined : elementStructureOf(description);
+
+    if (structure !== undefined && structure !== description) {
+        span.updateName(structure);
     }
 });
 

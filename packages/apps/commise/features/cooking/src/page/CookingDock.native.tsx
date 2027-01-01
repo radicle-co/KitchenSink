@@ -17,7 +17,7 @@ import { frameEdges, pageLayout } from './pageLayout.js';
  *
  * @componentKind orchestration
  */
-export const CookingDock: FC<CookingDockProps> = ({ children, ...surface }) => {
+export const CookingDock: FC<Omit<CookingDockProps, 'maxHeight'>> = ({ children, ...surface }) => {
     const room = useCookingRoom();
     const oneRow = pageLayout(room).dockIsOneRow;
     const { top, side, bottom, gap } = frameEdges(room).dock;

@@ -17,7 +17,7 @@ import { PAGE_CLASS } from './pageLayout.js';
  *
  * @componentKind orchestration
  */
-export const CookingDock: FC<CookingDockProps> = ({ children, ...surface }) => (
+export const CookingDock: FC<Omit<CookingDockProps, 'maxHeight'>> = ({ children, ...surface }) => (
     <DockSurface {...surface}>
         <div className={PAGE_CLASS.dock}>{children}</div>
     </DockSurface>

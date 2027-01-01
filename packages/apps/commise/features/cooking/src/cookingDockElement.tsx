@@ -69,7 +69,8 @@ export function cookingDockElement(
         ),
         body: () => (
             <DockBody>
-                <CookingDockSection>{timers}</CookingDockSection>
+                {/* No empty box: in one row it would still take the gap. */}
+                {timers !== null && <CookingDockSection>{timers}</CookingDockSection>}
                 <CookingDockFoot top={arrangement.footTop}>{buttons}</CookingDockFoot>
             </DockBody>
         ),

@@ -11,7 +11,7 @@ import { frameEdges, pageLayout } from './pageLayout.js';
 /** What the section's view says of the dock. */
 export interface DockSectionView {
     readonly kind: 'none' | 'closed' | 'open';
-    readonly bar?: SectionBar;
+    readonly bar?: Pick<SectionBar, 'kind'>;
 }
 
 export interface DockArrangement {

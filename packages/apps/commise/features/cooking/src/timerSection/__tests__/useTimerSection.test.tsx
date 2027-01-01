@@ -536,6 +536,18 @@ describe('a refusal comes back only with a press', () => {
         });
     };
 
+    it('closes the open section for a refused Start too, the press being the same (R20)', () => {
+        const full = [{ ...makeRunning({ id: 'a' }), recipeId: 'other' }, ...nineOthers()];
+        const drawn = draw({ state: { timers: full, undo: [] } });
+        act(() => {
+            drawn.hook.result.current.open();
+        });
+
+        start(drawn);
+
+        expect(drawn.hook.result.current.view.kind).toBe('closed');
+    });
+
     it('drops the refused Start once a place frees', () => {
         const full = [{ ...makeRunning({ id: 'a' }), recipeId: 'other' }, ...nineOthers()];
         const drawn = draw({ state: { timers: full, undo: [] } });

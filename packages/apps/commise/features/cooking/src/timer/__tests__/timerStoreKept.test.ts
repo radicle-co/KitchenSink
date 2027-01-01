@@ -602,7 +602,7 @@ describe('a start the record refuses', () => {
         await settle();
 
         expect(seen).toEqual([
-            [{ kind: 'start', id: refused, recipeId: expect.any(String), stepIndex: expect.any(Number) }, [held]],
+            [{ kind: 'start', id: refused, recipeId: OFFER.recipeId, stepIndex: OFFER.stepIndex }, [held]],
         ]);
     });
 

@@ -20,8 +20,16 @@ describe('dockArrangement', () => {
         expect(dockArrangement(room, { kind: 'open' }, headingBeside)).toMatchObject(expected);
     });
 
+    it.each([
+        [at(844, 390), 'ringing'],
+        [at(1280, 800), 'ringing'],
+        [at(390, 844), 'paperRaised'],
+    ])('rings the whole dock where it is one row (%o)', (room, ground) => {
+        expect(dockArrangement(room, { kind: 'closed', bar: { kind: 'ringing' } }, false).ground).toBe(ground);
+    });
+
     it.each([at(390, 844), at(844, 390), at(1280, 800)])('keeps one body while no section is open (%o)', (room) => {
         expect(dockArrangement(room, { kind: 'none' }, false).body).toBe('body');
-        expect(dockArrangement(room, { kind: 'closed', bar: { kind: 'counting' } as never }, false).body).toBe('body');
+        expect(dockArrangement(room, { kind: 'closed', bar: { kind: 'counting' } }, false).body).toBe('body');
     });
 });

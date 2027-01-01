@@ -84,9 +84,9 @@ const Dock: FC = () => {
     );
 };
 
-const layOutDock = (window: typeof env) => {
+const layOutDock = (window: typeof env, timers = [makeRunning()]) => {
     Object.assign(env, window);
-    const { Wrapper } = makeCookingWrapper(createTimerStore({ timers: [makeRunning()], undo: [] }));
+    const { Wrapper } = makeCookingWrapper(createTimerStore({ timers, undo: [] }));
     renderWithTamagui(
         <Wrapper>
             <Dock />
@@ -140,6 +140,12 @@ describe('the dock in the Yoga engine', () => {
         expect(rows.top + rows.height).toBeLessThanOrEqual(dock.top + dock.height);
         expect(pair.left - (section.left + section.width)).toBe(32);
         expect(dock.top + dock.height - (pair.top + pair.height)).toBe(12);
+    });
+
+    it('starts Back 24 from the edge of a sideways phone with no timer', () => {
+        const boxOf = layOutDock({ width: 844, height: 390, fontScale: 1 }, []);
+
+        expect(boxOf(screen.getByRole('navigation')).left).toBe(24);
     });
 
     it('keeps both buttons whole inside a 320 phone at 125% text', () => {

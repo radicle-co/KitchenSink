@@ -567,6 +567,22 @@ describe('RecipesService.getById', () => {
         expect(isRecipeDomainError(error) && error.code).toBe(RecipeErrorCode.RECIPE_NOT_FOUND);
     });
 
+    it.each([
+        ['is not there', undefined],
+        ['is closed to the viewer', publishable({ visibility: 'private' })],
+    ])('names only the address asked with when the recipe %s', async (_name, found) => {
+        const dal = fakeRecipesDal({ findById: vi.fn().mockResolvedValue(found) });
+        const read = newService(dal).getById({
+            viewerId: OTHER,
+            id: 'row-1',
+            askedAs: 'asked-1',
+            caller: undefined,
+            budget: 'read',
+        });
+
+        await expect(read).rejects.toMatchObject({ message: 'Recipe asked-1 not found.' });
+    });
+
     it('allows a non-owner to read a public recipe', async () => {
         const dal = fakeRecipesDal({ findById: vi.fn().mockResolvedValue(publishable({ visibility: 'public' })) });
 

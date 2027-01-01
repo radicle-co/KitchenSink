@@ -198,6 +198,28 @@ export function describeEndSession(platform: string, render: (ui: ReactElement) 
             expect(screen.getByText('r1|restored|1|')).toBeDefined();
         });
 
+        it('counts each Undo, so a second equal result is a new event', async () => {
+            await mount();
+
+            await press('End this session and its timer');
+            await press('Undo');
+            await press('End this session and its timer');
+            await press('Undo');
+
+            expect(screen.getByText('r1|restored|2|')).toBeDefined();
+        });
+
+        it('says nothing and writes nothing for an Undo pressed after sign-out', async () => {
+            await mount();
+            await press('End this session and its timer');
+            await act(() => kept.scope(null));
+
+            await press('Undo');
+
+            expect(stored()).toBeUndefined();
+            expect(screen.getByText('nothing undone')).toBeDefined();
+        });
+
         it('still undoes after the surface that held it has gone', async () => {
             await mount();
             const before = storedSession();

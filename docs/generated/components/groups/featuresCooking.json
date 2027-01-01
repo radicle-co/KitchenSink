@@ -6,12 +6,12 @@
     "coverage": {
         "components": 47,
         "implementations": 81,
-        "props": 269,
+        "props": 271,
         "documentedComponents": 47,
         "implementationsWithModuleDoc": 79,
         "implementationsWithComponentDoc": 74,
-        "documentedProps": 170,
-        "implementationsWithKind": 53,
+        "documentedProps": 172,
+        "implementationsWithKind": 81,
         "componentsWithPatternTag": 33,
         "crossPlatformComponents": 35
     },
@@ -2921,7 +2921,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -3007,7 +3007,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -3120,7 +3120,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -3197,7 +3197,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -3369,7 +3369,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 },
                 {
                     "name": "ResumeCardFooter",
@@ -3399,7 +3399,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 }
             ]
         },
@@ -3449,7 +3449,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 },
                 {
                     "name": "ResumeCardFrame",
@@ -3479,7 +3479,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 }
             ]
         },
@@ -3548,7 +3548,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 },
                 {
                     "name": "ResumeCardGone",
@@ -3597,7 +3597,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 }
             ]
         },
@@ -3647,7 +3647,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 },
                 {
                     "name": "ResumeCardMenuSlot",
@@ -3677,7 +3677,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 }
             ]
         },
@@ -3764,7 +3764,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 },
                 {
                     "name": "ResumeCardName",
@@ -3831,7 +3831,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 }
             ]
         },
@@ -3881,7 +3881,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 },
                 {
                     "name": "ResumeCardNoPhoto",
@@ -3911,7 +3911,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 }
             ]
         },
@@ -3998,7 +3998,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 },
                 {
                     "name": "ResumeCardPendingName",
@@ -4065,7 +4065,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 }
             ]
         },
@@ -4115,7 +4115,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 },
                 {
                     "name": "ResumeCardPhoto",
@@ -4145,7 +4145,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 }
             ]
         },
@@ -4245,7 +4245,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 }
             ]
         },
@@ -4305,7 +4305,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 },
                 {
                     "name": "ResumeCardTimer",
@@ -4345,7 +4345,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 }
             ]
         },
@@ -4584,6 +4584,15 @@
                             "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx"
                         },
                         {
+                            "name": "lastShort",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Only where `short` does not fit (D214).",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx"
+                        },
+                        {
                             "name": "onFocusRequestHandled",
                             "type": "(() => void)",
                             "typeDetail": null,
@@ -4616,7 +4625,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "What a screen reader hears while the short words show. It holds them (WCAG 2.5.3).",
+                            "description": "What a screen reader hears while a short form shows. It holds its words (WCAG 2.5.3).",
                             "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx"
                         }
                     ],
@@ -4669,6 +4678,15 @@
                             "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx"
                         },
                         {
+                            "name": "lastShort",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Only where `short` does not fit (D214).",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx"
+                        },
+                        {
                             "name": "onFocusRequestHandled",
                             "type": "(() => void)",
                             "typeDetail": null,
@@ -4701,7 +4719,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "What a screen reader hears while the short words show. It holds them (WCAG 2.5.3).",
+                            "description": "What a screen reader hears while a short form shows. It holds its words (WCAG 2.5.3).",
                             "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx"
                         }
                     ],
@@ -4767,7 +4785,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 },
                 {
                     "name": "ResumeOfflineNote",
@@ -4807,7 +4825,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 }
             ]
         },
@@ -4920,7 +4938,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -4980,7 +4998,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 },
                 {
                     "name": "ResumeSectionFrame",
@@ -5020,7 +5038,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "render"
                 }
             ]
         },

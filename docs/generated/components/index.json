@@ -2,15 +2,15 @@
     "schemaVersion": 2,
     "generatedBy": "@kitchensink/docgen-components",
     "totals": {
-        "components": 553,
-        "implementations": 816,
-        "props": 4781,
-        "documentedComponents": 550,
-        "implementationsWithModuleDoc": 790,
-        "implementationsWithComponentDoc": 648,
-        "documentedProps": 3681,
-        "implementationsWithKind": 614,
-        "componentsWithPatternTag": 339,
+        "components": 554,
+        "implementations": 817,
+        "props": 4782,
+        "documentedComponents": 551,
+        "implementationsWithModuleDoc": 791,
+        "implementationsWithComponentDoc": 649,
+        "documentedProps": 3683,
+        "implementationsWithKind": 642,
+        "componentsWithPatternTag": 340,
         "crossPlatformComponents": 264
     },
     "groups": [
@@ -80,12 +80,12 @@
             "coverage": {
                 "components": 47,
                 "implementations": 81,
-                "props": 269,
+                "props": 271,
                 "documentedComponents": 47,
                 "implementationsWithModuleDoc": 79,
                 "implementationsWithComponentDoc": 74,
-                "documentedProps": 170,
-                "implementationsWithKind": 53,
+                "documentedProps": 172,
+                "implementationsWithKind": 81,
                 "componentsWithPatternTag": 33,
                 "crossPlatformComponents": 35
             }
@@ -116,15 +116,15 @@
             "layer": "app",
             "catalogue": "docs/generated/components/groups/mobile.json",
             "coverage": {
-                "components": 57,
-                "implementations": 57,
-                "props": 166,
-                "documentedComponents": 56,
-                "implementationsWithModuleDoc": 55,
-                "implementationsWithComponentDoc": 43,
+                "components": 58,
+                "implementations": 58,
+                "props": 165,
+                "documentedComponents": 57,
+                "implementationsWithModuleDoc": 56,
+                "implementationsWithComponentDoc": 44,
                 "documentedProps": 155,
                 "implementationsWithKind": 43,
-                "componentsWithPatternTag": 33,
+                "componentsWithPatternTag": 34,
                 "crossPlatformComponents": 0
             }
         }

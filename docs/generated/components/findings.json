@@ -7,7 +7,7 @@
         "missing-module-doc": 26,
         "platform-singleton": 133,
         "ref-api": 26,
-        "undeclared-kind": 202,
+        "undeclared-kind": 175,
         "undocumented-prop": 285
     },
     "findings": [
@@ -7049,16 +7049,6 @@
             ]
         },
         {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/FallbackResumeFace",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `FallbackResumeFace` in packages/apps/commise/features/cooking/src/home/ResumeCard.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx#FallbackResumeFace"
-            ]
-        },
-        {
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresCooking/home/FallbackResumeFace",
@@ -7078,16 +7068,6 @@
             "message": "a package that ships to both platforms has only one leaf of this component",
             "evidence": [
                 "web"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/FullResumeFace",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `FullResumeFace` in packages/apps/commise/features/cooking/src/home/ResumeCard.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx#FullResumeFace"
             ]
         },
         {
@@ -7114,16 +7094,6 @@
             ]
         },
         {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/GoneResumeCard",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `GoneResumeCard` in packages/apps/commise/features/cooking/src/home/ResumeCard.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx#GoneResumeCard"
-            ]
-        },
-        {
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresCooking/home/GoneResumeCard",
@@ -7147,16 +7117,6 @@
             "message": "a package that ships to both platforms has only one leaf of this component",
             "evidence": [
                 "web"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/LoadingResumeFace",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `LoadingResumeFace` in packages/apps/commise/features/cooking/src/home/ResumeCard.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx#LoadingResumeFace"
             ]
         },
         {
@@ -7199,26 +7159,6 @@
             ]
         },
         {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeCardFooter",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCardFooter` in packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx#ResumeCardFooter"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeCardFooter",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCardFooter` in packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx#ResumeCardFooter"
-            ]
-        },
-        {
             "rule": "missing-component-doc",
             "severity": "gap",
             "component": "featuresCooking/home/ResumeCardFrame",
@@ -7233,46 +7173,6 @@
             "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
             "message": "the component declaration has no JSDoc summary",
             "evidence": []
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeCardFrame",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCardFrame` in packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx#ResumeCardFrame"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeCardFrame",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCardFrame` in packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx#ResumeCardFrame"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeCardGone",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCardGone` in packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx#ResumeCardGone"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeCardGone",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCardGone` in packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx#ResumeCardGone"
-            ]
         },
         {
             "rule": "undocumented-prop",
@@ -7294,46 +7194,6 @@
             "evidence": [
                 "line",
                 "name"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeCardMenuSlot",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCardMenuSlot` in packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx#ResumeCardMenuSlot"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeCardMenuSlot",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCardMenuSlot` in packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx#ResumeCardMenuSlot"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeCardName",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCardName` in packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx#ResumeCardName"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeCardName",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCardName` in packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx#ResumeCardName"
             ]
         },
         {
@@ -7363,46 +7223,6 @@
             ]
         },
         {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeCardNoPhoto",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCardNoPhoto` in packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx#ResumeCardNoPhoto"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeCardNoPhoto",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCardNoPhoto` in packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx#ResumeCardNoPhoto"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeCardPendingName",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCardPendingName` in packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx#ResumeCardPendingName"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeCardPendingName",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCardPendingName` in packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx#ResumeCardPendingName"
-            ]
-        },
-        {
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresCooking/home/ResumeCardPendingName",
@@ -7429,36 +7249,6 @@
             ]
         },
         {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeCardPhoto",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCardPhoto` in packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx#ResumeCardPhoto"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeCardPhoto",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCardPhoto` in packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx#ResumeCardPhoto"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeCardPressablePhoto",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCardPressablePhoto` in packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx#ResumeCardPressablePhoto"
-            ]
-        },
-        {
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresCooking/home/ResumeCardPressablePhoto",
@@ -7476,26 +7266,6 @@
             "message": "props carry no JSDoc description",
             "evidence": [
                 "onPress"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeCardTimer",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCardTimer` in packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx#ResumeCardTimer"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeCardTimer",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCardTimer` in packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx#ResumeCardTimer"
             ]
         },
         {
@@ -7589,26 +7359,6 @@
             "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSectionParts.tsx",
             "message": "the component declaration has no JSDoc summary",
             "evidence": []
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeOfflineNote",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSectionParts.native.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeOfflineNote` in packages/apps/commise/features/cooking/src/home/ResumeSectionParts.native.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeSectionParts.native.tsx#ResumeOfflineNote"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeOfflineNote",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSectionParts.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeOfflineNote` in packages/apps/commise/features/cooking/src/home/ResumeSectionParts.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeSectionParts.tsx#ResumeOfflineNote"
-            ]
         },
         {
             "rule": "undocumented-prop",
@@ -7649,16 +7399,6 @@
             ]
         },
         {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeSection",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSection.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeSection` in packages/apps/commise/features/cooking/src/home/ResumeSection.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeSection.tsx#ResumeSection"
-            ]
-        },
-        {
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresCooking/home/ResumeSection",
@@ -7686,26 +7426,6 @@
             "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSectionParts.tsx",
             "message": "the component declaration has no JSDoc summary",
             "evidence": []
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeSectionFrame",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSectionParts.native.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeSectionFrame` in packages/apps/commise/features/cooking/src/home/ResumeSectionParts.native.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeSectionParts.native.tsx#ResumeSectionFrame"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "featuresCooking/home/ResumeSectionFrame",
-            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSectionParts.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeSectionFrame` in packages/apps/commise/features/cooking/src/home/ResumeSectionParts.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/cooking/src/home/ResumeSectionParts.tsx#ResumeSectionFrame"
-            ]
         },
         {
             "rule": "undocumented-prop",
@@ -9052,8 +8772,7 @@
             "sourcePath": "packages/apps/commise/mobile/src/components/home/HomeCreateButton.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
-                "onCreateRecipe",
-                "pageScrolls"
+                "onCreateRecipe"
             ]
         },
         {
@@ -9074,6 +8793,16 @@
             "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `HomeWidgetSurface` in packages/apps/commise/mobile/src/components/home/HomeWidgetSurface.tsx (docs/CODING_STANDARDS.md §11.2)",
             "evidence": [
                 "packages/apps/commise/mobile/src/components/home/HomeWidgetSurface.tsx#HomeWidgetSurface"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "mobile/components/home/PageScrollsContext",
+            "sourcePath": "packages/apps/commise/mobile/src/components/home/HomeCreateButton.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `PageScrollsContext` in packages/apps/commise/mobile/src/components/home/HomeCreateButton.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/mobile/src/components/home/HomeCreateButton.tsx#PageScrollsContext"
             ]
         },
         {

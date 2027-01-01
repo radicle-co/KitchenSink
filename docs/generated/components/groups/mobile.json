@@ -4,15 +4,15 @@
     "packageName": "@commise/mobile",
     "layer": "app",
     "coverage": {
-        "components": 57,
-        "implementations": 57,
-        "props": 166,
-        "documentedComponents": 56,
-        "implementationsWithModuleDoc": 55,
-        "implementationsWithComponentDoc": 43,
+        "components": 58,
+        "implementations": 58,
+        "props": 165,
+        "documentedComponents": 57,
+        "implementationsWithModuleDoc": 56,
+        "implementationsWithComponentDoc": 44,
         "documentedProps": 155,
         "implementationsWithKind": 43,
-        "componentsWithPatternTag": 33,
+        "componentsWithPatternTag": 34,
         "crossPlatformComponents": 0
     },
     "components": [
@@ -1454,7 +1454,7 @@
                     "tags": [
                         {
                             "name": "param",
-                            "text": "props - What the button opens, and whether the page scrolls."
+                            "text": "props - What the button opens."
                         },
                         {
                             "name": "returns",
@@ -1471,15 +1471,6 @@
                         {
                             "name": "onCreateRecipe",
                             "type": "() => void",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/mobile/src/components/home/HomeCreateButton.tsx"
-                        },
-                        {
-                            "name": "pageScrolls",
-                            "type": "boolean",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
@@ -1738,6 +1729,50 @@
                             "declaredIn": "packages/apps/commise/mobile/src/components/home/HomeWidgetSurface.tsx"
                         }
                     ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": null
+                }
+            ]
+        },
+        {
+            "id": "mobile/components/home/PageScrollsContext",
+            "name": "PageScrollsContext",
+            "group": "mobile",
+            "packageName": "@commise/mobile",
+            "layer": "app",
+            "dir": "packages/apps/commise/mobile/src/components/home",
+            "patterns": [
+                "Mediator — the library, the open dishes, the window and the scroller decide one button"
+            ],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "PageScrollsContext",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/mobile/src/components/home/HomeCreateButton.tsx",
+                    "dir": "packages/apps/commise/mobile/src/components/home",
+                    "moduleDoc": "home/HomeCreateButton — Home's floating \"New recipe\" (mobile): away while the library is read or on the first\nrun, and on a low window with an open dish until the first scroll (D4).",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "home/HomeCreateButton — Home's floating \"New recipe\" (mobile): away while the library is read or on the first"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Mediator — the library, the open dishes, the window and the scroller decide one button"
+                        }
+                    ],
+                    "description": "Whether Home is taller than its scroller, which the screen that holds the scroller provides.",
+                    "tags": [],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": null

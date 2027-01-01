@@ -90,6 +90,8 @@ interface CookingDoneMessages {
     readonly screenOnTimer: string;
     /** The filled action. */
     readonly backToRecipe: string;
+    /** Where the full words have no room. */
+    readonly backToRecipeShort: string;
     /** The quiet action. */
     readonly cookAgain: string;
 }
@@ -316,6 +318,7 @@ export const cookingMessages: LocalizedMessages<CookingMessages> = {
             screenOff: 'The screen can turn off again.',
             screenOnTimer: 'The screen stays on until your {label} timer ends.',
             backToRecipe: 'Back to the recipe',
+            backToRecipeShort: 'Back to recipe',
             cookAgain: 'Cook it again',
         },
         loading: {

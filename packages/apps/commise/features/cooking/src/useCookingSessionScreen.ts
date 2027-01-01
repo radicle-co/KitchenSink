@@ -9,12 +9,15 @@
  */
 import { fillTemplate, pluralOf } from '@commise/i18n';
 import { useLocale, useMessages } from '@commise/i18n/react';
+import type { Labels } from '@commise/ui/label-fit';
 import type { ActiveTimer } from '@kitchensink/cooking-core';
 import { useState } from 'react';
 
 import { exitOf, navOf, type CookingNav } from './cookingCopy.js';
 import { cookingStepViewOf } from './cookingStepView.js';
 import { useDoneSettled } from './doneSettle.js';
+import type { CookingDockActionsProps } from './page/dockProps.js';
+import { pageMessages } from './page/pageMessages.js';
 import type {
     CookingAction,
     CookingDoneActionsProps,
@@ -31,15 +34,22 @@ import { useCookingKeepAwake } from './useCookingKeepAwake.js';
 import { useCookingSession, type UseCookingSessionResult } from './useCookingSession.js';
 
 /** What a screen needs to draw Done: the body's props and the two actions. */
-export interface CookingDoneView extends CookingDoneProps, CookingDoneActionsProps {}
+export interface CookingDoneView extends CookingDoneProps, CookingDoneActionsProps {
+    /** The two buttons as the page's dock draws them. */
+    readonly actions: CookingDockActionsProps;
+}
 
 /** What {@link useCookingSessionScreen} hands a screen. */
 export interface CookingSessionScreenModel {
     readonly session: UseCookingSessionResult;
     /** "Step 2 of 6", the step region's name and the top bar's place. */
     readonly place: string;
+    /** The page heading's place, longest first. */
+    readonly placeLabels: Labels;
     readonly exit: CookingAction;
     readonly nav: CookingNav;
+    /** Back and the step forward, as the page's dock draws them on a step. */
+    readonly actions: CookingDockActionsProps;
     readonly step: CookingStepProps;
     /** The next step's one-line preview for the pinned foot; absent once every line is ticked and on the last step. */
     readonly preview?: CookingPreviewView;
@@ -74,13 +84,21 @@ export function useCookingSessionScreen({
     readonly holding?: ActiveTimer;
 }): CookingSessionScreenModel {
     const copy = useMessages(cookingMessages);
+    const pageCopy = useMessages(pageMessages);
     const locale = useLocale();
     const session = useCookingSession({ recipeId: recipe.id, steps: recipe.steps });
     const { keepAwakeAvailable } = useCookingKeepAwake(session.status, holding !== undefined);
     // The step whose ticked lines are open. Held as a step, not a flag, so Show is closed again on every other step.
     const [openTickedStep, setOpenTickedStep] = useState<number | null>(null);
     const { place: where } = session;
-    const place = fillTemplate(copy.top.place, { current: where.position, total: where.total });
+    const values = { current: where.position, total: where.total };
+    const place = fillTemplate(copy.top.place, values);
+    // The slash form is for a recipe of ten steps or more only (D199).
+    const placeLabels: Labels = [
+        place,
+        fillTemplate(pageCopy.placeShort, values),
+        ...(where.total < 10 ? [] : [fillTemplate(pageCopy.placeSlash, values)]),
+    ];
     const { step, preview } = cookingStepViewOf({
         session,
         copy,
@@ -122,9 +140,47 @@ export function useCookingSessionScreen({
     // The tap on Finish must not also choose a Done action (S24, D15), so Done ignores a press until it has settled.
     const settled = useDoneSettled(finished);
 
+    const goBack = (): void => {
+        if (where.previous === null) {
+            onLeave();
+
+            return;
+        }
+
+        session.back();
+    };
+    // The dock's words never follow the ticks: Next step stays when every line is ticked (R48).
+    const pageNav = navOf({ place: where, everyLineTicked: false, copy: copy.nav });
+    const leaveSettled = (): void => {
+        if (settled) {
+            onLeave();
+        }
+    };
+    // Starting over lands on step 1 like a Next does, so it is announced like one.
+    const cookAgainSettled = (): void => {
+        if (settled) {
+            session.cookAgain();
+        }
+    };
+
     return {
         session,
         place,
+        placeLabels,
+        actions: {
+            quiet: {
+                label: pageNav.back.label,
+                accessibilityLabel: pageNav.back.a11yName,
+                icon: 'chevronLeft',
+                onPress: goBack,
+            },
+            primary: {
+                label: pageNav.forward.label,
+                accessibilityLabel: pageNav.forward.a11yName,
+                ...(pageNav.forward.kind === 'next' ? { icon: 'chevronRight' as const } : {}),
+                onPress: session.next,
+            },
+        },
         exit: exitOf(copy.top, onLeave),
         nav: navOf({ place: where, everyLineTicked: session.everyLineTicked, copy: copy.nav }),
         step,
@@ -132,15 +188,7 @@ export function useCookingSessionScreen({
         announcement: words.text,
         moves: words.moves,
         goForward: session.next,
-        goBack: () => {
-            if (where.previous === null) {
-                onLeave();
-
-                return;
-            }
-
-            session.back();
-        },
+        goBack,
         hasPrevious: where.previous !== null,
         hasNext: where.next !== null,
         done: finished
@@ -148,21 +196,14 @@ export function useCookingSessionScreen({
                   title: pluralOf(copy.done.title, where.total, locale),
                   enjoy: fillTemplate(copy.done.enjoy, { recipe: recipe.title }),
                   ...(keepAwakeAvailable ? screenLineOf(holding, recipe, copy) : {}),
-                  backToRecipe: {
-                      label: copy.done.backToRecipe,
-                      onPress: () => {
-                          if (settled) {
-                              onLeave();
-                          }
-                      },
-                  },
-                  cookAgain: {
-                      label: copy.done.cookAgain,
-                      // Starting over lands on step 1 like a Next does, so it is announced like one.
-                      onPress: () => {
-                          if (settled) {
-                              session.cookAgain();
-                          }
+                  backToRecipe: { label: copy.done.backToRecipe, onPress: leaveSettled },
+                  cookAgain: { label: copy.done.cookAgain, onPress: cookAgainSettled },
+                  actions: {
+                      quiet: { label: copy.done.cookAgain, icon: 'rotateCcw', onPress: cookAgainSettled },
+                      primary: {
+                          label: copy.done.backToRecipe,
+                          shortLabel: copy.done.backToRecipeShort,
+                          onPress: leaveSettled,
                       },
                   },
               }

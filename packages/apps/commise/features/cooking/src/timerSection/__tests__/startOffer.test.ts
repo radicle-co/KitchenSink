@@ -79,9 +79,15 @@ describe('startOffer (R46, R47, R56)', () => {
     });
 
     it('says the limit after a refused Start', () => {
-        expect(offer({ refused: true })).toHaveProperty(
+        const other = makeRunning({ recipeId: 'other' });
+
+        expect(offer({ refused: true, timers: [other] })).toHaveProperty(
             'refusal',
             'You can run 1 timers at once. Stop one to add another.',
         );
+    });
+
+    it('drops the limit once a place is free', () => {
+        expect(offer({ refused: true })).toHaveProperty('refusal', undefined);
     });
 });

@@ -9,7 +9,7 @@ import { doneWordsInsetOf } from './openLayout.js';
 import { commonMessages, type CommonMessages } from '@commise/features-core/common';
 import { useMessages } from '@commise/i18n/react';
 import type { FocusRequestStore } from '@commise/ui/focus-request';
-import { isWaitingForCook, NO_TIMER, type CatalogLanguage, type TimerState } from '@kitchensink/cooking-core';
+import { NO_TIMER, type CatalogLanguage, type TimerState } from '@kitchensink/cooking-core';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { COOKING_FORWARD_FOCUS_ID, timerPrimaryFocusId } from '../cookingFocusIds.js';
@@ -118,6 +118,12 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
     const [refusedUndo, setRefusedUndo] = useState<ReadonlySet<string>>(new Set<string>());
     const [refusedStep, setRefusedStep] = useState<number | undefined>(undefined);
     const [hintStep, setHintStep] = useState<number | undefined>(undefined);
+    // Read as the page opens, so a Start knows the answer at once. While it is not known, it counts as shown.
+    const [hintShown, setHintShown] = useState(true);
+    const { hint: hintRecord } = input;
+    useEffect(() => {
+        void hintRecord.wasShown().then(setHintShown);
+    }, [hintRecord]);
     const open = order !== undefined;
 
     const viewInput: TrayRowsInput = {
@@ -134,8 +140,11 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
         language,
     };
 
-    // The hint belongs to the step it was shown on.
-    if (hintStep !== undefined && hintStep !== step.stepIndex) {
+    // The hint belongs to the step it was shown on, and gives way to a timer that rings.
+    if (
+        hintStep !== undefined &&
+        (hintStep !== step.stepIndex || state.timers.some(({ kind }) => kind === 'ringing'))
+    ) {
         setHintStep(undefined);
     }
 
@@ -152,6 +161,7 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
         }
     }
 
+    const finish = finishQuestionOf(state.timers, recipeId, copy, locale);
     const offer = startOffer({
         recipeId,
         ...step,
@@ -165,7 +175,7 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
         view: sectionView({ ...viewInput, open, press }),
         copy: { section: copy, cooking, common },
         offer,
-        finish: finishQuestionOf(state.timers, recipeId, copy, locale),
+        finish,
         hint: hintStep !== undefined && !open ? copy.hint[press] : undefined,
         open: () => {
             setHintStep(undefined);
@@ -203,14 +213,11 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
             });
             setRefusedStep(id === undefined ? step.stepIndex : undefined);
 
-            if (id !== undefined && !(press === 'tap' && scale >= NO_HINT_SCALE)) {
-                // The record answers "shown" on a failed read, and reports a failed write itself.
-                void input.hint.wasShown().then(async (shown) => {
-                    if (!shown) {
-                        setHintStep(step.stepIndex);
-                        await input.hint.markShown();
-                    }
-                });
+            if (id !== undefined && !hintShown && !(press === 'tap' && scale >= NO_HINT_SCALE)) {
+                setHintStep(step.stepIndex);
+                setHintShown(true);
+                // The record reports a failed write itself.
+                void hintRecord.markShown();
             }
 
             if (id !== undefined) {
@@ -260,16 +267,12 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
             );
         },
         stopAll: () => {
-            for (const timer of state.timers.filter((one) => one.recipeId === recipeId)) {
-                const { id, run } = timer;
-
-                if (isWaitingForCook(timer)) {
-                    store.command({ kind: 'stop', id, run });
-                } else {
-                    // `stop` leaves a live timer be. Cancel holds an Undo, which the cook who finishes does not want.
-                    store.command({ kind: 'cancel', id, run });
-                    store.command({ kind: 'discardUndo', id });
-                }
+            // Each command leaves alone a timer it is not for, so all three go to each. The last one drops the Undo a
+            // cancel holds, which the cook who finishes does not want.
+            for (const { id, run } of finish?.timers ?? []) {
+                store.command({ kind: 'cancel', id, run });
+                store.command({ kind: 'stop', id, run });
+                store.command({ kind: 'discardUndo', id });
             }
         },
     };

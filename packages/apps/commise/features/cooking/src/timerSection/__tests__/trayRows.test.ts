@@ -116,11 +116,20 @@ describe('what a row says', () => {
     });
 
     it('says the limit only on the row whose Undo was refused', () => {
-        const result = rows({ state: { timers: [], undo: [water, roast] }, refused: new Set(['roast']) });
+        const result = rows({
+            state: { timers: [makeRunning({ id: 'other', recipeId: 'other' })], undo: [water, roast] },
+            refused: new Set(['roast']),
+        });
 
-        expect(result.map((row) => row.kind === 'cancelled' && row.refusal)).toEqual([
+        expect(result.flatMap((row) => (row.kind === 'cancelled' ? [row.refusal] : []))).toEqual([
             undefined,
             expect.stringContaining('then press Undo.'),
         ]);
+    });
+
+    it('drops the limit of a refused Undo once a place is free', () => {
+        const result = rows({ state: { timers: [], undo: [roast] }, refused: new Set(['roast']) });
+
+        expect(result[0]).toMatchObject({ kind: 'cancelled', refusal: undefined });
     });
 });

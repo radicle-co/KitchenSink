@@ -6,14 +6,22 @@
 import { isDismissingSwipe, isDownwardDrag } from '@commise/ui/sheet';
 import { useState, type PointerEvent as ReactPointerEvent } from 'react';
 
-/** A press that moves less than this is a tap. */
-const TAP_SLOP_PX = 4;
+import { PULL_SLOP } from './pullSlop.js';
+
+/** The press being followed. */
+interface Press {
+    readonly id: number;
+    readonly x: number;
+    readonly y: number;
+    readonly at: number;
+}
 
 /** The handlers a pulled area takes. */
 export interface TrayPullHandlers {
     readonly onPointerDown: (event: ReactPointerEvent) => void;
     readonly onPointerMove: (event: ReactPointerEvent) => void;
     readonly onPointerUp: (event: ReactPointerEvent) => void;
+    readonly onPointerCancel: (event: ReactPointerEvent) => void;
 }
 
 /**
@@ -25,35 +33,52 @@ export interface TrayPullHandlers {
  * @sideEffect Calls `onPull`.
  */
 export function useTrayPull(direction: 'up' | 'down', onPull: () => void): TrayPullHandlers {
-    const [start] = useState(() => ({ x: 0, y: 0, at: 0 }));
+    const [press, setPress] = useState<Press | undefined>(undefined);
     const way = direction === 'down' ? 1 : -1;
 
     return {
         onPointerDown: (event) => {
-            Object.assign(start, { x: event.clientX, y: event.clientY, at: event.timeStamp });
+            // A second finger does not move the start of the first.
+            if (press === undefined) {
+                setPress({ id: event.pointerId, x: event.clientX, y: event.clientY, at: event.timeStamp });
+            }
         },
         onPointerMove: (event) => {
-            const travel = (event.clientY - start.y) * way;
+            if (press?.id !== event.pointerId) {
+                return;
+            }
+
+            const travel = (event.clientY - press.y) * way;
 
             // Captured only once it is a drag: a captured press sends its click here and not to the button under it.
             // A test DOM has no capture.
             if (
                 event.buttons !== 0 &&
-                travel > TAP_SLOP_PX &&
-                isDownwardDrag(event.clientX - start.x, travel) &&
+                travel > PULL_SLOP &&
+                isDownwardDrag(event.clientX - press.x, travel) &&
                 'setPointerCapture' in event.currentTarget
             ) {
                 event.currentTarget.setPointerCapture(event.pointerId);
             }
         },
         onPointerUp: (event) => {
-            const travel = (event.clientY - start.y) * way;
+            if (press?.id !== event.pointerId) {
+                return;
+            }
+
+            setPress(undefined);
+            const travel = (event.clientY - press.y) * way;
 
             if (
-                isDownwardDrag(event.clientX - start.x, travel) &&
-                isDismissingSwipe(travel, travel / Math.max(event.timeStamp - start.at, 1))
+                isDownwardDrag(event.clientX - press.x, travel) &&
+                isDismissingSwipe(travel, travel / Math.max(event.timeStamp - press.at, 1))
             ) {
                 onPull();
+            }
+        },
+        onPointerCancel: (event) => {
+            if (press?.id === event.pointerId) {
+                setPress(undefined);
             }
         },
     };

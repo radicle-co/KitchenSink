@@ -65,6 +65,11 @@ const draw = ({ scale = 1, shown = false, state = NO_TIMER } = {}) => {
 
 type Drawn = ReturnType<typeof draw>;
 
+/** The hint's record is read when the page opens. */
+const settle = async (): Promise<void> => {
+    await act(async () => Promise.resolve());
+};
+
 const start = ({ hook }: Drawn) => {
     act(() => {
         hook.result.current.start();
@@ -161,8 +166,8 @@ describe('useTimerSection', () => {
 
     it('shows the hint once, and takes it away when the section opens', async () => {
         const drawn = draw();
+        await settle();
         start(drawn);
-        await act(async () => Promise.resolve());
 
         expect(drawn.hook.result.current.hint).toBe('Tap it below to pause or cancel.');
         expect(drawn.hint.markShown).toHaveBeenCalledTimes(1);
@@ -177,8 +182,8 @@ describe('useTimerSection', () => {
 
     it('takes the hint away for good when the cook moves to another step', async () => {
         const drawn = draw();
+        await settle();
         start(drawn);
-        await act(async () => Promise.resolve());
 
         drawn.page.step = { ...STEP, stepIndex: 1 };
         drawn.hook.rerender();
@@ -193,11 +198,36 @@ describe('useTimerSection', () => {
         ['the text is at 200% on a phone', { scale: 2 }],
     ])('shows and records no hint when %s', async (_, options) => {
         const drawn = draw(options);
+        await settle();
         start(drawn);
-        await act(async () => Promise.resolve());
 
         expect(drawn.hook.result.current.hint).toBeUndefined();
         expect(drawn.hint.markShown).not.toHaveBeenCalled();
+    });
+
+    it('shows and records no hint while the record is not read yet', async () => {
+        const drawn = draw();
+        start(drawn);
+        await settle();
+
+        expect(drawn.hint.wasShown).toHaveBeenCalledTimes(1);
+        expect(drawn.hook.result.current.hint).toBeUndefined();
+        expect(drawn.hint.markShown).not.toHaveBeenCalled();
+    });
+
+    it('takes the hint away for good when a timer rings', async () => {
+        const drawn = draw();
+        drawn.store.connect();
+        await settle();
+        start(drawn);
+        expect(drawn.hook.result.current.hint).toBeDefined();
+
+        act(() => {
+            vi.advanceTimersByTime(300_000);
+        });
+
+        expect(drawn.store.getSnapshot().timers[0]?.kind).toBe('ringing');
+        expect(drawn.hook.result.current.hint).toBeUndefined();
     });
 });
 
@@ -316,6 +346,11 @@ describe('the actions that end or lengthen a timer', () => {
 
         expect(drawn.hook.result.current.offer).toMatchObject({ kind: 'start', refusal: expect.any(String) });
         expect(drawn.store.getSnapshot().timers).toHaveLength(1);
+
+        act(() => {
+            drawn.store.command({ kind: 'cancel', id: 'a', run: 1 });
+        });
+        expect(drawn.hook.result.current.offer).toMatchObject({ kind: 'start', refusal: undefined });
     });
 });
 

@@ -29,6 +29,13 @@ const drag = (node: Element, dx: number, dy: number, ms = 400): void => {
     fireEvent(node, event('pointerup', dx, dy, 1000 + ms));
 };
 
+const pointer = (node: Element, type: string, id: number, y: number, at = 1000): void => {
+    const made = new MouseEvent(type, { bubbles: true, clientX: 0, clientY: y });
+    Object.defineProperty(made, 'pointerId', { value: id });
+    Object.defineProperty(made, 'timeStamp', { value: at });
+    fireEvent(node, made);
+};
+
 const draw = () => {
     const onPress = vi.fn();
     const store = createFocusRequestStore();
@@ -89,10 +96,31 @@ describe('TimerTray', () => {
         const close = screen.getByRole('button', { name: 'Close' });
 
         fireEvent.pointerDown(close, { clientX: 0, clientY: 0, buttons: 1 });
-        fireEvent.pointerMove(close, { clientX: 0, clientY: 2, buttons: 1 });
+        fireEvent.pointerMove(close, { clientX: 0, clientY: 10, buttons: 1 });
         expect(capture).not.toHaveBeenCalled();
         fireEvent.pointerMove(close, { clientX: 0, clientY: 20, buttons: 1 });
         expect(capture).toHaveBeenCalledTimes(1);
+    });
+
+    it('follows the first finger only', () => {
+        const { onPress } = draw();
+
+        pointer(heading(), 'pointerdown', 1, 0);
+        pointer(heading(), 'pointerdown', 2, 200);
+        pointer(heading(), 'pointerup', 2, 320, 1400);
+        expect(onPress).not.toHaveBeenCalled();
+        pointer(heading(), 'pointerup', 1, 120, 1400);
+        expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
+    it('forgets a press the system took over', () => {
+        const { onPress } = draw();
+
+        pointer(heading(), 'pointerdown', 1, 0);
+        pointer(heading(), 'pointercancel', 1, 10);
+        pointer(heading(), 'pointerup', 1, 120, 1400);
+
+        expect(onPress).not.toHaveBeenCalled();
     });
 
     it('does not close on a pull on the rows', () => {

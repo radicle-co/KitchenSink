@@ -7,8 +7,7 @@ import { isDismissingSwipe, isDownwardDrag } from '@commise/ui/sheet';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { PanResponder, type GestureResponderHandlers } from 'react-native';
 
-/** Travel before a touch is a drag and no longer a tap. */
-const TAP_SLOP_DP = 4;
+import { PULL_SLOP } from './pullSlop.js';
 
 /**
  * The handlers of an area that can be pulled.
@@ -27,7 +26,7 @@ export function useTrayPull(direction: 'up' | 'down', onPull: () => void): Gestu
         return PanResponder.create({
             // Captured only once it is a drag, so a tap still reaches the button under the finger.
             onMoveShouldSetPanResponderCapture: (_event, { dx, dy }) =>
-                isDownwardDrag(dx, dy * way) && dy * way > TAP_SLOP_DP,
+                isDownwardDrag(dx, dy * way) && dy * way > PULL_SLOP,
             onPanResponderRelease: (_event, { dx, dy, vy }) => {
                 if (isDownwardDrag(dx, dy * way) && isDismissingSwipe(dy * way, vy * way)) {
                     setPulls((count) => count + 1);

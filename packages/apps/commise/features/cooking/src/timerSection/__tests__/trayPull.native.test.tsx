@@ -136,7 +136,8 @@ describe('TimerTray', () => {
 
         expect(takes(0, 0)).toBe(false);
         expect(takes(30, 10)).toBe(false);
-        expect(takes(0, 10)).toBe(true);
+        expect(takes(0, 10)).toBe(false);
+        expect(takes(0, 11)).toBe(true);
     });
 
     it('closes on Android Back and consumes it', () => {

@@ -1,6 +1,6 @@
 /** Whether the engine passes each planted answer: one it refuses would never reach the reader. Prints ids only. */
-import { askedRecipes, readLimits } from './asked.js';
-import { loadSet, recipeOf, type EvaluationSet, type SetPart } from './evaluationSet.js';
+import { askedRecipes, loadKeptSet, readLimits } from './asked.js';
+import { recipeOf, type EvaluationSet, type SetPart } from './evaluationSet.js';
 import { judgeAnswer } from './judge.js';
 import { INTERIM_LIMITS, runHasher } from './limits.js';
 import { assertPrivateFolder } from './privateFolder.js';
@@ -23,7 +23,7 @@ const partOf = (set: EvaluationSet, id: string): SetPart => {
  */
 export async function checkPlants(given: string, reading: string, print: (line: string) => void): Promise<void> {
     const folder = assertPrivateFolder(given);
-    const set = loadSet(folder);
+    const { set } = loadKeptSet(folder);
     const limits = readLimits(folder) ?? INTERIM_LIMITS;
     const hasher = runHasher();
 
@@ -42,6 +42,6 @@ export async function checkPlants(given: string, reading: string, print: (line: 
         const answer = JSON.stringify({ steps: plant.steps.map((text) => ({ text, covers })) });
         const { verdict } = await judgeAnswer(recipe, { kind: 'text', text: answer }, limits, hasher);
 
-        print(`${plant.recipeId} ${plant.model}: ${verdict === 'shown' ? 'passes' : 'refused'}`);
+        print(`${plant.recipeId} ${plant.model}: ${verdict === 'shown' ? 'passes' : `refused, ${verdict}`}`);
     }
 }

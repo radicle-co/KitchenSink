@@ -208,6 +208,9 @@ export function storedAttempt(store: Run['store'], request: PaidRequest): Attemp
     return stored?.answer.kind === 'none' && stored.answer.why === BARE_ERROR ? undefined : stored;
 }
 
+/** Whether the call ended in an error and left no answer of the model: a timeout, or one the client cannot place. Pure. */
+export const endedInError = ({ answer }: Attempt): boolean => answer.kind === 'none' && answer.why.endsWith('Error');
+
 /** Whether a stored answer to this request is there and is asked again. Pure. */
 export const isAskedAgain = (store: Run['store'], request: PaidRequest): boolean =>
     store.find(attemptKeyOf(request)) !== undefined && storedAttempt(store, request) === undefined;

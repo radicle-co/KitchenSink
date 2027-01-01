@@ -8,28 +8,28 @@ import type { z } from 'zod';
 
 import { openStore, type AnswerStore } from './answerStore.js';
 import {
-    askedRecipes,
     askingsOf,
-    OPENINGS_FILE,
     limitsDigest,
+    loadKeptSet,
+    OPENINGS_FILE,
+    openingValuesOf,
+    partsOf,
     readLimits,
+    readProbes,
     storedAttempts,
     type AskedRecipe,
     type Asking,
 } from './asked.js';
 import { ATTEMPTS, countModel, listOf, type ModelCount, type RecipeRun, type Try } from './count.js';
-import { loadSet, type EvaluationSet, type SetPart } from './evaluationSet.js';
+import type { SetPart } from './evaluationSet.js';
 import { judgeAnswer, type Judged } from './judge.js';
 import { INTERIM_LIMITS, runHasher, type Limits } from './limits.js';
-import { openingSchema } from './opening.js';
+import { isIndependent, openingSchema } from './opening.js';
 import { assertPrivateFolder, jsonLinesOf, readJsonLines, writePrivate } from './privateFolder.js';
 import { JUDGED_FILE, judgedSchema } from './readingFiles.js';
 
 type Print = (line: string) => void;
 type JudgedRow = z.output<typeof judgedSchema>;
-
-/** Parts that have answers to count. The reserve stays closed until a second judgement. */
-const COUNTED: readonly SetPart[] = ['choosing', 'written', 'planting', 'judging', 'reserve'];
 
 /** The higher of the two measures, each over its limit. Missing when there is no ratio to give. */
 function nearness({ whole, step }: Judged, limits: Limits): number | undefined {
@@ -156,26 +156,29 @@ async function countPart(
     return { runs, rows };
 }
 
-const notIndependent = (folder: string, part: SetPart): boolean =>
-    readJsonLines(join(folder, OPENINGS_FILE), openingSchema).rows.some(
-        (mark) => mark.part === part && !mark.independent,
+/** A judging or reserve part counts as independent only for the values it was opened for. */
+function isSpoiled(
+    folder: string,
+    asking: Asking,
+    part: SetPart,
+    recipes: readonly AskedRecipe[],
+    limits: Limits,
+): boolean {
+    if (part !== 'judging' && part !== 'reserve') {
+        return false;
+    }
+
+    const recipe = recipes.find((entry) => entry.recipe !== undefined)?.recipe;
+    const marks = readJsonLines(join(folder, OPENINGS_FILE), openingSchema).rows;
+
+    return recipe === undefined || !isIndependent(marks, part, openingValuesOf(asking, recipe, limits));
+}
+
+/** The models with a paid answer or a test call that no count reads. */
+const leftOut = (folder: string, store: AnswerStore, counted: readonly Asking[]): readonly string[] =>
+    [...new Set([...store.all().map((attempt) => attempt.model), ...readProbes(folder).keys()])].filter(
+        (model) => !counted.some((asking) => asking.model === model),
     );
-
-interface PartAsked {
-    readonly part: SetPart;
-    readonly recipes: readonly AskedRecipe[];
-}
-
-/** The parts of the set, each with its recipes and names. */
-export function partsOf(folder: string, set: EvaluationSet, parts: readonly SetPart[] = COUNTED) {
-    const read = parts.map((part) => ({ part, ...askedRecipes(folder, set, part) }));
-
-    return {
-        parts: read.map(({ part, recipes }): PartAsked => ({ part, recipes })),
-        namesDigest: read.at(0)?.namesDigest ?? '',
-        repaired: read.reduce((sum, { repaired }) => sum + repaired, 0),
-    };
-}
 
 /**
  * @throws {BakeOffRefusal} When a file does not read.
@@ -183,7 +186,7 @@ export function partsOf(folder: string, set: EvaluationSet, parts: readonly SetP
  */
 export async function countAnswers(given: string, print: Print): Promise<void> {
     const folder = assertPrivateFolder(given);
-    const set = loadSet(folder);
+    const { set } = loadKeptSet(folder);
     const limits = readLimits(folder) ?? INTERIM_LIMITS;
     const store = openStore(folder);
     const hasher = runHasher();
@@ -193,14 +196,26 @@ export async function countAnswers(given: string, print: Print): Promise<void> {
     print(`limits ${limitsDigest(limits)}${limits.measured ? '' : ', not measured'}`);
     print(`ingredient names repaired by hand: ${String(repaired)}`);
 
-    for (const asking of askingsOf(folder, { ...set.digests, names: namesDigest })) {
+    const askings = askingsOf(folder, { ...set.digests, names: namesDigest });
+
+    if (store.unread.length > 0) {
+        print(`answer lines that do not read: ${store.unread.map(String).join(' ')}`);
+    }
+
+    for (const model of leftOut(folder, store, askings)) {
+        print(`${model}: left out, no usable test call`);
+    }
+
+    for (const asking of askings) {
         const { model } = asking;
 
         for (const { part, recipes } of parts) {
             const counted = await countPart({ store, asking, limits, hasher }, recipes, print);
 
             if (counted.rows.length > 0) {
-                print(`${model}, ${part}${notIndependent(folder, part) ? ', not independent' : ''}`);
+                const spoiled = isSpoiled(folder, asking, part, recipes, limits);
+
+                print(`${model}, ${part}${spoiled ? ', not independent' : ''}`);
                 printCount(countModel(counted.runs), print);
                 rows.push(...counted.rows);
             }

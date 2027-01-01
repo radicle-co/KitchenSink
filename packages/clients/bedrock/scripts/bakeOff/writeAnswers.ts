@@ -7,12 +7,16 @@
 import { join } from 'node:path';
 
 import { parseStepAnswer } from '@kitchensink/recipe-core/step-writing/step-answer';
+import type { KeyedHasher } from '@kitchensink/wording-fingerprint/word-shingles';
 
 import type { BedrockTransport, BedrockTransportConfig } from '../../src/BedrockConverseClient.js';
+import type { Attempt } from './answerStore.js';
 import {
     askedRecipes,
-    limitsDigest,
+    CUT_FILE,
+    loadKeptSet,
     OPENINGS_FILE,
+    openingValuesOf,
     PROBES_FILE,
     probeSchema,
     readLimits,
@@ -20,23 +24,20 @@ import {
     requestOf,
     settingsFor,
     storedAttempts,
-    templateDigestOf,
     type Asking,
     type AskedRecipe,
 } from './asked.js';
-import { settingsDigest } from './callSettings.js';
 import { ATTEMPTS } from './count.js';
-import { loadSet, type SetPart } from './evaluationSet.js';
+import type { SetPart } from './evaluationSet.js';
 import { judgeAnswer, prepareRecipe, type PreparedRecipe } from './judge.js';
 import { INTERIM_LIMITS, runHasher, type Limits } from './limits.js';
-import { assertCutGrew, cutSchema, openingOf, openingSchema, type Cut, type Opening } from './opening.js';
-import { isAskedAgain, paidCall, worstCaseOf, type PaidRequest } from './paidCall.js';
-import { appendJsonLine, optionalJson, readJsonLines, writeJson } from './privateFolder.js';
+import { openingOf, openingSchema, type Cut, type Opening } from './opening.js';
+import { endedInError, isAskedAgain, paidCall, worstCaseOf, type PaidRequest } from './paidCall.js';
+import { appendJsonLine, readJsonLines, writeJson } from './privateFolder.js';
 import { BakeOffRefusal } from './refusal.js';
 import { assertAffordable } from './spendLedger.js';
 import { startRun, type Run, type RunOptions } from './startRun.js';
 
-const FIRST_CUT_FILE = 'cut-first.json';
 /** Calls in a row that ended in an error, before the run ends. */
 const MOST_ERRORS = 5;
 const PROBE_ID = 'probe';
@@ -63,7 +64,7 @@ function probeRecipe(): PreparedRecipe {
     return made.recipe;
 }
 
-const probeRequest = (model: string, serviceTier: boolean): PaidRequest =>
+const probeRequest = (model: string, serviceTier: boolean, attempt: number): PaidRequest =>
     requestOf(
         {
             model,
@@ -72,31 +73,57 @@ const probeRequest = (model: string, serviceTier: boolean): PaidRequest =>
         },
         PROBE_ID,
         probeRecipe(),
-        1,
+        attempt,
     );
 
-/** One call, and one more without the tier when the model refuses the request with it. */
-async function probe(run: Run, model: string): Promise<{ usable: boolean; serviceTier: boolean; why?: string }> {
+/** What the test calls to one model showed. Without a definite outcome nothing is written. */
+type ProbeOutcome =
+    | { readonly kind: 'definite'; readonly usable: boolean; readonly serviceTier: boolean; readonly why: string }
+    | { readonly kind: 'unknown' | 'stop'; readonly why: string };
+
+/** One call, one more without the tier when the model refuses the request with it, and again after a timeout. */
+async function probe(run: Run, model: string): Promise<ProbeOutcome> {
     let serviceTier = true;
-    let result = await paidCall(run, probeRequest(model, serviceTier));
+    let attempt = 1;
 
-    if (result.kind === 'stopModel' && result.why === 'BedrockInvalidRequestError') {
-        serviceTier = false;
-        result = await paidCall(run, probeRequest(model, serviceTier));
+    while (attempt <= ATTEMPTS) {
+        const result = await paidCall(run, probeRequest(model, serviceTier, attempt));
+
+        if (result.kind === 'stopRun') {
+            return { kind: 'stop', why: result.why };
+        }
+
+        if (result.kind === 'stopModel') {
+            if (!serviceTier || result.why !== 'BedrockInvalidRequestError') {
+                return { kind: 'definite', usable: false, serviceTier, why: result.why };
+            }
+
+            serviceTier = false;
+        } else if (endedInError(result.attempt)) {
+            attempt += 1;
+        } else {
+            const { answer } = result.attempt;
+            const usable = answer.kind === 'text' && parseStepAnswer(answer.text, 1).ok;
+
+            return { kind: 'definite', usable, serviceTier, why: 'no readable answer' };
+        }
     }
 
-    if (result.kind !== 'attempt') {
-        return { usable: false, serviceTier, why: result.why };
-    }
-
-    const { answer } = result.attempt;
-    const usable = answer.kind === 'text' && parseStepAnswer(answer.text, 1).ok;
-
-    return { usable, serviceTier, why: usable ? undefined : 'no readable answer' };
+    return { kind: 'unknown', why: 'no call was answered' };
 }
 
+const probedLine = (outcome: ProbeOutcome): string => {
+    if (outcome.kind !== 'definite') {
+        return `not tested, ${outcome.why}`;
+    }
+
+    const tier = outcome.serviceTier ? '' : ', without the service tier';
+
+    return `${outcome.usable ? 'usable' : `left out, ${outcome.why}`}${tier}`;
+};
+
 /**
- * Call each candidate once with an invented recipe and note whether it answers, and with which settings.
+ * Call each candidate with an invented recipe and note whether it answers, and with which settings.
  *
  * @sideEffect Calls Bedrock and writes the folder.
  */
@@ -105,12 +132,19 @@ export async function probeModels(options: RunOptions, context: WriteContext): P
 
     try {
         for (const model of options.modelIds) {
-            const { usable, serviceTier, why } = await probe(run, model);
+            const outcome = await probe(run, model);
 
-            appendJsonLine(join(options.folder, PROBES_FILE), probeSchema.parse({ model, usable, serviceTier }));
-            context.print(
-                `${model}: ${usable ? 'usable' : `left out, ${why ?? ''}`}${serviceTier ? '' : ', without the service tier'}`,
-            );
+            if (outcome.kind === 'definite') {
+                const { usable, serviceTier } = outcome;
+
+                appendJsonLine(join(options.folder, PROBES_FILE), probeSchema.parse({ model, usable, serviceTier }));
+            }
+
+            context.print(`${model}: ${probedLine(outcome)}`);
+
+            if (outcome.kind === 'stop') {
+                break;
+            }
         }
     } finally {
         run.close();
@@ -149,25 +183,14 @@ interface Prepared {
     readonly recipes: readonly AskedRecipe[];
     readonly limits: Limits | undefined;
     readonly opening: Opening | undefined;
-    readonly newCut: Cut | undefined;
+    readonly cut: Cut;
+    readonly hasher: KeyedHasher;
 }
-
-const currentCut = (set: ReturnType<typeof loadSet>): Cut => {
-    const ids = (part: SetPart) => (set.parts.get(part) ?? []).map((recipe) => recipe.id);
-
-    return {
-        choosing: ids('choosing'),
-        judging: ids('judging'),
-        planting: ids('planting'),
-        reserve: ids('reserve'),
-        held: [...set.heldIds],
-    };
-};
 
 /** Everything that can refuse, before a call. Writes nothing. */
 function prepare(options: WriteOptions, today: string): Prepared {
     const { folder, model, part, ids, secondJudgement } = options;
-    const set = loadSet(folder);
+    const { set, cut } = loadKeptSet(folder);
     const probed = readProbes(folder).get(model);
 
     if (probed === undefined || !probed.usable) {
@@ -175,13 +198,6 @@ function prepare(options: WriteOptions, today: string): Prepared {
     }
 
     const { recipes, namesDigest } = askedRecipes(folder, set, part, ids);
-    const now = currentCut(set);
-    const first = optionalJson(join(folder, FIRST_CUT_FILE), cutSchema, FIRST_CUT_FILE);
-
-    if (first !== undefined) {
-        assertCutGrew(first, now);
-    }
-
     const limits = limitsFor(options);
     const asking: Asking = {
         model,
@@ -193,45 +209,28 @@ function prepare(options: WriteOptions, today: string): Prepared {
         needsLimits(part) && limits !== undefined && ready !== undefined
             ? openingOf(readJsonLines(join(folder, OPENINGS_FILE), openingSchema).rows, {
                   part,
-                  values: {
-                      model,
-                      templateDigest: templateDigestOf(ready),
-                      settingsDigest: settingsDigest(asking.settings),
-                      limitsDigest: limitsDigest(limits),
-                  },
+                  values: openingValuesOf(asking, ready, limits),
                   measured: limits.measured,
                   secondJudgement,
                   day: today,
               }).mark
             : undefined;
 
-    return { asking, recipes, limits, opening, newCut: first === undefined ? now : undefined };
+    return { asking, recipes, limits, opening, cut, hasher: runHasher() };
 }
 
-const hasher = runHasher();
-
-/** Whether this answer ends the attempts of its recipe. */
-async function enough(recipe: PreparedRecipe, answer: Parameters<typeof judgeAnswer>[1], limits?: Limits) {
-    const judged = await Promise.all(
-        [INTERIM_LIMITS, ...(limits === undefined ? [] : [limits])].map((held) =>
-            judgeAnswer(recipe, answer, held, hasher),
-        ),
-    );
-
-    return judged.every(({ verdict }) => verdict === 'shown');
+/** Whether this answer ends the attempts of its recipe: shown under the limits given, or else the interim ones. */
+async function enough({ limits, hasher }: Prepared, recipe: PreparedRecipe, answer: Attempt['answer']) {
+    return (await judgeAnswer(recipe, answer, limits ?? INTERIM_LIMITS, hasher)).verdict === 'shown';
 }
 
 /** The worst case of every attempt that is not stored yet and may be asked. */
-async function worstCasesOf(
-    run: Run,
-    { asking, limits }: Prepared,
-    id: string,
-    recipe: PreparedRecipe,
-): Promise<number[]> {
+async function worstCasesOf(run: Run, prepared: Prepared, id: string, recipe: PreparedRecipe): Promise<number[]> {
+    const { asking } = prepared;
     const stored = storedAttempts(run.store, asking, id, recipe);
 
     for (const attempt of stored) {
-        if (await enough(recipe, attempt.answer, limits)) {
+        if (await enough(prepared, recipe, attempt.answer)) {
             return [];
         }
     }
@@ -250,11 +249,13 @@ interface Tally {
 /** The attempts of one recipe. Returns why the run must end, if it must. */
 async function writeRecipe(
     run: Run,
-    { asking, limits }: Prepared,
+    prepared: Prepared,
     id: string,
     recipe: PreparedRecipe,
     tally: Tally,
 ): Promise<string | undefined> {
+    const { asking } = prepared;
+
     for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
         const request = requestOf(asking, id, recipe, attempt);
         const reAsked = isAskedAgain(run.store, request);
@@ -275,7 +276,7 @@ async function writeRecipe(
             return 'five errors in a row';
         }
 
-        if (await enough(recipe, result.attempt.answer, limits)) {
+        if (await enough(prepared, recipe, result.attempt.answer)) {
             return undefined;
         }
     }
@@ -295,6 +296,10 @@ async function announce(run: Run, options: WriteOptions, prepared: Prepared, pri
         }
     }
 
+    if (run.store.unread.length > 0) {
+        print(`answer lines that do not read: ${run.store.unread.map(String).join(' ')}`);
+    }
+
     const total = assertAffordable(run.ledger, run.limitMicros, worst);
 
     print(
@@ -305,9 +310,7 @@ async function announce(run: Run, options: WriteOptions, prepared: Prepared, pri
         appendJsonLine(join(options.folder, OPENINGS_FILE), prepared.opening);
     }
 
-    if (prepared.newCut !== undefined) {
-        writeJson(join(options.folder, FIRST_CUT_FILE), prepared.newCut);
-    }
+    writeJson(join(options.folder, CUT_FILE), prepared.cut);
 }
 
 /**

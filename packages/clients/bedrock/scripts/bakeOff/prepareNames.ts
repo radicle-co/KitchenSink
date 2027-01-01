@@ -7,11 +7,10 @@ import { join } from 'node:path';
 
 import { parseIngredientLine } from '@kitchensink/recipe-import-core';
 
-import { loadSet, recipesFor, SET_PARTS } from './evaluationSet.js';
+import { loadKeptSet } from './asked.js';
+import { NAMES_FILE, recipesFor, SET_PARTS } from './evaluationSet.js';
 import { assertPrivateFolder, jsonLinesOf } from './privateFolder.js';
 import { BakeOffRefusal } from './refusal.js';
-
-const NAMES_FILE = 'names.jsonl';
 
 /**
  * @throws {BakeOffRefusal} When the file is there: it may hold repairs made by hand.
@@ -19,7 +18,7 @@ const NAMES_FILE = 'names.jsonl';
  */
 export function prepareNames(given: string, print: (line: string) => void): void {
     const folder = assertPrivateFolder(given);
-    const set = loadSet(folder);
+    const { set } = loadKeptSet(folder);
     const unnamed: string[] = [];
     const recipes = SET_PARTS.flatMap((part) => recipesFor(set, part)).map(({ id, ingredients }) => {
         const lines = ingredients.map((line) => ({ line, name: parseIngredientLine(line).name || null }));

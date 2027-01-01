@@ -11,10 +11,9 @@ import { z } from 'zod';
 import { languageProfile } from '@kitchensink/recipe-core/step-writing/language-profile';
 
 import { openStore, type AnswerStore } from './answerStore.js';
-import { askingsOf, LIMITS_FILE, storedAttempts, type AskedRecipe, type Asking } from './asked.js';
+import { askingsOf, LIMITS_FILE, partsOf, storedAttempts, type AskedRecipe, type Asking } from './asked.js';
 import { listOf } from './count.js';
 import { chooseLimits, type TableRow } from './choice.js';
-import { partsOf } from './countAnswers.js';
 import { everyLine, loadSet, recipesFor } from './evaluationSet.js';
 import { judgeAnswer } from './judge.js';
 import { lengthRatiosOf, nearnessOf, runHasher, type LengthRatios, type Limits } from './limits.js';

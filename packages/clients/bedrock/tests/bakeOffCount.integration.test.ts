@@ -119,7 +119,7 @@ describe('the writing half, from the names to the limits', () => {
         );
         await run(['plants', folder, '--reading', 'choice']);
 
-        expect(printed.slice(-2)).toEqual(['e001 m1: passes', 'e002 m1: refused']);
+        expect(printed.slice(-2)).toEqual(['e001 m1: passes', 'e002 m1: refused, wording']);
         expect(printed.join('\n')).not.toContain(MARKER);
     });
 

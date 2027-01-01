@@ -12,7 +12,7 @@ import { CANDIDATES } from './candidates.js';
 import { SET_PARTS, type SetPart } from './evaluationSet.js';
 import { pairs, table } from './limitTable.js';
 import { prepareNames } from './prepareNames.js';
-import { BakeOffRefusal } from './refusal.js';
+import { BakeOffRefusal, required } from './refusal.js';
 import { probeModels, writeAnswers, type WriteContext } from './writeAnswers.js';
 
 const OPTIONS = {
@@ -30,14 +30,6 @@ const OPTIONS = {
 
 type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS }>>['values'];
 
-function required<T>(value: T | undefined, what: string): T {
-    if (value === undefined) {
-        throw new BakeOffRefusal(`${what} is missing`);
-    }
-
-    return value;
-}
-
 const paid = (values: Values, folder: string) => ({
     folder,
     limitDollars: required(values['limit-dollars'], '--limit-dollars'),
@@ -45,6 +37,14 @@ const paid = (values: Values, folder: string) => ({
     newLedger: values['new-ledger'] === true,
     alreadySpentDollars: values['already-spent'],
 });
+
+function oneModel(values: Values): string {
+    if ((values.model?.length ?? 0) > 1) {
+        throw new BakeOffRefusal('write takes one --model');
+    }
+
+    return required(values.model?.at(0), '--model');
+}
 
 function partOf(written: string | undefined): SetPart {
     const part = SET_PARTS.find((entry) => entry === written);
@@ -83,7 +83,7 @@ const COMMANDS: ReadonlyMap<string, (asked: Asked) => void | Promise<void>> = ne
             writeAnswers(
                 {
                     ...paid(values, folder),
-                    model: required(values.model?.at(0), '--model'),
+                    model: oneModel(values),
                     part: partOf(values.part),
                     ids: values.id,
                     withLimits: values['with-limits'] === true,

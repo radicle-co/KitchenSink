@@ -8,10 +8,11 @@ import { z } from 'zod';
 
 import { storedAttempt, type PaidRequest } from './paidCall.js';
 import type { AnswerStore, Attempt } from './answerStore.js';
-import { CALL_SETTINGS, type CallSettings } from './callSettings.js';
+import { CALL_SETTINGS, settingsDigest, type CallSettings } from './callSettings.js';
 import { CANDIDATES, type Candidate } from './candidates.js';
 import { sha256Hex } from './digest.js';
-import { readNames, recipesFor, type EvaluationSet, type SetPart } from './evaluationSet.js';
+import { groupsSchema, loadSet, readNames, recipesFor, type EvaluationSet, type SetPart } from './evaluationSet.js';
+import { assertCutGrew, type Cut, type OpeningValues } from './opening.js';
 import { prepareRecipe, type PreparedRecipe } from './judge.js';
 import { ATTEMPTS } from './count.js';
 import { limitsSchema, type Limits } from './limits.js';
@@ -21,6 +22,8 @@ import { BakeOffRefusal } from './refusal.js';
 export const PROBES_FILE = 'probes.jsonl';
 export const OPENINGS_FILE = 'openings.jsonl';
 export const LIMITS_FILE = 'limits.json';
+/** The last cut that a run that pays has accepted. */
+export const CUT_FILE = 'cut-last.json';
 
 export const probeSchema = z.strictObject({
     model: z.string(),
@@ -38,12 +41,12 @@ export function settingsFor({ serviceTier }: Pick<Probe, 'serviceTier'>): CallSe
         return CALL_SETTINGS;
     }
 
-    const { serviceTier: _left, ...rest } = CALL_SETTINGS;
+    const { temperature, maxOutputTokens, requestTimeoutMs } = CALL_SETTINGS;
 
-    return rest;
+    return { temperature, maxOutputTokens, requestTimeoutMs };
 }
 
-export function candidateOf(model: string): Candidate {
+function candidateOf(model: string): Candidate {
     const candidate = CANDIDATES.find((entry) => entry.invocationId === model);
 
     if (candidate === undefined) {
@@ -118,6 +121,63 @@ export function askedRecipes(
 
     return { recipes, namesDigest: digest, repaired };
 }
+
+const cutOf = (set: EvaluationSet): Cut => {
+    const ids = (part: SetPart) => (set.parts.get(part) ?? []).map((recipe) => recipe.id);
+
+    return {
+        choosing: ids('choosing'),
+        judging: ids('judging'),
+        planting: ids('planting'),
+        reserve: ids('reserve'),
+        held: [...set.heldIds],
+    };
+};
+
+/**
+ * The set of every command of this half: none goes on with a cut that moved an id since the last paid run.
+ *
+ * @throws {BakeOffRefusal} When a file does not read, or an id moved.
+ * @sideEffect Reads the folder.
+ */
+export function loadKeptSet(folder: string): { readonly set: EvaluationSet; readonly cut: Cut } {
+    const set = loadSet(folder);
+    const cut = cutOf(set);
+    const last = optionalJson(join(folder, CUT_FILE), groupsSchema, CUT_FILE);
+
+    if (last !== undefined) {
+        assertCutGrew(last, cut);
+    }
+
+    return { set, cut };
+}
+
+/** Parts that have answers to count. */
+const COUNTED: readonly SetPart[] = ['choosing', 'written', 'planting', 'judging', 'reserve'];
+
+interface PartAsked {
+    readonly part: SetPart;
+    readonly recipes: readonly AskedRecipe[];
+}
+
+/** @returns The parts of the set, each with its recipes and names. @sideEffect Reads the folder. */
+export function partsOf(folder: string, set: EvaluationSet, parts: readonly SetPart[] = COUNTED) {
+    const read = parts.map((part) => ({ part, ...askedRecipes(folder, set, part) }));
+
+    return {
+        parts: read.map(({ part, recipes }): PartAsked => ({ part, recipes })),
+        namesDigest: read.at(0)?.namesDigest ?? '',
+        repaired: read.reduce((sum, { repaired }) => sum + repaired, 0),
+    };
+}
+
+/** @returns The four values that an opening of the judging part is marked with. Pure. */
+export const openingValuesOf = (asking: Asking, recipe: PreparedRecipe, limits: Limits): OpeningValues => ({
+    model: asking.model,
+    templateDigest: templateDigestOf(recipe),
+    settingsDigest: settingsDigest(asking.settings),
+    limitsDigest: limitsDigest(limits),
+});
 
 /** What every request of one run shares beside the recipe. */
 export interface Asking {

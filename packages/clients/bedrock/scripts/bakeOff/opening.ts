@@ -1,41 +1,39 @@
 /**
- * The judging part opens once. The first run keeps its cut, and each opening of the judging part or the reserve is
+ * The judging part opens once. Each run keeps its cut, and each opening of the judging part or the reserve is
  * marked with the four values it was opened for.
  *
  * @pattern Specification
  */
 import { z } from 'zod';
 
+import { GROUPS, groupsSchema } from './evaluationSet.js';
 import { BakeOffRefusal } from './refusal.js';
 
-const ids = z.array(z.string());
-export const cutSchema = z.strictObject({ choosing: ids, judging: ids, planting: ids, reserve: ids, held: ids });
-export type Cut = z.infer<typeof cutSchema>;
+export type Cut = z.infer<typeof groupsSchema>;
 
-/** Parts that may take a new or released recipe: nothing is chosen on them. */
-const GROWING = ['judging', 'planting', 'reserve', 'held'] as const;
-const GROUPS = ['choosing', ...GROWING] as const;
+/** Every group but the choosing part may take a new or released recipe: nothing is chosen on them. */
+const CUT_GROUPS = [...GROUPS, 'held'] as const;
 
-const groupOf = (cut: Cut, id: string) => GROUPS.find((group) => cut[group].includes(id));
+const groupOf = (cut: Cut, id: string) => CUT_GROUPS.find((group) => cut[group].includes(id));
 
 /**
- * @throws {BakeOffRefusal} When an id of the first cut moved or is gone, or the choosing part got one. A held id may
+ * @throws {BakeOffRefusal} When an id of the last cut moved or is gone, or the choosing part got one. A held id may
  *     be released, and a new one added, to any part but choosing. Pure.
  */
-export function assertCutGrew(first: Cut, now: Cut): void {
-    for (const group of GROUPS) {
-        const moved = first[group].find((id) => {
+export function assertCutGrew(last: Cut, now: Cut): void {
+    for (const group of CUT_GROUPS) {
+        const moved = last[group].find((id) => {
             const to = groupOf(now, id);
 
             return group === 'held' ? to === undefined || to === 'choosing' : to !== group;
         });
 
         if (moved !== undefined) {
-            throw new BakeOffRefusal(`the cut moved ${moved}: no id changes its part after the first run`);
+            throw new BakeOffRefusal(`the cut moved ${moved}: no id changes its part after a run`);
         }
     }
 
-    const added = now.choosing.find((id) => groupOf(first, id) !== 'choosing');
+    const added = now.choosing.find((id) => groupOf(last, id) !== 'choosing');
 
     if (added !== undefined) {
         throw new BakeOffRefusal(`the cut added ${added} to the choosing part`);
@@ -58,6 +56,8 @@ export const openingSchema = valuesSchema.extend({
 
 export type Opening = z.infer<typeof openingSchema>;
 
+export type OpeningValues = z.infer<typeof valuesSchema>;
+
 interface Asked {
     readonly part: Opening['part'];
     readonly values: z.infer<typeof valuesSchema>;
@@ -68,6 +68,13 @@ interface Asked {
 
 const sameValues = (mark: Opening, values: Asked['values']): boolean =>
     valuesSchema.keyof().options.every((field) => mark[field] === values[field]);
+
+/** @returns Whether the part was opened for these values and for no others since. Pure. */
+export function isIndependent(marks: readonly Opening[], part: Opening['part'], values: OpeningValues): boolean {
+    const ofPart = marks.filter((mark) => mark.part === part);
+
+    return ofPart.some((mark) => sameValues(mark, values)) && ofPart.every((mark) => mark.independent);
+}
 
 /**
  * @param marks - Every opening so far.
@@ -83,10 +90,9 @@ export function openingOf(
     }
 
     const ofPart = marks.filter((mark) => mark.part === part);
-    const spoiled = ofPart.some((mark) => !mark.independent);
 
     if (ofPart.some((mark) => sameValues(mark, values))) {
-        return { independent: !spoiled };
+        return { independent: isIndependent(marks, part, values) };
     }
 
     if (ofPart.length > 0 && !secondJudgement) {

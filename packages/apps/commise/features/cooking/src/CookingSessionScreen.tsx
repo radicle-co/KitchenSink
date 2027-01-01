@@ -118,7 +118,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
         return loadingFrame({ copy, phase, onLeave });
     }
 
-    const dock = cookingDockElement(screen, done?.actions);
+    const dock = cookingDockElement(screen, screen.doneActions);
     // Escape closes the open section (KTD14). The sheet and the alarm stand outside this handler.
     const closeOnEscape = (event: KeyboardEvent): void => {
         if (open && event.key === 'Escape') {

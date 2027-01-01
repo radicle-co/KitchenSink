@@ -9,7 +9,7 @@
 import { useLocale, useMessages, useRouteLocale } from '@commise/i18n/react';
 import { createFocusRequestStore, type FocusRequestStore } from '@commise/ui/focus-request';
 import { cookingStepsOf, stepDigestsOf } from '@kitchensink/cooking-core';
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useState } from 'react';
 
 import { quoteLanguageOf } from './alarm/quoteLanguage.js';
 import { COOKING_DONE_TITLE_FOCUS_ID, COOKING_FORWARD_FOCUS_ID } from './cookingFocusIds.js';
@@ -27,6 +27,7 @@ import { TIMER_FINISH_FOCUS_ID, TIMER_START_FOCUS_ID } from './timerSection/time
 import { timerSectionMessages } from './timerSection/timerSectionMessages.js';
 import { useTimerSection, type TimerSectionModel, type TimerSectionInput } from './timerSection/useTimerSection.js';
 import { useCookingFocus } from './useCookingFocus.js';
+import { useFinishQuestion } from './useFinishQuestion.js';
 import type { CookingSessionScreenModel } from './useCookingSessionScreen.js';
 
 /** The step on screen, as the section starts a timer from it. */
@@ -54,6 +55,8 @@ export interface CookingSectionScreen {
     readonly started: boolean;
     /** Back and the step forward: they close the section, and Finish asks first. */
     readonly actions: CookingDockActionsProps;
+    /** Done's two buttons, once every step is done: they close the section too. */
+    readonly doneActions: CookingDockActionsProps | undefined;
     /** The Finish question, while it stands in the place of the buttons. */
     readonly question: FinishChoiceProps | undefined;
     /** The keys' and the swipe's moves: they close the section. */
@@ -86,6 +89,13 @@ export function useCookingSectionScreen(recipe: CookingRecipe, model: CookingSes
     const step = stepOf(recipe, model.session.place.position - 1);
 
     const focusAfterGone = (): void => {
+        // The question stands where the buttons were.
+        if (question !== undefined) {
+            focusStore.request(TIMER_FINISH_FOCUS_ID);
+
+            return;
+        }
+
         if (finished) {
             focusStore.request(COOKING_DONE_TITLE_FOCUS_ID);
 
@@ -119,26 +129,6 @@ export function useCookingSectionScreen(recipe: CookingRecipe, model: CookingSes
     const held = section.view.kind === 'open' && section.view.rows.some((row) => row.kind === 'cancelled');
     useCookingFocus(focusStore, { finished, moves: model.moves, keepFocus: held });
 
-    const [asked, setAsked] = useState(false);
-    const last = !model.hasNext && !finished;
-
-    // The question belongs to the last step: a move or Done puts it away.
-    if (asked && !last) {
-        setAsked(false);
-    }
-
-    const finish = asked && last ? section.finish : undefined;
-    // The question follows the timers: with none left it closes, and the end screen opens.
-    const emptied = asked && last && section.finish === undefined;
-    const openEnd = useEffectEvent((): void => {
-        model.session.next();
-    });
-    useEffect(() => {
-        if (emptied) {
-            openEnd();
-        }
-    }, [emptied]);
-
     const goForward = (): void => {
         section.closeQuietly();
         model.goForward();
@@ -148,52 +138,24 @@ export function useCookingSectionScreen(recipe: CookingRecipe, model: CookingSes
         model.goBack();
     };
 
-    const question: FinishChoiceProps | undefined =
-        finish === undefined
+    const { question, primary } = useFinishQuestion({ model, section, focus: focusStore });
+
+    const closing = (action: CookingDockActionsProps['quiet']) => ({
+        ...action,
+        onPress: () => {
+            section.closeQuietly();
+            action.onPress();
+        },
+    });
+    const actions: CookingDockActionsProps = { quiet: closing(model.actions.quiet), primary };
+    const doneActions: CookingDockActionsProps | undefined =
+        model.done === null
             ? undefined
             : {
-                  words: finish.words,
-                  back: {
-                      label: model.actions.quiet.label,
-                      onPress: () => {
-                          setAsked(false);
-                          focusStore.request(COOKING_FORWARD_FOCUS_ID);
-                      },
-                  },
-                  stop: { label: finish.stop[0], onPress: section.stopAll },
-                  keep: {
-                      label: finish.keep[0],
-                      onPress: () => {
-                          setAsked(false);
-                          model.session.next();
-                      },
-                  },
+                  ...model.done.actions,
+                  quiet: closing(model.done.actions.quiet),
+                  primary: closing(model.done.actions.primary),
               };
-
-    const actions: CookingDockActionsProps = {
-        quiet: {
-            ...model.actions.quiet,
-            onPress: () => {
-                section.closeQuietly();
-                model.actions.quiet.onPress();
-            },
-        },
-        primary: {
-            ...model.actions.primary,
-            onPress: () => {
-                section.closeQuietly();
-
-                if (last && section.finish !== undefined) {
-                    setAsked(true);
-                    focusStore.request(TIMER_FINISH_FOCUS_ID);
-
-                    return;
-                }
-
-                model.actions.primary.onPress();
-            },
-        },
-    };
 
     const space: SectionRoom =
         question === undefined
@@ -219,6 +181,7 @@ export function useCookingSectionScreen(recipe: CookingRecipe, model: CookingSes
         layout,
         started: section.offer.kind === 'started' || section.offer.kind === 'done',
         actions,
+        doneActions,
         question,
         goForward,
         goBack,

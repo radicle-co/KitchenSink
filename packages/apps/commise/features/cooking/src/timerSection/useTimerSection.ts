@@ -10,7 +10,7 @@ import { commonMessages, type CommonMessages } from '@commise/features-core/comm
 import { useMessages } from '@commise/i18n/react';
 import type { FocusRequestStore } from '@commise/ui/focus-request';
 import { NO_TIMER, TIMER_LIMIT, type CatalogLanguage, type TimerState } from '@kitchensink/cooking-core';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
 
 import { timerPrimaryFocusId } from '../cookingFocusIds.js';
 import { cookingMessages, type CookingMessages } from '../messages.js';
@@ -21,7 +21,12 @@ import { useCookingHint } from './hintContext.js';
 import { finishQuestionOf, type FinishQuestionView } from './finishQuestion.js';
 import { sectionView, type TimerSectionView } from './sectionView.js';
 import { startOffer, type StartOffer } from './startOffer.js';
-import { TIMER_SECTION_FOCUS_ID, TIMER_STARTED_FOCUS_ID, TIMER_TRAY_HEADING_FOCUS_ID } from './timerFocusIds.js';
+import {
+    TIMER_SECTION_FOCUS_ID,
+    TIMER_START_FOCUS_ID,
+    TIMER_STARTED_FOCUS_ID,
+    TIMER_TRAY_HEADING_FOCUS_ID,
+} from './timerFocusIds.js';
 import { timerSectionMessages, type TimerSectionMessages } from './timerSectionMessages.js';
 import { trayRows, type TimerRecipe, type TrayRow, type TrayRowsInput } from './trayRows.js';
 
@@ -135,18 +140,29 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
             store.command({ kind: 'discardUndo', id: held.id });
         }
     }, [store, open, state.undo]);
-    // The record can refuse a press long after it was made, and names only the timer.
-    const [startedAt] = useState(() => new Map<string, number>());
+    // The only writer of the two refusals. The record can refuse a press long after it was made, and what then leaves
+    // the page (the started line, the row's Pause) had the focus.
+    const refused = useEffectEvent((refusal: Parameters<Parameters<typeof store.onRefused>[0]>[0]): void => {
+        if (refusal.kind === 'restore') {
+            setRefusedUndo((held) => new Set(held).add(refusal.id));
+
+            if (open) {
+                focus.request(timerPrimaryFocusId(refusal.id));
+            }
+        } else if (refusal.recipeId === recipeId) {
+            setRefusedStep(refusal.stepIndex);
+
+            if (refusal.stepIndex === step.stepIndex) {
+                focus.request(TIMER_START_FOCUS_ID);
+            }
+        }
+    });
     useEffect(
         () =>
-            store.onRefused(({ kind, id }) => {
-                if (kind === 'restore') {
-                    setRefusedUndo((refused) => new Set(refused).add(id));
-                } else {
-                    setRefusedStep(startedAt.get(id));
-                }
+            store.onRefused((refusal) => {
+                refused(refusal);
             }),
-        [store, startedAt],
+        [store],
     );
 
     const viewInput: TrayRowsInput = {
@@ -232,6 +248,8 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
             }
 
             sound.prime();
+            // A press with no touch (a screen reader) closes nothing by itself. The refused start is the same press.
+            setOrder(undefined);
             const id = store.start({
                 recipeId,
                 stepIndex: step.stepIndex,
@@ -240,7 +258,6 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
                 origin: { kind: 'offer', lineIndex: offer.lineIndex ?? null },
                 durationMs: offer.seconds * 1000,
             });
-            setRefusedStep(id === undefined ? step.stepIndex : undefined);
 
             if (id !== undefined && !hintShown && !open && !rings && !(press === 'tap' && scale >= NO_HINT_SCALE)) {
                 setHintStep(step.stepIndex);
@@ -250,7 +267,6 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
             }
 
             if (id !== undefined) {
-                startedAt.set(id, step.stepIndex);
                 // Start is gone: the line in its place takes the focus, which reads it (D201).
                 focus.request(TIMER_STARTED_FOCUS_ID);
             }
@@ -272,15 +288,7 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
         undo: ({ id }) => {
             sound.prime();
             store.command({ kind: 'restore', id });
-
-            // Still held: the restore was refused at the limit.
-            if (store.getSnapshot().undo.some((held) => held.id === id)) {
-                setRefusedUndo((refused) => new Set(refused).add(id));
-
-                return;
-            }
-
-            setRefusedUndo((refused) => new Set([...refused].filter((other) => other !== id)));
+            // A refused Undo keeps this id: it is the row's Undo then, and the row's Pause otherwise.
             focus.request(timerPrimaryFocusId(id));
         },
         add: ({ id, run }) => {

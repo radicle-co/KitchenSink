@@ -142,7 +142,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
         return loadingFrame({ copy, phase, onLeave });
     }
 
-    const dock = cookingDockElement(screen, done?.actions);
+    const dock = cookingDockElement(screen, screen.doneActions);
     const stepHidden = layout?.step === 'hidden';
 
     if (done !== null) {

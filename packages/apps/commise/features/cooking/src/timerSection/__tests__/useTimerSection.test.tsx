@@ -15,7 +15,12 @@ import { settle as settleKept } from '../../__fixtures__/settleKept.js';
 import { makeCookingWrapper } from '../../__fixtures__/makeCookingWrapper.js';
 import { timerPrimaryFocusId } from '../../cookingFocusIds.js';
 import { createTimerStore, type TimerStore } from '../../timer/timerStore.js';
-import { TIMER_SECTION_FOCUS_ID, TIMER_STARTED_FOCUS_ID, TIMER_TRAY_HEADING_FOCUS_ID } from '../timerFocusIds.js';
+import {
+    TIMER_SECTION_FOCUS_ID,
+    TIMER_START_FOCUS_ID,
+    TIMER_STARTED_FOCUS_ID,
+    TIMER_TRAY_HEADING_FOCUS_ID,
+} from '../timerFocusIds.js';
 import { trayRows } from '../trayRows.js';
 import { useTimerSection } from '../useTimerSection.js';
 import { CookingHintContext } from '../hintContext.js';
@@ -674,7 +679,7 @@ const press = async (drawn: Drawn, action: (model: Drawn['hook']['result']['curr
 };
 
 describe('a refusal that arrives late', () => {
-    it('shows the words at Start when the record refuses the start', async () => {
+    it('shows the words at Start when the record refuses the start, and puts the focus back on Start', async () => {
         const { one, other } = await staleTab();
         const drawn = draw({ store: one });
 
@@ -684,6 +689,8 @@ describe('a refusal that arrives late', () => {
         });
 
         expect(drawn.hook.result.current.offer).toMatchObject({ kind: 'start', refusal: expect.any(String) });
+        // The started line took the focus at the press, and the refusal takes the line away.
+        expect(drawn.focus.request).toHaveBeenLastCalledWith(TIMER_START_FOCUS_ID);
     });
 
     /** A cancelled row of this tab, while the record's last place is taken by another tab's timer. */
@@ -713,6 +720,19 @@ describe('a refusal that arrives late', () => {
         });
 
         expect(row(drawn)).toMatchObject({ kind: 'cancelled', refusal: expect.any(String) });
+    });
+
+    it('puts the focus back on the row’s Undo when the record refuses it', async () => {
+        const drawn = await cancelledBehind();
+        const { id } = row(drawn);
+
+        act(() => {
+            drawn.hook.result.current.undo(row(drawn));
+        });
+        drawn.focus.request.mockClear();
+        await settleKept();
+
+        expect(drawn.focus.request).toHaveBeenLastCalledWith(timerPrimaryFocusId(id));
     });
 
     it('holds no Undo when the refusal arrives after the section closed', async () => {

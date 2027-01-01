@@ -8,6 +8,7 @@
 import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
 import { RecipeStatus } from '@kitchensink/recipe-core';
 import { act, cleanup, createEvent, fireEvent, screen } from '@testing-library/react';
+import { AccessibilityInfo } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
@@ -108,6 +109,29 @@ describe('the open section and the page', () => {
         touch(2);
         expect(button('Close')).toBeNull();
         expect(button(/Open\.$/u)).not.toBeNull();
+    });
+});
+
+describe('a press on Start with the section open', () => {
+    it('closes it with no touch, and the cursor goes to the started line (AE38)', async () => {
+        const { store } = await setup();
+        act(() => {
+            store.start({
+                recipeId: 'r1',
+                stepIndex: 1,
+                stepDigest: 'd',
+                label: undefined,
+                origin: { kind: 'added' },
+                durationMs: 60_000,
+            });
+        });
+        await press(/Open\.$/u);
+
+        // A screen reader presses with no finger on the page, so nothing else closes the section.
+        await press('Start 20 min');
+
+        expect(button('Close')).toBeNull();
+        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalled();
     });
 });
 

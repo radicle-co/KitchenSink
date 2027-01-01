@@ -10,6 +10,7 @@ import { makeCookingRecipe } from '../../src/__fixtures__/makeCookingRecipe.js';
 import { makeKeptStore } from '../../src/__fixtures__/makeKeptStore.js';
 import { settle } from '../../src/__fixtures__/settleKept.js';
 import { NULL_COOKING_HINT } from '../../src/timerSection/hintContext.js';
+import { TIMER_FINISH_FOCUS_ID } from '../../src/timerSection/timerFocusIds.js';
 import { DONE_SETTLE_MS } from '../../src/doneSettle.js';
 import { NULL_ALARM_SOUND, useAlarmSound, type AlarmSound } from '../../src/timer/alarmSound.js';
 import { TimerProvider } from '../../src/timer/TimerProvider.js';
@@ -84,6 +85,18 @@ describe('where the focus goes on the session screen', () => {
         await settle(() => view.result.current.screen.goForward());
 
         expect(asked(view, COOKING_STEP_FOCUS_ID)).toBe(true);
+    });
+
+    it('asks for the Finish question, not the button it replaced, when no timer holds the focus', async () => {
+        const view = await mount();
+
+        await settle(() => view.result.current.screen.section.start());
+        await settle(() => view.result.current.screen.goForward());
+        await settle(() => view.result.current.screen.actions.primary.onPress());
+        await settle(() => view.result.current.screen.focusAfterGone());
+
+        expect(view.result.current.screen.question).toBeDefined();
+        expect(asked(view, TIMER_FINISH_FOCUS_ID)).toBe(true);
     });
 
     it('asks for the title on Done, and for the step’s words after Cook it again', async () => {

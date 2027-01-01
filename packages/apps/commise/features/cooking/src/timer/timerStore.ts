@@ -65,11 +65,16 @@ type TimerCall = DistributiveOmit<
 >;
 
 /** A start or an Undo that did not take: this list is full, or the record refused it. */
-interface RefusedTimer {
-    readonly kind: 'start' | 'restore';
-    /** The id of the timer that was refused. */
-    readonly id: string;
-}
+type RefusedTimer =
+    | {
+          readonly kind: 'start';
+          /** The id of the timer that was refused. */
+          readonly id: string;
+          /** The step the start was pressed on: the timer is not in the list, so nothing else can say. */
+          readonly recipeId: string;
+          readonly stepIndex: number;
+      }
+    | { readonly kind: 'restore'; readonly id: string };
 
 /** The timer list of one session on this device. */
 export interface TimerStore {
@@ -308,7 +313,15 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
                     }
 
                     if (listed) {
-                        refusal = { kind: command.kind, id: command.id };
+                        refusal =
+                            command.kind === 'start'
+                                ? {
+                                      kind: 'start',
+                                      id: command.id,
+                                      recipeId: command.recipeId,
+                                      stepIndex: command.stepIndex,
+                                  }
+                                : { kind: 'restore', id: command.id };
                     }
                 }
 
@@ -370,7 +383,7 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
             const result = apply({ kind: 'start', id, ...timer, limit: TIMER_LIMIT, nowMs: Date.now() });
 
             if (result.refused !== undefined) {
-                tellRefused({ kind: 'start', id });
+                tellRefused({ kind: 'start', id, recipeId: timer.recipeId, stepIndex: timer.stepIndex });
 
                 return undefined;
             }

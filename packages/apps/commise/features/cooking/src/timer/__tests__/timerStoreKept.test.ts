@@ -601,7 +601,9 @@ describe('a start the record refuses', () => {
         const refused = start(one.timers);
         await settle();
 
-        expect(seen).toEqual([[{ kind: 'start', id: refused }, [held]]]);
+        expect(seen).toEqual([
+            [{ kind: 'start', id: refused, recipeId: expect.any(String), stepIndex: expect.any(Number) }, [held]],
+        ]);
     });
 
     it('tells the refusal of an Undo by the record', async () => {

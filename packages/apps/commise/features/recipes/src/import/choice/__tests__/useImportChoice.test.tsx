@@ -29,6 +29,8 @@ interface World {
     readonly item?: ReturnType<typeof makeItemRead>;
     readonly job?: PublicVersionJobResponse;
     readonly full?: boolean;
+    /** The read that fails from the start. */
+    readonly failing?: 'item' | 'job';
 }
 
 /** A client double that answers the reads from `world`, which a test may change between two reads. */
@@ -51,6 +53,10 @@ function setUp(entry: ImportChoiceEntry, world: World = {}) {
         cancel: vi.spyOn(client, 'cancelPublicVersionJob').mockResolvedValue({ state: 'cancelled' }),
         remove: vi.spyOn(client, 'deleteImport').mockResolvedValue(),
     };
+    if (world.failing !== undefined) {
+        spies[world.failing].mockRejectedValue(new ServiceUnreachableError('down'));
+    }
+
     const host = {
         openRecipe: vi.fn(),
         leave: vi.fn(),
@@ -567,5 +573,31 @@ describe('useImportChoice — what a command names', () => {
         await press(setup, (choice) => choice.actions.publish());
 
         expect(sentOffer(setup, 1)).toEqual(paid);
+    });
+});
+
+describe('useImportChoice — a first read that fails', () => {
+    const failing = async (entry: ImportChoiceEntry, read: 'item' | 'job', how: 'offline' | 'a 500') => {
+        act(() => onlineManager.setOnline(how !== 'offline'));
+
+        return opened(entry, { failing: read });
+    };
+
+    it.each(['offline', 'a 500'] as const)('says that the item did not load (%s)', async (how) => {
+        expect(kind(await failing(ITEM, 'item', how))).toBe('notLoaded');
+    });
+
+    it.each(['offline', 'a 500'] as const)('says that the version did not load (%s)', async (how) => {
+        expect(kind(await failing(RECIPE, 'job', how))).toBe('notLoaded');
+    });
+
+    it('says that sharing failed when the offer cannot be read', async () => {
+        const setup = await opened({ kind: 'recipe', recipeId: RECIPE_ID });
+        setup.spies.offer.mockRejectedValue(new ServiceUnreachableError('down'));
+
+        await press(setup, (choice) => choice.actions.share());
+
+        expect(setup.result.current.notice).toEqual({ kind: 'laterFailed' });
+        expect(setup.spies.start).not.toHaveBeenCalled();
     });
 });

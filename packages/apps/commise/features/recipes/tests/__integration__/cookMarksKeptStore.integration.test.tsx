@@ -130,13 +130,13 @@ describe('cook marks and servings over the real kept store', () => {
             view.result.current.marks.restoreIngredientTicks(cleared);
         });
         await waitFor(() => {
-            expect([...view.result.current.marks.checkedLines].sort()).toEqual([0, 1, 2]);
+            expect([...view.result.current.marks.checkedLines].sort((a, b) => a - b)).toEqual([0, 1, 2]);
         });
         view.unmount();
 
         const reloaded = renderMarks(await openStore());
 
-        expect([...reloaded.result.current.marks.checkedLines].sort()).toEqual([0, 1, 2]);
+        expect([...reloaded.result.current.marks.checkedLines].sort((a, b) => a - b)).toEqual([0, 1, 2]);
         expect(reloaded.result.current.marks.currentStep).toBe(2);
     });
 

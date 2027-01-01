@@ -75,7 +75,8 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
     let state: StoreState = { subject: undefined, generation: 0, snapshot: { status: 'loading' } };
     // Until the first `scope` with a cook or `null`, a press waits: auth still loading is not "signed out", and the
     // page is already drawn.
-    let release: (loaded?: Promise<void>) => void = () => undefined;
+    // Assigned before it is read: a promise runs its executor at once.
+    let release!: (loaded?: Promise<void>) => void;
     let hydrating: Promise<void> | undefined = new Promise<void>((resolve) => {
         release = resolve;
     });

@@ -183,9 +183,8 @@ function setPageStep(entry: KeptEntry, step: StepMark | undefined): KeptEntry | 
         return undefined;
     }
 
-    const { pageStep: _, ...unmarked } = entry;
-
-    return unmarked;
+    // An undefined field is not written: the record is JSON.
+    return { ...entry, pageStep: undefined };
 }
 
 function clearPageMarks(entry: KeptEntry): KeptEntry | undefined {

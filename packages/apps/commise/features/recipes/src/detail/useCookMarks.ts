@@ -15,12 +15,19 @@
  */
 import { cookingStepsOf, matchStep, stepDigestsOf, type IngredientLineDigestInput } from '@kitchensink/cooking-core';
 import type { RecipeStep } from '@kitchensink/recipe-core';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { ingredientTickKeys, tickedPositions, type IngredientTickKey } from '../common/ingredientTickKey.js';
 import { useKeptSession } from '../session/kept/KeptSessionContext.js';
 import type { KeptCommand } from '../session/kept/keptCommands.js';
 import type { KeptEntry } from '../session/kept/keptRecord.js';
+
+interface AskedTick {
+    readonly recipeId: string;
+    readonly ticked: boolean;
+}
+
+const NOTHING_ASKED: ReadonlyMap<IngredientTickKey, AskedTick> = new Map();
 
 /** What {@link useCookMarks} gives a screen. */
 export interface CookMarksBinding {
@@ -65,7 +72,26 @@ export function useCookMarks(
     const digests = useMemo(() => stepDigestsOf(steps), [steps]);
     const cookingSteps = useMemo(() => cookingStepsOf(steps), [steps]);
     const ticks = entry?.ticks;
-    const checkedLines = useMemo(() => tickedPositions(keys, new Set(ticks)), [keys, ticks]);
+    // The store answers after its write, and a checkbox must change with the press: the tick asked for is shown until
+    // then. Each press is its own object, so an earlier answer cannot drop a later one.
+    const [asked, setAsked] = useState<ReadonlyMap<IngredientTickKey, AskedTick>>(NOTHING_ASKED);
+    const checkedLines = useMemo(() => {
+        const shown = new Set(ticks);
+
+        for (const [line, press] of asked) {
+            if (press.recipeId !== recipeId) {
+                continue;
+            }
+
+            if (press.ticked) {
+                shown.add(line);
+            } else {
+                shown.delete(line);
+            }
+        }
+
+        return tickedPositions(keys, shown);
+    }, [keys, ticks, asked, recipeId]);
     const mark = markOf(entry);
     const markedIndex = mark === undefined ? undefined : matchStep(mark, digests);
     const currentStep = markedIndex === undefined ? undefined : cookingSteps[markedIndex]?.stepNumber;
@@ -73,7 +99,7 @@ export function useCookMarks(
     const send = useCallback(
         (command: KeptCommand) => {
             // The store reports its own failures.
-            void kept.dispatch(command).catch(() => undefined);
+            return kept.dispatch(command).catch(() => undefined);
         },
         [kept],
     );
@@ -96,12 +122,28 @@ export function useCookMarks(
 
                 // DD19: an index-bound guard is not dead code, because `noUncheckedIndexedAccess` is off.
                 if (line !== undefined) {
-                    const ticked = !(entryNow()?.ticks.includes(line) ?? false);
+                    const before = asked.get(line);
+                    const ticked = !(before?.recipeId === recipeId
+                        ? before.ticked
+                        : (entryNow()?.ticks.includes(line) ?? false));
+                    const press = { recipeId, ticked };
 
-                    send({ type: 'tickPage', recipeId, line, ticked });
+                    setAsked((current) => new Map(current).set(line, press));
+                    void send({ type: 'tickPage', recipeId, line, ticked }).finally(() => {
+                        setAsked((current) => {
+                            if (current.get(line) !== press) {
+                                return current;
+                            }
+
+                            const rest = new Map(current);
+                            rest.delete(line);
+
+                            return rest;
+                        });
+                    });
                 }
             },
-            [keys, entryNow, send, recipeId],
+            [keys, asked, entryNow, send, recipeId],
         ),
         toggleStep: useCallback(
             (stepNumber: number) => {
@@ -116,15 +158,17 @@ export function useCookMarks(
                 const marked = markOf(current);
                 const same = marked !== undefined && matchStep(marked, digests) === index;
 
-                send({ type: 'setPageStep', recipeId, step: same ? undefined : { index, digest } });
+                void send({ type: 'setPageStep', recipeId, step: same ? undefined : { index, digest } });
             },
             [cookingSteps, digests, entryNow, send, recipeId],
         ),
         clear: useCallback(() => {
-            send({ type: 'clearPageMarks', recipeId });
+            setAsked(NOTHING_ASKED);
+            void send({ type: 'clearPageMarks', recipeId });
         }, [send, recipeId]),
         clearIngredientTicks: useCallback(() => {
-            send({ type: 'clearPageTicks', recipeId });
+            setAsked(NOTHING_ASKED);
+            void send({ type: 'clearPageTicks', recipeId });
         }, [send, recipeId]),
         restoreIngredientTicks: useCallback(
             (positions: readonly number[]) => {
@@ -135,7 +179,7 @@ export function useCookMarks(
                 });
 
                 if (restored.length > 0) {
-                    send({ type: 'restoreTicks', recipeId, lines: restored });
+                    void send({ type: 'restoreTicks', recipeId, lines: restored });
                 }
             },
             [keys, send, recipeId],

@@ -334,4 +334,21 @@ describe('useCookMarks', () => {
         });
         expect(fake.data.get(keptKeyFor('A'))).toContain(stepDigestsOf(STEPS)[1]);
     });
+
+    it('shows a tick before its write answers, and a second press unticks it (mutant: waits for storage)', () => {
+        const kept = makeMemoryKeptStore();
+        const dispatch = vi.spyOn(kept, 'dispatch').mockReturnValue(new Promise(() => undefined));
+        const { result } = renderHook(() => useCookMarks('rec_1', LINES, STEPS), { wrapper: wrapperFor(kept) });
+
+        act(() => {
+            result.current.toggleLine(0);
+        });
+        expect([...result.current.checkedLines]).toEqual([0]);
+
+        act(() => {
+            result.current.toggleLine(0);
+        });
+        expect(result.current.checkedLines.size).toBe(0);
+        expect(dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ ticked: false }));
+    });
 });

@@ -386,6 +386,7 @@ describe.each([
         const code = functionsOf(dataTemplate(stage))[0]?.Properties.FunctionCode;
         const request = { method: 'GET', uri: '/recipes/a/b', querystring: {}, cookies: {}, headers };
 
+        // eslint-disable-next-line sonarjs/code-eval -- runs our own synthesized function code as CloudFront would; no outside input
         return runInNewContext(`${code}\nhandler(event);`, { event: { request } });
     };
 

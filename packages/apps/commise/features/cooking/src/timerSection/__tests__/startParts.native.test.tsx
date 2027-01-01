@@ -9,6 +9,8 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { FinishButtonsFilled } from '../FinishButtonsFilled.native.js';
+import { FinishButtonsRow } from '../FinishButtonsRow.native.js';
 import { FinishChoice } from '../FinishChoice.native.js';
 import { htmlElementOf } from '../../__fixtures__/htmlElementOf.js';
 import { FirstTimerHint } from '../FirstTimerHint.native.js';
@@ -104,15 +106,46 @@ describe('the clock of Start and of its line', () => {
 });
 
 describe('FinishChoice', () => {
-    const props = () => ({
-        words: '2 timers still running',
+    const buttons = () => ({
+        back: { label: 'Back', onPress: vi.fn() },
+        stop: { label: 'Stop all', onPress: vi.fn() },
+        keep: { label: 'Keep them', onPress: vi.fn() },
+    });
+
+    it('shows the buttons it is given under its words', () => {
+        render(
+            <FinishChoice words="2 timers still running">
+                <FinishButtonsRow {...buttons()} />
+            </FinishChoice>,
+        );
+
+        expect(screen.getByRole('button', { name: 'Keep them' })).not.toBeNull();
+    });
+
+    it('takes the focus on its words', () => {
+        const store = createFocusRequestStore();
+        render(
+            <FocusRequestProvider store={store}>
+                <FinishChoice words="2 timers still running">{null}</FinishChoice>
+            </FocusRequestProvider>,
+        );
+
+        act(() => {
+            store.request(TIMER_FINISH_FOCUS_ID);
+        });
+        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('the Finish question’s buttons', () => {
+    const buttons = () => ({
         back: { label: 'Back', onPress: vi.fn() },
         stop: { label: 'Stop all', onPress: vi.fn() },
         keep: { label: 'Keep them', onPress: vi.fn() },
     });
 
     it('keeps Stop and Keep together, so that Back takes a row of its own', () => {
-        render(<FinishChoice {...props()} />);
+        render(<FinishButtonsRow {...buttons()} />);
         const pair = screen.getByRole('button', { name: 'Keep them' }).closest('[data-testid="finish-answers"]');
 
         expect(pair?.contains(screen.getByRole('button', { name: 'Stop all' }))).toBe(true);
@@ -120,7 +153,7 @@ describe('FinishChoice', () => {
     });
 
     it('lets Back fill a row of its own, and keeps the pair at the end of its row (D190)', () => {
-        render(<FinishChoice {...props()} />);
+        render(<FinishButtonsRow {...buttons()} />);
         const back = htmlElementOf(screen.getByTestId('finish-back'));
         const pair = htmlElementOf(screen.getByTestId('finish-answers'));
 
@@ -130,8 +163,8 @@ describe('FinishChoice', () => {
     });
 
     it('presses each button into its own handler', () => {
-        const question = props();
-        render(<FinishChoice {...question} />);
+        const question = buttons();
+        render(<FinishButtonsRow {...question} />);
 
         for (const control of [question.back, question.stop, question.keep]) {
             fireEvent.click(screen.getByRole('button', { name: control.label }));
@@ -139,17 +172,20 @@ describe('FinishChoice', () => {
         }
     });
 
-    it('takes the focus on its words', () => {
-        const store = createFocusRequestStore();
-        render(
-            <FocusRequestProvider store={store}>
-                <FinishChoice {...props()} />
-            </FocusRequestProvider>,
-        );
+    it('presses each filled button into its own handler', () => {
+        const question = buttons();
+        render(<FinishButtonsFilled {...question} />);
 
-        act(() => {
-            store.request(TIMER_FINISH_FOCUS_ID);
-        });
-        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledTimes(1);
+        for (const control of [question.back, question.stop, question.keep]) {
+            fireEvent.click(screen.getByRole('button', { name: control.label }));
+            expect(control.onPress).toHaveBeenCalledTimes(1);
+        }
+    });
+
+    it('fills every row: Back by itself, and each answer its share (D219)', () => {
+        render(<FinishButtonsFilled {...buttons()} />);
+
+        expect(screen.getByTestId('finish-back').contains(screen.getByRole('button', { name: 'Back' }))).toBe(true);
+        expect(screen.getAllByTestId('finish-share')).toHaveLength(2);
     });
 });

@@ -11,6 +11,7 @@ import {
     doneWordsLinesOf,
     footHeightOf,
     openLayout,
+    questionFillsRows,
     type OpenLayoutInput,
 } from '../openLayout.js';
 
@@ -459,5 +460,17 @@ describe('doneWordsInsetOf', () => {
         [900, 400, 1, 60],
     ])('starts the cook’s words, on %s by %s at %s, at %s', (width, height, scale, inset) => {
         expect(doneWordsInsetOf({ width, height, scale })).toBe(inset);
+    });
+});
+
+describe('the rows of the Finish question’s buttons (D219)', () => {
+    const question = { words: '1 timer still running', back: 'Back', stop: 'Stop it', keep: 'Keep it' };
+
+    it.each([
+        ['all three in one row', 358, 1, false],
+        ['Back by itself at large text', 288, 2, true],
+        ['one above the other', 200, 2, true],
+    ])('%s', (_, width, scale, fills) => {
+        expect(questionFillsRows(question, width, scale)).toBe(fills);
     });
 });

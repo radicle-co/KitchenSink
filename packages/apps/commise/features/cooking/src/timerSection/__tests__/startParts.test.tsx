@@ -7,6 +7,8 @@ import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { FinishButtonsFilled } from '../FinishButtonsFilled.js';
+import { FinishButtonsRow } from '../FinishButtonsRow.js';
 import { FinishChoice } from '../FinishChoice.js';
 import { FirstTimerHint } from '../FirstTimerHint.js';
 import { StartButton } from '../StartButton.js';
@@ -85,15 +87,53 @@ describe('the clock of Start and of its line', () => {
 });
 
 describe('FinishChoice', () => {
-    const props = () => ({
-        words: '2 timers still running',
+    const buttons = () => ({
+        back: { label: 'Back', onPress: vi.fn() },
+        stop: { label: 'Stop all', onPress: vi.fn() },
+        keep: { label: 'Keep them', onPress: vi.fn() },
+    });
+
+    it('shows the buttons it is given under its words', () => {
+        render(
+            <FinishChoice words="2 timers still running">
+                <FinishButtonsRow {...buttons()} />
+            </FinishChoice>,
+        );
+
+        expect(screen.getByRole('button', { name: 'Keep them' })).not.toBeNull();
+    });
+
+    it('takes the focus on its words', () => {
+        const store = createFocusRequestStore();
+        render(
+            <FocusRequestProvider store={store}>
+                <FinishChoice words="2 timers still running">{null}</FinishChoice>
+            </FocusRequestProvider>,
+        );
+
+        act(() => {
+            store.request(TIMER_FINISH_FOCUS_ID);
+        });
+        expect(document.activeElement).toBe(screen.getByRole('heading', { name: '2 timers still running' }));
+    });
+
+    it('draws the house focus ring on its words, not the browser’s box', () => {
+        render(<FinishChoice words="2 timers still running">{null}</FinishChoice>);
+        const classes = screen.getByRole('heading', { name: '2 timers still running' }).className.split(' ');
+
+        expect(classes).toEqual(expect.arrayContaining(['focus:outline-none', 'focus-visible:ring-2']));
+    });
+});
+
+describe('the Finish question’s buttons', () => {
+    const buttons = () => ({
         back: { label: 'Back', onPress: vi.fn() },
         stop: { label: 'Stop all', onPress: vi.fn() },
         keep: { label: 'Keep them', onPress: vi.fn() },
     });
 
     it('keeps Stop and Keep together, so that Back takes a row of its own', () => {
-        render(<FinishChoice {...props()} />);
+        render(<FinishButtonsRow {...buttons()} />);
         const pair = screen.getByRole('button', { name: 'Keep them' }).closest('[data-testid="finish-answers"]');
 
         expect(pair?.contains(screen.getByRole('button', { name: 'Stop all' }))).toBe(true);
@@ -101,7 +141,7 @@ describe('FinishChoice', () => {
     });
 
     it('lets Back fill a row of its own, and keeps the pair at the end of its row (D190)', () => {
-        render(<FinishChoice {...props()} />);
+        render(<FinishButtonsRow {...buttons()} />);
 
         expect(screen.getByTestId('finish-back').className.split(' ')).toContain('grow');
         expect(screen.getByTestId('finish-answers').className.split(' ')).toEqual(
@@ -110,8 +150,8 @@ describe('FinishChoice', () => {
     });
 
     it('presses each button into its own handler', () => {
-        const question = props();
-        render(<FinishChoice {...question} />);
+        const question = buttons();
+        render(<FinishButtonsRow {...question} />);
 
         for (const control of [question.back, question.stop, question.keep]) {
             fireEvent.click(screen.getByRole('button', { name: control.label }));
@@ -119,17 +159,36 @@ describe('FinishChoice', () => {
         }
     });
 
-    it('takes the focus on its words', () => {
-        const store = createFocusRequestStore();
-        render(
-            <FocusRequestProvider store={store}>
-                <FinishChoice {...props()} />
-            </FocusRequestProvider>,
-        );
+    it('presses each filled button into its own handler', () => {
+        const question = buttons();
+        render(<FinishButtonsFilled {...question} />);
 
-        act(() => {
-            store.request(TIMER_FINISH_FOCUS_ID);
-        });
-        expect(document.activeElement).toBe(screen.getByRole('heading', { name: '2 timers still running' }));
+        for (const control of [question.back, question.stop, question.keep]) {
+            fireEvent.click(screen.getByRole('button', { name: control.label }));
+            expect(control.onPress).toHaveBeenCalledTimes(1);
+        }
+    });
+
+    it('fills every row: Back over the whole width, and each answer its share (D219)', () => {
+        render(<FinishButtonsFilled {...buttons()} />);
+
+        for (const name of ['Back', 'Stop all', 'Keep them']) {
+            expect(screen.getByRole('button', { name }).className.split(' ')).toContain('w-full');
+        }
+
+        expect(
+            screen.getAllByTestId('finish-share').map((share) => share.className.split(' ').includes('grow')),
+        ).toEqual([true, true]);
+    });
+
+    it.each([
+        ['one row', FinishButtonsRow],
+        ['filled rows', FinishButtonsFilled],
+    ])('draws Back and Stop white with a shadow in %s (D219)', (_, Buttons) => {
+        render(<Buttons {...buttons()} />);
+
+        for (const name of ['Back', 'Stop all']) {
+            expect(screen.getByRole('button', { name }).className.split(' ')).toContain('bg-back-fill');
+        }
     });
 });

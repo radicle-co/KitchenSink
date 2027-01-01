@@ -4,16 +4,16 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 75,
-        "implementations": 140,
-        "props": 340,
-        "documentedComponents": 75,
+        "components": 77,
+        "implementations": 144,
+        "props": 346,
+        "documentedComponents": 77,
         "implementationsWithModuleDoc": 93,
-        "implementationsWithComponentDoc": 140,
+        "implementationsWithComponentDoc": 144,
         "documentedProps": 209,
-        "implementationsWithKind": 140,
+        "implementationsWithKind": 144,
         "componentsWithPatternTag": 45,
-        "crossPlatformComponents": 66
+        "crossPlatformComponents": 68
     },
     "components": [
         {
@@ -6274,6 +6274,238 @@
             ]
         },
         {
+            "id": "featuresCooking/timerSection/FinishButtonsFilled",
+            "name": "FinishButtonsFilled",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/timerSection",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "FinishButtonsFilled",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishButtonsFilled.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/timerSection",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "Back, stop and keep where they need more than one row: each row is filled (D219).",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "back",
+                            "type": "{ readonly label: string; readonly onPress: () => void; }",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        },
+                        {
+                            "name": "keep",
+                            "type": "{ readonly label: string; readonly onPress: () => void; }",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        },
+                        {
+                            "name": "stop",
+                            "type": "{ readonly label: string; readonly onPress: () => void; }",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "FinishButtonsFilled",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishButtonsFilled.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/timerSection",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "Back, stop and keep where they need more than one row: each row is filled (D219).",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "back",
+                            "type": "{ readonly label: string; readonly onPress: () => void; }",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        },
+                        {
+                            "name": "keep",
+                            "type": "{ readonly label: string; readonly onPress: () => void; }",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        },
+                        {
+                            "name": "stop",
+                            "type": "{ readonly label: string; readonly onPress: () => void; }",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/timerSection/FinishButtonsRow",
+            "name": "FinishButtonsRow",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/timerSection",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "FinishButtonsRow",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishButtonsRow.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/timerSection",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "Back, stop and keep where all three share one row.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "back",
+                            "type": "{ readonly label: string; readonly onPress: () => void; }",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        },
+                        {
+                            "name": "keep",
+                            "type": "{ readonly label: string; readonly onPress: () => void; }",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        },
+                        {
+                            "name": "stop",
+                            "type": "{ readonly label: string; readonly onPress: () => void; }",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "FinishButtonsRow",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishButtonsRow.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/timerSection",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "Back, stop and keep where all three share one row.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "back",
+                            "type": "{ readonly label: string; readonly onPress: () => void; }",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        },
+                        {
+                            "name": "keep",
+                            "type": "{ readonly label: string; readonly onPress: () => void; }",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        },
+                        {
+                            "name": "stop",
+                            "type": "{ readonly label: string; readonly onPress: () => void; }",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
             "id": "featuresCooking/timerSection/FinishChoice",
             "name": "FinishChoice",
             "group": "featuresCooking",
@@ -6296,7 +6528,7 @@
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
                     "moduleDoc": "",
                     "moduleTags": [],
-                    "description": "What Finish asks while timers of this recipe are not stopped: the words, then Back, stop and keep.",
+                    "description": "What Finish asks while timers of this recipe are not stopped: the words over the buttons.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -6306,33 +6538,6 @@
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
-                        {
-                            "name": "back",
-                            "type": "{ readonly label: string; readonly onPress: () => void; }",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        },
-                        {
-                            "name": "keep",
-                            "type": "{ readonly label: string; readonly onPress: () => void; }",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        },
-                        {
-                            "name": "stop",
-                            "type": "{ readonly label: string; readonly onPress: () => void; }",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        },
                         {
                             "name": "words",
                             "type": "string",
@@ -6354,7 +6559,7 @@
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
                     "moduleDoc": "",
                     "moduleTags": [],
-                    "description": "What Finish asks while timers of this recipe are not stopped: the words, then Back, stop and keep.",
+                    "description": "What Finish asks while timers of this recipe are not stopped: the words over the buttons.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -6364,33 +6569,6 @@
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
-                        {
-                            "name": "back",
-                            "type": "{ readonly label: string; readonly onPress: () => void; }",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        },
-                        {
-                            "name": "keep",
-                            "type": "{ readonly label: string; readonly onPress: () => void; }",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        },
-                        {
-                            "name": "stop",
-                            "type": "{ readonly label: string; readonly onPress: () => void; }",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        },
                         {
                             "name": "words",
                             "type": "string",

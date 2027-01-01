@@ -195,9 +195,18 @@ export interface TimerWordsProps {
 
 export interface FinishChoiceProps {
     readonly words: string;
+    readonly children: ReactNode;
+}
+
+export interface FinishButtonsProps {
     readonly back: { readonly label: string; readonly onPress: () => void };
     readonly stop: { readonly label: string; readonly onPress: () => void };
     readonly keep: { readonly label: string; readonly onPress: () => void };
+}
+
+/** The Finish question as the dock takes it: the words, and what its three buttons do. */
+export interface FinishQuestionProps extends FinishButtonsProps {
+    readonly words: string;
 }
 
 export interface PullAreaProps {

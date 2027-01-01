@@ -11,7 +11,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 
 import { COOKING_FORWARD_FOCUS_ID } from './cookingFocusIds.js';
 import type { CookingDockActionsProps } from './page/dockProps.js';
-import type { FinishChoiceProps } from './timerSection/sectionProps.js';
+import type { FinishQuestionProps } from './timerSection/sectionProps.js';
 import { TIMER_FINISH_FOCUS_ID } from './timerSection/timerFocusIds.js';
 import type { TimerSectionModel } from './timerSection/useTimerSection.js';
 import type { CookingSessionScreenModel } from './useCookingSessionScreen.js';
@@ -30,7 +30,7 @@ interface FinishQuestionInput {
  * @sideEffect Finishes the session when the question has no timer left.
  */
 export function useFinishQuestion({ model, section, focus }: FinishQuestionInput): {
-    readonly question: FinishChoiceProps | undefined;
+    readonly question: FinishQuestionProps | undefined;
     readonly primary: CookingDockActionsProps['primary'];
 } {
     const [asked, setAsked] = useState(false);
@@ -59,7 +59,7 @@ export function useFinishQuestion({ model, section, focus }: FinishQuestionInput
         then();
     };
 
-    const question: FinishChoiceProps | undefined =
+    const question: FinishQuestionProps | undefined =
         finish === undefined
             ? undefined
             : {

@@ -4,11 +4,11 @@
         "boolean-prop-selects-subtree": 8,
         "cross-platform-props-diverge": 29,
         "missing-component-doc": 161,
-        "missing-module-doc": 71,
+        "missing-module-doc": 75,
         "platform-singleton": 131,
         "ref-api": 26,
         "undeclared-kind": 176,
-        "undocumented-prop": 307
+        "undocumented-prop": 311
     },
     "findings": [
         {
@@ -7355,6 +7355,86 @@
         {
             "rule": "missing-module-doc",
             "severity": "gap",
+            "component": "featuresCooking/timerSection/FinishButtonsFilled",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishButtonsFilled.native.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/FinishButtonsFilled",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishButtonsFilled.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/FinishButtonsFilled",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishButtonsFilled.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "back",
+                "keep",
+                "stop"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/FinishButtonsFilled",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishButtonsFilled.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "back",
+                "keep",
+                "stop"
+            ]
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/FinishButtonsRow",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishButtonsRow.native.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/FinishButtonsRow",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishButtonsRow.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/FinishButtonsRow",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishButtonsRow.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "back",
+                "keep",
+                "stop"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/FinishButtonsRow",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishButtonsRow.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "back",
+                "keep",
+                "stop"
+            ]
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
             "component": "featuresCooking/timerSection/FinishChoice",
             "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishChoice.native.tsx",
             "message": "the file has no module docblock",
@@ -7375,9 +7455,6 @@
             "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishChoice.native.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
-                "back",
-                "keep",
-                "stop",
                 "words"
             ]
         },
@@ -7388,9 +7465,6 @@
             "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishChoice.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
-                "back",
-                "keep",
-                "stop",
                 "words"
             ]
         },

@@ -1,4 +1,5 @@
 import { Button } from '@commise/ui/button';
+import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
 import type { FC } from 'react';
 
 import type { TrayHeadingProps } from './sectionProps.js';
@@ -13,7 +14,11 @@ import { useTimerFocus } from './useTimerFocus.js';
  */
 export const TrayHeading: FC<TrayHeadingProps> = ({ heading, close, closeBleed }) => (
     <div className="flex min-h-[48px] items-center justify-between gap-[12px]">
-        <h2 tabIndex={-1} className="text-card-title text-ink-soft" {...useTimerFocus(TIMER_TRAY_HEADING_FOCUS_ID)}>
+        <h2
+            tabIndex={-1}
+            className={`rounded-md text-card-title text-ink-soft focus:outline-none ${FOCUS_RING_CLASS.offset}`}
+            {...useTimerFocus(TIMER_TRAY_HEADING_FOCUS_ID)}
+        >
             {heading}
         </h2>
         {/* The word ends on the section's edge, so the button's own pad hangs outside it (D201). */}

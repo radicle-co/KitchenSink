@@ -597,3 +597,25 @@ describe('the end title on a small page (D215)', () => {
         expect(screen.queryByRole('heading', { name: 'All done' })).not.toBeNull();
     });
 });
+
+describe('the Finish question’s rows (D219)', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        document.documentElement.style.fontSize = '';
+    });
+
+    it.each([
+        ['fills the rows on a small page at large text', 320, 568, '32px', true],
+        ['leaves one row as it is on a phone', 390, 844, '16px', false],
+    ])('%s', async (_, width, height, font, fills) => {
+        vi.stubGlobal('innerWidth', width);
+        vi.stubGlobal('innerHeight', height);
+        document.documentElement.style.fontSize = font;
+        await setup();
+        await startAndNext();
+
+        await press(/^Finish/u);
+
+        expect(screen.getByRole('button', { name: 'Back' }).className.split(' ').includes('w-full')).toBe(fills);
+    });
+});

@@ -109,6 +109,25 @@ function buttonRows(answers: number, all: number, width: number): 1 | 2 | 3 {
     return answers <= width ? 2 : 3;
 }
 
+/** How many rows the buttons of a question take at a width. */
+function questionRowsOf(question: FootQuestion, width: number, scale: number): 1 | 2 | 3 {
+    const answers = labelledWidth(question.stop, scale) + BUTTON_GAP_PX + labelledWidth(question.keep, scale);
+
+    return buttonRows(answers, labelledWidth(question.back, scale) + BUTTON_GAP_PX + answers, width);
+}
+
+/**
+ * Whether the buttons fill their rows: as soon as they need more than one (D219).
+ *
+ * @param question - The question's words and labels.
+ * @param width - The buttons' area, in px.
+ * @param scale - The cook's text size.
+ * @returns `true` for filled rows. Pure.
+ */
+export function questionFillsRows(question: FootQuestion, width: number, scale: number): boolean {
+    return questionRowsOf(question, width, scale) > 1;
+}
+
 /**
  * The height of what stands under the open section (D190). The question's buttons stand in one row; Back loses its
  * arrow before a second row, so the arrow decides no height. Then Back takes a row of its own, and when the other two
@@ -125,8 +144,7 @@ export function footHeightOf(input: FootInput): number {
     }
 
     const { width, question } = input;
-    const answers = labelledWidth(question.stop, scale) + BUTTON_GAP_PX + labelledWidth(question.keep, scale);
-    const rows = buttonRows(answers, labelledWidth(question.back, scale) + BUTTON_GAP_PX + answers, width);
+    const rows = questionRowsOf(question, width, scale);
     const words = lineCount(question.words, 'interSemibold', fontPx('bodyStrong', scale), width) * 24 * scale;
 
     return words + 8 + rows * footButton(scale) + (rows - 1) * BUTTON_GAP_PX;

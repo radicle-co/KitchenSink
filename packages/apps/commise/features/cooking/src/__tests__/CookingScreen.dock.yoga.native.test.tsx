@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.native.js';
 import { cookingDockElement } from '../cookingDockElement.js';
 import { makeRunning } from '../timerSection/__fixtures__/makeSectionTimers.js';
-import type { FinishChoiceProps } from '../timerSection/sectionProps.js';
+import type { FinishQuestionProps } from '../timerSection/sectionProps.js';
 import { createFocusRequestStore } from '@commise/ui/focus-request';
 import { useTimerSection } from '../timerSection/useTimerSection.js';
 import { createTimerStore } from '../timer/timerStore.js';
@@ -86,7 +86,7 @@ const Dock: FC = () => {
 };
 
 /** The Finish question of the next dock, where a row asks it. */
-let asked: FinishChoiceProps | undefined;
+let asked: FinishQuestionProps | undefined;
 
 const layOutDock = (window: typeof env, timers = [makeRunning()]) => {
     Object.assign(env, window);

@@ -19,7 +19,7 @@ import type { CookingDockActionsProps } from './page/dockProps.js';
 import { useCookingRoom } from './room/useCookingRoom.js';
 import { usePressWord } from './room/usePressWord.js';
 import { useTimerStore } from './timer/useTimerStore.js';
-import type { FinishChoiceProps } from './timerSection/sectionProps.js';
+import type { FinishQuestionProps } from './timerSection/sectionProps.js';
 import { sectionLayoutOf } from './timerSection/sectionLayout.js';
 import { startOffer } from './timerSection/startOffer.js';
 import type { SectionRoom } from './timerSection/timerSectionElement.js';
@@ -58,7 +58,7 @@ export interface CookingSectionScreen {
     /** Done's two buttons, once every step is done: they close the section too. */
     readonly doneActions: CookingDockActionsProps | undefined;
     /** The Finish question, while it stands in the place of the buttons. */
-    readonly question: FinishChoiceProps | undefined;
+    readonly question: FinishQuestionProps | undefined;
     /** The keys' and the swipe's moves: they close the section. */
     readonly goForward: () => void;
     readonly goBack: () => void;

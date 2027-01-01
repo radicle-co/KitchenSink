@@ -18,8 +18,12 @@ import { DockOpenSection } from './page/DockOpenSection.js';
 import { DockOpenStack } from './page/DockOpenStack.js';
 import { DockSurface } from './page/DockSurface.js';
 import type { CookingDockActionsProps } from './page/dockProps.js';
+import { pageLayout, SIDEWAYS_DOCK_PX } from './page/pageLayout.js';
 import { FinishBack } from './timerSection/FinishBack.js';
+import { FinishButtonsFilled } from './timerSection/FinishButtonsFilled.js';
+import { FinishButtonsRow } from './timerSection/FinishButtonsRow.js';
 import { FinishChoice } from './timerSection/FinishChoice.js';
+import { questionFillsRows } from './timerSection/openLayout.js';
 import { timerSectionElement, trayHeadingElement } from './timerSection/timerSectionElement.js';
 import type { CookingSectionScreen } from './useCookingSectionScreen.js';
 
@@ -42,12 +46,21 @@ export function cookingDockElement(
 ): ReactElement {
     const headingBeside = layout?.heading === 'withActions';
     const arrangement = dockArrangement(space.room, section.view, headingBeside);
+    const { dockIsOneRow, openSectionWidth } = pageLayout(space.room);
+    // Beside the section or its bar the buttons are sure of their narrowest width only.
+    const questionWidth = dockIsOneRow ? Math.min(openSectionWidth, SIDEWAYS_DOCK_PX) : openSectionWidth;
+    const Answers =
+        space.question !== undefined && questionFillsRows(space.question, questionWidth, space.room.scale)
+            ? FinishButtonsFilled
+            : FinishButtonsRow;
     const buttons =
         question === undefined ? (
             <CookingDockActions {...(done ?? actions)} />
         ) : (
             <FinishBack onBack={question.back.onPress}>
-                <FinishChoice {...question} />
+                <FinishChoice words={question.words}>
+                    <Answers {...question} />
+                </FinishChoice>
             </FinishBack>
         );
     const timers = timerSectionElement(section, space);

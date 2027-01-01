@@ -48,7 +48,12 @@ describe('startOffer (R46, R47, R56)', () => {
     it('is the started line while the step timer runs or waits paused', () => {
         const words = ['5 min timer started', 'Timer started'];
 
-        expect(offer({ timers: [makeRunning()] })).toEqual({ kind: 'started', lineIndex: 1, words });
+        expect(offer({ timers: [makeRunning()] })).toEqual({
+            kind: 'started',
+            lineIndex: 1,
+            words,
+            spoken: '5 minute timer started',
+        });
         expect(offer({ timers: [makePaused()] })).toMatchObject({ kind: 'started' });
     });
 

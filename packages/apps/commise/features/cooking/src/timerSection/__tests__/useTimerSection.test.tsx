@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeCookingWrapper } from '../../__fixtures__/makeCookingWrapper.js';
 import { COOKING_FORWARD_FOCUS_ID, timerPrimaryFocusId } from '../../cookingFocusIds.js';
 import { createTimerStore } from '../../timer/timerStore.js';
-import { TIMER_SECTION_FOCUS_ID, TIMER_TRAY_HEADING_FOCUS_ID } from '../timerFocusIds.js';
+import { TIMER_SECTION_FOCUS_ID, TIMER_STARTED_FOCUS_ID, TIMER_TRAY_HEADING_FOCUS_ID } from '../timerFocusIds.js';
 import { useTimerSection } from '../useTimerSection.js';
 
 const prime = vi.hoisted(() => vi.fn());
@@ -83,7 +83,7 @@ const row = ({ hook }: Drawn, index = 0) => {
 };
 
 describe('useTimerSection', () => {
-    it('starts the step’s timer inside the press, and says so once', () => {
+    it('starts the step’s timer inside the press, and takes the focus to the line in Start’s place', () => {
         const drawn = draw();
 
         expect(drawn.hook.result.current.view.kind).toBe('none');
@@ -91,7 +91,8 @@ describe('useTimerSection', () => {
         expect(prime).toHaveBeenCalledTimes(1);
         expect(drawn.store.getSnapshot().timers).toHaveLength(1);
         expect(drawn.hook.result.current.offer.kind).toBe('started');
-        expect(drawn.hook.result.current.announcement).toEqual({ text: '5 minute timer started', occurrence: 1 });
+        expect(drawn.focus.request).toHaveBeenLastCalledWith(TIMER_STARTED_FOCUS_ID);
+        expect(drawn.hook.result.current.offer).toMatchObject({ spoken: '5 minute timer started' });
         expect(drawn.hook.result.current.view.kind).toBe('closed');
     });
 

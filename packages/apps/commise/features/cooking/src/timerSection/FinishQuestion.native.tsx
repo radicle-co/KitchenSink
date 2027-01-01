@@ -17,22 +17,24 @@ export const FinishQuestion: FC<FinishQuestionProps> = ({ words, back, stop, kee
     const { ref, ...focus } = useTimerFocus(TIMER_FINISH_FOCUS_ID);
 
     return (
-        <YStack gap="$4">
+        <YStack gap="$2">
             <View ref={ref} accessible accessibilityRole="header" {...focus}>
                 <Text typeRole="bodyStrong" color="$ink">
                     {words}
                 </Text>
             </View>
-            <XStack flexWrap="wrap" gap="$3">
+            <XStack flexWrap="wrap" gap="$2">
                 <Button variant="soft" size="lgSnug" onPress={back.onPress}>
                     {back.label}
                 </Button>
-                <Button variant="soft" size="lgSnug" onPress={stop.onPress}>
-                    {stop.label}
-                </Button>
-                <Button size="lgSnug" icon={null} onPress={keep.onPress}>
-                    {keep.label}
-                </Button>
+                <XStack testID="finish-answers" flexWrap="wrap" gap="$2">
+                    <Button variant="soft" size="lgSnug" onPress={stop.onPress}>
+                        {stop.label}
+                    </Button>
+                    <Button size="lgSnug" icon={null} onPress={keep.onPress}>
+                        {keep.label}
+                    </Button>
+                </XStack>
             </XStack>
         </YStack>
     );

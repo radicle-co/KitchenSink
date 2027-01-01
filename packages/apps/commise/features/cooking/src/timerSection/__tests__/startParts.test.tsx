@@ -11,7 +11,7 @@ import { FinishQuestion } from '../FinishQuestion.js';
 import { FirstTimerHint } from '../FirstTimerHint.js';
 import { StartButton } from '../StartButton.js';
 import { StartedLine } from '../StartedLine.js';
-import { TIMER_FINISH_FOCUS_ID } from '../timerFocusIds.js';
+import { TIMER_FINISH_FOCUS_ID, TIMER_STARTED_FOCUS_ID } from '../timerFocusIds.js';
 
 afterEach(cleanup);
 
@@ -32,7 +32,7 @@ describe('StartedLine and FirstTimerHint', () => {
     it('draw their words', () => {
         render(
             <>
-                <StartedLine words="5 min timer started" />
+                <StartedLine words="5 min timer started" spoken="5 minute timer started" />
                 <FirstTimerHint words="Tap it below to pause or cancel." />
             </>,
         );
@@ -42,12 +42,38 @@ describe('StartedLine and FirstTimerHint', () => {
     });
 });
 
+describe('StartedLine', () => {
+    it('takes the focus when Start is gone, outside the Tab order, and is no button', () => {
+        const store = createFocusRequestStore();
+        render(
+            <FocusRequestProvider store={store}>
+                <StartedLine words="5 min timer started" spoken="5 minute timer started" />
+            </FocusRequestProvider>,
+        );
+
+        act(() => {
+            store.request(TIMER_STARTED_FOCUS_ID);
+        });
+        expect(document.activeElement?.getAttribute('aria-label')).toBe('5 minute timer started');
+        expect(document.activeElement?.getAttribute('tabindex')).toBe('-1');
+        expect(screen.queryByRole('button')).toBeNull();
+    });
+});
+
 describe('FinishQuestion', () => {
     const props = () => ({
         words: '2 timers still running',
         back: { label: 'Back', onPress: vi.fn() },
         stop: { label: 'Stop all', onPress: vi.fn() },
         keep: { label: 'Keep them', onPress: vi.fn() },
+    });
+
+    it('keeps Stop and Keep together, so that Back takes a row of its own', () => {
+        render(<FinishQuestion {...props()} />);
+        const pair = screen.getByRole('button', { name: 'Keep them' }).closest('[data-testid="finish-answers"]');
+
+        expect(pair?.contains(screen.getByRole('button', { name: 'Stop all' }))).toBe(true);
+        expect(pair?.contains(screen.getByRole('button', { name: 'Back' }))).toBe(false);
     });
 
     it('presses each button into its own handler', () => {

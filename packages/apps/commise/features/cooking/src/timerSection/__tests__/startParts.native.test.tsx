@@ -13,7 +13,7 @@ import { FinishQuestion } from '../FinishQuestion.native.js';
 import { FirstTimerHint } from '../FirstTimerHint.native.js';
 import { StartButton } from '../StartButton.native.js';
 import { StartedLine } from '../StartedLine.native.js';
-import { TIMER_FINISH_FOCUS_ID } from '../timerFocusIds.js';
+import { TIMER_FINISH_FOCUS_ID, TIMER_STARTED_FOCUS_ID } from '../timerFocusIds.js';
 
 // react-native-web does not implement `sendAccessibilityEvent`; the focus move is asserted as the call it makes.
 vi.mock('react-native', async (importOriginal) => {
@@ -47,7 +47,7 @@ describe('StartedLine and FirstTimerHint', () => {
     it('draw their words', () => {
         render(
             <>
-                <StartedLine words="5 min timer started" />
+                <StartedLine words="5 min timer started" spoken="5 minute timer started" />
                 <FirstTimerHint words="Tap it below to pause or cancel." />
             </>,
         );
@@ -57,12 +57,40 @@ describe('StartedLine and FirstTimerHint', () => {
     });
 });
 
+describe('StartedLine', () => {
+    it('takes the screen reader when Start is gone', () => {
+        const store = createFocusRequestStore();
+        render(
+            <FocusRequestProvider store={store}>
+                <StartedLine words="5 min timer started" spoken="5 minute timer started" />
+            </FocusRequestProvider>,
+        );
+
+        act(() => {
+            store.request(TIMER_STARTED_FOCUS_ID);
+        });
+        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenLastCalledWith(
+            screen.getByLabelText('5 minute timer started'),
+            'focus',
+        );
+        expect(screen.queryByRole('button')).toBeNull();
+    });
+});
+
 describe('FinishQuestion', () => {
     const props = () => ({
         words: '2 timers still running',
         back: { label: 'Back', onPress: vi.fn() },
         stop: { label: 'Stop all', onPress: vi.fn() },
         keep: { label: 'Keep them', onPress: vi.fn() },
+    });
+
+    it('keeps Stop and Keep together, so that Back takes a row of its own', () => {
+        render(<FinishQuestion {...props()} />);
+        const pair = screen.getByRole('button', { name: 'Keep them' }).closest('[data-testid="finish-answers"]');
+
+        expect(pair?.contains(screen.getByRole('button', { name: 'Stop all' }))).toBe(true);
+        expect(pair?.contains(screen.getByRole('button', { name: 'Back' }))).toBe(false);
     });
 
     it('presses each button into its own handler', () => {

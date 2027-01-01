@@ -171,6 +171,12 @@ export interface StartButtonProps {
 }
 
 /** One line of words: the line that takes Start's place, and the first timer's hint. */
+export interface StartedLineProps {
+    readonly words: string;
+    /** The line's name to a screen reader. */
+    readonly spoken: string;
+}
+
 export interface TimerWordsProps {
     readonly words: string;
 }

@@ -11,7 +11,7 @@ import { useTimerFocus } from './useTimerFocus.js';
  * @componentKind render
  */
 export const FinishQuestion: FC<FinishQuestionProps> = ({ words, back, stop, keep }) => (
-    <div className="flex flex-col gap-[16px]">
+    <div className="flex flex-col gap-[8px]">
         <h2
             tabIndex={-1}
             className="text-body-strong text-ink"
@@ -19,16 +19,18 @@ export const FinishQuestion: FC<FinishQuestionProps> = ({ words, back, stop, kee
         >
             {words}
         </h2>
-        <div className="flex flex-wrap gap-[12px]">
+        <div className="flex flex-wrap gap-[8px]">
             <Button variant="soft" size="lgSnug" onPress={back.onPress}>
                 {back.label}
             </Button>
-            <Button variant="soft" size="lgSnug" onPress={stop.onPress}>
-                {stop.label}
-            </Button>
-            <Button size="lgSnug" icon={null} onPress={keep.onPress}>
-                {keep.label}
-            </Button>
+            <div data-testid="finish-answers" className="flex flex-wrap gap-[8px]">
+                <Button variant="soft" size="lgSnug" onPress={stop.onPress}>
+                    {stop.label}
+                </Button>
+                <Button size="lgSnug" icon={null} onPress={keep.onPress}>
+                    {keep.label}
+                </Button>
+            </div>
         </div>
     </div>
 );

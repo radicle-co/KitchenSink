@@ -7,23 +7,21 @@
 import type { CookingRoom } from '../room/cookingRoom.js';
 import { doneWordsInsetOf } from './openLayout.js';
 import { commonMessages, type CommonMessages } from '@commise/features-core/common';
-import { fillTemplate } from '@commise/i18n';
 import { useMessages } from '@commise/i18n/react';
 import type { FocusRequestStore } from '@commise/ui/focus-request';
 import { isWaitingForCook, NO_TIMER, type CatalogLanguage, type TimerState } from '@kitchensink/cooking-core';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { COOKING_FORWARD_FOCUS_ID, timerPrimaryFocusId } from '../cookingFocusIds.js';
-import { cookingMessages, type CookingDurationMessages, type CookingMessages } from '../messages.js';
+import { cookingMessages, type CookingMessages } from '../messages.js';
 import { useAlarmSound } from '../timer/alarmSound.js';
-import { shownDuration } from '../timer/timerCopy.js';
 import { useSecondTick } from '../timer/useSecondTick.js';
 import { useTimerStore } from '../timer/useTimerStore.js';
 import type { CookingHintRecord } from './hintRecord.js';
 import { finishQuestionOf, type FinishQuestionView } from './finishQuestion.js';
 import { sectionView, type TimerSectionView } from './sectionView.js';
 import { startOffer, type StartOffer } from './startOffer.js';
-import { TIMER_SECTION_FOCUS_ID, TIMER_TRAY_HEADING_FOCUS_ID } from './timerFocusIds.js';
+import { TIMER_SECTION_FOCUS_ID, TIMER_STARTED_FOCUS_ID, TIMER_TRAY_HEADING_FOCUS_ID } from './timerFocusIds.js';
 import { timerSectionMessages, type TimerSectionMessages } from './timerSectionMessages.js';
 import { trayRows, type TimerRecipe, type TrayRow, type TrayRowsInput } from './trayRows.js';
 
@@ -73,8 +71,6 @@ export interface TimerSectionModel {
     readonly finish: FinishQuestionView | undefined;
     /** The one hint of the first timer. It goes when the section opens or the step changes. */
     readonly hint: string | undefined;
-    /** Said once, politely, after a Start: a higher `occurrence` says it again. */
-    readonly announcement: { readonly text: string; readonly occurrence: number };
     open(): void;
     close(): void;
     start(): void;
@@ -86,13 +82,6 @@ export interface TimerSectionModel {
     stop(row: RowRef): void;
     /** Finish, "Stop all". */
     stopAll(): void;
-}
-
-/** "5 minute timer started". A length that is not whole minutes under an hour is said as it is shown. */
-function startedSpoken(seconds: number, copy: TimerSectionMessages, duration: CookingDurationMessages): string {
-    return seconds % 60 === 0 && seconds < 3600
-        ? fillTemplate(copy.start.startedSpoken, { count: seconds / 60 })
-        : fillTemplate(copy.start.started, { duration: shownDuration(seconds * 1000, duration) });
 }
 
 const serverSnapshot = (): TimerState => NO_TIMER;
@@ -129,7 +118,6 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
     const [refusedUndo, setRefusedUndo] = useState<ReadonlySet<string>>(new Set<string>());
     const [refusedStep, setRefusedStep] = useState<number | undefined>(undefined);
     const [hintStep, setHintStep] = useState<number | undefined>(undefined);
-    const [announcement, setAnnouncement] = useState({ text: '', occurrence: 0 });
     const open = order !== undefined;
 
     const viewInput: TrayRowsInput = {
@@ -178,7 +166,6 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
         copy: { section: copy, cooking, common },
         offer,
         finish: finishQuestionOf(state.timers, recipeId, copy, locale),
-        announcement,
         hint: hintStep !== undefined && !open ? copy.hint[press] : undefined,
         open: () => {
             setHintStep(undefined);
@@ -227,12 +214,8 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
             }
 
             if (id !== undefined) {
-                const text = startedSpoken(offer.seconds, copy, cooking.duration);
-
-                setAnnouncement(({ occurrence }) => ({
-                    text,
-                    occurrence: occurrence + 1,
-                }));
+                // Start is gone: the line in its place takes the focus, which reads it (D201).
+                focus.request(TIMER_STARTED_FOCUS_ID);
             }
         },
         pause: ({ id, run }) => {

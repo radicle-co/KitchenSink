@@ -67,6 +67,9 @@ export const GHOST_EDGE_CLASS = '-ms-3 md:-ms-5';
 /** The inline pads and gap of the three sizes that widen with the window. */
 const PADS = 'gap-2 px-3 md:px-5';
 
+/** The height of a large snug button, for what stands in its place. */
+export const SNUG_LARGE_HEIGHT_CLASS = 'min-h-[max(52px,1.5rem+16px)]';
+
 /**
  * Per-size geometry (§1.6: 52, 44 and 36 visual px).
  *
@@ -93,7 +96,7 @@ const SIZE: Readonly<Record<ButtonSize, string>> = {
     sm:
         `${PADS} relative min-h-9 rounded-[calc(var(--spacing)*4.5)] py-1.5 before:content-[''] before:absolute ` +
         'before:inset-x-0 before:-inset-y-1',
-    lgSnug: 'gap-[8px] px-[12px] min-h-[max(52px,1.5rem+16px)] rounded-full py-[8px]',
+    lgSnug: `gap-[8px] px-[12px] ${SNUG_LARGE_HEIGHT_CLASS} rounded-full py-[8px]`,
     mdSnug: 'gap-[8px] px-[12px] min-h-[max(48px,1.5rem+16px)] rounded-full py-[8px]',
 };
 

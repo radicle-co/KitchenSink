@@ -1,19 +1,41 @@
 import { snugButtonHeight } from '@commise/ui/button';
+import { ScrollerControl } from '@commise/ui/fading-scroller';
+import { Icon } from '@commise/ui/icon';
 import { Text, useTextScale } from '@commise/ui/text';
 import type { FC } from 'react';
-import { YStack } from 'tamagui';
+import { View } from 'react-native';
+import { XStack } from 'tamagui';
 
-import type { TimerWordsProps } from './sectionProps.js';
+import type { StartedLineProps } from './sectionProps.js';
+import { TIMER_STARTED_FOCUS_ID } from './timerFocusIds.js';
+import { useTimerFocus } from './useTimerFocus.native.js';
 
 /**
- * What stands where Start stood: as high as the button, so that nothing moves.
+ * What stands where Start stood: its place, size and line, so that nothing moves. It takes the focus Start had.
  *
  * @componentKind render
  */
-export const StartedLine: FC<TimerWordsProps> = ({ words }) => (
-    <YStack minHeight={snugButtonHeight(useTextScale())} justifyContent="center">
-        <Text typeRole="cardTitle" color="$ink">
-            {words}
-        </Text>
-    </YStack>
-);
+export const StartedLine: FC<StartedLineProps> = ({ words, spoken }) => {
+    const { ref, ...focus } = useTimerFocus(TIMER_STARTED_FOCUS_ID);
+    const scale = useTextScale();
+
+    return (
+        <ScrollerControl>
+            <View ref={ref} accessible aria-label={spoken} {...focus}>
+                <XStack
+                    width="100%"
+                    maxWidth={360}
+                    minHeight={snugButtonHeight(scale)}
+                    alignItems="center"
+                    justifyContent="center"
+                    gap="$2"
+                >
+                    <Icon name="timer" tone="onActionSoft" scaleWith={{ role: 'cardTitle' }} />
+                    <Text typeRole="cardTitle" color="$onActionSoft">
+                        {words}
+                    </Text>
+                </XStack>
+            </View>
+        </ScrollerControl>
+    );
+};

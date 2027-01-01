@@ -8,12 +8,25 @@ import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus
 import { render } from '@commise/ui/testing/tamagui';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { type FC, type ReactElement } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { makeCookingWrapper } from '../../__fixtures__/makeCookingWrapper.native.js';
 import { createTimerStore } from '../../timer/timerStore.js';
 import { timerSectionElement } from '../timerSectionElement.js';
 import { useTimerSection } from '../useTimerSection.js';
+
+const backs = vi.hoisted((): { press: (() => boolean) | undefined } => ({ press: undefined }));
+
+vi.mock('react-native', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('react-native')>()),
+    BackHandler: {
+        addEventListener: (_name: string, listener: () => boolean) => {
+            backs.press = listener;
+
+            return { remove: () => (backs.press = undefined) };
+        },
+    },
+}));
 
 afterEach(cleanup);
 
@@ -54,7 +67,7 @@ const press = (name: string | RegExp) => {
 };
 
 describe('timerSectionElement on native', () => {
-    it('opens the closed bar, pauses and closes', () => {
+    it('opens the closed bar, pauses, and closes on Back', () => {
         const { Wrapper } = makeCookingWrapper(createTimerStore(NO_TIMER));
         render(
             <Wrapper>
@@ -68,7 +81,11 @@ describe('timerSectionElement on native', () => {
         press(/Open\.$/u);
         press(/^Pause .* timer$/u);
         expect(screen.getByRole('button', { name: /^Resume .* timer$/u })).toBeTruthy();
-        press('Close');
+        act(() => {
+            expect(backs.press?.()).toBe(true);
+        });
         expect(screen.getByRole('button', { name: /Open\.$/u })).toBeTruthy();
+        // With the section closed, Back is not the tray's.
+        expect(backs.press?.()).toBe(false);
     });
 });

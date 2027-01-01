@@ -1,3 +1,4 @@
+import { useBackIntercept } from '@commise/ui/back-intercept';
 import { Button } from '@commise/ui/button';
 import { FadingScroller, ScrollerArea } from '@commise/ui/fading-scroller';
 import { Text } from '@commise/ui/text';
@@ -17,6 +18,13 @@ import { useTrayPull } from './useTrayPull.native.js';
  * @componentKind orchestration
  */
 export const TimerTray: FC<TimerTrayProps> = ({ heading, close, maxHeight, children }) => {
+    // The open tray takes Back itself: the leave handler above the screen can register later and win (KTD14).
+    useBackIntercept(() => {
+        close.onPress();
+
+        return true;
+    });
+
     const { ref, ...focus } = useTimerFocus(TIMER_TRAY_HEADING_FOCUS_ID);
 
     return (

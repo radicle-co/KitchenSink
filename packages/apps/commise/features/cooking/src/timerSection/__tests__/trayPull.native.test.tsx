@@ -8,9 +8,11 @@ import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus
 import { Text } from '@commise/ui/text';
 import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { BackInterceptProvider } from '@commise/ui/back-intercept';
 import { AccessibilityInfo, type PanResponderCallbacks } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+const backs = vi.hoisted((): { press: (() => boolean) | undefined } => ({ press: undefined }));
 const pans = vi.hoisted((): { config: PanResponderCallbacks | undefined } => ({ config: undefined }));
 
 // jsdom delivers no touch gestures, so the config the leaf gives `PanResponder` is read and called.
@@ -19,6 +21,13 @@ vi.mock('react-native', async (importOriginal) => {
 
     return {
         ...actual,
+        BackHandler: {
+            addEventListener: (_name: string, listener: () => boolean) => {
+                backs.press = listener;
+
+                return { remove: () => (backs.press = undefined) };
+            },
+        },
         PanResponder: {
             create: (config: PanResponderCallbacks) => {
                 pans.config = config;
@@ -57,14 +66,18 @@ const gesture = (dx: number, dy: number, vy: number) =>
 // The handlers under test read only the gesture state, and a real responder event cannot be built here.
 const event = {} as Parameters<NonNullable<PanResponderCallbacks['onPanResponderRelease']>>[0];
 
+const unhandled = vi.fn(() => false);
+
 const draw = () => {
     const onPress = vi.fn();
     const store = createFocusRequestStore();
     render(
         <FocusRequestProvider store={store}>
-            <TimerTray heading="2 timers" close={{ label: 'Close', onPress }} maxHeight={500}>
-                <Text typeRole="body">A row</Text>
-            </TimerTray>
+            <BackInterceptProvider onUnhandled={unhandled}>
+                <TimerTray heading="2 timers" close={{ label: 'Close', onPress }} maxHeight={500}>
+                    <Text typeRole="body">A row</Text>
+                </TimerTray>
+            </BackInterceptProvider>
         </FocusRequestProvider>,
     );
 
@@ -114,5 +127,13 @@ describe('TimerTray', () => {
         expect(takes(0, 0)).toBe(false);
         expect(takes(30, 10)).toBe(false);
         expect(takes(0, 10)).toBe(true);
+    });
+
+    it('closes on Android Back and consumes it', () => {
+        const { onPress } = draw();
+
+        expect(backs.press?.()).toBe(true);
+        expect(onPress).toHaveBeenCalledTimes(1);
+        expect(unhandled).not.toHaveBeenCalled();
     });
 });

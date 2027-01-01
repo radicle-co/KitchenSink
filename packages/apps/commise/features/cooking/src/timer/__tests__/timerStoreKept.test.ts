@@ -119,6 +119,19 @@ const storedSchema = z.object({
 const stored = (device: ReturnType<typeof makeDevice>): z.infer<typeof storedSchema> =>
     storedSchema.parse(JSON.parse(device.data.get(KEY) ?? '{"timers":[]}'));
 
+/** Nine long timers of another recipe, so one more fills the list of ten. */
+const fillNine = async (timers: TimerStore): Promise<void> => {
+    for (let n = 0; n < 9; n += 1) {
+        timers.start({ ...STEP, recipeId: 'filler', label: undefined, durationMs: 60 * MINUTE });
+    }
+
+    await settle();
+};
+
+/** The ids of a list without the fillers. */
+const own = (list: readonly { readonly id: string; readonly recipeId: string }[]): string[] =>
+    list.filter((timer) => timer.recipeId !== 'filler').map((timer) => timer.id);
+
 describe('write-through', () => {
     it('answers a start at once, then holds the timer in the record: running, with its origin and no label', async () => {
         const device = makeDevice();
@@ -361,22 +374,24 @@ describe('the record is the truth across tabs', () => {
     it("a start the record refuses at the limit shows the record's timer after one round trip, with no copy", async () => {
         const device = makeDevice();
         const one = await device.tab();
+        await fillNine(one.timers);
         const two = await device.tab();
 
         one.timers.start({ ...STEP, label: undefined, durationMs: 10 * MINUTE });
         await settle();
 
-        // `two` has not re-read yet: its memory is empty, so it takes the start, and the record refuses it.
+        // `two` has not re-read yet: its memory holds nine, so it takes the start, and the record refuses it.
         two.timers.start({ ...STEP, stepIndex: 5, label: undefined, durationMs: 10 * MINUTE });
         await settle();
 
-        expect(stored(device).timers).toHaveLength(1);
+        expect(stored(device).timers).toHaveLength(10);
         expect(two.timers.getSnapshot().timers.map((t) => t.id)).toEqual(stored(device).timers.map((t) => t.id));
     });
 
     it('an Undo the record refuses is put back, so the cook can free a slot and try again', async () => {
         const device = makeDevice();
         const one = await device.tab();
+        await fillNine(one.timers);
         const two = await device.tab();
         const id = one.timers.start({ ...STEP, label: undefined, durationMs: 10 * MINUTE });
 
@@ -414,7 +429,7 @@ describe('the record is the truth across tabs', () => {
         expect(seen.filter((undoId) => undoId === id)).toHaveLength(2);
         expect(seen.at(-1)).toBe(id);
         expect(one.timers.getSnapshot().undo.map((t) => t.id)).toEqual([id]);
-        expect(stored(device).timers).toHaveLength(1);
+        expect(stored(device).timers).toHaveLength(10);
         expect(one.timers.getSnapshot().timers.map((t) => t.id)).toEqual(stored(device).timers.map((t) => t.id));
     });
 });
@@ -423,10 +438,11 @@ describe('a start the record refuses', () => {
     /** The offer of one step: a start of it takes the place of the Undo it left (R47). */
     const OFFER = { ...STEP, stepIndex: 4, origin: { kind: 'offer', lineIndex: 0 } } as const;
 
-    /** Tab `one` holds the Undo of a cancelled timer; tab `two` then fills the only slot, unread by `one`. */
+    /** Tab `one` holds the Undo of a cancelled timer; tab `two` then fills the tenth slot, unread by `one`. */
     const staleTab = async () => {
         const device = makeDevice();
         const one = await device.tab();
+        await fillNine(one.timers);
         const two = await device.tab();
         const held = one.timers.start({ ...OFFER, label: undefined, durationMs: 10 * MINUTE }) ?? '';
 
@@ -511,7 +527,7 @@ describe('a start the record refuses', () => {
         one.timers.command({ kind: 'cancel', id: refused, run: 1 });
         await settle();
         // Free the slot, so this tab's next start is taken.
-        const other = one.timers.getSnapshot().timers[0]?.id ?? '';
+        const other = own(one.timers.getSnapshot().timers)[0] ?? '';
         one.timers.command({ kind: 'cancel', id: other, run: 1 });
         await settle();
         expect(one.timers.getSnapshot().undo.map((t) => t.id)).toEqual([refused, held, other]);
@@ -522,7 +538,7 @@ describe('a start the record refuses', () => {
         await settle();
 
         expect(one.timers.getSnapshot().undo.map((t) => t.id)).toEqual([other]);
-        expect(reloaded.timers.getSnapshot().timers.map((t) => t.id)).toEqual([id]);
+        expect(own(reloaded.timers.getSnapshot().timers)).toEqual([id]);
         expect(reloaded.timers.getSnapshot().undo).toEqual([]);
     });
 
@@ -546,7 +562,7 @@ describe('a start the record refuses', () => {
         one.timers.command({ kind: 'cancel', id: refused, run: 1 });
         await settle();
         // Free the slot here, then the other tab fills it again, unread by this one.
-        const other = one.timers.getSnapshot().timers[0]?.id ?? '';
+        const other = own(one.timers.getSnapshot().timers)[0] ?? '';
         one.timers.command({ kind: 'cancel', id: other, run: 1 });
         await settle();
         const two = await device.tab();
@@ -607,7 +623,9 @@ describe('a start the record refuses', () => {
         one.timers.onRefused(heard);
         vi.setSystemTime(T0 + 20 * MINUTE);
         one.timers.command({ kind: 'restore', id: held });
-        expect(one.timers.getSnapshot().timers).toMatchObject([{ id: held, kind: 'ringing' }]);
+        expect(one.timers.getSnapshot().timers.filter((t) => t.recipeId !== 'filler')).toMatchObject([
+            { id: held, kind: 'ringing' },
+        ]);
         one.timers.command({ kind: 'stop', id: held, run: 1 });
         await settle();
 
@@ -621,6 +639,7 @@ describe('a refused start beside a timer that is due', () => {
         const device = makeDevice();
         const { timers } = await device.tab();
 
+        await fillNine(timers);
         timers.start({ ...STEP, label: undefined, durationMs: MINUTE });
         await settle();
         // Past the end with no timeout run: the next command finds the timer due.
@@ -633,7 +652,7 @@ describe('a refused start beside a timer that is due', () => {
 
         expect(refused).toBeUndefined();
         expect(heard).toHaveBeenCalledTimes(1);
-        expect(stored(device).timers).toMatchObject([{ state: 'ringing' }]);
+        expect(stored(device).timers.filter((t) => t.state === 'ringing')).toHaveLength(1);
     });
 });
 

@@ -283,7 +283,7 @@ export function timerProviderCases(holds: () => number): void {
         }
     });
 
-    // No cook can start a second timer today (`TIMER_LIMIT`), but a kept record loads every timer it holds.
+    // A kept record loads every timer it holds.
     it('keeps one hold for a kept record with one timer ringing and a second still running', async () => {
         vi.useFakeTimers({ now: Date.parse('2026-11-20T10:00:00.000Z') });
         focusManager.setFocused(false);

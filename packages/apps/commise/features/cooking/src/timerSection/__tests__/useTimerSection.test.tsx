@@ -42,6 +42,13 @@ afterEach(() => {
 
 const STEP = { stepIndex: 0, lines: ['Bring the water to the boil for 5 min.'], timerSeconds: 300, stepDigest: 'd' };
 
+/** Nine long timers of another recipe, so one more fills the list of ten. */
+const nineOthers = () =>
+    Array.from({ length: 9 }, (_, n) => ({
+        ...makeRunning({ id: `other${String(n)}`, endsAt: Date.now() + 3_600_000 }),
+        recipeId: 'other',
+    }));
+
 const makeHint = (shown = false) => ({
     wasShown: vi.fn(async () => Promise.resolve(shown)),
     markShown: vi.fn(async () => Promise.resolve()),
@@ -340,7 +347,7 @@ describe('the actions that end or lengthen a timer', () => {
     });
 
     it('forgets a refused Undo once the timer is back', () => {
-        const drawn = openWith({ timers: [running('b')], undo: [running('a')] });
+        const drawn = openWith({ timers: [running('b'), ...nineOthers()], undo: [running('a')] });
 
         const rowOf = (id: string) => {
             const { view } = drawn.hook.result.current;
@@ -370,12 +377,12 @@ describe('the actions that end or lengthen a timer', () => {
     });
 
     it('says the refusal of a Start past the limit', () => {
-        const drawn = draw({ state: { timers: [{ ...running('a'), recipeId: 'other' }], undo: [] } });
+        const drawn = draw({ state: { timers: [{ ...running('a'), recipeId: 'other' }, ...nineOthers()], undo: [] } });
 
         start(drawn);
 
         expect(drawn.hook.result.current.offer).toMatchObject({ kind: 'start', refusal: expect.any(String) });
-        expect(drawn.store.getSnapshot().timers).toHaveLength(1);
+        expect(drawn.store.getSnapshot().timers).toHaveLength(10);
 
         act(() => {
             drawn.store.command({ kind: 'cancel', id: 'a', run: 1 });
@@ -525,7 +532,8 @@ describe('a refusal comes back only with a press', () => {
     };
 
     it('drops the refused Start once a place frees', () => {
-        const drawn = draw({ state: { timers: [{ ...makeRunning({ id: 'a' }), recipeId: 'other' }], undo: [] } });
+        const full = [{ ...makeRunning({ id: 'a' }), recipeId: 'other' }, ...nineOthers()];
+        const drawn = draw({ state: { timers: full, undo: [] } });
         start(drawn);
         clear(drawn, 'a');
         startOther(drawn);
@@ -534,7 +542,10 @@ describe('a refusal comes back only with a press', () => {
     });
 
     it('drops the refused Undo once a place frees', () => {
-        const drawn = openWith({ timers: [makeRunning({ id: 'b' })], undo: [makeRunning({ id: 'a' })] });
+        const drawn = openWith({
+            timers: [makeRunning({ id: 'b' }), ...nineOthers()],
+            undo: [makeRunning({ id: 'a' })],
+        });
 
         const refusalOf = () => {
             const { view } = drawn.hook.result.current;
@@ -620,7 +631,7 @@ describe('the width a done row’s words are fitted to', () => {
     });
 });
 
-/** A tab whose list is behind the record: another tab's timer is kept, and this tab has not read it. */
+/** A tab whose list is behind the record: another tab's tenth timer is kept, and this tab has not read it. */
 const staleTab = async () => {
     const data = new Map<string, string>();
     const tab = async (): Promise<TimerStore> => {
@@ -634,6 +645,13 @@ const staleTab = async () => {
         return store;
     };
     const one = await tab();
+
+    // Nine of the ten places are taken before the second tab reads the record.
+    for (const { recipeId, stepIndex, stepDigest, origin } of nineOthers()) {
+        one.start({ recipeId, stepIndex, stepDigest, origin, label: undefined, durationMs: 3_600_000 });
+    }
+
+    await settleKept();
     const two = await tab();
     const other = () => {
         two.start({
@@ -668,7 +686,7 @@ describe('a refusal that arrives late', () => {
         expect(drawn.hook.result.current.offer).toMatchObject({ kind: 'start', refusal: expect.any(String) });
     });
 
-    /** A cancelled row of this tab, while the record's one place is taken by another tab's timer. */
+    /** A cancelled row of this tab, while the record's last place is taken by another tab's timer. */
     const cancelledBehind = async () => {
         const { one, other } = await staleTab();
         const drawn = draw({ store: one });

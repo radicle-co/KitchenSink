@@ -24,8 +24,8 @@ export const MIN_TIMER_MS = 5_000;
 /** The longest timer, in ms. Inclusive. */
 export const MAX_TIMER_MS = 86_400_000;
 
-/** How many timers a cook may hold at once. S6.U1 raises it to 10; this is the one authority for the rule. */
-export const TIMER_LIMIT = 1;
+/** How many timers a cook may hold at once. This is the one authority for the rule. */
+export const TIMER_LIMIT = 10;
 
 /**
  * What a row calls its timer when the cook named it. The reducer only carries it. A timer with none is named by the

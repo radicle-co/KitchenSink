@@ -183,7 +183,7 @@ describe('the timeout and the foreground in the same millisecond', () => {
     });
 });
 
-describe('Undo at limit 1', () => {
+describe('Undo and the limit of ten', () => {
     // R47: only a new start of the same step's own offer takes an Undo.
     it('is held beside an added timer, and let go when the same offer starts again', () => {
         const store = storeOf();
@@ -201,9 +201,10 @@ describe('Undo at limit 1', () => {
     });
 
     it('is refused a restore beside a running timer, changing nothing and throwing nothing', () => {
-        // Another tab cancelled t1 and started t2 under a larger limit: this store holds both a timer and an Undo.
+        // Another tab cancelled t1 and started ten more: this store holds a full list and an Undo.
+        const ten = Array.from({ length: 10 }, (_, n) => startAt(`t${String(n + 2)}`, MINUTE));
         const store = storeOf(
-            stateOf(startAt('t1', 5 * MINUTE), { kind: 'cancel', id: 't1', run: 1, nowMs: T0 }, startAt('t2', MINUTE)),
+            stateOf(startAt('t1', 5 * MINUTE), { kind: 'cancel', id: 't1', run: 1, nowMs: T0 }, ...ten),
         );
         const before = store.getSnapshot();
 
@@ -214,10 +215,13 @@ describe('Undo at limit 1', () => {
         expect(store.getSnapshot()).toBe(before);
     });
 
-    it('refuses a second start at the limit, shows nothing and keeps the state', () => {
+    it('refuses the eleventh start, shows nothing and keeps the state', () => {
         const store = storeOf();
 
-        store.start({ ...STEP, durationMs: 5 * MINUTE });
+        for (let n = 0; n < 10; n += 1) {
+            store.start({ ...STEP, durationMs: 5 * MINUTE });
+        }
+
         const before = store.getSnapshot();
 
         expect(store.start({ ...STEP, durationMs: MINUTE })).toBeUndefined();

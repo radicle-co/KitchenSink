@@ -33,6 +33,17 @@ describe('createTimerStore', () => {
         disconnect();
     });
 
+    it('starts ten timers and refuses the eleventh', () => {
+        const store = createTimerStore();
+        const disconnect = store.connect();
+
+        const ids = Array.from({ length: 11 }, () => store.start({ ...STEP, durationMs: 5 * MINUTE }));
+
+        expect(ids.filter((id) => id !== undefined)).toHaveLength(10);
+        expect(ids.at(10)).toBeUndefined();
+        disconnect();
+    });
+
     it('tells a subscriber once per change, and not after it stops', () => {
         const store = createTimerStore();
         const disconnect = store.connect();
@@ -89,8 +100,9 @@ describe('createTimerStore', () => {
     it('keeps the Undo when its own list refuses the start', () => {
         const step = { ...STEP, stepDigest: 's1:0000000d', durationMs: 5 * MINUTE };
         const held = { ...step, id: 'held', run: 1, ordinal: 1, kind: 'paused', remainingMs: 1, pausedAt: 0 } as const;
-        const live = { ...step, id: 'live', run: 1, ordinal: 2, kind: 'running', endsAt: Date.now() + MINUTE } as const;
-        const store = createTimerStore({ timers: [live], undo: [held] });
+        const live = { ...step, run: 1, kind: 'running', endsAt: Date.now() + MINUTE } as const;
+        const ten = Array.from({ length: 10 }, (_, n) => ({ ...live, id: `live${String(n)}`, ordinal: n + 2 }));
+        const store = createTimerStore({ timers: ten, undo: [held] });
 
         expect(store.start({ ...STEP, durationMs: MINUTE })).toBeUndefined();
         expect(store.getSnapshot().undo).toEqual([held]);
@@ -99,8 +111,9 @@ describe('createTimerStore', () => {
     it('tells a refusal by its own list, for a start and for an Undo, until the listener stops', () => {
         const step = { ...STEP, stepDigest: 's1:0000000d', durationMs: 5 * MINUTE };
         const held = { ...step, id: 'held', run: 1, ordinal: 1, kind: 'paused', remainingMs: 1, pausedAt: 0 } as const;
-        const live = { ...step, id: 'live', run: 1, ordinal: 2, kind: 'running', endsAt: Date.now() + MINUTE } as const;
-        const store = createTimerStore({ timers: [live], undo: [held] });
+        const live = { ...step, run: 1, kind: 'running', endsAt: Date.now() + MINUTE } as const;
+        const ten = Array.from({ length: 10 }, (_, n) => ({ ...live, id: `live${String(n)}`, ordinal: n + 2 }));
+        const store = createTimerStore({ timers: ten, undo: [held] });
         const heard = vi.fn();
         const stop = store.onRefused(heard);
 

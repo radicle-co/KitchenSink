@@ -17,6 +17,8 @@ export type { ScrubbableEvent, ScrubbableLog } from '@kitchensink/observability-
  * `node:crypto` for `pseudonymizeId`, which no browser bundle can take. `./core` is that package's engine
  * with no Node built-ins, so the web app gets the one implementation and its patterns without the hash.
  *
+ * How the browser SDK describes an element is a matter for the web app alone, so that rule is this file's own.
+ *
  * ⚠️ NO PSEUDONYMIZATION HERE, and that is the deliberate difference rather than a missing feature.
  * `createScrubbers()` with no argument redacts without pseudonymizing, which is exactly what this file
  * already did — a browser has no synchronous hash to do it with (`crypto.subtle` is async). The services
@@ -40,6 +42,18 @@ export const scrubText = (text: string): string => scrubbers.scrubText(text);
  */
 export const scrubAttributes = <T>(value: T): T => scrubbers.scrubAttributes(value);
 
+/** What the SDK writes before the value of a text attribute, when it describes an element. */
+const TEXT_ATTRIBUTE = /\[(?:aria-label|name|title|alt)="/u;
+
+/** The trace data entries that hold an element description. */
+const ELEMENT_ATTRIBUTE = /^(?:lcp\.element|cls\.source\.\d+)$/u;
+
+const textAfterValue = (part: string): string => {
+    const end = part.lastIndexOf('"]');
+
+    return end === -1 ? '' : part.slice(end + 2);
+};
+
 /** What a report may hold that describes an element: a breadcrumb's message and the page load's trace data. */
 interface DescribingEvent extends Omit<Parameters<typeof scrubbers.scrubEvent>[0], 'breadcrumbs' | 'contexts'> {
     breadcrumbs?: Array<{ category?: string; message?: string; data?: Record<string, unknown> }>;
@@ -49,10 +63,17 @@ interface DescribingEvent extends Omit<Parameters<typeof scrubbers.scrubEvent>[0
 /**
  * The tag, id, class and type of a described element, from the text the SDK writes for it.
  *
+ * The SDK does not escape an attribute value, which may itself hold `"]`, so a value ends at the LAST `"]` before the
+ * next text attribute. `type` is unquoted first, so that it survives that cut.
+ *
  * @param description - The SDK's description of an element and its parents.
  * @returns The description's structure. Pure.
  */
-export const elementStructureOf = (description: string): string => description;
+export const elementStructureOf = (description: string): string => {
+    const [head = '', ...values] = description.replace(/\[type="([\w-]+)"\]/gu, '[type=$1]').split(TEXT_ATTRIBUTE);
+
+    return head + values.map(textAfterValue).join('');
+};
 
 /**
  * `beforeSend` and `beforeSendTransaction` hook: scrub user-data-bearing parts of a report, preserving the opaque
@@ -61,7 +82,23 @@ export const elementStructureOf = (description: string): string => description;
  * @param event - The Sentry event about to be sent.
  * @returns The same event, scrubbed. @sideEffect Mutates the event it is given.
  */
-export const scrubEvent = <T extends DescribingEvent>(event: T): T => scrubbers.scrubEvent(event);
+export const scrubEvent = <T extends DescribingEvent>(event: T): T => {
+    for (const breadcrumb of event.breadcrumbs ?? []) {
+        if (breadcrumb.category?.startsWith('ui.') && breadcrumb.message !== undefined) {
+            breadcrumb.message = elementStructureOf(breadcrumb.message);
+        }
+    }
+
+    const data = event.contexts?.trace?.data ?? {};
+
+    for (const [key, value] of Object.entries(data)) {
+        if (ELEMENT_ATTRIBUTE.test(key) && typeof value === 'string') {
+            data[key] = elementStructureOf(value);
+        }
+    }
+
+    return scrubbers.scrubEvent(event);
+};
 
 /**
  * `beforeSendLog` hook: drop debug logs, then redact PII from the message body and attributes.

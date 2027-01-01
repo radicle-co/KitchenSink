@@ -1,167 +1,64 @@
 /**
- * The fingerprint key reader as the service wires it: Nest's injector, the config value and the REAL
- * `SecretsManagerClient`, with only its transport replaced. What it proves is what a failing AWS answer becomes, and
- * that nothing of the answer or the secret's address gets out.
+ * The fingerprint key reader as the service wires it: the booted app, Nest's injector and the config value, with the
+ * Secrets Manager client replaced. What the real client does with a failing answer is in the unit tier
+ * (`fingerprintKeyClient.test.ts`), because no integration suite builds an AWS client.
  */
 import 'reflect-metadata';
 
-import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
-import { Readable } from 'node:stream';
-
-import { SecretsManagerClient } from '@aws-sdk/client-secrets-manager';
-import { Logger } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { isFingerprintKeyError } from '@kitchensink/wording-fingerprint/keyring';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
     FINGERPRINT_SECRETS_CLIENT,
     FingerprintKeyModule,
 } from '../../../src/import/publicVersion/fingerprintKey.module.js';
-import {
-    FingerprintKeys,
-    fingerprintSecretsClientConfig,
-    secretsManagerSecretText,
-} from '../../../src/import/publicVersion/fingerprintKey.js';
+import { FingerprintKeys } from '../../../src/import/publicVersion/fingerprintKey.js';
+import { bootMockedRecipeApp } from '../../../tests/support/mockedRecipeApp.js';
 
 const SECRET_NAME = 'kitchensink-recipe-sandbox-fingerprint-keyring';
-const ARN = `arn:aws:secretsmanager:us-east-1:123456789012:secret:${SECRET_NAME}-Ab12Cd`;
-const KEY = 'PLANTEDkey'.padEnd(43, 'x');
+const KEY = 'k'.repeat(43);
 
-const logged: string[] = [];
-
-beforeEach(() => {
-    logged.length = 0;
-
-    const keep = (...parts: unknown[]): void => {
-        logged.push(parts.map(String).join(' '));
-    };
-
-    for (const level of ['log', 'info', 'warn', 'error', 'debug'] as const) {
-        vi.spyOn(console, level).mockImplementation(keep);
-    }
-
-    for (const level of ['log', 'warn', 'error', 'debug'] as const) {
-        vi.spyOn(Logger.prototype, level).mockImplementation(keep);
-    }
-});
-
-afterEach(() => {
-    vi.restoreAllMocks();
-});
-
-/** The keys as the module builds them, over a transport that answers every request the same way. */
-async function keysAnswering(
-    statusCode: number,
-    body: unknown,
-    config: Record<string, string> = { FINGERPRINT_KEYRING_SECRET: SECRET_NAME },
-) {
-    const handle = vi.fn(() =>
-        Promise.resolve({
-            response: {
-                statusCode,
-                headers: { 'content-type': 'application/x-amz-json-1.1' },
-                body: Readable.from([JSON.stringify(body)]),
-            },
-        }),
+/** The keys as the module builds them from `config`, and what its client was asked. */
+async function keysFrom(config: Record<string, string>) {
+    const send = vi.fn((_command: { input: { SecretId?: string } }) =>
+        Promise.resolve({ SecretString: JSON.stringify({ 1: KEY }) }),
     );
     const moduleRef = await Test.createTestingModule({
         imports: [
-            ConfigModule.forRoot({
-                isGlobal: true,
-                ignoreEnvFile: true,
-                ignoreEnvVars: true,
-                load: [() => config],
-            }),
+            ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, ignoreEnvVars: true, load: [() => config] }),
             FingerprintKeyModule,
         ],
     })
         .overrideProvider(FINGERPRINT_SECRETS_CLIENT)
-        .useValue(
-            new SecretsManagerClient({
-                region: 'us-east-1',
-                credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
-                requestHandler: { handle },
-                maxAttempts: 1,
-            }),
-        )
+        .useValue({ send })
         .compile();
 
-    return { keys: moduleRef.get(FingerprintKeys), handle };
-}
-
-/** The fault a read ends in, and everything it could put in a log or an error report. */
-async function faultOf(keys: FingerprintKeys) {
-    const error = await keys.newest().then(
-        () => undefined,
-        (caught: unknown) => caught,
-    );
-
-    if (!isFingerprintKeyError(error)) {
-        throw new Error('expected a FingerprintKeyError');
-    }
-
-    return { error, written: [error.message, error.stack, String(error.cause), JSON.stringify(error), ...logged] };
+    return { keys: moduleRef.get(FingerprintKeys), send };
 }
 
 describe('the fingerprint key reader of the service', () => {
-    it('reads the named secret and gives its key', async () => {
-        const { keys, handle } = await keysAnswering(200, { ARN, SecretString: JSON.stringify({ 1: KEY }) });
+    it('is part of the booted service', async () => {
+        const booted = await bootMockedRecipeApp({ doubles: [] });
 
-        await expect(keys.newest()).resolves.toEqual({ keyVersion: 1, key: KEY });
-        expect(handle).toHaveBeenCalledTimes(1);
+        try {
+            expect(booted.app.get(FingerprintKeys)).toBeInstanceOf(FingerprintKeys);
+        } finally {
+            await booted.close();
+        }
     });
 
-    it.each(['AccessDeniedException', 'ResourceNotFoundException', 'ThrottlingException'])(
-        'turns %s into unreadable and keeps only its name',
-        async (name) => {
-            const { keys } = await keysAnswering(400, { __type: name, message: `no access to ${ARN} ${KEY}` });
+    it('reads the secret that the setting names and gives its key', async () => {
+        const { keys, send } = await keysFrom({ FINGERPRINT_KEYRING_SECRET: SECRET_NAME });
 
-            const { error, written } = await faultOf(keys);
-
-            expect(error.reason).toBe('unreadable');
-            expect(error.sourceName).toBe(name);
-            expect(written.join('\n')).not.toMatch(/arn:aws|PLANTED/);
-        },
-    );
-
-    it('answers a secret with no text as unreadable', async () => {
-        const { keys } = await keysAnswering(200, { ARN, SecretString: '' });
-
-        await expect(faultOf(keys)).resolves.toMatchObject({ error: { reason: 'unreadable' } });
+        await expect(keys.newest()).resolves.toEqual({ keyVersion: 1, key: KEY });
+        expect(send.mock.calls.map(([command]) => command.input.SecretId)).toEqual([SECRET_NAME]);
     });
 
     it('starts without the setting and answers unreadable without a call', async () => {
-        const { keys, handle } = await keysAnswering(200, {}, {});
+        const { keys, send } = await keysFrom({});
 
-        await expect(faultOf(keys)).resolves.toMatchObject({ error: { reason: 'unreadable' } });
-        expect(handle).not.toHaveBeenCalled();
+        await expect(keys.newest()).rejects.toMatchObject({ reason: 'unreadable' });
+        expect(send).not.toHaveBeenCalled();
     });
-
-    it('gives up on an answer that starts and then stops, as unreadable', async () => {
-        const server = createServer((_request, response) => {
-            response.writeHead(200, { 'content-type': 'application/x-amz-json-1.1', 'content-length': '1000' });
-            response.write('{');
-        });
-        await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-        const { port } = server.address() as AddressInfo;
-        const client = new SecretsManagerClient({
-            ...fingerprintSecretsClientConfig('us-east-1', 200),
-            endpoint: `http://127.0.0.1:${port}`,
-            credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
-        });
-
-        try {
-            const keys = new FingerprintKeys(secretsManagerSecretText(client, SECRET_NAME));
-
-            await expect(faultOf(keys)).resolves.toMatchObject({ error: { reason: 'unreadable' } });
-        } finally {
-            client.destroy();
-            server.closeAllConnections();
-            server.close();
-        }
-    }, 5_000);
 });

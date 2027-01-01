@@ -14,10 +14,6 @@
  * The `PATCH` also proves the body actually STREAMS: `ky` serializes the JSON, and a mocked fetch never
  * exercises that path (the unit tier reads a cloned request, not a socket).
  */
-import { createServer } from 'node:http';
-import type { IncomingMessage, Server, ServerResponse } from 'node:http';
-import type { AddressInfo } from 'node:net';
-import { CONTRACT_HASH } from '@kitchensink/schema-recipe';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
@@ -29,81 +25,8 @@ import {
 } from '../index.js';
 import { resetContractSkewLatchForTests } from '../contractSkew.js';
 import { FIXTURE_PARSE_JOB_UUID, makeCompleteParseJob, makeParseJob } from '../__fixtures__/parseJobs.js';
-
-/** A single request as observed on the server socket. */
-interface ReceivedRequest {
-    readonly method: string;
-    readonly url: string;
-    readonly body: string;
-}
-
-/** A programmable response the test server returns for the Nth request (last entry repeats). */
-interface CannedResponse {
-    readonly status: number;
-    readonly json?: unknown;
-}
-
-/** A booted test server: its base URL, the API requests it received (in order), and a shutdown hook. */
-interface TestServer {
-    readonly baseUrl: string;
-    readonly received: ReceivedRequest[];
-    close(): Promise<void>;
-}
-
-/** Read a request's full body off the socket as a UTF-8 string. */
-async function readBody(req: IncomingMessage): Promise<string> {
-    const chunks: Buffer[] = [];
-
-    for await (const chunk of req) {
-        chunks.push(chunk as Buffer);
-    }
-
-    return Buffer.concat(chunks).toString('utf8');
-}
-
-/**
- * Boot a real HTTP server answering each request with the next {@link CannedResponse} (the last repeats).
- *
- * `/health` is the drift-layer-3 skew probe and is answered OUT OF BAND — outside the canned sequence and
- * outside `received` — for the reason the sibling integration spec records: letting it consume a queued
- * response would silently shift every sequenced scenario by one.
- *
- * @sideEffect Opens a listening TCP socket on an ephemeral localhost port.
- */
-async function startServer(responses: readonly CannedResponse[]): Promise<TestServer> {
-    const received: ReceivedRequest[] = [];
-    let i = 0;
-
-    const server: Server = createServer((req: IncomingMessage, res: ServerResponse) => {
-        void (async (): Promise<void> => {
-            const body = await readBody(req);
-            const url = req.url ?? '';
-
-            if (url === '/health') {
-                res.writeHead(200, { 'content-type': 'application/json' });
-                res.end(JSON.stringify({ status: 'ok', service: 'recipe', contractHash: CONTRACT_HASH }));
-
-                return;
-            }
-
-            received.push({ method: req.method ?? '', url, body });
-
-            const canned = responses[Math.min(i, responses.length - 1)]!;
-            i += 1;
-            res.writeHead(canned.status, { 'content-type': 'application/json' });
-            res.end(JSON.stringify(canned.json ?? {}));
-        })();
-    });
-
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-    const { port } = server.address() as AddressInfo;
-
-    return {
-        baseUrl: `http://127.0.0.1:${port}`,
-        received,
-        close: () => new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve()))),
-    };
-}
+import { startServer } from './utils/testServer.js';
+import type { TestServer } from './utils/testServer.js';
 
 describe('parse jobs (integration, real HTTP server)', () => {
     let server: TestServer | undefined;

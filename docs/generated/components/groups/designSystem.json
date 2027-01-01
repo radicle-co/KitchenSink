@@ -19146,6 +19146,7 @@
             "layer": "design-system",
             "dir": "packages/apps/commise/ui/src/recipeCover",
             "patterns": [
+                "Adapter over the image element's load result",
                 "Null Object — the monogram stands in for a missing photo, so a caller never branches on one",
                 "Variant — the aspect and the tint are Tamagui variants over closed unions, the discriminated-union render map"
             ],
@@ -19162,7 +19163,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/ui/src/recipeCover/RecipeCover.tsx",
                     "dir": "packages/apps/commise/ui/src/recipeCover",
-                    "moduleDoc": "@commise/ui/recipe-cover — the web design-system {@link RecipeCover} (spec §1.8).\n\nWith a photo it draws the photo: lazily loaded, decoded off the main thread, cropped to cover its box from the\ncentre 40% down. Without one it draws a monogram: the recipe's own tint (`coverTintOf`), the title's first letter in\nManrope 600 `ink` at 40% of the cover's height, and the cuisine as a `caption` under it on a cover 96 px tall or\ntaller, unless the caller lays a chip over the cover (`showCuisine={false}`). The cover is a SIZE container, so both rules read its own height (`cqh`, a container query), never the\nviewport. It is decorative either way — the photo has an empty `alt` and the monogram is hidden — because the title\nis the name of the link the cover sits in. Each aspect reserves its box, so nothing shifts as an image arrives.\n\nThe letter's region is the whole cover, so the letter is centred in it. No measuring. Its line is trimmed to the cap band\n(`text-box: trim-both cap alphabetic`), so it is the capital that is centred; a browser without it keeps the line box, which\nfor Manrope is 0.023 em low.",
+                    "moduleDoc": "@commise/ui/recipe-cover — the web design-system {@link RecipeCover} (spec §1.8).\n\nWith a photo that loads it draws the photo: lazily loaded, decoded off the main thread, cropped to cover its box\nfrom the centre 40% down. Without one, or when the photo does not load, it draws a monogram: the recipe's own tint\n(`coverTintOf`), the title's first letter in\nManrope 600 `ink` at 40% of the cover's height, and the cuisine as a `caption` under it on a cover 96 px tall or\ntaller, unless the caller lays a chip over the cover (`showCuisine={false}`). The cover is a SIZE container, so both rules read its own height (`cqh`, a container query), never the\nviewport. It is decorative either way — the photo has an empty `alt` and the monogram is hidden — because the title\nis the name of the link the cover sits in. Each aspect reserves its box, so nothing shifts as an image arrives.\n\nThe letter's region is the whole cover, so the letter is centred in it. No measuring. Its line is trimmed to the cap band\n(`text-box: trim-both cap alphabetic`), so it is the capital that is centred; a browser without it keeps the line box, which\nfor Manrope is 0.023 em low.\n\n`'use client'`: which address failed to load is local view state. On a server-made page a photo can fail before\nReact takes the element over, and its `error` event is not sent again, so the image is also asked when it mounts.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -19171,6 +19172,10 @@
                         {
                             "name": "pattern",
                             "text": "Null Object — the monogram stands in for a missing photo, so a caller never branches on one"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Adapter over the image element's load result"
                         }
                     ],
                     "description": "The web design-system recipe cover.",
@@ -19246,7 +19251,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/recipeCover/RecipeCover.native.tsx",
                     "dir": "packages/apps/commise/ui/src/recipeCover",
-                    "moduleDoc": "@commise/ui/recipe-cover — the native design-system {@link RecipeCover} (spec §1.8).\n\nWith a photo it draws the photo through `expo-image` (disk-cached), covering its box from the centre 40% down. Without\none it draws a monogram on the recipe's own tint: the title's first letter in Manrope 700 `ink` at 40% of the cover's\nheight, and the cuisine as a `caption` under it from 96 pt tall, unless the caller lays a chip over the cover. React\nNative has no container query, so the cover measures its own height (`onLayout`) and holds it as local view state. The\nphoto and the letter's region are hidden from assistive tech either way: the title is the name of the control the cover\nsits in. Each aspect reserves its box.\n\nThe letter's region is the whole cover, so the letter is centred in it. No ref and no measuring of anything but the\ncover itself.\n\nThe letter is centred by its cap band, not its line box (`letterMetrics`). It does not scale with the system text size (designer ruling c10ecadbf, 2026-11-03): it is decoration like avatar\ninitials, drawn with the design-system Text's `fixedPx`.\n\nStyled with Tamagui (ADR-0080): the tint is a theme key (`$coverSteel`), so the cover follows the scheme with no hook.",
+                    "moduleDoc": "@commise/ui/recipe-cover — the native design-system {@link RecipeCover} (spec §1.8).\n\nWith a photo that loads it draws the photo through `expo-image` (disk-cached), covering its box from the centre\n40% down. Without one, or when the photo does not load, it draws a monogram on the recipe's own tint: the title's\nfirst letter in Manrope 700 `ink` at 40% of the cover's\nheight, and the cuisine as a `caption` under it from 96 pt tall, unless the caller lays a chip over the cover. React\nNative has no container query, so the cover measures its own height (`onLayout`) and holds it as local view state. The\nphoto and the letter's region are hidden from assistive tech either way: the title is the name of the control the cover\nsits in. Each aspect reserves its box.\n\nThe letter's region is the whole cover, so the letter is centred in it. No ref and no measuring of anything but the\ncover itself.\n\nThe letter is centred by its cap band, not its line box (`letterMetrics`). It does not scale with the system text size (designer ruling c10ecadbf, 2026-11-03): it is decoration like avatar\ninitials, drawn with the design-system Text's `fixedPx`.\n\nStyled with Tamagui (ADR-0080): the tint is a theme key (`$coverSteel`), so the cover follows the scheme with no hook.",
                     "moduleTags": [
                         {
                             "name": "module",

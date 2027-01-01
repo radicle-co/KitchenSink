@@ -1,4 +1,6 @@
-import { cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { RecipeCover } from '../RecipeCover.js';
@@ -123,5 +125,60 @@ describe('RecipeCover (web) — the aspect', () => {
         const { container } = render(<RecipeCover recipeId="rec_1" title="Tart" aspect={aspect} />);
 
         expect(tokensOf(container.firstElementChild)).toContain(token);
+    });
+});
+
+describe('RecipeCover (web) — a photo that does not load', () => {
+    const cover = (photoUrl: string) => (
+        <RecipeCover recipeId="rec_42" title="Lemon tart" photoUrl={photoUrl} aspect="4:3" />
+    );
+
+    it('draws the tint and the letter of a recipe without a photo', () => {
+        const { container, getByText } = render(cover('https://img.example/gone.jpg'));
+
+        fireEvent.error(container.querySelector('img') as HTMLImageElement);
+
+        expect(container.querySelector('img')).toBeNull();
+        expect(getByText('L')).toBeTruthy();
+        expect(tokensOf(container.firstElementChild)).toContain(`bg-cover-${coverTintOf('rec_42')}`);
+    });
+
+    it('draws a photo again once the address is another one', () => {
+        const { container, rerender } = render(cover('https://img.example/gone.jpg'));
+
+        fireEvent.error(container.querySelector('img') as HTMLImageElement);
+        rerender(cover('https://img.example/new.jpg'));
+
+        expect(container.querySelector('img')?.getAttribute('src')).toBe('https://img.example/new.jpg');
+    });
+});
+
+/** A server-made page: the photo's load has ended in the browser before React takes the element over. */
+function hydrateOverLoadedPhoto(naturalWidth: number): HTMLElement {
+    const tree = <RecipeCover recipeId="rec_42" title="Lemon tart" photoUrl="https://img.example/a.jpg" aspect="4:3" />;
+    const container = document.createElement('div');
+    container.append(...new DOMParser().parseFromString(renderToString(tree), 'text/html').body.childNodes);
+    const image = container.querySelector('img') as HTMLImageElement;
+
+    Object.defineProperties(image, { complete: { value: true }, naturalWidth: { value: naturalWidth } });
+    act(() => {
+        hydrateRoot(container, tree);
+    });
+
+    return container;
+}
+
+describe('RecipeCover (web) — a photo that failed before the page’s code ran', () => {
+    it('draws the letter', () => {
+        const container = hydrateOverLoadedPhoto(0);
+
+        expect(container.querySelector('img')).toBeNull();
+        expect(container.textContent).toBe('L');
+    });
+
+    it('keeps a photo that had loaded', () => {
+        const container = hydrateOverLoadedPhoto(100);
+
+        expect(container.querySelector('img')).not.toBeNull();
     });
 });

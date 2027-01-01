@@ -95,7 +95,7 @@ describe('SourceHoldClearsDal.readCorrectionChain reads new_origin (0103)', () =
 
     it('refuses an origin with no mapping instead of reading it as an answer', async () => {
         control = makeFakeDrizzle<RecipeDrizzle>({
-            executeRows: () => [{ id: 'k1', recipe_id: ROOT, new_origin: 'commiseWritten' }],
+            executeRows: () => [{ id: 'k1', recipe_id: ROOT, new_origin: 'noSuchOrigin' }],
         });
         dal = new SourceHoldClearsDal(control.db);
 

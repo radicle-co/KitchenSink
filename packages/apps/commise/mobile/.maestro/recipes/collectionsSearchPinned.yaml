@@ -4,7 +4,7 @@ appId: ${APP_ID}
 # collections), it follows the Recipes rule. The title, segments and count scroll away WITH the list; only the search field
 # sticks at the top, on its band, and it stays reachable (one search field exposed at a time).
 #
-# HERMETIC, like `collectionsPagination.yaml`: the free-tier signer sees an EMPTY collections list, so this flow creates the
+# HERMETIC: the free-tier signer sees an EMPTY collections list, so this flow creates the
 # eight collections it needs (the field shows from six, and four rows of two tiles do not fit one screen) and deletes them
 # all at the end.
 #

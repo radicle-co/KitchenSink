@@ -2193,7 +2193,7 @@ maestro_announce_sandbox_stopped() {
 
 # maestro_seed_reset <mode>
 #
-# Reset the shard's seeded world before one flow (`e2e-seed reset --mode <mode>`: `seeded`, `empty`, `ambiguity`, `library`, `cooking`, `needsReview` or `collections`). The
+# Reset the shard's seeded world before one flow (`e2e-seed reset --mode <mode>`). The
 # ONE place this script runs Node: it goes through `packages/tools/e2e-seed/runCli.sh`, which runs the bundle CI built
 # when `E2E_SEED_CLI_DIR` is set (a Maestro shard installs no `node_modules`) and the source through `tsx` when it is not
 # (a developer's machine). `maestroSeedCli.test.ts` holds that this is the script's only call to it.

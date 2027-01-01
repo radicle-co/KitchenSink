@@ -129,7 +129,7 @@ the digest, else the single match or nothing, so a mark or line tick whose step 
 
 ## Alternatives
 
-- **One key per recipe.** Rejected: sign-out, the other-cook sweep and the one timer act on the whole cook, and one
+- **One key per recipe.** Rejected: sign-out, the other-cook sweep and the timers act on the whole cook, and one
   document keeps that atomic.
 - **A server record.** Rejected for now: it adds a one-way door and a privacy surface for a convenience the device can
   give.

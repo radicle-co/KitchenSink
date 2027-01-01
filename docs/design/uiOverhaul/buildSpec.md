@@ -325,7 +325,6 @@ The default rule of each role:
 | `caption`         | truncate:1                                                        |
 | `figureInline`    | never wraps                                                       |
 | `figureStat`      | never wraps                                                       |
-| `figureLarge`     | never wraps                                                       |
 | `stepText`        | wrap. The step never shrinks, it scrolls                          |
 | `timerFigure`     | never wraps                                                       |
 | `timerName`       | per element                                                       |

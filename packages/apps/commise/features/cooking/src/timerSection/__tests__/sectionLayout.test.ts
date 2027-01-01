@@ -45,7 +45,7 @@ describe('the Finish question as the foot (D183, D190)', () => {
         back: 'Back',
     };
 
-    it('takes the step away on the narrowest page, where Back and Next step leave it', () => {
+    it('takes the step away for the Finish question on a short phone at 150% text, where the buttons leave it', () => {
         const rows = trayRows({
             ...makeViewInput({ state: { timers: [makeEndedAway({ id: 'a' })], undo: [] } }),
             order: undefined,

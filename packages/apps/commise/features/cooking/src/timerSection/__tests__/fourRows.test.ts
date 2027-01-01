@@ -27,7 +27,7 @@ describe('fourRows', () => {
     // Done rows of a two-line name and of a one-line name, a cancelled row, a paused row and a fifth.
     it.each([
         [390, [done(88, 2, 1), done(68, 2)], 498],
-        [820, [done(88, 1), done(68, 1)], 446],
+        [820, [done(68, 1, 1), done(68, 1)], 446],
     ])('counts done and cancelled rows by their own pads at %i wide', (width, doneRows, height) => {
         expect(fourRows([...doneRows, cancelled, live, live], { width, height: 1180, scale: 1 })).toBe(height);
     });

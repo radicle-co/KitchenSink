@@ -38,14 +38,14 @@ export interface CookingAlarmInput {
     readonly sectionOpen: boolean;
     /** The screen's focus store. */
     readonly focus: Pick<FocusRequestStore, 'request'>;
-    /** The dock's rule for where focus goes once a timer's row is gone. */
-    readonly focusAfterGone: (timerId: string) => void;
+    /** The screen's rule for where focus goes once a timer's row is gone. */
+    readonly focusAfterGone: () => void;
 }
 
 /**
  * The alarm for the first ringing timer.
  *
- * @param input - The open recipe, whether a sheet is open, the focus store and the dock's after-row-gone rule.
+ * @param input - The open recipe, whether a sheet is open, the focus store and the screen's after-row-gone rule.
  * @returns What the alarm dialog draws and does, or `undefined` when no timer rings.
  * @sideEffect Starts and stops the alarm sound with the dialog, sends timer commands, and asks for focus.
  */
@@ -123,7 +123,7 @@ export function useCookingAlarm({
             } else if (target === 'timerPause') {
                 focus.request(sectionOpen ? timerPrimaryFocusId(id) : TIMER_SECTION_FOCUS_ID);
             } else {
-                focusAfterGone(id);
+                focusAfterGone();
             }
         },
     };

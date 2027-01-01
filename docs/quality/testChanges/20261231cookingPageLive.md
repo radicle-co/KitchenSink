@@ -567,9 +567,16 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageClas
 - coverage: this file.
 - reviewer: qse
 
+TEST-CHANGE: `packages/tools/repoGuards/__tests__/oneFileOneThing.test.ts` blob=031357db13c9d210d080090b595d64a98ecf2884
+
+- kind: assertionEdit
+- reason: the count of classes in shared/cooking/src/errors.ts goes from 4 to 3: `InvalidLineIndexError` is deleted.
+- coverage: this file.
+- reviewer: qse
+
 TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageLayout.test.ts` blob=4db23a1e89b0f88b6ffb0ce2584cd0455f85cf8c
 
 - kind: assertionEdit
-- reason: new rows for the ground behind the dock (D202). Three answers changed with D203: the small pad sideways (16 to 24), the two text widths (812 to 796), and what `behindDock` answers.
+- reason: new rows for the ground behind the dock (D202). Three answers changed with D203: the small pad sideways (16 to 24), the two text widths (812 to 796), the two coming widths (272 to 271, 205 to 204, less the 1 px line), and what `behindDock` answers.
 - coverage: this file.
 - reviewer: qse

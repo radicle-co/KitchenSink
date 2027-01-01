@@ -18,8 +18,14 @@ import { nativeTimerAlertsAsked } from '../storage/timerAlertsAsked.js';
 const channelName = (): string =>
     resolveMessages(cookingMessages, resolveDeviceLocale(getLocales().at(0)?.regionCode)).alerts.channel;
 
+/** The phone's one adapter: the reconciler sets alerts through it, and the navigator hears its taps. */
+export const nativeAlertPhone: ReturnType<typeof createAlertPhone> = createAlertPhone(
+    channelName,
+    nativeTimerAlertsAsked,
+);
+
 export const nativeTimerAlerts: ReturnType<typeof createTimerAlerts> = createTimerAlerts({
-    phone: createAlertPhone(channelName, nativeTimerAlertsAsked),
+    phone: nativeAlertPhone,
     kept: nativeKeptSessionStore,
     appState: {
         current: () => AppState.currentState,

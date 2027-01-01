@@ -6,8 +6,12 @@
  */
 import type { KeptSessionStore, KeptSnapshot } from './keptSessionStore.js';
 
-/** The first snapshot that is not `loading`. @sideEffect Subscribes until then. */
-function settled(kept: KeptSessionStore): Promise<Exclude<KeptSnapshot, { status: 'loading' }>> {
+/**
+ * @param kept - The device's kept session store.
+ * @returns The first snapshot that is not `loading`.
+ * @sideEffect Subscribes until then.
+ */
+export function settledKeptSnapshot(kept: KeptSessionStore): Promise<Exclude<KeptSnapshot, { status: 'loading' }>> {
     return new Promise((resolve) => {
         let stop: (() => void) | undefined;
         const look = (): void => {
@@ -31,7 +35,7 @@ function settled(kept: KeptSessionStore): Promise<Exclude<KeptSnapshot, { status
  * @sideEffect Prunes the record, may silence the timer, and moves the recipe's session to its step.
  */
 export async function cookAtTimer(kept: KeptSessionStore, timerId: string): Promise<string | undefined> {
-    if ((await settled(kept)).status !== 'ready') {
+    if ((await settledKeptSnapshot(kept)).status !== 'ready') {
         return undefined;
     }
 

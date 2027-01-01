@@ -33,6 +33,7 @@ import { ScreenBoundary } from './ScreenBoundary.js';
 import { ScreenFrame } from './ScreenFrame.js';
 import { TabsNavigator } from './TabsNavigator.js';
 import { taskScreens } from './tasks.js';
+import { useTimerAlertTap } from './useTimerAlertTap.js';
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 
@@ -64,6 +65,9 @@ export function RootNavigator(): JSX.Element {
     const [dockHeights, setDockHeights] = useState<ReadonlyMap<string, number>>(new Map());
     const [focused, setFocused] = useState<FocusedRoute>({ name: 'Tabs' });
     const onTabs = focused.name === 'Tabs';
+    const [navigationReady, setNavigationReady] = useState(false);
+
+    useTimerAlertTap(navigationReady);
     const reportFocusedRoot = useContext(ReportFocusedRootRouteContext);
     // One height per route, so a screen covered by another keeps its own, and a report of 0 forgets the route.
     const reportDock = useCallback(({ routeKey, height }: PageFootReport) => {
@@ -115,6 +119,7 @@ export function RootNavigator(): JSX.Element {
 
                     setFocused(route);
                     reportFocusedRoot(route.name);
+                    setNavigationReady(true);
                 }}
                 onStateChange={(state) => {
                     const route = focusedRouteOf(state);

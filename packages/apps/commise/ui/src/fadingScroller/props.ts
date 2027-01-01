@@ -1,10 +1,15 @@
 import type { ReactNode } from 'react';
 
 import type { Role } from '../tokens/colors.js';
-import type { Edge } from './edges.js';
 
 /** The grounds an area can have, a closed list: each needs its token in `GroundView.native.tsx`. */
 export type ScrollerGround = Extract<Role, 'paper' | 'paperRaised'>;
+
+/** One edge: the ground it takes its colour from, and the px of it to cover whole. */
+export interface Edge {
+    readonly ground: ScrollerGround;
+    readonly cover: number;
+}
 
 export interface FadingScrollerProps {
     /**

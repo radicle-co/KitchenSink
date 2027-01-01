@@ -5,6 +5,7 @@
 import type { FC } from 'react';
 import { View } from 'tamagui';
 
+import { cappedFontScale } from '../text/fontScaleCap.js';
 import { ROOT_FONT_PX } from '../text/scaledType.js';
 import { useTextScale } from '../text/useTextScale.native.js';
 import { fadeLength } from './edges.js';
@@ -19,7 +20,7 @@ import type { ScrollerEdgeProps } from './props.js';
  * @componentKind render
  */
 export const ScrollerEdge: FC<ScrollerEdgeProps> = ({ side, edge }) => {
-    const fade = fadeLength(edge.cover, ROOT_FONT_PX * useTextScale());
+    const fade = fadeLength(edge.cover, ROOT_FONT_PX * cappedFontScale(useTextScale()));
     const at = side === 'top' ? { top: 0 } : { bottom: 0 };
 
     return (

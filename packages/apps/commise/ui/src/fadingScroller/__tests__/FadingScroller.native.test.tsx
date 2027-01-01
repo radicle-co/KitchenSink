@@ -434,6 +434,18 @@ describe('FadingScroller (native)', () => {
         expect(resolvedStyle(layersOf(container, 0).fade, 'height')).toBe('40px');
     });
 
+    it('stops lengthening the fade where the text stops growing, at twice its size', async () => {
+        const { container } = renderWithTamagui(
+            <TextScaleContext.Provider textScale={3}>
+                <Page />
+            </TextScaleContext.Provider>,
+            'light',
+        );
+        await settle();
+
+        expect(resolvedStyle(layersOf(container, 0).fade, 'height')).toBe('40px');
+    });
+
     it('still calls the caller’s layout handler of a text', () => {
         const onLayout = vi.fn();
         renderWithTamagui(<ScrollerText onLayout={onLayout}>Alone</ScrollerText>, 'light');

@@ -75,6 +75,11 @@ describe('rewriteSteps, a refused answer', () => {
             expected: factsRefusal(['amount', 'temperature', 'time', 'ingredient'], ['amount', 'temperature', 'time']),
         },
         {
+            name: 'two lost names, as one kind',
+            answer: answerOf('Sift 250 g.', GOOD[1], 'Finish it.'),
+            expected: factsRefusal(['amount', 'ingredient'], ['amount']),
+        },
+        {
             name: 'a lost fact in a result of too few steps',
             answer: oneStepAnswer('Sift 250 g flour, bake at 180 °C, add sugar.'),
             expected: factsRefusal(['time'], []),

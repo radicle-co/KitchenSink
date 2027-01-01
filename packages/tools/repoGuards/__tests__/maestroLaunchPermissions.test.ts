@@ -8,9 +8,10 @@
  * Maestro calls neither tool (measured on the Mac, 2026-10-22: the launch took 0.36 s, against 1.6 s with the default
  * on an idle machine).
  *
- * The app needs no permission in any flow: it asks only for the camera and the photo library, and only when a cook
- * picks a photo source, and no flow hands over to that system screen (`recipes/photos.yaml` says why). A flow that one
- * day needs a permission names that one permission instead.
+ * No flow needs a permission on a launch. The app asks for the camera and the photo library only when a cook picks a photo
+ * source, and no flow hands over to that system screen (`recipes/photos.yaml` says why). It asks for notifications when a
+ * cook asks for timer alerts, and `cooking/cookingAlert.yaml` answers the phone's own question. A flow that one day needs a
+ * permission on a launch names that one permission instead.
  */
 
 import { readFileSync } from 'node:fs';

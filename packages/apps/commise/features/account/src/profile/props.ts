@@ -39,8 +39,13 @@ export interface ProfileRowProps {
     readonly label: string;
     /** The current value. It wraps and never truncates, and stacks under the label when the row has little room. */
     readonly value?: string;
-    /** A caption under the label (the danger rows' consequence). */
+    /**
+     * A caption under the label (the danger rows' consequence). On native, beside a `value` it is a line under the label
+     * and the value.
+     */
     readonly hint?: string;
+    /** Native only: what a screen reader says last, about what the press does. Web ignores it. */
+    readonly spokenHint?: string;
     /** `ink` for ordinary rows. `danger` for the danger zone's text. */
     readonly tone: 'ink' | 'danger';
     /** Whether a chevron says the row opens something. */

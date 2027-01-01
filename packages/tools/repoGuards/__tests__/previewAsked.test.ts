@@ -1,0 +1,131 @@
+// @vitest-environment node
+/**
+ * `.github/scripts/previewAsked.sh`: the one place that decides whether a pull request ASKED for a web preview (the
+ * label `preview`) and whether it MUST ask. Run as the real script with a `gh` on `PATH` that answers from JSON and
+ * applies the script's own `--jq`, so the filters are exercised too.
+ */
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import { repoRoot } from './serviceSources.js';
+
+const SCRIPT = path.join(repoRoot, '.github/scripts/previewAsked.sh');
+const WEB = 'packages/apps/commise/web/src';
+
+const GH_STUB = `#!/usr/bin/env bash
+url='' filter=''
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --jq) filter=$2; shift ;;
+        repos/*) url=$1 ;;
+    esac
+    shift
+done
+case "$url" in
+    */labels) answer=\${STUB_LABELS} ;;
+    */files) answer=\${STUB_FILES} ;;
+    *) exit 64 ;;
+esac
+[ "$answer" != fail ] || exit 1
+printf '%s' "$answer" | jq -r "$filter"
+`;
+
+interface Read {
+    readonly labels?: readonly string[] | 'fail';
+    readonly files?: readonly (string | { readonly filename: string; readonly previous_filename: string })[] | 'fail';
+    readonly pr?: string;
+}
+
+/**
+ * Run the script over one pull request.
+ *
+ * @param read - What GitHub answers, and the pull request number (empty: not a pull request).
+ * @returns The exit status and the printed lines.
+ * @sideEffect Creates and removes a temp directory, spawns bash.
+ */
+function ask({ labels = [], files = [], pr = '7' }: Read): { readonly status: number | null; readonly out: string } {
+    const bin = mkdtempSync(path.join(tmpdir(), 'preview-asked-'));
+
+    try {
+        writeFileSync(path.join(bin, 'gh'), GH_STUB, { mode: 0o755 });
+
+        const result = spawnSync('bash', [SCRIPT, 'radicle-co/KitchenSink', pr], {
+            encoding: 'utf8',
+            env: {
+                PATH: `${bin}:${process.env['PATH'] ?? ''}`,
+                STUB_LABELS: labels === 'fail' ? 'fail' : JSON.stringify(labels.map((name) => ({ name }))),
+                STUB_FILES:
+                    files === 'fail'
+                        ? 'fail'
+                        : JSON.stringify(files.map((f) => (typeof f === 'string' ? { filename: f } : f))),
+            },
+        });
+
+        return { status: result.status, out: result.stdout };
+    } finally {
+        rmSync(bin, { recursive: true, force: true });
+    }
+}
+
+const answer = (asked: boolean, must: boolean): string => `asked=${String(asked)}\nmust=${String(must)}\n`;
+
+describe('previewAsked.sh', () => {
+    it('reads the label `preview` as asked', () => {
+        expect(ask({ labels: ['preview'] })).toEqual({ status: 0, out: answer(true, false) });
+    });
+
+    it('takes no other label for it', () => {
+        expect(ask({ labels: ['preview-later', 'no preview'] }).out).toBe(answer(false, false));
+    });
+
+    it.each([
+        `${WEB}/middleware.ts`,
+        `${WEB}/lib/signInReturn.ts`,
+        `${WEB}/components/auth/SignInForm.tsx`,
+        `${WEB}/app/[locale]/sign-in/[[...sign-in]]/page.tsx`,
+        `${WEB}/app/[locale]/sign-up/page.tsx`,
+        'packages/apps/commise/features/account/src/session/useSignOut.ts',
+    ])('must ask for a change to %s', (file) => {
+        expect(ask({ files: ['README.md', file] }).out).toBe(answer(false, true));
+    });
+
+    it.each([
+        'packages/services/identity/src/auth/clerk.ts',
+        'packages/infra/global/lib/network.ts',
+        `${WEB}/components/authors/Byline.tsx`,
+        `${WEB}/app/[locale]/recipes/page.tsx`,
+        `${WEB}/components/auth/__tests__/SignInForm.tsx`,
+        `${WEB}/components/auth/SignInForm.test.tsx`,
+        `${WEB}/components/auth/README.md`,
+    ])('need not ask for a change to %s', (file) => {
+        expect(ask({ files: [file] }).out).toBe(answer(false, false));
+    });
+
+    it('must ask when a sign-in file is moved away', () => {
+        const moved = { filename: `${WEB}/lib/elsewhere.ts`, previous_filename: `${WEB}/lib/signInReturn.ts` };
+
+        expect(ask({ files: [moved] }).out).toBe(answer(false, true));
+    });
+
+    it('must ask with `mobile-e2e`, whose phone tests need the address', () => {
+        expect(ask({ labels: ['mobile-e2e'] }).out).toBe(answer(false, true));
+    });
+
+    it('answers false twice for an event with no pull request, without reading anything', () => {
+        expect(ask({ pr: '', labels: 'fail', files: 'fail' })).toEqual({ status: 0, out: answer(false, false) });
+    });
+
+    it.each([
+        ['labels', { labels: 'fail' }],
+        ['files', { labels: ['preview'], files: 'fail' }],
+    ] as const)('fails, and prints no answer, when the %s cannot be read', (_what, read) => {
+        const { status, out } = ask(read);
+
+        expect(status).not.toBe(0);
+        expect(out).toBe('');
+    });
+});

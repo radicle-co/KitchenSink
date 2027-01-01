@@ -267,16 +267,14 @@ describe('FadingScroller (web): measuring', () => {
 describe('FadingScroller (web): where the edges stand', () => {
     it('stands the bottom layer and its cover at the bottom, and the top ones at the top', () => {
         const { container } = mount();
-        const [bottom, bottomCover] = layers(container, 'bottom');
 
-        expect(bottom?.classList.contains('bottom-0')).toBe(true);
-        expect(bottomCover?.className).toBe('absolute inset-x-0 bottom-0');
+        expect(layers(container, 'bottom')[0]?.classList.contains('bottom-0')).toBe(true);
+        expect(layers(container, 'bottom')[1]?.className).toBe('absolute inset-x-0 bottom-0');
 
         scrollTo(container, 200);
-        const [top, topCover] = layers(container, 'top');
 
-        expect(top?.classList.contains('top-0')).toBe(true);
-        expect(topCover?.className).toBe('absolute inset-x-0 top-0');
+        expect(layers(container, 'top')[0]?.classList.contains('top-0')).toBe(true);
+        expect(layers(container, 'top')[1]?.className).toBe('absolute inset-x-0 top-0');
     });
 
     it('takes the colour of the top area once a scroll passes a line of it', () => {

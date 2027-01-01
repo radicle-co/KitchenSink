@@ -150,7 +150,8 @@ const edges = (container: HTMLElement): HTMLElement[] =>
 
 function layer(container: HTMLElement, part: 'edge' | 'fade' | 'cover'): Element {
     const edge = edges(container).at(0);
-    const found = part === 'edge' ? edge : part === 'fade' ? edge?.firstElementChild : edge?.lastElementChild;
+    const parts = { edge, fade: edge?.firstElementChild, cover: edge?.lastElementChild };
+    const found = parts[part];
 
     if (!found) {
         throw new Error(`no ${part}`);

@@ -88,6 +88,11 @@ export function buttonSurfacePaint(
                 backgroundColor: pressed ? pressWash(theme, tone) : colors.backFill,
                 borderWidth: 0,
             };
+        case 'actionSoft':
+        case 'ringingButton':
+            return { backgroundColor: pressed ? pressWash(theme, tone) : colors[surface], borderWidth: 0 };
+        case 'onRinging':
+            return { backgroundColor: colors.onRinging, borderWidth: 0 };
         case 'destructiveConfirm':
             return { backgroundColor: pressed ? colors.dangerPressed : colors.danger, borderWidth: 0 };
     }

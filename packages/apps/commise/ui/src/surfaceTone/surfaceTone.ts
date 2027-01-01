@@ -108,10 +108,10 @@ export const CHIP_PRESS_VAR = '--cm-chip-press';
 export const PRESS_INK_ALPHA = { light: 0.1, dark: 0.12 } as const;
 
 /**
- * How much of a surface's own ink a quiet part keeps on a surface whose ink is not the page's (today the inverse one):
- * muted text, and the divider. The page has roles for both (`inkMuted`, `lineDivider`); an inverse surface has none, so
- * it derives them from its ink over its fill, as the press is derived. Muted text at 0.7 holds 4.5:1 on the inverse
- * surface in both themes (the tests hold it); the divider at 0.2 clears the 1.2:1 line floor. The only place either
+ * How much of a surface's own ink a quiet part keeps on a surface whose ink is not the page's: muted text, and the
+ * divider. The page has roles for both (`inkMuted`, `lineDivider`); such a surface has none, so it derives them from its
+ * ink over its fill, as the press is derived. Muted text at 0.7 holds 4.5:1 on each of them in both themes (the tests
+ * hold it); the divider at 0.2 clears the 1.2:1 line floor. The only place either
  * number is written.
  */
 export const INVERSE_INK_ALPHA = { inkMuted: 0.7, lineDivider: 0.2 } as const;

@@ -40,7 +40,7 @@ const MEASURED = [
     ['light', 'muted', '#E9EDF2', '#D4D8DD', 1.22],
     ['light', 'paperRaised', '#FFFFFF', '#E8E8E9', 1.22],
     ['light', 'inverse', '#171B20', '#2E3236', 1.34],
-    ['light', 'ringing', '#FBD080', '#E4BE76', 1.2],
+    ['light', 'ringing', '#FBD080', '#E4BE76', 1.21],
     ['dark', 'canvas', '#0E161E', '#293037', 1.37],
     ['dark', 'paper', '#172029', '#303941', 1.4],
     ['dark', 'paperOverlay', '#26313D', '#3E4853', 1.42],
@@ -69,7 +69,7 @@ describe('SURFACE_TONES', () => {
     });
 
     // §10b: inverse presses with its OWN ink (inverseInk) laid over it, since the page ink would vanish on a charcoal fill.
-    it('lays the inverse surface’s own ink over it, and the page ink over every other', () => {
+    it('lays its own ink over the inverse and the ringing surface, and the page ink over every other', () => {
         expect(SURFACE_TONES.inverse.ink).toBe('inverseInk');
 
         for (const name of SURFACE_TONE_NAMES.filter((tone) => tone !== 'inverse' && tone !== 'ringing')) {
@@ -221,8 +221,9 @@ describe('pressToneOf: the press of a control that paints its own fill', () => {
         }
     }
 
-    it('moves a paper control on the inverse surface to the paper wash, and no other tone', () => {
+    it('moves a paper control on the inverse and ringing surfaces, whose ink is not the page’s, to the paper wash', () => {
         expect(pressToneOf('inverse', 'paper')).toBe('paper');
+        expect(pressToneOf('ringing', 'paper')).toBe('paper');
         expect(SURFACE_TONE_NAMES.filter((tone) => pressToneOf(tone, 'paper') !== tone)).toEqual([
             'inverse',
             'ringing',

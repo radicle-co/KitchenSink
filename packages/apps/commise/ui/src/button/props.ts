@@ -29,9 +29,10 @@ import type { PressScaleWidth } from '../pressScale/props.js';
  * (`docs/design/uiRefreshWorkshop5/redesignCanvas/ingredientMatching.md`). It has no fill on purpose: a tonal fill marks
  * a chip (`componentFixes.md` §4); `soft` is a `chipFill` pill and `raised` a `backFill` one with a small shadow, both
  * with an `onActionSoft` label, for a control that stands on the page beside its `primary`;
+ * `actionSoft`, `onRinging` and `ringingButton` are filled with the role they are named by, for the timer section;
  * `destructive` is a danger label, filled with `danger` only in its `confirm` tone.
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'quiet' | 'soft' | 'raised' | 'destructive';
+export type ButtonVariant = 'primary' | 'secondary' | 'destructive' | TextButton['variant'];
 
 /** The sizes (§1.6): 52, 44 and 36 visual px. `sm` keeps a 44 px hit area (48 dp on Android). */
 /** `lgSnug` is the cooking page's large button: narrow pads at every width, and a height that grows with the text. */
@@ -173,9 +174,9 @@ interface DestructiveButton extends ButtonCommon {
     readonly glyphTone?: never;
 }
 
-/** A ghost, quiet, soft or raised button: the tiers whose glyph is optional. */
+/** The tiers whose glyph is optional. */
 interface TextButton extends ButtonCommon {
-    readonly variant: 'ghost' | 'quiet' | 'soft' | 'raised';
+    readonly variant: 'ghost' | 'quiet' | 'soft' | 'raised' | 'actionSoft' | 'onRinging' | 'ringingButton';
     /** The meaning the button's glyph draws, if it has one. */
     readonly icon?: IconName;
     /** Secondary only: ghost is already all `actionText`, and quiet's glyph always is. */

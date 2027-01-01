@@ -289,6 +289,16 @@ describe('the unstated surface reader', () => {
             found: ['View'],
         },
         {
+            shape: 'an amber bar holding a button',
+            source: `const a = <div className="bg-ringing"><button onClick={go}>Stop</button></div>;`,
+            found: ['div'],
+        },
+        {
+            shape: 'a native amber bar painting colors.ringing around a pressable',
+            source: `const a = <View style={{ backgroundColor: colors.ringing }}><Pressable onPress={go} /></View>;`,
+            found: ['View'],
+        },
+        {
             shape: 'a native card painting colors.paper around a pressable',
             source: `const a = <View style={[styles.card, { backgroundColor: colors.paper }]}><Pressable onPress={go} /></View>;`,
             found: ['View'],

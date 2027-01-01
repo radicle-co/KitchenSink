@@ -71,6 +71,9 @@ const GLYPH: Readonly<Record<ButtonSurface, Role>> = {
     quiet: 'actionText',
     soft: 'onActionSoft',
     raised: 'onActionSoft',
+    actionSoft: 'onActionSoft',
+    onRinging: 'onRingingFill',
+    ringingButton: 'onRinging',
     destructiveInline: 'dangerText',
     destructiveConfirm: 'onAction',
 };

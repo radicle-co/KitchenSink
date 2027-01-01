@@ -124,6 +124,8 @@ export const buttonSquareClass = (size: ButtonSize): string => SQUARE[size];
  *   same `surfaceMuted` press fill as every other tier, so a mouse still sees the control respond, and nothing
  *   depends on that hover. It has no tonal fill, because that fill now marks a chip (`componentFixes.md` §4).
  * - `soft`: the chip fill, for the cooking page's header. `raised`: the back fill with a small shadow, for its "Back".
+ * - `actionSoft`, `onRinging`, `ringingButton`: the timer section's Start, "Stop" and "+ 5 min", each named by the
+ *   role it fills. "Stop" is already the darkest fill on the amber, so its press is the scale alone.
  * - `destructive` inline: a `dangerText` label on the neutral surface; `confirm`: the `danger` fill with an `onAction`
  *   label (4.66:1), which only a confirm dialog's action takes (§1.11). Its press paints `dangerPressed`:
  *   `dangerText` is a light red in the dark theme and cannot be a fill.
@@ -135,6 +137,9 @@ const SURFACE: Readonly<Record<ButtonSurface, string>> = {
     quiet: 'text-ink',
     soft: 'bg-chip-fill text-on-action-soft',
     raised: 'bg-back-fill text-on-action-soft shadow-sm',
+    actionSoft: 'bg-action-soft text-on-action-soft',
+    onRinging: 'bg-on-ringing text-on-ringing-fill',
+    ringingButton: 'bg-ringing-button text-on-ringing',
     destructiveInline: 'border border-line-control bg-paper text-danger-text',
     destructiveConfirm: 'bg-danger text-on-action shadow-sm hover:bg-danger-pressed active:bg-danger-pressed',
 };
@@ -150,6 +155,8 @@ const NEUTRAL_PRESS: ReadonlySet<ButtonSurface> = new Set([
     'quiet',
     'soft',
     'raised',
+    'actionSoft',
+    'ringingButton',
     'destructiveInline',
 ]);
 

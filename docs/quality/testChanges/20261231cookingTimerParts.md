@@ -1,9 +1,9 @@
 # Test change: the surface tone and scroller ground `ringing` (0019-P7)
 
-TEST-CHANGE: `packages/apps/commise/ui/src/surfaceTone/__tests__/surfaceTone.test.ts` blob=4988076de8c7ce919db3a18606a2d37a96202b31
+TEST-CHANGE: `packages/apps/commise/ui/src/surfaceTone/__tests__/surfaceTone.test.ts` blob=38e2724065ae9926dfac376e0668bd6b627ad15a
 
 - kind: assertionEdit
-- reason: the table gets a ringing row (D191), so the closed lists gain it; each new exclusion has its own positive assertion.
+- reason: the table gets a ringing row (D191), so the closed lists gain it. Each new exclusion has its own positive assertion.
 - coverage: this file. Red when ringing takes focusRing or ink, or its press moves.
 - reviewer: qse
 
@@ -17,7 +17,7 @@ TEST-CHANGE: `packages/apps/commise/ui/src/surfaceTone/__tests__/surfaceToneClas
 TEST-CHANGE: `packages/apps/commise/ui/src/theme/__tests__/tamaguiThemes.test.ts` blob=6444b8c0447ff5f1047e134e26ddc7c8de76f348
 
 - kind: assertionEdit
-- reason: ringing is a second surface with an ink of its own; the last case is retitled and extended.
+- reason: ringing is a second surface with an ink of its own. The last case is retitled and extended.
 - coverage: this file. Red when a ringing theme takes the page ink.
 - reviewer: qse
 
@@ -49,7 +49,7 @@ TEST-CHANGE: `packages/apps/commise/ui/src/fadingScroller/__tests__/FadingScroll
 - coverage: this file. Red when the area has no amber fill or grows.
 - reviewer: qse
 
-TEST-CHANGE: `packages/tools/repoGuards/__tests__/surfaceContainer.test.ts` blob=4892da33c979f1b49226f0b65036bad2012d8330
+TEST-CHANGE: `packages/tools/repoGuards/__tests__/surfaceContainer.test.ts` blob=8f3b61a74a2ae57d30665dfb9557ee3244bde03f
 
 - kind: assertionEdit
 - reason: ringing is a surface, so a container that paints it must state the tone.

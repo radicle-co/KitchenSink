@@ -26,10 +26,16 @@ import {
     type VerifyIngredientLineMessage,
 } from '@kitchensink/recipe-core/resolution/verification-message';
 import { PROVISIONAL_VERIFICATION_THRESHOLDS } from '@kitchensink/recipe-core/resolution/verification-gate-policy';
-import { decodeOrigin } from '@kitchensink/recipe-core/recipe-state';
+import {
+    decodeOrigin,
+    readSourceOf,
+    isUnmappedOriginError,
+    type OriginSource,
+} from '@kitchensink/recipe-core/recipe-state';
 import { RecipeSourceType, RecipeStatus, RecipeVisibility, recipeStatusSchema } from '@kitchensink/recipe-core';
 
 import { toPageEnvelope } from '../common/pagination.js';
+import { decodableRows, unreadableOriginLine } from './domain/decodableRows.js';
 import { VersionsService } from '../versions/versions.service.js';
 import { RecipesDal, type LockedRecipeFacts, type RecipeAggregate, type StepInput } from './dal/recipes.dal.js';
 import { RatingsDal } from '../ratings/dal/ratings.dal.js';
@@ -1309,6 +1315,9 @@ export class RecipesService {
             throw recipeNotFound(id);
         }
 
+        // After the viewability 404, so an unreadable row of another cook logs nothing; before any further read.
+        this.readableSourceOf(aggregate.recipe);
+
         // The viewer's OWN rating (FR-013) for `viewerRating`, scoped to (recipe, this viewer) so it can
         // only ever be the caller's own stars — one indexed point lookup on this single-recipe read.
         // `undefined` (viewer has not rated, incl. the owner viewing their own recipe) → the field is absent.
@@ -1371,30 +1380,55 @@ export class RecipesService {
         return recipe;
     }
 
+    /**
+     * The source of a recipe that was loaded to be read, edited or copied. An origin this release does not know is
+     * answered as a missing recipe, with one log line.
+     *
+     * @throws {RecipeDomainError} `RECIPE_NOT_FOUND` for an unknown origin.
+     * @sideEffect Logs when the origin cannot be read.
+     */
+    private readableSourceOf(recipe: Pick<RecipeRow, 'id' | 'origin'>): OriginSource {
+        try {
+            return readSourceOf(decodeOrigin(recipe.origin));
+        } catch (error) {
+            if (!isUnmappedOriginError(error)) {
+                throw error;
+            }
+
+            this.logger.error(unreadableOriginLine(recipe));
+            throw recipeNotFound(recipe.id);
+        }
+    }
+
     /** List the caller's own recipes (owner-scoped, tombstones excluded), paginated. */
     public async list(ownerId: string, query: ListRecipesQueryDto): Promise<PaginatedRecipesResponse> {
         const { page, pageSize, sortBy } = query;
         const { rows, total } = await this.dal.findAll({ ownerId, page, pageSize, sortBy });
+        const { read, skipped } = decodableRows(rows, (row) => {
+            const hiddenReason = hiddenReasonOfRow(row.recipe, {
+                viewerId: ownerId,
+                ownerHeldFromReaders: row.ownerHeldFromReaders,
+                hasCookSourceEvidence: row.hasCookSourceEvidence,
+            });
+
+            return toRecipeSummaryResponse(row, {
+                ...(hiddenReason !== undefined ? { hiddenReason } : {}),
+                ...(row.holdsPrivateFood !== undefined ? { holdsPrivateFood: row.holdsPrivateFood } : {}),
+                ...(row.coverPhotoKey !== undefined
+                    ? { coverPhotoUrl: resolveCdnUrl(this.photosCdnUrl, row.coverPhotoKey) }
+                    : {}),
+            });
+        });
+
+        for (const row of skipped) {
+            this.logger.error(unreadableOriginLine(row.recipe));
+        }
 
         return {
             // The published list item — no lines, steps, photos or nutrition, but WITH the derived cover URL
-            // resolved from the DAL's cover-photo key (one cover LATERAL for the page; no N+1). The explicit
-            // arrow is required (a bare `.map(toRecipeSummaryResponse)` would pass the index as the extras arg).
-            data: rows.map((row) => {
-                const hiddenReason = hiddenReasonOfRow(row.recipe, {
-                    viewerId: ownerId,
-                    ownerHeldFromReaders: row.ownerHeldFromReaders,
-                    hasCookSourceEvidence: row.hasCookSourceEvidence,
-                });
-
-                return toRecipeSummaryResponse(row, {
-                    ...(hiddenReason !== undefined ? { hiddenReason } : {}),
-                    ...(row.holdsPrivateFood !== undefined ? { holdsPrivateFood: row.holdsPrivateFood } : {}),
-                    ...(row.coverPhotoKey !== undefined
-                        ? { coverPhotoUrl: resolveCdnUrl(this.photosCdnUrl, row.coverPhotoKey) }
-                        : {}),
-                });
-            }),
+            // resolved from the DAL's cover-photo key (one cover LATERAL for the page; no N+1).
+            data: read,
+            // The rows READ, not the rows shown: a row left out must not move the next page.
             ...toPageEnvelope({ total, page, pageSize, rowCount: rows.length }),
         };
     }
@@ -1428,7 +1462,7 @@ export class RecipesService {
         // cuisine, and is private). The stored source is read from the aggregate this write's compare-and-swap on
         // `expectedVersion` then pins: a write that lands in between makes this one a 409 rather than a stale pass.
         const storedSource: StoredSource = {
-            ...decodeOrigin(existing.recipe.origin),
+            ...readSourceOf(decodeOrigin(existing.recipe.origin)),
             clonedFromId: existing.recipe.clonedFromId,
             sourceAttribution: existing.recipe.sourceAttribution,
             sourceUrl: existing.recipe.sourceUrl,
@@ -1928,6 +1962,8 @@ export class RecipesService {
         }
 
         this.assertOwner(ownerId, existing.recipe);
+        // Before the version check: a conflict answers with the whole recipe, which an unknown origin cannot shape.
+        this.readableSourceOf(existing.recipe);
 
         if (existing.recipe.currentVersion !== expectedVersion) {
             return this.raiseVersionConflict(id, expectedVersion, caller);
@@ -1984,7 +2020,7 @@ export class RecipesService {
             assertNotContained(principal, 'cloneForeign');
         }
 
-        const { sourceType, sourceKind, statementKind } = decodeOrigin(source.recipe.origin);
+        const { sourceType, sourceKind, statementKind } = this.readableSourceOf(source.recipe);
         // An imported source's attribution is kept verbatim. A user_created original has none, and none is
         // invented: provenance is `clonedFromId`, and a stored "Cloned from <owner id>" put a raw user id on
         // Discover cards and outlived the original author's erasure (W-03).

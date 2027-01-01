@@ -33,6 +33,7 @@ function unresolvedArm(reasonCode: UnresolvedArm['failure']['reasonCode']): Unre
             tiersUnavailable: [],
             attempts: 1,
             settledLookupId: null,
+            isWholeLine: false,
         },
     };
 }

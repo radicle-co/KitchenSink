@@ -260,8 +260,7 @@ EXIT_NOTE = (
     'RecipeDetailScrolled is the timer dock board, not built here; until then the snackbar sits above the tab bar.'
 )
 
-RUN_WEB = 'Your Roast timer keeps running. It rings only while this tab is open.'
-RUN_NATIVE = 'Your Roast timer keeps running. It rings only while Commise is on screen.'
+RUNNING = 'Your Roast timer keeps running. It rings only in cooking mode.'
 PAUSED = 'Your Roast timer is paused. Open cooking mode to start it again.'
 
 
@@ -295,13 +294,13 @@ def alarm_web():
 def exit_mobile():
     return board('Recipe detail, exit-from-cooking-mode snackbar (mobile)', EXIT_NOTE, [
         ('iPhone 390', [
-            fig('<b>Running</b> · light.', recipe_page('light', 390, 844, RUN_NATIVE, 'native')),
-            fig('<b>Running</b> · dark.', recipe_page('dark', 390, 844, RUN_NATIVE, 'native')),
+            fig('<b>Running</b> · light.', recipe_page('light', 390, 844, RUNNING, 'native')),
+            fig('<b>Running</b> · dark.', recipe_page('dark', 390, 844, RUNNING, 'native')),
             fig('<b>Paused</b> · light.', recipe_page('light', 390, 844, PAUSED, 'native')),
         ]),
         ('iPad 820', [
             fig('<b>Running</b> · light. Tablet keeps the tab bar; the snackbar sits above it.',
-                recipe_page('light', 820, 1180, RUN_NATIVE, 'native')),
+                recipe_page('light', 820, 1180, RUNNING, 'native')),
             fig('<b>Paused</b> · dark.', recipe_page('dark', 820, 1180, PAUSED, 'native')),
         ]),
     ], 2400, 2630, HOUSE_CSS['native'])
@@ -312,22 +311,22 @@ def exit_web():
         ('Web 1024 (sidebar)', [
             fig('<b>Running</b> · light. On the app-wide host, centred over the main column, never over the '
                 'sidebar; 16 px above the bottom; focus is on the h1, and the message is announced once.',
-                desk_page('light', 1024, 700, RUN_WEB)),
+                desk_page('light', 1024, 700, RUNNING)),
             fig('<b>Paused</b> · dark.', desk_page('dark', 1024, 700, PAUSED)),
         ]),
         ('Web 1280 (desktop)', [
-            fig('<b>Running</b> · light. Same rule; at most 576 wide.', desk_page('light', 1280, 800, RUN_WEB)),
+            fig('<b>Running</b> · light. Same rule; at most 576 wide.', desk_page('light', 1280, 800, RUNNING)),
             fig('<b>Paused</b> · dark.', desk_page('dark', 1280, 800, PAUSED)),
         ]),
         ('Web 390 (phone width)', [
-            fig('<b>Running</b> · light. Above the tab bar.', recipe_page('light', 390, 844, RUN_WEB, 'web')),
-            fig('<b>Running</b> · dark.', recipe_page('dark', 390, 844, RUN_WEB, 'web')),
+            fig('<b>Running</b> · light. Above the tab bar.', recipe_page('light', 390, 844, RUNNING, 'web')),
+            fig('<b>Running</b> · dark.', recipe_page('dark', 390, 844, RUNNING, 'web')),
         ]),
         ('Web 320 · 200% text', [
             fig('<b>Running</b> · light, 200%. The message wraps to as many lines as it needs, never clamped; '
                 'the snackbar stays 8 px above the tab bar, and the page scrolls under it. The tab bar shows the four tabs the '
                 'app ships today.',
-                recipe_page('light', 320, 568, RUN_WEB, 'web', extra='big')),
+                recipe_page('light', 320, 568, RUNNING, 'web', extra='big')),
         ]),
     ], 2800, 2230, HOUSE_CSS['web'])
 

@@ -38,7 +38,7 @@ Build the whole signed-out read path for one public recipe, on web and native, a
 EdDSA, already used by recipe and food. zod. Next.js 16.3 (server render, route handlers).
 `@clerk/nextjs`. Expo 57 with React Navigation 7 and Tamagui. TanStack Query 5. CDK v2 for the key stack, the CloudFront
 behaviour and the WAF. No new third-party package.
-**Storage**: two new tables in recipe-service's database, `recipe_public_ids` and `recipe_retired_public_ids`, and one migration (data-model, Public id; owner ruling 2026-11-21). Owed to U4. U15 adds `recipes.media_key` and `owner_media_keys` (data-model, Photo addresses). The erasure marker `recipes.author_erased` is migration `0104` (data-model, Erased owner).
+**Storage**: two new tables in recipe-service's database, `recipe_public_ids` and `recipe_retired_public_ids`, and one migration (data-model, Public id; owner ruling 2026-11-21). Migration `0118`. U15 adds `recipes.media_key` and `owner_media_keys` (data-model, Photo addresses). The erasure marker `recipes.author_erased` is migration `0104` (data-model, Erased owner).
 **Testing**: vitest unit and integration, React Testing Library, LOCAL e2e against Postgres, Playwright, Maestro, a
 manual k6 scenario, and named production-only checks.
 **Target Platform**: recipe and food on ECS Fargate behind the shared ALB, and in production behind

@@ -1,0 +1,134 @@
+import { act, cleanup, screen } from '@testing-library/react';
+import type { ComponentType, FC } from 'react';
+import { Text } from 'react-native';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { render, resolvedStyle } from '../../testing/tamaguiTesting.native.js';
+// Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
+import { CardStrip, CardStripItem, CardStripWide } from '../CardStrip.native.js';
+import { useCardWidth } from '../cardStripContext.js';
+
+/**
+ * The native `CardStrip` (`plans/0006-r2`, D1). react-native-web drops the snap props, so the `ScrollView` is doubled by
+ * one that keeps what the strip gave it. The widths are typed, not computed: a window of 320 gives a 264 px card.
+ */
+const scrollProps = vi.hoisted(() => ({ current: undefined as Record<string, unknown> | undefined }));
+
+vi.mock('tamagui', async (importOriginal) => {
+    const actual = await importOriginal<{ ScrollView: ComponentType<Record<string, unknown>> }>();
+
+    return {
+        ...actual,
+        ScrollView: (props: Record<string, unknown>) => {
+            scrollProps.current = props;
+
+            return <actual.ScrollView {...props} />;
+        },
+    };
+});
+
+function windowWidth(width: number): void {
+    Object.defineProperty(document.documentElement, 'clientWidth', { value: width, configurable: true });
+    act(() => {
+        window.dispatchEvent(new Event('resize'));
+    });
+}
+
+afterEach(() => {
+    cleanup();
+    scrollProps.current = undefined;
+    Reflect.deleteProperty(document.documentElement, 'clientWidth');
+    act(() => {
+        window.dispatchEvent(new Event('resize'));
+    });
+});
+
+const Width: FC = () => <Text>{`width ${useCardWidth()}`}</Text>;
+
+function mount(width: number, cards = 2) {
+    windowWidth(width);
+
+    return render(
+        <CardStrip label="Pick up where you left off">
+            {Array.from({ length: cards }, (_, index) => (
+                <CardStripItem key={index}>
+                    <Width />
+                </CardStripItem>
+            ))}
+            {null}
+        </CardStrip>,
+    );
+}
+
+const itemWidth = (index = 0): string => resolvedStyle(screen.getAllByRole('listitem')[index] as HTMLElement, 'width');
+
+describe('CardStrip (native)', () => {
+    it.each([
+        [320, 264, 276],
+        [390, 334, 346],
+    ])('at %i shows a %i px card and snaps every %i px, one card for each swipe', (window, card, interval) => {
+        mount(window);
+
+        expect(scrollProps.current).toMatchObject({
+            horizontal: true,
+            snapToInterval: interval,
+            snapToAlignment: 'start',
+            disableIntervalMomentum: true,
+            scrollEnabled: true,
+            scrollsToTop: false,
+        });
+        expect(screen.getAllByText(`width ${card}`)).toHaveLength(2);
+        expect(itemWidth()).toBe(`${card}px`);
+    });
+
+    it('is a named list', () => {
+        mount(320);
+
+        expect(screen.getByRole('list', { name: 'Pick up where you left off' })).toBeDefined();
+        expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    });
+
+    // The one card keeps the same tree, so going from two cards to one does not remount the survivor.
+    it('gives one card the full width and does not scroll, not counting an empty child', () => {
+        mount(320, 1);
+
+        expect(screen.getByText('width 288')).toBeDefined();
+        expect(scrollProps.current).toMatchObject({ scrollEnabled: false });
+    });
+
+    // A window of 744 leaves 696 for content: (696 - 16) / 2. One of 1100 leaves 1036: (1036 - 48) / 3, floored.
+    it.each([
+        [744, '50%', 340],
+        [1100, '33.3333%', 329],
+    ])('at %i is a wrapped row of %s columns', (window, column, card) => {
+        mount(window);
+
+        expect(scrollProps.current).toBeUndefined();
+        expect(itemWidth()).toBe(column);
+        expect(screen.getAllByText(`width ${card}`)).toHaveLength(2);
+        expect(screen.getByRole('list', { name: 'Pick up where you left off' })).toBeDefined();
+    });
+
+    it('gives the closing tile a whole row of the grid, and a card of the strip', () => {
+        const tile = (window: number): string => {
+            windowWidth(window);
+            const { unmount } = render(
+                <CardStrip label="Sessions">
+                    <CardStripItem>
+                        <Text>card</Text>
+                    </CardStripItem>
+                    <CardStripWide>
+                        <Text>Show all 8</Text>
+                    </CardStripWide>
+                </CardStrip>,
+            );
+            const width = itemWidth(1);
+            unmount();
+
+            return width;
+        };
+
+        expect(tile(744)).toBe('100%');
+        expect(tile(320)).toBe('264px');
+    });
+});

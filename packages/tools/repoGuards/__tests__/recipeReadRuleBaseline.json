@@ -40,7 +40,7 @@
             "count": 1,
             "reason": "private-slot counting: an owner write rule, not a read"
         },
-        "packages/services/recipe-service/src/recipes/dal/recipePredicates.ts#communityOf": {
+        "packages/services/recipe-service/src/recipes/dal/recipePredicates.ts#everyReaderTerms": {
             "count": 1,
             "reason": "the shared SQL predicate: the one place the read rule is written in SQL"
         },

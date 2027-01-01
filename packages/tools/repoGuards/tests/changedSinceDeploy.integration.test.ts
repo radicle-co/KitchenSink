@@ -19,6 +19,10 @@ import { throwawayRepoEnv } from '../__tests__/throwawayRepoEnv.js';
 
 const SCRIPT = fileURLToPath(new URL('../../../../.github/scripts/changedSinceDeploy.sh', import.meta.url));
 
+/** By absolute path, so that no lookup on `PATH` decides which git and bash run. */
+const GIT = '/usr/bin/git';
+const BASH = '/bin/bash';
+
 const GH_STUB = `#!/usr/bin/env bash
 dir="$GH_STUB_DIR"
 printf '%s\\n' "$*" >> "$dir/argv"
@@ -66,11 +70,11 @@ const AFTER_GLOBAL: readonly Group[] = ['global', 'service', 'webhooks'];
 const deployJob = workflow().jobs['deploy'];
 
 /** The name of the job whose conclusion counts, as the workflow states it. */
-const JOB_NAME = deployJob?.name ?? '';
+const JOB_NAME = deployJob.name ?? '';
 
 /** The step of the deploy job that has this id or uses this action. */
 const deployStep = (predicate: (step: { id?: string; uses?: string }) => boolean) => {
-    const step = deployJob?.steps?.find(predicate);
+    const step = deployJob.steps?.find(predicate);
 
     if (step === undefined) {
         throw new Error('prod-deploy.yml no longer has the step this suite reads');
@@ -96,7 +100,6 @@ const fetchDepth = (): number =>
 
 let workdir: string;
 let binDir: string;
-let realGit: string;
 
 beforeAll(() => {
     workdir = mkdtempSync(join(tmpdir(), 'changed-since-'));
@@ -104,7 +107,6 @@ beforeAll(() => {
     mkdirSync(binDir);
     writeFileSync(join(binDir, 'gh'), GH_STUB);
     chmodSync(join(binDir, 'gh'), 0o755);
-    realGit = execFileSync('bash', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
 });
 
 afterAll(() => {
@@ -123,7 +125,7 @@ class History {
 
     /** @sideEffect Runs git in the origin repository. */
     git(...args: readonly string[]): string {
-        return execFileSync('git', [...args], { cwd: this.dir, env: throwawayRepoEnv(), encoding: 'utf8' }).trim();
+        return execFileSync(GIT, [...args], { cwd: this.dir, env: throwawayRepoEnv(), encoding: 'utf8' }).trim();
     }
 
     /**
@@ -157,7 +159,7 @@ class History {
         this.git('tag', '--force', tag, own);
         const shallow = depth === 0 ? [] : ['--depth', String(depth)];
 
-        execFileSync('git', ['clone', '--quiet', ...shallow, '--branch', tag, `file://${this.dir}`, clone], {
+        execFileSync(GIT, ['clone', '--quiet', ...shallow, '--branch', tag, `file://${this.dir}`, clone], {
             env: throwawayRepoEnv(),
             stdio: 'pipe',
         });
@@ -273,14 +275,14 @@ const evaluate = ({ history, own, runs, event = 'push', attempt = 1, brokenPath,
         stubs.unshift(gitDir);
     }
 
-    const result = spawnSync('bash', [SCRIPT, 'evaluate'], {
+    const result = spawnSync(BASH, [SCRIPT, 'evaluate'], {
         cwd: clone,
         encoding: 'utf8',
         env: {
             ...throwawayRepoEnv(),
             PATH: `${stubs.join(':')}:${process.env['PATH'] ?? ''}`,
             GH_STUB_DIR: dir,
-            REAL_GIT: realGit,
+            REAL_GIT: GIT,
             BROKEN_PATH: brokenPath ?? '',
             GITHUB_REPOSITORY: 'o/r',
             GITHUB_SHA: own,
@@ -351,14 +353,14 @@ describe('changedSinceDeploy evaluate: what is counted', () => {
         const own = history.commit({ a: '2' });
         const clone = join(mkdtempSync(join(workdir, 'shallow-')), 'repo');
 
-        execFileSync('git', ['clone', '--quiet', '--depth', '1', `file://${history.dir}`, clone], {
+        execFileSync(GIT, ['clone', '--quiet', '--depth', '1', `file://${history.dir}`, clone], {
             env: throwawayRepoEnv(),
             stdio: 'pipe',
         });
 
         // Without this, a plain folder clone would ignore the depth and every row below would see all of history.
         expect(
-            execFileSync('git', ['rev-list', '--count', own], { cwd: clone, env: throwawayRepoEnv() }).toString(),
+            execFileSync(GIT, ['rev-list', '--count', own], { cwd: clone, env: throwawayRepoEnv() }).toString(),
         ).toBe('1\n');
     });
 

@@ -35,7 +35,7 @@ export interface Workflow {
 }
 
 /** An Actions expression, as it appears in an `env:` value. */
-const EXPRESSION = /\$\{\{\s*([^}]+?)\s*\}\}/g;
+const EXPRESSION = /\$\{\{([^}]+)\}\}/g;
 
 /** `prod-deploy.yml`, parsed. @sideEffect Reads the workflow file. */
 export function workflow(): Workflow {
@@ -67,7 +67,7 @@ export function computeFlags(expressions: Readonly<Record<string, string>>): Rec
 
     // The inputs must arrive as environment DATA. An expression left in the body would be substituted into
     // the script text by Actions, which is exactly the template-injection shape this step was fixed to avoid.
-    const inlined = [...step.run.matchAll(EXPRESSION)].map(([, expression]) => expression);
+    const inlined = [...step.run.matchAll(EXPRESSION)].map(([found]) => found);
 
     if (inlined.length > 0) {
         throw new Error(
@@ -81,7 +81,9 @@ export function computeFlags(expressions: Readonly<Record<string, string>>): Rec
     const environment = Object.fromEntries(
         Object.entries(step.env ?? {}).map(([name, value]) => [
             name,
-            String(value).replace(EXPRESSION, (_match, expression: string) => {
+            String(value).replace(EXPRESSION, (_match, inner: string) => {
+                const expression = inner.trim();
+
                 if (!(expression in expressions)) {
                     throw new Error(
                         `The flags step declares ${name}: \${{ ${expression} }}, which this test does not ` +
@@ -89,7 +91,7 @@ export function computeFlags(expressions: Readonly<Record<string, string>>): Rec
                     );
                 }
 
-                return expressions[expression] as string;
+                return expressions[expression];
             }),
         ]),
     );
@@ -109,7 +111,7 @@ export function computeFlags(expressions: Readonly<Record<string, string>>): Rec
         // ⚠️ `cwd` is the REPOSITORY ROOT, which is what Actions gives a step. The flags script shells out to
         // `.github/scripts/deployGate.sh` for the deploy-graph closure, so running from vitest's own cwd would
         // fail on a path that is correct in CI.
-        const result = spawnSync('bash', ['-eu', scriptPath], {
+        const result = spawnSync('/bin/bash', ['-eu', scriptPath], {
             cwd: repoRoot,
             env: { ...process.env, ...environment, GITHUB_OUTPUT: outputPath },
             encoding: 'utf8',

@@ -20,9 +20,9 @@ const SCRIPT = fileURLToPath(new URL('../../../../.github/scripts/changedSinceDe
  * @sideEffect Spawns `bash`.
  */
 const decide = (...args: readonly string[]): { readonly status: number; readonly verdict: string } => {
-    const result = spawnSync('bash', [SCRIPT, 'decide', ...args], { encoding: 'utf8' });
+    const result = spawnSync('/bin/bash', [SCRIPT, 'decide', ...args], { encoding: 'utf8' });
 
-    return { status: result.status ?? -1, verdict: (result.stdout ?? '').trim() };
+    return { status: result.status ?? -1, verdict: result.stdout.trim() };
 };
 
 describe('changedSinceDeploy decide', () => {
@@ -66,7 +66,7 @@ describe('changedSinceDeploy decide', () => {
 
 describe('prod-deploy.yml — the step that counts from the last green deploy', () => {
     const { jobs } = workflow();
-    const steps = jobs['deploy']?.steps ?? [];
+    const steps = jobs['deploy'].steps ?? [];
     const changes = steps.findIndex((step) => step.id === 'changes');
 
     it('runs the script, with a token, over the whole history', () => {
@@ -96,6 +96,8 @@ describe('prod-deploy.yml — the step that counts from the last green deploy', 
         ]);
         const map = JSON.parse(String(steps[changes]?.env?.['FILTERS'])) as Record<string, unknown>;
 
-        expect(read.map((match) => match[1]).sort()).toEqual(Object.keys(map).sort());
+        const byName = (left: string, right: string): number => left.localeCompare(right);
+
+        expect(read.map((match) => match[1] ?? '').sort(byName)).toEqual(Object.keys(map).sort(byName));
     });
 });

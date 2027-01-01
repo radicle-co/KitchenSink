@@ -7,6 +7,7 @@
  */
 import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
 import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
+import { gapCss } from '@commise/ui/gap';
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -60,7 +61,8 @@ describe('the space around the step', () => {
 
         expect(container.querySelector('p')?.className).toContain('text-body');
         // A section gap beside step text: 28 at default text, 56 at 200%.
-        expect(container.firstElementChild?.className).toContain('pb-[1.75rem]');
+        // Written through the house gap rule: 0px + 1.75rem.
+        expect((container.firstElementChild as HTMLElement).style.paddingBottom).toBe(gapCss('section', 'stepText'));
     });
 
     it('stands the tick of the step before on the middle of its first line, at any text size', () => {

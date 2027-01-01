@@ -5,6 +5,7 @@
  */
 import { fillTemplate } from '@commise/i18n';
 import { useMessages } from '@commise/i18n/react';
+import { gapCss } from '@commise/ui/gap';
 import { Icon } from '@commise/ui/icon';
 import type { FC } from 'react';
 
@@ -21,8 +22,12 @@ import { StepWords } from './StepWords.js';
 export const PreviousStep: FC<PreviousStepProps> = ({ step, stepCount }) => {
     const copy = useMessages(pageMessages);
 
+    // A section gap grows with the words (D203), through the house rule rather than a rem class (D192).
     return (
-        <div className={`relative pb-[1.75rem] ${pageClass(stepCount).previous}`}>
+        <div
+            className={`relative ${pageClass(stepCount).previous}`}
+            style={{ paddingBottom: gapCss('section', 'stepText') }}
+        >
             {/* As high as a body line, so the tick stands on the middle of the first line. */}
             <span className={`absolute flex h-[1.5rem] items-center ${pageClass(stepCount).number}`}>
                 <Icon name="check" size={16} tone="inkMuted" />

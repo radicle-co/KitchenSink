@@ -17,7 +17,7 @@ https://commise.app/{locale}/recipe/{id}/{slug}
 - `GET /{locale}/recipe/{id}` and `GET /{locale}/recipe/{id}/{wrongSlug}` answer `308` to the right slug only when the recipe is open.
   Otherwise they answer the not-available page with status `404`. The redirect never reveals a closed recipe's title.
 - A retired id answers `410` with the not-available page and `noindex`, for every slug, with no redirect (spec FR-014).
-    - `src/middleware.ts` produces it: it asks U13's state route and rewrites to the not-available page with status `410`, because an App Router page can only give `404` (`notFound()`).
+    - `src/middleware.ts` produces it: it asks U13's `retired` route and rewrites to the not-available page with status `410`, because an App Router page can only give `404` (`notFound()`).
     - On any other answer or a failed call it passes through. The page then answers `404`, since the public read never reads a retired id.
 - Every other request under `/{locale}/recipe/` answers the not-available page with status `404`.
 - One parser, `parsePublicRecipePath`, is the authority. The web route, the middleware, the native gate, the
@@ -122,82 +122,11 @@ a sign-in return, web sign-in breaks on any phone with the app installed (`021-F
   sign-in, with any pending action (`save`, `saveCopy`, `rate`) offered once.
 - A native build is required. An over-the-air update cannot add associated domains.
 
-## Internal public-id lookups (server only)
+## Public address lookups
 
-- `GET /api/v1/internal/recipes/{rowId}/public-id` returns `{ publicId }`, or the one `404` body when the recipe is missing or carries the erasure marker.
-- `GET /api/v1/internal/public-ids/{id}` returns `{ state: 'current' } | { state: 'retired' }`, else `404`. Caller: the web server. No recipe is read for a retired id.
-- `GET /api/v1/internal/notice-targets/{id}` returns `{ state: 'current', recipeId } | { state: 'retired' }`, else `404`. Caller: identity's notice intake (`016` L121-02).
-- All three are zod-authored in recipe-service and copied to `@kitchensink/schema-recipe` (ADR-0014), and all are `no-store`.
-- Callers: the web server (the row-id and state routes) and identity's notice intake (the notice-target route).
+Neither route takes a login. Both answer `no-store`, and neither has a `/v1` alias. `{locale}` is a route locale.
 
-### Caller secrets
-
-1. **Two callers, two secrets.** `web` (the row-id and state routes) and `noticeIntake` (the notice-target route). A
-   route accepts its own caller only.
-2. **A secret is 64 characters, letters and digits**, made by Secrets Manager and never by a person. It is sent as
-   `Authorization: Bearer <secret>`.
-3. **One Secrets Manager secret for each caller and each base stage**, made by `CallerSecretsStack` in `infra/global`,
-   retained, holding `{ "current": "<64 characters>", "previous": "" }`. Every preview uses the pair of `sandbox`,
-   because we keep one set of values at the web host for all previews. Two SSM parameters,
-   `/kitchensink/{baseStage}/caller-secrets/web-secret-arn` and `…/notice-intake-secret-arn`, hold the ARNs.
-   recipe-service gets the whole JSON of each as an ECS secret, by ARN, in `WEB_CALLER_SECRET` and
-   `NOTICE_INTAKE_CALLER_SECRET`. The web host holds the `current` value alone in `RECIPE_CALLER_SECRET`. The stack
-   gives a secret no name, because a retained secret with a fixed name blocks the next deploy after a failed first one.
-   Nothing may change how the stack generates the first value, or the logical id, because CloudFormation then makes a
-   new value.
-4. **The check comes first.** These routes have no request limit of their own, and none is added: their callers are our
-   own servers, which ask for many readers, and a limit could refuse them. The secret is the protection. The routes
-   carry `@SkipThrottle()` and take no body, and the guard answers `401` before any pipe, handler or database read. So a
-   refused call with a malformed id gets `401`, not `400`. Two page paths of
-   the web call a lookup, `/{locale}/recipe/*` and `/{locale}/recipes/{id}`. The page rate rule (U11) limits both, and it
-   is applied before the feature opens.
-5. **The compare.** The SHA-256 of the given value is compared with the SHA-256 of `current` and of `previous`, each
-   with `timingSafeEqual`, both always computed, unless `previous` is empty. The hashes have one length, so a value of
-   another length neither throws nor answers earlier. An empty `previous` is never compared. An empty or missing given
-   value is refused. Each call that `previous` lets in writes one log line with the caller's name and the request's
-   path, and never the value. A call that `current` lets in writes no such line.
-6. **One refusal.** No header, another scheme, an empty or wrong value, the other caller's value and a service without a
-   usable secret all give the same `401`.
-7. **A wrong secret never stops the service.** With an absent variable, one that is not JSON, a `current` that is not 64
-   letters and digits, or a `previous` that is neither that nor empty, recipe-service starts, answers `401` on that
-   caller's routes, and logs one error at boot that names the caller and never the value or a part of it. The boot
-   replaces a parse error with a fixed message and never keeps the first error as its `cause`: it catches it without a
-   name, because such an error can quote the start of the secret. A secret that ECS cannot read does stop the task
-   before our code runs, so global deploys first.
-8. **The secret never leaves the servers.** The web reads it from a variable without `NEXT_PUBLIC_`, only in server
-   code, and never through `env` of `next.config.ts`, which writes the value into the bundle. No answer, log line or
-   error report holds it.
-9. **The row-id route answers for a private recipe too, on purpose.** One rule, `openToWeb` in the public read, decides
-   what is open, and the lookup does not repeat it. So the route tells its caller that a row id exists, and its public
-   id. The page shows a visitor the same for both: a private and a missing recipe end at the same sign-in redirect.
-10. **What a leaked secret gives through these three routes**: for an id that the holder already knows, whether it
-    exists, is current or is retired, and, on a route that answers one, the other id. No text, no owner, no list and no
-    write. A later route that accepts a caller's secret says anew what a leak gives.
-
-### Rotation of a caller secret, also after a leak
-
-1. Write the secret: `previous` is the old `current`, and `current` is the output of
-   `aws secretsmanager get-random-password --password-length 64 --exclude-punctuation --query RandomPassword --output text`.
-2. Force a new ECS deployment of recipe-service at that base stage, and at `sandbox` in each open preview too. ECS reads
-   a secret only when a task starts, and a normal deploy of the same commit can change nothing. Go on only when no task
-   that was created before the write still runs. Both values are now accepted.
-3. Give the caller the new value and deploy it again. For the web that is `RECIPE_CALLER_SECRET` at the web host, a new
-   deployment, and each open preview's web deployment.
-4. Make sure that the caller works with its own new value. For the web, open a public page with a new random UUID. The
-   log of recipe-service shows `404` for the state route with that UUID, and no line of point 5 for it. A `401` means
-   that the value is wrong. A line of point 5 means that the web still sends the old value: do step 3 again, and do not
-   go on. The page itself looks the same in all cases. For identity's secret, `016` brings this check together with the
-   call (L121-02).
-5. Set `previous` to `""`, and force the deployment of step 2 again. The old value is dead when no task that was created
-   before this write still runs. After a leak, do this at once after step 4. Otherwise first make step 4's check on each
-   deployment of the caller that is in use, and go on when none of them writes the line of point 5. After this step,
-   never take the web back to a deployment from before step 3.
-
-In this order nothing changes for a visitor. In a wrong order, and also with an absent or broken secret, the web's calls
-get `401`. A retired address then answers `404` in place of `410`, and the page looks the same. A signed-out visitor at
-an in-app recipe address is sent to sign in, with the way back kept, and not to the public page. No recipe is opened or
-closed by it. The web logs the refusal as an error, because the page does not show it. What a person sees whose notice
-cannot be taken in is decided in `016`, before L121-02 is built.
-
-The first time: global, then recipe-service, then the variable at the web host, and then a new web deployment, because a
-deployment keeps the values that it was made with.
+- `GET /api/v1/public/{locale}/recipes/{id}/retired` answers `200 { "retired": boolean }`. `true` only for an ended public id. Every other address, malformed ones included, answers `false`.
+- `GET /api/v1/public/{locale}/recipes/{id}/address` takes a row id or a current public id. It answers `200 { "publicId" }` when the recipe is open to a reader without an account, and `404 { "code": "NOT_AVAILABLE" }` for every other address. A recipe with the erasure marker answers `404` to its row id.
+- Both are zod-authored in recipe-service and copied to `@kitchensink/schema-recipe` (ADR-0014).
+- Caller: the web server.

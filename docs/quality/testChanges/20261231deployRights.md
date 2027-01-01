@@ -1,6 +1,6 @@
 # Test change: two policy guards take the new grants of the deploy role
 
-TEST-CHANGE: `packages/infra/bootstrap/__tests__/executionPolicyScoping.test.ts` blob=c07e1bf43eefe5ea4cf5e022f7297ce033edcb72
+TEST-CHANGE: `packages/infra/bootstrap/__tests__/executionPolicyScoping.test.ts` blob=1c713e4a76badd5a0e9c1b0dc72a39eed42feb28
 
 - kind: specialCase
 - reason: one new create statement is classified. The row against stale entries reads both stage tiers, because that statement is in production only. The reason text of one older residual now names router functions only.

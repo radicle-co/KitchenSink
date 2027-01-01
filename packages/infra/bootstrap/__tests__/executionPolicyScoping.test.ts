@@ -346,7 +346,7 @@ describe.each(stageQualifiers)('executionPolicy(%s) — the media function', (qu
             .filter((statement) => statement.Effect === 'Allow' && statement.Sid !== 'TagNew')
             .filter((statement) => statement.Resource.includes(own))
             .flatMap((statement) => statement.Action)
-            .sort();
+            .sort((a, b) => a.localeCompare(b));
 
         expect(held).toEqual([
             'cloudfront:DeleteFunction',

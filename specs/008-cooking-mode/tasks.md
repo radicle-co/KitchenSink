@@ -97,10 +97,10 @@ they cover; the arrows above show coverage order, not "wait until implemented".
 
 ## US-002 — Navigate forward/backward through steps without losing position
 
-- [ ] **T-008** [P2] [US-002] Move between the steps (Back and Next step, swipe, arrow keys, the list of steps) — `packages/apps/commise/features/cooking/src` (`page/CookingDockActions`, `useStepSwipe.ts`, `useArrowKeys.ts`)
+- [ ] **T-008** [P2] [US-002] Move between the steps (Back and Next step, swipe, arrow keys; the list of steps is T-037) — `packages/apps/commise/features/cooking/src` (`page/CookingDockActions`, `useStepSwipe.ts`, `useArrowKeys.ts`)
     - **Depends on**: T-002
     - **Implements**: FR-033, plan.md §4 Navigation UX
-    - **Acceptance**: Back and Next step are touch targets of at least 48×48dp; swipe and the arrow keys do the same; the page says which step shows and how many there are; no press leads before the first step or past the end; `getByRole` labels for prev/next (NFR-003).
+    - **Acceptance**: Back and Next step are touch targets of at least 48×48dp. Swipe, and on the web the arrow keys, also move between the steps, but they never leave or finish: on step 1 only Back leaves, and on the last step only the forward button finishes. The page says which step shows and how many there are. `getByRole` labels for prev/next (NFR-003).
 
 ---
 
@@ -393,7 +393,7 @@ Short names: `cooking` = `packages/apps/commise/features/cooking/src`, `ui` = `p
 - [ ] **T-040** [P2] [US-001] Movement, only where the device allows it — `ui/motion`, `cooking/page`, `cooking/timerSection`
     - **Depends on**: T-036
     - **Implements**: FR-032
-- [ ] **T-043** [P1] [US-001] The cooking page is written once: each platform nests the header, the body and the dock one time, and the step's lines, the servings note, the timer offer and the end stand in one module for both platforms — `cooking/CookingSessionScreen`, `cooking/page`
+- [ ] **T-043** [P1] [US-001] The cooking page is written once: each platform nests the header, the body and the dock one time, and the step's lines, the servings note, the offer to start a timer and the end stand in one module for both platforms — `cooking/CookingSessionScreen`, `cooking/page`
     - **Depends on**: T-037, T-038, T-039, T-040
     - **Implements**: FR-032, FR-033, FR-034. Nothing changes for the cook.
     - **When**: before the last full run of the browser specs and phone flows of this feature. The feature is not done before this task merges.

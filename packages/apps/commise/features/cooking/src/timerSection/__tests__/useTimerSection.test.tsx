@@ -6,6 +6,7 @@
  */
 import { NO_TIMER } from '@kitchensink/cooking-core';
 import { makeSectionFocus } from '../__fixtures__/makeSectionFocus.js';
+import { makeRunning } from '../__fixtures__/makeSectionTimers.js';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -36,9 +37,9 @@ const makeHint = (shown = false) => ({
     markShown: vi.fn(async () => Promise.resolve()),
 });
 
-const draw = ({ scale = 1, shown = false } = {}) => {
+const draw = ({ scale = 1, shown = false, state = NO_TIMER } = {}) => {
     const hint = makeHint(shown);
-    const store = createTimerStore(NO_TIMER);
+    const store = createTimerStore(state);
     const { Wrapper } = makeCookingWrapper(store);
     const focus = makeSectionFocus();
     const page = { step: STEP };
@@ -196,5 +197,29 @@ describe('useTimerSection', () => {
 
         expect(drawn.hook.result.current.hint).toBeUndefined();
         expect(drawn.hint.markShown).not.toHaveBeenCalled();
+    });
+});
+
+describe('the order of the rows', () => {
+    it('keeps the place of each row when a pause changes which rings next (R20)', () => {
+        const timers = [
+            makeRunning({ id: 'a', endsAt: Date.now() + 60_000 }),
+            makeRunning({ id: 'b', endsAt: Date.now() + 120_000 }),
+        ];
+        const drawn = draw({ state: { timers, undo: [] } });
+        act(() => {
+            drawn.hook.result.current.open();
+        });
+        const ids = () => {
+            const { view } = drawn.hook.result.current;
+
+            return view.kind === 'open' ? view.rows.map(({ id }) => id) : [];
+        };
+
+        expect(ids()).toEqual(['a', 'b']);
+        act(() => {
+            drawn.hook.result.current.pause(row(drawn));
+        });
+        expect(ids()).toEqual(['a', 'b']);
     });
 });

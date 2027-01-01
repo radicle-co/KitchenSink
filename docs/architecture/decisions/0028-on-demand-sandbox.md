@@ -449,7 +449,9 @@ a web preview is built only for a pull request that asks for one.
   tested as before.
 - This is a label again, for the web preview only. It is not silent: a PR that changes website sign-in, or has
   `mobile-e2e`, and did not ask is red in `CI verdict` while the sandbox is up (`previewAsked.sh`, `ciVerdict.sh`).
-- The list of sign-in files in `previewAsked.sh` does not see a `@clerk/*` version bump, so its author sets the label.
+- The list of sign-in files in `previewAsked.sh` does not see a `@clerk/*` version bump, nor
+  `lib/clerkLocalization.ts`, `config/env.ts` or `packages/apps/commise/ui/src/clerk.ts`. For those the author sets the
+  label.
 - A `mobile-e2e` label added after the push needs a new push.
 - A push with no deployment can leave the mark `Vercel Deployments – Radicle` pending for ever. No merge rule requires
   it. Wait for checks with `gh run watch <id>`, because `gh pr checks --watch` would not end.

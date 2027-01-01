@@ -61,7 +61,7 @@ skip_verdict() {
                     return
                     ;;
                 preview-address/false)
-                    echo 'ok (skipped: no preview was asked for, so no test opened the website)'
+                    echo 'ok (skipped: no preview was asked for, so no test ran against a deployed website)'
                     return
                     ;;
                 preview-address/true)

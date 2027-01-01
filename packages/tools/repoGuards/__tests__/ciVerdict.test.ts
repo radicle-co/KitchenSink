@@ -188,7 +188,7 @@ describe('ciVerdict.sh: which preview job may skip, by what `sandbox-status` ans
 
     it('says what did not run when the address was skipped because nobody asked', () => {
         expect(skipping(['preview-address'], UP_NOT_ASKED).summary).toContain(
-            'no preview was asked for, so no test opened the website',
+            'no preview was asked for, so no test ran against a deployed website',
         );
     });
 

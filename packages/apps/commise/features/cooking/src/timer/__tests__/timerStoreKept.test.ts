@@ -600,6 +600,27 @@ describe('a start the record refuses', () => {
     });
 });
 
+describe('a refused start beside a timer that is due', () => {
+    it('is told once, and the record still gets the ring', async () => {
+        const device = makeDevice();
+        const { timers } = await device.tab();
+
+        timers.start({ ...STEP, label: undefined, durationMs: MINUTE });
+        await settle();
+        // Past the end with no timeout run: the next command finds the timer due.
+        vi.setSystemTime(T0 + 2 * MINUTE);
+        const heard = vi.fn();
+
+        timers.onRefused(heard);
+        const refused = timers.start({ ...STEP, stepIndex: 5, label: undefined, durationMs: MINUTE });
+        await settle();
+
+        expect(refused).toBeUndefined();
+        expect(heard).toHaveBeenCalledTimes(1);
+        expect(stored(device).timers).toMatchObject([{ state: 'ringing' }]);
+    });
+});
+
 describe('a cancel that lost against the ring in another tab', () => {
     it('does not hold for Undo a timer the record still has', async () => {
         const device = makeDevice();

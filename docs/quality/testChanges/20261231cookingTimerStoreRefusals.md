@@ -1,9 +1,9 @@
 # Test change: a start takes only its own offer's Undo, and several timers get one sentence
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/timerStoreKept.test.ts` blob=8ba23cdffc4a904477cb83071f77c90804ad6c60
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/timerStoreKept.test.ts` blob=6add86591bc7b7597baf3982bfd0c22a694effea
 
 - kind: assertionEdit
-- reason: the store no longer drops every Undo at a start, so the held timer and the refused start are the same offer. The drop-all case became "a start takes only the Undo of its own offer, and keeps the others". New rows cover the refusal listener.
+- reason: the store no longer drops every Undo at a start, so the held timer and the refused start are the same offer. The drop-all case became "a start takes only the Undo of its own offer, and keeps the others". New rows cover the refusal listener, and a refused start beside a due timer.
 - coverage: this file, with every other row kept.
 - reviewer: qse
 

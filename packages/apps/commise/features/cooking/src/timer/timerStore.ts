@@ -177,7 +177,10 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
             }
 
             if (moved && command.kind !== 'discardUndo') {
-                persist(command, undoBefore, result.state.undo);
+                // A refused command is not sent, or the record could take what the cook was told it did not. Its ring is.
+                const sent: TimerCommand = result.refused === undefined ? command : { kind: 'ring', nowMs: Date.now() };
+
+                persist(sent, undoBefore, result.state.undo);
             }
         }
 

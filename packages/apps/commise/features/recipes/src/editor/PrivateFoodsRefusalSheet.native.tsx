@@ -12,7 +12,7 @@
  *
  * @pattern Adapter over the design-system `Sheet` — a refusal's words and its one dismiss path on the house sheet
  */
-import { useLocale, useMessages } from '@commise/i18n/react';
+import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
 import { DialogActions } from '@commise/ui/dialog-actions';
 import { Sheet } from '@commise/ui/sheet';
@@ -20,11 +20,9 @@ import { Text as DesignText } from '@commise/ui/text';
 import type { FC } from 'react';
 import { YStack } from 'tamagui';
 
-import { fillTemplate, pluralOf } from '@commise/i18n';
-import { AmountRun } from '../form/AmountRun.native.js';
 import { refusalPlanOf } from '../foodPage/privateFoodsRefusal.js';
 import { editorMessages } from './messages.js';
-import { refusedLineLabel } from './refusedLineText.js';
+import { RefusedFoodLines } from './RefusedFoodLines.native.js';
 import type { PrivateFoodsRefusalSheetProps } from './privateFoodsRefusalSheetProps.js';
 
 /**
@@ -43,7 +41,6 @@ export const PrivateFoodsRefusalSheet: FC<PrivateFoodsRefusalSheetProps> = ({
     onDismissed,
 }) => {
     const { publishRefused: m } = useMessages(editorMessages);
-    const locale = useLocale();
     const plan = refusalPlanOf({ door, canGoPrivate });
     const act = (effect: 'sendAsPrivate' | 'close'): (() => void) => (effect === 'close' ? onClose : onSendAsPrivate);
     const primary = plan.primary;
@@ -81,25 +78,7 @@ export const PrivateFoodsRefusalSheet: FC<PrivateFoodsRefusalSheetProps> = ({
                 </DialogActions>
             }
         >
-            <YStack gap="$4">
-                <DesignText typeRole="body" color="$ink">
-                    {pluralOf(m.why, lines.length, locale)}
-                </DesignText>
-                <YStack gap="$3">
-                    {lines.map((line) => (
-                        <YStack key={line.rowId} alignItems="flex-start" gap="$2">
-                            <AmountRun amount={line.amount}>{line.words}</AmountRun>
-                            <Button
-                                variant="secondary"
-                                size="md"
-                                accessibilityLabel={fillTemplate(m.openFoodName, { line: refusedLineLabel(line) })}
-                                onPress={() => onOpenFood(line.foodId)}
-                            >
-                                {m.openFood}
-                            </Button>
-                        </YStack>
-                    ))}
-                </YStack>
+            <RefusedFoodLines lines={lines} onOpenFood={onOpenFood}>
                 <DesignText role="header" typeRole="label" color="$ink">
                     {m.waysHeading}
                 </DesignText>
@@ -120,7 +99,7 @@ export const PrivateFoodsRefusalSheet: FC<PrivateFoodsRefusalSheetProps> = ({
                         {m[plan.note]}
                     </DesignText>
                 )}
-            </YStack>
+            </RefusedFoodLines>
         </Sheet>
     );
 };

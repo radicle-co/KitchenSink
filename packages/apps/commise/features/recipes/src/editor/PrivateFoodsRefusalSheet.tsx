@@ -12,17 +12,15 @@
  *
  * @pattern Adapter over the design-system `Sheet` — a refusal's words and its one dismiss path on the house sheet
  */
-import { useLocale, useMessages } from '@commise/i18n/react';
+import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
 import { DialogActions } from '@commise/ui/dialog-actions';
 import { Sheet } from '@commise/ui/sheet';
 import type { FC } from 'react';
 
-import { fillTemplate, pluralOf } from '@commise/i18n';
-import { AmountRun } from '../form/AmountRun.js';
 import { refusalPlanOf } from '../foodPage/privateFoodsRefusal.js';
 import { editorMessages } from './messages.js';
-import { refusedLineLabel } from './refusedLineText.js';
+import { RefusedFoodLines } from './RefusedFoodLines.js';
 import type { PrivateFoodsRefusalSheetProps } from './privateFoodsRefusalSheetProps.js';
 
 /**
@@ -41,7 +39,6 @@ export const PrivateFoodsRefusalSheet: FC<PrivateFoodsRefusalSheetProps> = ({
     onDismissed,
 }) => {
     const { publishRefused: m } = useMessages(editorMessages);
-    const locale = useLocale();
     const plan = refusalPlanOf({ door, canGoPrivate });
     const act = (effect: 'sendAsPrivate' | 'close'): (() => void) => (effect === 'close' ? onClose : onSendAsPrivate);
     const primary = plan.primary;
@@ -79,24 +76,7 @@ export const PrivateFoodsRefusalSheet: FC<PrivateFoodsRefusalSheetProps> = ({
                 </DialogActions>
             }
         >
-            <div className="flex flex-col gap-4">
-                <p className="text-body text-ink">{pluralOf(m.why, lines.length, locale)}</p>
-                <ul className="flex flex-col gap-3">
-                    {lines.map((line) => (
-                        <li key={line.rowId} className="flex flex-col items-start gap-2">
-                            <AmountRun amount={line.amount}>{line.words}</AmountRun>
-                            <Button
-                                variant="secondary"
-                                size="md"
-                                accessibilityLabel={fillTemplate(m.openFoodNameWeb, { line: refusedLineLabel(line) })}
-                                onPress={() => onOpenFood(line.foodId)}
-                            >
-                                {m.openFood}
-                            </Button>
-                        </li>
-                    ))}
-                </ul>
-                <p className="text-meta text-ink-muted">{m.newTab}</p>
+            <RefusedFoodLines lines={lines} onOpenFood={onOpenFood}>
                 <h3 className="text-label text-ink">{m.waysHeading}</h3>
                 <ul className="flex flex-col gap-1">
                     {plan.ways.map((way) => (
@@ -107,7 +87,7 @@ export const PrivateFoodsRefusalSheet: FC<PrivateFoodsRefusalSheetProps> = ({
                 </ul>
                 {plan.slotsFull ? <p className="text-meta text-ink-muted">{m.slotsFull}</p> : null}
                 {plan.note === null ? null : <p className="text-meta text-ink-muted">{m[plan.note]}</p>}
-            </div>
+            </RefusedFoodLines>
         </Sheet>
     );
 };

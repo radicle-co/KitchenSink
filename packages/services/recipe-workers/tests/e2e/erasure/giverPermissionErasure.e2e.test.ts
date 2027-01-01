@@ -7,7 +7,7 @@
  */
 import { randomUUID } from 'node:crypto';
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
@@ -33,13 +33,13 @@ describe('erasure and the giver’s permission (migration 0122)', () => {
     });
 
     beforeEach(async () => {
-        await pool.query('DELETE FROM author_handles WHERE user_id = $1', [COOK]);
+        await pool.query('DELETE FROM author_handles WHERE user_id = ANY($1)', [[COOK, STAFF]]);
     });
 
     afterEach(async () => {
         await pool.query('UPDATE recipes SET cloned_from_id = NULL WHERE owner_id = $1', [COOK]);
         await pool.query('DELETE FROM recipes WHERE owner_id = $1', [COOK]);
-        await pool.query('DELETE FROM account_erasure_jobs WHERE owner_id = $1', [COOK]);
+        await pool.query('DELETE FROM account_erasure_jobs WHERE owner_id = ANY($1)', [[COOK, STAFF]]);
         await pool.query('DELETE FROM test_reset_jobs WHERE user_id = $1', [COOK]);
         await pool.query('DELETE FROM test_principals WHERE user_id = $1', [COOK]);
     });
@@ -119,7 +119,7 @@ describe('erasure and the giver’s permission (migration 0122)', () => {
     async function family(id: string): Promise<string[]> {
         const { rows } = await pool.query<{ id: string }>('SELECT recipe_giver_family($1) AS id', [id]);
 
-        return rows.map((row) => row.id).sort();
+        return rows.map((row) => row.id).sort((a, b) => a.localeCompare(b));
     }
 
     async function storedFor(id: string): Promise<{ name: string | null; link: string | null; actors: string[] }> {
@@ -174,7 +174,7 @@ describe('erasure and the giver’s permission (migration 0122)', () => {
 
         expect((await storedFor(first)).link).toBeNull();
         expect((await storedFor(second)).link).toBeNull();
-        expect(await family(first)).toStrictEqual([first, second].sort());
+        expect(await family(first)).toStrictEqual([first, second].sort((a, b) => a.localeCompare(b)));
         expect(await family(unrelated)).toStrictEqual([unrelated]);
     });
 
@@ -189,7 +189,7 @@ describe('erasure and the giver’s permission (migration 0122)', () => {
         await eraseRecipeRows(db, COOK, []);
 
         expect((await storedFor(last)).link).toBeNull();
-        expect(await family(original)).toStrictEqual([original, last].sort());
+        expect(await family(original)).toStrictEqual([original, last].sort((a, b) => a.localeCompare(b)));
     });
 
     /** Waits until some backend of this database waits on a lock. */
@@ -229,7 +229,7 @@ describe('erasure and the giver’s permission (migration 0122)', () => {
             await grantor.query('COMMIT');
             await erasing;
         } finally {
-            grantor.release();
+            grantor.release(true);
         }
 
         const stored = await storedFor(id);
@@ -238,36 +238,84 @@ describe('erasure and the giver’s permission (migration 0122)', () => {
         expect(stored.actors).toStrictEqual([expect.stringMatching(TOKEN)]);
     }, 30_000);
 
-    it('makes a grant that comes during the erasure wait, and then refuses it', async () => {
-        const id = await recipe({ visibility: 'public' });
-        const blocker = await pool.connect();
-        const grantor = await pool.connect();
+    /** Waits until this backend waits on a lock. */
+    async function waits(pid: number): Promise<void> {
+        await vi.waitFor(
+            async () => {
+                const { rows } = await pool.query<{ waiting: string | null }>(
+                    'SELECT wait_event_type AS waiting FROM pg_stat_activity WHERE pid = $1',
+                    [pid],
+                );
 
-        try {
-            await blocker.query('BEGIN');
-            await blocker.query('SELECT 1 FROM recipe_statement_attestations WHERE recipe_ref = $1 FOR UPDATE', [id]);
-            await startErasure();
+                expect(rows[0]?.waiting).toBe('Lock');
+            },
+            { timeout: 15_000 },
+        );
+    }
 
-            const erasing = eraseRecipeRows(db, COOK, []);
+    it.each([
+        ['locks the recipe first', true],
+        ['takes no lock of its own', false],
+    ])(
+        'makes a grant that %s wait for the erasure, and then refuses it',
+        async (_label, locks) => {
+            const id = await recipe({ visibility: 'public' });
+            const blocker = await pool.connect();
+            const grantor = await pool.connect();
 
-            await someoneWaits();
-            await grantor.query('BEGIN');
+            try {
+                await blocker.query('BEGIN');
+                await blocker.query('SELECT 1 FROM recipe_statement_attestations WHERE recipe_ref = $1 FOR UPDATE', [
+                    id,
+                ]);
+                await startErasure();
 
-            const granting = (async () => {
-                await grantor.query('SELECT 1 FROM recipes WHERE id = $1 FOR UPDATE', [id]);
-                await grant(grantor, id);
-            })();
-            const refused = expect(granting).rejects.toThrow('the account is being erased');
+                const erasing = eraseRecipeRows(db, COOK, []);
 
-            await blocker.query('COMMIT');
-            await erasing;
-            await refused;
-            await grantor.query('ROLLBACK');
-        } finally {
-            blocker.release();
-            grantor.release();
-        }
-    }, 30_000);
+                await someoneWaits();
+
+                const { rows } = await grantor.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+
+                await grantor.query('BEGIN');
+
+                const granting = (async () => {
+                    if (locks) {
+                        await grantor.query('SELECT 1 FROM recipes WHERE id = $1 FOR UPDATE', [id]);
+                    }
+
+                    await grant(grantor, id);
+                })();
+                const refused = expect(granting).rejects.toThrow('the account is being erased');
+
+                await waits(rows[0].pid);
+                await blocker.query('COMMIT');
+                await erasing;
+                await refused;
+                await grantor.query('ROLLBACK');
+            } finally {
+                blocker.release(true);
+                grantor.release(true);
+            }
+        },
+        30_000,
+    );
+
+    it('gives the act of an erased staff account the token, on another cook’s recipe', async () => {
+        const id = await granted();
+
+        // A withdrawal cannot leave a name behind, so the name goes first.
+        await pool.query('UPDATE recipes SET giver_name = NULL WHERE id = $1', [id]);
+        await withdraw(id);
+        await pool.query(`INSERT INTO account_erasure_jobs (owner_id, status) VALUES ($1, 'running')`, [STAFF]);
+        await eraseRecipeRows(db, STAFF, []);
+
+        const { rows } = await pool.query<{ actor: string }>(
+            `SELECT actor_account_id AS actor FROM recipe_giver_permissions WHERE recipe_ref = $1 AND act = 'revoked'`,
+            [id],
+        );
+
+        expect(rows).toStrictEqual([{ actor: expect.stringMatching(TOKEN) }]);
+    });
 
     it('relabels the acts of a test account that is reset, and deletes its recipes', async () => {
         const id = await granted();

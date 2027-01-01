@@ -10,6 +10,7 @@ import { PRIVATE_ONLY_SOURCE_KEYS } from '@kitchensink/recipe-core';
 import { insertRow } from '../../support/insertRow.js';
 import { recipeDb } from '../../support/roleDb.js';
 
+const byText = (a: string, b: string): number => a.localeCompare(b);
 const roleDb = recipeDb();
 const KEYS = JSON.stringify(PRIVATE_ONLY_SOURCE_KEYS);
 const ANA = '01JGIVERANA00000000000000A';
@@ -153,7 +154,7 @@ describe('recipe_giver_permissions (migration 0122)', () => {
     async function family(id: string): Promise<string[]> {
         const { rows } = await pool.query<{ id: string }>('SELECT recipe_giver_family($1) AS id', [id]);
 
-        return rows.map((row) => row.id).sort();
+        return rows.map((row) => row.id).sort(byText);
     }
 
     async function transaction(work: (client: pg.PoolClient) => Promise<void>): Promise<void> {
@@ -291,7 +292,7 @@ describe('recipe_giver_permissions (migration 0122)', () => {
 
             expect(await refusal(original)).toBe('REVOKED');
             expect(await refusal(sister)).toBe('REVOKED');
-            expect(await family(sister)).toStrictEqual([original, middle, grandchild, sister].sort());
+            expect(await family(sister)).toStrictEqual([original, middle, grandchild, sister].sort(byText));
             expect(await refusal(await recipe({ clonedFrom: grandchild }))).toBe('REVOKED');
         });
 
@@ -328,7 +329,7 @@ describe('recipe_giver_permissions (migration 0122)', () => {
             await act(pool, unrelated, 'granted');
             await pool.query('UPDATE recipes SET cloned_from_id = NULL WHERE id = ANY($1)', [[first, second]]);
 
-            expect(await family(first)).toStrictEqual([first, second].sort());
+            expect(await family(first)).toStrictEqual([first, second].sort(byText));
         });
     });
 
@@ -406,6 +407,26 @@ describe('recipe_giver_permissions (migration 0122)', () => {
             await expect(act(pool, id, 'revoked', { extra })).rejects.toMatchObject({ code: '23514' });
         });
 
+        it.each<[string, Record<string, unknown>]>([
+            ['no wording', { wording_version: null }],
+            ['no locale', { locale: null }],
+            ['no terms version', { terms_version: null }],
+            ['no answer on the name', { names_giver: null }],
+            ['a recipe id other than its reference', { recipe_ref: rid(999_999) }],
+            ['an erased actor of the wrong shape', { actor_account_id: 'erased_short' }],
+            ['a locale that is free text', { locale: 'en US' }],
+        ])('refuses a grant with %s', async (_label, extra) => {
+            const id = await recipe();
+
+            await expect(act(pool, id, 'granted', { extra })).rejects.toMatchObject({ code: '23514' });
+        });
+
+        it('refuses a truncate', async () => {
+            await expect(roleDb.asOwner((client) => client.query('TRUNCATE recipe_giver_permissions'))).rejects.toThrow(
+                'append-only',
+            );
+        });
+
         it('refuses an update and a delete, and survives the delete of its recipe', async () => {
             const id = await recipe();
 
@@ -439,7 +460,7 @@ describe('recipe_giver_permissions (migration 0122)', () => {
                 `SELECT column_name FROM information_schema.columns WHERE table_name = 'recipe_giver_permissions'`,
             );
 
-            expect(rows.map((row) => row.column_name).sort()).toStrictEqual(
+            expect(rows.map((row) => row.column_name).sort(byText)).toStrictEqual(
                 [
                     'id',
                     'recipe_ref',
@@ -453,7 +474,7 @@ describe('recipe_giver_permissions (migration 0122)', () => {
                     'terms_version',
                     'names_giver',
                     'revoke_reason',
-                ].sort(),
+                ].sort(byText),
             );
         });
     });
@@ -471,7 +492,7 @@ describe('recipe_giver_permissions (migration 0122)', () => {
 
             await expect(nameIt(noGrant, 'Ruth')).rejects.toMatchObject(refused);
             await expect(nameIt(unnamed, 'Ruth')).rejects.toMatchObject(refused);
-            await nameIt(named, 'Ruth');
+            await expect(nameIt(named, 'Ruth')).resolves.toBeDefined();
         });
 
         it.each(['', ' Ruth', 'x'.repeat(101)])('refuses the name %j', async (name) => {
@@ -503,10 +524,12 @@ describe('recipe_giver_permissions (migration 0122)', () => {
         it('is judged at commit, so a name set and cleared in one transaction passes', async () => {
             const id = await recipe();
 
-            await transaction(async (client) => {
-                await client.query(`UPDATE recipes SET giver_name = 'Ruth' WHERE id = $1`, [id]);
-                await client.query('UPDATE recipes SET giver_name = NULL WHERE id = $1', [id]);
-            });
+            await expect(
+                transaction(async (client) => {
+                    await client.query(`UPDATE recipes SET giver_name = 'Ruth' WHERE id = $1`, [id]);
+                    await client.query('UPDATE recipes SET giver_name = NULL WHERE id = $1', [id]);
+                }),
+            ).resolves.toBeUndefined();
         });
     });
 

@@ -49,7 +49,10 @@ export const recipeGiverPermissions = pgTable(
             sql`(${table.act} = 'revoked') = (${table.revokeReason} IS NOT NULL)`,
         ),
         check('recipe_giver_permissions_wording_check', sql`${table.wordingVersion} ~ '^[a-z][A-Za-z0-9]*\\.v[0-9]+$'`),
-        check('recipe_giver_permissions_locale_check', sql`length(${table.locale}) BETWEEN 2 AND 35`),
+        check(
+            'recipe_giver_permissions_locale_check',
+            sql`length(${table.locale}) BETWEEN 2 AND 35 AND ${table.locale} ~ '^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$'`,
+        ),
         check('recipe_giver_permissions_terms_check', sql`length(${table.termsVersion}) BETWEEN 1 AND 64`),
         check(
             'recipe_giver_permissions_reason_check',

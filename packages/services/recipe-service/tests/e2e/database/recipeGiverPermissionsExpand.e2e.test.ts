@@ -6,7 +6,7 @@ import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import pg from 'pg';
 
 import { DATABASE_ROLES } from '@kitchensink/db-schema-guard';
@@ -24,7 +24,7 @@ import { migrateThrough } from '../../support/migrateThrough.js';
 const DATABASE = 'kitchensink_recipes_giver_permission';
 const files = readdirSync(join(dirname(fileURLToPath(import.meta.url)), '../../../src/database/migrations'))
     .filter((name) => name.endsWith('.sql'))
-    .sort();
+    .sort((a, b) => a.localeCompare(b));
 const EXPAND = '0122_recipe_giver_permissions.sql';
 const VALIDATE = '0123_recipe_giver_permissions_validate.sql';
 /** Whatever stands just before this change, so that a file that lands in between changes nothing here. */
@@ -181,6 +181,35 @@ describe('the giver’s permission migrations over recipes that already exist', 
         );
 
         expect(rows).toStrictEqual([{ table: null, columns: 0 }]);
+    }, 30_000);
+
+    it('takes its lock on recipes first, so a save that holds its row can still write it', async () => {
+        const writer = await pool.connect();
+
+        try {
+            await writer.query('BEGIN');
+            await writer.query('SELECT 1 FROM recipes WHERE id = $1 FOR UPDATE', [ids[0]]);
+
+            const migrating = expect(migrate(EXPAND)).rejects.toMatchObject({ cause: { code: '55P03' } });
+
+            await vi.waitFor(
+                async () => {
+                    const { rows } = await pool.query(
+                        `SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+                    );
+
+                    expect(rows).toHaveLength(1);
+                },
+                { timeout: 4000 },
+            );
+            await expect(
+                writer.query('UPDATE recipes SET title = title WHERE id = $1', [ids[0]]),
+            ).resolves.toBeDefined();
+            await migrating;
+        } finally {
+            await writer.query('ROLLBACK');
+            writer.release();
+        }
     }, 30_000);
 
     it('keeps every row and every answer, with no name on any recipe', async () => {

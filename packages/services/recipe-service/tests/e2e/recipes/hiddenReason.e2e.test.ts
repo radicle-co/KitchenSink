@@ -336,7 +336,7 @@ describe('hiddenReason: the owner is told, nobody else is', () => {
         const community = await items(`/api/v1/search/recipes?query=${TOKEN}&scope=community&pageSize=50`, OWNER);
 
         // Cook B finds only the clean public recipe and the granted one, neither with a key; every held one is absent.
-        expect([...asReader.keys()].sort()).toEqual([rid(4), rid(10)]);
+        expect([...asReader.keys()].sort((a, b) => a.localeCompare(b))).toEqual([rid(4), rid(10)]);
         expect(asReader.get(rid(4))).toBeDefined();
         expect(asReader.get(rid(4))).not.toHaveProperty('hiddenReason');
         // The owner's own recipes are never in their own Discover, so no reason can be shown there.

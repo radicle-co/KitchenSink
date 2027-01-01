@@ -14,6 +14,8 @@
 -- Expand-only (ADR-0035): a new table, a nullable column with a NOT VALID CHECK (validated by 0123), functions and triggers.
 
 SET LOCAL lock_timeout = '5s';
+-- The table lock comes first: a save locks its row and then writes it, and would deadlock with locks taken step by step.
+LOCK TABLE recipes IN ACCESS EXCLUSIVE MODE;
 
 CREATE TABLE recipe_giver_permissions (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -36,7 +38,8 @@ CREATE TABLE recipe_giver_permissions (
         num_nonnulls(wording_version, locale, terms_version, names_giver) = CASE WHEN act = 'granted' THEN 4 ELSE 0 END),
     CONSTRAINT recipe_giver_permissions_revoke_fields CHECK ((act = 'revoked') = (revoke_reason IS NOT NULL)),
     CONSTRAINT recipe_giver_permissions_wording_check CHECK (wording_version ~ '^[a-z][A-Za-z0-9]*\.v[0-9]+$'),
-    CONSTRAINT recipe_giver_permissions_locale_check CHECK (length(locale) BETWEEN 2 AND 35),
+    CONSTRAINT recipe_giver_permissions_locale_check CHECK (
+        length(locale) BETWEEN 2 AND 35 AND locale ~ '^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$'),
     CONSTRAINT recipe_giver_permissions_terms_check CHECK (length(terms_version) BETWEEN 1 AND 64),
     CONSTRAINT recipe_giver_permissions_reason_check CHECK (revoke_reason IN ('giverWithdrew', 'notice', 'staffError')),
     CONSTRAINT recipe_giver_permissions_one_act UNIQUE (recipe_ref, act)
@@ -119,6 +122,10 @@ CREATE FUNCTION recipe_giver_permissions_stamp() RETURNS trigger AS $$
 DECLARE
     refused text;
 BEGIN
+    -- The recipe first, as the hold clears do (0100): an act waits for an erasure that holds the row, and then sees it.
+    -- A caller that writes acts on two recipes of one family holds the cook's private-slot lock; this does not order them.
+    PERFORM 1 FROM recipes WHERE id = NEW.recipe_id FOR UPDATE;
+
     IF EXISTS (SELECT 1 FROM account_erasure_jobs
                 WHERE owner_id = NEW.actor_account_id AND status IN ('queued', 'running'))
        OR EXISTS (SELECT 1 FROM test_reset_jobs

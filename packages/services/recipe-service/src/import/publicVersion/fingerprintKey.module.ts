@@ -35,4 +35,5 @@ export const FINGERPRINT_SECRETS_CLIENT = 'FINGERPRINT_SECRETS_CLIENT';
     ],
     exports: [FingerprintKeys],
 })
+// eslint-disable-next-line @typescript-eslint/no-extraneous-class -- a Nest module is its decorator; the class has no body
 export class FingerprintKeyModule {}

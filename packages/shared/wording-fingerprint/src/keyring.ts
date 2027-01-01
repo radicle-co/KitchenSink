@@ -33,7 +33,7 @@ export function isFingerprintKeyError(error: unknown): error is FingerprintKeyEr
     return error instanceof FingerprintKeyError;
 }
 
-const VERSION = /^[1-9][0-9]*$/;
+const VERSION = /^[1-9]\d*$/;
 const KEY = /^[A-Za-z0-9]{43,}$/;
 
 /** The keyring's entries by version name. */

@@ -1536,15 +1536,15 @@ describe('the read of the fingerprint keyring (FR-050a)', () => {
                 },
             },
         ]);
-        expect(() =>
+        expect(() => {
             template.hasResourceProperties('AWS::ECS::TaskDefinition', {
                 ContainerDefinitions: [
                     Match.objectLike({
                         Environment: Match.arrayWith([{ Name: 'FINGERPRINT_KEYRING_SECRET', Value: name }]),
                     }),
                 ],
-            }),
-        ).not.toThrow();
+            });
+        }).not.toThrow();
     });
 
     it('makes no keyring of its own', () => {

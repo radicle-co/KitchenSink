@@ -534,7 +534,7 @@ describe('the seeder over a real wire', () => {
         expect(createRecipeRequestSchema.safeParse(withEmpty).success).toBe(false);
     });
 
-    it('creates the pagination collections after the deletes, in plan order, in a body the SHIPPED contract accepts', async () => {
+    it('creates the pagination collections in plan order, in a body the SHIPPED contract accepts', async () => {
         state = freshState();
         state.collections = [{ id: 'old' }];
         const plan = planWorldReset({ recipes: [], collections: state.collections }, manifest, 'collections');

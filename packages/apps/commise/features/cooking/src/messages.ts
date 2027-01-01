@@ -32,30 +32,14 @@ export interface CookingNavMessages {
     readonly nextA11y: string;
     /** Next on the last step. */
     readonly finish: string;
-    /** The filled action once every line is ticked (contains `{n}`). */
-    readonly startStep: string;
-    /** The one-line preview of the next step above the pair (contains `{n}`). */
-    readonly nextPreview: string;
 }
 
 /** A step and its lines. */
 interface CookingStepMessages {
-    /** "Line 1 of 3", shown only when a step has more than one line (contains `{current}` and `{total}`). */
-    readonly lineOf: string;
-    /** The collapsed record of ticked lines (each contains `{count}` or says one). */
-    readonly tickedSummary: PluralText;
-    /** The control that opens the ticked lines. */
-    readonly show: string;
-    /** The polite announcement on a step change, with the focus line (contains `{current}`, `{total}` and `{line}`). */
-    readonly announce: string;
-    /** The same when every line is ticked and there is no focus line to read (contains `{current}` and `{total}`). */
-    readonly announceNoLine: string;
     /**
      * Under the step when the cook scales the recipe (contains `{base}` and `{servings}`). Plain text, no link inside.
      */
     readonly scaleNote: string;
-    /** The quiet button under the scale note that opens the ingredients list. Its name is this label. */
-    readonly scaleNoteOpen: string;
     /** The offer to time a step (contains `{duration}`). */
     readonly timeOffer: string;
 }
@@ -70,12 +54,6 @@ interface CookingIngredientsMessages {
     readonly clear: string;
     /** The snackbar after Clear ticks; Undo restores the ticks. */
     readonly cleared: string;
-}
-
-/** Next coming: every line of the step is ticked. */
-interface CookingNextMessages {
-    /** The overline above the filled action (contains `{n}`). */
-    readonly upNext: string;
 }
 
 /** Done. */
@@ -256,7 +234,6 @@ export interface CookingMessages {
     readonly nav: CookingNavMessages;
     readonly step: CookingStepMessages;
     readonly ingredients: CookingIngredientsMessages;
-    readonly next: CookingNextMessages;
     readonly done: CookingDoneMessages;
     readonly loading: CookingLoadingMessages;
     readonly error: CookingErrorMessages;
@@ -286,18 +263,10 @@ export const cookingMessages: LocalizedMessages<CookingMessages> = {
             next: 'Next step',
             nextA11y: 'Next step, step {n}',
             finish: 'Finish',
-            startStep: 'Start step\u00a0{n}',
-            nextPreview: 'Next · step\u00a0{n}',
         },
         step: {
-            lineOf: 'Line\u00a0{current} of {total}',
-            tickedSummary: { one: 'You ticked 1 line', other: 'You ticked {count} lines' },
-            show: 'Show',
-            announce: 'Step {current} of {total}. {line}',
-            announceNoLine: 'Step {current} of {total}.',
             scaleNote:
                 'The steps give amounts for {base}. You\u2019re making {servings}, so use the amounts in Ingredients.',
-            scaleNoteOpen: 'Open ingredients',
             timeOffer: 'Time {duration}',
         },
         ingredients: {
@@ -308,9 +277,6 @@ export const cookingMessages: LocalizedMessages<CookingMessages> = {
             close: 'Close ingredients',
             clear: 'Clear ticks',
             cleared: 'Ticks cleared',
-        },
-        next: {
-            upNext: 'Up next · step\u00a0{n}',
         },
         done: {
             title: { one: 'All done', other: 'All {count} steps done' },

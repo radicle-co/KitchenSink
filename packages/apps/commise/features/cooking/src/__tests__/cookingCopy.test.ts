@@ -1,4 +1,4 @@
-import { fillTemplate, pluralOf, resolveMessages } from '@commise/i18n';
+import { pluralOf, resolveMessages } from '@commise/i18n';
 import { stepPlace } from '@kitchensink/cooking-core';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -11,14 +11,6 @@ describe('the cooking copy through the house helpers', () => {
     it('fills the design’s own strings', () => {
         expect(pluralOf(en.done.title, 1, 'en')).toBe('All done');
         expect(pluralOf(en.done.title, 6, 'en')).toBe('All 6 steps done');
-        expect(fillTemplate(en.next.upNext, { n: 3 })).toBe('Up next · step\u00a03');
-    });
-
-    it('says the ticked summary as one line or a count, through the shared plural rule', () => {
-        expect(pluralOf(en.step.tickedSummary, 1, 'en')).toBe('You ticked 1 line');
-        expect(pluralOf(en.step.tickedSummary, 2, 'en')).toBe('You ticked 2 lines');
-        expect(pluralOf(en.step.tickedSummary, 0, 'en')).toBe('You ticked 0 lines');
-        expect(pluralOf(en.step.tickedSummary, 12, 'en')).toBe('You ticked 12 lines');
     });
 });
 

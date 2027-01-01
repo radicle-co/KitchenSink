@@ -200,9 +200,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
                                     ) : (
                                         <NowStepText line={onlyLine} stepCount={now.total} />
                                     )}
-                                    {panel.scaleNote === undefined ? null : (
-                                        <ServingsNote note={panel.scaleNote.note} />
-                                    )}
+                                    {panel.scaleNote === undefined ? null : <ServingsNote note={panel.scaleNote} />}
                                     {timerDock.offer === undefined ? null : (
                                         // A control: no fade lies over it at an edge.
                                         <ScrollerControl>

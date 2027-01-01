@@ -1,11 +1,11 @@
 // @vitest-environment node
 /**
- * Repo guard: how the Maestro flows write the cooking step and line labels.
+ * Repo guard: how the Maestro flows write the cooking step label.
  *
- * The labels are the cooking `top.place` and `step.lineOf` copy (messages.ts), and the space after `Step` and `Line` is
- * a no-break space. A flow that asserts it with a plain space matches nothing on a device, and one that types the
- * no-break space hides an invisible character in a file nobody can read it in. So every flow writes such a label as
- * `Step.N of M` or `Line.N of M`, with `.` for the space, and the label must match the real copy.
+ * The label is the cooking `top.place` copy (messages.ts), and the space after `Step` is a no-break space. A flow that asserts it with a plain space matches nothing on a device, and one that types the
+ * no-break space hides an invisible character in a file nobody can read it in. So every flow writes
+ * it as `Step.N of M`, with `.` for the space, and it must match the real copy. A `Line N of M` label, which the app no
+ * longer shows, is an offender.
  *
  * The real copy is read from messages.ts as text, so a change to the copy cannot leave this guard checking a stale
  * copy of it. Which number a flow expects at a point is the flow's own assertion, and the device run is its oracle.
@@ -34,7 +34,7 @@ function template(group: string, key: string): string {
     return found[1].replace(/\\u([0-9a-f]{4})/giu, (_, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)));
 }
 
-const LABELS = { Step: template('top', 'place'), Line: template('step', 'lineOf') } as const;
+const LABELS = { Step: template('top', 'place') } as const;
 
 type Kind = keyof typeof LABELS;
 
@@ -61,7 +61,7 @@ function* texts(value: unknown): Generator<string> {
 const LABEL_LIKE = /\b(?:Step|Line).{1,8} of /u;
 
 /** The one form a flow may write a label in: `.` stands for the space. */
-const LABEL_FORM = /^(Step|Line)\.(\d+) of (\d+)$/u;
+const LABEL_FORM = /^(Step)\.(\d+) of (\d+)$/u;
 
 /** Maestro matches the whole text of an element against the selector as a regex. */
 const matchesWholeText = (selector: string, text: string): boolean => new RegExp(`^(?:${selector})$`, 'u').test(text);
@@ -76,10 +76,7 @@ function offenders(found: readonly string[]): string[] {
         const parts = LABEL_FORM.exec(text);
         const kind = parts?.[1];
 
-        return !(
-            (kind === 'Step' || kind === 'Line') &&
-            matchesWholeText(text, real(kind, Number(parts?.[2]), Number(parts?.[3])))
-        );
+        return !(kind === 'Step' && matchesWholeText(text, real(kind, Number(parts?.[2]), Number(parts?.[3]))));
     });
 }
 
@@ -97,7 +94,7 @@ describe.each(Object.entries(LABELS))('the %s label this guard reads from messag
     });
 });
 
-describe('every committed flow writes its step and line labels in the one form', () => {
+describe('every committed flow writes its step label in the one form', () => {
     it('finds labels at all, so a broken reader cannot pass by finding none', () => {
         expect(committed().length).toBeGreaterThan(0);
     });
@@ -148,6 +145,7 @@ describe('the label reader sees every selector form', () => {
     });
 
     it('accepts the one form when it matches the copy', () => {
-        expect(offenders(['Step.1 of 3', 'Line.2 of 2'])).toEqual([]);
+        expect(offenders(['Step.1 of 3', 'Step.2 of 3'])).toEqual([]);
+        expect(offenders(['Line.2 of 2'])).toEqual(['Line.2 of 2']);
     });
 });

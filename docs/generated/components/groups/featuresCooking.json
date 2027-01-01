@@ -4,16 +4,16 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 32,
-        "implementations": 60,
-        "props": 167,
-        "documentedComponents": 32,
-        "implementationsWithModuleDoc": 60,
-        "implementationsWithComponentDoc": 60,
-        "documentedProps": 153,
-        "implementationsWithKind": 60,
+        "components": 31,
+        "implementations": 58,
+        "props": 161,
+        "documentedComponents": 31,
+        "implementationsWithModuleDoc": 58,
+        "implementationsWithComponentDoc": 58,
+        "documentedProps": 147,
+        "implementationsWithKind": 58,
         "componentsWithPatternTag": 19,
-        "crossPlatformComponents": 29
+        "crossPlatformComponents": 28
     },
     "components": [
         {
@@ -1711,132 +1711,6 @@
                             "defaultValue": null,
                             "description": "From `useCookingIngredients().view`, narrowed to the list by the caller.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/ingredients/cookingIngredientsListProps.ts"
-                        }
-                    ],
-                    "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
-                }
-            ]
-        },
-        {
-            "id": "featuresCooking/ingredients/CookingScaleNote",
-            "name": "CookingScaleNote",
-            "group": "featuresCooking",
-            "packageName": "@commise/features-cooking",
-            "layer": "feature",
-            "dir": "packages/apps/commise/features/cooking/src/ingredients",
-            "patterns": [],
-            "platforms": [
-                "web",
-                "native"
-            ],
-            "crossPlatform": true,
-            "propsDiverge": false,
-            "documented": true,
-            "implementations": [
-                {
-                    "name": "CookingScaleNote",
-                    "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/ingredients/CookingScaleNote.tsx",
-                    "dir": "packages/apps/commise/features/cooking/src/ingredients",
-                    "moduleDoc": "CookingScaleNote — the web scale note under a step: a muted info glyph and the sentence that says the steps\ngive amounts for another serving count, in the small muted type that marks it as not part of the step. While the\nscreen gives it `onOpen`, one quiet button under it opens the ingredients. It holds no state, and it has no live\nregion because it arrives with the step.\n\nThe native twin is `CookingScaleNote.native.tsx`, on the same props.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "CookingScaleNote — the web scale note under a step: a muted info glyph and the sentence that says the steps"
-                        }
-                    ],
-                    "description": "The web scale note.",
-                    "tags": [
-                        {
-                            "name": "componentKind",
-                            "text": "render"
-                        }
-                    ],
-                    "detectedBy": "react-docgen-typescript",
-                    "exportKind": "named",
-                    "props": [
-                        {
-                            "name": "note",
-                            "type": "string",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The note, already filled with both serving counts (`view.scaleNote`).",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/ingredients/cookingScaleNoteProps.ts"
-                        },
-                        {
-                            "name": "onOpen",
-                            "type": "(() => void)",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": null,
-                            "description": "Open the ingredients. Absent: the note stands alone, with no button.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/ingredients/cookingScaleNoteProps.ts"
-                        },
-                        {
-                            "name": "openLabel",
-                            "type": "string",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The button's visible text and its accessible name (`cooking.step.scaleNoteOpen`).",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/ingredients/cookingScaleNoteProps.ts"
-                        }
-                    ],
-                    "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
-                },
-                {
-                    "name": "CookingScaleNote",
-                    "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/ingredients/CookingScaleNote.native.tsx",
-                    "dir": "packages/apps/commise/features/cooking/src/ingredients",
-                    "moduleDoc": "CookingScaleNote — the native scale note under a step: a muted info glyph and the sentence that says the\nsteps give amounts for another serving count, in the small muted type that marks it as not part of the step. While\nthe screen gives it `onOpen`, one quiet button under it opens the ingredients. It holds no state, and it has no live\nregion because it arrives with the step.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "CookingScaleNote — the native scale note under a step: a muted info glyph and the sentence that says the"
-                        }
-                    ],
-                    "description": "The native scale note.",
-                    "tags": [
-                        {
-                            "name": "componentKind",
-                            "text": "render"
-                        }
-                    ],
-                    "detectedBy": "react-docgen-typescript",
-                    "exportKind": "named",
-                    "props": [
-                        {
-                            "name": "note",
-                            "type": "string",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The note, already filled with both serving counts (`view.scaleNote`).",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/ingredients/cookingScaleNoteProps.ts"
-                        },
-                        {
-                            "name": "onOpen",
-                            "type": "(() => void)",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": null,
-                            "description": "Open the ingredients. Absent: the note stands alone, with no button.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/ingredients/cookingScaleNoteProps.ts"
-                        },
-                        {
-                            "name": "openLabel",
-                            "type": "string",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The button's visible text and its accessible name (`cooking.step.scaleNoteOpen`).",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/ingredients/cookingScaleNoteProps.ts"
                         }
                     ],
                     "usesRefApi": [],

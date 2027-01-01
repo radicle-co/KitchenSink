@@ -3,12 +3,14 @@ appId: ${APP_ID}
 # Cooking mode ingredients on a phone (T-015a). The recipe is the signer's `${E2E_RECIPE_COOKING}`, as in
 # cookingModeFlow.
 # One column: the top bar's Ingredients button opens the sheet over the step, and closing it leaves the cook on the SAME
-# step. The two-column band needs 800 wide, which only a tablet reaches, so it is proved by the component tests.
+# step. The column of ingredients needs 1024 wide, which only a tablet reaches, so it is proved by the component tests.
 # In a label selector, `.` stands for the no-break space.
 - runFlow: common/openCookingRecipe.yaml
 - assertVisible: 'Step.1 of 3'
 - tapOn: '^Heat the oven to 200 degrees\.$'
-- assertVisible: 'You ticked 1 line'
+- assertVisible:
+      text: '^Heat the oven to 200 degrees\.$'
+      checked: true
 
 # ── THE TOP BAR OPENS THE SHEET ──
 - tapOn: 'Ingredients'
@@ -18,7 +20,9 @@ appId: ${APP_ID}
 - tapOn: 'Close ingredients'
 - assertNotVisible: 'Close ingredients'
 - assertVisible: 'Step.1 of 3'
-- assertVisible: 'You ticked 1 line'
+- assertVisible:
+      text: '^Heat the oven to 200 degrees\.$'
+      checked: true
 
 # ── FINISH: the app keeps the session, so a flow that leaves one would open the next flow mid-recipe ──
 - tapOn: 'Next step, step 2'

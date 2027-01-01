@@ -39,6 +39,8 @@ export interface EndSession {
     readonly end: (recipeId: string) => Promise<boolean>;
     /** The words of the End control: it counts every kept timer of the recipe, because End removes them all. */
     readonly endLabelOf: (recipeId: string) => string;
+    /** The same for a narrow control: the words it shows, and its spoken name, which holds them. */
+    readonly shortEndOf: (recipeId: string) => { readonly label: string; readonly accessibilityLabel: string };
     /** `undefined` until an Undo restores or is skipped. A refused Undo is still open, so it sets nothing. */
     readonly undone: UndoneEnd | undefined;
 }
@@ -116,11 +118,23 @@ export function useEndSession(onUndoPress?: (recipeId: string) => void): EndSess
         return !holdsSession(recipeId);
     };
 
+    const timerCountOf = (recipeId: string): number =>
+        doc?.timers.filter((timer) => timer.recipeId === recipeId).length ?? 0;
+
     const endLabelOf = (recipeId: string): string => {
-        const count = doc?.timers.filter((timer) => timer.recipeId === recipeId).length ?? 0;
+        const count = timerCountOf(recipeId);
 
         return count === 0 ? copy.end : pluralOf(copy.endWithTimers, count, locale);
     };
 
-    return { end, endLabelOf, undone };
+    const shortEndOf = (recipeId: string): { label: string; accessibilityLabel: string } => {
+        const count = timerCountOf(recipeId);
+
+        return {
+            label: copy.endShort,
+            accessibilityLabel: count === 0 ? copy.endShort : pluralOf(copy.endShortWithTimers, count, locale),
+        };
+    };
+
+    return { end, endLabelOf, shortEndOf, undone };
 }

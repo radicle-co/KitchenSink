@@ -39,6 +39,8 @@ export interface HomeResumeMessages {
     readonly unnamedTimerDoneA11y: string;
     /** Added after the spoken line when there are more timers (contains `{line}` and `{timers}`). */
     readonly timerMoreA11y: string;
+    /** The name of the menu sheet's Close control. */
+    readonly close: string;
     readonly actionsA11y: string;
     readonly actionsA11yUnnamed: string;
     /** Said once when a card goes without a press on this screen (contains `{recipe}`). */
@@ -71,6 +73,7 @@ export const homeResumeMessages: LocalizedMessages<HomeResumeMessages> = {
         unnamedTimerPausedA11y: 'Timer, paused, {time} left',
         unnamedTimerDoneA11y: 'Timer is done',
         timerMoreA11y: '{line}. {timers}',
+        close: 'Close',
         actionsA11y: 'More actions for {recipe}',
         actionsA11yUnnamed: 'More actions for this cooking session',
         ended: 'Your {recipe} session ended.',

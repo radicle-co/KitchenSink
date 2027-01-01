@@ -33,7 +33,7 @@ interface HostProps {
 }
 
 const Holder: FC<HostProps> = ({ onUndoPress, onEnded }) => {
-    const { end, endLabelOf, undone } = useEndSession(onUndoPress);
+    const { end, endLabelOf, shortEndOf, undone } = useEndSession(onUndoPress);
     const { doc } = useKeptSession();
 
     return (
@@ -49,6 +49,7 @@ const Holder: FC<HostProps> = ({ onUndoPress, onEnded }) => {
                     {endLabelOf('r1')}
                 </button>
             )}
+            <p>{`${shortEndOf('r1').label}|${shortEndOf('r1').accessibilityLabel}`}</p>
             <output>
                 {undone === undefined
                     ? 'nothing undone'
@@ -188,6 +189,23 @@ export function describeEndSession(platform: string, render: (ui: ReactElement) 
 
             expect(screen.getByRole('button', { name: label })).toBeDefined();
         });
+
+        it.each([
+            ['no timer', [], 'End session|End session'],
+            ['one timer', [makeTimer()], 'End session|End session and its timer'],
+            [
+                'two timers',
+                [makeTimer(), makePaused({ id: timerId(3), ordinal: 2 })],
+                'End session|End session and its 2 timers',
+            ],
+        ])(
+            'has short words for a narrow control, spoken with what they show, with %s',
+            async (_case, timers, words) => {
+                await mount(makeDoc({ entries: { r1: makeCooking() }, timers }));
+
+                expect(screen.getByText(words)).toBeDefined();
+            },
+        );
 
         it('removes the session and its timer, and Undo brings both back byte-identical', async () => {
             await mount();

@@ -3880,8 +3880,8 @@
                             "name": "typeRole",
                             "type": "enum",
                             "typeDetail": [
-                                "\"stepText\"",
                                 "\"body\"",
+                                "\"stepText\"",
                                 "\"meta\""
                             ],
                             "required": true,
@@ -3947,10 +3947,10 @@
                             "name": "typeRole",
                             "type": "enum",
                             "typeDetail": [
+                                "\"body\"",
                                 "\"readingLarge\"",
                                 "\"readingBody\"",
                                 "\"stepText\"",
-                                "\"body\"",
                                 "\"meta\""
                             ],
                             "required": true,

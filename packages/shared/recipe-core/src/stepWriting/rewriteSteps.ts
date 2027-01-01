@@ -57,7 +57,8 @@ const refused = (refusal: CheckRefusal): RewriteOutcome => ({ kind: 'checkRefuse
  * Write the steps of one recipe.
  *
  * @returns `ok` with the writer's steps exactly as it wrote them, or why its answer was refused.
- * @throws {RangeError} When there is no source step, one has no text, or the sheet and the steps differ in length.
+ * @throws {RangeError} When there is no source step, one has no text, or the sheet is not the sheet of the steps as
+ *     `readTimes` reads them.
  * @throws {StepPromptTooLargeError} When the recipe is over the prompt's limit.
  * @throws What `writer`, `readTimes` or `wording` throws, unchanged.
  * @sideEffect Calls `writer` once, which calls a model.
@@ -73,7 +74,14 @@ export async function rewriteSteps({
         throw new RangeError('rewriteSteps takes at least one source step, and each must have text');
     }
 
-    const answer = parseStepAnswer(await writer(buildStepPrompt(sheet, sourceSteps)), sourceSteps.length);
+    const prompt = buildStepPrompt(sheet, sourceSteps);
+
+    // Before the writer is paid: against another sheet, each honest answer is refused, or a wrong one passes.
+    if (factCheck(sheet, sourceSteps, readTimes).kind === 'differs') {
+        throw new RangeError('the sheet is not the sheet of the source steps');
+    }
+
+    const answer = parseStepAnswer(await writer(prompt), sourceSteps.length);
 
     if (!answer.ok) {
         return { kind: 'unreadable', refused: answer.refused };

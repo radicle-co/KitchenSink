@@ -240,7 +240,7 @@ Every row here is written red first. The acceptance rows AE2 to AE5 live here, i
 ### Implementation
 
 - [ ] T068 {P5} Implement `RW/stepWriting/gatedStepWriter.ts` (Template Method over `gatedConverse`, final `budgetSpent` override as 004-FR-059). `@pattern Adapter`.
-- [ ] T069 {P5} Reaches no user before T353 and T075 are done: the switch of public versions stays closed until then. Implement `RW/handlers/publicVersionWorker.ts` with the state edges of the data model and the single claim. It reads the fingerprint key and compares its version before it calls `rewriteSteps`.
+- [ ] T069 {P5} Reaches no user before T353 and T075 are done: the switch of public versions stays closed until then. Implement `RW/handlers/publicVersionWorker.ts` with the state edges of the data model and the single claim. It reads the fingerprint key and compares its version before it calls `rewriteSteps`. The engine's outcome joins the stored words so: something missing gives `factMissing`, else something added gives `factAdded`; `wording` gives `tooSimilar`; `stepCount` and `unreadable` give `unreadable`.
 - [ ] T180 {P5} Derive the language profile in the worker from the source record's language and pass the language to the prompt template.
 - [ ] T070 {P5} Add the call site `import-public-rewrite` to `SPEND_CALL_SITES` in the shared spend module (`RC/spend/`), operating cost, never charged to a cook's uses.
 - [ ] T071 {P5} Add the Lambda, queue, DLQ, reserved concurrency and the NAT row to `packages/services/recipe-workers/infra/lib/RecipeWorkersStack.ts` and to ADR-0004's `nat-consumers` table.
@@ -251,7 +251,7 @@ Every row here is written red first. The acceptance rows AE2 to AE5 live here, i
 **Purpose**: pin the model and set the thresholds from measurements. 003B cannot launch without it.
 
 - [ ] T073 {A6} Write the bake-off script in `packages/clients/bedrock/scripts/` (not in recipe-core), reading the evaluation set from an out-of-repo path.
-- [ ] T074 {A6} Run it under a scoped non-root AWS profile (the default profile is root) on non-Anthropic Bedrock models. Record cost per call and the human-audit result of SC-001 (0 of 200 drop or change a fact, and each safety line, `027-FR-041` categories 2 to 7, kept). Record for each result the ratio of sentences and the ratio of characters. The audit by hand also looks for times and temperatures that changed places between steps.
+- [ ] T074 {A6} Run it under a scoped non-root AWS profile (the default profile is root) on non-Anthropic Bedrock models. Record cost per call and the human-audit result of SC-001 (0 of 200 drop or change a fact, and each safety line, `027-FR-041` categories 2 to 7, kept). Record for each result the ratio of sentences and the ratio of characters. The audit by hand also looks for times and temperatures that changed places between steps. The audit by hand also looks for a step number in the text that now names another step ("repeat step 2").
 - [ ] T075 {A7} Set the step wording threshold (027 owns it) and the title check's own measure from the same set. Pin the model id and prompt SHA in the engine. Set the limits on sentences and length, as one more `checkRefused` category inside `rewriteSteps`, for the writer's answer only; on the wire it is `unreadable`.
 - [ ] T076 {A7} If the code-built titles read badly, record the decision and add a second pinned title prompt behind the same adapter under its own call site. Otherwise record that none was needed.
 
@@ -444,5 +444,5 @@ Every row here is written red first. The acceptance rows AE2 to AE5 live here, i
 
 - **MVP**: US1 and US2 (the two P1 stories) through the whole chain with the switch on for the local stage only:
   Phases 0 to 5 with B1 (T077, T352) and B2 (T159, T181, T182, T084, with T078 where the admission step needs it) carved out of Phase 6 and landed first, with the import evidence admission already on main as its base, the US1 and US2 parts of Phases 3 and 7. Then US3, US4, US5 (P2), US6 is not in the MVP (owner cut 2026-11-21); the classifier's open-source branch ships with US1 (T034, T098). End with the one e2e wrap-up task T402.
-- Land the engine first and alone (Phase 1) so 027 can use it. No consumer of `rewriteSteps` reaches a user before T353 and T075 are done, because until then the output-language check passes every result and no limit on wording, sentences or length is set. Land each phase as its own commit set on the open branch.
+- Land the engine first and alone (Phase 1) so 027 can use it. No consumer of `rewriteSteps` reaches a user before T353 and T075 are done, because until then nothing checks the language of the output and no limit on wording, sentences or length is set. Land each phase as its own commit set on the open branch.
 - Report the tiers that ran, honestly. A green unit suite without the integration, LOCAL e2e and UI tiers is not "done".

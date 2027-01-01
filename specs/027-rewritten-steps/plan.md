@@ -58,7 +58,7 @@ No unjustified violation. No Complexity Tracking entry.
 **Prescribed (staff-architect PLANNING, 2026-11-15):**
 
 - **Pipeline of pure functions**: `buildFactsSheet → buildStepPrompt → (writer port) → parseStepAnswer → factCheck →
-wording` (an input)`. Each stage its own module and subpath export under `recipe-core/src/stepWriting/`.
+wording` (the last is an input). Each stage its own module and subpath export under `recipe-core/src/stepWriting/`.
 - **Type-pinned input**: `buildStepPrompt(sheet: FactsSheet, sourceSteps: SourceSteps)` arity pinned with
   `Exact<Parameters<…>, [FactsSheet, SourceSteps]>` like `buildParsePrompt`. System prompt pinned by length and SHA-256.
   No path can pass the address, the statement or the source title.

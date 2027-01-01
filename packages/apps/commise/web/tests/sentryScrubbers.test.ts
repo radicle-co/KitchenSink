@@ -147,7 +147,7 @@ describe('sentry-scrubbers (web)', () => {
             ],
         });
 
-        expect(out.breadcrumbs?.map(({ message }) => message)).toEqual(['a.link', 'a.link', described, described]);
+        expect(out.breadcrumbs.map(({ message }) => message)).toEqual(['a.link', 'a.link', described, described]);
     });
 
     it('normalises an element named inside a breadcrumb of another category', () => {
@@ -174,11 +174,11 @@ describe('sentry-scrubbers (web)', () => {
         });
 
         expect(out.breadcrumbs).toEqual([{ category: 'ui.click' }]);
-        expect(out.contexts?.trace?.data).toEqual({ 'lcp.element': 7 });
+        expect(out.contexts.trace.data).toEqual({ 'lcp.element': 7 });
     });
 
     it('passes an event whose extra and breadcrumb data are null', () => {
-        const event: Parameters<typeof scrubEvent>[0] = JSON.parse('{"breadcrumbs":[{"data":null}],"extra":null}');
+        const event = JSON.parse('{"breadcrumbs":[{"data":null}],"extra":null}') as Parameters<typeof scrubEvent>[0];
 
         expect(scrubEvent(event)).toEqual({ breadcrumbs: [{ data: null }], extra: null });
     });
@@ -206,7 +206,7 @@ describe('sentry-scrubbers (web)', () => {
             },
         });
 
-        expect(out.contexts?.trace?.data).toEqual({
+        expect(out.contexts.trace.data).toEqual({
             'lcp.element': 'img.hero',
             'cls.source.1': 'img.hero',
             'cls.source.2': 'img.hero',

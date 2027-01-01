@@ -49,7 +49,7 @@ interface SentPayload {
     contexts?: { trace?: { data?: Record<string, unknown> } };
 }
 
-const sentPayload = (line: string | undefined): SentPayload => JSON.parse(line ?? 'null');
+const sentPayload = (line: string | undefined): SentPayload => JSON.parse(line ?? 'null') as SentPayload;
 
 /** Sends a standalone span with no parent, so that the envelope header takes its name from this span. */
 const sendSpan = (name: string, attributes: Record<string, string> = {}): void => {
@@ -127,8 +127,11 @@ describe('instrumentation-client', () => {
         document.body.innerHTML = '<button class="key" aria-label="quenelle" type="button">x</button>';
 
         const button = document.querySelector('button');
+
         // The listener's error is reported by the DOM a second time; it stops here.
-        const silence = (event: ErrorEvent): void => event.preventDefault();
+        const silence = (event: ErrorEvent): void => {
+            event.preventDefault();
+        };
 
         window.addEventListener('error', silence);
         button?.addEventListener('keydown', () => {

@@ -51,6 +51,10 @@ export interface ModelCount {
     readonly refusals: Tally;
     readonly lost: Tally;
     readonly added: Tally;
+    /** Answers refused for facts where nothing is missing and only names are added. */
+    readonly nameTooOften: number;
+    /** Answers that could be read. */
+    readonly readable: number;
     readonly micros: number;
     readonly spreads: Readonly<Record<'whole' | 'step' | 'sentences' | 'characters', Spread | undefined>>;
     /** Answers with steps whose length has no ratio. */
@@ -148,6 +152,11 @@ export function countModel(runs: readonly RecipeRun[]): ModelCount {
         refusals: tallyOf(judged.map(({ verdict }) => verdict).filter((verdict) => verdict !== 'shown')),
         lost: tallyOf(judged.flatMap(({ missing }) => missing)),
         added: tallyOf(judged.flatMap(({ added }) => added)),
+        nameTooOften: judged.filter(
+            ({ verdict, missing, added }) =>
+                verdict === 'facts' && missing.length === 0 && added.every((kind) => kind === 'ingredient'),
+        ).length,
+        readable: judged.filter(({ verdict }) => verdict !== 'unreadable').length,
         micros: runs.reduce((sum, run) => sum + run.tries.reduce((part, { micros }) => part + micros, 0), 0),
         spreads: {
             whole: spreadOf(judged.map(({ whole }) => whole)),

@@ -4,16 +4,16 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 67,
+        "components": 69,
         "implementations": 129,
-        "props": 359,
-        "documentedComponents": 67,
-        "implementationsWithModuleDoc": 77,
+        "props": 346,
+        "documentedComponents": 69,
+        "implementationsWithModuleDoc": 78,
         "implementationsWithComponentDoc": 129,
-        "documentedProps": 216,
+        "documentedProps": 211,
         "implementationsWithKind": 129,
-        "componentsWithPatternTag": 27,
-        "crossPlatformComponents": 63
+        "componentsWithPatternTag": 38,
+        "crossPlatformComponents": 61
     },
     "components": [
         {
@@ -4199,13 +4199,13 @@
                 {
                     "name": "BarCountClock",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarCount.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarCountClock.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
-                    "moduleDoc": "BarCount — the count at the end of a closed bar: the words, or a clock before the number where the words do\nnot fit.",
+                    "moduleDoc": "BarCountClock — the count as a clock before the number, where the words do not fit.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "BarCount — the count at the end of a closed bar: the words, or a clock before the number where the words do"
+                            "text": "BarCountClock — the count as a clock before the number, where the words do not fit."
                         }
                     ],
                     "description": "The count as a clock and a number.",
@@ -4247,13 +4247,13 @@
                 {
                     "name": "BarCountClock",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarCount.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarCountClock.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
-                    "moduleDoc": "BarCount.native — the count at the end of a closed bar: the words, or a clock before the number where the\nwords do not fit.",
+                    "moduleDoc": "BarCountClock.native — the count as a clock before the number, where the words do not fit.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "BarCount.native — the count at the end of a closed bar: the words, or a clock before the number where the"
+                            "text": "BarCountClock.native — the count as a clock before the number, where the words do not fit."
                         }
                     ],
                     "description": "The count as a clock and a number.",
@@ -4313,13 +4313,13 @@
                 {
                     "name": "BarCountWords",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarCount.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarCountWords.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
-                    "moduleDoc": "BarCount — the count at the end of a closed bar: the words, or a clock before the number where the words do\nnot fit.",
+                    "moduleDoc": "BarCountWords — the count at the end of a closed bar, in words.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "BarCount — the count at the end of a closed bar: the words, or a clock before the number where the words do"
+                            "text": "BarCountWords — the count at the end of a closed bar, in words."
                         }
                     ],
                     "description": "The count in words.",
@@ -4361,13 +4361,13 @@
                 {
                     "name": "BarCountWords",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarCount.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarCountWords.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
-                    "moduleDoc": "BarCount.native — the count at the end of a closed bar: the words, or a clock before the number where the\nwords do not fit.",
+                    "moduleDoc": "BarCountWords.native — the count at the end of a closed bar, in words.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "BarCount.native — the count at the end of a closed bar: the words, or a clock before the number where the"
+                            "text": "BarCountWords.native — the count at the end of a closed bar, in words."
                         }
                     ],
                     "description": "The count in words.",
@@ -4429,11 +4429,11 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarName.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
-                    "moduleDoc": "BarName — who the closed bar's timer is, and whether it is paused. The factory nests them in the order they\nstand: beside the time, or on a row of their own after the count.",
+                    "moduleDoc": "BarName — who the closed bar's timer is, beside the time.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "BarName — who the closed bar's timer is, and whether it is paused. The factory nests them in the order they"
+                            "text": "BarName — who the closed bar's timer is, beside the time."
                         }
                     ],
                     "description": "The name beside the time.",
@@ -4478,11 +4478,11 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarName.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
-                    "moduleDoc": "BarName.native — who the closed bar's timer is, and whether it is paused. The factory nests them in the order they\nstand: beside the time, or on a row of their own after the count.",
+                    "moduleDoc": "BarName.native — who the closed bar's timer is, beside the time.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "BarName.native — who the closed bar's timer is, and whether it is paused. The factory nests them in the order they"
+                            "text": "BarName.native — who the closed bar's timer is, beside the time."
                         }
                     ],
                     "description": "The name beside the time.",
@@ -4543,13 +4543,13 @@
                 {
                     "name": "BarNameOwnRow",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarName.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarNameOwnRow.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
-                    "moduleDoc": "BarName — who the closed bar's timer is, and whether it is paused. The factory nests them in the order they\nstand: beside the time, or on a row of their own after the count.",
+                    "moduleDoc": "BarNameOwnRow — the name of the closed bar's timer on a row of its own.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "BarName — who the closed bar's timer is, and whether it is paused. The factory nests them in the order they"
+                            "text": "BarNameOwnRow — the name of the closed bar's timer on a row of its own."
                         }
                     ],
                     "description": "The name on a row of its own.",
@@ -4592,13 +4592,13 @@
                 {
                     "name": "BarNameOwnRow",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarName.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarNameOwnRow.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
-                    "moduleDoc": "BarName.native — who the closed bar's timer is, and whether it is paused. The factory nests them in the order they\nstand: beside the time, or on a row of their own after the count.",
+                    "moduleDoc": "BarNameOwnRow.native — the name of the closed bar's timer on a row of its own.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "BarName.native — who the closed bar's timer is, and whether it is paused. The factory nests them in the order they"
+                            "text": "BarNameOwnRow.native — the name of the closed bar's timer on a row of its own."
                         }
                     ],
                     "description": "The name on a row of its own.",
@@ -4659,13 +4659,13 @@
                 {
                     "name": "BarPaused",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarName.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarPaused.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
-                    "moduleDoc": "BarName — who the closed bar's timer is, and whether it is paused. The factory nests them in the order they\nstand: beside the time, or on a row of their own after the count.",
+                    "moduleDoc": "BarPaused — \"paused\" in the closed bar.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "BarName — who the closed bar's timer is, and whether it is paused. The factory nests them in the order they"
+                            "text": "BarPaused — \"paused\" in the closed bar."
                         }
                     ],
                     "description": "\"paused\".",
@@ -4695,13 +4695,13 @@
                 {
                     "name": "BarPaused",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarName.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/BarPaused.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
-                    "moduleDoc": "BarName.native — who the closed bar's timer is, and whether it is paused. The factory nests them in the order they\nstand: beside the time, or on a row of their own after the count.",
+                    "moduleDoc": "BarPaused.native — \"paused\" in the closed bar.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "BarName.native — who the closed bar's timer is, and whether it is paused. The factory nests them in the order they"
+                            "text": "BarPaused.native — \"paused\" in the closed bar."
                         }
                     ],
                     "description": "\"paused\".",
@@ -4889,7 +4889,9 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/timerSection",
-            "patterns": [],
+            "patterns": [
+                "Composite — nests the grab bar and the bell in one control on the amber"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -4908,8 +4910,12 @@
                     "description": "The closed section of a timer that is done or ringing: one button on the amber, with the bell at the far left.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Composite — nests the grab bar and the bell in one control on the amber"
+                        },
+                        {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4985,7 +4991,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "DoneBar",
@@ -4997,8 +5003,12 @@
                     "description": "The closed section of a timer that is done or ringing: one button on the amber, with the bell at the far left.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Composite — nests the grab bar and the bell in one control on the amber"
+                        },
+                        {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -5069,6 +5079,68 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The name of the whole button.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/timerSection/DoneButtonPair",
+            "name": "DoneButtonPair",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/timerSection",
+            "patterns": [],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "DoneButtonPair",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneButtonPair.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/timerSection",
+                    "moduleDoc": "DoneButtonPair — a done row's two buttons.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "DoneButtonPair — a done row's two buttons."
+                        }
+                    ],
+                    "description": "Add five minutes, and stop.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "add",
+                            "type": "RowAction",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        },
+                        {
+                            "name": "stop",
+                            "type": "FocusedRowAction",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
                             "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
                         }
                     ],
@@ -5097,13 +5169,13 @@
                 {
                     "name": "DoneButtonsBeside",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneRowButtons.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneButtonsBeside.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
-                    "moduleDoc": "DoneRowButtons — a done row's two buttons, beside the name or on a row under it. The factory nests the one\n`doneRowForm` decided.",
+                    "moduleDoc": "DoneButtonsBeside — a done row's buttons beside the name.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "DoneRowButtons — a done row's two buttons, beside the name or on a row under it. The factory nests the one"
+                            "text": "DoneButtonsBeside — a done row's buttons beside the name."
                         }
                     ],
                     "description": "Beside the name.",
@@ -5142,13 +5214,13 @@
                 {
                     "name": "DoneButtonsBeside",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneRowButtons.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneButtonsBeside.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
-                    "moduleDoc": "DoneRowButtons — a done row's two buttons, beside the name or on a row under it. The factory nests the one\n`doneRowForm` decided.",
+                    "moduleDoc": "DoneButtonsBeside.native — a done row's buttons beside the name.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "DoneRowButtons — a done row's two buttons, beside the name or on a row under it. The factory nests the one"
+                            "text": "DoneButtonsBeside.native — a done row's buttons beside the name."
                         }
                     ],
                     "description": "Beside the name.",
@@ -5205,13 +5277,13 @@
                 {
                     "name": "DoneButtonsUnder",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneRowButtons.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneButtonsUnder.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
-                    "moduleDoc": "DoneRowButtons — a done row's two buttons, beside the name or on a row under it. The factory nests the one\n`doneRowForm` decided.",
+                    "moduleDoc": "DoneButtonsUnder — a done row's buttons on a row under the name.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "DoneRowButtons — a done row's two buttons, beside the name or on a row under it. The factory nests the one"
+                            "text": "DoneButtonsUnder — a done row's buttons on a row under the name."
                         }
                     ],
                     "description": "On a row under the name, from the row's edge (D198).",
@@ -5250,13 +5322,13 @@
                 {
                     "name": "DoneButtonsUnder",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneRowButtons.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneButtonsUnder.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
-                    "moduleDoc": "DoneRowButtons — a done row's two buttons, beside the name or on a row under it. The factory nests the one\n`doneRowForm` decided.",
+                    "moduleDoc": "DoneButtonsUnder.native — a done row's buttons on a row under the name.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "DoneRowButtons — a done row's two buttons, beside the name or on a row under it. The factory nests the one"
+                            "text": "DoneButtonsUnder.native — a done row's buttons on a row under the name."
                         }
                     ],
                     "description": "On a row under the name, from the row's edge (D198).",
@@ -5313,13 +5385,13 @@
                 {
                     "name": "DoneRowAgo",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneRowWords.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneRowAgo.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
-                    "moduleDoc": "DoneRowWords — what stands under a done row's name and buttons: the cook's words, and on the narrowest page the\n\"Done … ago\" line after them.",
+                    "moduleDoc": "DoneRowAgo — \"Done 2 min ago\", after the cook's words on the narrowest page.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "DoneRowWords — what stands under a done row's name and buttons: the cook's words, and on the narrowest page the"
+                            "text": "DoneRowAgo — \"Done 2 min ago\", after the cook's words on the narrowest page."
                         }
                     ],
                     "description": "\"Done 2 min ago\", after the words.",
@@ -5349,13 +5421,13 @@
                 {
                     "name": "DoneRowAgo",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneRowWords.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneRowAgo.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
-                    "moduleDoc": "DoneRowWords.native — what stands under a done row's name and buttons: the cook's words, and on the narrowest\npage the \"Done … ago\" line after them.",
+                    "moduleDoc": "DoneRowAgo.native — \"Done 2 min ago\", after the cook's words on the narrowest page.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "DoneRowWords.native — what stands under a done row's name and buttons: the cook's words, and on the narrowest"
+                            "text": "DoneRowAgo.native — \"Done 2 min ago\", after the cook's words on the narrowest page."
                         }
                     ],
                     "description": "\"Done 2 min ago\", after the words.",
@@ -5465,11 +5537,11 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneRowWords.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
-                    "moduleDoc": "DoneRowWords — what stands under a done row's name and buttons: the cook's words, and on the narrowest page the\n\"Done … ago\" line after them.",
+                    "moduleDoc": "DoneRowWords — the row of the cook's words under a done row's name and buttons.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "DoneRowWords — what stands under a done row's name and buttons: the cook's words, and on the narrowest page the"
+                            "text": "DoneRowWords — the row of the cook's words under a done row's name and buttons."
                         }
                     ],
                     "description": "The words' own row, starting where `doneWordsInsetOf` says.",
@@ -5504,11 +5576,11 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/DoneRowWords.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
-                    "moduleDoc": "DoneRowWords.native — what stands under a done row's name and buttons: the cook's words, and on the narrowest\npage the \"Done … ago\" line after them.",
+                    "moduleDoc": "DoneRowWords.native — the row of the cook's words under a done row's name and buttons.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "DoneRowWords.native — what stands under a done row's name and buttons: the cook's words, and on the narrowest"
+                            "text": "DoneRowWords.native — the row of the cook's words under a done row's name and buttons."
                         }
                     ],
                     "description": "The words' own row, starting where `doneWordsInsetOf` says.",
@@ -5547,7 +5619,9 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/timerSection",
-            "patterns": [],
+            "patterns": [
+                "Composite — nests the bell, and the row's buttons and words, on the amber"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -5566,8 +5640,12 @@
                     "description": "The row of a timer that is done, on the amber: the bell and who it is, then its buttons and the step's words as\nchildren of one wrapping row.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Composite — nests the bell, and the row's buttons and words, on the amber"
+                        },
+                        {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -5624,7 +5702,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "DoneTrayRow",
@@ -5636,8 +5714,12 @@
                     "description": "The row of a timer that is done, on the amber: the bell and who it is, then its buttons and the step's words as\nchildren of one wrapping row.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Composite — nests the bell, and the row's buttons and words, on the amber"
+                        },
+                        {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -5694,7 +5776,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -5790,8 +5872,8 @@
             ]
         },
         {
-            "id": "featuresCooking/timerSection/FinishQuestion",
-            "name": "FinishQuestion",
+            "id": "featuresCooking/timerSection/FinishChoice",
+            "name": "FinishChoice",
             "group": "featuresCooking",
             "packageName": "@commise/features-cooking",
             "layer": "feature",
@@ -5806,9 +5888,9 @@
             "documented": true,
             "implementations": [
                 {
-                    "name": "FinishQuestion",
+                    "name": "FinishChoice",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishQuestion.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishChoice.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
                     "moduleDoc": "",
                     "moduleTags": [],
@@ -5864,9 +5946,9 @@
                     "kind": "render"
                 },
                 {
-                    "name": "FinishQuestion",
+                    "name": "FinishChoice",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishQuestion.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishChoice.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
                     "moduleDoc": "",
                     "moduleTags": [],
@@ -6406,12 +6488,13 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/timerSection",
-            "patterns": [],
-            "platforms": [
-                "web",
-                "native"
+            "patterns": [
+                "Variant — the paused inks and buttons over `LiveRowLayout`"
             ],
-            "crossPlatform": true,
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
             "propsDiverge": false,
             "documented": true,
             "implementations": [
@@ -6425,8 +6508,12 @@
                     "description": "The row of a paused timer.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Variant — the paused inks and buttons over `LiveRowLayout`"
+                        },
+                        {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -6498,92 +6585,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
-                },
-                {
-                    "name": "PausedTrayRow",
-                    "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/PausedTrayRow.native.tsx",
-                    "dir": "packages/apps/commise/features/cooking/src/timerSection",
-                    "moduleDoc": "",
-                    "moduleTags": [],
-                    "description": "The row of a paused timer.",
-                    "tags": [
-                        {
-                            "name": "componentKind",
-                            "text": "render"
-                        }
-                    ],
-                    "detectedBy": "react-docgen-typescript",
-                    "exportKind": "named",
-                    "props": [
-                        {
-                            "name": "cancel",
-                            "type": "RowControl",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        },
-                        {
-                            "name": "fraction",
-                            "type": "number",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        },
-                        {
-                            "name": "line",
-                            "type": "string | undefined",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "Where the timer is: its step, or its recipe. None when the name says it already.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        },
-                        {
-                            "name": "name",
-                            "type": "string",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        },
-                        {
-                            "name": "spoken",
-                            "type": "string",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The name of the row.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        },
-                        {
-                            "name": "time",
-                            "type": "string",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        },
-                        {
-                            "name": "toggle",
-                            "type": "RowControl",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        }
-                    ],
-                    "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -6594,7 +6596,9 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/timerSection",
-            "patterns": [],
+            "patterns": [
+                "Adapter — a pull becomes onPull"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -6612,6 +6616,10 @@
                     "moduleTags": [],
                     "description": "An area that a pull up opens.",
                     "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Adapter — a pull becomes onPull"
+                        },
                         {
                             "name": "componentKind",
                             "text": "orchestration"
@@ -6644,6 +6652,10 @@
                     "description": "An area that a pull up opens.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Adapter — a pull becomes onPull"
+                        },
+                        {
                             "name": "componentKind",
                             "text": "orchestration"
                         }
@@ -6674,7 +6686,9 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/timerSection",
-            "patterns": [],
+            "patterns": [
+                "Adapter — a pull becomes onPull"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -6692,6 +6706,10 @@
                     "moduleTags": [],
                     "description": "An area that a pull down closes.",
                     "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Adapter — a pull becomes onPull"
+                        },
                         {
                             "name": "componentKind",
                             "text": "orchestration"
@@ -6723,6 +6741,10 @@
                     "moduleTags": [],
                     "description": "An area that a pull down closes.",
                     "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Adapter — a pull becomes onPull"
+                        },
                         {
                             "name": "componentKind",
                             "text": "orchestration"
@@ -6814,12 +6836,13 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/timerSection",
-            "patterns": [],
-            "platforms": [
-                "web",
-                "native"
+            "patterns": [
+                "Variant — the running inks and buttons over `LiveRowLayout`"
             ],
-            "crossPlatform": true,
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
             "propsDiverge": false,
             "documented": true,
             "implementations": [
@@ -6833,8 +6856,12 @@
                     "description": "The row of a running timer.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Variant — the running inks and buttons over `LiveRowLayout`"
+                        },
+                        {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -6906,92 +6933,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
-                },
-                {
-                    "name": "RunningTrayRow",
-                    "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/RunningTrayRow.native.tsx",
-                    "dir": "packages/apps/commise/features/cooking/src/timerSection",
-                    "moduleDoc": "",
-                    "moduleTags": [],
-                    "description": "The row of a running timer.",
-                    "tags": [
-                        {
-                            "name": "componentKind",
-                            "text": "render"
-                        }
-                    ],
-                    "detectedBy": "react-docgen-typescript",
-                    "exportKind": "named",
-                    "props": [
-                        {
-                            "name": "cancel",
-                            "type": "RowControl",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        },
-                        {
-                            "name": "fraction",
-                            "type": "number",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        },
-                        {
-                            "name": "line",
-                            "type": "string | undefined",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "Where the timer is: its step, or its recipe. None when the name says it already.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        },
-                        {
-                            "name": "name",
-                            "type": "string",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        },
-                        {
-                            "name": "spoken",
-                            "type": "string",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The name of the row.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        },
-                        {
-                            "name": "time",
-                            "type": "string",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        },
-                        {
-                            "name": "toggle",
-                            "type": "RowControl",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        }
-                    ],
-                    "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -7100,7 +7042,9 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/timerSection",
-            "patterns": [],
+            "patterns": [
+                "Composite — nests the Start button and its refusal"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -7119,8 +7063,12 @@
                     "description": "Start the step's timer: the width of the step's text column, at most 360.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Composite — nests the Start button and its refusal"
+                        },
+                        {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -7223,7 +7171,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "StartButton",
@@ -7235,8 +7183,12 @@
                     "description": "Start the step's timer: the width of the step's text column, at most 360.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Composite — nests the Start button and its refusal"
+                        },
+                        {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -7339,7 +7291,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -7350,7 +7302,9 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/timerSection",
-            "patterns": [],
+            "patterns": [
+                "Composite — nests the clock and the words where Start stood"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -7369,8 +7323,12 @@
                     "description": "What stands where Start stood: its place, size and line, so that nothing moves. It takes the focus Start had.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Composite — nests the clock and the words where Start stood"
+                        },
+                        {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -7464,7 +7422,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "StartedLine",
@@ -7476,8 +7434,12 @@
                     "description": "What stands where Start stood: its place, size and line, so that nothing moves. It takes the focus Start had.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Composite — nests the clock and the words where Start stood"
+                        },
+                        {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -7571,7 +7533,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -7582,7 +7544,9 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/timerSection",
-            "patterns": [],
+            "patterns": [
+                "Composite — nests the grab bar and the shrinking line in one control"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -7692,8 +7656,12 @@
                     "description": "The closed section of a running or paused timer: one button that opens the tray.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Composite — nests the grab bar and the shrinking line in one control"
+                        },
+                        {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -7771,7 +7739,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -7886,7 +7854,9 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/timerSection",
-            "patterns": [],
+            "patterns": [
+                "Adapter — the Back of the phone closes the section"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -7945,6 +7915,10 @@
                     "description": "The open section: its heading and its rows, one under the other. It takes Back while it is open.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Adapter — the Back of the phone closes the section"
+                        },
+                        {
                             "name": "componentKind",
                             "text": "orchestration"
                         }
@@ -7984,7 +7958,9 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/timerSection",
-            "patterns": [],
+            "patterns": [
+                "Composite — nests the heading and the Close button"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -8002,6 +7978,10 @@
                     "moduleTags": [],
                     "description": "The row of the open section's heading and Close.",
                     "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Composite — nests the heading and the Close button"
+                        },
                         {
                             "name": "componentKind",
                             "text": "orchestration"
@@ -8052,6 +8032,10 @@
                     "description": "The row of the open section's heading and Close.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Composite — nests the heading and the Close button"
+                        },
+                        {
                             "name": "componentKind",
                             "text": "orchestration"
                         }
@@ -8090,6 +8074,86 @@
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/timerSection/TrayHeight",
+            "name": "TrayHeight",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/timerSection",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "TrayHeight",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/TrayHeight.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/timerSection",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "The height of the open section's rows.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "maxHeight",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The height that shows four whole rows, where there are more.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "TrayHeight",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/TrayHeight.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/timerSection",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "The height of the open section's rows.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "maxHeight",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The height that shows four whole rows, where there are more.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
                 }
             ]
         },
@@ -8216,25 +8280,24 @@
             ]
         },
         {
-            "id": "featuresCooking/timerSection/TrayRows",
-            "name": "TrayRows",
+            "id": "featuresCooking/timerSection/TrayScroller",
+            "name": "TrayScroller",
             "group": "featuresCooking",
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/timerSection",
             "patterns": [],
             "platforms": [
-                "web",
-                "native"
+                "web"
             ],
-            "crossPlatform": true,
+            "crossPlatform": false,
             "propsDiverge": false,
             "documented": true,
             "implementations": [
                 {
-                    "name": "TrayRows",
+                    "name": "TrayScroller",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/TrayRows.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/TrayScroller.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
                     "moduleDoc": "",
                     "moduleTags": [],
@@ -8255,55 +8318,6 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The name of the scroller.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        },
-                        {
-                            "name": "maxHeight",
-                            "type": "number",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": null,
-                            "description": "The height that shows four whole rows, where there are more.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        }
-                    ],
-                    "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
-                },
-                {
-                    "name": "TrayRows",
-                    "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/TrayRows.native.tsx",
-                    "dir": "packages/apps/commise/features/cooking/src/timerSection",
-                    "moduleDoc": "",
-                    "moduleTags": [],
-                    "description": "The rows of the open section, which scroll.",
-                    "tags": [
-                        {
-                            "name": "componentKind",
-                            "text": "render"
-                        }
-                    ],
-                    "detectedBy": "react-docgen-typescript",
-                    "exportKind": "named",
-                    "props": [
-                        {
-                            "name": "label",
-                            "type": "string",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The name of the scroller.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        },
-                        {
-                            "name": "maxHeight",
-                            "type": "number",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": null,
-                            "description": "The height that shows four whole rows, where there are more.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
                         }
                     ],

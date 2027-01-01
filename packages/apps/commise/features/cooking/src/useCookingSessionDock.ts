@@ -8,7 +8,8 @@
  * @pattern Headless hook — the dock and focus wiring of the two session screens, written once
  */
 import { useLocale } from '@commise/i18n/react';
-import type { FocusRequestStore } from '@commise/ui/focus-request';
+import { createFocusRequestStore, type FocusRequestStore } from '@commise/ui/focus-request';
+import { useState } from 'react';
 
 import type { CookingRecipe } from './cookingViewProps.js';
 import { stepOfferMs } from './timer/stepOfferMs.js';
@@ -48,7 +49,8 @@ export function useCookingSessionDock({
     moves,
 }: CookingSessionDockInput): CookingSessionDock {
     const stepIndex = position - 1;
-    const focusStore = useCookingFocus({ finished, moves });
+    const [focusStore] = useState(createFocusRequestStore);
+    useCookingFocus(focusStore, { finished, moves });
     const timerDock = useCookingTimerDock({
         recipe,
         stepIndex,

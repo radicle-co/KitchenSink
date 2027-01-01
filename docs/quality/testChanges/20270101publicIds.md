@@ -23,7 +23,7 @@ TEST-CHANGE: `packages/services/recipe-service/src/recipes/__tests__/recipeNutri
 - coverage: Unchanged. No case of this file calls the new dependency.
 - reviewer: qse
 
-TEST-CHANGE: `packages/tools/repoGuards/__tests__/integrationSubjectRole.test.ts` blob=f66697773171073cc3c34be4bccfbccc7d6043f4
+TEST-CHANGE: `packages/tools/repoGuards/__tests__/integrationSubjectRole.test.ts` blob=7ac9238630115c5f0d55aa84fefa11cf1065e592
 
 - kind: specialCase
 - reason: the exact list of files that may use the stand-in master role has two more files: `tests/support/scratchDatabase.ts`, which makes the scratch database of a suite that migrates it itself, and `publicIds.e2e.test.ts`, which reads another role's lock waits through that database's master. The surface now names `createScratchDatabase`, so a suite that takes it must be listed.

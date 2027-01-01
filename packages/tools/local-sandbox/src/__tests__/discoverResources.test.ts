@@ -93,6 +93,10 @@ describe('summarizeRequirements', () => {
 });
 
 describe('the support table itself', () => {
+    it('holds the public-reader signing key as unsupported, so a local run never waits for one', () => {
+        expect(LOCAL_SUPPORT['Custom::PublicReaderSigningKey']?.kind).toBe('unsupported');
+    });
+
     it('is big enough to be a real table, not a stub', () => {
         // Anti-vacuity: an empty table would make every "undecided" assertion above pass for the wrong reason.
         expect(Object.keys(LOCAL_SUPPORT).length).toBeGreaterThan(15);

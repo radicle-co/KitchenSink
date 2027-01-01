@@ -174,3 +174,14 @@ describe('ed25519Jwk', () => {
         await expect(ed25519JwkKind.read(value)).resolves.toStrictEqual({ state: 'absent' });
     });
 });
+
+describe('the remote search kind', () => {
+    // An RSA-PSS key has the same PKCS#8 header and modulus, and CloudFront cannot verify with it.
+    it('reads an RSA-PSS 2048 private key as unusable', async () => {
+        const pem = generateKeyPairSync('rsa-pss', { modulusLength: 2048 })
+            .privateKey.export({ type: 'pkcs8', format: 'pem' })
+            .toString();
+
+        await expect(rsa2048PemKind.read(pem)).resolves.toStrictEqual({ state: 'unusable' });
+    });
+});

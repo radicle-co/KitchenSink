@@ -36,7 +36,10 @@ describe('PublicReaderTokenSigner', () => {
     it('signs a token with the key id in the header and the contract claims, issued now for 60 seconds', async () => {
         const { stored, publicJwk, kid } = await makeStoredKey();
 
-        const token = await new PublicReaderTokenSigner(stored).sign();
+        const signer = new PublicReaderTokenSigner(stored);
+        const token = await signer.sign();
+
+        expect(signer.isUsable).toBe(true);
 
         const { payload, protectedHeader } = await jwtVerify(token ?? '', await importJWK(publicJwk, 'EdDSA'));
         const issuedAt = Math.floor(Date.parse('2026-01-02T03:04:05.678Z') / 1_000);

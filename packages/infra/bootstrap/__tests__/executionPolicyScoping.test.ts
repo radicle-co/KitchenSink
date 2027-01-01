@@ -437,8 +437,10 @@ describe('executionPolicy — the public read firewall list', () => {
         `arn:aws:wafv2:${REGION}:${ACCOUNT}:global/rulegroup/kitchensink-public-read-prod/x`,
         `arn:aws:wafv2:${REGION}:${ACCOUNT}:global/ipset/kitchensink-public-read-prod/x`,
     ])('gives production nothing on %s', (resource) => {
+        const built = documents(QUALIFIERS.prod);
+
         for (const action of WEB_ACL_ACTIONS) {
-            expect(anyAllow(documents(QUALIFIERS.prod), `wafv2:${action}`, resource), action).toBe(false);
+            expect(anyAllow(built, `wafv2:${action}`, resource), action).toBe(false);
         }
     });
 
@@ -447,8 +449,9 @@ describe('executionPolicy — the public read firewall list', () => {
         [QUALIFIERS.nonprod, []],
         [QUALIFIERS.account, []],
     ])('gives %s exactly these list actions of the whole service', (qualifier, expected) => {
+        const built = documents(qualifier);
         const granted = iamCatalogue.services['wafv2'].actions.filter((action) =>
-            anyAllow(documents(qualifier), `wafv2:${action}`, PUBLIC_READ_LIST),
+            anyAllow(built, `wafv2:${action}`, PUBLIC_READ_LIST),
         );
 
         expect(granted).toEqual(expected);

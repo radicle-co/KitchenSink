@@ -91,8 +91,7 @@ export const accountErasureJobs = pgTable(
         removedRecipeIds: jsonb('removed_recipe_ids').$type<string[]>(),
 
         // 0105 — `{ recipe id: recipe media key | null }` for the same removed set, written in the same statement.
-        // `null` means the recipe was removed before it had a key that this job could keep. NULL (the column) means
-        // the job's writer did not record keys.
+        // `null` means the recipe was removed before it had a key that this job could keep.
         removedMediaKeys: jsonb('removed_media_keys').$type<Record<string, string | null>>(),
 
         // ── R8 audit fields (CR-002 / U4a — migration 0018) ────────────────────────────────────────────
@@ -123,6 +122,10 @@ export const accountErasureJobs = pgTable(
         check(
             'erasure_jobs_removed_media_keys_check',
             sql`${table.removedMediaKeys} IS NULL OR jsonb_typeof(${table.removedMediaKeys}) = 'object'`,
+        ),
+        check(
+            'erasure_jobs_removed_recipes_keyed_check',
+            sql`COALESCE(${table.removedRecipeIds}, '[]'::jsonb) <@ COALESCE(jsonb_path_query_array(${table.removedMediaKeys}, '$.keyvalue().key'), '[]'::jsonb)`,
         ),
         check('erasure_jobs_status_check', sql`${table.status} IN ('queued', 'running', 'completed', 'failed')`),
         // trigger_source is a two-value audit enum; the CHECK is the DB-level guard mirroring

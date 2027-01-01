@@ -11,6 +11,7 @@ import {
     laterPublicVersionOfferSchema,
     publicVersionJobResponseSchema,
     publicVersionOfferResponseSchema,
+    publicVersionSourceViewSchema,
     publicVersionOfferSchema,
     publicVersionOfferViewSchema,
     publicVersionRefusalSchema,
@@ -306,6 +307,19 @@ describe('an answer from a server with a later limit or word', () => {
         const offer = { kind: 'publicOnly', credit: 'free' };
 
         expect(publicVersionOfferResponseSchema.safeParse({ offer }).success).toBe(false);
+    });
+});
+
+describe('a broken value is refused, never read as absent', () => {
+    it.each([
+        ['an offer of null', publicVersionOfferResponseSchema, { offer: null }],
+        ['an offer that is a word', publicVersionOfferResponseSchema, { offer: 'choice' }],
+        ['an offer kind that is a number', publicVersionOfferResponseSchema, { offer: { kind: 42 } }],
+        ['a source of null', publicVersionSourceViewSchema, null],
+        ['a job answer of null', publicVersionJobResponseSchema, null],
+        ['a job answer that is a word', publicVersionJobResponseSchema, 'ready'],
+    ])('refuses %s', (_name, schema, value) => {
+        expect(schema.safeParse(value).success).toBe(false);
     });
 });
 

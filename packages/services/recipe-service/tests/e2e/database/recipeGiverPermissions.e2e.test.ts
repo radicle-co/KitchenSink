@@ -281,8 +281,8 @@ describe('recipe_giver_permissions (migration 0122)', () => {
 
             expect(await refusal(original)).toBe('REVOKED');
             expect(await refusal(sister)).toBe('REVOKED');
-            expect(await refusal(await recipe({ clonedFrom: grandchild }))).toBe('REVOKED');
             expect(await family(sister)).toStrictEqual([original, middle, grandchild, sister].sort());
+            expect(await refusal(await recipe({ clonedFrom: grandchild }))).toBe('REVOKED');
         });
 
         it('stops at the owner', async () => {

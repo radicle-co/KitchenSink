@@ -98,10 +98,10 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCo
 - coverage: every row lives on in `useCookingSectionScreen.integration.test`: no focus on opening, the step’s words after a move, the title on Done and the step’s words after Cook it again, and one alarm sound across leaving and coming back.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.dock.yoga.native.test.tsx` blob=5f0b9d4b4868d576f7276ff68b7811dae0cb7f60
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.dock.yoga.native.test.tsx` blob=fd2ed3e92905cfef3375366c9d3a156e98249ea3
 
 - kind: fixtureEdit
-- reason: the dock is made by `cookingDockElement`, and a box stands for the bar, which the Yoga helper cannot lay out.
+- reason: the dock is made by `cookingDockElement`, and a box stands for the bar, which the Yoga helper cannot lay out. One row is added: the open section beside the buttons is no higher than the dock.
 - coverage: its three claims stay. The side space of the real bar is held by "gives the closed bar its own space at both sides" in `CookingScreen.section.native.test`, red without `paddingHorizontal` in `TimerBar.native`.
 - reviewer: qse
 
@@ -224,10 +224,10 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/timerSt
 - coverage: these files. The limit rows use nine filler timers and expect the eleventh to be refused.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/timerStoreKept.test.ts` blob=f7631c77f9cb5fed47fec7318cec069155ef990a
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/timerStoreKept.test.ts` blob=5b494098a8acc139c249b220c6db9a8531fc2159
 
 - kind: assertionEdit
-- reason: a cook may hold ten timers, a refused start gives back its Undo and is told, and a start takes only its own offer’s Undo.
+- reason: a cook may hold ten timers, a refused start gives back its Undo and is told, and a start takes only its own offer’s Undo. A refused start now also says its recipe and its step.
 - coverage: these files. The limit rows use nine filler timers and expect the eleventh to be refused.
 - reviewer: qse
 

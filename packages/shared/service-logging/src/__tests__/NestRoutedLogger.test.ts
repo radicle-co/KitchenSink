@@ -26,7 +26,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderLogAttributes } from '../logAttributes.js';
 
-const { emitLogRecord } = vi.hoisted(() => ({ emitLogRecord: vi.fn() }));
+const { emitLogRecord } = vi.hoisted(() => ({
+    emitLogRecord: vi.fn<(level: string, message: string, attributes: Record<string, unknown>) => void>(),
+}));
 
 vi.mock('../logSink.js', () => ({ emitLogRecord }));
 
@@ -67,8 +69,18 @@ describe('NestRoutedLogger', () => {
     });
 
     it.each([
-        ['as the message', (logger: InstanceType<typeof NestRoutedLogger>, error: Error) => logger.error(error)],
-        ['after the message', (logger: InstanceType<typeof NestRoutedLogger>, error: Error) => logger.warn('x', error)],
+        [
+            'as the message',
+            (logger: InstanceType<typeof NestRoutedLogger>, error: Error) => {
+                logger.error(error);
+            },
+        ],
+        [
+            'after the message',
+            (logger: InstanceType<typeof NestRoutedLogger>, error: Error) => {
+                logger.warn('x', error);
+            },
+        ],
     ])('writes a failed statement without its values, passed %s', (_case, say) => {
         const thrown = Object.assign(new Error('Failed query: select $1\nparams: zanzibar-quince'), {
             query: 'select $1',
@@ -77,8 +89,8 @@ describe('NestRoutedLogger', () => {
 
         say(new NestRoutedLogger(), thrown);
 
-        const [, message, attributes] = emitLogRecord.mock.calls[0] ?? [];
-        const written = inspect([message, renderLogAttributes(attributes)]);
+        const [, message, attributes] = emitLogRecord.mock.calls.at(0) ?? [];
+        const written = inspect([message, renderLogAttributes(attributes ?? {})]);
 
         expect(written).toContain('select $1');
         expect(written).not.toContain('zanzibar-quince');

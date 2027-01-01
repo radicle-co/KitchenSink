@@ -744,10 +744,11 @@ export class IngredientsService {
             { key, phrase: name },
             { userId, caller, signal: undefined },
             {
-                onTierFailure: (tier, error) =>
+                onTierFailure: (tier, error) => {
                     this.logger.warn(`Resolution tier '${tier}' failed; falling through to the food service.`, {
                         error,
-                    }),
+                    });
+                },
             },
         );
 

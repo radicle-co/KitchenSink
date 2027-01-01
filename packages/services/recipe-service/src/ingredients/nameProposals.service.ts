@@ -71,10 +71,11 @@ export class NameProposalsService {
             { key, phrase: name },
             { userId, caller, signal: undefined },
             {
-                onTierFailure: (tier, error) =>
+                onTierFailure: (tier, error) => {
                     this.logger.warn(`Name proposals: tier '${tier}' could not be read; offering the others.`, {
                         error,
-                    }),
+                    });
+                },
             },
         );
         const named = await Promise.all(

@@ -115,7 +115,6 @@ export const SourceStatementSheet: FC<SourceStatementSheetProps> = ({
                             focusRequested={field.focusRequested}
                             onFocusRequestHandled={() => dispatch({ type: 'focusHandled' })}
                             onChangeText={(text) => dispatch({ type: field.kind, text })}
-                            onSubmit={onConfirm}
                         />
                         {field.error === undefined ? null : (
                             <p id={fieldErrorId(fieldId)} className="text-caption text-danger-text">

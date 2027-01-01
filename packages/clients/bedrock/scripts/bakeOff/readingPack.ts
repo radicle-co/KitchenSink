@@ -15,7 +15,7 @@ export interface PackItem {
 }
 
 /** A source as a reader and the owner see it. */
-export interface Source {
+interface Source {
     readonly title: string;
     readonly ingredients: readonly string[];
     readonly steps: readonly string[];

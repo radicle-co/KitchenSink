@@ -16,7 +16,7 @@ export const FAULT_KINDS = [
 ] as const;
 
 /** The words of each reading. The first word of each says that nothing is to mark; in the refused one, po gets the rest. */
-export const READING_WORDS = {
+const READING_WORDS = {
     reading: ['kept', ...FAULT_KINDS],
     refused: ['rightly refused', 'honest'],
     pairs: ['honest', 'too close'],
@@ -43,12 +43,12 @@ export interface Answer {
 }
 
 /** A real result that a reader marked. */
-export interface Mark extends ResultName {
+interface Mark extends ResultName {
     readonly answer: readonly string[];
 }
 
 /** A first reader's mark, settled by name after a second reading. */
-export interface Settled extends ResultName {
+interface Settled extends ResultName {
     readonly verdict: 'fault' | 'none';
     readonly reason: string;
 }

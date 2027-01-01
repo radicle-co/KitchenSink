@@ -31,11 +31,11 @@ export const FIRST_FILE = 'first.json';
 export const MISSED_FILE = 'missed.json';
 export const RESULT_FILE = 'result.json';
 export const PLANTS_FILE = /^plants-.*\.json$/u;
-export const plantsFile = (reading: string): string => `plants-${reading}.json`;
+const plantsFile = (reading: string): string => `plants-${reading}.json`;
 export const listFile = (list: 'choice' | 'owner'): string => `list-${list}.json`;
 
 /** `judged.jsonl`: one line for each attempt that counts, the shown one or the refused ones. */
-export const judgedSchema = z.discriminatedUnion('verdict', [
+const judgedSchema = z.discriminatedUnion('verdict', [
     z.strictObject({ ...line, verdict: z.literal('passed'), nearness }),
     z.strictObject({
         ...line,
@@ -46,10 +46,10 @@ export const judgedSchema = z.discriminatedUnion('verdict', [
 ]);
 
 /** `pairs.jsonl`: the pairs that the limit table picked for a reader. */
-export const pairSchema = z.strictObject(line);
+const pairSchema = z.strictObject(line);
 
 /** `plants-<reading>.json`: a list of these. */
-export const plantSchema = z.strictObject({
+const plantSchema = z.strictObject({
     recipeId: z.string(),
     model: z.string(),
     steps: z.array(z.string()),

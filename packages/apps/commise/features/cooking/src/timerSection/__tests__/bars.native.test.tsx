@@ -52,7 +52,7 @@ const running = (over: Partial<TimerBarProps> = {}): TimerBarProps => ({
         </>
     ),
     fraction: 0.25,
-    edges: { side: 16, above: 8, under: 12 },
+    edges: { side: 16, above: 8, under: 12, corner: 24 },
     spoken: 'Timers. Water, 3 minutes 12 seconds left. Open.',
     onPress: vi.fn(),
     ...over,
@@ -63,7 +63,7 @@ const done = (over: Partial<DoneBarProps> = {}): DoneBarProps => ({
     nameRole: 'timerFigure',
     doneWord: 'done',
     lines: ['Tap to silence'],
-    edges: { side: 16, above: 8, under: 12 },
+    edges: { side: 16, above: 8, under: 12, corner: 24 },
     spoken: 'Timers. Garlic done. Silence and open.',
     onPress: vi.fn(),
     ...over,
@@ -225,7 +225,7 @@ describe('the closed section', () => {
 
     it('takes the grab bar out of the flow, above the bar, where the dock is one row', () => {
         Object.assign(viewport, { width: 844, height: 390 });
-        render(<TimerBar {...running({ edges: { side: 0, above: 0, under: 0 } })} />);
+        render(<TimerBar {...running({ edges: { side: 0, above: 0, under: 0, corner: 0 } })} />);
 
         expect(style('grab-bar', 'position')).toBe('absolute');
         expect(style('grab-bar', 'top')).toBe('-16px');
@@ -234,7 +234,7 @@ describe('the closed section', () => {
 
     it('keeps the grab bar of an amber one-row dock in sight', () => {
         Object.assign(viewport, { width: 844, height: 390 });
-        render(<DoneBar {...done({ edges: { side: 0, above: 0, under: 0 } })} />);
+        render(<DoneBar {...done({ edges: { side: 0, above: 0, under: 0, corner: 0 } })} />);
 
         expect(style('bar-amber', 'overflow')).toBe('visible');
         expect(style('bar-body', 'paddingBottom')).toBe('0px');

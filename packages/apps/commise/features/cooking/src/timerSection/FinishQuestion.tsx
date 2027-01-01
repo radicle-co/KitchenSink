@@ -12,11 +12,7 @@ import { useTimerFocus } from './useTimerFocus.js';
  */
 export const FinishQuestion: FC<FinishQuestionProps> = ({ words, back, stop, keep }) => (
     <div className="flex flex-col gap-[8px]">
-        <h2
-            tabIndex={-1}
-            className="text-body-strong text-ink"
-            {...useTimerFocus<HTMLHeadingElement>(TIMER_FINISH_FOCUS_ID)}
-        >
+        <h2 tabIndex={-1} className="text-body-strong text-ink" {...useTimerFocus(TIMER_FINISH_FOCUS_ID)}>
             {words}
         </h2>
         <div className="flex flex-wrap gap-[8px]">

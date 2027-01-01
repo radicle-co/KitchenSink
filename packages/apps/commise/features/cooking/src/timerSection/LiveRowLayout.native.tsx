@@ -15,7 +15,8 @@ const TIME_COLUMN_PX = 100;
  * A live row: the time in its own column, who the timer is, its buttons, and its line under them. On a narrow page the
  * words take the first line, and the time and the buttons the second.
  *
- * @componentKind render
+ * @pattern Policy — the room decides which of the two arrangements
+ * @componentKind orchestration
  */
 export const LiveRowLayout: FC<LiveRowLayoutProps> = ({
     time,

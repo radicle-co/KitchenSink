@@ -20,7 +20,7 @@ export const StartedLine: FC<StartedLineProps> = ({ words, spoken, icon }) => (
             tabIndex={-1}
             aria-label={spoken}
             className={`flex w-full max-w-[360px] items-center justify-center gap-[8px] rounded-full text-card-title text-on-action-soft ${SNUG_LARGE_HEIGHT_CLASS} ${FOCUS_RING_CLASS.offset}`}
-            {...useTimerFocus<HTMLDivElement>(TIMER_STARTED_FOCUS_ID)}
+            {...useTimerFocus(TIMER_STARTED_FOCUS_ID)}
         >
             {icon === undefined ? null : (
                 <Icon name={icon} size={BUTTON_GLYPH_SIZE} scaleWith={{ role: 'cardTitle' }} />

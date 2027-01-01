@@ -23,7 +23,7 @@ export const TimerBar: FC<TimerBarProps> = ({ time, timeInk, fill, fraction, chi
         aria-label={spoken}
         onClick={onPress}
         className={`flex w-full flex-col gap-[12px] relative text-start ${PAGE_CLASS.section} ${PAGE_CLASS.barAbove} ${FOCUS_RING_CLASS.inset}`}
-        {...useTimerFocus<HTMLButtonElement>(TIMER_SECTION_FOCUS_ID)}
+        {...useTimerFocus(TIMER_SECTION_FOCUS_ID)}
     >
         <GrabBar fill="lineControl" />
         <span

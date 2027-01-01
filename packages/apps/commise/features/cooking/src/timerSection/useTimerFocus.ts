@@ -1,28 +1,25 @@
 /**
  * @module useTimerFocus — the focus of a node of the timer section on web.
  *
- * @pattern Observer — the node answers the screen's focus-request store; the ref is the DOM node `.focus()` needs
+ * @pattern Observer — the node answers the screen's focus-request store
  */
 import { useFocusTarget, type FocusTargetHandlers } from '@commise/ui/focus-request';
-import { useRef, type RefObject } from 'react';
 
 /**
- * The ref and handlers of a node of the timer section.
- *
+ * The id and handlers of a node of the timer section.
  *
  * @param focusId - The id the node answers to.
  * @returns What the node takes.
  * @sideEffect Takes focus when the screen asks for it.
  */
-export function useTimerFocus<Node extends HTMLElement = HTMLElement>(
-    focusId: string,
-): FocusTargetHandlers & { readonly ref: RefObject<Node | null> } {
-    const ref = useRef<Node>(null);
+export function useTimerFocus(focusId: string): FocusTargetHandlers & { readonly id: string } {
     const handlers = useFocusTarget(focusId, () => {
-        ref.current?.focus();
+        const node = document.getElementById(focusId);
 
-        return document.activeElement === ref.current;
+        node?.focus();
+
+        return node !== null && document.activeElement === node;
     });
 
-    return { ref, ...handlers };
+    return { id: focusId, ...handlers };
 }

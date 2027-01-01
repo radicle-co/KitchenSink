@@ -25,12 +25,12 @@ export const DoneBar: FC<DoneBarProps> = ({ name, nameRole, doneWord, lines, chi
     const scale = useTextScale();
 
     return (
-        // A one-row dock is amber itself: nothing to round, and the grab bar above the bar must not be cut.
+        // A one-row dock is amber itself: no corner, and the grab bar above the bar must not be cut.
         <YStack
             testID="bar-amber"
-            borderTopLeftRadius={edges.above === 0 ? 0 : 24}
-            borderTopRightRadius={edges.above === 0 ? 0 : 24}
-            overflow={edges.above === 0 ? 'visible' : 'hidden'}
+            borderTopLeftRadius={edges.corner}
+            borderTopRightRadius={edges.corner}
+            overflow={edges.corner === 0 ? 'visible' : 'hidden'}
         >
             <Surface tone="ringing">
                 <PressScale

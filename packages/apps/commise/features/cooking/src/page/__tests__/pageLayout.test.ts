@@ -229,7 +229,8 @@ describe('frameEdges', () => {
             844,
             { top: 16, side: 16 },
             { top: 16, side: 16, bottom: 16, gap: 16 },
-            { side: 16, above: 8, under: 12 },
+            { side: 16, above: 8, under: 12, corner: 24 },
+            { start: 16, end: 16, strip: 12, bar: 8 },
         ],
         [
             'a tablet upright',
@@ -237,7 +238,8 @@ describe('frameEdges', () => {
             1180,
             { top: 24, side: 90 },
             { top: 16, side: 90, bottom: 16, gap: 16 },
-            { side: 90, above: 8, under: 12 },
+            { side: 90, above: 8, under: 12, corner: 24 },
+            { start: 90, end: 90, strip: 12, bar: 8 },
         ],
         [
             'a narrow tablet',
@@ -245,7 +247,8 @@ describe('frameEdges', () => {
             900,
             { top: 24, side: 24 },
             { top: 16, side: 24, bottom: 16, gap: 16 },
-            { side: 24, above: 8, under: 12 },
+            { side: 24, above: 8, under: 12, corner: 24 },
+            { start: 24, end: 24, strip: 12, bar: 8 },
         ],
         [
             'a phone sideways',
@@ -253,7 +256,8 @@ describe('frameEdges', () => {
             390,
             { top: 12, side: 24 },
             { top: 24, side: 24, bottom: 12, gap: 32 },
-            { side: 0, above: 0, under: 0 },
+            { side: 0, above: 0, under: 0, corner: 0 },
+            { start: 24, end: 0, strip: 8, bar: 8 },
         ],
         [
             'a desktop',
@@ -261,11 +265,24 @@ describe('frameEdges', () => {
             800,
             { top: 24, side: 32 },
             { top: 24, side: 32, bottom: 24, gap: 64 },
-            { side: 0, above: 0, under: 0 },
+            { side: 0, above: 0, under: 0, corner: 0 },
+            { start: 32, end: 0, strip: 12, bar: 8 },
         ],
-    ] as const)('pads the header, the dock and the section of %s', (_name, width, height, header, dock, section) => {
-        expect(frameEdges({ width, height, scale: 1 })).toEqual({ header, dock, section });
-    });
+        [
+            'a narrow phone sideways',
+            667,
+            375,
+            { top: 12, side: 24 },
+            { top: 24, side: 24, bottom: 12, gap: 32 },
+            { side: 0, above: 0, under: 0, corner: 0 },
+            { start: 24, end: 24, strip: 16, bar: 6 },
+        ],
+    ] as const)(
+        'pads the header, the dock and the section of %s',
+        (_name, width, height, header, dock, section, openSection) => {
+            expect(frameEdges({ width, height, scale: 1 })).toEqual({ header, dock, section, openSection });
+        },
+    );
 });
 
 describe('stepSpaceAbove', () => {

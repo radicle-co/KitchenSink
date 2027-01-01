@@ -31,7 +31,7 @@ const running = (over: Partial<TimerBarProps> = {}): TimerBarProps => ({
         </>
     ),
     fraction: 0.25,
-    edges: { side: 16, above: 8, under: 12 },
+    edges: { side: 16, above: 8, under: 12, corner: 24 },
     spoken: 'Timers. Water, 3 minutes 12 seconds left. Open.',
     onPress: vi.fn(),
     ...over,
@@ -42,7 +42,7 @@ const done = (over: Partial<DoneBarProps> = {}): DoneBarProps => ({
     nameRole: 'timerFigure',
     doneWord: 'done',
     lines: ['Tap to silence'],
-    edges: { side: 16, above: 8, under: 12 },
+    edges: { side: 16, above: 8, under: 12, corner: 24 },
     spoken: 'Timers. Garlic done. Silence and open.',
     onPress: vi.fn(),
     ...over,

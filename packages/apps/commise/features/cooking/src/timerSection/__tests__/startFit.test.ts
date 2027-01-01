@@ -1,4 +1,5 @@
 /** Mutation lens: keep the clock when it does not fit, take the short words before the clock leaves, and a row fails. */
+import { snugButtonWidth } from '@commise/ui/button';
 import { describe, expect, it } from 'vitest';
 
 import { startFit } from '../startFit.js';
@@ -26,5 +27,13 @@ describe('startFit (spec 6 and 18.3)', () => {
     it('keeps Start’s one label, and lets only its clock go', () => {
         expect(startFit(START, at(390, 1))).toEqual({ words: 'Start 5 min', glyph: 'timer' });
         expect(startFit(START, at(200, 2))).toEqual({ words: 'Start 5 min', glyph: undefined });
+    });
+
+    // The column of an upright phone is the page less 64.
+    it('keeps the clock only where the button that draws it fits the column', () => {
+        const needed = Math.ceil(snugButtonWidth(1, 'Start 5 min', true));
+
+        expect(startFit(START, at(needed + 64, 1)).glyph).toBe('timer');
+        expect(startFit(START, at(needed + 63, 1)).glyph).toBeUndefined();
     });
 });

@@ -7,19 +7,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import pg from 'pg';
+import type pg from 'pg';
 
-import { DATABASE_ROLES } from '@kitchensink/db-schema-guard';
 import { PRIVATE_ONLY_SOURCE_KEYS } from '@kitchensink/recipe-core';
-import {
-    poolForDroppableDatabase,
-    provisionRdsLikeDatabase,
-    type RdsLikeDatabase,
-} from '@kitchensink/service-test-harness';
-
-import { ensureDatabaseExists } from '../../../src/lambdas/migrate/handler.js';
 import { insertRow } from '../../support/insertRow.js';
 import { migrateThrough } from '../../support/migrateThrough.js';
+import { createScratchDatabase, type ScratchDatabase } from '../../support/scratchDatabase.js';
 
 const DATABASE = 'kitchensink_recipes_giver_permission';
 const files = readdirSync(join(dirname(fileURLToPath(import.meta.url)), '../../../src/database/migrations'))
@@ -58,9 +51,7 @@ const SEEDS: readonly Seed[] = [
 ];
 
 describe('the giver’s permission migrations over recipes that already exist', () => {
-    let provisioned: RdsLikeDatabase;
-    let master: pg.Pool;
-    let maintenancePool: pg.Pool;
+    let db: ScratchDatabase;
     let pool: pg.Pool;
     const ids: string[] = [];
     let before: Columns[];
@@ -126,16 +117,8 @@ describe('the giver’s permission migrations over recipes that already exist', 
         migrateThrough({ pool, database: DATABASE, last, expectedTables: ['recipes'] });
 
     beforeAll(async () => {
-        provisioned = await provisionRdsLikeDatabase({
-            roles: DATABASE_ROLES.recipe,
-            database: DATABASE,
-            createDatabase: false,
-        });
-        master = new pg.Pool({ connectionString: provisioned.masterUrl, max: 1 });
-        await master.query(`DROP DATABASE IF EXISTS "${DATABASE}" WITH (FORCE)`);
-        maintenancePool = new pg.Pool({ connectionString: provisioned.migratorMaintenanceUrl, max: 1 });
-        await ensureDatabaseExists({ maintenancePool, databaseName: DATABASE });
-        pool = poolForDroppableDatabase(provisioned.urlFor(DATABASE_ROLES.recipe.migrator, DATABASE));
+        db = await createScratchDatabase(DATABASE);
+        pool = db.migrator;
         await migrate(BEFORE);
 
         for (const each of SEEDS) {
@@ -147,12 +130,7 @@ describe('the giver’s permission migrations over recipes that already exist', 
         before = await state();
     });
 
-    afterAll(async () => {
-        await pool.end();
-        await maintenancePool.end();
-        await master.query(`DROP DATABASE IF EXISTS "${DATABASE}" WITH (FORCE)`);
-        await master.end();
-    });
+    afterAll(() => db.drop());
 
     it('answers each recipe as the read rule does before the change', async () => {
         const held = new Map(before.map((row) => [(row['row'] as Columns)['id'], row['held']]));

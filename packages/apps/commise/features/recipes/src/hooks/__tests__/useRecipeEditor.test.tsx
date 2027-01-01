@@ -5049,4 +5049,30 @@ describe('a checkpoint on a draft the device already holds (decisions/0210: no "
         expect(drafts.saved[0]).toMatchObject({ values: { title: 'Soup' } });
         expect(result.current.saveStatus).toEqual(KEPT);
     });
+
+    it('⛔ keeps a failed server write on screen when a held device save then succeeds', async () => {
+        const { result, drafts, port } = mount();
+        let release = (): void => undefined;
+
+        vi.mocked(drafts.save).mockImplementationOnce(
+            () =>
+                new Promise<void>((resolve) => {
+                    release = resolve;
+                }),
+        );
+        port.submitExclusive.mockRejectedValueOnce(new Error('journal'));
+        typeTitle(result);
+        act(() => {
+            result.current.checkpoint('sectionChange');
+        });
+        await settle();
+        expect(result.current.saveStatus).toEqual({ kind: 'deviceFailed' });
+
+        act(() => {
+            release();
+        });
+        await settle();
+
+        expect(result.current.saveStatus).toEqual({ kind: 'deviceFailed' });
+    });
 });

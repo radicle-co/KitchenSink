@@ -137,7 +137,7 @@ function makeTie(copy: string, found: readonly NameFound[]): (measure: DigitMeas
 }
 
 /** A fact and where it stands in the reading copy. */
-export type ReadFact = { readonly at: number; readonly length: number } & (
+type ReadFact = { readonly at: number; readonly length: number } & (
     | { readonly kind: 'amount'; readonly fact: AmountFact }
     | { readonly kind: 'temperature'; readonly fact: TemperatureFact }
     | { readonly kind: 'time'; readonly fact: TimeFact }
@@ -145,7 +145,7 @@ export type ReadFact = { readonly at: number; readonly length: number } & (
 );
 
 /** The reading copy of one step and its facts: amounts and temperatures, then times, then names, each in reading order. */
-export interface ReadStep {
+interface ReadStep {
     readonly copy: string;
     readonly facts: readonly ReadFact[];
 }

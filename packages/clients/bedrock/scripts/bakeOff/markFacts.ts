@@ -51,7 +51,7 @@ function segmentsOf(
     differing: ReadonlySet<string>,
 ): readonly Segment[] {
     const segments = taken.flatMap(({ at, length, value }, index): Segment[] => {
-        const before = taken[index - 1];
+        const before = taken.slice(0, index).at(-1);
 
         return [
             { text: text.slice(before === undefined ? 0 : before.at + before.length, at) },
@@ -73,7 +73,7 @@ function english(): OutputLanguage {
     return language;
 }
 
-/** Pure. */
+/** The marked pieces of each step of one side, and every value that got a mark. Pure. */
 function marked(steps: readonly string[], names: readonly string[], differing: ReadonlySet<string>): Marked {
     const read = stepReader({ language: english(), ingredientNames: names }, digitTimesOf);
     const cuts = steps.map((step) => {

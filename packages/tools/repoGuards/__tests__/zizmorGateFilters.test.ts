@@ -308,8 +308,7 @@ const DECLARED_IGNORES: Readonly<Record<string, number>> = {
     'ci-main.yml:use-trusted-publishing': 1,
     'ci-pr.yml:use-trusted-publishing': 1,
     'publishInfraShared.yml:use-trusted-publishing': 2,
-    // Deliberate: `dorny/paths-filter` falls back to `getChangedFilesFromGit` on push/workflow_dispatch.
-    'prod-deploy.yml:artipacked': 1,
+    // Deliberate, in the sandbox identity deploy: `dorny/paths-filter` falls back to `getChangedFilesFromGit`.
     'sandbox-identity-deploy.yml:artipacked': 1,
 };
 
@@ -384,7 +383,7 @@ describe('every zizmor suppression in the repo is declared', () => {
         // Both placements are used in the tree: trailing on the finding's own line (use-trusted-publishing,
         // on `packages:`) and on a step's `- name:` line (artipacked), so the matcher must not care which.
         expect(declaredIgnores(WORKFLOW_DIR)['_ci.yml:use-trusted-publishing']).toBeGreaterThan(0);
-        expect(declaredIgnores(WORKFLOW_DIR)['prod-deploy.yml:artipacked']).toBe(1);
+        expect(declaredIgnores(WORKFLOW_DIR)['sandbox-identity-deploy.yml:artipacked']).toBe(1);
     });
 
     it('does NOT count the ledger prose that explains the syntax', () => {

@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
+import { flagsStep, workflow } from './prodDeployFlags.js';
+
 const SCRIPT = fileURLToPath(new URL('../../../../.github/scripts/changedSinceDeploy.sh', import.meta.url));
 
 /**
@@ -59,5 +61,41 @@ describe('changedSinceDeploy decide', () => {
         ['workflow_dispatch', '1', 'ahead'],
     ])('refuses to decide on %j %j %j, and prints no verdict', (event, attempt, relation) => {
         expect(decide(event, attempt, relation)).toEqual({ status: 2, verdict: '' });
+    });
+});
+
+describe('prod-deploy.yml — the step that counts from the last green deploy', () => {
+    const { jobs } = workflow();
+    const steps = jobs['deploy']?.steps ?? [];
+    const changes = steps.findIndex((step) => step.id === 'changes');
+
+    it('runs the script, with a token, over the whole history', () => {
+        const checkout = steps.find((step) => step.uses?.startsWith('actions/checkout@') === true);
+
+        expect(steps[changes]?.run).toBe('bash .github/scripts/changedSinceDeploy.sh evaluate');
+        expect(steps[changes]?.env?.['GH_TOKEN']).toBe('${{ github.token }}');
+        expect(checkout?.with?.['fetch-depth']).toBe(0);
+    });
+
+    it('stands before the first step that signs in to Amazon, so a refusal touches nothing', () => {
+        const signIn = steps.findIndex((step) => step.uses === './.github/actions/awsAuth');
+
+        expect(changes).toBeGreaterThan(-1);
+        expect(signIn).toBeGreaterThan(changes);
+    });
+
+    it('may read the runs in the deploy job and nowhere else', () => {
+        const readers = Object.entries(jobs).filter(([, job]) => job.permissions?.['actions'] !== undefined);
+
+        expect(readers.map(([name, job]) => [name, job.permissions?.['actions']])).toEqual([['deploy', 'read']]);
+    });
+
+    it('writes an output for every group the flags step reads', () => {
+        const read = Object.values(flagsStep().env ?? {}).flatMap((value) => [
+            ...String(value).matchAll(/steps\.changes\.outputs\.(\w+)/gu),
+        ]);
+        const map = JSON.parse(String(steps[changes]?.env?.['FILTERS'])) as Record<string, unknown>;
+
+        expect(read.map((match) => match[1]).sort()).toEqual(Object.keys(map).sort());
     });
 });

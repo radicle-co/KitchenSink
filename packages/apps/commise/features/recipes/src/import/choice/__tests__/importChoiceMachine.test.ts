@@ -16,7 +16,7 @@ import {
     OFFERS,
     RECIPE_ID,
 } from '../__fixtures__/choiceFacts.js';
-import { importChoiceReducer, INITIAL_IMPORT_CHOICE, screenOf } from '../importChoiceMachine.js';
+import { importChoiceReducer, INITIAL_IMPORT_CHOICE, noticeFor, screenOf } from '../importChoiceMachine.js';
 import type { ImportChoiceEvent } from '../importChoiceMachine.js';
 
 const kind = (screen: ReturnType<typeof screenOf>) => screen.kind;
@@ -276,7 +276,7 @@ describe('importChoiceReducer — her edits', () => {
         { type: 'editsDropped' },
         { type: 'published', recipeId: RECIPE_ID, replayed: false },
         { type: 'leftFor', recipeId: RECIPE_ID },
-        { type: 'discarded', announce: 'discardDone' },
+        { type: 'discarded' },
     ])('drops them at $type', (event) => {
         expect(importChoiceReducer(edited, event).edits).toBeNull();
     });
@@ -294,5 +294,26 @@ describe('importChoiceReducer — her edits', () => {
 
         expect(once.leaveOut).toEqual([2]);
         expect(importChoiceReducer(once, { type: 'leaveOutToggled', place: 2 }).leaveOut).toEqual([]);
+    });
+});
+
+describe('a discard and the notices of a version', () => {
+    it('announces it only once the import is gone', () => {
+        const local = makeLocal({ discarding: 'discardDone' });
+        const announced = { kind: 'gone', announce: 'discardDone' };
+
+        expect(kind(screenOf(makeItemFacts(), local))).toBe('choice');
+        expect(screenOf(makeItemFacts(undefined, { item: makeUnread({ gone: true }) }), local)).toEqual(announced);
+        expect(screenOf(makeItemFacts(), { ...local, discarded: true })).toEqual(announced);
+    });
+
+    it('drops a notice about another version', () => {
+        const notice = { kind: 'linesChanged', of: { jobId: JOB_ID, attempts: 1 } } as const;
+        const page = screenOf(makeRecipeFacts(JOB_ID, { job: makeRead(makeJob('ready')) }), makeLocal());
+        const rewritten = screenOf(makeRecipeFacts(JOB_ID, { job: makeRead(makeJob('ready', 2)) }), makeLocal());
+
+        expect(noticeFor(page, notice)).toBe(notice);
+        expect(noticeFor(rewritten, notice)).toBeNull();
+        expect(noticeFor(page, { kind: 'offline' })).toEqual({ kind: 'offline' });
     });
 });

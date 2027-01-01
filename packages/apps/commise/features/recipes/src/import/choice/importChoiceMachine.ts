@@ -107,7 +107,10 @@ export interface ImportChoiceLocal {
     readonly published: { readonly recipeId: string; readonly replayed: boolean } | null;
     /** An answer sent her to a saved recipe. */
     readonly leftFor: string | null;
-    readonly discarded: 'discardDone' | 'deadEndClosed' | null;
+    /** What to announce once a discard she pressed has removed the import. */
+    readonly discarding: 'discardDone' | 'deadEndClosed' | null;
+    /** The server said that the import is deleted. */
+    readonly discarded: boolean;
     /** The button that waits for her to confirm that her edits go. */
     readonly asking: ExitButton | null;
     /** When the private places were read as full, so that the next read of them can say otherwise. */
@@ -126,7 +129,8 @@ export const INITIAL_IMPORT_CHOICE: ImportChoiceLocal = {
     shared: false,
     published: null,
     leftFor: null,
-    discarded: null,
+    discarding: null,
+    discarded: false,
     asking: null,
     slotsFullAt: null,
 };
@@ -144,7 +148,10 @@ export type ImportChoiceEvent =
     | { readonly type: 'started'; readonly jobId: string; readonly path: ImportChoicePath }
     | { readonly type: 'published'; readonly recipeId: string; readonly replayed: boolean }
     | { readonly type: 'leftFor'; readonly recipeId: string }
-    | { readonly type: 'discarded'; readonly announce: 'discardDone' | 'deadEndClosed' }
+    /** A Publish goes out: its job counts as this visit's, so a lost answer still ends on `done`. */
+    | { readonly type: 'publishing'; readonly jobId: string; readonly path: ImportChoicePath }
+    | { readonly type: 'discarding'; readonly announce: 'discardDone' | 'deadEndClosed' }
+    | { readonly type: 'discarded' }
     | { readonly type: 'offerChanged' }
     | { readonly type: 'wentToChoice' }
     | { readonly type: 'shared' }
@@ -193,12 +200,16 @@ export function importChoiceReducer(state: ImportChoiceLocal, event: ImportChoic
                 notice: null,
                 ageAsked: false,
             };
+        case 'publishing':
+            return { ...state, started: { jobId: event.jobId, path: event.path }, notice: null };
         case 'published':
             return { ...state, published: { recipeId: event.recipeId, replayed: event.replayed }, edits: null };
         case 'leftFor':
             return { ...state, leftFor: event.recipeId, edits: null };
+        case 'discarding':
+            return { ...state, discarding: event.announce };
         case 'discarded':
-            return { ...state, discarded: event.announce, edits: null };
+            return { ...state, discarded: true, edits: null };
         case 'offerChanged':
             return { ...state, selected: null, notice: { kind: 'offerChanged' } };
         case 'wentToChoice':
@@ -286,9 +297,9 @@ function offerScreen(offer: PublicVersionOffer | undefined, jobId: string | null
 }
 
 /** What a read that has no data yet shows. Pure. */
-function unread<TData>(read: Read<TData>): ImportChoiceScreen {
+function unread<TData>(read: Read<TData>, announce: ImportChoiceLocal['discarding'] = null): ImportChoiceScreen {
     if (read.gone) {
-        return { kind: 'gone', announce: null };
+        return { kind: 'gone', announce };
     }
 
     return { kind: read.failed ? 'notLoaded' : 'loading' };
@@ -410,7 +421,7 @@ function itemScreen(facts: ImportChoiceFacts, local: ImportChoiceLocal): ImportC
     const read = facts.item.data;
 
     if (facts.item.gone || read === undefined) {
-        return unread(facts.item);
+        return unread(facts.item, local.discarding);
     }
 
     const started = startedScreen(facts, local);
@@ -505,8 +516,8 @@ function recipeScreen(facts: ImportChoiceFacts, local: ImportChoiceLocal): Impor
 
 /** The page that stands for these facts and what the cook did. Pure. */
 export function screenOf(facts: ImportChoiceFacts, local: ImportChoiceLocal): ImportChoiceScreen {
-    if (local.discarded !== null) {
-        return { kind: 'gone', announce: local.discarded };
+    if (local.discarded) {
+        return { kind: 'gone', announce: local.discarding };
     }
 
     if (local.leftFor !== null) {
@@ -518,4 +529,15 @@ export function screenOf(facts: ImportChoiceFacts, local: ImportChoiceLocal): Im
     }
 
     return facts.entry.kind === 'item' ? itemScreen(facts, local) : recipeScreen(facts, local);
+}
+
+/** The notice to show on a page: one about another version is dropped. Pure. */
+export function noticeFor(screen: ImportChoiceScreen, notice: Notice | null): Notice | null {
+    if (notice?.of === undefined) {
+        return notice;
+    }
+
+    const version = 'version' in screen ? screen.version : null;
+
+    return version !== null && sameVersion(notice.of, version) ? notice : null;
 }

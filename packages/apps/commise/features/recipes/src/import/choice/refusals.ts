@@ -10,7 +10,7 @@ import type { PublicVersionOffer, PublicVersionRefusal } from '@kitchensink/sche
 
 import type { Notice, VersionKey } from './importChoiceMachine.js';
 
-export type PublicVersionCommandName = 'start' | 'publish' | 'keepPrivate' | 'retry' | 'cancel' | 'delete';
+export type PublicVersionCommandName = 'start' | 'publish' | 'keepPrivate' | 'retry' | 'cancel' | 'delete' | 'save';
 
 export interface RefusalContext {
     readonly command: PublicVersionCommandName;

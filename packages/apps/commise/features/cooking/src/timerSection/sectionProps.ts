@@ -31,6 +31,8 @@ export interface BarCountClockProps {
 
 /** What both closed bars take. The count at the end of the bar is a child. */
 interface ClosedBarProps {
+    /** The section's side pads on native (px). The web reads `PAGE_CLASS.section`. */
+    readonly side: number;
     readonly children?: ReactNode;
     /** The name of the whole button. */
     readonly spoken: string;
@@ -119,6 +121,8 @@ export interface TimerTrayProps {
 }
 
 export interface TrayHeadingProps {
+    /** The section's side pads on native (px). The web reads `PAGE_CLASS.section`. */
+    readonly side: number;
     /** "2 timers". */
     readonly heading: string;
     readonly close: { readonly label: string; readonly onPress: () => void };
@@ -133,6 +137,8 @@ export interface TrayRowsProps {
 }
 
 export interface TrayRowFrameProps {
+    /** The section's side pads on native (px). The web reads `PAGE_CLASS.section`. */
+    readonly side: number;
     readonly ground: 'paperRaised' | 'ringing';
     /** The space above the row (px). */
     readonly above: 8 | 12;

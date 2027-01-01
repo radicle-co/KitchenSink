@@ -5,7 +5,7 @@
  */
 import { NO_TIMER } from '@kitchensink/cooking-core';
 import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
-import { render } from '@commise/ui/testing/tamagui';
+import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { type FC, type ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -38,7 +38,7 @@ afterEach(cleanup);
 
 const focus = createFocusRequestStore();
 
-const Section: FC = () => {
+const Section: FC<{ readonly room?: { width: number; height: number } }> = ({ room = { width: 390, height: 844 } }) => {
     const model = useTimerSection({
         recipeId: 'r1',
         recipeOf: () => undefined,
@@ -52,7 +52,7 @@ const Section: FC = () => {
         step: { stepIndex: 0, lines: ['Boil for 5 min.'], timerSeconds: 300, stepDigest: 'd' },
     });
     const section: ReactElement | null = timerSectionElement(model, {
-        room: { width: 390, height: 844, scale: 1 },
+        room: { ...room, scale: 1 },
         width: 358,
     });
 
@@ -97,5 +97,24 @@ describe('timerSectionElement on native', () => {
         expect(screen.getByRole('button', { name: /Open\.$/u })).toBeTruthy();
         // With the section closed, Back is not the tray's.
         expect(backs.press?.()).toBe(false);
+    });
+
+    it.each([
+        ['upright, 16 from the edge', { width: 390, height: 844 }, '16px'],
+        ['sideways, where the dock pads', { width: 844, height: 390 }, '0px'],
+    ])('pads a row of the open section %s', (_, room, side) => {
+        const { Wrapper } = makeCookingWrapper(createTimerStore(NO_TIMER));
+        render(
+            <Wrapper>
+                <FocusRequestProvider store={focus}>
+                    <Section room={room} />
+                </FocusRequestProvider>
+            </Wrapper>,
+        );
+
+        press('begin');
+        press(/Open\.$/u);
+
+        expect(resolvedStyle(screen.getByTestId('tray-row'), 'paddingLeft')).toBe(side);
     });
 });

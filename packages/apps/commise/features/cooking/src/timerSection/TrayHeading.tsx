@@ -1,6 +1,7 @@
 import { Button } from '@commise/ui/button';
 import type { FC } from 'react';
 
+import { PAGE_CLASS } from '../page/pageLayout.js';
 import { GrabBar } from './GrabBar.js';
 import type { TrayHeadingProps } from './sectionProps.js';
 import { TIMER_TRAY_HEADING_FOCUS_ID } from './timerFocusIds.js';
@@ -13,7 +14,7 @@ import { useTrayPull } from './useTrayPull.js';
  * @componentKind orchestration
  */
 export const TrayHeading: FC<TrayHeadingProps> = ({ heading, close, closeBleed }) => (
-    <div className="flex touch-none flex-col px-[16px] pt-[8px]" {...useTrayPull('down', close.onPress)}>
+    <div className={`flex touch-none flex-col pt-[8px] ${PAGE_CLASS.section}`} {...useTrayPull('down', close.onPress)}>
         <GrabBar fill="lineControl" />
         <div className="flex min-h-[max(48px,1.5rem+16px)] items-center justify-between gap-[12px]">
             <h2

@@ -55,3 +55,10 @@ TEST-CHANGE: `packages/tools/repoGuards/__tests__/surfaceContainer.test.ts` blob
 - reason: ringing is a surface, so a container that paints it must state the tone.
 - coverage: this file. Red when a file under apps paints amber round a control without Surface.
 - reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageLayout.test.ts` blob=96ea2c8c7c5538209339b2adf24412dbca3106f8
+
+- kind: assertionEdit
+- reason: the frame also gives the side pads of the timer section, as a typed number in each row.
+- coverage: this file, and the row of `timerSectionElement.native.test.tsx` that reads the pad of a tray row at 390 upright and sideways. Red when `section` equals `dock.side` in every room.
+- reviewer: qse

@@ -8,6 +8,7 @@ import { fillTemplate } from '@commise/i18n';
 import type { ReactElement } from 'react';
 
 import { timerCancelFocusId, timerPrimaryFocusId } from '../cookingFocusIds.js';
+import { frameEdges } from '../page/pageLayout.js';
 import type { CookingRoom } from '../room/cookingRoom.js';
 import { isNarrowestPage, isNarrowPage } from './narrowPage.js';
 import { barFit } from './barFit.js';
@@ -46,6 +47,7 @@ function barElement(model: TimerSectionModel, { room, width }: SectionRoom): Rea
 
     const { bar } = view;
     const form = barFit(bar, { width, pageWidth: room.width, scale: room.scale });
+    const side = frameEdges(room).section;
     const ink = bar.kind === 'counting' ? 'inkMuted' : 'onRinging';
     const count =
         bar.count === undefined || form.count === 'none' ? undefined : form.count === 'words' ? (
@@ -56,11 +58,11 @@ function barElement(model: TimerSectionModel, { room, width }: SectionRoom): Rea
 
     const drawn =
         bar.kind === 'counting' ? (
-            <TimerBar {...countingPropsOf(bar, form)} onPress={open}>
+            <TimerBar {...countingPropsOf(bar, form)} side={side} onPress={open}>
                 {count}
             </TimerBar>
         ) : (
-            <DoneBar {...doneBarTextOf(bar, form)} spoken={bar.spoken} onPress={open}>
+            <DoneBar {...doneBarTextOf(bar, form)} side={side} spoken={bar.spoken} onPress={open}>
                 {count}
             </DoneBar>
         );
@@ -171,6 +173,7 @@ export function trayHeadingElement(model: TimerSectionModel, { room }: SectionRo
             heading={view.heading}
             close={{ label: copy.section.tray.close, onPress: model.close }}
             closeBleed={closeBleedOf(room)}
+            side={frameEdges(room).section}
         />
     ) : null;
 }
@@ -199,6 +202,7 @@ export function timerSectionElement(model: TimerSectionModel, space: SectionRoom
                 {view.rows.map((row, index) => (
                     <TrayRowFrame
                         key={row.id}
+                        side={frameEdges(space.room).section}
                         ground={row.kind === 'done' ? 'ringing' : 'paperRaised'}
                         above={trayRowPadOf(row.kind, view.rows[index - 1]?.kind, narrowest)}
                     >

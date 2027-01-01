@@ -15,12 +15,12 @@ import { useTrayPull } from './useTrayPull.native.js';
  *
  * @componentKind orchestration
  */
-export const TrayHeading: FC<TrayHeadingProps> = ({ heading, close, closeBleed }) => {
+export const TrayHeading: FC<TrayHeadingProps> = ({ heading, close, closeBleed, side }) => {
     const { ref, ...focus } = useTimerFocus(TIMER_TRAY_HEADING_FOCUS_ID);
 
     return (
         <View {...useTrayPull('down', close.onPress)}>
-            <YStack paddingHorizontal="$4" paddingTop="$2">
+            <YStack paddingHorizontal={side} paddingTop="$2">
                 <GrabBar fill="lineControl" />
                 <XStack alignItems="center" justifyContent="space-between" gap="$3" minHeight={48}>
                     <View ref={ref} accessible accessibilityRole="header" {...focus}>

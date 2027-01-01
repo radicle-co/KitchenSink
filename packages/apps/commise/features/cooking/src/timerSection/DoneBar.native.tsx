@@ -15,7 +15,7 @@ import { useTimerFocus } from './useTimerFocus.native.js';
  *
  * @componentKind render
  */
-export const DoneBar: FC<DoneBarProps> = ({ name, doneWord, lines, children, spoken, onPress }) => (
+export const DoneBar: FC<DoneBarProps> = ({ name, doneWord, lines, children, spoken, onPress, side }) => (
     <Surface tone="ringing">
         <PressScale
             width="fill"
@@ -24,7 +24,7 @@ export const DoneBar: FC<DoneBarProps> = ({ name, doneWord, lines, children, spo
             onPress={onPress}
             {...useTimerFocus(TIMER_SECTION_FOCUS_ID)}
         >
-            <YStack gap="$3" padding="$4">
+            <YStack gap="$3" paddingVertical="$4" paddingHorizontal={side}>
                 <GrabBar fill="onRinging" />
                 <XStack alignItems="center" gap="$3">
                     <RingingBell />

@@ -2,6 +2,7 @@ import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
 import { Surface } from '@commise/ui/surface-tone';
 import type { FC } from 'react';
 
+import { PAGE_CLASS } from '../page/pageLayout.js';
 import { GrabBar } from './GrabBar.js';
 import { RingingBell } from './RingingBell.js';
 import type { DoneBarProps } from './sectionProps.js';
@@ -20,7 +21,7 @@ export const DoneBar: FC<DoneBarProps> = ({ name, doneWord, lines, children, spo
             aria-expanded={false}
             aria-label={spoken}
             onClick={onPress}
-            className={`flex w-full flex-col gap-[12px] p-[16px] text-start ${FOCUS_RING_CLASS.inset}`}
+            className={`flex w-full flex-col gap-[12px] py-[16px] text-start ${PAGE_CLASS.section} ${FOCUS_RING_CLASS.inset}`}
             {...useTimerFocus<HTMLButtonElement>(TIMER_SECTION_FOCUS_ID)}
         >
             <GrabBar fill="onRinging" />

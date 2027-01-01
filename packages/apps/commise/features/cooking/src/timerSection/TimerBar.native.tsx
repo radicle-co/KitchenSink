@@ -24,6 +24,7 @@ export const TimerBar: FC<TimerBarProps> = ({
     children,
     spoken,
     onPress,
+    side,
 }) => (
     <PressScale
         width="fill"
@@ -32,7 +33,7 @@ export const TimerBar: FC<TimerBarProps> = ({
         onPress={onPress}
         {...useTimerFocus(TIMER_SECTION_FOCUS_ID)}
     >
-        <YStack gap="$3" padding="$4">
+        <YStack gap="$3" paddingVertical="$4" paddingHorizontal={side}>
             <GrabBar fill="lineControl" />
             <XStack flexWrap="wrap" alignItems="baseline" columnGap="$3">
                 <Text typeRole="timerFigure" color="$ink">

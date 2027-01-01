@@ -10,9 +10,9 @@ import type { TrayRowFrameProps } from './sectionProps.js';
  *
  * @componentKind render
  */
-export const TrayRowFrame: FC<TrayRowFrameProps> = ({ ground, above, children }) => (
+export const TrayRowFrame: FC<TrayRowFrameProps> = ({ ground, above, side, children }) => (
     <ScrollerArea ground={ground}>
-        <YStack paddingHorizontal="$4" paddingTop={above} paddingBottom={12}>
+        <YStack testID="tray-row" paddingHorizontal={side} paddingTop={above} paddingBottom={12}>
             {children}
         </YStack>
     </ScrollerArea>

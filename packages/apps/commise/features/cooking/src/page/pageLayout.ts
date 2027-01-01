@@ -87,6 +87,9 @@ const COMING_SHARE = 0.38;
  * written whole.
  */
 export const PAGE_CLASS = {
+    /** The side pads of the timer section, which reaches the dock's edge: the dock's sides, and none where it is one row. */
+    section:
+        'px-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(max-height:416px)]:px-0 min-[1024px]:min-[62rem]:px-0!',
     /** Hides the step number. */
     noNumber:
         '[@media(max-width:15rem)]:hidden [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:hidden',
@@ -232,6 +235,8 @@ export function pageEdges(room: CookingRoom, stepCount = 1): PageEdges {
 export interface FrameEdges {
     readonly header: { readonly top: number; readonly side: number };
     readonly dock: { readonly top: number; readonly side: number; readonly bottom: number; readonly gap: number };
+    /** The timer section's side pads (`PAGE_CLASS.section`). */
+    readonly section: number;
 }
 
 /**
@@ -244,11 +249,11 @@ export function frameEdges(room: CookingRoom): FrameEdges {
     const { hasAside, dockIsOneRow, comingFlowsOn } = pageLayout(room);
 
     if (hasAside) {
-        return { header: { top: 24, side: 32 }, dock: { top: 24, side: 32, bottom: 24, gap: 64 } };
+        return { header: { top: 24, side: 32 }, dock: { top: 24, side: 32, bottom: 24, gap: 64 }, section: 0 };
     }
 
     if (dockIsOneRow) {
-        return { header: { top: 12, side: 24 }, dock: { top: 24, side: 24, bottom: 12, gap: 32 } };
+        return { header: { top: 12, side: 24 }, dock: { top: 24, side: 24, bottom: 12, gap: 32 }, section: 0 };
     }
 
     // A tablet's column stands in the middle, at least a tablet's side from each edge.
@@ -257,6 +262,7 @@ export function frameEdges(room: CookingRoom): FrameEdges {
     return {
         header: { top: comingFlowsOn ? 24 : 16, side },
         dock: { top: 16, side, bottom: 16, gap: 16 },
+        section: side,
     };
 }
 

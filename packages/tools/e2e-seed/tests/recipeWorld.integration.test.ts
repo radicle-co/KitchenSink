@@ -22,6 +22,7 @@ import { text } from 'node:stream/consumers';
 import { FoodServiceClient, type FoodError, type FoodResponse } from '@kitchensink/food-service-client';
 import {
     addIngredientByFoodRequestSchema,
+    createCollectionRequestSchema,
     createRecipeRequestSchema,
     type CollectionListItem,
 } from '@kitchensink/schema-recipe';
@@ -68,6 +69,8 @@ interface StoredLine {
 interface Recorded {
     recipes: StoredRecipe[];
     collections: { id: string }[];
+    /** The name of every collection created, in creation order. */
+    collectionNames: string[];
     createdBodies: unknown[];
     schemaFailures: string[];
     deleted: string[];
@@ -332,6 +335,25 @@ beforeAll(async () => {
                 return;
             }
 
+            if (url.pathname === '/api/v1/collections') {
+                const parsed = createCollectionRequestSchema.safeParse(body);
+
+                if (!parsed.success) {
+                    state.schemaFailures.push(JSON.stringify(parsed.error.issues));
+                    send(400, { code: 'INVALID_REQUEST', message: 'schema' });
+
+                    return;
+                }
+
+                state.collectionNames.push(parsed.data.name);
+                state.lastId += 1;
+                const id = `col-${state.lastId}`;
+                state.collections.push({ id });
+                send(201, { ...collectionRow(id), name: parsed.data.name });
+
+                return;
+            }
+
             if (url.pathname === '/api/v1/ingredients') {
                 const name = (body as { name?: string }).name ?? '';
                 state.ingredientNames.push(name);
@@ -447,6 +469,7 @@ afterAll(async () => {
 const freshState = (): Recorded => ({
     recipes: [],
     collections: [],
+    collectionNames: [],
     createdBodies: [],
     schemaFailures: [],
     deleted: [],
@@ -509,6 +532,27 @@ describe('the seeder over a real wire', () => {
         // The complement: prove the schema really does reject what `seed.ts` writes to the database, so
         // this assertion is about the contract rather than about our own formatting.
         expect(createRecipeRequestSchema.safeParse(withEmpty).success).toBe(false);
+    });
+
+    it('creates the pagination collections after the deletes, in plan order, in a body the SHIPPED contract accepts', async () => {
+        state = freshState();
+        state.collections = [{ id: 'old' }];
+        const plan = planWorldReset({ recipes: [], collections: state.collections }, manifest, 'collections');
+
+        await applyPlan(client(), plan, noSleep);
+
+        expect(state.schemaFailures).toEqual([]);
+        expect(state.collectionNames).toEqual(plan.createCollections);
+        expect(state.collections).toHaveLength(21);
+    });
+
+    it('creates the collections of a settled library that needs no recipe', async () => {
+        state = freshState();
+        const plan = planWorldReset({ recipes: [], collections: [] }, manifest, 'collections');
+
+        await applyPlan(client(), { ...plan, create: [] }, noSleep);
+
+        expect(state.collectionNames).toHaveLength(21);
     });
 
     it('resolves every ingredient name exactly once per reset', async () => {

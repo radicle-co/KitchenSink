@@ -31,6 +31,8 @@ export interface WorldResetPlan {
     readonly deleteRecipeIds: readonly string[];
     readonly deleteCollectionIds: readonly string[];
     readonly create: readonly FixtureRecipe[];
+    /** Names of the collections to create, in creation order (the list shows the newest first). */
+    readonly createCollections: readonly string[];
 }
 
 /**
@@ -54,8 +56,19 @@ export interface WorldResetPlan {
  * `cooking` is `seeded` plus the signer's multi-sentence cooking recipe (`manifest.cookingRecipe`) and its recipe with
  * two identical lines (`manifest.twinLinesRecipe`), for the cooking-mode and line-ticks Maestro flows alone. Every
  * other mode treats both as residue, by their titles.
+ *
+ * `collections` is `seeded` plus the collections of `manifest.paginationCollectionNames`, for
+ * `recipes/collectionsPagination` alone: more than one page of them. No mode keeps a collection, so no other flow sees them.
  */
-export const RESET_MODES = ['seeded', 'empty', 'ambiguity', 'library', 'needsReview', 'cooking'] as const;
+export const RESET_MODES = [
+    'seeded',
+    'empty',
+    'ambiguity',
+    'library',
+    'needsReview',
+    'cooking',
+    'collections',
+] as const;
 
 /** A reset mode. */
 export type ResetMode = (typeof RESET_MODES)[number];
@@ -89,6 +102,7 @@ function modeExtras(manifest: FixtureManifest, mode: Exclude<ResetMode, 'empty'>
         case 'seeded':
         case 'ambiguity':
         case 'needsReview':
+        case 'collections':
             return [];
     }
 }
@@ -112,7 +126,11 @@ export function planWorldReset(actual: WorldSnapshot, manifest: FixtureManifest,
     const spared = manifest.privateFoodRecipe;
     const plan = reconcile(actual, [...signerRecipes, ...modeExtras(manifest, mode), spared]);
 
-    return { ...plan, create: plan.create.filter((recipe) => recipe.title !== spared.title) };
+    return {
+        ...plan,
+        create: plan.create.filter((recipe) => recipe.title !== spared.title),
+        createCollections: mode === 'collections' ? manifest.paginationCollectionNames : [],
+    };
 }
 
 /** The difference between a library and the recipes it should hold. Pure. */
@@ -146,6 +164,7 @@ function reconcile(actual: WorldSnapshot, desired: readonly FixtureRecipe[]): Wo
         deleteRecipeIds,
         deleteCollectionIds: actual.collections.map((collection) => collection.id),
         create: desired.filter((recipe) => !keptTitles.has(recipe.title)),
+        createCollections: [],
     };
 }
 

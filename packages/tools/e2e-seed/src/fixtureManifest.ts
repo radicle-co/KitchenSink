@@ -510,6 +510,15 @@ const TALL_RECIPE_STEPS: readonly string[] = [
 ];
 
 /**
+ * What `recipes/collectionsPagination` pages through, oldest first: one target, then a full server page (20) of newer
+ * fillers, so the list (newest first) puts the target on page 2. The flow names both literally.
+ */
+const PAGINATION_COLLECTION_NAMES: readonly string[] = Object.freeze([
+    'Maestro pagination target',
+    ...Array.from({ length: 20 }, () => 'Maestro pagination filler'),
+]);
+
+/**
  * The signer's filler recipes, for `reset --mode library` and `recipes/headerScrollsAway` alone.
  *
  * ⛔ NOT IN {@link SEED_WORLD}, and not in `manifest.recipes`. Every other flow asserts `^4 recipes$` on the signer's
@@ -796,6 +805,8 @@ export interface FixtureManifest {
     readonly ambiguityProbeTitle: string;
     /** The run-scoped title of the signer's NEEDS_REVIEW recipe (`reset --mode needsReview`), kept out of `recipes` for the same reason. */
     readonly needsReviewProbeTitle: string;
+    /** The signer's collections for `reset --mode collections`, oldest first — see {@link PAGINATION_COLLECTION_NAMES}. */
+    readonly paginationCollectionNames: readonly string[];
     /** The signer's long-library fillers (`reset --mode library`). Kept apart from `recipes`, which every flow counts. */
     readonly libraryFillers: readonly FixtureRecipe[];
     /** The signer's multi-sentence cooking recipe (`reset --mode cooking`). Kept apart from `recipes`, which every flow counts. */
@@ -857,6 +868,7 @@ export function deriveFixtureManifest(runKey: string, platform: MaestroPlatform,
         ambiguityProbeTitle: runScopedTitle(AMBIGUITY_PROBE_BASE_TITLE, runKey),
         needsReviewProbeTitle: runScopedTitle(NEEDS_REVIEW_PROBE_BASE_TITLE, runKey),
         libraryFillers: deriveLibraryFillers(runKey),
+        paginationCollectionNames: PAGINATION_COLLECTION_NAMES,
         cookingRecipe: deriveCookingRecipe(runKey),
         twinLinesRecipe: deriveTwinLinesRecipe(runKey),
         capFoodPrefix,

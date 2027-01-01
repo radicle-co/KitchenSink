@@ -91,6 +91,19 @@ describe('bulk import — erasure and purge (LOCAL e2e)', () => {
         return importId;
     }
 
+    /** An unsaved pasted item, which still holds what its page said (other people's names included). */
+    async function seedPaste(userId: string): Promise<void> {
+        const created = await db.execute<{ id: string }>(sql`
+            INSERT INTO recipe_imports (user_id, expected_total, match_mode, visibility) VALUES (${userId}, 1, 'bindBest', 'private') RETURNING id
+        `);
+        const evidence = JSON.stringify({ pasteDigest: 'a'.repeat(64), page: { credit: { authors: ['Ann'] } } });
+
+        await db.execute(sql`
+            INSERT INTO recipe_import_items (import_id, ordinal, title, channel, payload, evidence)
+            VALUES (${created.rows.at(0)?.id ?? ''}, 0, 'Pasted soup', 'paste', '{}'::jsonb, ${evidence}::jsonb)
+        `);
+    }
+
     async function counts(userId: string): Promise<{ imports: number; items: number; lines: number }> {
         const result = await db.execute<{ imports: number; items: number; lines: number }>(sql`
             SELECT (SELECT count(*) FROM recipe_imports WHERE user_id = ${userId})::int AS imports,
@@ -125,6 +138,19 @@ describe('bulk import — erasure and purge (LOCAL e2e)', () => {
 
         expect(kept.rows).toEqual([{ bound_by: 'autoBest', import_line_id: null }]);
         expect(await counts(USER_ERASED)).toEqual({ imports: 0, items: 0, lines: 0 });
+    });
+
+    it("⛔ account erasure deletes a pasted item's evidence with it, and none of a bystander's", async () => {
+        await seedPaste(USER_ERASED);
+        await seedPaste(USER_BYSTANDER);
+
+        await eraseRecipeRows(db, USER_ERASED, []);
+
+        const held = await db.execute<{ user_id: string }>(sql`
+            SELECT h.user_id FROM recipe_import_items i JOIN recipe_imports h ON h.id = i.import_id WHERE i.evidence IS NOT NULL
+        `);
+
+        expect(held.rows).toEqual([{ user_id: USER_BYSTANDER }]);
     });
 
     it('⛔ the test-principal purge deletes the same tree, so a reset principal starts with no import', async () => {

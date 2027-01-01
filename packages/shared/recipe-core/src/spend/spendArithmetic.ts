@@ -143,6 +143,7 @@ export const SPEND_CALL_SITES = [
     'foodness-validator',
     'measurement-validator',
     'paste-match-review',
+    'import-public-rewrite',
 ] as const;
 
 /** One claimant on ADR-0024's single spend pool. */
@@ -191,6 +192,11 @@ export const MEASUREMENT_VALIDATOR_CALL_SITE: SpendCallSite = 'measurement-valid
  * pool empties that difference is the first thing an operator needs to read off the metric.
  */
 export const PASTE_MATCH_REVIEW_CALL_SITE: SpendCallSite = 'paste-match-review';
+
+/**
+ * The step writer of a public version. An operating cost on the one pool: it is never counted as a use of the cook.
+ */
+export const IMPORT_PUBLIC_REWRITE_CALL_SITE: SpendCallSite = 'import-public-rewrite';
 
 /**
  * Where a decision to route this model's inference beyond the calling region is written down.

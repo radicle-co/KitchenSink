@@ -3,7 +3,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
-import type { BedrockConverseClient, ConverseOutcome, ConverseRequest } from '@kitchensink/bedrock-client';
+import type { BedrockConverseClient, ConverseOutcome } from '@kitchensink/bedrock-client';
 import {
     BEDROCK_MODEL_REGISTRY,
     IMPORT_PUBLIC_REWRITE_CALL_SITE,
@@ -85,17 +85,13 @@ describe('createGatedStepWriter: one call', () => {
             text: 'steps',
         });
 
-        const request: ConverseRequest | undefined = converse.mock.calls[0]?.[0];
+        const request = converse.mock.calls.at(0)?.[0];
         expect(request).toStrictEqual({ ...PROMPT, ...SETTINGS, invocationId: request?.invocationId });
         expect(request?.invocationId).toContain(NOVA_LITE_MODEL_ID);
 
-        const rate = BEDROCK_MODEL_REGISTRY[NOVA_LITE_MODEL_ID]?.rate;
+        const { rate } = BEDROCK_MODEL_REGISTRY[NOVA_LITE_MODEL_ID];
         expect(reserve.mock.calls[0]?.[0].worstMicros).toBe(
-            worstCaseMicros(
-                rate!,
-                inputTokenBound([PROMPT.systemPrompt, PROMPT.userMessage]),
-                SETTINGS.maxOutputTokens,
-            ),
+            worstCaseMicros(rate, inputTokenBound([PROMPT.systemPrompt, PROMPT.userMessage]), SETTINGS.maxOutputTokens),
         );
         expect(emit).toHaveBeenCalledWith(
             expect.objectContaining({

@@ -12,7 +12,7 @@ import { cookingStepsOf, stepDigestsOf } from '@kitchensink/cooking-core';
 import { useState } from 'react';
 
 import { quoteLanguageOf } from './alarm/quoteLanguage.js';
-import { COOKING_DONE_TITLE_FOCUS_ID, COOKING_FORWARD_FOCUS_ID } from './cookingFocusIds.js';
+import { COOKING_DONE_TITLE_FOCUS_ID, COOKING_FORWARD_FOCUS_ID, COOKING_STEP_FOCUS_ID } from './cookingFocusIds.js';
 import type { CookingRecipe } from './cookingViewProps.js';
 import { cookingMessages } from './messages.js';
 import type { CookingDockActionsProps } from './page/dockProps.js';
@@ -23,7 +23,12 @@ import type { FinishChoiceProps } from './timerSection/sectionProps.js';
 import { sectionLayoutOf } from './timerSection/sectionLayout.js';
 import { startOffer } from './timerSection/startOffer.js';
 import type { SectionRoom } from './timerSection/timerSectionElement.js';
-import { TIMER_FINISH_FOCUS_ID, TIMER_START_FOCUS_ID } from './timerSection/timerFocusIds.js';
+import {
+    TIMER_FINISH_FOCUS_ID,
+    TIMER_SECTION_FOCUS_ID,
+    TIMER_TRAY_HEADING_FOCUS_ID,
+    TIMER_START_FOCUS_ID,
+} from './timerSection/timerFocusIds.js';
 import { timerSectionMessages } from './timerSection/timerSectionMessages.js';
 import { useTimerSection, type TimerSectionModel, type TimerSectionInput } from './timerSection/useTimerSection.js';
 import { useCookingFocus } from './useCookingFocus.js';
@@ -64,6 +69,7 @@ export interface CookingSectionScreen {
     readonly goBack: () => void;
     /** Where the focus goes once no timer is left to hold it. */
     readonly focusAfterGone: () => void;
+    readonly placeLostFocus: (lost: string | null) => void;
 }
 
 /**
@@ -126,6 +132,28 @@ export function useCookingSectionScreen(recipe: CookingRecipe, model: CookingSes
         focusAfterGone,
         step,
     });
+
+    /** Where the focus goes when the control that held it left the page with no press. */
+    const placeLostFocus = (lost: string | null): void => {
+        // A move to a step or to the end has chosen its own place, and the store keeps only the latest request.
+        if (focusStore.isPending(COOKING_STEP_FOCUS_ID) || focusStore.isPending(COOKING_DONE_TITLE_FOCUS_ID)) {
+            return;
+        }
+
+        // The same button again: another one under a held Enter would do what nobody pressed.
+        if (lost === COOKING_FORWARD_FOCUS_ID && question === undefined) {
+            focusStore.request(COOKING_FORWARD_FOCUS_ID);
+        } else if (question !== undefined) {
+            focusStore.request(TIMER_FINISH_FOCUS_ID);
+        } else if (section.view.kind === 'open') {
+            focusStore.request(TIMER_TRAY_HEADING_FOCUS_ID);
+        } else if (section.view.kind === 'closed') {
+            focusStore.request(TIMER_SECTION_FOCUS_ID);
+        } else {
+            focusAfterGone();
+        }
+    };
+
     const held = section.view.kind === 'open' && section.view.rows.some((row) => row.kind === 'cancelled');
     useCookingFocus(focusStore, { finished, moves: model.moves, keepFocus: held });
 
@@ -187,5 +215,6 @@ export function useCookingSectionScreen(recipe: CookingRecipe, model: CookingSes
         goForward,
         goBack,
         focusAfterGone,
+        placeLostFocus,
     };
 }

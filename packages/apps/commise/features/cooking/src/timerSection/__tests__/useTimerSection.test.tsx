@@ -737,6 +737,21 @@ describe('a refusal that arrives late', () => {
         expect(row(drawn)).toMatchObject({ kind: 'cancelled', refusal: expect.any(String) });
     });
 
+    it('leaves the focus on the control the cook pressed since, when a refusal comes late', async () => {
+        const drawn = await cancelledBehind();
+        const { id } = row(drawn);
+        drawn.focus.focusedId.mockReturnValue(timerPrimaryFocusId('another-row'));
+        drawn.focus.request.mockClear();
+
+        await press(drawn, (model) => {
+            model.undo(row(drawn));
+        });
+
+        expect(row(drawn)).toMatchObject({ id, refusal: expect.any(String) });
+        // The press asked once. The refusal asks for nothing.
+        expect(drawn.focus.request).toHaveBeenCalledTimes(1);
+    });
+
     it('puts the focus back on the row’s Undo when the record refuses it', async () => {
         const drawn = await cancelledBehind();
         const { id } = row(drawn);

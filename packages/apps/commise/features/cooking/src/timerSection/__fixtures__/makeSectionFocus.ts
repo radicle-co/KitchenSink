@@ -6,8 +6,9 @@ import { vi } from 'vitest';
  *
  * @returns The part of the store the section uses.
  */
-export function makeSectionFocus(): Pick<FocusRequestStore, 'request'> & {
+export function makeSectionFocus(): Pick<FocusRequestStore, 'request' | 'focusedId'> & {
     readonly request: ReturnType<typeof vi.fn<(id: string) => void>>;
+    readonly focusedId: ReturnType<typeof vi.fn<() => string | null>>;
 } {
-    return { request: vi.fn<(id: string) => void>() };
+    return { request: vi.fn<(id: string) => void>(), focusedId: vi.fn<() => string | null>(() => null) };
 }

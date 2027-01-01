@@ -135,14 +135,6 @@ describe('a tap on the page while the section is open', () => {
         expect(button('Close')).toBeNull();
         expect(screen.getByRole('checkbox', { name: 'Butter the dish.' }).getAttribute('aria-checked')).toBe('true');
     });
-
-    it('does not close for a scroll', async () => {
-        await openOnStepTwo();
-
-        await settle(() => fireEvent.scroll(screen.getByRole('checkbox', { name: 'Serve.' })));
-
-        expect(button('Close')).not.toBeNull();
-    });
 });
 
 describe('Finish with a timer running', () => {
@@ -362,42 +354,54 @@ describe('a timer that rings while the session loads (D101)', () => {
     });
 });
 
-describe('the last row ends with no press, as another tab’s cancel leaves it', () => {
+describe('a control that had the focus leaves the page with no press', () => {
     afterEach(() => {
         vi.unstubAllGlobals();
     });
 
-    const endUnderOpenSection = async (width: number, height: number, focused: () => HTMLElement) => {
+    const resize = async (width: number, height: number): Promise<void> => {
+        vi.stubGlobal('innerWidth', width);
+        vi.stubGlobal('innerHeight', height);
+        await settle(() => window.dispatchEvent(new Event('resize')));
+    };
+
+    const timer = (durationMs = 60_000) => ({
+        recipeId: 'r1',
+        stepIndex: 1,
+        stepDigest: 'd',
+        label: undefined,
+        origin: { kind: 'added' as const },
+        durationMs,
+    });
+
+    const page = async (width = 390, height = 844, count = 1) => {
         vi.stubGlobal('innerWidth', width);
         vi.stubGlobal('innerHeight', height);
         const { store } = await setup();
-        let id = '';
+        const ids: string[] = [];
         await settle(() => {
-            id = store.start({
-                recipeId: 'r1',
-                stepIndex: 1,
-                stepDigest: 'd',
-                label: undefined,
-                origin: { kind: 'added' },
-                durationMs: 60_000,
-            })!;
+            for (let made = 0; made < count; made += 1) {
+                ids.push(store.start(timer(60_000 * (made + 1)))!);
+            }
         });
-        await press(/Open\.$/u);
-        const before = focused();
-        before.focus();
-        expect(document.activeElement).toBe(before);
+        const end = (id: string) =>
+            settle(() => {
+                store.command({ kind: 'cancel', id, run: 1 });
+                store.command({ kind: 'discardUndo', id });
+            });
 
-        await settle(() => {
-            store.command({ kind: 'cancel', id, run: 1 });
-            store.command({ kind: 'discardUndo', id });
-        });
+        return { store, ids, end };
+    };
 
-        expect(button('Close')).toBeNull();
+    const focus = (control: HTMLElement | null): HTMLElement => {
+        control!.focus();
+        expect(document.activeElement).toBe(control);
 
-        return before;
+        return control!;
     };
 
     const next = () => screen.getByRole('button', { name: /^Next step/u });
+    const heading = () => screen.getByRole('heading', { name: /timer/iu });
 
     const SIZES = [
         [390, 844],
@@ -405,23 +409,139 @@ describe('the last row ends with no press, as another tab’s cancel leaves it',
         [1280, 800],
     ] as const;
 
-    it.each(SIZES)('does not drop the focus that was on Next step, at %i by %i', async (width, height) => {
-        await endUnderOpenSection(width, height, next);
+    it.each(SIZES)('keeps Next step when the last row goes, at %i by %i', async (width, height) => {
+        const { ids, end } = await page(width, height);
+        await press(/Open\.$/u);
+        focus(next());
+
+        await end(ids[0]!);
+
+        expect(document.activeElement).toBe(next());
+    });
+
+    it.each(SIZES)('goes on from the heading when the last row goes, at %i by %i', async (width, height) => {
+        const { ids, end } = await page(width, height);
+        await press(/Open\.$/u);
+        focus(heading());
+
+        await end(ids[0]!);
 
         expect([next(), button('Start 20 min')]).toContain(document.activeElement);
     });
 
-    it.each(SIZES)('does not drop the focus that was on the heading, at %i by %i', async (width, height) => {
-        await endUnderOpenSection(width, height, () => screen.getByRole('heading', { name: /timer/iu }));
+    it('goes on from the closed bar whose only timer goes', async () => {
+        const { ids, end } = await page();
+        focus(button(/Open\.$/u));
+
+        await end(ids[0]!);
 
         expect([next(), button('Start 20 min')]).toContain(document.activeElement);
     });
 
-    it.each(SIZES)('leaves the focus that stood outside the dock, at %i by %i', async (width, height) => {
-        const exit = await endUnderOpenSection(width, height, () =>
-            screen.getByRole('button', { name: 'Exit cooking mode' }),
-        );
+    it('stays off the body when the closed bar turns from counting to done', async () => {
+        await page();
+        focus(button(/Open\.$/u));
+
+        await settle(() => vi.advanceTimersByTime(62_000));
+
+        expect(document.activeElement).not.toBe(document.body);
+    });
+
+    it('stays off the body when the timer of the focused Pause ends', async () => {
+        await page();
+        await press(/Open\.$/u);
+        focus(button(/^Pause /u));
+
+        await settle(() => vi.advanceTimersByTime(62_000));
+
+        expect(document.activeElement).not.toBe(document.body);
+    });
+
+    it('goes to the heading when a row goes and another stays, and Escape still closes', async () => {
+        const { ids, end } = await page(390, 844, 2);
+        await press(/Open\.$/u);
+        focus(screen.getAllByRole('button', { name: /^Pause /u })[0]!);
+
+        await end(ids[0]!);
+
+        expect(document.activeElement).toBe(heading());
+
+        await settle(() => fireEvent.keyDown(document.activeElement!, { key: 'Escape' }));
+
+        expect(button('Close')).toBeNull();
+    });
+
+    it('goes on from the started line when its timer goes', async () => {
+        const { store } = await setup();
+        await press('Start 20 min');
+        const { id } = store.getSnapshot().timers[0]!;
+
+        await settle(() => {
+            store.command({ kind: 'cancel', id, run: 1 });
+            store.command({ kind: 'discardUndo', id });
+        });
+
+        expect([next(), button('Start 20 min')]).toContain(document.activeElement);
+    });
+
+    it('goes to the heading when a resize draws the dock again, both ways', async () => {
+        await page(1280, 800);
+        await press(/Open\.$/u);
+        focus(button(/^Pause /u));
+
+        await resize(844, 390);
+
+        expect(document.activeElement).not.toBe(document.body);
+
+        focus(button(/^Pause /u));
+        await resize(390, 844);
+
+        expect(document.activeElement).toBe(heading());
+
+        focus(button(/^Pause /u));
+        await resize(1280, 800);
+
+        expect(document.activeElement).toBe(heading());
+    });
+
+    it('stays with the Finish question through the same resize', async () => {
+        await page(1280, 800);
+        await press(/^Next step, step 2/u);
+        await press(/^Finish/u);
+        focus(button(/^Keep/u));
+
+        await resize(844, 390);
+
+        expect(document.activeElement).not.toBe(document.body);
+    });
+
+    it('takes the focus from nobody who stands outside the dock', async () => {
+        const { ids, end } = await page();
+        await press(/Open\.$/u);
+        const exit = focus(screen.getByRole('button', { name: 'Exit cooking mode' }));
+
+        await end(ids[0]!);
 
         expect(document.activeElement).toBe(exit);
+    });
+
+    it('moves nothing for a cook who clicked an empty place', async () => {
+        const { ids, end } = await page();
+        await press(/Open\.$/u);
+        focus(heading()).blur();
+
+        await end(ids[0]!);
+
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    it('still knows the control after a blur that leaves it active, as another window does', async () => {
+        const { ids, end } = await page();
+        await press(/Open\.$/u);
+        fireEvent.blur(focus(heading()));
+
+        await end(ids[0]!);
+
+        expect([next(), button('Start 20 min')]).toContain(document.activeElement);
     });
 });

@@ -12,7 +12,7 @@ import type { FocusRequestStore } from '@commise/ui/focus-request';
 import { NO_TIMER, TIMER_LIMIT, type CatalogLanguage, type TimerState } from '@kitchensink/cooking-core';
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
 
-import { timerPrimaryFocusId } from '../cookingFocusIds.js';
+import { timerCancelFocusId, timerPrimaryFocusId } from '../cookingFocusIds.js';
 import { cookingMessages, type CookingMessages } from '../messages.js';
 import type { RefusedTimer } from '../timer/timerStore.js';
 import { useAlarmSound } from '../timer/alarmSound.js';
@@ -49,7 +49,7 @@ export interface TimerSectionInput {
     readonly focusAfterGone: () => void;
     /** The page, which decides the column of a done row's words. */
     readonly room: CookingRoom;
-    readonly focus: Pick<FocusRequestStore, 'request'>;
+    readonly focus: Pick<FocusRequestStore, 'request' | 'focusedId'>;
     /** The step on screen, for Start. */
     readonly step: {
         readonly stepIndex: number;
@@ -79,8 +79,6 @@ export interface TimerSectionModel {
     close(): void;
     /** Closes with no focus request: the focus belongs to what the cook pressed, or to the new step. */
     closeQuietly(): void;
-    /** How many times the open section closed with no press here, because its last row went. */
-    readonly emptied: number;
     start(): void;
     pause(row: RowRef): void;
     resume(row: RowRef): void;
@@ -123,7 +121,6 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
     );
     // The order the rows had when the section opened; `undefined` while it is closed.
     const [order, setOrder] = useState<readonly string[] | undefined>(undefined);
-    const [emptied, setEmptied] = useState(0);
     const [refusedUndo, setRefusedUndo] = useState<ReadonlySet<string>>(new Set<string>());
     const [refusedStep, setRefusedStep] = useState<number | undefined>(undefined);
     const [hintStep, setHintStep] = useState<number | undefined>(undefined);
@@ -147,16 +144,24 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
     // The only writer of the two refusals. The record can refuse a press long after it was made, and what then leaves
     // the page (the started line, the row's Pause) had the focus.
     const refused = useEffectEvent((refusal: RefusedTimer): void => {
+        // A press made since keeps its focus: ask only where what the refusal takes away held it, or nothing did.
+        const held = focus.focusedId();
+        const taken =
+            refusal.kind === 'start'
+                ? [TIMER_STARTED_FOCUS_ID]
+                : [timerPrimaryFocusId(refusal.id), timerCancelFocusId(refusal.id)];
+        const free = held === null || taken.includes(held);
+
         if (refusal.kind === 'restore') {
             setRefusedUndo((held) => new Set(held).add(refusal.id));
 
-            if (open) {
+            if (open && free) {
                 focus.request(timerPrimaryFocusId(refusal.id));
             }
         } else if (refusal.recipeId === recipeId) {
             setRefusedStep(refusal.stepIndex);
 
-            if (refusal.stepIndex === step.stepIndex) {
+            if (free && refusal.stepIndex === step.stepIndex) {
                 focus.request(TIMER_START_FOCUS_ID);
             }
         }
@@ -204,7 +209,6 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
 
         if (ids.length === 0) {
             setOrder(undefined);
-            setEmptied(emptied + 1);
         } else if (added.length > 0) {
             setOrder([...order, ...added]);
         }
@@ -222,7 +226,6 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
 
     return {
         view: sectionView({ ...viewInput, open, press }),
-        emptied,
         copy: { section: copy, cooking, common },
         offer,
         finish,

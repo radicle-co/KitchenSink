@@ -1,6 +1,6 @@
 /**
- * The REAL remote search signing key provisioner handler — the module the provider framework invokes — over the REAL
- * AWS SDK, against a loopback stand-in for Secrets Manager's JSON API, reached through
+ * The REAL signing key provisioner handlers, one per kind of key — the modules the provider framework invokes — over
+ * the REAL AWS SDK, against a loopback stand-in for Secrets Manager's JSON API, reached through
  * `AWS_ENDPOINT_URL_SECRETS_MANAGER`.
  *
  * What a unit test cannot show and this does: the reads and writes that cross the wire (one read and one write to
@@ -12,9 +12,12 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net';
 
 import type { CloudFormationCustomResourceEvent } from 'aws-lambda';
+import { CompactSign, compactVerify, importJWK } from 'jose';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { SigningKeyResponse } from '../src/remoteSearchSigningKey/signingKeyProvisioner.js';
+import { publicReaderPrivateJwkSchema } from '@kitchensink/recipe-core/public-reader-key';
+
+import type { SigningKeyResponse } from '../src/signingKey/signingKeyProvisioner.js';
 
 const SECRET_ARN = 'arn:aws:secretsmanager:us-east-1:123456789012:secret:SigningKey1Secret-AbCdEf';
 
@@ -86,7 +89,8 @@ const server: Server = createServer((request, response) => {
     });
 });
 
-let handler: (event: CloudFormationCustomResourceEvent) => Promise<SigningKeyResponse>;
+/** A provisioner's entry point. */
+type Handler = (event: CloudFormationCustomResourceEvent) => Promise<SigningKeyResponse>;
 
 /** Everything the handler wrote to the console during the current case. */
 let written = '';
@@ -112,7 +116,6 @@ beforeEach(async () => {
     written = '';
 
     vi.resetModules();
-    ({ handler } = await import('../src/remoteSearchSigningKey/handler.js'));
 
     for (const method of ['log', 'error', 'warn', 'info'] as const) {
         vi.spyOn(console, method).mockImplementation((...parts: unknown[]) => {
@@ -135,58 +138,148 @@ afterAll(async () => {
     });
 });
 
-/** The fields every event shares. */
-const COMMON = {
-    ServiceToken: 'arn:aws:lambda:us-east-1:123456789012:function:framework-onEvent',
-    ResponseURL: 'https://cloudformation-custom-resource-response-useast1.s3.amazonaws.com/response',
-    StackId: 'arn:aws:cloudformation:us-east-1:123456789012:stack/kitchensink-remote-search-shared-sandbox/guid',
-    RequestId: 'request-1',
-    LogicalResourceId: 'SigningKey1',
-    ResourceType: 'Custom::CloudFrontSigningKey',
-    ResourceProperties: { ServiceToken: 'token', SecretArn: SECRET_ARN },
-} as const;
-
-const CREATE: CloudFormationCustomResourceEvent = { ...COMMON, RequestType: 'Create' };
-const UPDATE: CloudFormationCustomResourceEvent = {
-    ...COMMON,
-    RequestType: 'Update',
-    PhysicalResourceId: SECRET_ARN,
-    OldResourceProperties: COMMON.ResourceProperties,
-};
-const DELETE: CloudFormationCustomResourceEvent = { ...COMMON, RequestType: 'Delete', PhysicalResourceId: SECRET_ARN };
-
-/**
- * The public key an answer carries.
- *
- * @param response - The handler's response.
- * @returns The PEM.
- */
-function publicKeyOf(response: SigningKeyResponse): string {
-    if (!('Data' in response)) {
-        throw new Error('expected a public key in the response');
-    }
-
-    return response.Data.PublicKeyPem;
-}
-
 /** The private key the stand-in holds now. */
 function storedKey(): string {
     return standIn.value !== undefined && 'SecretString' in standIn.value ? standIn.value.SecretString : '';
 }
 
-describe('the remote search signing key provisioner — over the wire', () => {
+/** What differs from one kind of signing key to the next. */
+interface KindUnderTest {
+    readonly name: string;
+    readonly resourceType: string;
+    readonly logMessage: string;
+    /** The attribute of the answer that carries the public half. */
+    readonly attribute: string;
+    /** Text that only a private key carries. */
+    readonly privateMarker: RegExp;
+    /** Asserts that the published text is a public key of this kind and nothing more. */
+    assertPublicOnly(published: string): void;
+    load(): Promise<{ readonly handler: Handler }>;
+    /** Asserts that the stored value is a private key of this kind, and returns its secret part. */
+    secretPartOf(stored: string): string;
+    /** Whether a signature by the stored key verifies under the published public half. */
+    verifies(stored: string, published: string): Promise<boolean>;
+}
+
+/** The public half as recipe-core's names describe it, with whatever else it carries kept for the comparison. */
+const publishedJwkSchema = publicReaderPrivateJwkSchema.omit({ d: true }).loose();
+
+const KINDS: readonly KindUnderTest[] = [
+    {
+        name: 'remote search',
+        resourceType: 'Custom::CloudFrontSigningKey',
+        logMessage: 'remote search signing key provisioned',
+        attribute: 'PublicKeyPem',
+        privateMarker: /PRIVATE KEY/u,
+        assertPublicOnly: (published) => {
+            expect(published).toMatch(/^-----BEGIN PUBLIC KEY-----\n/u);
+        },
+        load: () => import('../src/remoteSearchSigningKey/handler.js'),
+        secretPartOf: (stored) => {
+            const body = stored.split('\n').slice(1, -2).join('');
+
+            expect(stored).toMatch(/^-----BEGIN PRIVATE KEY-----\n/u);
+            expect(body.length).toBeGreaterThan(1_000);
+
+            return body.slice(0, 64);
+        },
+        verifies: (stored, published) => {
+            const policy = 'the policy CloudFront verifies';
+
+            return Promise.resolve(
+                createVerify('RSA-SHA1')
+                    .update(policy)
+                    .verify(published, createSign('RSA-SHA1').update(policy).sign(stored)),
+            );
+        },
+    },
+    {
+        name: 'public reader',
+        resourceType: 'Custom::PublicReaderSigningKey',
+        logMessage: 'public reader signing key provisioned',
+        attribute: 'PublicJwk',
+        privateMarker: /"d":/u,
+        assertPublicOnly: (published) => {
+            expect(new Set(Object.keys(publishedJwkSchema.parse(JSON.parse(published))))).toStrictEqual(
+                new Set(['kty', 'crv', 'x', 'kid', 'alg', 'use']),
+            );
+        },
+        load: () => import('../src/publicReaderSigningKey/handler.js'),
+        secretPartOf: (stored) => {
+            const { d } = publicReaderPrivateJwkSchema.parse(JSON.parse(stored));
+
+            expect(d).toHaveLength(43);
+
+            return d;
+        },
+        verifies: async (stored, published) => {
+            const key = publicReaderPrivateJwkSchema.parse(JSON.parse(stored));
+            const jwk = publishedJwkSchema.parse(JSON.parse(published));
+            const token = await new CompactSign(new TextEncoder().encode('claims'))
+                .setProtectedHeader({ alg: key.alg, kid: key.kid })
+                .sign(await importJWK(key, key.alg));
+
+            expect(jwk).toMatchObject({ kty: key.kty, crv: key.crv, x: key.x, kid: key.kid, alg: key.alg, use: 'sig' });
+            await compactVerify(token, await importJWK(jwk, jwk.alg));
+
+            return true;
+        },
+    },
+];
+
+describe.each(KINDS)('the $name signing key provisioner — over the wire', (kind) => {
+    let handler: Handler;
+
+    /** The fields every event shares. */
+    const common = {
+        ServiceToken: 'arn:aws:lambda:us-east-1:123456789012:function:framework-onEvent',
+        ResponseURL: 'https://cloudformation-custom-resource-response-useast1.s3.amazonaws.com/response',
+        StackId: 'arn:aws:cloudformation:us-east-1:123456789012:stack/kitchensink-signing-keys-sandbox/guid',
+        RequestId: 'request-1',
+        LogicalResourceId: 'SigningKey1',
+        ResourceType: kind.resourceType,
+        ResourceProperties: { ServiceToken: 'token', SecretArn: SECRET_ARN },
+    };
+
+    const CREATE: CloudFormationCustomResourceEvent = { ...common, RequestType: 'Create' };
+    const UPDATE: CloudFormationCustomResourceEvent = {
+        ...common,
+        RequestType: 'Update',
+        PhysicalResourceId: SECRET_ARN,
+        OldResourceProperties: common.ResourceProperties,
+    };
+    const DELETE: CloudFormationCustomResourceEvent = {
+        ...common,
+        RequestType: 'Delete',
+        PhysicalResourceId: SECRET_ARN,
+    };
+
+    /**
+     * The public key an answer carries.
+     *
+     * @param response - The handler's response.
+     * @returns The published text.
+     */
+    function publicKeyOf(response: SigningKeyResponse): string {
+        const published = 'Data' in response ? response.Data[kind.attribute] : undefined;
+
+        if (published === undefined) {
+            throw new Error('expected a public key in the response');
+        }
+
+        return published;
+    }
+
+    beforeEach(async () => {
+        ({ handler } = await kind.load());
+    });
+
     it('creates a key with one read and one write, and answers with its public half', async () => {
         const response = await handler(CREATE);
-        const privateKey = storedKey();
-        const policy = 'the policy CloudFront verifies';
 
         expect(standIn.operations).toStrictEqual(['secretsmanager.GetSecretValue', 'secretsmanager.PutSecretValue']);
-        expect(privateKey).toMatch(/^-----BEGIN PRIVATE KEY-----\n/u);
-        expect(
-            createVerify('RSA-SHA1')
-                .update(policy)
-                .verify(publicKeyOf(response), createSign('RSA-SHA1').update(policy).sign(privateKey)),
-        ).toBe(true);
+        kind.secretPartOf(storedKey());
+        await expect(kind.verifies(storedKey(), publicKeyOf(response))).resolves.toBe(true);
     });
 
     it('creates a key over a secret that reads as binary', async () => {
@@ -194,7 +287,7 @@ describe('the remote search signing key provisioner — over the wire', () => {
 
         await handler(CREATE);
 
-        expect(storedKey()).toMatch(/^-----BEGIN PRIVATE KEY-----\n/u);
+        expect(kind.secretPartOf(storedKey())).not.toBe('');
     });
 
     it('keeps the key on an Update: one read, no write, the same public key', async () => {
@@ -231,13 +324,14 @@ describe('the remote search signing key provisioner — over the wire', () => {
 
     it('keeps the private key out of its answer and its log', async () => {
         const response = await handler(CREATE);
-        const body = storedKey().split('\n').slice(1, -2).join('');
+        const secretPart = kind.secretPartOf(storedKey());
 
         // Non-vacuity: the log was captured, and it is this event's line.
-        expect(written).toContain('remote search signing key provisioned');
-        expect(body.length).toBeGreaterThan(1_000);
-        expect(JSON.stringify(response)).not.toContain(body.slice(0, 64));
-        expect(written).not.toContain(body.slice(0, 64));
-        expect(written).not.toMatch(/PRIVATE KEY/u);
+        expect(written).toContain(kind.logMessage);
+        expect(secretPart).not.toBe('');
+        expect(JSON.stringify(response)).not.toContain(secretPart);
+        expect(written).not.toContain(secretPart);
+        kind.assertPublicOnly(publicKeyOf(response));
+        expect(written).not.toMatch(kind.privateMarker);
     });
 });

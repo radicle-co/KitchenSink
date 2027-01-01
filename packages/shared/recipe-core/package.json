@@ -10,6 +10,8 @@
         ".": "./src/index.ts",
         "./testing": "./src/testing/index.ts",
         "./database-name": "./src/recipeDatabaseName.ts",
+        "./public-reader-key": "./src/publicReaderKey.ts",
+        "./public-reader-token": "./src/publicReaderToken.ts",
         "./queue-names": "./src/recipeQueueNames.ts",
         "./source-event-names": "./src/sourceEventNames.ts",
         "./food-name": "./src/foodName.ts",

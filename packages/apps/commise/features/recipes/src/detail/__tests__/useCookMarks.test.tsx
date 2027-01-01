@@ -286,6 +286,52 @@ describe('useCookMarks', () => {
         expect(view.result.current.currentStep).toBe(3);
     });
 
+    it('finds the marked step again when steps change under a mounted page (mutant: old step list)', async () => {
+        const [a, b, x] = [STEPS[0], STEPS[1], STEPS[2]].map((step) => step?.instruction ?? '');
+        const numbered = (...words: readonly string[]) =>
+            words.map((instruction, index) => ({ stepNumber: index + 1, instruction }));
+        const view = renderHook(({ steps }) => useCookMarks('rec_1', LINES, steps), {
+            initialProps: { steps: numbered(a ?? '', b ?? '') },
+            wrapper: wrapperFor(makeMemoryKeptStore()),
+        });
+
+        act(() => view.result.current.toggleStep(2));
+        await act(() => Promise.resolve());
+        view.rerender({ steps: numbered(x ?? '', a ?? '', b ?? '') });
+
+        expect(view.result.current.currentStep).toBe(3);
+    });
+
+    it('marks a step that appeared under a mounted page (mutant: the tap reads the old steps)', async () => {
+        const kept = makeMemoryKeptStore();
+        const view = renderHook(({ steps }) => useCookMarks('rec_1', LINES, steps), {
+            initialProps: { steps: STEPS.slice(0, 2) },
+            wrapper: wrapperFor(kept),
+        });
+
+        view.rerender({ steps: STEPS.slice(0, 3) });
+        await act(async () => view.result.current.toggleStep(3));
+
+        const snapshot = kept.getSnapshot();
+        expect(snapshot.status === 'ready' ? snapshot.doc.entries['rec_1'] : undefined).toMatchObject({
+            pageStep: { index: 2, digest: stepDigestsOf(STEPS)[2] },
+        });
+    });
+
+    it('restores the right line after one was inserted above (mutant: the old line keys)', async () => {
+        const salt = line({ ingredientId: '01JINGREDIENT0000000000000C', displayText: 'salt' });
+        const pepper = line({ ingredientId: '01JINGREDIENT0000000000000D', displayText: 'pepper' });
+        const view = renderHook(({ lines }) => useCookMarks('rec_1', lines, STEPS), {
+            initialProps: { lines: [salt, line()] },
+            wrapper: wrapperFor(makeMemoryKeptStore()),
+        });
+
+        view.rerender({ lines: [pepper, salt, line()] });
+        await act(async () => view.result.current.restoreIngredientTicks([2]));
+
+        expect([...view.result.current.checkedLines]).toEqual([2]);
+    });
+
     it('names steps by their number when a blank step sits between them (two index spaces)', () => {
         const steps = [
             { stepNumber: 1, instruction: 'Melt the butter.' },

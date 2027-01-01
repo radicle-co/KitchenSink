@@ -305,6 +305,45 @@ describe('clear', () => {
     });
 });
 
+describe('clear before the cook is known', () => {
+    it('keeps a press made after a clear that came before the first scope (mutant: the clear drops it)', async () => {
+        const { store } = setup();
+
+        const clearing = store.clear('A');
+        const pressed = store.dispatch(tick);
+        await store.scope('A');
+        await Promise.all([clearing, pressed]);
+
+        expect(docOf(store.getSnapshot()).entries['r1']).toMatchObject({ ticks: [TICK.butter] });
+    });
+
+    it('never writes a press made after a clear of a loading cook into the next cook (mutant: still held)', async () => {
+        const locks = makeFakeLocks();
+        const { store, data } = setup({}, locks);
+        let free: () => void = () => undefined;
+        const holding = locks(KEY_A, () => new Promise<void>((resolve) => (free = resolve)));
+        await store.scope('Z');
+
+        const first = store.scope('A');
+        const clearing = store.clear('A');
+        const pressed = store.dispatch(tick);
+        const second = store.scope('B');
+        free();
+        await Promise.all([holding, first, clearing, pressed, second]);
+
+        expect(data.get(keptKeyFor('B')) ?? '').not.toContain('r1');
+    });
+
+    it('clearing nobody while a cook is scoped signs out (mutant: ignored)', async () => {
+        const { store } = setup();
+        await store.scope('A');
+
+        await store.clear(undefined);
+
+        expect(store.getSnapshot()).toEqual({ status: 'signedOut' });
+    });
+});
+
 describe('dispatch', () => {
     it('signed out: a dispatch makes zero writes', async () => {
         const { store, calls } = setup();

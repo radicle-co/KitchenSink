@@ -57,6 +57,15 @@ describe('useServingScale', () => {
         expect(result.current.servings).toBe(MIN_SCALED_SERVINGS);
     });
 
+    it('clamps to the range of the recipe as it is now (mutant: the range it mounted with)', () => {
+        const view = renderHook(({ base }) => useServingScale('rec_1', base), { initialProps: { base: 4 } });
+
+        view.rerender({ base: 150 });
+        act(() => view.result.current.setServings(140));
+
+        expect(view.result.current.servings).toBe(140);
+    });
+
     it('keeps the chosen count across an unmount and remount of the same recipe', () => {
         const first = renderHook(() => useServingScale('rec_1', 4));
         act(() => first.result.current.setServings(12));

@@ -296,6 +296,34 @@ describe('useCookingIngredients', () => {
         expect(JSON.parse(data.get('cook.v2.user_test') ?? '{}')).not.toHaveProperty(['entries', id]);
     });
 
+    it('clears nothing after another tab ended the session and ticked on its page (mutant: still writes)', async () => {
+        const id = nextId();
+        const data = new Map<string, string>();
+        const here = makeKeptStore(data).kept;
+        await here.scope('user_test');
+        await here.dispatch({ type: 'startSession', recipeId: id, step: { index: 0, digest: 'a' } });
+        Wrapper = ({ children }) => <KeptSessionContext value={here}>{children}</KeptSessionContext>;
+        const { result } = mount(id);
+
+        const elsewhere = makeKeptStore(data).kept;
+        await elsewhere.scope('user_test');
+        await elsewhere.dispatch({ type: 'finish', recipeId: id });
+        const page = renderHook(() => useCookMarks(id, LINES, STEPS), {
+            wrapper: ({ children }) => <KeptSessionContext value={elsewhere}>{children}</KeptSessionContext>,
+        });
+        await act(async () => page.result.current.toggleLine(0));
+        await act(async () => here.reread());
+        const after = [...data.values()].join();
+        await act(() => {
+            result.current.cooking.clearTicks();
+
+            return Promise.resolve();
+        });
+
+        expect(after).toContain(id);
+        expect([...data.values()].join()).toBe(after);
+    });
+
     it('drops what it kept when the cook signs out (mutant: the last cook`s amounts stay)', async () => {
         const id = nextId();
         const here = makeKeptStore().kept;

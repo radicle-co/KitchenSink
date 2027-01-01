@@ -1424,7 +1424,7 @@ describe('media delivery smoke (ADR-0064)', () => {
         });
 
         it('runs the media checks from its own flags and exits clean on a healthy deployment', async () => {
-            vi.stubGlobal('fetch', (input: string | URL, init?: RequestInit) =>
+            const request = vi.fn((input: string | URL, init?: RequestInit) =>
                 Promise.resolve(
                     init?.method === 'OPTIONS'
                         ? originOf(init) === ORIGIN
@@ -1439,6 +1439,7 @@ describe('media delivery smoke (ADR-0064)', () => {
                         : new Response('', { status: toCdn(input) ? 200 : 403 }),
                 ),
             );
+            vi.stubGlobal('fetch', request);
             vi.spyOn(console, 'log').mockImplementation(() => undefined);
 
             await main([
@@ -1453,6 +1454,11 @@ describe('media delivery smoke (ADR-0064)', () => {
             ]);
 
             expect(process.exitCode).toBeUndefined();
+
+            const asked = request.mock.calls.map(([input]) => String(input));
+
+            expect(asked).toContain(`${CDN}/avatars/u/1.png`);
+            expect(asked).toContain(`${BUCKET}/avatars/u/1.png`);
         });
 
         it('exits non-zero when a check fails', async () => {
@@ -1488,6 +1494,32 @@ describe('media delivery smoke (ADR-0064)', () => {
             await main(argv);
 
             expect(process.exitCode).toBe(2);
+        });
+
+        it.each([
+            ['a line break', ['recipes/a.jpg\nNone'], '"recipes/a.jpg\\nNone"'],
+            ['a space', ['recipes/a .jpg'], '"recipes/a .jpg"'],
+            ['a tab', ['recipes/a\t.jpg'], '"recipes/a\\t.jpg"'],
+            ['a line break, after a good name', ['avatars/u/1.png', 'recipes/a.jpg\nNone'], '"recipes/a.jpg\\nNone"'],
+        ])('refuses an object key with %s before any request', async (_name, keys, shown) => {
+            const request = vi.fn(() => Promise.reject(new Error('must not be called')));
+            const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            vi.stubGlobal('fetch', request);
+
+            await main([
+                '--media-cdn-url',
+                CDN,
+                '--media-bucket-url',
+                BUCKET,
+                '--web-origin',
+                ORIGIN,
+                ...keys.flatMap((key) => ['--media-object-key', key]),
+            ]);
+
+            expect(process.exitCode).toBe(2);
+            expect(request).not.toHaveBeenCalled();
+            expect(logged).toHaveBeenCalledWith(expect.stringContaining(`--media-object-key ${shown}`));
+            expect(logged).toHaveBeenCalledWith(expect.stringContaining('usage: deployedSmoke.ts'));
         });
     });
 });

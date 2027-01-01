@@ -50,6 +50,9 @@ export const IMPORT_STAGES = ['received', 'parsing', 'matched', 'saved'] as cons
  */
 export const IMPORT_ITEM_CHANNELS = ['bulk', 'paste'] as const;
 
+/** One channel of an import item. */
+export type ImportItemChannel = (typeof IMPORT_ITEM_CHANNELS)[number];
+
 /** The cook's mark on an item in the wizard. Mirrors `ITEM_REVIEWS`. */
 export const IMPORT_ITEM_REVIEWS = ['pending', 'reviewed', 'skipped'] as const;
 

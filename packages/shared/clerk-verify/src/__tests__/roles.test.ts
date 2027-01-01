@@ -87,6 +87,7 @@ describe('scopesForRoles', () => {
         expect([...scopesForRoles(['superuser'])].sort()).toStrictEqual([
             'admin:users',
             'food:admin',
+            'recipes:import:paste',
             'recipes:import:public',
             'recipes:mappings:global',
             'recipes:parses:global',
@@ -98,6 +99,7 @@ describe('scopesForRoles', () => {
         expect([...scopesForRoles(['admin'])].sort()).toStrictEqual([
             'admin:users',
             'food:admin',
+            'recipes:import:paste',
             'recipes:import:public',
             'recipes:mappings:global',
             'recipes:parses:global',

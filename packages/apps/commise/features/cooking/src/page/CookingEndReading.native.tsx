@@ -19,6 +19,7 @@ import type { CookingScrollProps } from './pageProps.js';
  */
 export const CookingEndReading: FC<CookingScrollProps> = ({ label, children }) => {
     const room = useCookingRoom();
+
     return (
         <YStack testID="cooking-end-column" flex={1} minHeight={0}>
             <FadingScroller label={label}>

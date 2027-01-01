@@ -112,8 +112,8 @@ describe('textWidths', () => {
     });
 
     it.each([
-        [844, 390, 443, 272],
-        [667, 375, 333, 205],
+        [844, 390, 443, 271],
+        [667, 375, 333, 204],
     ] as const)('splits a %i by %i sideways page into two columns', (width, height, now, coming) => {
         expect(widths(width, height)).toEqual({ now, coming });
     });

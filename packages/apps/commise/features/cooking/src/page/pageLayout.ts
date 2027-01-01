@@ -4,11 +4,14 @@
  *
  * @pattern Policy — one pure rule for both platforms
  */
-import type { CookingDockProps } from './dockProps.js';
 import { gapFor } from '@commise/ui/gap';
 import { typeRole } from '@commise/ui/typography';
 
 import { hasAsideColumn, isSideways, type CookingRoom } from '../room/cookingRoom.js';
+import type { CookingDockProps } from './dockProps.js';
+
+/** The line at the left edge of the coming steps where they stand beside the step. */
+const BESIDE_LINE_PX = 1;
 
 /** Sideways, the coming steps stand beside the step, and the step number shows, from this many em of the text. */
 const BESIDE_MIN_EM = 40;
@@ -298,7 +301,8 @@ export function textWidths(room: CookingRoom, stepCount = 1): TextWidths {
     if (comingBeside) {
         return {
             now: inside(Math.floor(room.width * (1 - COMING_SHARE)), now),
-            coming: inside(Math.floor(room.width * COMING_SHARE), coming),
+            // Less the line at its left edge.
+            coming: inside(Math.floor(room.width * COMING_SHARE) - BESIDE_LINE_PX, coming),
         };
     }
 

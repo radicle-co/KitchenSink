@@ -314,6 +314,27 @@ describe('account-erasure worker — scoped erasure on the real schema (T137 int
         expect(clonedFrom.rows[0]?.cloned_from_id).toBeNull();
     });
 
+    it('leaves a kept public recipe its one public id, and a removed recipe none', async () => {
+        const publicIds = async (recipeId: string): Promise<string[]> => {
+            const { rows } = await db.execute<{ public_id: string }>(
+                sql`SELECT public_id FROM recipe_public_ids WHERE recipe_id = ${recipeId}`,
+            );
+
+            return rows.map((row) => row.public_id);
+        };
+
+        const kept = await insertRecipe(OWNER_A, 'Public Recipe', { visibility: 'public' });
+        const removed = await insertRecipe(OWNER_A, 'Private Recipe');
+        const given = await publicIds(kept);
+        await insertRunningJob(OWNER_A);
+
+        await eraseRecipeRows(db, OWNER_A, []);
+
+        expect(given).toHaveLength(1);
+        await expect(publicIds(kept)).resolves.toEqual(given);
+        await expect(publicIds(removed)).resolves.toEqual([]);
+    });
+
     it('detaches a DONATED clone of the owner’s OWN removed source (the survivor-scoped FK edge)', async () => {
         // THE case an `owner_id <> ownerId` detach guard would MISS: the owner clones their OWN private
         // recipe, then DONATES the clone. The clone is KEPT (flipped public+published) but points at the

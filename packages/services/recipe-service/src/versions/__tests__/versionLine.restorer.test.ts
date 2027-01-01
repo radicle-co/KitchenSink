@@ -33,7 +33,9 @@ function snapshotLine(over: Partial<RecipeIngredient>): RecipeIngredient {
 
 function build(identities: ReadonlyMap<string, IngredientLineIdentity>) {
     const identify = vi.fn().mockResolvedValue(identities);
-    const createFreeform = vi.fn((name: string) => Promise.resolve({ id: `declared:${name}` }));
+    const createFreeform = vi.fn((name: string, isWholeLine: boolean) =>
+        Promise.resolve({ id: isWholeLine ? `whole:${name}` : `declared:${name}` }),
+    );
 
     return {
         restorer: new VersionLineRestorer(
@@ -108,12 +110,31 @@ describe('VersionLineRestorer.restoreLines', () => {
         ]);
 
         expect(createFreeform).toHaveBeenCalledTimes(2);
-        expect(createFreeform).toHaveBeenCalledWith('Beef brisket');
-        expect(createFreeform).toHaveBeenCalledWith('Yuzu kosho');
+        expect(createFreeform).toHaveBeenCalledWith('Beef brisket', false);
+        expect(createFreeform).toHaveBeenCalledWith('Yuzu kosho', false);
         expect(lines.map((line) => line.ingredientId)).toStrictEqual([
             'declared:Beef brisket',
             'declared:Beef brisket',
             'declared:Yuzu kosho',
+        ]);
+    });
+
+    it('⛔ declares a marked and an unmarked line with the same words apart, and the marked one with its mark', async () => {
+        const { restorer, createFreeform } = build(new Map());
+
+        await restorer.restoreLines(undefined, [
+            snapshotLine({ ingredientId: 'l-gone-1', ingredientName: 'For the sauce' }),
+            snapshotLine({
+                ingredientId: 'l-gone-2',
+                ingredientName: 'For the sauce',
+                isWholeLine: true,
+                sortOrder: 1,
+            }),
+        ]);
+
+        expect(createFreeform.mock.calls).toStrictEqual([
+            ['For the sauce', false],
+            ['For the sauce', true],
         ]);
     });
 

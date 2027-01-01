@@ -4,6 +4,9 @@
  * Unicode 17.0.0, under Unicode License V3: see `unicodeLicense.txt` beside this file.
  */
 
+/** The Unicode version of every generated table. */
+export const UNICODE_VERSION = '17.0.0';
+
 export const LETTER: readonly number[] = [
     0x41, 0x5a, 0x61, 0x7a, 0xaa, 0xaa, 0xb5, 0xb5,
     0xba, 0xba, 0xc0, 0xd6, 0xd8, 0xf6, 0xf8, 0x2c1,

@@ -19,8 +19,8 @@ interface Source {
     readonly title: string;
     readonly ingredients: readonly string[];
     readonly steps: readonly string[];
-    readonly servings?: string | undefined;
-    readonly times?: string | undefined;
+    readonly servings?: string;
+    readonly times?: string;
 }
 
 interface Pack {

@@ -29,6 +29,16 @@ function open(html: string, kept: Readonly<Record<string, string>> = {}): JSDOM 
     });
 }
 
+/** What a browser kept for the page, as plain entries. */
+const entriesOf = ({ window }: JSDOM): Record<string, string> =>
+    Object.fromEntries(
+        Array.from({ length: window.localStorage.length }, (_, index) => {
+            const key = window.localStorage.key(index) ?? '';
+
+            return [key, window.localStorage.getItem(key) ?? ''];
+        }),
+    );
+
 // Only what is shown: the body also holds the page's data and script, with every sentence in them.
 const text = (dom: JSDOM): string => dom.window.document.querySelector('#app')?.textContent ?? '';
 
@@ -75,7 +85,7 @@ describe('ownerPage', () => {
         press(dom, 'I would not publish this');
         press(dom, 'Next');
 
-        const again = open(html, { ...dom.window.localStorage });
+        const again = open(html, entriesOf(dom));
 
         expect(text(again)).toContain('Recipe 4 of 4');
         press(again, 'Back');
@@ -166,7 +176,7 @@ describe('ownerPage', () => {
     // A write on load can put an older state over a newer one that the browser has not handed out yet.
     it('writes no answers when it is opened', () => {
         const dom = open(ownerPage([recipe('e001')]));
-        expect(Object.keys({ ...dom.window.localStorage })).toStrictEqual([]);
+        expect(Object.keys(entriesOf(dom))).toStrictEqual([]);
     });
 
     it('says at once when the browser cannot keep the answers', () => {
@@ -192,12 +202,12 @@ describe('ownerPage', () => {
 
         press(first, 'Fine');
         // One browser has one storage: the second tab finds what the first wrote.
-        Object.entries({ ...first.window.localStorage }).forEach(([key, value]) => {
-            second.window.localStorage.setItem(key, String(value));
+        Object.entries(entriesOf(first)).forEach(([key, value]) => {
+            second.window.localStorage.setItem(key, value);
         });
         press(second, 'Next');
 
-        expect(Object.values({ ...second.window.localStorage }).join('')).toContain('"e001":{"answer":"Fine"}');
+        expect(Object.values(entriesOf(second)).join('')).toContain('"e001":{"answer":"Fine"}');
     });
 
     it('saves a file that the deletion can read', () => {
@@ -221,13 +231,14 @@ describe('ownerPage', () => {
 
     it('allows by its policy exactly the script and the style that it holds', () => {
         const html = ownerPage([recipe('e001')]);
-        const hashOf = (pattern: RegExp): string =>
+        const { document } = new JSDOM(html).window;
+        const hashOf = (selector: string): string =>
             createHash('sha256')
-                .update(pattern.exec(html)?.[1] ?? '')
+                .update(document.querySelector(selector)?.textContent ?? '')
                 .digest('base64');
 
-        expect(html).toContain(`script-src 'sha256-${hashOf(/<script>([\s\S]*?)<\/script>/u)}'`);
-        expect(html).toContain(`style-src 'sha256-${hashOf(/<style>([\s\S]*?)<\/style>/u)}'`);
+        expect(html).toContain(`script-src 'sha256-${hashOf('script:not([type])')}'`);
+        expect(html).toContain(`style-src 'sha256-${hashOf('style')}'`);
     });
 
     it('says it only on a recipe whose shown text is not exactly the original', () => {

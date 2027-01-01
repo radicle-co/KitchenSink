@@ -67,6 +67,7 @@ vi.mock('react-native', async (importOriginal) => {
 });
 
 const ERROR = accountDangerMessages.en.erase.error;
+const WARNING = 'Your recipes didn’t load. If you erase now, all your private recipes are deleted.';
 
 afterEach(() => {
     cleanup();
@@ -581,16 +582,37 @@ describe('AccountEraseDialog (native) — waiting for the recipes', () => {
         expect(screen.getAllByText(READY)).toHaveLength(1);
     });
 
-    it('says the failure, not that the recipes loaded, when the wait ends without them', () => {
-        renderDialog({ children: <EraseRecipesFailed />, announcement: accountDangerMessages.en.erase.recipesError });
-
-        expect(screen.queryByText(READY)).toBeNull();
-        // One stands in the list's place, one is only heard.
-        const said = screen.getAllByText(/couldn’t load your recipes/i);
-        expect(said.map((node) => node.closest('[aria-live], [role="status"]') !== null)).toHaveLength(2);
-        expect(said.map((node) => node.closest('[aria-live], [role="status"]') !== null)).toEqual(
-            expect.arrayContaining([false, true]),
+    it('says the warning, not that the recipes loaded, when the wait ends without them', () => {
+        const props: AccountEraseDialogProps = {
+            open: true,
+            children: <EraseRecipesFailed />,
+            confirm: makeConfirm(),
+            cancel: makeCancel(),
+            alert: { line: '', occurrence: 0 },
+            announcement: '',
+            phrase: PHRASE,
+            onPhraseChange: noop,
+        };
+        const { rerender } = render(<AccountEraseDialog {...props} waitLine={WAIT} />);
+        const region = Array.from(document.body.querySelectorAll('[aria-live], [role="status"]')).find(
+            (node) => node.textContent === WAIT,
         );
+
+        rerender(<AccountEraseDialog {...props} waitLine={WARNING} />);
+
+        expect(region?.textContent).toBe(WARNING);
+        // Seen once at the button, heard once from the region that held the waiting line.
+        expect(screen.getAllByText(WARNING)).toHaveLength(2);
+        expect(screen.queryByText(READY)).toBeNull();
+        expect(screen.getByText(/couldn’t load your recipes/i).closest('[aria-live], [role="status"]')).toBeNull();
+    });
+
+    it('shows a failure above the warning', () => {
+        renderDialog({ phrase: PHRASE, waitLine: WARNING, ...makeFailure(ERROR) });
+
+        const shown = screen.getAllByText(WARNING).find((node) => node.closest('[aria-live]') === null);
+        expect(shown).toBeDefined();
+        expect(seenLine()?.compareDocumentPosition(shown ?? document.body)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
     it('holds its spoken regions, the failure first, empty, before there is anything to say, and speaks into it', () => {

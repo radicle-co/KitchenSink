@@ -40,6 +40,7 @@ export const ENTITLED_ROLES: readonly Role[] = ['superuser', 'vip', 'premium'];
 const EVERY_CHECKED_SCOPE: readonly string[] = [
     'admin:users',
     'food:admin',
+    'recipes:import:paste',
     'recipes:import:public',
     'recipes:mappings:global',
     'recipes:parses:global',

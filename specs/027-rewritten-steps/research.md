@@ -4,11 +4,12 @@ Phase 0 for `plan.md`. Each item: decision, rationale, alternatives rejected.
 
 ## R1. Writer input is a facts sheet plus the step text for every recipe
 
-- **Decision**: `FactsSheet` = ordered steps, each with `amounts`, `temperatures`, `durations` (all read from digits, fractions and unit symbols) and
+- **Decision**: `FactsSheet` = ordered steps, each with `amounts`, `temperatures`, `times` (all read from digits, fractions and unit symbols) and
   `ingredients` (names from the recipe's ingredient lines found in the step). There is no verb, equipment or safety-word
   lexicon: those are left to the cook's review. Plus the ingredient-line names and the recipe language. Built by code. Never stored. The writer also gets the recipe's own step text in its source language, and never the address, the statement or the source title (ruled 2026-11-17). The wording check of R3 guards against copying it.
-- **Ties**: a tie between an amount and an ingredient is exact or null. Only the shape NUM [UNIT] [of [the]] NAME ties.
-  A step with two or more untied amounts that carry a unit refuses the sheet.
+- **Ties**: a tie between an amount and an ingredient is exact or null. Only the shape NUM [UNIT] [of [the]] NAME ties,
+  and no name before the amount has it for its own.
+  An amount that ties to nothing stays on the sheet, and no step refuses the sheet.
 - **Rationale**: spec FR-035. A cook's source statement is a claim and can be wrong. One input shape (the sheet and the step text) gives one pinned
   prompt signature and one evaluation path (same discipline as 004-FR-057 and ADR-0026's `buildParsePrompt`).
 - **Rejected**: extra wording for "Written by you" recipes beyond the step text (two prompts, two evaluations, trusts a cook-supplied label);
@@ -17,9 +18,9 @@ Phase 0 for `plan.md`. Each item: decision, rationale, alternatives rejected.
 ## R2. Fact check: two-way multiset across the whole recipe
 
 - **Decision**: extract the same categories from the result with the same extractor. Compare per category as
-  multisets over the whole recipe (steps may merge, split or reorder). Normalise before comparing: amounts to
-  canonical quantity + unit, temperatures to °C integer with the stated scale kept, durations to seconds ranges,
-  ingredient names by the recipe's own ingredient-line names. Any missing or extra element fails. The check compares
+  multisets over the whole recipe (steps may merge, split or reorder). Values are compared as the sheet has them, by
+  value and without `written`, and an as-written number and a null scale are never converted. A unit symbol has one
+  spelling and no unit is converted; times are compared in seconds, to a thousandth. Compare ingredient names by the recipe's own ingredient-line names. Any missing or extra element fails. The check compares
   (quantity, unit, ingredient) triples, not bare amounts, so two amounts swapped between ingredients fail.
 - **Rationale**: FR-040. 008-FR-034a forbids steps gaining amounts from the list, so "nothing added" is as binding
   as "nothing dropped". Durations feed Cooking Mode timers (008-FR-034). Research CK-006 names dropped and changed
@@ -117,4 +118,4 @@ Phase 0 for `plan.md`. Each item: decision, rationale, alternatives rejected.
 ## R12. Caps
 
 - **Decision (to confirm on the evaluation set)**: input ≤ 60 steps and ≤ 24,000 UTF-8 bytes of steps + ingredient
-  lines. Output ≤ 80 steps; `maxTokens` sized from the cap. Over cap → refused before reservation (FR-004).
+  names, which are what the writer is sent. Output ≤ 80 steps; `maxTokens` sized from the cap. Over cap → refused before reservation (FR-004).

@@ -150,7 +150,7 @@ export function erasedObjectPrefixes(
             throw new ErasureMediaKeyError(ownerId, recipeId, "the cook's media key is missing");
         }
 
-        return [old, { recipeId, form: 'new', prefix: recipeMediaPrefix(ownerKey, mediaKey) }];
+        return [old, { recipeId, form: 'new', prefix: recipeMediaPrefix({ ownerKey, recipeKey: mediaKey }) }];
     });
 }
 

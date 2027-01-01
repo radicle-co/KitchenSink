@@ -15,6 +15,7 @@
         "./public-reader-token": "./src/publicReaderToken.ts",
         "./queue-names": "./src/recipeQueueNames.ts",
         "./source-event-names": "./src/sourceEventNames.ts",
+        "./public-version/event-names": "./src/publicVersion/eventNames.ts",
         "./food-name": "./src/foodName.ts",
         "./locales/route-locales": "./src/locales/routeLocales.ts",
         "./locales/route-regions": "./src/locales/routeRegions.generated.ts",

@@ -11,15 +11,12 @@
  * - each PAGE refuses a non-id ({@link isRecipeRouteId}) before auth and before its prefetch, so no request ever leaves
  *   for a segment that is not an id, whatever reaches the page.
  *
- * Pure; it runs in the Edge middleware on every request, so it reads zod's own UUID pattern — the one the contract's
- * `z.uuid()` applies — rather than importing the recipe contract, which added 76 KB to the middleware bundle (measured
- * on a production build: 362 KB → 438 KB, against 0.5 KB for the pattern). `__tests__/recipeRouteId.test.ts` holds
- * the two to the same answers, so a change to the contract's id shape fails there instead of drifting.
+ * Pure; it runs in the Edge middleware on every request, so it reads the public path's UUID pattern — the one the
+ * contract's `z.uuid()` applies — rather than importing the recipe contract, which added 76 KB to the middleware bundle
+ * (measured on a production build: 362 KB → 438 KB, against 0.5 KB for the pattern). `__tests__/recipeRouteId.test.ts`
+ * holds the two to the same answers, so a change to the contract's id shape fails there instead of drifting.
  */
-import { regexes } from 'zod/v4/core';
-
-/** The pattern the contract's recipe id (`z.uuid()`) is checked against. */
-const RECIPE_ID_PATTERN = regexes.uuid();
+import { RECIPE_ID_PATTERN } from '@commise/features-recipes/public';
 
 /**
  * The static routes under `/recipes`, which outrank `[id]`, as paths relative to it. The middleware cannot read the app

@@ -50,7 +50,7 @@ and needs every other unit.
     - the `staff-ux-engineer` SPECIFY of every FR-023 state, on phone, tablet and desktop, web and native, including the not-available and unavailable states
     - the price of the WAF, the Firewall and the rendering (`021-FR-066`)
     - the U10 tracking plan
-    - the security review of the tokens, the WAF, cookies and the U13 caller secrets
+    - the security review of the tokens, the WAF and cookies
     - The plan names `cfo-1`, `ts-1` and `sec-aud-1`. They are not in this squad, so the lead assigns them.
     - No UI unit (U6, U7, U9) starts before the SPECIFY is committed.
 - [ ] T002 Write the owed ADR "Signed-out recipe reads" in `docs/architecture/decisions/`, from plan.md's "The ADR owed".
@@ -231,14 +231,12 @@ Previews that share buckets keep their objects when a preview's database is drop
     - One fixture that reads a credential must be flagged.
     - The test asserts that its list of scanned files is not empty. An empty scan fails.
     - The hold is written once (ADR-0074). The check that no SQL in `RS/src/publicRead/**` reads the source-check outcome table lands with 020, which makes that table.
-    - The check that nothing under `RS/src/publicRead/**` imports from `RS/src/internalLookups/**` lands with U13 (T047a), which makes that folder.
 - [ ] T033 {U4} [P] Change `RS/src/__tests__/app.module.test.ts`: the exact `AuthMiddleware` exclusion set gains the public GET, and its doc comment says why.
 - [x] T034 {U2} [P] New guard in `RG/internalRouteGuards.test.ts`.
-    - Every `api/v1/internal/*` controller in recipe and food carries one of the accepted guards: `ServiceErasureGuard` (recipe), `FoodServiceErasureGuard` (food), `PublicReaderGuard` (food, this unit). Both existing `ServiceErasureController`s must pass. The list is an allowlist of class names.
-    - Each secret route accepts only its named caller.
+    - Every `api/v1/internal/*` controller in recipe and food carries one of the accepted guards: `ServiceErasureGuard` (recipe), `FoodServiceErasureGuard` (food), or `PublicReaderGuard` (food, this unit). Both existing `ServiceErasureController`s must pass. The list is an allowlist of class names.
     - One fixture with an internal controller and no guard must be flagged.
-    - The test asserts the scanned controllers by name. An empty scan fails. In U2 the list holds food's controllers, and T047a adds recipe's three in U13.
-    - It lands in U2 with the food routes, and T047a extends it to U13's three routes and `callerSecret.guard.ts`.
+    - The test asserts the scanned controllers by name. An empty scan fails. In U2 the list holds food's controllers.
+    - It lands in U2 with the food routes.
 
 ---
 
@@ -269,52 +267,42 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
     - The existing `FoodServiceClients.factory.test.ts`, `foodRefs.gateway.test.ts` and `foodNutrition.gateway.test.ts` gain the rows for the credential they are given.
 - [ ] T040 {U4} [US1] Implement `RS/src/publicRead/domain/publicRecipeProjection.ts`, `dal/publicRecipes.dal.ts` (one snapshot. `RecipesDal.readConflict` is the house REPEATABLE READ read), `publicRecipes.service.ts`, `publicRecipes.controller.ts`, `publicRecipes.schema.ts` and `publicRead.module.ts`. `RS/src/ingredients/foodCredential.ts` (Strategy) and the changes to `FoodServiceClients.factory.ts`, `foodRefs.gateway.ts` and `foodNutrition.gateway.ts`. The module and the one exclusion in `RS/src/app.module.ts`.
     - While dark, the hold reading is `pendingReadings`' `unknown`. When 020 builds ADR-0074's `holdSpecification.ts` and `SOURCE_CHECK_ALLOWS_SQL`, the hold reading comes only from them. No SQL in `publicRead/**` reads the outcome table (020's guard).
-    - `publicRecipes.dal.ts` also exports the three reads U13's lookups use: `publicIdForRow`, `publicIdState` and `noticeTarget`. `PublicReadModule` exports the DAL provider. These three reads take no snapshot handle. T044 tests the lookups with the DAL mocked, and T046 runs the three reads against Postgres.
-- [ ] T041 {U4} [US1] Regenerate `packages/schemas/recipe` (`contract:generate`) and add `packages/clients/recipe-service/src/publicRecipes.ts`, with `queries.ts` and `hooks.ts`. `publicRecipes.ts` maps `410 {code:'GONE'}` to a typed gone result, for web and native.
+    - The lookups of a public recipe's address have their own reads, in `publicRead/dal/publicAddress.dal.ts` (U13).
+- [ ] T041 {U4} [US1] Regenerate `packages/schemas/recipe` (`contract:generate`) and add the public read to `RecipeServiceClient` (`packages/clients/recipe-service/src/client.ts`), as a method that sends no credential, with `queries.ts` and `hooks.ts`. The method maps `410 {code:'GONE'}` to a typed gone result, for web and native.
     - Failing rows first: `packages/clients/recipe-service/src/__tests__/publicRecipes.test.ts` (the path, no credential, the `404` and `410` mapping) and the existing `hooks.keys.test.ts` (the new query key).
 - [ ] T042 {U4} [P] [US1] DEPLOYED e2e: every seeded recipe answers `404`, a forged or missing internal token answers `401`, and `/v1/public/…` answers `404`, in `RS/tests/deployed/publicRecipe.e2e.test.ts`.
     - recipe-service has no DEPLOYED suite yet: add `RS/vitest.deployed.config.ts`, the `test:deployed` package script and its CI step (§7, the DEPLOYED row). If the PR has no live sandbox, the suite skips. A skip is never reported as a pass.
 - [ ] T043 {U4} [P] [US1] k6 (manual dispatch): `RS/tests/load/publicRecipeRead.load.js`, per the repo's k6 tier partition. Copy the layout of the existing `RS/tests/load/holdClear.load.js`.
 
-### U13: Internal public-id lookups and in-app `publicId`
+### U13: Public address lookups and in-app `publicId`
 
-- [ ] T044 {U13} [P] [US1] Unit test: a marked recipe is refused. A retired id gives `retired` and reads no recipe. A missing or wrong secret gives `401`, and each route refuses the other caller's secret. The web state route never answers a `recipeId`. Non-owned links use `publicId`, in `RS/src/internalLookups/__tests__/publicIdLookups.controller.test.ts` and `RS/src/internalLookups/__tests__/callerSecret.guard.test.ts`.
-    - The controller calls `publicIdForRow`, `publicIdState` and `noticeTarget` (T040), mocked here.
-    - The internal lookups live in `RS/src/internalLookups/`, outside `RS/src/publicRead/**`, because the caller-secret guard reads a credential and T032 forbids that in the public read.
-    - Guard rows, accepted: the right `current`, and the right `previous`.
-    - Guard rows, refused, each with the same body: no header, an empty bearer, another scheme, a value one character short, the other caller's value, an empty value while `previous` is `""`, and any value while the service has no usable secret. Red: compare the values without the hash, and the short one throws. Red: take both rules on empty values away, and the empty value passes.
-    - Log rows: a call that `previous` lets in writes one line with the caller and the path and without the value, and a call that `current` lets in writes none. Red: write the line for each accepted call.
-    - Route rows, for each of the three routes: a refused call makes no call on the DAL mock, and a refused call with a malformed id answers `401`, not `400`.
-- [ ] T045 {U13} [P] [US1] Integration test (mocked): the copied schema parses each route's answer, in `RS/__tests__/integration/internalLookups/publicIdLookups.integration.test.ts`.
-    - With the real throttler and a limit of 1, three right calls in a row to the same route are all answered, for each of the three routes. Red: take `@SkipThrottle()` away.
-    - A table of four boot cases: the secret is absent; it is not JSON; `current` is bad; `current` is right and `previous` is bad. In each the service starts, `/health` answers `200`, that caller's routes answer `401`, and one error is logged that names the caller and not the bad value. The value that is not JSON is a bare one of 64 characters, and the whole logged error, its `cause` included, equals the fixed message. Red: log the parse error, which quotes the first characters.
-    - A failed call leaves the secret in nothing that the service writes or sends: the answer, the log and the error report. The caller's secret is right and the read throws. The row uses the service's own reporting options and captures what would be sent; only the network is replaced. It first asserts that one report was captured, and then that the whole report, as text, does not hold the value.
+- [ ] T044 {U13} [P] [US1] Unit tests for the two lookups, in `RS/src/publicRead/__tests__/publicAddress.service.test.ts` and `RS/src/publicRead/dal/__tests__/publicAddress.dal.test.ts`.
+    - Whether an id ended: a locale that is no route locale and an id that is no UUID answer `false` without a read.
+    - The public address: an open recipe gives its public id. A closed one, a recipe with the erasure marker asked by its row id, and every recipe while the readings are pending give nothing.
+    - Non-owned links use `publicId`.
+- [ ] T045 {U13} [P] [US1] Integration test (mocked) through the booted app, in `RS/__tests__/integration/publicRead/publicAddress.integration.test.ts`.
+    - Each route answers without a login, with the same bytes as with the owner's login, and is `no-store`.
+    - Every address that the routes do not answer with `true` or a public id gets one answer: the same status, body and headers.
+    - The rows that need an open recipe replace the readings provider. One row keeps the module as built.
 - [ ] T046 {U13} [P] [US1] LOCAL e2e in `RS/tests/e2e/publicIdLookups.e2e.test.ts`.
-    - After a renewal, the row-id route answers the new id. A marked recipe answers `404`.
+    - After a renewal, the old public id has ended.
+    - The address read finds a recipe by its row id and by its current public id, with the erasure marker, and nothing by an ended id.
     - An in-app detail read held across an erasure commit returns the old public id with the name.
     - It never returns the new id with the name.
-    - `publicIdState` answers `retired` for a retired id and `current` for a live one. `noticeTarget` answers `recipeId` only for a current id.
 - [ ] T046a {U13} [P] [US1] Unit tests for the Value Object and the web link builder, in `FR/__tests__/publicRecipePath.test.ts` and `WEB/tests/lib/appLinks.test.ts`.
     - Build then parse returns the same locale, id and slug. A wrong slug still parses to the id.
     - A first segment that is not a route locale, and a malformed id, do not parse.
     - A link never carries a row id.
-- [ ] T047b {U13} [P] [US1] Change `RS/src/__tests__/app.module.test.ts` first: the exact `AuthMiddleware` exclusion set gains the three lookup routes, as `GET` on their `api/v1/` paths with the `:rowId` and `:id` patterns.
-- [ ] T047a {U13} [P] [US1] Extend, before T047, the guard `RG/internalRouteGuards.test.ts` (T034) to the three new routes.
-    - The guard pins the caller that each route names: `web` for the row id and the state, `noticeIntake` for the notice target.
-    - Fixtures in the lookup module that must be flagged: a route with the wrong caller's name, one with no name, and one without `@SkipThrottle()`.
-    - Extend `RG/publicReadNoCredential.test.ts` (T032) so that no file under `RS/src/publicRead/**` imports from `RS/src/internalLookups/**`. One planted fixture that does must be flagged.
+- [ ] T047b {U13} [P] [US1] Change `RS/src/__tests__/app.module.test.ts` first: the exact `AuthMiddleware` exclusion set gains the two lookup routes, as `GET` on their `api/v1/` paths.
 - [ ] T047 {U13} [US1] Implement the lookups:
-    - the routes in `contracts/publicAddressAndAppLinks.md`, in `RS/src/internalLookups/publicIdLookups.controller.ts` and `internalLookups.module.ts`
-    - register `InternalLookupsModule` in `RS/src/app.module.ts`. Exclude its three routes from `AuthMiddleware` on their `api/v1/` paths, with the reason in the comment. The new controller declares no deprecated `v1/` alias, so there is no second spelling to exclude. Among the internal controllers, only `ServiceErasureController` declares one. The caller sends a secret, not a Clerk token, so without the exclusion every call answers `401`.
-    - the lookups read `recipe_public_ids`, the retired table and the erasure marker through U4's `publicRead` DAL (T040). They keep no second DAL for those tables. The in-app read of U4a has its own `RecipeAddressDal` in `recipes/`. The direction is one way: `internalLookups` imports from `publicRead`, and `publicRead` imports nothing from `internalLookups` (T047a guards it). Each lookup runs its own short read on the pool, not the public read's snapshot transaction. `publicIdForRow`, `publicIdState` and `noticeTarget` are each one SQL statement over the id, retired and marker tables, so no erasure can land between two reads.
+    - the two routes in `contracts/publicAddressAndAppLinks.md`, in `RS/src/publicRead/publicAddress.controller.ts`, with `publicAddress.service.ts`, `dal/publicAddress.dal.ts`, `publicRead.module.ts` and `contentReadings.provider.ts`
+    - register `PublicReadModule` in `RS/src/app.module.ts` and exclude the two routes from `AuthMiddleware`. There is no `v1/` alias.
+    - each read is one SQL statement over the recipe, public id and retired tables
     - `publicId` on every in-app recipe response, inside one read snapshot of `getById`, which U13 ships itself
     - the same field joined into the one statement at `RS/src/search/dal/search.dal.ts:445-457`
-    - the caller-secret guard, `RS/src/internalLookups/callerSecret.guard.ts`, and each caller's secret (`contracts/publicAddressAndAppLinks.md`, internal lookups). It is one `CallerSecretGuard`, and each route names its caller as data: `@AcceptsCaller('web')`, from the closed list `['web', 'noticeIntake']`. A route without a name is refused, never open. The controller's docblock says why it carries `@SkipThrottle()`. Add `WEB_CALLER_SECRET` and `NOTICE_INTAKE_CALLER_SECRET` to `RS/src/config/config.types.ts` and `loadConfig.ts`, with failing rows first in `loadConfig.test.ts`.
-    - the two secrets and their SSM parameters, in `IG/lib/platform/CallerSecretsStack.ts`, one stack for each base stage, with failing rows first in `IG/__tests__/CallerSecretsStack.test.ts`: both secrets are retained, the template holds no value, and the two parameters hold the ARNs. The whole `GenerateSecretString` of both secrets is pinned with literal values by `toEqual`, not `objectLike`: the template with an empty `previous`, the key `current`, the length 64 and no punctuation. Red: add one more option. The logical id of both secrets is pinned as a literal too, and neither has a `Name`. Red: give one a name. `IG/lib/platform/GlobalStack.ts` creates the stack, and the list of prod stacks in `IG/__tests__/cdkNagTemplateParity.test.ts` gains it. `RS/infra/lib/RecipeServiceStack.ts` only reads them as ECS secrets, with failing rows first in `RecipeServiceStack.test.ts`: a preview reads the pair of `sandbox`, and only recipe-service's execution role may read them (`016` adds identity's read of its own one). Global is deployed to `sandbox` before U13's first preview: the PR's own `sandbox-identity-deploy.yml` run does it, so wait for that run, and run the preview again if it was earlier
-    - one pair of secrets for the LOCAL stack, in recipe-service and in the web app, so that T046 and T073 can call the routes
-    - `RECIPE_CALLER_SECRET` at the web host, once for previews and once for production. U13 only provisions identity's secret: 016's notice intake (L121-02) is the caller, and it owns the identity-side call and its test.
     - the shared `FR/publicRecipePath.ts` (Value Object, web and native), its `./public` entry in `packages/apps/commise/features/recipes/package.json` (a package-export barrel, `src/public/index.ts`), and `WEB/src/lib/appLinks.ts`. The public web origin lives beside the Value Object, so native never keeps its own copy. Native builds its links from `FR/publicRecipePath.ts` and needs no file of its own. If T056 finds a native file is needed, it names it there.
-    - regenerate `packages/schemas/recipe` (`contract:generate`) for `publicId` and the three routes, and update `packages/clients/recipe-service` for the in-app `publicId` (DD15). No client redeclares the shape.
+    - the two lookup methods of `RecipeServiceClient` in `packages/clients/recipe-service/src/client.ts`, which send no credential
+    - regenerate `packages/schemas/recipe` (`contract:generate`) for `publicId` and the two routes, and update `packages/clients/recipe-service` for the in-app `publicId` (DD15). No client redeclares the shape.
 
 ### U6: Web public page, redirects, association files, middleware
 
@@ -324,7 +312,6 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
 - [ ] T049 {U6} [US1] Unit tests in `WEB/tests/middleware.test.ts` and the existing `WEB/tests/nextConfig.test.ts`.
     - The `next.config` `headers()` entry for `/{locale}/recipe/*` carries `Vercel-CDN-Cache-Control: s-maxage=60, stale-while-revalidate=240`.
     - The same entry carries `X-Robots-Tag: noindex` and no `Cache-Control`.
-    - With `RECIPE_CALLER_SECRET` set, neither its name nor its value is in the configuration's `env`. Red: add it there.
     - The middleware strips with a `308` every query parameter except the ones that follow.
     - It keeps one well-formed share mark, and `_rsc` with `RSC: 1`.
     - It keeps `utm_*` of at most 100 characters from `[A-Za-z0-9_.~+-]`.
@@ -386,7 +373,7 @@ normal screen. Without the app, the link opens the web page.
     - `RootNavigator.tsx` (signed-in linking, pending-link hand-off)
     - `MOB/src/screens/publicRecipe/PublicRecipeScreen.tsx` (orchestration)
     - `FR/PublicRecipeBody.native.tsx` and `FR/PublicNotAvailable.native.tsx`
-    - the native use of the `410` mapping T041 builds in `publicRecipes.ts`
+    - the native use of the `410` mapping T041 builds in `client.ts`
     - `MOB/app.config.ts` (applinks and intent filter, production builds only)
 
 ---
@@ -476,9 +463,8 @@ answers not available. A retired id answers `410`.
 - [ ] T073 {U6} [P] [US6] Playwright in `WEB/tests/e2e/publicRecipeGone.spec.ts`, on the LOCAL stack only.
     - Seed it with a random UUID in `recipe_retired_public_ids` in the local database. Never seed a deployed stage.
     - The server keeps `410` with `noindex` and no redirect.
-- [ ] T074 {U6} [US6] Implement the `410` branch of the middleware change T052 makes: the call through the U13 state route.
-    - The middleware and the row-id lookup of T051 send `RECIPE_CALLER_SECRET` from server code only, and no answer of a lookup is kept in a cache.
-- [ ] T074a {U6} [US6] On U6's own preview, open a public page with a new random UUID. The log of recipe-service shows `404` for the state route, and not `401`. This proves that the middleware reads the variable. The page looks the same in both cases, so no browser test can show it.
+- [ ] T074 {U6} [US6] Implement the `410` branch of the middleware change T052 makes: the call through the U13 `retired` route.
+    - No answer of a lookup is kept in a cache.
 
 ---
 
@@ -577,9 +563,7 @@ These tasks edit assertions in existing tests. Each unit's PR carries a test-cha
 - ADR-0074: the plan does not cite it. Once 020 builds `holdSpecification.ts` and its SQL text, the hold reading comes
   only from them, and 020's guard holds that no public-read SQL reads the outcome table. The plan owes the citation.
 - Dependencies the plan does not state: U2 needs U1, U7 needs U6, and U9 and U10 need U7. The plan owes them.
-- Source Code: the plan names no files for the internal lookups. These tasks place them in `RS/src/internalLookups/`
-  (T044, T047), outside the credential-free `publicRead/**`, and add the `features-recipes` `./public` export (T047).
-  The plan owes both.
+- Source Code: the plan names no file for the `features-recipes` `./public` export (T047). The plan owes it.
 - These tasks make four decisions that plan.md and the contract do not state yet. The plan and the contract owe them:
     - duplicate share marks keep the first, with a `308` (T049, owed by `contracts/publicAddressAndAppLinks.md`)
     - the closed guard allowlist (T034, owed by plan.md's guard row)

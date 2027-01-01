@@ -13,6 +13,15 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
+/** jsdom keeps no input modality, so a control says itself whether a keyboard focused it. */
+function setFocusVisible(element: HTMLElement, visible: boolean): void {
+    Object.defineProperty(element, 'matches', {
+        configurable: true,
+        value: (selector: string) =>
+            selector === ':focus-visible' ? visible : Element.prototype.matches.call(element, selector),
+    });
+}
+
 function mount() {
     render(
         <CardStrip label="Pick up where you left off">
@@ -35,6 +44,10 @@ function mount() {
     Array.from(list.children).forEach((item, index) => {
         Object.defineProperty(item, 'offsetLeft', { value: 16 + index * 276 });
     });
+
+    for (const button of screen.getAllByRole('button')) {
+        setFocusVisible(button, true);
+    }
 
     return { list, scrollTo, items: screen.getAllByRole('listitem') };
 }
@@ -65,6 +78,20 @@ describe('CardStrip (web)', () => {
                 'py-2',
             ]),
         );
+        // The page's gutter at each window width: the strip reaches over it and keeps the same room inside.
+        expect(classesOf(list)).toEqual(
+            expect.arrayContaining([
+                '-mx-4',
+                'px-4',
+                'scroll-px-4',
+                'medium:-mx-6',
+                'medium:px-6',
+                'medium:scroll-px-6',
+                'nav:-mx-8',
+                'nav:px-8',
+                'nav:scroll-px-8',
+            ]),
+        );
         expect(classesOf(items[0])).toEqual(
             expect.arrayContaining([
                 'snap-start',
@@ -88,6 +115,7 @@ describe('CardStrip (web)', () => {
                 '@regular/main:my-0',
                 '@regular/main:p-0',
                 '@regular/main:overflow-visible',
+                '@regular/main:snap-none',
                 '@wide/main:grid-cols-3',
                 '@wide/main:gap-6',
             ]),
@@ -102,6 +130,17 @@ describe('CardStrip (web)', () => {
         fireEvent.focus(screen.getByRole('button', { name: 'Second' }));
 
         expect(scrollTo).toHaveBeenCalledWith({ left: 276, behavior: 'smooth' });
+    });
+
+    // A scroll on mouse down would move the button from under the pointer, and the click would be lost.
+    it('does not scroll for a focus that a pointer gave', () => {
+        const { scrollTo } = mount();
+        const button = screen.getByRole('button', { name: 'Second' });
+        setFocusVisible(button, false);
+
+        fireEvent.focus(button);
+
+        expect(scrollTo).not.toHaveBeenCalled();
     });
 
     it('jumps with reduced motion', () => {

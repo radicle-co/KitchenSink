@@ -83,6 +83,8 @@ describe('CardStrip (native)', () => {
         const row = screen.getByRole('list');
         expect(resolvedStyle(row, 'paddingLeft')).toBe('16px');
         expect(resolvedStyle(row, 'paddingTop')).toBe('8px');
+        // The snap counts this gap: without it each swipe drifts by 12.
+        expect(resolvedStyle(row, 'gap')).toBe('12px');
         expect(screen.getAllByText(`width ${card}`)).toHaveLength(2);
         expect(itemWidth()).toBe(`${card}px`);
     });
@@ -104,19 +106,24 @@ describe('CardStrip (native)', () => {
 
     // A window of 744 leaves 696 for content: (696 - 16) / 2. One of 1100 leaves 1036: (1036 - 48) / 3, floored.
     it.each([
-        [744, '50%', 340],
-        [1100, '33.3333%', 329],
-    ])('at %i is a wrapped row of %s columns', (window, column, card) => {
+        [744, '50%', 340, 16],
+        [1100, '33.3333%', 329, 24],
+    ])('at %i is a wrapped row of %s columns', (window, column, card, gap) => {
         mount(window);
+        const list = screen.getByRole('list', { name: 'Pick up where you left off' });
+        const item = screen.getAllByRole('listitem')[0];
 
         expect(scrollProps.current).toBeUndefined();
         expect(itemWidth()).toBe(column);
         expect(screen.getAllByText(`width ${card}`)).toHaveLength(2);
-        expect(screen.getByRole('list', { name: 'Pick up where you left off' })).toBeDefined();
+        // Half the gap on each side of a cell, taken back at the list's own sides.
+        expect(resolvedStyle(list, 'rowGap')).toBe(`${gap}px`);
+        expect(resolvedStyle(list, 'marginInline')).toBe(`-${gap / 2}px`);
+        expect(resolvedStyle(item, 'paddingLeft')).toBe(`${gap / 2}px`);
     });
 
     it('gives the closing tile a whole row of the grid, and a card of the strip', () => {
-        const tile = (window: number): string => {
+        const tile = (window: number): readonly string[] => {
             windowWidth(window);
             const { unmount } = render(
                 <CardStrip label="Sessions">
@@ -128,13 +135,15 @@ describe('CardStrip (native)', () => {
                     </CardStripWide>
                 </CardStrip>,
             );
-            const width = itemWidth(1);
+            const wide = screen.getAllByRole('listitem')[1];
+            const style = [resolvedStyle(wide, 'width'), resolvedStyle(wide, 'paddingLeft')];
             unmount();
 
-            return width;
+            return style;
         };
 
-        expect(tile(744)).toBe('100%');
-        expect(tile(320)).toBe('264px');
+        expect(tile(744)).toEqual(['100%', '8px']);
+        // jsdom answers an undeclared padding with nothing.
+        expect(tile(320)).toEqual(['264px', '0px']);
     });
 });

@@ -16,12 +16,12 @@ export const THROTTLE_WINDOW_MS = 60_000;
  * throttlers means each route is simultaneously subject to all N, and the effective cap is the most
  * restrictive one. `@Throttle({ [name]: { limit } })` only *overrides* that name's limit for the route;
  * it does **not** deselect the other throttlers (that would need `@SkipThrottle` for each of them). Every
- * route in this service belongs to exactly one category (read / write / photo / search) — no route needs
+ * rate-limited route belongs to exactly one category (read / write / photo / search) — no route needs
  * layered burst+sustained limits — so the correct model is a single throttler whose limit is the generous
  * read default, with per-route `@Throttle` overrides (`WriteRateLimit`/`PhotoRateLimit`/
- * `SearchRateLimit`) for the tighter categories and `@SkipThrottle()` for health probes. A route
- * that forgets its override then fails **safe** (inherits the generous read limit) rather than silently
- * inheriting the most restrictive one.
+ * `SearchRateLimit`) for the tighter categories, and `@SkipThrottle()` for a route with no user to count by (see
+ * `userThrottler.guard.ts`). A route that forgets its override then fails **safe** (inherits the generous read
+ * limit) rather than silently inheriting the most restrictive one.
  */
 export const DEFAULT_THROTTLER_NAME = 'default';
 

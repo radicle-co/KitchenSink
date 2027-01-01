@@ -49,11 +49,11 @@ TEST-CHANGE: `packages/tools/repoGuards/__tests__/surfaceContainer.test.ts` blob
 - coverage: this file. Red when a file under apps paints amber round a control without Surface.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageLayout.test.ts` blob=6233380fb97f36e86d5fcd3a3a6253c7b37da6f5
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageLayout.test.ts` blob=96a4f400732e692c589476130a3ce6cc873970c1
 
 - kind: assertionEdit
-- reason: the frame also gives the pads of the timer section (side, above, under) and the width of the open section, typed in each row.
-- coverage: this file, and the row of `timerSectionElement.native.test.tsx` that reads the pad of a tray row at 390 upright and sideways. Red when `section` equals `dock.side` in every room.
+- reason: the frame also gives the pads of the timer section (side, above, under) and the width of the open section, typed in each row. The section's pads gain the corner, and each room gains the open section's sides and top strip. One room is new (667 by 375).
+- coverage: this file, and the row of `timerSectionElement.native.test.tsx` that reads the pad of a tray row at 390 upright and sideways. Red when `section` equals `dock.side` in every room, or an open section's side or strip changes.
 - reviewer: qse
 
 TEST-CHANGE: `packages/apps/commise/ui/src/text/__tests__/Text.native.test.tsx` blob=0f5e43aa4c12cb23ea5059b26c0bcf108c1c03f0
@@ -91,11 +91,11 @@ TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/webTokens.snapshot.t
 - coverage: this file, the inline snapshot. Red when any theme line changes.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageClassTable.test.ts` blob=f3f0dc85d8599eb9590a5c44f4d1281543e730c5
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageClassTable.test.ts` blob=5205962a9e6bc165cbae20ca874665a569584a2d
 
 - kind: assertionEdit
-- reason: three new classes for the closed timer bar and its grab bar. Only added rows.
-- coverage: this file. Red when a class of the bar loses its value in a window.
+- reason: classes for the closed timer bar, its grab bar and the open section. One expectation changed: on a desktop the grab bar stands 16 above the bar (staff's third review, `desktop.png`). It was not set before. The other rows are added.
+- coverage: this file. Red when a class of the bar or the open section loses its value in a window.
 - reviewer: qse
 
 TEST-CHANGE: `packages/apps/commise/features/cooking/src/timerSection/__tests__/barFit.test.ts` blob=363adb3e2b8634bb53e894161589cc6d50db84eb

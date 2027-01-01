@@ -5,11 +5,16 @@ const app = document.getElementById('app');
 const ANSWERS = data.answers;
 const FILE_NAME = 'commise-recipe-answers.json';
 const KEY = `reading:${data.page}`;
-const state = { at: 0, answers: {} };
+// No prototype: a stored key can be any text.
+const state = Object.create(null);
+state.at = 0;
+state.answers = Object.create(null);
 let kept = true;
 
 try {
-    Object.assign(state, JSON.parse(window.localStorage.getItem(KEY) ?? '{}'));
+    const { at = 0, answers } = JSON.parse(window.localStorage.getItem(KEY) ?? '{}');
+    state.at = at;
+    Object.assign(state.answers, answers);
 } catch {
     kept = false;
 }

@@ -57,7 +57,7 @@
         {
             "id": "shadows",
             "source": "packages/apps/commise/ui/src/tokens/shadows.ts",
-            "tokenCount": 6,
+            "tokenCount": 5,
             "kinds": [
                 "shadow"
             ]
@@ -161,7 +161,7 @@
         {
             "id": "native.elevation",
             "source": "packages/apps/commise/ui/src/tokens/native.ts",
-            "tokenCount": 6,
+            "tokenCount": 5,
             "kinds": [
                 "shadow"
             ]

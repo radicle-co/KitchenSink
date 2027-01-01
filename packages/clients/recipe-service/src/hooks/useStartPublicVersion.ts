@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { recipeServiceKeys } from '../queries.js';
 import type { StartPublicVersionInput } from '../types.js';
-import { PUBLIC_VERSION_COMMAND, readAgain } from './publicVersionCommand.js';
+import { PUBLIC_VERSION_COMMAND, readAgain, rereadPublicVersionJobAndImports } from './publicVersionCommand.js';
 import { useRecipeServiceClient } from './recipeServiceProvider.js';
 import { applyRecipeCreated } from './recipeWriteCache.js';
 
@@ -15,17 +15,11 @@ export function useStartPublicVersion() {
         ...PUBLIC_VERSION_COMMAND,
         mutationFn: (input: StartPublicVersionInput) => client.startPublicVersion(input),
         onSuccess: async (job, input) => {
-            await readAgain(queryClient, recipeServiceKeys.publicVersionJob(job.jobId));
+            await rereadPublicVersionJobAndImports(queryClient, job.jobId);
 
             if (input.target === 'recipe') {
                 await readAgain(queryClient, recipeServiceKeys.recipe(input.recipeId));
-
-                return;
-            }
-
-            await readAgain(queryClient, recipeServiceKeys.importItem(input.importId, input.ordinal));
-
-            if (input.request.choice === 'both') {
+            } else if (input.request.choice === 'both') {
                 applyRecipeCreated(queryClient);
             }
         },

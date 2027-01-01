@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { recipeServiceKeys } from '../queries.js';
-import { PUBLIC_VERSION_COMMAND, readAgain } from './publicVersionCommand.js';
+import { PUBLIC_VERSION_COMMAND, rereadPublicVersionJobAndImports } from './publicVersionCommand.js';
 import { useRecipeServiceClient } from './recipeServiceProvider.js';
 
 /** Have the version written again. */
@@ -12,6 +11,6 @@ export function useRetryPublicVersion() {
     return useMutation({
         ...PUBLIC_VERSION_COMMAND,
         mutationFn: (jobId: string) => client.retryPublicVersion(jobId),
-        onSuccess: (_state, jobId) => readAgain(queryClient, recipeServiceKeys.publicVersionJob(jobId)),
+        onSuccess: (_state, jobId) => rereadPublicVersionJobAndImports(queryClient, jobId),
     });
 }

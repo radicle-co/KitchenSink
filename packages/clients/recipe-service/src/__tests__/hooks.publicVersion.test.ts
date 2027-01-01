@@ -87,7 +87,7 @@ const COMMANDS = [
             };
         },
         sent: [{ target: 'item', importId: 'imp_a', ordinal: 0, request: { choice: 'public', shownOffer: SHOWN } }],
-        readAgain: ['importItem', 'publicVersionJob'],
+        readAgain: ['publicVersionJob', ...BOTH_IMPORTS],
     },
     {
         name: 'Start from an item, both',
@@ -105,7 +105,7 @@ const COMMANDS = [
             };
         },
         sent: [{ target: 'item', importId: 'imp_a', ordinal: 0, request: { choice: 'both', shownOffer: SHOWN } }],
-        readAgain: ['importItem', 'publicVersionJob', ...EVERY_RECIPE_READ],
+        readAgain: ['publicVersionJob', ...BOTH_IMPORTS, ...EVERY_RECIPE_READ],
     },
     {
         name: 'Start from a saved recipe',
@@ -118,7 +118,7 @@ const COMMANDS = [
             };
         },
         sent: [{ target: 'recipe', recipeId: 'rec_a', request: { shownOffer: SHOWN } }],
-        readAgain: ['publicVersionJob', ...RECIPE_A],
+        readAgain: ['publicVersionJob', ...BOTH_IMPORTS, ...RECIPE_A],
     },
     {
         name: 'Publish',
@@ -160,7 +160,7 @@ const COMMANDS = [
             };
         },
         sent: ['job_a'],
-        readAgain: ['publicVersionJob'],
+        readAgain: ['publicVersionJob', ...BOTH_IMPORTS],
     },
     {
         name: 'Cancel with a private copy',

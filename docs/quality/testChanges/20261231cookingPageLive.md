@@ -371,10 +371,10 @@ TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingMode.spec.ts` blob=d311
 - coverage: this file, with rows for a new step at its top and the coming steps sideways. The 200% row sets the browser text size before the page opens and checks the root is 32px, because the page reads its width in rem; the sideways rows find the coming steps by their words, one visible, because the column is a named region only where it scrolls.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingLargeText.spec.ts` blob=3aa1ab3be904f63d5955a53eb300152676cf2820
+TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingLargeText.spec.ts` blob=4a7fb36874ca0ab36371ee4c84f22cea2ac997a4
 
 - kind: assertionEdit
-- reason: "Up next" is replaced by the coming steps; a box has its own column, so later lines start under the first. The browser text size is set before the page opens and checked on the root. At 200% "temperature" breaks at a hyphen at full size (R36), and so does the long word on the current line at 360; the coming line keeps it whole. The checked paragraphs are the visible ones of the page but the place in the top bar, whose spoken form is hidden, and they hold the coming long words.
+- reason: "Up next" is replaced by the coming steps; a box has its own column, so later lines start under the first. The browser text size is set before the page opens and checked on the root. At 200% "temperature" breaks at a hyphen at full size (R36), and so does the long word on the current line at 360; the coming line keeps it whole. The checked paragraphs are the visible ones of the page but the place in the top bar, whose spoken form is hidden, and they hold the coming long words. The place is left out by `Step`, any space and a digit, because it is written with a no-break space; the coming line at 360 is found by the plain word, which the runner compares without soft hyphens.
 - coverage: this file.
 - reviewer: qse
 

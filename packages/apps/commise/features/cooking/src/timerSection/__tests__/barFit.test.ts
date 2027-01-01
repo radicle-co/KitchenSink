@@ -124,7 +124,7 @@ describe('barFit, the done and ringing bar (spec 7, R50)', () => {
 });
 
 // The widths below are added from the font's widths and the sizes of spec 4 and 8, so each case stands on a boundary.
-const figure = (text: string) => labelWidth(text, 'manropeSemibold', 28);
+const figure = (text: string, scale = 1) => labelWidth(text, 'manropeSemibold', 28 * scale);
 const small = (text: string, size = 16) => labelWidth(text, 'interSemibold', size);
 const nameAt = (text: string, size = 18) => labelWidth(text, 'manropeSemibold', size);
 const gap = gapFor('between', 36);
@@ -307,5 +307,45 @@ describe('barFit measures the line as it is drawn', () => {
 
         expect(barFit(drawn, room(inline))).toMatchObject({ action: 'inline', ago: true });
         expect(barFit(drawn, room(drawn.action))).toMatchObject({ action: 'ownRow', ago: false });
+    });
+});
+
+describe('barFit, the edges of the running bar', () => {
+    it('gives a name as wide as the bar its own line', () => {
+        expect(barFit(counting(), { width: nameAt('Water'), scale: 1 }).name).toBe('ownRow');
+    });
+
+    it('drops a long name that has no short form', () => {
+        expect(barFit(counting({ name: [LONG] }), { width: 200, scale: 1 }).name).toBe('none');
+    });
+
+    it('grows the gap with the text', () => {
+        const one = counting({ count: undefined });
+        const whole = figure('3:12', 1.4) + gapFor('between', 36 * 1.4) + nameAt('Water', 18 * 1.4);
+
+        expect(barFit(one, { width: whole, scale: 1.4 }).name).toBe('inline');
+        expect(barFit(one, { width: whole - HAIR, scale: 1.4 }).name).not.toBe('inline');
+    });
+
+    it('grows the clock of the count with the text', () => {
+        const edge = figure('3:12', 1.5) + gapFor('between', 36 * 1.5) + 14 * 1.5 + 8 + small('2', 14 * 1.5);
+
+        expect(barFit(counting(), { width: edge, scale: 1.5 })).toMatchObject({ count: 'clock', name: 'none' });
+        expect(barFit(counting(), { width: edge - HAIR, scale: 1.5 }).count).toBe('none');
+    });
+});
+
+describe('barFit, the edges of the done and ringing bar', () => {
+    it('fits the count beside the short name', () => {
+        const long = waiting('done', { name: [LONG, 'Step\u00a02'], count: { n: 2, words: '2 timers' } });
+        const room = nameAt('Step\u00a02', 28) + gap / 2 + small('done') + gap + countWords;
+
+        expect(barFit(long, { width: room + 60 + HAIR, scale: 1 })).toMatchObject({ name: 'short', count: 'words' });
+    });
+
+    it('gives the action its own row when there is no short line', () => {
+        const ringing = waiting('ringing', { shortLine: undefined });
+
+        expect(barFit(ringing, { width: 100, scale: 1 })).toMatchObject({ action: 'ownRow', ago: false });
     });
 });

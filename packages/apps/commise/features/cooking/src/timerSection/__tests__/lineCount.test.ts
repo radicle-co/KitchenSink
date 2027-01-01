@@ -22,3 +22,11 @@ describe('lineCount', () => {
         expect(lineCount('word word word', 'interRegular', 16, width)).toBe(3);
     });
 });
+
+describe('lineCount with a word wider than the room', () => {
+    it('lets the next word use what is left of its last line', () => {
+        const width = labelWidth('Caramelised', 'interRegular', 16) / 1.5;
+
+        expect(lineCount('Caramelised a', 'interRegular', 16, width)).toBe(2);
+    });
+});

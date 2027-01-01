@@ -1,3 +1,4 @@
+import { TIMER_LIMIT } from '@kitchensink/cooking-core';
 import { describe, expect, it } from 'vitest';
 
 import { makeEndedAway, makePaused, makeRunning, NOW } from '../__fixtures__/makeSectionTimers.js';
@@ -55,6 +56,24 @@ describe('the step after what a row says', () => {
         expect(rows({ copy: marked, locale: 'ja', state: { timers: [done], undo: [] } })[0]?.spoken).toBe(
             'Garlic timer done | step\u00a01',
         );
+    });
+});
+
+describe('who a row is about', () => {
+    it('reads the name of an offered timer from its step', () => {
+        const offered = makeRunning({ stepIndex: 1 });
+
+        expect(rows({ state: { timers: [offered], undo: [] } })[0]?.name).toBe('Roast');
+    });
+
+    it('places a timer named by its step at that step', () => {
+        const unnamed = makeRunning({ stepIndex: 2, origin: { kind: 'offer', lineIndex: null } });
+
+        expect(rows({ state: { timers: [unnamed], undo: [] } })[0]?.place).toEqual({
+            kind: 'step',
+            label: undefined,
+            step: 3,
+        });
     });
 });
 
@@ -132,7 +151,7 @@ describe('what a row says', () => {
 
         expect(result.map((row) => row.kind === 'cancelled' && row.refusal)).toEqual([
             undefined,
-            expect.stringContaining('then press Undo.'),
+            `You can run ${String(TIMER_LIMIT)} timers at once. Stop one, then press Undo.`,
         ]);
     });
 });

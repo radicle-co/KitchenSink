@@ -72,3 +72,20 @@ describe('what a done row quotes only for a timer the step offered', () => {
         expect(row('offer', undefined)).toEqual({ lines: ['Heat the oven.', 'Season it.'], range: note });
     });
 });
+
+describe('the words of a done row at large text', () => {
+    it('measures the words at the size they are drawn at', () => {
+        const lines = ['Stir the sauce gently now.', 'Season it.'];
+        const row = (scale: number) =>
+            doneRow({
+                timer: makeEndedAway({ origin: { kind: 'added' } }),
+                step: { number: 2, lines, timerSeconds: 2100 },
+                space: { width: 320, scale },
+                copy,
+                language: 'en',
+            });
+
+        expect(row(1).lines).toEqual(lines);
+        expect(row(2).lines).toEqual(['Stir the sauce gently now.']);
+    });
+});

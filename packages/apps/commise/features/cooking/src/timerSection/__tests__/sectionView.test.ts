@@ -133,6 +133,16 @@ describe('the closed timer section', () => {
     });
 });
 
+describe('the words of one timer', () => {
+    it('heads one open row with "1 timer"', () => {
+        expect(view([roast], { open: true })).toMatchObject({ heading: '1 timer' });
+    });
+
+    it('asks a mouse to click to open', () => {
+        expect(bar([makeEndedAway()], { press: 'click' })).toMatchObject({ action: 'Click to open' });
+    });
+});
+
 describe('what the closed bar says aloud', () => {
     it('says how long ago the done timers ended, or "Just now"', () => {
         expect(bar([makeEndedAway({ label: { kind: 'typed', text: 'Roast' } })]).spoken).toBe(

@@ -412,3 +412,26 @@ describe('how the lines of a done row are counted', () => {
         expect(count(['Caramelised'], width - HAIR)).toBe(3);
     });
 });
+
+describe('openLayout and doneRowForm on their edges', () => {
+    it('keeps the buttons beside a name whose longest word just fits', () => {
+        // A word over 256 px wide, so that the width adds up with no rounding. Short labels give two 48 px pills.
+        const word = 'W'.repeat(17);
+        const beside = labelWidth(word, 'interSemibold', 16);
+        const width = beside + 48 + 48 + 48 + 40;
+        const room = { width: 600, height: 800, scale: 1 };
+
+        expect(doneRowForm([word], { add: '+', stop: 'x' }, { room, width })).toEqual({
+            buttons: 'beside',
+            nameWidth: beside,
+        });
+    });
+
+    it('keeps 64 px over the dock of an upright tablet', () => {
+        expect(open(768, 1024, 1, 1000)).toEqual({ maxHeight: 960, step: 'hidden', heading: 'ownRow' });
+    });
+
+    it('ends at the last row when that is exactly 13 px further', () => {
+        expect(open(390, 720, 29 / 24, 300, { rows: 1 }).maxHeight).toBe(571);
+    });
+});

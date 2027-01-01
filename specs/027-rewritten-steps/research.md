@@ -117,4 +117,4 @@ Phase 0 for `plan.md`. Each item: decision, rationale, alternatives rejected.
 ## R12. Caps
 
 - **Decision (to confirm on the evaluation set)**: input ≤ 60 steps and ≤ 24,000 UTF-8 bytes of steps + ingredient
-  lines. Output ≤ 80 steps; `maxTokens` sized from the cap. Over cap → refused before reservation (FR-004).
+  names, which are what the writer is sent. Output ≤ 80 steps; `maxTokens` sized from the cap. Over cap → refused before reservation (FR-004).

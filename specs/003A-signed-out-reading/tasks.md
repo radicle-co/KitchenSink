@@ -265,7 +265,7 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
     - The existing `FoodServiceClients.factory.test.ts`, `foodRefs.gateway.test.ts` and `foodNutrition.gateway.test.ts` gain the rows for the credential they are given.
 - [ ] T040 {U4} [US1] Implement `RS/src/publicRead/domain/publicRecipeProjection.ts`, `dal/publicRecipes.dal.ts` (one snapshot. `RecipesDal.readConflict` is the house REPEATABLE READ read), `publicRecipes.service.ts`, `publicRecipes.controller.ts`, `publicRecipes.schema.ts` and `publicRead.module.ts`. `RS/src/ingredients/foodCredential.ts` (Strategy) and the changes to `FoodServiceClients.factory.ts`, `foodRefs.gateway.ts` and `foodNutrition.gateway.ts`. The module and the one exclusion in `RS/src/app.module.ts`.
     - While dark, the hold reading is `pendingReadings`' `unknown`. When 020 builds ADR-0074's `holdSpecification.ts` and `SOURCE_CHECK_ALLOWS_SQL`, the hold reading comes only from them. No SQL in `publicRead/**` reads the outcome table (020's guard).
-    - `publicRecipes.dal.ts` also exports the three reads U13's lookups use: `publicIdForRow`, `publicIdState` and `noticeTarget`. `PublicReadModule` exports the DAL provider. These three reads take no snapshot handle. T044 tests the lookups with the DAL mocked, and T046 runs the three reads against Postgres.
+    - The lookups of a public recipe's address have their own reads, in `publicRead/dal/publicAddress.dal.ts` (U13).
 - [ ] T041 {U4} [US1] Regenerate `packages/schemas/recipe` (`contract:generate`) and add `packages/clients/recipe-service/src/publicRecipes.ts`, with `queries.ts` and `hooks.ts`. `publicRecipes.ts` maps `410 {code:'GONE'}` to a typed gone result, for web and native.
     - Failing rows first: `packages/clients/recipe-service/src/__tests__/publicRecipes.test.ts` (the path, no credential, the `404` and `410` mapping) and the existing `hooks.keys.test.ts` (the new query key).
 - [ ] T042 {U4} [P] [US1] DEPLOYED e2e: every seeded recipe answers `404`, a forged or missing internal token answers `401`, and `/v1/public/…` answers `404`, in `RS/tests/deployed/publicRecipe.e2e.test.ts`.
@@ -310,7 +310,6 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
 - [ ] T049 {U6} [US1] Unit tests in `WEB/tests/middleware.test.ts` and the existing `WEB/tests/nextConfig.test.ts`.
     - The `next.config` `headers()` entry for `/{locale}/recipe/*` carries `Vercel-CDN-Cache-Control: s-maxage=60, stale-while-revalidate=240`.
     - The same entry carries `X-Robots-Tag: noindex` and no `Cache-Control`.
-    - With `RECIPE_CALLER_SECRET` set, neither its name nor its value is in the configuration's `env`. Red: add it there.
     - The middleware strips with a `308` every query parameter except the ones that follow.
     - It keeps one well-formed share mark, and `_rsc` with `RSC: 1`.
     - It keeps `utm_*` of at most 100 characters from `[A-Za-z0-9_.~+-]`.
@@ -462,9 +461,8 @@ answers not available. A retired id answers `410`.
 - [ ] T073 {U6} [P] [US6] Playwright in `WEB/tests/e2e/publicRecipeGone.spec.ts`, on the LOCAL stack only.
     - Seed it with a random UUID in `recipe_retired_public_ids` in the local database. Never seed a deployed stage.
     - The server keeps `410` with `noindex` and no redirect.
-- [ ] T074 {U6} [US6] Implement the `410` branch of the middleware change T052 makes: the call through the U13 state route.
-    - The middleware and the row-id lookup of T051 send `RECIPE_CALLER_SECRET` from server code only, and no answer of a lookup is kept in a cache.
-- [ ] T074a {U6} [US6] On U6's own preview, open a public page with a new random UUID. The log of recipe-service shows `404` for the state route, and not `401`. This proves that the middleware reads the variable. The page looks the same in both cases, so no browser test can show it.
+- [ ] T074 {U6} [US6] Implement the `410` branch of the middleware change T052 makes: the call through the U13 `retired` route.
+    - No answer of a lookup is kept in a cache.
 
 ---
 

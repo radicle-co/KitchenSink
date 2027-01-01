@@ -4,16 +4,16 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 46,
-        "implementations": 79,
-        "props": 257,
-        "documentedComponents": 46,
-        "implementationsWithModuleDoc": 77,
-        "implementationsWithComponentDoc": 72,
-        "documentedProps": 168,
-        "implementationsWithKind": 51,
-        "componentsWithPatternTag": 32,
-        "crossPlatformComponents": 34
+        "components": 47,
+        "implementations": 81,
+        "props": 269,
+        "documentedComponents": 47,
+        "implementationsWithModuleDoc": 79,
+        "implementationsWithComponentDoc": 74,
+        "documentedProps": 170,
+        "implementationsWithKind": 53,
+        "componentsWithPatternTag": 33,
+        "crossPlatformComponents": 35
     },
     "components": [
         {
@@ -4513,6 +4513,196 @@
                             "defaultValue": null,
                             "description": "",
                             "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/home/ResumeEnd",
+            "name": "ResumeEnd",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [
+                "Compound Component — the parts nest in the frame as plain children"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ResumeEnd",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws\none thing; a card is these, nested by its orchestrator.\n\nThe card is a CSS container, so the button and its glyph choose their short form from the card's own width, with no\nmeasuring. The name's link covers the card; the button and the menu stand over it.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Component — the parts nest in the frame as plain children"
+                        }
+                    ],
+                    "description": "\"End this session\", or \"End session\" where that does not fit the card (D213).",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "focusRequested",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx"
+                        },
+                        {
+                            "name": "full",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx"
+                        },
+                        {
+                            "name": "onFocusRequestHandled",
+                            "type": "(() => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx"
+                        },
+                        {
+                            "name": "onPress",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx"
+                        },
+                        {
+                            "name": "short",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx"
+                        },
+                        {
+                            "name": "shortSpoken",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "What a screen reader hears while the short words show. It holds them (WCAG 2.5.3).",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "ResumeEnd",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the\nnames and props of the web ones, so one orchestrator composes both. A native link cannot cover the card, so the photo\nand the name each open the recipe.\n\nStyled with Tamagui (ADR-0080).",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Component — the parts nest in the frame as plain children"
+                        }
+                    ],
+                    "description": "\"End this session\", or \"End session\" where that does not fit the card (D213).",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "focusRequested",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx"
+                        },
+                        {
+                            "name": "full",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx"
+                        },
+                        {
+                            "name": "onFocusRequestHandled",
+                            "type": "(() => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx"
+                        },
+                        {
+                            "name": "onPress",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx"
+                        },
+                        {
+                            "name": "short",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx"
+                        },
+                        {
+                            "name": "shortSpoken",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "What a screen reader hears while the short words show. It holds them (WCAG 2.5.3).",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx"
                         }
                     ],
                     "usesRefApi": [],

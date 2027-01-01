@@ -8,7 +8,7 @@
         "platform-singleton": 133,
         "ref-api": 26,
         "undeclared-kind": 202,
-        "undocumented-prop": 283
+        "undocumented-prop": 285
     },
     "findings": [
         {
@@ -7542,6 +7542,34 @@
                 "accessibilityLabel",
                 "full",
                 "href",
+                "onPress",
+                "short"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeEnd",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "focusRequested",
+                "full",
+                "onFocusRequestHandled",
+                "onPress",
+                "short"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeEnd",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "focusRequested",
+                "full",
+                "onFocusRequestHandled",
                 "onPress",
                 "short"
             ]

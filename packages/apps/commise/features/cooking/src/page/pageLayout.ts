@@ -8,6 +8,7 @@ import { gapFor } from '@commise/ui/gap';
 import { typeRole } from '@commise/ui/typography';
 
 import { hasAsideColumn, isSideways, type CookingRoom } from '../room/cookingRoom.js';
+import { isNarrowPage } from '../timerSection/narrowPage.js';
 
 /** Sideways, the coming steps stand beside the step, and the step number shows, from this many em of the text. */
 const BESIDE_MIN_EM = 40;
@@ -102,7 +103,7 @@ export const PAGE_CLASS = {
     /** The step before, on a desktop: its words start where the step's do. */
     previous: 'pe-[32px] ps-[80px]',
     /** The header: its edges are the step's. On a desktop it stands in the recipe's column. */
-    header: 'px-[16px] pt-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(min-height:416.02px)]:pt-[24px] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pt-[12px] min-[1024px]:min-[62rem]:w-full min-[1024px]:min-[62rem]:max-w-[704px] min-[1024px]:min-[62rem]:px-[32px]! min-[1024px]:min-[62rem]:pt-[24px]!',
+    header: 'px-[16px] pt-[16px] [@media(max-width:15rem)]:pt-[8px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(min-height:416.02px)]:pt-[24px] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:pt-[12px] min-[1024px]:min-[62rem]:w-full min-[1024px]:min-[62rem]:max-w-[704px] min-[1024px]:min-[62rem]:px-[32px]! min-[1024px]:min-[62rem]:pt-[24px]!',
     /** The dock: its direction and edges. */
     dock: 'flex flex-col gap-[16px] p-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(max-height:416px)]:flex-row [@media(min-width:640px)_and_(max-height:416px)]:items-center [@media(min-width:640px)_and_(max-height:416px)]:gap-[32px] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pt-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pb-[12px] min-[1024px]:min-[62rem]:grid min-[1024px]:min-[62rem]:grid-cols-[640px_1fr] min-[1024px]:min-[62rem]:items-center min-[1024px]:min-[62rem]:gap-x-[64px]! min-[1024px]:min-[62rem]:px-[32px]! min-[1024px]:min-[62rem]:py-[24px]!',
     /** The end view's edges. */
@@ -250,14 +251,19 @@ export function frameEdges(room: CookingRoom): FrameEdges {
     }
 
     if (dockIsOneRow) {
-        return { header: { top: 12, side: 24 }, dock: { top: 24, side: 24, bottom: 12, gap: 32 } };
+        // 12 over the header only from 640 px of the cook's text: narrower, it pads as a phone does.
+        const top = room.width >= 640 * room.scale ? 12 : 16;
+
+        return { header: { top, side: 24 }, dock: { top: 24, side: 24, bottom: 12, gap: 32 } };
     }
 
     // A tablet's column stands in the middle, at least a tablet's side from each edge.
     const side = comingFlowsOn ? Math.max(EDGES.tablet / 2, (room.width - COLUMN_PX) / 2) : EDGES.phone / 2;
 
+    const uprightTop = isNarrowPage(room.width, room.scale) ? 8 : 16;
+
     return {
-        header: { top: comingFlowsOn ? 24 : 16, side },
+        header: { top: comingFlowsOn ? 24 : uprightTop, side },
         dock: { top: 16, side, bottom: 16, gap: 16 },
     };
 }

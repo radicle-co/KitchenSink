@@ -223,6 +223,21 @@ describe('frameEdges', () => {
     ] as const)('pads the header and the dock of %s', (_name, width, height, header, dock) => {
         expect(frameEdges({ width, height, scale: 1 })).toEqual({ header, dock });
     });
+
+    // The top row of the open section (spec 17): a button and 16, and 8 on a narrow page, 12 sideways from 640 px.
+    it.each([
+        ['a phone at 200%', 320, 568, 2, 8],
+        ['a phone sideways at 200%', 844, 390, 2, 16],
+    ])('pads over the header of %s by its text size', (_name, width, height, scale, top) => {
+        expect(frameEdges({ width, height, scale }).header.top).toBe(top);
+    });
+
+    it('pads the web header by the same two conditions', () => {
+        expect(PAGE_CLASS.header).toContain('[@media(max-width:15rem)]:pt-[8px]');
+        expect(PAGE_CLASS.header).toContain(
+            '[@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:pt-[12px]',
+        );
+    });
 });
 
 describe('stepSpaceAbove', () => {

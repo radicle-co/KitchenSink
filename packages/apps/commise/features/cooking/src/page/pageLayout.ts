@@ -121,6 +121,8 @@ export const PAGE_CLASS = {
     /** The dock's two buttons: a sideways row keeps their least width, a desktop's second column does not. */
     pair: 'flex min-w-0 flex-auto flex-wrap gap-[12px] [@media(min-width:640px)_and_(max-height:416px)]:min-w-[340px] min-[1024px]:min-[62rem]:col-start-2 min-[1024px]:min-[62rem]:min-w-0!',
     phoneOnlyAside: 'min-[1024px]:min-[62rem]:hidden',
+    /** The step before: a desktop alone shows it (R2). */
+    desktopOnly: 'hidden min-[1024px]:min-[62rem]:block',
     /** The block of later steps: hidden until the coming steps flow on. */
     flows: 'hidden [@media(min-width:640px)_and_(min-height:416.02px)]:block min-[1024px]:min-[62rem]:block',
     /** The phone's second coming step: hidden where they flow on. */

@@ -249,3 +249,27 @@ describe('the web classes of a short desktop window', () => {
         expect(valueOf(PAGE_CLASS.pair, 'min-w', window)).toBe('0');
     });
 });
+
+describe('the parts one band alone shows', () => {
+    const shown = (classes: string, window: Window): boolean => {
+        const holding = classes.split(' ').filter((name) =>
+            name
+                .split(':')
+                .slice(0, -1)
+                .every((from) => window.width >= px(from.replace(/^min-\[|\]$/g, ''), window)),
+        );
+
+        return holding.at(-1)?.split(':').at(-1) !== 'hidden';
+    };
+
+    it.each([
+        { width: 390, height: 844, scale: 1, desktop: false },
+        { width: 1023, height: 768, scale: 1, desktop: false },
+        { width: 1024, height: 768, scale: 1, desktop: true },
+        { width: 1280, height: 800, scale: 2, desktop: false },
+        { width: 1984, height: 900, scale: 2, desktop: true },
+    ])('never shows or hides both at $width and $scale times the text', ({ desktop, ...window }) => {
+        expect(shown(PAGE_CLASS.desktopOnly, window)).toBe(desktop);
+        expect(shown(PAGE_CLASS.phoneOnlyAside, window)).toBe(!desktop);
+    });
+});

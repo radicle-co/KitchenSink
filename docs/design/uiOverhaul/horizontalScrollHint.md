@@ -33,7 +33,7 @@ I searched `packages/apps/commise` for `horizontal`, `overflow-x`, `overflowX` a
 | `CardStrip` (Home cards)               | `ui/src/cardStrip/CardStrip.tsx`                     | `ui/src/cardStrip/CardStrip.native.tsx`                           | **No.** The next card's edge is the hint (D178).                         |
 
 No web route under `web/src` has its own horizontal scroller. The three scrollers in scope therefore cover every
-horizontal scroller in the app except the carousel.
+horizontal scroller in the app except the carousel and `CardStrip`.
 
 ### 1a. Native `SectionSwitch` must start to scroll
 

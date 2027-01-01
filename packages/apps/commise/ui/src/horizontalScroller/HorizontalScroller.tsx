@@ -4,9 +4,10 @@
  * @module @commise/ui/horizontal-scroller — the web design-system {@link HorizontalScroller}
  * (`docs/design/uiOverhaul/horizontalScrollHint.md`).
  *
- * The app's scroller with the scroll hint (a strip of cards with none is `CardStrip`). Its scrollbar stays hidden until the reader scrolls (and, with a fine
- * pointer, while the pointer is over it); a decorative chevron shows at the inline-end edge only while the content
- * overflows and the scroller rests at its start; a fade over the end shows while more lies ahead.
+ * The app's scroller with the scroll hint (a strip of cards with none is `CardStrip`). Its scrollbar stays hidden until
+ * the reader scrolls (and, with a fine pointer, while the pointer is over it); a decorative chevron shows at the
+ * inline-end edge only while the content overflows and the scroller rests at its start; a fade over the end shows while
+ * more lies ahead.
  *
  * - The scrollbar is always `thin`, so it never moves the layout; once scripts run it is transparent at rest, and it is
  *   coloured while `data-scrolling` is set by the hook. With no script it keeps the browser's own colour.

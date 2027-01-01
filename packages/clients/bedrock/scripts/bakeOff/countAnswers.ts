@@ -118,6 +118,9 @@ function printCount(count: ModelCount, print: Print): void {
     print(`95% time within 1, 2, 3 attempts, ms: ${count.timeAfter.map((time) => String(time ?? '-')).join(', ')}`);
     print(`refused answers: ${listOf(count.refusals)}`);
     print(`facts lost: ${listOf(count.lost)}; added: ${listOf(count.added)}`);
+    print(
+        `refused only for a name too often, at most: ${String(count.nameTooOften)} of ${String(count.readable)} readable`,
+    );
     print(`cost, micro-dollars: ${String(count.micros)}`);
 
     for (const [name, spread] of Object.entries(count.spreads)) {

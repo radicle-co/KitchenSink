@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildPack, type PackItem } from '../readingPack.js';
+import { buildComparisonPack, buildPack, type PackItem } from '../readingPack.js';
 
 const item = (recipeId: string, over: Partial<PackItem> = {}): PackItem => ({
     recipeId,
@@ -55,5 +55,56 @@ describe('buildPack', () => {
 
     it('refuses an empty pack', () => {
         expect(() => buildPack([], sourceOf, last, 'abcdef')).toThrow('nothing to read');
+    });
+});
+
+describe('buildComparisonPack', () => {
+    const source = { ...sourceOf('e001'), servings: '4', times: '20 min' };
+    const dice =
+        (...values: number[]) =>
+        () =>
+            values.shift() ?? 0;
+
+    it('puts our text on the side that the dice name, and says nowhere which it is', () => {
+        const items = [item('e001'), item('e002', { planted: 'harder' })];
+        // Two throws shuffle, then one throw for the side of each line.
+        const { pack, key } = buildComparisonPack(items, () => source, dice(0, 0, 0, 1), 'abcdef');
+        const { steps, ...shown } = source;
+
+        expect(pack).toStrictEqual([
+            { label: 'abcdef-001', ...shown, A: ['version of e001'], B: steps },
+            { label: 'abcdef-002', ...shown, A: steps, B: ['version of e002'] },
+        ]);
+        expect(key).toStrictEqual([
+            { label: 'abcdef-001', recipeId: 'e001', model: 'm1', attempt: 1, planted: null, ours: 'A' },
+            { label: 'abcdef-002', recipeId: 'e002', model: 'm1', attempt: 1, planted: 'harder', ours: 'B' },
+        ]);
+    });
+
+    it('refuses a recipe that stands twice, also when both are planted', () => {
+        const twice = [item('e001', { planted: 'harder' }), item('e001', { model: 'm2', planted: 'reworded' })];
+
+        expect(() => buildComparisonPack(twice, sourceOf, last, 'abcdef')).toThrow(
+            'e001 stands twice in one comparison',
+        );
+    });
+
+    it('gives both lists the same form, so that the form names neither', () => {
+        const steps = ['  Stir it. ', ' \n ', 'Boil\nthe   water.'];
+        const clean = ['Stir it.', 'Boil the water.'];
+        const { pack } = buildComparisonPack(
+            [item('e001', { steps })],
+            () => ({ ...source, steps }),
+            dice(0),
+            'abcdef',
+        );
+
+        expect(pack.at(0)).toMatchObject({ A: clean, B: clean });
+    });
+
+    it('refuses a planted recipe that also stands among the others', () => {
+        expect(() =>
+            buildComparisonPack([item('e001'), item('e001', { planted: 'harder' })], sourceOf, last, 'abcdef'),
+        ).toThrow('e001 is planted and stands among the others too');
     });
 });

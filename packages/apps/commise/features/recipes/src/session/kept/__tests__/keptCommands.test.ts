@@ -42,6 +42,7 @@ describe('absent-entry rule (ADR-0094 section 6)', () => {
             line: { stepIndex: 0, stepDigest: STEPS[0] ?? '', lineIndex: 0 },
             ticked: true,
         },
+        { type: 'advanceStep', recipeId: 'r1', from: step(0), mark: step(0), to: step(1) },
         { type: 'finish', recipeId: 'r1' },
     ])('$type on a recipe with no cooking entry changes nothing (mutant: applied to a stale copy)', (command) => {
         expect(run(doc, command)).toEqual({ kind: 'unchanged' });
@@ -214,6 +215,36 @@ describe('rebind (ADR-0094 section 9)', () => {
     });
 });
 
+describe('rebind of two steps with the same words', () => {
+    it('keeps each tick and each mark once when both land on the step that is left', () => {
+        const stir = digestOf('a');
+        const entry = makeCooking({
+            step: { index: 1, digest: digestOf('b') },
+            marks: [
+                { index: 0, digest: stir },
+                { index: 2, digest: stir },
+            ],
+            lineTicks: [
+                { stepIndex: 0, stepDigest: stir, lineIndex: 0 },
+                { stepIndex: 2, stepDigest: stir, lineIndex: 0 },
+            ],
+        });
+
+        const next = applied(
+            run(makeDoc({ entries: { r1: entry } }), {
+                type: 'rebind',
+                recipeId: 'r1',
+                stepDigests: [digestOf('b'), stir],
+            }),
+        );
+
+        expect(next.entries['r1']).toMatchObject({
+            marks: [{ index: 1, digest: stir }],
+            lineTicks: [{ stepIndex: 1, stepDigest: stir, lineIndex: 0 }],
+        });
+    });
+});
+
 describe('ingredient ticks are content keys (ADR-0096)', () => {
     const NEWER = 'l2:deadbeef#0';
 
@@ -374,5 +405,74 @@ describe('prune', () => {
         expect(run(makeDoc({ entries: { live: makeCooking() } }), { type: 'prune' }, iso(T0))).toEqual({
             kind: 'unchanged',
         });
+    });
+});
+
+describe('advanceStep (Next): the step and its mark in one write', () => {
+    const doc = makeDoc({ entries: { r1: makeCooking({ step: step(1), marks: [step(0)] }) } });
+    const next: KeptCommand = { type: 'advanceStep', recipeId: 'r1', from: step(1), mark: step(1), to: step(2) };
+
+    it('moves to the next step, marks the one left, and touches the entry', () => {
+        const after = applied(run(doc, next));
+
+        expect(after.entries['r1']).toMatchObject({ step: step(2), marks: [step(0), step(1)], lastTouch: NOW });
+    });
+
+    it('does nothing when the session has left the step it was drawn for (mutant: no precondition)', () => {
+        expect(run(applied(run(doc, next)), next)).toEqual({ kind: 'unchanged' });
+    });
+
+    it('does nothing when the stored step has other words than the one it was drawn from', () => {
+        expect(run(doc, { ...next, from: { ...step(1), digest: step(3).digest } })).toEqual({ kind: 'unchanged' });
+    });
+
+    it('records the mark it is given, which need not be the stored step', () => {
+        const after = applied(run(doc, { ...next, mark: step(3) }));
+
+        expect(after.entries['r1']).toMatchObject({ step: step(2), marks: [step(0), step(3)] });
+    });
+
+    it('marks a step once when the cook passes it again', () => {
+        const back = applied(run(applied(run(doc, next)), { type: 'setStep', recipeId: 'r1', step: step(1) }));
+
+        expect(applied(run(back, next)).entries['r1']).toMatchObject({ marks: [step(0), step(1)] });
+    });
+
+    it('setStep keeps the marks', () => {
+        const after = applied(run(doc, { type: 'setStep', recipeId: 'r1', step: step(3) }));
+
+        expect(after.entries['r1']).toMatchObject({ marks: [step(0)] });
+    });
+});
+
+describe('advanceStep with two steps of the same words', () => {
+    const stir = digestOf('a');
+    const chop = digestOf('b');
+
+    it('refuses a Next drawn on the first of them when the record is on the second', () => {
+        const doc = makeDoc({ entries: { r1: makeCooking({ step: { index: 2, digest: stir } }) } });
+
+        expect(
+            run(doc, {
+                type: 'advanceStep',
+                recipeId: 'r1',
+                from: { index: 0, digest: stir },
+                mark: { index: 0, digest: stir },
+                to: { index: 1, digest: chop },
+            }),
+        ).toEqual({ kind: 'unchanged' });
+    });
+
+    it.each([
+        ['the same words at another index', { index: 0, digest: stir }, { index: 2, digest: stir }],
+        ['other words at the same index', { index: 1, digest: chop }, { index: 1, digest: stir }],
+    ])('keeps the mark of %s', (_name, kept, left) => {
+        const doc = makeDoc({ entries: { r1: makeCooking({ step: left, marks: [kept] }) } });
+
+        const next = applied(
+            run(doc, { type: 'advanceStep', recipeId: 'r1', from: left, mark: left, to: { index: 3, digest: chop } }),
+        );
+
+        expect(next.entries['r1']).toMatchObject({ marks: [kept, left] });
     });
 });

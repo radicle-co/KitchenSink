@@ -73,12 +73,14 @@
         "AWS::SecretsManager::SecretTargetAttachment",
         "AWS::StepFunctions::StateMachine",
         "Custom::CloudFrontSigningKey",
+        "Custom::PublicReaderSigningKey",
         "Custom::S3AutoDeleteObjects"
     ],
     "roleActions": [
         "bedrock:InvokeModel",
         "cloudformation:DeleteStack",
         "cloudformation:DescribeStacks",
+        "cloudformation:ListStackResources",
         "cloudformation:ListStacks",
         "cloudfront:CreateInvalidation",
         "dynamodb:PutItem",
@@ -212,6 +214,22 @@
                 "ecs:ListServices",
                 "ecs:ListTasks",
                 "rds:DescribeDBInstances"
+            ],
+            "resources": [
+                "*"
+            ]
+        },
+        {
+            "actions": [
+                "cloudformation:ListStackResources"
+            ],
+            "resources": [
+                "arn:aws:cloudformation:us-east-1:123456789012:stack/kitchensink-*/*"
+            ]
+        },
+        {
+            "actions": [
+                "cloudformation:ListStacks"
             ],
             "resources": [
                 "*"
@@ -404,6 +422,22 @@
                 "lambda:GetFunction"
             ],
             "resources": [
+                "arn:aws:lambda:us-east-1:123456789012:function:kitchensink-public-reader-key-pr-1-SigningKeyProvisionerDAF8E697-GENERATED"
+            ]
+        },
+        {
+            "actions": [
+                "lambda:GetFunction"
+            ],
+            "resources": [
+                "arn:aws:lambda:us-east-1:123456789012:function:kitchensink-public-reader-key-sandbox-SigningKeyProvisionerDAF8E697-GENERATED"
+            ]
+        },
+        {
+            "actions": [
+                "lambda:GetFunction"
+            ],
+            "resources": [
                 "arn:aws:lambda:us-east-1:123456789012:function:kitchensink-remote-search-shared-pr-1-SigningKeyProvisionerDAF8E697-GENERATED"
             ]
         },
@@ -447,6 +481,24 @@
             ],
             "resources": [
                 "arn:aws:lambda:us-east-1:123456789012:function:kitchensink-ingredient-parser-sandbox"
+            ]
+        },
+        {
+            "actions": [
+                "lambda:InvokeFunction"
+            ],
+            "resources": [
+                "arn:aws:lambda:us-east-1:123456789012:function:kitchensink-public-reader-key-pr-1-SigningKeyProvisionerDAF8E697-GENERATED",
+                "arn:aws:lambda:us-east-1:123456789012:function:kitchensink-public-reader-key-pr-1-SigningKeyProvisionerDAF8E697-GENERATED:*"
+            ]
+        },
+        {
+            "actions": [
+                "lambda:InvokeFunction"
+            ],
+            "resources": [
+                "arn:aws:lambda:us-east-1:123456789012:function:kitchensink-public-reader-key-sandbox-SigningKeyProvisionerDAF8E697-GENERATED",
+                "arn:aws:lambda:us-east-1:123456789012:function:kitchensink-public-reader-key-sandbox-SigningKeyProvisionerDAF8E697-GENERATED:*"
             ]
         },
         {
@@ -642,6 +694,24 @@
             ],
             "resources": [
                 "arn:aws:logs:us-east-1:123456789012:log-group:kitchensink-identity-webhooks-sandbox-WebhooksLogGroupA05F4FC6-GENERATED:*"
+            ]
+        },
+        {
+            "actions": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+            ],
+            "resources": [
+                "arn:aws:logs:us-east-1:123456789012:log-group:kitchensink-public-reader-key-pr-1-SigningKeyProvisionerLogGroupFD17740B-GENERATED:*"
+            ]
+        },
+        {
+            "actions": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+            ],
+            "resources": [
+                "arn:aws:logs:us-east-1:123456789012:log-group:kitchensink-public-reader-key-sandbox-SigningKeyProvisionerLogGroupFD17740B-GENERATED:*"
             ]
         },
         {
@@ -937,6 +1007,14 @@
             ],
             "resources": [
                 "arn:aws:secretsmanager:us-east-1:123456789012:secret:SigningKey1Secret95DF3295-GENERATED"
+            ]
+        },
+        {
+            "actions": [
+                "secretsmanager:GetSecretValue"
+            ],
+            "resources": [
+                "arn:aws:secretsmanager:us-east-1:123456789012:secret:*"
             ]
         },
         {
@@ -1502,6 +1580,8 @@
         "kitchensink-messaging-sandbox",
         "kitchensink-network-pr-1",
         "kitchensink-network-sandbox",
+        "kitchensink-public-reader-key-pr-1",
+        "kitchensink-public-reader-key-sandbox",
         "kitchensink-recipe-schema-pr-1",
         "kitchensink-recipe-service-pr-1",
         "kitchensink-recipe-workers-pr-1",

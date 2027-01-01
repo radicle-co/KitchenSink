@@ -143,6 +143,8 @@ export const SPEND_CALL_SITES = [
     'foodness-validator',
     'measurement-validator',
     'paste-match-review',
+    // The step writer of a public version: an operating cost, never counted as a use of the cook.
+    'import-public-rewrite',
 ] as const;
 
 /** One claimant on ADR-0024's single spend pool. */

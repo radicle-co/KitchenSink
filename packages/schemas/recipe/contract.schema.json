@@ -10881,6 +10881,50 @@
                 }
             ]
         },
+        "publicRecipeAddressResponseSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "additionalProperties": false,
+            "properties": {
+                "publicId": {
+                    "description": "The recipe's current public id.",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "publicId"
+            ],
+            "type": "object"
+        },
+        "publicRecipeNotAvailableSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "additionalProperties": false,
+            "properties": {
+                "code": {
+                    "const": "NOT_AVAILABLE",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "code"
+            ],
+            "type": "object"
+        },
+        "publicRecipeRetiredResponseSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "additionalProperties": false,
+            "properties": {
+                "retired": {
+                    "description": "Whether this is a public id that ended. `false` for every other address.",
+                    "type": "boolean"
+                }
+            },
+            "required": [
+                "retired"
+            ],
+            "type": "object"
+        },
         "publicVersionJobResponseSchema": {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "oneOf": [

@@ -105,7 +105,7 @@ const EXEMPT_FROM_TEST_RESET: ReadonlyMap<string, string> = new Map([
  * user-bearing table is forced to make BOTH decisions. Measured at 13 on 2026-09-13 (ADR-0040's 0044 and 0045 took
  * it from 11). Red on a legitimate addition is the accepted cost — raise it in that same change.
  */
-const EXPECTED_USER_BEARING_TABLES = 18;
+const EXPECTED_USER_BEARING_TABLES = 21;
 
 describe('test-principal purge coverage (ADR-0040)', () => {
     it('mutates every user-bearing table, or exempts it for a written reason', () => {
@@ -139,6 +139,15 @@ describe('test-principal purge coverage (ADR-0040)', () => {
             statements.filter((text) => /^update recipe_statement_attestations\s+set account_id/i.test(text)),
         ).toHaveLength(1);
         expect(statements.filter((text) => /^delete from recipe_statement_attestations\b/i.test(text))).toEqual([]);
+    });
+
+    it('⛔ relabels the append-only confirmation acts and never deletes them', () => {
+        const statements = statementTextsIn(readSource(PURGE_FILE), PURGE_FUNCTION).map((text) => text.trim());
+
+        expect(
+            statements.filter((text) => /^update recipe_giver_permissions\s+set actor_account_id/i.test(text)),
+        ).toHaveLength(1);
+        expect(statements.filter((text) => /^delete from recipe_giver_permissions\b/i.test(text))).toEqual([]);
     });
 
     it('carries no exemption for a table that no longer bears a user column', () => {

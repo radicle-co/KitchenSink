@@ -64,6 +64,88 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       description: Deliberately PUBLIC.
+  /api/v1/public/{locale}/recipes/{id}/retired:
+    get:
+      operationId: getPublicRecipeRetired
+      summary: Whether a public recipe id ended.
+      security: []
+      responses:
+        "200":
+          description: Whether the id ended.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicRecipeRetired"
+        "429":
+          description: Request limit exceeded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      description: "Deliberately PUBLIC. Only this spelling: there is no `/v1` alias."
+      parameters:
+        - name: locale
+          in: path
+          required: true
+          description: A route locale, as in `en-US`.
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          description: A recipe id.
+          schema:
+            type: string
+  /api/v1/public/{locale}/recipes/{id}/address:
+    get:
+      operationId: getPublicRecipeAddress
+      summary: The public id of an open recipe, asked by its row id or its current public id.
+      security: []
+      responses:
+        "200":
+          description: The public id of the open recipe.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicRecipeAddress"
+        "404":
+          description: Not available.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicRecipeNotAvailable"
+        "429":
+          description: Request limit exceeded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      description: "Deliberately PUBLIC. Only this spelling: there is no `/v1` alias."
+      parameters:
+        - name: locale
+          in: path
+          required: true
+          description: A route locale, as in `en-US`.
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          description: A recipe id.
+          schema:
+            type: string
   /api/v1/recipes:
     post:
       operationId: createRecipe
@@ -5831,6 +5913,33 @@ components:
         - status
         - service
         - contractHash
+    PublicRecipeRetired:
+      type: object
+      properties:
+        retired:
+          type: boolean
+          description: Whether this is a public id that ended. `false` for every other address.
+      required:
+        - retired
+    PublicRecipeAddress:
+      type: object
+      properties:
+        publicId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          description: The recipe's current public id.
+      required:
+        - publicId
+    PublicRecipeNotAvailable:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+            - NOT_AVAILABLE
+      required:
+        - code
     Recipe:
       type: object
       properties:

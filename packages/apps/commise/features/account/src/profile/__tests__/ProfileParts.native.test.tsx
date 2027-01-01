@@ -232,6 +232,14 @@ describe('ProfileRow (native)', () => {
         expect(colourOf('Sign out')).toBe(colourOf('Display name'));
     });
 
+    it('draws a row with a value and a line as label, value, then the line', () => {
+        render(<ProfileRow {...row({ label: 'Timer alerts', value: 'On', hint: 'An alert when a timer ends.' })} />);
+
+        expect(screen.getByRole('button', { name: /Timer alerts/ }).textContent).toBe(
+            'Timer alertsOnAn alert when a timer ends.',
+        );
+    });
+
     it('cannot be pressed again while busy, and says so', async () => {
         const onPress = vi.fn();
 

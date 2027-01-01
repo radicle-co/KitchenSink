@@ -732,6 +732,9 @@ export const eraseRowsForJob = async (db: NodePgDatabase, ownerId: string, jobId
  *
  * The statements run in ONE transaction, in this order — the order is load-bearing:
  *
+ *  0a. **The row lock and the name.** After the handle row (step 11), every recipe of the owner is locked in id order and
+ *     every stored giver name on them is cleared. The acts of the giver's permission move to the erasure's token with the
+ *     attestations of step 5a.
  *  1. **Donate-flip (U3b), FIRST.** Elected recipes are set BOTH `visibility='public'` AND
  *     `status='published'` — a visibility-only flip would leave a donated *draft* owner-only (still
  *     removed). Scoped `AND owner_id = ownerId`, so an election id the owner does not own is a harmless
@@ -911,6 +914,19 @@ export const eraseRecipeRows = async (
                     erased_at = COALESCE(author_handles.erased_at, EXCLUDED.erased_at)
         `);
 
+        // 0a. Every recipe of the cook is locked, in id order, before a row of theirs is read or changed (migration 0122): a
+        //     grant of the giver's permission that is in flight is waited for and then cleaned, and a later one waits and is
+        //     then refused, because the job is running. No private-slot lock here: this transaction holds the handle row, and a
+        //     create or an edit takes the two in opposite orders.
+        await tx.execute(sql`SELECT 1 FROM recipes WHERE owner_id = ${ownerId} ORDER BY id FOR UPDATE`);
+        // 0b. A person's name goes with the cook who typed it, on every recipe that stays. A withdrawn-name act is not
+        //     written: the cook is gone and no new grant can follow.
+        await tx.execute(sql`
+            UPDATE recipes
+            SET giver_name = NULL, updated_at = now()
+            WHERE owner_id = ${ownerId} AND giver_name IS NOT NULL
+        `);
+
         // 1. Donate-flip (U3b): elected recipes → community-visible. BOTH columns; scoped to the owner.
         //    ⛔ NEVER a recipe the cook deleted (`deleted_at`): the choice can be older than the deletion, so it stays
         //    owner-only and is removed with its files below.
@@ -967,6 +983,12 @@ export const eraseRecipeRows = async (
         // A staff hold clear names its actor the same way (migration 0100); an earned clear has no actor and is untouched.
         await tx.execute(sql`
             UPDATE recipe_source_hold_clears
+            SET actor_account_id = ${attestationAccountToken}
+            WHERE actor_account_id = ${ownerId}
+        `);
+        // The acts of the giver's permission (migration 0122): the cook's own grants, and a staff account's withdrawals.
+        await tx.execute(sql`
+            UPDATE recipe_giver_permissions
             SET actor_account_id = ${attestationAccountToken}
             WHERE actor_account_id = ${ownerId}
         `);
@@ -1114,8 +1136,8 @@ export const eraseRecipeRows = async (
 /**
  * Purge EVERYTHING a registered test principal owns in the recipe database, atomically (ADR-0040). No public
  * carve-out, no donate election: a test-pool slot must start its next run from an empty world, so every user-keyed row
- * is DELETED, except the statement records (migration 0090), which the database refuses to delete and which are
- * relabelled to one `erased_` token instead. The caller has already claimed the `test_reset_jobs` row and re-checked the
+ * is DELETED, except the statement records (migration 0090) and the acts of the giver's permission (migration 0122), which
+ * the database refuses to delete and which are relabelled to one `erased_` token instead. The caller has already claimed the `test_reset_jobs` row and re-checked the
  * `test_principals` registry; this function only removes rows.
  *
  * ⛔ Keep this a `const` bound to an arrow function. `testResetSweepCoverage.test.ts` reads the purge's statement set
@@ -1135,6 +1157,8 @@ export const eraseRecipeRows = async (
  *  2b. **Statement records** — `UPDATE recipe_statement_attestations SET account_id` to one random `erased_` token. The
  *     append-only trigger refuses every DELETE and admits this swap for a registered test principal while its reset
  *     is running. The record stays, and who made it does not. Before step 3, while the rows still name their recipes.
+ *     First the principal's recipes are locked in id order, so that a grant in flight is waited for. The acts of the
+ *     giver's permission (`recipe_giver_permissions`) take the same token.
  *  3. **Every recipe** — `DELETE FROM recipes WHERE owner_id`: public and private, published and draft, tombstoned
  *     and live. Cascades (0001/0004/0010) to steps, ingredient lines, photos, versions (so `recipe_versions.created_by`
  *     goes with them — mutations are owner-only), collection memberships — including in OTHER users' collections —
@@ -1229,6 +1253,10 @@ export const purgeTestPrincipalRows = async (
               AND owner_id <> ${ownerId}
         `);
 
+        // Its recipes are locked in id order first, as in the erasure (migration 0122): a grant in flight is waited for, so
+        // its act is relabelled below.
+        await tx.execute(sql`SELECT 1 FROM recipes WHERE owner_id = ${ownerId} ORDER BY id FOR UPDATE`);
+
         // 2b. The principal's statement records are relabelled, never deleted: the append-only trigger (0090) refuses every
         //     DELETE and admits this swap only while the principal's reset job is running, which the caller's claim guarantees.
         //     The account moves to ONE random token, so the record of what was chosen stays and who chose it does not. Before
@@ -1248,6 +1276,13 @@ export const purgeTestPrincipalRows = async (
         // A staff hold clear names its actor the same way (migration 0100); an earned clear has no actor and is untouched.
         await tx.execute(sql`
             UPDATE recipe_source_hold_clears
+            SET actor_account_id = ${resetAccountToken}
+            WHERE actor_account_id = ${ownerId}
+        `);
+        // The acts of the giver's permission are relabelled, never deleted (migration 0122). Its recipes are deleted next,
+        // so no name is left to clear.
+        await tx.execute(sql`
+            UPDATE recipe_giver_permissions
             SET actor_account_id = ${resetAccountToken}
             WHERE actor_account_id = ${ownerId}
         `);

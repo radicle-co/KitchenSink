@@ -150,6 +150,9 @@ import {
     startPublicVersionResponseSchema,
     recipeNutritionRequestSchema,
     privateSlotUsageSchema,
+    publicRecipeAddressResponseSchema,
+    publicRecipeNotAvailableSchema,
+    publicRecipeRetiredResponseSchema,
     recipeNutritionResponseSchema,
     pullFromSourceResponseSchema,
     recipeSearchResponseSchema,
@@ -179,6 +182,8 @@ import type {
     PublishPublicVersionRequest,
     StartPublicVersionResponse,
     PrivateSlotUsage,
+    PublicRecipeAddressResponse,
+    PublicRecipeRetiredResponse,
     RecipeApiError,
     RecipeNutritionResponse,
     RebindIngredientLineRequest,
@@ -1473,6 +1478,57 @@ export class RecipeServiceClient {
         );
 
         return this.expect(res, 200, recipeNutritionResponseSchema);
+    }
+
+    /**
+     * `GET /api/v1/public/{locale}/recipes/{id}/retired` — whether a public id ended.
+     *
+     * @throws {RecipeServiceClientError} for any status but `200`.
+     * @sideEffect Performs a network request without a credential.
+     */
+    public async isPublicRecipeRetired(
+        locale: string,
+        id: string,
+        options: { readonly signal?: AbortSignal } = {},
+    ): Promise<boolean> {
+        const res = await this.askPublic(locale, id, 'retired', options.signal);
+
+        return this.expect<PublicRecipeRetiredResponse>(res, 200, publicRecipeRetiredResponseSchema).retired;
+    }
+
+    /**
+     * `GET /api/v1/public/{locale}/recipes/{id}/address` — the public id of the open recipe that a row id or a current
+     * public id names.
+     *
+     * @returns The public id, or `undefined` for the not-available answer.
+     * @throws {RecipeServiceClientError} for any other answer; a `404` without that body is not "not available".
+     * @sideEffect Performs a network request without a credential.
+     */
+    public async getPublicRecipeAddress(
+        locale: string,
+        id: string,
+        options: { readonly signal?: AbortSignal } = {},
+    ): Promise<string | undefined> {
+        const res = await this.askPublic(locale, id, 'address', options.signal);
+
+        if (res.status === 404 && publicRecipeNotAvailableSchema.safeParse(res.body).success) {
+            return undefined;
+        }
+
+        return this.expect<PublicRecipeAddressResponse>(res, 200, publicRecipeAddressResponseSchema).publicId;
+    }
+
+    /** One signed-out read. @sideEffect Performs a network request. */
+    private async askPublic(
+        locale: string,
+        id: string,
+        lookup: 'retired' | 'address',
+        signal: AbortSignal | undefined,
+    ): Promise<RawResponse> {
+        const path = `/api/v1/public/${encodeURIComponent(locale)}/recipes/${encodeURIComponent(id)}/${lookup}`;
+
+        // Not `send`: the answer is the same for every caller, so no credential goes with it.
+        return this.sendOnce('GET', path, undefined, undefined, undefined, signal);
     }
 
     /**

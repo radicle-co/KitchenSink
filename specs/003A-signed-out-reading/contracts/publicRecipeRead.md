@@ -110,5 +110,5 @@ contract, which this contract allows.
 
 ## Client
 
-`@kitchensink/recipe-service-client` gains `publicRecipes.ts` (a call with no token), `publicRecipeQueries` in
+`@kitchensink/recipe-service-client` gains a `RecipeServiceClient` method that sends no credential, `publicRecipeQueries` in
 `queries.ts`, and `usePublicRecipe` in `hooks.ts`.

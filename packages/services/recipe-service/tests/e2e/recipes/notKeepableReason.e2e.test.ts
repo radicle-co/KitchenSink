@@ -169,6 +169,8 @@ const ROUTES: Readonly<Record<string, RouteCheck>> = {
     'GET /api/v1/account/test-reset/:jobId': none('answers a job'),
     'POST /api/v1/internal/account/erasure': none('service to service; answers a job'),
     'POST /api/v1/internal/account/food-references': none('service to service; answers counts'),
+    'GET /api/v1/public/:locale/recipes/:id/retired': none('answers whether an id ended'),
+    'GET /api/v1/public/:locale/recipes/:id/address': none('answers a public id and nothing else'),
     'GET /health': none('answers the service state'),
     'GET /health/ready': none('answers the service state'),
     'GET /api/v1/ingredients/search': none('answers ingredients'),

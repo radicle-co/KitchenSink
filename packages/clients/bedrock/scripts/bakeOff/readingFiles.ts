@@ -22,8 +22,19 @@ const line = {
 /** The higher of the two wording measures, each over its limit. Missing when the text is too short to measure. */
 const nearness = z.number().nonnegative().optional();
 
+/** @returns The name of a reading, which becomes a folder and a file name, so it can lead nowhere else. Pure. */
+export function requireReadingName(name: string): string {
+    if (!/^[A-Za-z0-9-]+$/u.test(name)) {
+        throw new BakeOffRefusal('the name of the reading takes letters, digits and hyphens');
+    }
+
+    return name;
+}
+
 export const JUDGED_FILE = 'judged.jsonl';
 export const PAIRS_FILE = 'pairs.jsonl';
+/** Steps written by hand from a recipe: a text of the set, so `delete` removes it. */
+export const HAND_FILE = 'hand.jsonl';
 export const PAGE_FILE = 'owner.html';
 export const BUILT_FILE = 'owner.json';
 export const KEY_FILE = 'key.json';
@@ -35,7 +46,7 @@ const plantsFile = (reading: string): string => `plants-${reading}.json`;
 export const listFile = (list: 'choice' | 'owner'): string => `list-${list}.json`;
 
 /** `judged.jsonl`: one line for each attempt that counts, the shown one or the refused ones. */
-const judgedSchema = z.discriminatedUnion('verdict', [
+export const judgedSchema = z.discriminatedUnion('verdict', [
     z.strictObject({ ...line, verdict: z.literal('passed'), nearness }),
     z.strictObject({
         ...line,
@@ -46,7 +57,7 @@ const judgedSchema = z.discriminatedUnion('verdict', [
 ]);
 
 /** `pairs.jsonl`: the pairs that the limit table picked for a reader. */
-const pairSchema = z.strictObject(line);
+export const pairSchema = z.strictObject(line);
 
 /** `plants-<reading>.json`: a list of these. */
 const plantSchema = z.strictObject({
@@ -98,6 +109,13 @@ export const ownerAnswersSchema = z.strictObject({
     answers: z.array(z.strictObject({ id: z.string(), answer: z.string().optional(), note: z.string().optional() })),
 });
 
+/** @returns What one result is known by. Pure. */
+export const resultKeyOf = ({
+    recipeId,
+    model,
+    attempt,
+}: Omit<Line, 'attempt'> & { readonly attempt?: number | null }) => JSON.stringify([recipeId, model, attempt]);
+
 interface Line {
     readonly recipeId: string;
     readonly model: string;
@@ -109,7 +127,7 @@ function once<T extends Line>(lines: readonly T[], file: string): readonly T[] {
     const seen = new Set<string>();
 
     for (const { recipeId, model, attempt } of lines) {
-        const key = JSON.stringify([recipeId, model, attempt]);
+        const key = resultKeyOf({ recipeId, model, attempt });
 
         if (seen.has(key)) {
             throw new BakeOffRefusal(`${file}: ${recipeId} ${model} stands twice`);

@@ -8,8 +8,6 @@
  */
 import 'reflect-metadata';
 
-import type { AddressInfo } from 'node:net';
-
 import { Logger, type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -63,8 +61,8 @@ async function boot(keySet: string): Promise<Running> {
         FOOD_HTTP_SETUP.nestOptions({ logger: false, abortOnError: false }),
     );
     FOOD_HTTP_SETUP.configure(app);
-    await app.listen(0);
-    const baseUrl = `http://127.0.0.1:${String((app.getHttpServer().address() as AddressInfo).port)}`;
+    await app.listen(0, '127.0.0.1');
+    const baseUrl = await app.getUrl();
 
     return {
         app,
@@ -87,7 +85,7 @@ async function boot(keySet: string): Promise<Running> {
 /** The known token with one claim changed and the signature of the original. */
 function tampered(): string {
     const [head, claims, signature] = vector.token.split('.');
-    const changed = { ...(JSON.parse(Buffer.from(claims ?? '', 'base64url').toString()) as object), sub: 'svc_recipe' };
+    const changed = { ...(JSON.parse(Buffer.from(claims, 'base64url').toString()) as object), sub: 'svc_recipe' };
 
     return [head, Buffer.from(JSON.stringify(changed)).toString('base64url'), signature].join('.');
 }

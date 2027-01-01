@@ -1064,7 +1064,7 @@ const foodOpenApiSpec: OpenApiSpec<typeof openApiComponents> = {
                     'The read of `POST /api/v1/foods/refs/resolve`, asked as the public reader: every private food ' +
                     'answers `absent`. `200`, `Cache-Control: private, no-store`, no `/v1` alias.',
                 requestBody: {
-                    description: `The refs (1 to ${MAX_FOOD_REFS}; duplicates allowed).`,
+                    description: `The refs (1 to ${String(MAX_FOOD_REFS)}; duplicates allowed).`,
                     schema: 'ResolveFoodRefsRequest',
                 },
                 security: ['publicReaderToken'],

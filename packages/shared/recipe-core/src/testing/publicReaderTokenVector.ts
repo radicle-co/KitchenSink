@@ -51,10 +51,12 @@ export function makePublicReaderTokenVector(): PublicReaderTokenVector {
         }),
     );
 
+    const unsigned = `${head}.${claims}`;
+
     return {
         storedKey: JSON.stringify({ kty: 'OKP', crv: 'Ed25519', x, d, alg: 'EdDSA', kid }),
         publicJwk: JSON.stringify({ kty: 'OKP', crv: 'Ed25519', x, kid, alg: 'EdDSA', use: 'sig' }),
         issuedAtSeconds,
-        token: `${head}.${claims}.${base64url(sign(null, Buffer.from(`${head}.${claims}`), privateKey))}`,
+        token: `${unsigned}.${base64url(sign(null, Buffer.from(unsigned), privateKey))}`,
     };
 }

@@ -37,8 +37,8 @@ describe('a public read and the hold on a test-picked root (booted app, real Pos
 
     afterAll(async () => {
         vi.useRealTimers();
-        await app?.close();
-        await pool?.end();
+        await app.close();
+        await pool.end();
         Reflect.deleteProperty(process.env, 'FOOD_PUBLIC_READER_JWKS');
     });
 

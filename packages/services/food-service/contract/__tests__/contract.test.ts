@@ -259,7 +259,9 @@ describe('openapi coverage', () => {
     });
 
     it('requires the public-reader token, and no other, on both reads for a reader with no account', () => {
-        const paths = foodOpenApiDocument.document['paths'] as Record<string, Record<string, { security: unknown[] }>>;
+        const paths = foodOpenApiDocument.document['paths'] as Partial<
+            Record<string, Partial<Record<string, { security: unknown[] }>>>
+        >;
 
         expect(paths['/api/v1/internal/foods/refs/resolve']?.['post']?.security).toStrictEqual([
             { publicReaderToken: [] },

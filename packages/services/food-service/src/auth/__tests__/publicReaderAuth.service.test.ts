@@ -45,9 +45,7 @@ interface TokenOptions {
 async function token({ key = first, claims = {}, kid = key.jwk.kid }: TokenOptions = {}): Promise<string> {
     const header = kid === null ? { alg: PUBLIC_READER_TOKEN_ALG } : { alg: PUBLIC_READER_TOKEN_ALG, kid };
 
-    return new SignJWT({ ...buildPublicReaderClaims(NOW), ...claims })
-        .setProtectedHeader(header as { alg: string })
-        .sign(key.privateKey);
+    return new SignJWT({ ...buildPublicReaderClaims(NOW), ...claims }).setProtectedHeader(header).sign(key.privateKey);
 }
 
 const verifierOf = (stored: string | undefined): PublicReaderAuthService => new PublicReaderAuthService(stored);

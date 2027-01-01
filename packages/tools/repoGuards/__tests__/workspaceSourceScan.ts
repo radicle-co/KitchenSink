@@ -10,7 +10,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { dirname, join, normalize } from 'node:path';
+import { dirname, join, normalize, posix } from 'node:path';
 
 import ts from 'typescript';
 
@@ -103,6 +103,29 @@ export function moduleSpecifiers(fileName: string, text: string): string[] {
     visit(ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true));
 
     return found;
+}
+
+const SOURCE_EXTENSION = /\.[cm]?[jt]sx?$/u;
+
+/** A module as other files name it: by a package subpath, or by a relative path. */
+export interface NamedModule {
+    readonly subpath: string;
+    /** Repo-relative, without the extension. */
+    readonly module: string;
+}
+
+/**
+ * @param file - Repo-relative path of a source file.
+ * @param text - Its source.
+ * @param target - The module asked about.
+ * @returns True when the source imports or re-exports it, by the subpath or by a relative path. Pure.
+ */
+export function importsModule(file: string, text: string, { subpath, module }: NamedModule): boolean {
+    return moduleSpecifiers(file, text).some(
+        (spec) =>
+            spec === subpath ||
+            (spec.startsWith('.') && posix.join(posix.dirname(file), spec).replace(SOURCE_EXTENSION, '') === module),
+    );
 }
 
 /** Calls that turn a string into a file-system path or read one. */

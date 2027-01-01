@@ -8,39 +8,28 @@
  *
  * ## Mutation evidence
  *
- *   1. The predicate ignoring relative specifiers (`spec.startsWith('.')` made `false`) -> the unit case that feeds it a
+ *   1. `importsModule` (`workspaceSourceScan.ts`) ignoring relative specifiers (`spec.startsWith('.')` made `false`) -> the unit case that feeds it a
  *      non-test recipe-core module importing `./recipeState/plannedTransitions.js` goes red (run seen red, then restored).
  *   2. `export * from './plannedTransitions.js';` added to `recipeState.ts` -> the repo-wide case reports that
  *      file (run seen red, then removed).
  */
 import { readFileSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
 import { repoRoot } from './serviceSources.js';
-import { isSource, moduleSpecifiers, trackedPackageFiles } from './workspaceSourceScan.js';
+import { importsModule, isSource, trackedPackageFiles } from './workspaceSourceScan.js';
 
 const SUBPATH = '@kitchensink/recipe-core/recipe-state/planned';
 const PLANNED_MODULE = 'packages/shared/recipe-core/src/recipeState/plannedTransitions';
 const GENERATOR = 'packages/tools/recipeStateDoc/';
-const SOURCE_EXTENSION = /\.[cm]?[jt]sx?$/u;
 
 const isTestFile = (file: string): boolean => file.includes('/__tests__/') || /\.test\.[cm]?[jt]sx?$/u.test(file);
 
-/**
- * @param file - Repo-relative path of a source file.
- * @param text - Its source.
- * @returns True when it imports or re-exports the planned transitions, by the subpath or by a relative path. Pure.
- */
-function readsPlanned(file: string, text: string): boolean {
-    return moduleSpecifiers(file, text).some(
-        (spec) =>
-            spec === SUBPATH ||
-            (spec.startsWith('.') &&
-                posix.join(posix.dirname(file), spec).replace(SOURCE_EXTENSION, '') === PLANNED_MODULE),
-    );
-}
+/** True when the source reads the planned transitions. */
+const readsPlanned = (file: string, text: string): boolean =>
+    importsModule(file, text, { subpath: SUBPATH, module: PLANNED_MODULE });
 
 /**
  * @param text - The text of a `package.json`.

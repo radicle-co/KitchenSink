@@ -12,6 +12,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { RecipeSourceType, RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
+import { Origin } from '@kitchensink/recipe-core/recipe-state';
 
 import {
     copyGuard,
@@ -21,7 +22,6 @@ import {
     savesPrivateOnChoice,
     type VisibilityDecision,
 } from '../visibilityPolicy.js';
-import { Origin } from '@kitchensink/recipe-core/recipe-state';
 import type { ContainmentSubject } from '../../../common/containmentPolicy.js';
 
 const PUBLIC = RecipeVisibility.PUBLIC;

@@ -2,6 +2,7 @@
  * A copy of a public version stays private (003B-FR-062a), against the REAL stack (booted app + Docker Postgres): the clone's
  * stored columns, and that no request on a copy or on the public version ends in a database refusal.
  */
+import { recipeSchema } from '@kitchensink/recipe-core';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -76,7 +77,7 @@ describe('a copy of a public version over the wire', () => {
 
         const cloned = await call(COOK, 'POST', `/api/v1/recipes/${versionId}/clone`, {});
         expect(cloned.status).toBe(201);
-        copyId = ((await cloned.json()) as { id: string }).id;
+        copyId = recipeSchema.pick({ id: true }).parse(await cloned.json()).id;
     });
 
     afterAll(async () => {

@@ -268,7 +268,7 @@ export const REFUSAL_ROWS: readonly RefusalDocRow[] = [
     {
         name: 'REFUSAL_PUBLIC_VERSION_COPY',
         computedBy: 'both',
-        wire: '400 `INVALID_VISIBILITY`, `details.reason` `PUBLIC_VERSION_COPY`',
+        wire: '400 `INVALID_VISIBILITY`, `details.reason` `REFUSAL_PUBLIC_VERSION_COPY`',
         en: '`publicRefusal.publicVersionCopy` (planned key)',
         built: 'pending: 003B T405. Stays until 021-FR-005',
     },

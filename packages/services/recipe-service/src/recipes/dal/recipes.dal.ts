@@ -104,15 +104,13 @@ export interface CreateRecipeInput {
     clonedFromId?: string | null;
     /**
      * The source record and credit of a clone of a recipe that derives from one. Such a copy is stored with no stated source
-     * (the database allows no other origin beside a record), whatever the source fields say, and never with a page key, an
+     * (the database allows no other origin for a copy), whatever the source fields say, and never with a page key, an
      * engine version or a wording hold.
      */
-    record?:
-        | {
-              readonly sourceRecordId: string;
-              readonly publicCredit: NonNullable<RecipeRow['publicCredit']>;
-          }
-        | undefined;
+    record?: {
+        readonly sourceRecordId: string;
+        readonly publicCredit: NonNullable<RecipeRow['publicCredit']>;
+    };
     /** Whether the recipe already carries a substantive edit (a clone resets this to `false`). */
     hasSubstantiveEdit?: boolean;
     /** Denormalized, space-joined ingredient names — the recipe-owned column that feeds search. */

@@ -487,7 +487,7 @@ function assertVisibilityAllowed(
  * @returns What the clone is written with. Pure apart from the throw.
  * @throws {Error} For a record with no credit, which the database refuses: dropping the record would free the copy.
  */
-function copiedRecordOf(recipe: RecipeAggregate['recipe']): CreateRecipeInput['record'] {
+function copiedRecordOf(recipe: RecipeAggregate['recipe']): CreateRecipeInput['record'] | undefined {
     if (recipe.sourceRecordId === null) {
         return undefined;
     }

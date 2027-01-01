@@ -61,7 +61,10 @@ export interface PublicWrite {
     readonly after: PublishedFacts;
     /** Whether a staff correction holds the recipe off Public (`recipes.source_correction_hold`); `false` for a create. REQUIRED. */
     readonly sourceCorrected: boolean;
-    /** The stored origin and source record, which no write here changes. {@link CopyFacts}; REQUIRED. */
+    /**
+     * As stored: no write here changes the origin of a recipe with a record, or makes one `commiseWritten`.
+     * {@link CopyFacts}; REQUIRED.
+     */
     readonly record: CopyFacts;
     /** The label and kind the write LEAVES. */
     readonly source: { readonly sourceType: RecipeSourceType; readonly sourceKind: RecipeSourceKind | null };

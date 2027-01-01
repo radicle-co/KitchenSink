@@ -264,6 +264,13 @@ describe('the doors to Public of a copy', () => {
         expect(await refusalOf(await patch({ status: 'published' }))).toMatchObject(REFUSED);
     });
 
+    it('Publish of a private draft copy passes, and nothing public is written', async () => {
+        storeRow(COPY);
+
+        expect((await patch({ status: 'published' })).status).toBe(200);
+        expect(update.mock.calls[0]?.[1]).not.toMatchObject({ visibility: 'public' });
+    });
+
     it('a move to private passes', async () => {
         storeRow({ ...COPY, status: 'published', visibility: 'public' });
 
@@ -317,6 +324,14 @@ describe('a public version owes no statement', () => {
         const response = await call('GET', `/api/v1/recipes/${RECIPE_ID}`);
 
         expect(response.status).toBe(200);
+        expect(await response.json()).toMatchObject({ publicNeedsStatement: false });
+    });
+
+    it('a pasted copy’s owner is told none is needed either, as its source cannot be stated', async () => {
+        storeRow({ ...COPY, contentPastedAt: AT });
+
+        const response = await call('GET', `/api/v1/recipes/${RECIPE_ID}`);
+
         expect(await response.json()).toMatchObject({ publicNeedsStatement: false });
     });
 });

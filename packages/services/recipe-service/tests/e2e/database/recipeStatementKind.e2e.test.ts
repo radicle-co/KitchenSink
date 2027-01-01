@@ -26,7 +26,10 @@ import {
     type RecipeSourceKind,
     type RecipeStatementKind,
 } from '@kitchensink/recipe-core';
+import { Origin } from '@kitchensink/recipe-core/recipe-state';
 
+import { statementRequiredOfEvidence } from '../../../src/recipes/domain/sourceEvidence.js';
+import { insertSourceRecord } from '../../support/insertSourceRecord.js';
 import { recipeDb } from '../../support/roleDb.js';
 
 const roleDb = recipeDb();
@@ -336,6 +339,32 @@ describe('recipes.statement_kind and content_pasted_at (migration 0087)', () => 
             expect(seen).toEqual(new Set([true, false]));
             expect(seenPerson).toEqual(new Set([true, false]));
             expect(index).toBeGreaterThan(20);
+        });
+
+        it('asks nothing of a pasted public version, in SQL and in the service rule', async () => {
+            const record = await insertSourceRecord(pool);
+            await pool.query(
+                `INSERT INTO recipes (id, owner_id, title, description, prep_time_minutes, cook_time_minutes,
+                                      total_time_minutes, servings, visibility, status, origin, source_record_id,
+                                      source_page_key, public_credit, content_pasted_at)
+                 VALUES ($1, $2, 'Statement suite', '', 1, 1, 2, 4, 'private', 'draft', 'commiseWritten', $3, $4, 'free',
+                         now())`,
+                [RECIPE_ID, OWNER_ID, record.id, record.page_key],
+            );
+
+            const { rows } = await pool.query<{ needs: boolean }>(`SELECT recipe_needs_statement($1) AS needs`, [
+                RECIPE_ID,
+            ]);
+
+            expect(rows[0]?.needs).toBe(false);
+            expect(
+                statementRequiredOfEvidence([], {
+                    sourceType: RecipeSourceType.USER_CREATED,
+                    statementKind: null,
+                    contentPastedAt: new Date(),
+                    origin: Origin.ORIGIN_COMMISE_WRITTEN,
+                }),
+            ).toBe(false);
         });
 
         it('answers false for a recipe that does not exist', async () => {

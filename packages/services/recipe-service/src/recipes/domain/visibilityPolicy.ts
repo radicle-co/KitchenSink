@@ -93,7 +93,7 @@ export interface CopyFacts {
     readonly sourceRecordId: string | null;
 }
 
-/** The facts of a recipe that is only being created: it derives from no source record. */
+/** The facts for a create without a source record; its origin is a placeholder. */
 export const NOT_A_COPY: CopyFacts = { origin: Origin.ORIGIN_UNSTATED, sourceRecordId: null };
 
 /**

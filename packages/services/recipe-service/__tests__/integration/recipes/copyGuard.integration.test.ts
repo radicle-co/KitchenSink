@@ -20,7 +20,7 @@ import {
 import type { RecipeRow } from '../../../src/database/schema/index.js';
 import type { FoodLookupArm } from '../../../src/database/schema/foodLookupArm.js';
 import { FoodLookupsDal } from '../../../src/ingredients/dal/foodLookups.dal.js';
-import type { CreateRecipeInput, RecipeAggregate, UpdateRecipeInput } from '../../../src/recipes/dal/recipes.dal.js';
+import type { RecipeAggregate, RecipesDal } from '../../../src/recipes/dal/recipes.dal.js';
 import { RecipeSourceEvidenceDal } from '../../../src/recipes/dal/recipeSourceEvidence.dal.js';
 import { RecipeStatementAttestationsDal } from '../../../src/recipes/dal/recipeStatementAttestations.dal.js';
 import { VERSIONS_DAL } from '../../../src/versions/versions.service.js';
@@ -78,12 +78,14 @@ function aggregateOf(recipe: RecipeRow): RecipeAggregate {
     };
 }
 
-const create = vi.fn(async (input: CreateRecipeInput, _tx?: unknown) =>
-    aggregateOf(makeRecipeRow({ id: RECIPE_ID, ownerId: input.ownerId, status: 'draft', visibility: 'private' })),
+const create = vi.fn<RecipesDal['create']>((input) =>
+    Promise.resolve(
+        aggregateOf(makeRecipeRow({ id: RECIPE_ID, ownerId: input.ownerId, status: 'draft', visibility: 'private' })),
+    ),
 );
-const update = vi.fn(async (_id: string, _patch: UpdateRecipeInput, _tx?: unknown) => aggregateOf(stored));
-const setVisibility = vi.fn(async (_id: string, visibility: RecipeRow['visibility']) =>
-    aggregateOf({ ...stored, visibility }),
+const update = vi.fn<RecipesDal['update']>(() => Promise.resolve(aggregateOf(stored)));
+const setVisibility = vi.fn((_id: string, visibility: RecipeRow['visibility']) =>
+    Promise.resolve(aggregateOf({ ...stored, visibility })),
 );
 
 let food: FoodFake;
@@ -142,35 +144,39 @@ beforeAll(async () => {
                 clearPublicFoodOwners: () => Promise.resolve(undefined),
                 transaction: (work) => work(FAKE_TX),
             }),
-            { provide: RecipeSourceEvidenceDal, useValue: { insert: async () => undefined, list: async () => [] } },
+            {
+                provide: RecipeSourceEvidenceDal,
+                useValue: { insert: () => Promise.resolve(), list: () => Promise.resolve([]) },
+            },
             {
                 provide: RecipeStatementAttestationsDal,
-                useValue: { insertMany: async () => undefined, hasFromPerson: async () => false },
+                useValue: { insertMany: () => Promise.resolve(), hasFromPerson: () => Promise.resolve(false) },
             },
             {
                 provide: VERSIONS_DAL,
                 useValue: {
-                    createSnapshot: vi.fn(async () => ({ id: 'v', snapshot: {}, createdAt: AT })),
-                    findVersionsBeyondRetention: async () => [],
-                    findByRecipeAndVersion: async () => ({
-                        snapshot: {
-                            title: 'Earlier title',
-                            description: 'Earlier.',
-                            servings: 4,
-                            prepTimeMinutes: 1,
-                            cookTimeMinutes: 2,
-                            totalTimeMinutes: 3,
-                            ingredients: [],
-                            steps: [{ instruction: 'Stir.' }],
-                        },
-                    }),
+                    createSnapshot: vi.fn(() => Promise.resolve({ id: 'v', snapshot: {}, createdAt: AT })),
+                    findVersionsBeyondRetention: () => Promise.resolve([]),
+                    findByRecipeAndVersion: () =>
+                        Promise.resolve({
+                            snapshot: {
+                                title: 'Earlier title',
+                                description: 'Earlier.',
+                                servings: 4,
+                                prepTimeMinutes: 1,
+                                cookTimeMinutes: 2,
+                                totalTimeMinutes: 3,
+                                ingredients: [],
+                                steps: [{ instruction: 'Stir.' }],
+                            },
+                        }),
                 },
             },
             {
                 provide: FoodLookupsDal,
                 useValue: {
-                    findByIds: async (ids: readonly string[]) =>
-                        new Map(ids.includes(BASIL.lookupId) ? [[BASIL.lookupId, BASIL]] : []),
+                    findByIds: (ids: readonly string[]) =>
+                        Promise.resolve(new Map(ids.includes(BASIL.lookupId) ? [[BASIL.lookupId, BASIL]] : [])),
                 },
             },
         ],
@@ -182,8 +188,8 @@ afterEach(() => {
 });
 
 afterAll(async () => {
-    await booted?.close();
-    await food?.close();
+    await booted.close();
+    await food.close();
 });
 
 describe('clone of a recipe with a source record', () => {

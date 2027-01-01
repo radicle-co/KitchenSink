@@ -25,7 +25,7 @@ const COOK = '01JTHIRDPARTYCOOK00000001';
 const RECIPE_ID = '00000000-0000-4000-8000-0000000000d9';
 
 let stored: RecipeRow;
-const setVisibility = vi.fn(async () => undefined);
+const setVisibility = vi.fn(() => Promise.resolve(undefined));
 let food: FoodFake;
 let booted: BootedServiceApp;
 
@@ -41,18 +41,21 @@ beforeAll(async () => {
                 setVisibility,
                 transaction: (work) => work(FAKE_TX),
             }),
-            { provide: RecipeSourceEvidenceDal, useValue: { insert: async () => undefined, list: async () => [] } },
+            {
+                provide: RecipeSourceEvidenceDal,
+                useValue: { insert: () => Promise.resolve(), list: () => Promise.resolve([]) },
+            },
             {
                 provide: RecipeStatementAttestationsDal,
-                useValue: { insertMany: async () => undefined, hasFromPerson: async () => false },
+                useValue: { insertMany: () => Promise.resolve(), hasFromPerson: () => Promise.resolve(false) },
             },
         ],
     });
 });
 
 afterAll(async () => {
-    await booted?.close();
-    await food?.close();
+    await booted.close();
+    await food.close();
 });
 
 describe('Make public on a third-party import that keeps the source wording', () => {

@@ -5,6 +5,7 @@ import { recipeApiErrorSchema } from '../../common/apiError.schema.js';
 import {
     fromPersonPrivateOnly,
     publicConfirmationRequired,
+    publicVersionCopyRefused,
     sourceConflictRefused,
     statementRequiredRefused,
 } from '../recipe.error.js';
@@ -39,6 +40,7 @@ describe('every INVALID_VISIBILITY refusal sends its own published reason', () =
         ['statementRequiredRefused', () => statementRequiredRefused('x'), 'STATEMENT_REQUIRED'],
         ['publicConfirmationRequired', () => publicConfirmationRequired(), 'PUBLIC_CONFIRMATION_REQUIRED'],
         ['fromPersonPrivateOnly', () => fromPersonPrivateOnly('x'), 'FROM_PERSON_PRIVATE_ONLY'],
+        ['publicVersionCopyRefused', () => publicVersionCopyRefused('x'), 'REFUSAL_PUBLIC_VERSION_COPY'],
     ])('%s', (_name, make, reason) => {
         const error = make();
 

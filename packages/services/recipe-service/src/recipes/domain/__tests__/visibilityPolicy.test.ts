@@ -892,7 +892,7 @@ describe('a copy of a public version', () => {
             hasAvailablePrivateSlot: true,
         });
 
-        expect(decision.allowed === false && decision.denial).toBe('publicVersionCopy');
+        expect(!decision.allowed && decision.denial).toBe('publicVersionCopy');
     });
 
     it('may move to private', () => {

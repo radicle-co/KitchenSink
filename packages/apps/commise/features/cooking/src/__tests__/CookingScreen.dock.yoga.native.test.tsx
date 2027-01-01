@@ -73,7 +73,19 @@ const Dock: FC = () => {
     return cookingDockElement(
         {
             section,
-            space: { room },
+            space: {
+                room,
+                ...(asked === undefined
+                    ? {}
+                    : {
+                          question: {
+                              words: asked.words,
+                              back: asked.back.label,
+                              stop: asked.stop.label,
+                              keep: asked.keep.label,
+                          },
+                      }),
+            },
             layout: undefined,
             question: asked,
             actions: {
@@ -174,6 +186,28 @@ describe('the dock in the Yoga engine', () => {
 
         expect(boxOf(screen.getByTestId('bar-row')).width).toBe(bar);
         expect(boxOf(screen.getByTestId('finish-question')).width).toBe(question);
+    });
+
+    it('fills the rows of the Finish question on a 320 phone at 200% text (D219)', () => {
+        const answer = (label: string) => ({ label, onPress: vi.fn() });
+        asked = {
+            words: '1 timer still running',
+            back: answer('Back'),
+            stop: answer('Stop it'),
+            keep: answer('Keep it'),
+        };
+        const boxOf = layOutDock({ width: 320, height: 568, fontScale: 2 });
+        asked = undefined;
+
+        const question = boxOf(screen.getByTestId('finish-question'));
+        const [back, stop, keep] = ['Back', 'Stop it', 'Keep it'].map((name) =>
+            boxOf(screen.getByRole('button', { name })),
+        );
+
+        expect(back!.width).toBe(question.width);
+        expect(stop!.top).toBe(keep!.top);
+        expect(stop!.left).toBe(question.left);
+        expect(keep!.left + keep!.width).toBe(question.left + question.width);
     });
 
     it('keeps both buttons whole inside a 320 phone at 125% text', () => {

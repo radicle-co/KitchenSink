@@ -24,12 +24,12 @@ export interface GrabBarProps {
 
 export interface BarCountWordsProps {
     readonly text: string;
-    readonly ink: 'inkMuted' | 'onRinging';
+    readonly ink: 'inkSoft' | 'onRinging';
 }
 
 export interface BarCountClockProps {
     readonly n: number;
-    readonly ink: 'inkMuted' | 'onRinging';
+    readonly ink: 'inkSoft' | 'onRinging';
 }
 
 /** What both closed bars take. The count at the end of the bar is a child. */
@@ -199,7 +199,7 @@ export interface FinishChoiceProps {
 }
 
 export interface FinishButtonsProps {
-    readonly back: { readonly label: string; readonly onPress: () => void };
+    readonly back: { readonly label: string; readonly icon?: IconName; readonly onPress: () => void };
     readonly stop: { readonly label: string; readonly onPress: () => void };
     readonly keep: { readonly label: string; readonly onPress: () => void };
 }

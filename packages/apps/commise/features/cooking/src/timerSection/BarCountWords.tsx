@@ -6,7 +6,7 @@ import type { FC } from 'react';
 import type { BarCountWordsProps } from './sectionProps.js';
 
 /** The class of each ink of the count. */
-export const BAR_COUNT_INK = { inkMuted: 'text-ink-muted', onRinging: 'text-on-ringing' } as const;
+export const BAR_COUNT_INK = { inkSoft: 'text-ink-soft', onRinging: 'text-on-ringing' } as const;
 
 /**
  * The count in words.

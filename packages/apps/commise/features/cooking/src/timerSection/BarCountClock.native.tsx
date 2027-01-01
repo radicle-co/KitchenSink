@@ -17,7 +17,7 @@ import type { BarCountClockProps } from './sectionProps.js';
 export const BarCountClock: FC<BarCountClockProps> = ({ n, ink }) => (
     <XStack alignItems="center" gap={8} marginStart="auto">
         <Icon name="timer" size={BAR_CLOCK_PX} scaleWith={{ role: 'label' }} tone={ink} />
-        <Text typeRole="label" color={ink === 'inkMuted' ? '$inkMuted' : '$onRinging'}>
+        <Text typeRole="label" color={ink === 'inkSoft' ? '$inkSoft' : '$onRinging'}>
             {String(n)}
         </Text>
     </XStack>

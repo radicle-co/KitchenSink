@@ -11,7 +11,7 @@ import type { FinishButtonsProps } from './sectionProps.js';
 export const FinishButtonsFilled: FC<FinishButtonsProps> = ({ back, stop, keep }) => (
     <div className="flex flex-col gap-[8px]">
         <div data-testid="finish-back" className="flex flex-col">
-            <Button variant="raised" size="lgSnug" width="fill" onPress={back.onPress}>
+            <Button icon={back.icon} variant="raised" size="lgSnug" width="fill" onPress={back.onPress}>
                 {back.label}
             </Button>
         </div>

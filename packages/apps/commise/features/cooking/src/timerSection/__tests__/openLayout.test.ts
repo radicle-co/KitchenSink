@@ -11,7 +11,7 @@ import {
     doneWordsLinesOf,
     footHeightOf,
     openLayout,
-    questionFillsRows,
+    questionFormOf,
     type OpenLayoutInput,
 } from '../openLayout.js';
 
@@ -463,14 +463,15 @@ describe('doneWordsInsetOf', () => {
     });
 });
 
-describe('the rows of the Finish question’s buttons (D219)', () => {
+describe('the form of the Finish question’s buttons (D219)', () => {
     const question = { words: '1 timer still running', back: 'Back', stop: 'Stop it', keep: 'Keep it' };
 
     it.each([
-        ['all three in one row', 358, 1, false],
-        ['Back by itself at large text', 288, 2, true],
-        ['one above the other', 200, 2, true],
-    ])('%s', (_, width, scale, fills) => {
-        expect(questionFillsRows(question, width, scale)).toBe(fills);
+        ['one row with Back’s arrow on a phone', 358, 1, 'rowWithArrow'],
+        ['one row, the arrow gone before a second row', 244, 1, 'row'],
+        ['filled rows where Back needs its own', 288, 2, 'filled'],
+        ['filled rows one above the other', 200, 2, 'filled'],
+    ])('%s', (_, width, scale, form) => {
+        expect(questionFormOf(question, width, scale)).toBe(form);
     });
 });

@@ -16,6 +16,6 @@ export const RingingBell: FC = () => (
         justifyContent="center"
         backgroundColor="$onRinging"
     >
-        <Icon name="bell" tone="onRingingFill" />
+        <Icon name="bell" tone="ringing" />
     </YStack>
 );

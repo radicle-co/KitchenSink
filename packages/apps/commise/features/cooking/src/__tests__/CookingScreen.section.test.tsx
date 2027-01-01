@@ -605,9 +605,9 @@ describe('the Finish question’s rows (D219)', () => {
     });
 
     it.each([
-        ['fills the rows on a small page at large text', 320, 568, '32px', true],
-        ['leaves one row as it is on a phone', 390, 844, '16px', false],
-    ])('%s', async (_, width, height, font, fills) => {
+        ['fills the rows, with no arrow, on a small page at large text', 320, 568, '32px', true, false],
+        ['leaves one row, with Back’s arrow, on a phone', 390, 844, '16px', false, true],
+    ])('%s', async (_, width, height, font, fills, arrow) => {
         vi.stubGlobal('innerWidth', width);
         vi.stubGlobal('innerHeight', height);
         document.documentElement.style.fontSize = font;
@@ -616,6 +616,9 @@ describe('the Finish question’s rows (D219)', () => {
 
         await press(/^Finish/u);
 
-        expect(screen.getByRole('button', { name: 'Back' }).className.split(' ').includes('w-full')).toBe(fills);
+        const back = screen.getByRole('button', { name: 'Back' });
+
+        expect(back.className.split(' ').includes('w-full')).toBe(fills);
+        expect(back.querySelector('.lucide-chevron-left') !== null).toBe(arrow);
     });
 });

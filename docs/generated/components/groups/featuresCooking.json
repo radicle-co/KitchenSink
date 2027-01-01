@@ -4624,7 +4624,7 @@
                             "name": "ink",
                             "type": "enum",
                             "typeDetail": [
-                                "\"inkMuted\"",
+                                "\"inkSoft\"",
                                 "\"onRinging\""
                             ],
                             "required": true,
@@ -4672,7 +4672,7 @@
                             "name": "ink",
                             "type": "enum",
                             "typeDetail": [
-                                "\"inkMuted\"",
+                                "\"inkSoft\"",
                                 "\"onRinging\""
                             ],
                             "required": true,
@@ -4738,7 +4738,7 @@
                             "name": "ink",
                             "type": "enum",
                             "typeDetail": [
-                                "\"inkMuted\"",
+                                "\"inkSoft\"",
                                 "\"onRinging\""
                             ],
                             "required": true,
@@ -4786,7 +4786,7 @@
                             "name": "ink",
                             "type": "enum",
                             "typeDetail": [
-                                "\"inkMuted\"",
+                                "\"inkSoft\"",
                                 "\"onRinging\""
                             ],
                             "required": true,
@@ -6308,7 +6308,7 @@
                     "props": [
                         {
                             "name": "back",
-                            "type": "{ readonly label: string; readonly onPress: () => void; }",
+                            "type": "{ readonly label: string; readonly icon?: \"list\" | \"house\" | \"bookOpen\" | \"compass\" | \"plus\" | \"clipboardPaste\" | \"ellipsis\" | \"chevronLeft\" | \"x\" | \"search\" | \"copyPlus\" | \"trash\" | \"clock\" | ... 43 more ... | undefined; readonly onPress: () => void; }",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
@@ -6357,7 +6357,7 @@
                     "props": [
                         {
                             "name": "back",
-                            "type": "{ readonly label: string; readonly onPress: () => void; }",
+                            "type": "{ readonly label: string; readonly icon?: \"list\" | \"house\" | \"bookOpen\" | \"compass\" | \"plus\" | \"clipboardPaste\" | \"ellipsis\" | \"chevronLeft\" | \"x\" | \"search\" | \"copyPlus\" | \"trash\" | \"clock\" | ... 43 more ... | undefined; readonly onPress: () => void; }",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
@@ -6424,7 +6424,7 @@
                     "props": [
                         {
                             "name": "back",
-                            "type": "{ readonly label: string; readonly onPress: () => void; }",
+                            "type": "{ readonly label: string; readonly icon?: \"list\" | \"house\" | \"bookOpen\" | \"compass\" | \"plus\" | \"clipboardPaste\" | \"ellipsis\" | \"chevronLeft\" | \"x\" | \"search\" | \"copyPlus\" | \"trash\" | \"clock\" | ... 43 more ... | undefined; readonly onPress: () => void; }",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
@@ -6473,7 +6473,7 @@
                     "props": [
                         {
                             "name": "back",
-                            "type": "{ readonly label: string; readonly onPress: () => void; }",
+                            "type": "{ readonly label: string; readonly icon?: \"list\" | \"house\" | \"bookOpen\" | \"compass\" | \"plus\" | \"clipboardPaste\" | \"ellipsis\" | \"chevronLeft\" | \"x\" | \"search\" | \"copyPlus\" | \"trash\" | \"clock\" | ... 43 more ... | undefined; readonly onPress: () => void; }",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
@@ -6853,8 +6853,8 @@
                             "name": "timeInk",
                             "type": "enum",
                             "typeDetail": [
-                                "\"ink\"",
-                                "\"inkSoft\""
+                                "\"inkSoft\"",
+                                "\"ink\""
                             ],
                             "required": true,
                             "defaultValue": null,
@@ -6948,8 +6948,8 @@
                             "name": "timeInk",
                             "type": "enum",
                             "typeDetail": [
-                                "\"ink\"",
-                                "\"inkSoft\""
+                                "\"inkSoft\"",
+                                "\"ink\""
                             ],
                             "required": true,
                             "defaultValue": null,
@@ -8213,8 +8213,8 @@
                             "name": "timeInk",
                             "type": "enum",
                             "typeDetail": [
-                                "\"ink\"",
-                                "\"inkSoft\""
+                                "\"inkSoft\"",
+                                "\"ink\""
                             ],
                             "required": true,
                             "defaultValue": null,
@@ -8308,8 +8308,8 @@
                             "name": "timeInk",
                             "type": "enum",
                             "typeDetail": [
-                                "\"ink\"",
-                                "\"inkSoft\""
+                                "\"inkSoft\"",
+                                "\"ink\""
                             ],
                             "required": true,
                             "defaultValue": null,

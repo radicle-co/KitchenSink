@@ -6,7 +6,7 @@
  *
  * @pattern Specification — one pure rule with every number of the open section
  */
-import { snugButtonHeight } from '@commise/ui/button';
+import { snugButtonHeight, snugButtonWidth } from '@commise/ui/button';
 import { fadeLength } from '@commise/ui/fading-scroller';
 import { labelWidth } from '@commise/ui/label-fit';
 import { ROOT_FONT_PX } from '@commise/ui/scaled-type';
@@ -116,16 +116,29 @@ function questionRowsOf(question: FootQuestion, width: number, scale: number): 1
     return buttonRows(answers, labelledWidth(question.back, scale) + BUTTON_GAP_PX + answers, width);
 }
 
+/** How the Finish question's buttons stand: one row, with or without Back's arrow, or filled rows. */
+export type QuestionForm = 'rowWithArrow' | 'row' | 'filled';
+
 /**
- * Whether the buttons fill their rows: as soon as they need more than one (D219).
+ * The form of the buttons (D190, D219): Back loses its arrow before it takes a row of its own.
  *
  * @param question - The question's words and labels.
  * @param width - The buttons' area, in px.
  * @param scale - The cook's text size.
- * @returns `true` for filled rows. Pure.
+ * @returns The form. Pure.
  */
-export function questionFillsRows(question: FootQuestion, width: number, scale: number): boolean {
-    return questionRowsOf(question, width, scale) > 1;
+export function questionFormOf(question: FootQuestion, width: number, scale: number): QuestionForm {
+    if (questionRowsOf(question, width, scale) > 1) {
+        return 'filled';
+    }
+
+    const withArrow =
+        snugButtonWidth(scale, question.back, true) +
+        labelledWidth(question.stop, scale) +
+        labelledWidth(question.keep, scale) +
+        2 * BUTTON_GAP_PX;
+
+    return withArrow <= width ? 'rowWithArrow' : 'row';
 }
 
 /**

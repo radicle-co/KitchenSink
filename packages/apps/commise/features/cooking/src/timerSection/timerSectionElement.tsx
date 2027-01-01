@@ -80,7 +80,7 @@ function countingBarElement(
 function countElement(
     count: SectionBar['count'],
     form: BarForm['count'],
-    ink: 'inkMuted' | 'onRinging',
+    ink: 'inkSoft' | 'onRinging',
 ): ReactElement | undefined {
     if (count === undefined || form === 'none') {
         return undefined;
@@ -99,7 +99,7 @@ function barElement(model: TimerSectionModel, { room }: SectionRoom): ReactEleme
     const { bar } = view;
     const form = barFit(bar, { width: pageLayout(room).sectionWidth, pageWidth: room.width, scale: room.scale });
     const edges = frameEdges(room).section;
-    const ink = bar.kind === 'counting' ? 'inkMuted' : 'onRinging';
+    const ink = bar.kind === 'counting' ? 'inkSoft' : 'onRinging';
     const count = countElement(bar.count, form.count, ink);
     const drawn =
         bar.kind === 'counting' ? (

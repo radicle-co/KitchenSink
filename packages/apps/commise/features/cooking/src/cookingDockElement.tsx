@@ -23,7 +23,7 @@ import { FinishBack } from './timerSection/FinishBack.js';
 import { FinishButtonsFilled } from './timerSection/FinishButtonsFilled.js';
 import { FinishButtonsRow } from './timerSection/FinishButtonsRow.js';
 import { FinishChoice } from './timerSection/FinishChoice.js';
-import { questionFillsRows } from './timerSection/openLayout.js';
+import { questionFormOf } from './timerSection/openLayout.js';
 import { timerSectionElement, trayHeadingElement } from './timerSection/timerSectionElement.js';
 import type { CookingSectionScreen } from './useCookingSectionScreen.js';
 
@@ -49,17 +49,18 @@ export function cookingDockElement(
     const { dockIsOneRow, openSectionWidth } = pageLayout(space.room);
     // Beside the section or its bar the buttons are sure of their narrowest width only.
     const questionWidth = dockIsOneRow ? Math.min(openSectionWidth, SIDEWAYS_DOCK_PX) : openSectionWidth;
-    const Answers =
-        space.question !== undefined && questionFillsRows(space.question, questionWidth, space.room.scale)
-            ? FinishButtonsFilled
-            : FinishButtonsRow;
+    const form = space.question === undefined ? 'row' : questionFormOf(space.question, questionWidth, space.room.scale);
+    const Answers = form === 'filled' ? FinishButtonsFilled : FinishButtonsRow;
     const buttons =
         question === undefined ? (
             <CookingDockActions {...(done ?? actions)} />
         ) : (
             <FinishBack onBack={question.back.onPress}>
                 <FinishChoice words={question.words}>
-                    <Answers {...question} />
+                    <Answers
+                        {...question}
+                        back={form === 'rowWithArrow' ? { ...question.back, icon: 'chevronLeft' } : question.back}
+                    />
                 </FinishChoice>
             </FinishBack>
         );

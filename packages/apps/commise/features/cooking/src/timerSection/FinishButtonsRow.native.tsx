@@ -13,7 +13,7 @@ export const FinishButtonsRow: FC<FinishButtonsProps> = ({ back, stop, keep }) =
     <XStack flexWrap="wrap" gap="$2">
         {/* It takes next to nothing of a shared row, and all of its own (D190). */}
         <YStack testID="finish-back" flexGrow={1}>
-            <Button variant="raised" size="lgSnug" onPress={back.onPress}>
+            <Button icon={back.icon} variant="raised" size="lgSnug" onPress={back.onPress}>
                 {back.label}
             </Button>
         </YStack>

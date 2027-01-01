@@ -7,7 +7,7 @@ import type { FC } from 'react';
  * @componentKind render
  */
 export const RingingBell: FC = () => (
-    <span className="flex size-[48px] shrink-0 items-center justify-center rounded-full bg-on-ringing text-on-ringing-fill">
+    <span className="flex size-[48px] shrink-0 items-center justify-center rounded-full bg-on-ringing text-ringing">
         <Icon name="bell" />
     </span>
 );

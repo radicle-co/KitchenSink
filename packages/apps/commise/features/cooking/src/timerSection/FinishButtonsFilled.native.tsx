@@ -12,7 +12,7 @@ import type { FinishButtonsProps } from './sectionProps.js';
 export const FinishButtonsFilled: FC<FinishButtonsProps> = ({ back, stop, keep }) => (
     <YStack gap="$2">
         <YStack testID="finish-back">
-            <Button variant="raised" size="lgSnug" width="fill" onPress={back.onPress}>
+            <Button icon={back.icon} variant="raised" size="lgSnug" width="fill" onPress={back.onPress}>
                 {back.label}
             </Button>
         </YStack>

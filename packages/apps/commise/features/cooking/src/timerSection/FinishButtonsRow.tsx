@@ -12,7 +12,7 @@ export const FinishButtonsRow: FC<FinishButtonsProps> = ({ back, stop, keep }) =
     <div className="flex flex-wrap gap-[8px]">
         {/* It takes next to nothing of a shared row, and all of its own (D190). */}
         <div data-testid="finish-back" className="flex grow flex-col">
-            <Button variant="raised" size="lgSnug" onPress={back.onPress}>
+            <Button icon={back.icon} variant="raised" size="lgSnug" onPress={back.onPress}>
                 {back.label}
             </Button>
         </div>

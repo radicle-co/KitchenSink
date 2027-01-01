@@ -30,7 +30,7 @@ const running = (over: Partial<TimerBarProps> = {}): TimerBarProps => ({
     children: (
         <>
             <BarName name="Water" nameRole="timerName" />
-            <BarCountWords text="2 timers" ink="inkMuted" />
+            <BarCountWords text="2 timers" ink="inkSoft" />
         </>
     ),
     fraction: 0.25,
@@ -127,6 +127,9 @@ describe('DoneBar', () => {
         expect(bar().className).toContain('focus-visible:ring-inset');
         expect(bar().querySelector('svg')).not.toBeNull();
         expect(bar().textContent).toBe('GarlicdoneTap to silence');
+
+        // The bell is amber on its dark circle (D219).
+        expect(bar().querySelector('svg')?.parentElement?.classList.contains('text-ringing')).toBe(true);
     });
 
     it('draws each line it is given on its own row, then the count', () => {
@@ -186,13 +189,13 @@ describe('the words of a closed bar', () => {
 
 describe('the count of a closed bar', () => {
     it.each([
-        ['words', <BarCountWords key="words" text="2 timers" ink="inkMuted" />, '2 timers'],
-        ['clock', <BarCountClock key="clock" n={2} ink="inkMuted" />, '2'],
+        ['words', <BarCountWords key="words" text="2 timers" ink="inkSoft" />, '2 timers'],
+        ['clock', <BarCountClock key="clock" n={2} ink="inkSoft" />, '2'],
     ])('is a semibold caption at the end of the bar, as %s', (_, count, text) => {
         render(count);
 
         expect(screen.getByText(text).className.split(' ')).toEqual(
-            expect.arrayContaining(['ms-auto', 'text-caption', 'font-semibold']),
+            expect.arrayContaining(['ms-auto', 'text-caption', 'font-semibold', 'text-ink-soft']),
         );
     });
 });

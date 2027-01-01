@@ -12,7 +12,7 @@ import type { BarCountWordsProps } from './sectionProps.js';
  * @componentKind render
  */
 export const BarCountWords: FC<BarCountWordsProps> = ({ text, ink }) => (
-    <Text typeRole="label" color={ink === 'inkMuted' ? '$inkMuted' : '$onRinging'} marginStart="auto">
+    <Text typeRole="label" color={ink === 'inkSoft' ? '$inkSoft' : '$onRinging'} marginStart="auto">
         {text}
     </Text>
 );

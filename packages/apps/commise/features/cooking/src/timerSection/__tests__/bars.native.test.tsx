@@ -51,7 +51,7 @@ const running = (over: Partial<TimerBarProps> = {}): TimerBarProps => ({
     children: (
         <>
             <BarName name="Water" nameRole="timerName" />
-            <BarCountWords text="2 timers" ink="inkMuted" />
+            <BarCountWords text="2 timers" ink="inkSoft" />
         </>
     ),
     fraction: 0.25,
@@ -149,7 +149,7 @@ describe('DoneBar', () => {
         const bell = htmlElementOf(bar().querySelector('[data-icon-name="bell"]'));
 
         expect(resolvedStyle(surface, 'backgroundColor')).toBe(rgb(role.ringing));
-        expect(bell.getAttribute('data-icon-color')).toBe(role.onRingingFill);
+        expect(bell.getAttribute('data-icon-color')).toBe(role.ringing);
         expect(bar().textContent).toBe('GarlicdoneTap to silence');
     });
 
@@ -264,13 +264,13 @@ describe('"paused" in the closed bar', () => {
 
 describe('the count of a closed bar, on native', () => {
     it.each([
-        ['words', <BarCountWords key="words" text="2 timers" ink="inkMuted" />, '2 timers'],
-        ['clock', <BarCountClock key="clock" n={2} ink="inkMuted" />, '2'],
-    ])('is a label in the muted ink, as %s', (_, count, text) => {
+        ['words', <BarCountWords key="words" text="2 timers" ink="inkSoft" />, '2 timers'],
+        ['clock', <BarCountClock key="clock" n={2} ink="inkSoft" />, '2'],
+    ])('is a label in the soft ink, as %s (D219)', (_, count, text) => {
         render(count);
         const word = screen.getByText(text);
 
         expect(resolvedStyle(word, 'fontSize')).toBe(`${String(typeRole.label.size)}px`);
-        expect(resolvedStyle(word, 'color')).toBe(role.inkMuted);
+        expect(resolvedStyle(word, 'color')).toBe(role.inkSoft);
     });
 });

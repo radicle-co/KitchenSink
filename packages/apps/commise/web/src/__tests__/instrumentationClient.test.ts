@@ -7,6 +7,8 @@
  *
  * This runs the REAL browser SDK over the real config, so it proves the override takes effect (a user integration
  * replaces the default of the same name), not just that the config mentions it.
+ *
+ * It also reads the sent envelopes: an element is sent as its structure (tag, id, class and type).
  */
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -92,20 +94,50 @@ describe('instrumentation-client', () => {
 
     it('sends the structure of a pressed element', async () => {
         document.body.innerHTML =
-            '<section aria-label="sloe"><button class="btn" aria-label="yuzu" type="button">x</button></section>';
-        document.querySelector('button')?.click();
+            '<section aria-label="sloe"><button class="btn" aria-label="yuzu" type="button">x</button></section>' +
+            '<button class="named" name="kiwi" title="medlar">y</button>' +
+            '<div><img class="hero" alt="guava"></div>';
+
+        for (const selector of ['.btn', '.named', '.hero']) {
+            document.querySelector<HTMLElement>(selector)?.click();
+        }
 
         Sentry.captureException(new Error('press probe'));
 
         const lines = await sentEnvelope('event');
+        const clicks = ['section > button.btn[type=button]', 'body > button.named', 'body > div > img.hero'];
 
         expect(parsed(lines[2])).toMatchObject({
-            breadcrumbs: expect.arrayContaining([
-                expect.objectContaining({ category: 'ui.click', message: 'section > button.btn[type=button]' }),
-            ]),
+            breadcrumbs: expect.arrayContaining(
+                clicks.map((message) => expect.objectContaining({ category: 'ui.click', message })),
+            ),
         });
-        expect(lines.join('\n')).not.toMatch(/sloe|yuzu/u);
+        expect(lines.join('\n')).not.toMatch(/sloe|yuzu|kiwi|medlar|guava/u);
         expect(lines[2]).toContain('press probe');
+    });
+
+    it('sends the structure of an element that a failing listener was given', async () => {
+        document.body.innerHTML = '<button class="key" aria-label="quenelle" type="button">x</button>';
+
+        const button = document.querySelector('button');
+        // The listener's error is reported by the DOM a second time; it stops here.
+        const silence = (event: ErrorEvent): void => event.preventDefault();
+
+        window.addEventListener('error', silence);
+        button?.addEventListener('keydown', () => {
+            throw new Error('listener probe');
+        });
+        button?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'a' }));
+        window.removeEventListener('error', silence);
+
+        const lines = await sentEnvelope('event');
+
+        expect(parsed(lines[2])).toMatchObject({
+            extra: {
+                arguments: [expect.objectContaining({ target: '[HTMLElement: body > button.key[type=button]]' })],
+            },
+        });
+        expect(lines.join('\n')).not.toContain('quenelle');
     });
 
     it('sends the structure of an element that names a span, in the header too', async () => {

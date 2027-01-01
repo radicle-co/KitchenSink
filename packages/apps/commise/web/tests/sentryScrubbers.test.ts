@@ -148,6 +148,23 @@ describe('sentry-scrubbers (web)', () => {
         expect(out.breadcrumbs?.map(({ message }) => message)).toEqual(['a.link', 'a.link', described, described]);
     });
 
+    it('normalises an element named inside a breadcrumb of another category', () => {
+        const named = '[HTMLElement: button.btn[aria-label="zanzibar"][type="button"]]';
+        const plain = 'saved [title="quince"]';
+        const out = scrubEvent({
+            breadcrumbs: [
+                { category: 'console', message: `pressed ${named}`, data: { arguments: ['pressed', [named]] } },
+                { category: 'console', message: plain, data: { arguments: [plain, 2, null] } },
+            ],
+        });
+        const structure = '[HTMLElement: button.btn[type=button]]';
+
+        expect(out.breadcrumbs).toEqual([
+            { category: 'console', message: `pressed ${structure}`, data: { arguments: ['pressed', [structure]] } },
+            { category: 'console', message: plain, data: { arguments: [plain, 2, null] } },
+        ]);
+    });
+
     it('normalises the element entries of the trace data only', () => {
         const described = 'img.hero[alt="zanzibar quince"]';
         const out = scrubEvent({

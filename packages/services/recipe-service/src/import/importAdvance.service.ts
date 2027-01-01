@@ -271,6 +271,7 @@ export class ImportAdvanceService {
             | 'attachJob'
             | 'detachExpiredJob'
             | 'snapshot'
+            | 'lockForSave'
             | 'claimSave'
         >,
         @Inject(RECIPE_IMPORT_LINES_DAL)
@@ -635,6 +636,7 @@ export class ImportAdvanceService {
         const imported: ImportedCreate = {
             provenance,
             lineOrigins: built.origins,
+            beforeLocks: (tx) => this.items.lockForSave(tx, header.id, item.ordinal),
             afterWrite: async (tx, saved) => {
                 // ⛔ In the recipe's OWN transaction: the claim and the recipe commit or vanish together.
                 await this.items.claimSave(tx, header.id, item.ordinal, saved.recipeId, item.decisionRev);

@@ -35,8 +35,7 @@ export class PrivateSlotsDal {
     /**
      * Take the cook's private-slot lock, then count their private recipes.
      *
-     * Call it as the FIRST statement of the transaction that writes the recipe the count gates, and decide from the number
-     * it returns inside that same transaction.
+     * Call it BEFORE the write the count gates, in the same transaction, and decide from the number it returns there.
      *
      * @param tx - The open transaction (the lock lives and dies with it).
      * @param ownerId - The verified app-user ULID, never a request field.

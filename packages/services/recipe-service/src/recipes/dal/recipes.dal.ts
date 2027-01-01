@@ -337,8 +337,8 @@ export class RecipesDal {
     /**
      * Take the cook's private-slot lock and count their private recipes, inside the caller's transaction (ADR-0073).
      *
-     * ⛔ The FIRST statement of the transaction that writes the recipe, and the decision made from the number it returns
-     * belongs to that same transaction: a count read anywhere else is the race the lock closes. When this transaction also
+     * ⛔ Taken BEFORE the recipe is written, in the transaction that writes it, and the decision made from the number it
+     * returns belongs to that same transaction: a count read anywhere else is the race the lock closes. When this transaction also
      * takes the import allowance lock, that lock comes first.
      *
      * @param tx - The write's open transaction.

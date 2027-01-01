@@ -150,6 +150,33 @@ describe('ownerPage', () => {
         expect(text(dom)).toContain('Tell us that the newest file is there.');
     });
 
+    it('shows a note again when he comes back, and writes it into the saved file', () => {
+        const dom = open(ownerPage([recipe('e001'), recipe('e002')]));
+        const saved: string[] = [];
+
+        dom.window.HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+            saved.push(decodeURIComponent(this.href.slice(this.href.indexOf(',') + 1)));
+        };
+
+        press(dom, 'Something is missing or wrong');
+        const note = dom.window.document.querySelector('textarea');
+
+        if (note === null) {
+            throw new Error('no note');
+        }
+
+        note.value = 'the water';
+        note.dispatchEvent(new dom.window.Event('input'));
+        press(dom, 'Next');
+        press(dom, 'Back');
+        expect(dom.window.document.querySelector('textarea')?.value).toBe('the water');
+
+        press(dom, 'Next');
+        press(dom, 'Next');
+        press(dom, 'Save my answers');
+        expect(ownerAnswersSchema.parse(JSON.parse(saved.join(''))).answers[0]?.note).toBe('the water');
+    });
+
     it('opens a note for the last two answers only', () => {
         const dom = open(ownerPage([recipe('e001')]));
 

@@ -43,3 +43,7 @@ export const FOCUS_RING_CLASS = {
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 ' +
         'focus-visible:ring-offset-paper-overlay',
 } as const;
+
+/** The outer ring and its offset in px, as the classes above write them. */
+export const FOCUS_RING_WIDTH_PX = 2;
+export const FOCUS_RING_OFFSET_PX = 2;

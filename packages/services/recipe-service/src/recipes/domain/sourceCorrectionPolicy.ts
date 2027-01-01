@@ -18,6 +18,7 @@
  * public-domain text, a paid site): a pasted link restates nothing about those. It is also locked once the recipe stores
  * "From another person", and for a recipe with no stored statement whose only trace is a past "From another person"
  * attestation (a recipe cleared before the lock existed). Only stating it again passes, as a no-op. It is locked for a
+ * recipe that holds a source record, and for a
  * source a clone inherited, so cloning is not a way to relabel a recipe, and for a kind or statement this service does not know. The rule is
  * `sourceIsCorrectable`, which the editor reads too. Detected source evidence is append-only and a statement never touches it, so a
  * recipe that holds evidence is still refused Public by `sourceConflict`, whatever the cook says.

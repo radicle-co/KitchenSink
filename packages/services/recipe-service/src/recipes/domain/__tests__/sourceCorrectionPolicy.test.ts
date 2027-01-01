@@ -44,6 +44,7 @@ const NONE: StoredSource = {
     sourceKind: null,
     statementKind: null,
     clonedFromId: null,
+    sourceRecordId: null,
     sourceAttribution: null,
     sourceUrl: null,
     sourceConfirmed: false,

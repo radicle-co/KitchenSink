@@ -25,6 +25,8 @@ export interface CorrectableSourceFacts {
     readonly statementKind: RecipeStatementKindView | null;
     /** The recipe this one was cloned from, or `null`/`undefined` for an original. */
     readonly clonedFromId: string | null | undefined;
+    /** The source record the text derives from (a public version, or a cook's copy of one), or `null`. REQUIRED. */
+    readonly sourceRecordId: string | null;
     /** Whether the answer is confirmed (`recipes.source_confirmed_at` is set, migration 0092): the lock the cook cannot lift. */
     readonly sourceConfirmed: boolean;
     /**
@@ -47,7 +49,7 @@ export type SourceLock = 'open' | 'downgradeOnly' | 'locked';
 /**
  * How far the cook can still change this recipe's source. Pure, and the one rule the service policy and the editor both read.
  *
- * Locked whatever `sourceConfirmed` says (the locks that came before the confirmation): "From another person" or a statement
+ * Locked whatever `sourceConfirmed` says (the locks that came before the confirmation): a source record, "From another person" or a statement
  * this client does not know (it fails closed), a source the cook did not state in the editor (the curator's public-domain
  * text, a paid site), a source INHERITED by a clone (a clone with a kind: otherwise cloning a public recipe would relabel it), and
  * a kind this client does not know.
@@ -60,6 +62,7 @@ export type SourceLock = 'open' | 'downgradeOnly' | 'locked';
  */
 export function sourceLockOf(recipe: CorrectableSourceFacts): SourceLock {
     if (
+        recipe.sourceRecordId !== null ||
         recipe.sourceKind === UNRECOGNISED_SOURCE_KIND ||
         fromPersonOf({ statementKind: recipe.statementKind, attestedFromPerson: recipe.attestedFromPerson === true }) ||
         recipe.statementKind === UNRECOGNISED_STATEMENT_KIND

@@ -9097,7 +9097,8 @@
                 "PUBLIC_CONFIRMATION_REQUIRED",
                 "FROM_PERSON_PRIVATE_ONLY",
                 "API_WRITER_CONFIRMATION_FORBIDDEN",
-                "SOURCE_CORRECTED"
+                "SOURCE_CORRECTED",
+                "REFUSAL_PUBLIC_VERSION_COPY"
             ],
             "type": "string"
         },
@@ -14017,7 +14018,8 @@
                                         "PUBLIC_CONFIRMATION_REQUIRED",
                                         "FROM_PERSON_PRIVATE_ONLY",
                                         "API_WRITER_CONFIRMATION_FORBIDDEN",
-                                        "SOURCE_CORRECTED"
+                                        "SOURCE_CORRECTED",
+                                        "REFUSAL_PUBLIC_VERSION_COPY"
                                     ],
                                     "type": "string"
                                 }

@@ -16,6 +16,7 @@ import {
     type RecipeStatementKind,
     type SourceEvidenceFacts,
 } from '@kitchensink/recipe-core';
+import { Origin, type OriginValue } from '@kitchensink/recipe-core/recipe-state';
 import { sourceLinkKey } from '@kitchensink/recipe-core/source-link-key';
 
 import type { NewRecipeSourceEvidenceRow } from '../../database/schema/recipeSourceEvidence.js';
@@ -131,7 +132,7 @@ export function sourceConflictOfEvidence(
  *
  * @param evidence - Every evidence row of the recipe (or the facts of the rows about to be written).
  * @param recipe - The recipe's label and statement AS THE WRITE LEAVES THEM, and when content was first reported pasted
- *   (`null` or absent: never).
+ *   (`null` or absent: never), and the stored origin.
  * @returns `true` when the statement is still owed. Pure.
  */
 export function statementRequiredOfEvidence(
@@ -140,8 +141,14 @@ export function statementRequiredOfEvidence(
         readonly sourceType: RecipeSourceType;
         readonly statementKind: RecipeStatementKind | null;
         readonly contentPastedAt: Date | string | null | undefined;
+        /** The stored origin: a public version is Commise's own text, so its cook is never asked. */
+        readonly origin: OriginValue;
     },
 ): boolean {
+    if (recipe.origin === Origin.ORIGIN_COMMISE_WRITTEN) {
+        return false;
+    }
+
     return statementRequiredOf({
         evidence: evidenceFactsOf(evidence),
         sourceType: recipe.sourceType,

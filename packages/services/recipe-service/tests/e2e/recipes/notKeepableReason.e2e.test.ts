@@ -18,6 +18,7 @@ import { asPrincipal } from '../../support/asPrincipal.js';
 import { deleteBindingsMatching } from '../../support/bindingCleanup.js';
 import { bearerFor, startFoodFake, type FoodFake } from '../../support/foodFake.js';
 import { insertRow } from '../../support/insertRow.js';
+import { insertSourceRecord } from '../../support/insertSourceRecord.js';
 import { ensureFoodLookup, insertIngredientLine } from '../../support/lineChain.js';
 import { recipeDb } from '../../support/roleDb.js';
 
@@ -325,7 +326,7 @@ describe('notKeepableReason: the owner is told on their own list, and nowhere el
         return row.id;
     }
 
-    // No `tooClose` row: only a Commise-written version can carry the wording hold, and this release's list cannot read one.
+    // No `tooClose` row: only a Commise-written version can carry the wording hold.
     // The worker's LOCAL e2e (`heldErasure.e2e.test.ts`) proves that word against the database.
     it('lists each recipe with the word the database gives for it, and none where it gives none (AE11)', async () => {
         const privateFood = await seed();
@@ -340,7 +341,14 @@ describe('notKeepableReason: the owner is told on their own list, and nowhere el
             unit: 'cup',
         });
 
+        const record = await insertSourceRecord(pool);
+        const derived = { source_record_id: record.id, public_credit: 'free' };
+        const version = { ...derived, origin: 'commiseWritten', source_page_key: record.page_key };
+
         const expected: Readonly<Record<string, string | undefined>> = {
+            // A copy of a public version, and a public version its cook made private, cannot stay public; a public one does.
+            [await seed({ ...derived, origin: 'unstated' })]: 'source',
+            [await seed(version)]: 'source',
             [privateFood]: 'privateFood',
             [await seed({ statement_kind: 'fromPerson' })]: 'fromPerson',
             [await seed({ source_correction_hold: true })]: 'source',
@@ -348,6 +356,13 @@ describe('notKeepableReason: the owner is told on their own list, and nowhere el
             [await seed()]: undefined,
             [await seed({ visibility: 'public', content_pasted_at: new Date() })]: undefined,
         };
+        const publicRecord = await insertSourceRecord(pool);
+        const publicVersion = await seed({
+            ...version,
+            visibility: 'public',
+            source_record_id: publicRecord.id,
+            source_page_key: publicRecord.page_key,
+        });
 
         const recipes = await listed();
         const { rows } = await pool.query<{ id: string; word: string | null }>(
@@ -355,10 +370,14 @@ describe('notKeepableReason: the owner is told on their own list, and nowhere el
             [OWNER, PRIVATE_ONLY_SOURCE_KEYS_JSON],
         );
 
-        expect(Object.fromEntries([...recipes].map(([id, recipe]) => [id, recipe.notKeepableReason]))).toStrictEqual(
-            expected,
-        );
-        expect(Object.fromEntries(rows.map((row) => [row.id, row.word ?? undefined]))).toStrictEqual(expected);
+        expect(Object.fromEntries([...recipes].map(([id, recipe]) => [id, recipe.notKeepableReason]))).toStrictEqual({
+            ...expected,
+            [publicVersion]: undefined,
+        });
+        expect(Object.fromEntries(rows.map((row) => [row.id, row.word ?? undefined]))).toStrictEqual({
+            ...expected,
+            [publicVersion]: undefined,
+        });
     });
 
     it('a pasted recipe can be kept once the cook says it is theirs, and it is then public and not Hidden (AE13)', async () => {

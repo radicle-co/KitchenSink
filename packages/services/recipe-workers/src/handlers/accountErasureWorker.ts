@@ -937,6 +937,7 @@ export const eraseRecipeRows = async (
         //    back, and a dead author's private foods must stay unreferenced so they are deleted) and one whose cook owes a
         //    statement. A refused recipe is removed with the owner-only set below. The private-only labels are bound as ONE
         //    jsonb parameter from recipe-core.
+        //    It refuses a recipe with a source record too (003B-FR-062a): only a published, readable public version stays.
         await tx.execute(sql`
             UPDATE recipes
             SET visibility = 'public', status = 'published', updated_at = now()

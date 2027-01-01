@@ -39,6 +39,7 @@ import {
     privateRuleOf,
     type RecipeSourceKind,
 } from '@kitchensink/recipe-core';
+import { Origin, type OriginValue } from '@kitchensink/recipe-core/recipe-state';
 
 import type { HeldSave } from '../recipes.schema.js';
 import { evaluateContainment, isContained, type ContainmentSubject } from '../../common/containmentPolicy.js';
@@ -81,12 +82,37 @@ export interface VisibilityPolicyInput extends ContainmentSubject {
      * REQUIRED, never defaulted. It refuses a request for Public only. It is a stored fact, so it holds at every route to Public.
      */
     readonly sourceCorrected: boolean;
+    /** Whether {@link copyGuard} holds the recipe off Public. REQUIRED. It refuses a request for Public only. */
+    readonly publicVersionCopy: boolean;
+}
+
+/** What {@link copyGuard} reads of a stored recipe. */
+export interface CopyFacts {
+    readonly origin: OriginValue;
+    /** The source record the text derives from (`recipes.source_record_id`), or `null`. */
+    readonly sourceRecordId: string | null;
+}
+
+/** The facts for a create without a source record; its origin is a placeholder. */
+export const NOT_A_COPY: CopyFacts = { origin: Origin.ORIGIN_UNSTATED, sourceRecordId: null };
+
+/**
+ * Whether a recipe is a copy of a public version, which stays private: it has a source record and is not the public version
+ * Commise wrote. The clone link is not asked, because it can be emptied. Pure.
+ *
+ * @param recipe - The stored origin and source record.
+ * @returns `true` when Public must be refused.
+ */
+export function copyGuard(recipe: CopyFacts): boolean {
+    return recipe.sourceRecordId !== null && recipe.origin !== Origin.ORIGIN_COMMISE_WRITTEN;
 }
 
 /**
  * The outcome of a visibility decision: allowed, or denied for one of the reasons a caller must answer differently.
  *
  * - `policy` — C-004 refuses the transition (→ `400 INVALID_VISIBILITY`);
+ * - `publicVersionCopy` — a copy of a public version stays private (→ `400 INVALID_VISIBILITY`,
+ *   `details.reason: 'REFUSAL_PUBLIC_VERSION_COPY'`);
  * - `contained` — ADR-0040 refuses a contained test principal's publish (→ `403 TEST_PRINCIPAL_CONTAINED`);
  * - `privateSlots` — ADR-0073: a free cook has no private slot left (→ `403 PRIVATE_SLOTS_FULL`, with `used` and
  *   `limit`, which the caller holds and this pure module does not);
@@ -108,6 +134,7 @@ export type VisibilityDecision =
           readonly denial:
               | 'policy'
               | 'contained'
+              | 'publicVersionCopy'
               | 'privateSlots'
               | 'sourceConflict'
               | 'fromPerson'
@@ -132,6 +159,11 @@ function denyPrivateOnly(sourceType: RecipeSourceType): Refusal {
 /** Build a slot-exhaustion deny decision (ADR-0073). Pure. */
 function denyNoSlot(reason: string): VisibilityDecision {
     return { allowed: false, denial: 'privateSlots', reason };
+}
+
+/** Build the copy guard's deny decision. Pure. */
+function denyPublicVersionCopy(): Refusal {
+    return { allowed: false, denial: 'publicVersionCopy', reason: 'A copy of a public version stays private.' };
 }
 
 /** Build an evidence-rule deny decision. Pure. */
@@ -186,7 +218,7 @@ function privateOnlyReason(sourceType: RecipeSourceType): string {
 
 /**
  * The refusals of Public that BOTH policies ask, in the one order: containment (a contained test principal never publishes,
- * ADR-0040), the private-only label, the evidence rule (`sourceConflict`, the feature-020 seam), then "from another person".
+ * ADR-0040), the copy guard, the private-only label, the evidence rule (`sourceConflict`, the feature-020 seam), then "from another person".
  * `evaluateVisibility` judges a requested move with them and `evaluatePublishedState` judges the result with them, so neither
  * can order them differently. The statement rule is NOT here: it refuses only a recipe left published and public, and it
  * survives the feature-020 hold. Pure.
@@ -201,6 +233,7 @@ function publicRefusalOf(
         readonly sourceConflict: boolean;
         readonly fromPerson: boolean;
         readonly sourceCorrected: boolean;
+        readonly publicVersionCopy: boolean;
     },
 ): Refusal | undefined {
     const containment = evaluateContainment({
@@ -211,6 +244,10 @@ function publicRefusalOf(
 
     if (!containment.allowed) {
         return { allowed: false, denial: 'contained', reason: containment.reason };
+    }
+
+    if (input.publicVersionCopy) {
+        return denyPublicVersionCopy();
     }
 
     if (privateRuleOf(input.sourceType, input.sourceKind) === 'privateOnly') {
@@ -234,10 +271,10 @@ function publicRefusalOf(
  * state by a race is still refused at publish. An owner-only public DRAFT is allowed, because no one else can read it.
  *
  * ⛔ The ORDER of refusals is the contract, and each route's composition meets it: containment (a contained test principal
- * never publishes, ADR-0040), then private-only, then `sourceConflict` (the feature-020 seam), then `fromPerson`, then `sourceCorrected`, then
- * `statementRequired` (which survives 020). One call asks all five, so no route can ask them in another order. Pure.
+ * never publishes, ADR-0040), then the copy guard, then private-only, then `sourceConflict` (the feature-020 seam), then `fromPerson`, then `sourceCorrected`, then
+ * `statementRequired` (which survives 020). One call asks them all, so no route can ask them in another order. Pure.
  *
- * @param input - The status and visibility after the write, the source, the caller's containment, and the two evidence-derived facts.
+ * @param input - The status and visibility after the write, the source, and the caller's containment; each fact is documented on its field.
  * @returns The first refusal for a published, public result; else an allow.
  */
 export function evaluatePublishedState(
@@ -252,6 +289,8 @@ export function evaluatePublishedState(
         readonly fromPerson: boolean;
         /** Whether a staff correction holds the recipe off Public (`recipes.source_correction_hold`). REQUIRED. */
         readonly sourceCorrected: boolean;
+        /** Whether {@link copyGuard} holds the recipe off Public. REQUIRED. */
+        readonly publicVersionCopy: boolean;
         /** Whether the cook must still say "I wrote this" (`statementRequiredOf`). REQUIRED. */
         readonly statementRequired: boolean;
     },
@@ -347,7 +386,8 @@ export function savesPrivateOnChoice(input: {
  * copy stays as private as the original); `imported_physical`/`imported_paid` clones default to `private` (they may
  * not be public); everything else defaults to `public` — EXCEPT for a contained test principal (ADR-0040), whose clone
  * always defaults to `private`, because a default is a publish nobody asked for, and so does a clone of a recipe held by the
- * evidence rule (`sourceConflict`: the clone inherits the evidence) or said to be another person's (`fromPerson`). Pure.
+ * evidence rule (`sourceConflict`: the clone inherits the evidence), said to be another person's (`fromPerson`), or a copy
+ * of a public version (`publicVersionCopy`). Pure.
  *
  * ⛔ A clone that lands `private` is a move to private like any other (ADR-0073 section 3): the caller takes the
  * per-user lock and the slot check before writing it. This function only says what the default IS.
@@ -357,14 +397,20 @@ export function defaultCloneVisibility(
     sourceKind: RecipeSourceKind | null,
     cloner: ContainmentSubject,
     sourceVisibility: RecipeVisibility,
-    held: { readonly sourceConflict: boolean; readonly fromPerson: boolean; readonly sourceCorrected: boolean },
+    held: {
+        readonly sourceConflict: boolean;
+        readonly fromPerson: boolean;
+        readonly sourceCorrected: boolean;
+        readonly publicVersionCopy: boolean;
+    },
 ): RecipeVisibility {
     if (
         isContained(cloner) ||
         sourceVisibility === RecipeVisibility.PRIVATE ||
         held.sourceConflict ||
         held.fromPerson ||
-        held.sourceCorrected
+        held.sourceCorrected ||
+        held.publicVersionCopy
     ) {
         return RecipeVisibility.PRIVATE;
     }

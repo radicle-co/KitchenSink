@@ -163,6 +163,33 @@ describe('erasure of a recipe held from readers (ADR-0105)', () => {
         expect(kept.rows).toHaveLength(1);
     });
 
+    it('never publishes a recipe with a source record: a copy, or a public version its cook made private', async () => {
+        const record = await insertSourceRecord(db);
+        const { rows } = await db.execute<{ id: string }>(sql`
+            INSERT INTO recipes (owner_id, title, description, servings, prep_time_minutes, cook_time_minutes,
+                                 total_time_minutes, visibility, status, origin, source_record_id, source_page_key,
+                                 public_credit)
+            VALUES (${COOK}, 'copy probe', 'probe', 2, 5, 5, 10, 'private', 'published', 'unstated', ${record.id},
+                    NULL, 'free'),
+                   (${COOK}, 'public version probe', 'probe', 2, 5, 5, 10, 'private', 'published', 'commiseWritten',
+                    ${record.id}, ${record.pageKey}, 'free')
+            RETURNING id
+        `);
+        const withRecord = rows.map((row) => row.id);
+        const control = await insertRecipe({ held: false, visibility: 'private' });
+
+        await erase([...withRecord, control]);
+
+        expect(withRecord).toHaveLength(2);
+
+        for (const id of withRecord) {
+            expect(await survivor(id)).toBeUndefined();
+        }
+
+        // Control: the same election donates an ordinary recipe, so the removals above are the record.
+        expect(await survivor(control)).toEqual({ visibility: 'public' });
+    });
+
     it('removes a PUBLIC correction-held recipe, elected or not: the hold alone hides it (no CHECK, migration 0099)', async () => {
         const heldElected = await insertRecipe({ held: false, correctionHold: true });
         const heldNotElected = await insertRecipe({ held: false, correctionHold: true });

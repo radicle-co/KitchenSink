@@ -54,6 +54,7 @@ const gesture = (dx: number, dy: number, vy: number) =>
         _accountsForMovesUpTo: 0,
     }) as const;
 
+// The handlers under test read only the gesture state, and a real responder event cannot be built here.
 const event = {} as Parameters<NonNullable<PanResponderCallbacks['onPanResponderRelease']>>[0];
 
 const draw = () => {

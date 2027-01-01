@@ -12,6 +12,11 @@ const FILL = { progressFill: '$progressFill', lineControl: '$lineControl' } as c
  */
 export const TimerLine: FC<TimerLineProps> = ({ fraction, fill }) => (
     <YStack aria-hidden width="100%" height={5} borderRadius={3} overflow="hidden" backgroundColor="$progressTrack">
-        <YStack height={5} borderRadius={3} width={`${fraction * 100}%`} backgroundColor={FILL[fill]} />
+        <YStack
+            height={5}
+            borderRadius={3}
+            width={`${String(fraction * 100)}%` as const}
+            backgroundColor={FILL[fill]}
+        />
     </YStack>
 );

@@ -27,7 +27,10 @@ export function useTrayPull(direction: 'up' | 'down', onPull: () => void): TrayP
     return {
         onPointerDown: (event) => {
             Object.assign(start, { x: event.clientX, y: event.clientY, at: event.timeStamp });
-            event.currentTarget.setPointerCapture?.(event.pointerId);
+            // Without capture the release of a long pull lands outside the heading. A test DOM has no capture.
+            if ('setPointerCapture' in event.currentTarget) {
+                event.currentTarget.setPointerCapture(event.pointerId);
+            }
         },
         onPointerUp: (event) => {
             const travel = (event.clientY - start.y) * way;

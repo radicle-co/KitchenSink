@@ -113,6 +113,31 @@ describe('the groups of countModel', () => {
     });
 });
 
+describe('the refusals of countModel that only a name explains', () => {
+    const refused = (missing: Try['judged']['missing'], added: Try['judged']['added']): Try => {
+        const made = lost();
+
+        return { ...made, judged: { ...made.judged, missing, added } };
+    };
+    const count = (...tries: Try[]) => countModel([run('a', tries)]);
+
+    it.each([
+        ['a name added', refused([], ['ingredient']), 1],
+        ['a name and an amount added', refused([], ['ingredient', 'amount']), 0],
+        ['a name added with a time missing', refused(['time'], ['ingredient']), 0],
+        ['a name missing', refused(['ingredient'], []), 0],
+    ])('counts %s', (_, tried, expected) => {
+        expect(count(tried)).toMatchObject({ nameTooOften: expected, readable: 1 });
+    });
+
+    it('counts a shown answer as readable, and an unreadable one not', () => {
+        const made = shown();
+        const unreadable: Try = { ...made, judged: { ...made.judged, verdict: 'unreadable', steps: [] } };
+
+        expect(count(unreadable, shown())).toMatchObject({ nameTooOften: 0, readable: 1 });
+    });
+});
+
 describe('percentile95', () => {
     it('is the smallest value that 95 in 100 are at or under', () => {
         expect(percentile95([])).toBeUndefined();

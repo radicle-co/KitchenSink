@@ -104,6 +104,7 @@ describe('the writing half, from the names to the limits', () => {
         expect(linesOf(folder, 'judged.jsonl')).toHaveLength(IDS.length);
         expect(printed).toContain('shown within 1, 2, 3 attempts of 10: 10, 10, 10');
         expect(printed).toContain('tag soup: 10 of 10 shown');
+        expect(printed).toContain('refused only for a name too often, at most: 0 of 10 readable');
         expect(printed).toContain('floor 90 in 100: met; floor 30 seconds for 95 in 100: met');
 
         await run(['pairs', folder]);

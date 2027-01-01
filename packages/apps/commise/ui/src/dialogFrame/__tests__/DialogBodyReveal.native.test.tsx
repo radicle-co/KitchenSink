@@ -26,8 +26,9 @@ import { render } from '../../testing/tamaguiTesting.native.js';
 import { DialogBody } from '../DialogBody.native.js';
 import { DialogContent } from '../DialogContent.native.js';
 import { DialogFooter } from '../DialogFooter.native.js';
+import { DialogFooterInBody } from '../DialogFooterInBody.native.js';
+import { DialogFooterPinned } from '../DialogFooterPinned.native.js';
 import { DialogFrame } from '../DialogFrame.native.js';
-import { useDialogFooterScrolls } from '../useDialogFooterScrolls.native.js';
 
 const seam = vi.hoisted(() => ({
     measures: [] as (FieldMeasure | null)[],
@@ -253,7 +254,6 @@ describe('DialogBody — the field reveal host', () => {
 
 /** A host as a dialog writes it: one footer element, placed by the frame's rule. */
 function MovingHost(): React.JSX.Element {
-    const footerScrolls = useDialogFooterScrolls();
     const footer = (
         <DialogFooter>
             <button type="button">Erase</button>
@@ -266,9 +266,9 @@ function MovingHost(): React.JSX.Element {
                 <DialogContent>
                     <ProbeField />
                 </DialogContent>
-                {footerScrolls ? footer : null}
+                <DialogFooterInBody>{footer}</DialogFooterInBody>
             </DialogBody>
-            {footerScrolls ? null : footer}
+            <DialogFooterPinned>{footer}</DialogFooterPinned>
         </>
     );
 }

@@ -616,8 +616,8 @@ sum of its content and footer (its height counts two 1 dp borders), so the decis
   with the decision. `DialogContent` draws the title and the children and reports its height. `DialogBody` is the
   scroller in `PinnedFooterScrollRegion`. `DialogFooter` reports its height from either place. `DialogCard` holds the
   actions' width memento and provides it to the footer, so the height is the same in both places (§3.1). A host
-  composes ONE footer element and places it with `useDialogFooterScrolls()`: after the content inside `DialogBody`
-  when `true`, under the body when `false`.
+  composes ONE footer element and nests it in both places: `DialogFooterInBody` after the content inside `DialogBody`,
+  `DialogFooterPinned` under the body. Each draws it only when the rule puts the footer there.
 - **The pass before the move.** Pinned, a card at its floor reports a body that the move is about to change.
   `isBodyHeightBeforeMove` keeps that height from the field reveal host: a pinned body whose card (the body, the
   footer and 3 dp for the two borders) would already move the footer by the rule above. The host then checks a held

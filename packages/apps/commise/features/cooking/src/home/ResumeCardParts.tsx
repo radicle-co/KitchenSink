@@ -41,8 +41,12 @@ export const ResumeCardMenuSlot: FC<{ readonly children: ReactNode }> = ({ child
     <div className="absolute end-3.5 top-3.5 z-10">{children}</div>
 );
 
-/** @componentKind render */
-export const ResumeCardPhoto: FC<{ readonly children: ReactNode }> = ({ children }) => (
+/**
+ * The photo's rounded box. `onPress` is for the platform whose name link cannot cover the card; this one's does.
+ *
+ * @componentKind render
+ */
+export const ResumeCardPhoto: FC<{ readonly children: ReactNode; readonly onPress?: () => void }> = ({ children }) => (
     <div className="overflow-hidden rounded-[0.875rem]">{children}</div>
 );
 

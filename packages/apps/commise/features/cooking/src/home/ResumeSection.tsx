@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @module home/ResumeSection — Home's web section of open dishes (`specs/008-cooking-mode`, Home cards). With none it
+ * @module home/ResumeSection — Home's section of open dishes (`specs/008-cooking-mode`, Home cards). With none it
  * draws nothing, and stays to say what ended.
  *
  * @pattern Compound Component — the strip, its cards and its closing tile nest as plain children
@@ -12,6 +12,7 @@ import { LiveRegion } from '@commise/ui/live-region';
 import type { FC } from 'react';
 
 import { ResumeCard } from './ResumeCard.js';
+import { ResumeOfflineNote, ResumeSectionFrame } from './ResumeSectionParts.js';
 import { useResumeSection, type ResumeSectionInput } from './useResumeSection.js';
 
 export interface ResumeSectionProps extends ResumeSectionInput {
@@ -32,16 +33,8 @@ export const ResumeSection: FC<ResumeSectionProps> = ({ recipeHref, cookHref, on
                 {announcement.text}
             </LiveRegion>
             {count === 0 ? null : (
-                <section aria-label={copy.title} className="flex flex-col gap-4">
-                    <h2 className="text-section-title text-ink">{copy.title}</h2>
-                    {offline ? (
-                        <p
-                            role="status"
-                            className="rounded-[0.875rem] bg-surface-muted px-4 py-3 text-body-sm text-ink"
-                        >
-                            {copy.offline}
-                        </p>
-                    ) : null}
+                <ResumeSectionFrame title={copy.title}>
+                    {offline ? <ResumeOfflineNote message={copy.offline} /> : null}
                     <CardStrip key={stripKey} label={copy.title}>
                         {cards.map((data) => (
                             <CardStripItem key={data.recipeId}>
@@ -75,7 +68,7 @@ export const ResumeSection: FC<ResumeSectionProps> = ({ recipeHref, cookHref, on
                             </CardStripWide>
                         ) : null}
                     </CardStrip>
-                </section>
+                </ResumeSectionFrame>
             )}
         </>
     );

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @module home/ResumeCard — which parts one dish's web card is made of: unavailable, read, being read or unread.
+ * @module home/ResumeCard — which parts one dish's card is made of: unavailable, read, being read or unread.
  *
  * @pattern Factory Method — the card's closed `kind` chooses the parts
  */
@@ -93,7 +93,7 @@ export const ResumeCard: FC<ResumeCardProps> = ({
                     onFocusRequestHandled={onFocusRequestHandled}
                 />
             </ResumeCardMenuSlot>
-            <ResumeCardPhoto>
+            <ResumeCardPhoto onPress={onOpenRecipe}>
                 {title === undefined ? (
                     <ResumeCardNoPhoto />
                 ) : (

@@ -24,6 +24,13 @@ const NO_TERM_BODY = '$$ BEGIN RETURN a OR b; END $$';
 const create = (body: string, name = 'recipe_held_from_readers') =>
     `CREATE OR REPLACE FUNCTION ${name}(r recipes) RETURNS boolean AS ${body} LANGUAGE plpgsql;`;
 
+const WRAPPER = 'recipe_from_person_unpermitted';
+const wrapperFile = (body: string, name = '0099.sql'): NamedSql => ({ name, text: create(body, WRAPPER) });
+const callsWrapper = (name = '0100.sql'): NamedSql => ({
+    name,
+    text: create(`$$ BEGIN RETURN a OR ${WRAPPER}(r.id); END $$`),
+});
+
 const keeps = (files: readonly NamedSql[]): boolean => newestHeldFromReadersBody(files)?.keeps.fromPerson === true;
 
 /** Each of the other terms as the read rule writes it. */
@@ -148,13 +155,39 @@ describe('the detector: one fixture per way the term can be lost', () => {
     });
 });
 
+describe('the detector: the wrapper of the attestation', () => {
+    it.each<[string, readonly NamedSql[], boolean]>([
+        ['the wrapper keeps the from-person call', [wrapperFile(TERM_BODY), callsWrapper()], true],
+        ['the wrapper lacks the from-person call', [wrapperFile(NO_TERM_BODY), callsWrapper()], false],
+        ['the wrapper is never created', [callsWrapper()], false],
+        [
+            'the newest wrapper lacks the call that an older one had',
+            [wrapperFile(TERM_BODY), callsWrapper(), wrapperFile(NO_TERM_BODY, '0101.sql')],
+            false,
+        ],
+        [
+            'the wrapper is dropped after its newest CREATE',
+            [wrapperFile(TERM_BODY), callsWrapper(), { name: '0101.sql', text: `DROP FUNCTION ${WRAPPER}(uuid);` }],
+            false,
+        ],
+        [
+            'the call is only in a comment inside the wrapper',
+            [wrapperFile('$$ BEGIN RETURN a; -- recipe_is_from_person(r.id)\nEND $$'), callsWrapper()],
+            false,
+        ],
+        ['a direct from-person call needs no wrapper', [{ name: '0100.sql', text: create(TERM_BODY) }], true],
+    ])('%s', (_label, files, expected) => {
+        expect(keeps(files)).toBe(expected);
+    });
+});
+
 describe('the detector: each other term', () => {
     it('passes a body with every term', () => {
         expect(newestHeldFromReadersBody(bodyWith('fromPerson', TERMS.fromPerson))?.keeps).toStrictEqual(ALL_KEPT);
     });
 
     it('counts the wrapper of the attestation for the from-person term', () => {
-        const files = bodyWith('fromPerson', 'recipe_from_person_unpermitted(r.id)');
+        const files = [...bodyWith('fromPerson', `${WRAPPER}(r.id)`), wrapperFile(TERM_BODY)];
 
         expect(newestHeldFromReadersBody(files)?.keeps).toStrictEqual(ALL_KEPT);
     });

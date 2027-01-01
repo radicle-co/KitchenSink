@@ -567,7 +567,7 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageClas
 - coverage: this file.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageLayout.test.ts` blob=04913fda0ce335400ad3254e371afcb40208565c
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageLayout.test.ts` blob=4db23a1e89b0f88b6ffb0ce2584cd0455f85cf8c
 
 - kind: assertionEdit
 - reason: new rows for the ground behind the dock (D202). Three answers changed with D203: the small pad sideways (16 to 24), the two text widths (812 to 796), and what `behindDock` answers.

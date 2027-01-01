@@ -8,7 +8,7 @@ import { VersionsController } from './versions.controller.js';
 import { VersionsService, VERSIONS_DAL } from './versions.service.js';
 import { VersionsDal } from './dal/versions.dal.js';
 import { PendingArchivesDal } from './dal/pendingArchives.dal.js';
-import { RecipeMediaKeysDal } from './dal/recipeMediaKeys.dal.js';
+import { RecipeMediaKeysModule } from '../media/recipeMediaKeys.module.js';
 import { VersionLineRestorer } from './versionLine.restorer.js';
 import {
     VERSION_ARCHIVE_READER,
@@ -26,7 +26,7 @@ import {
  * `req.principal`; the global `ApiExceptionFilter` maps thrown `RecipeDomainError`s to HTTP.
  */
 @Module({
-    imports: [forwardRef(() => RecipesModule), IngredientsModule],
+    imports: [forwardRef(() => RecipesModule), IngredientsModule, RecipeMediaKeysModule],
     controllers: [VersionsController],
     providers: [
         {
@@ -35,7 +35,6 @@ import {
             useFactory: (db: RecipeDrizzle): VersionsDal => new VersionsDal(db),
         },
         PendingArchivesDal,
-        RecipeMediaKeysDal,
         {
             // W8-a.7: reads pruned version snapshots back from the S3 archive bucket for a transparent
             // fallback in get/compare/restore. LocalStack endpoint + path-style in dev (per config docs).

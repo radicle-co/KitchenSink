@@ -102,15 +102,16 @@ the same fact).
 | Two-way fact check                                                            | `…/stepWriting/factCheck.ts`                                              |
 | Hashed fingerprint and the shingle measure (each consumer owns its threshold) | `packages/shared/wording-fingerprint/src/wordShingles.ts` (020 reuses it) |
 | Content digest                                                                | `…/stepWriting/contentDigest.ts` (pure; used by service and worker)       |
-| Engine `rewriteSteps(sheet, writer, wording) → Outcome`                       | `…/stepWriting/rewriteSteps.ts`                                           |
+| Engine `rewriteSteps` (sheet, source steps, writer, wording, time reader)     | `…/stepWriting/rewriteSteps.ts`                                           |
 | Bedrock writer adapter                                                        | `packages/services/recipe-workers/src/stepWriting/gatedStepWriter.ts`     |
 | Worker handler                                                                | `packages/services/recipe-workers/src/handlers/rewrittenStepsWorker.ts`   |
 | API, tables, eligibility, apply                                               | `packages/services/recipe-service/src/recipes/rewrittenSteps/`            |
 
-Amounts reuse `readCooksMeasure` in `@kitchensink/recipe-core/parsing/measure-reader`; the temperature reader is new, inside the engine. Durations come from `@kitchensink/cooking-core`
-`duration.ts`, which depends on `recipe-core`, so the fact sheet takes a duration reader as an INJECTED input
-(`buildFactsSheet(recipe, { durations })`); the reverse import would be a cycle. A test in `packages/shared/cooking` runs
-the sheet with the real reader. A second reader would break the "same reader every channel" rule (004-FR-057).
+The fact sheet reads every number that a step writes in digits or as a fraction, with its unit symbol, through one
+grammar of its own (`digitMeasuresOf`). The value of each number comes from `amountAt` in
+`@kitchensink/recipe-core/parsing/measure-reader`. `buildFactsSheet(source, readTimes)` takes the time reader as an
+INJECTED input, and `digitTimesOf` of the same package is the real one. `readDuration` in `@kitchensink/cooking-core`
+stays the reader of the cooking timers, which reads English words.
 
 The fingerprint functions take no key and no clock of their own. The hasher is injected as
 `{ keyVersion, hash: (message: string) => bigint }`, and `keyedShingleHash` of the same package builds it from one key.

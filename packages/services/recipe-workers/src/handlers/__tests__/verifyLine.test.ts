@@ -28,6 +28,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { mockCaptureException } = vi.hoisted(() => ({ mockCaptureException: vi.fn() }));
 
 vi.mock('@sentry/aws-serverless', () => ({
+    httpIntegration: vi.fn(),
     init: vi.fn(),
     wrapHandler: vi.fn((handler: unknown) => handler),
     logger: { error: vi.fn() },

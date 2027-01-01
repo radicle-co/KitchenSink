@@ -233,6 +233,8 @@ const PACKAGE_INTERNALS_PATTERN = {
         // corpus, and the state model is not a wire shape. `recipe-state/planned` is read only by the doc generator.
         '!@kitchensink/*/recipe-state',
         '!@kitchensink/*/recipe-state/planned',
+        // `recipe-core`'s unit words. A subpath, so that a new reader of one does not widen the barrel.
+        '!@kitchensink/*/units',
         // `copy/banned-words` (003B-FR-064): read by the copy guard. Off the barrel, so no app bundles it.
         '!@kitchensink/*/copy',
         '!@kitchensink/*/copy/banned-words',
@@ -240,8 +242,6 @@ const PACKAGE_INTERNALS_PATTERN = {
         '!@kitchensink/*/step-text',
         // `recipe-core`'s key of a web link, off the barrel like the module above.
         '!@kitchensink/*/source-link-key',
-        // `recipe-core`'s unit words. A subpath, so that a new reader of one does not widen the barrel.
-        '!@kitchensink/*/units',
         // `recipe-core`'s step engine: subpath entries, and no barrel.
         '!@kitchensink/*/step-writing',
         '!@kitchensink/*/step-writing/*',

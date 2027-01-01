@@ -40,6 +40,20 @@ export const scrubText = (text: string): string => scrubbers.scrubText(text);
  */
 export const scrubAttributes = <T>(value: T): T => scrubbers.scrubAttributes(value);
 
+/** What a report may hold that describes an element: a breadcrumb's message and the page load's trace data. */
+interface DescribingEvent extends Omit<Parameters<typeof scrubbers.scrubEvent>[0], 'breadcrumbs' | 'contexts'> {
+    breadcrumbs?: Array<{ category?: string; message?: string; data?: Record<string, unknown> }>;
+    contexts?: Record<string, unknown> & { trace?: { data?: Record<string, unknown> } };
+}
+
+/**
+ * The tag, id, class and type of a described element, from the text the SDK writes for it.
+ *
+ * @param description - The SDK's description of an element and its parents.
+ * @returns The description's structure. Pure.
+ */
+export const elementStructureOf = (description: string): string => description;
+
 /**
  * `beforeSend` and `beforeSendTransaction` hook: scrub user-data-bearing parts of a report, preserving the opaque
  * user id.
@@ -47,8 +61,7 @@ export const scrubAttributes = <T>(value: T): T => scrubbers.scrubAttributes(val
  * @param event - The Sentry event about to be sent.
  * @returns The same event, scrubbed. @sideEffect Mutates the event it is given.
  */
-export const scrubEvent = <T extends Parameters<typeof scrubbers.scrubEvent>[0]>(event: T): T =>
-    scrubbers.scrubEvent(event);
+export const scrubEvent = <T extends DescribingEvent>(event: T): T => scrubbers.scrubEvent(event);
 
 /**
  * `beforeSendLog` hook: drop debug logs, then redact PII from the message body and attributes.

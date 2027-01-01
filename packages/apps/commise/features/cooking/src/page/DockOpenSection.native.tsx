@@ -1,3 +1,6 @@
+/**
+ * @module page/DockOpenSection (native) — the place of the open section beside the buttons.
+ */
 import type { FC } from 'react';
 import { YStack } from 'tamagui';
 

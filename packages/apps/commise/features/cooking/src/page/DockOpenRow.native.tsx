@@ -1,3 +1,8 @@
+/**
+ * @module page/DockOpenRow (native) — the open section beside the buttons.
+ *
+ * @pattern Policy — the page's layout rule places the parts
+ */
 import type { FC } from 'react';
 import { XStack } from 'tamagui';
 

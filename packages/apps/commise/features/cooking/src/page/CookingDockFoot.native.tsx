@@ -1,3 +1,8 @@
+/**
+ * @module page/CookingDockFoot (native) — the place of the buttons in the dock.
+ *
+ * @pattern Policy — the page's layout rule places the parts
+ */
 import type { FC } from 'react';
 import { YStack } from 'tamagui';
 

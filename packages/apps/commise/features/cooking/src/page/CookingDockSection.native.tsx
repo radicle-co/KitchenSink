@@ -1,3 +1,6 @@
+/**
+ * @module page/CookingDockSection (native) — the place of the timer section in the dock.
+ */
 import type { FC } from 'react';
 import { YStack } from 'tamagui';
 

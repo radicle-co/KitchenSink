@@ -1,3 +1,8 @@
+/**
+ * @module page/DockBody (native) — the section and the buttons as the page arranges them.
+ *
+ * @pattern Policy — the page's layout rule places the parts
+ */
 import type { FC } from 'react';
 import { YStack } from 'tamagui';
 

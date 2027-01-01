@@ -1,3 +1,6 @@
+/**
+ * @module page/DockOpenSection (web) — the place of the open section beside the buttons.
+ */
 import type { FC } from 'react';
 
 import type { DockOpenSectionProps } from './dockProps.js';

@@ -1,3 +1,8 @@
+/**
+ * @module page/DockOpenStack (native) — the heading and the buttons under the open section.
+ *
+ * @pattern Policy — the page's layout rule places the parts
+ */
 import type { FC } from 'react';
 import { XStack } from 'tamagui';
 

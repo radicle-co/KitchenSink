@@ -4,16 +4,16 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 69,
-        "implementations": 129,
-        "props": 346,
-        "documentedComponents": 69,
-        "implementationsWithModuleDoc": 78,
-        "implementationsWithComponentDoc": 129,
-        "documentedProps": 211,
-        "implementationsWithKind": 129,
-        "componentsWithPatternTag": 38,
-        "crossPlatformComponents": 61
+        "components": 75,
+        "implementations": 141,
+        "props": 344,
+        "documentedComponents": 75,
+        "implementationsWithModuleDoc": 94,
+        "implementationsWithComponentDoc": 141,
+        "documentedProps": 213,
+        "implementationsWithKind": 141,
+        "componentsWithPatternTag": 44,
+        "crossPlatformComponents": 67
     },
     "components": [
         {
@@ -823,7 +823,7 @@
             "dir": "packages/apps/commise/features/cooking/src",
             "patterns": [
                 "Composite — the page, its body and its dock are composed here through `children`",
-                "Inversion of Control — the screen provides the focus-request store the dock hook made to its controls, so\n    the dock and the controls never reach for each other",
+                "Inversion of Control — the screen provides the focus-request store of its parent to its controls, so\n    the dock and the controls never reach for each other",
                 "Mediator — the session model, the swipe rule and the render components meet here, so no render component knows another",
                 "Mediator — the session model, the web's key and swipe adapters and the render components meet here, so no render component knows another"
             ],
@@ -856,7 +856,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Inversion of Control — the screen provides the focus-request store the dock hook made to its controls, so\n    the dock and the controls never reach for each other"
+                            "text": "Inversion of Control — the screen provides the focus-request store of its parent to its controls, so\n    the dock and the controls never reach for each other"
                         }
                     ],
                     "description": "The web cooking session.",
@@ -913,7 +913,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Inversion of Control — the screen provides the focus-request store the dock hook made to its controls, so\n    the dock and the controls never reach for each other"
+                            "text": "Inversion of Control — the screen provides the focus-request store of its parent to its controls, so\n    the dock and the controls never reach for each other"
                         }
                     ],
                     "description": "The native cooking session.",
@@ -2024,7 +2024,8 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/page",
             "patterns": [
-                "Policy — `pageLayout` says whether the dock is one row"
+                "Policy — `pageLayout` says whether the dock is one row",
+                "Policy — the page's layout rule places the parts"
             ],
             "platforms": [
                 "web",
@@ -2039,11 +2040,15 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDock.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/page",
-                    "moduleDoc": "page/CookingDock — the foot of the cooking page (web): the timer section, where there is one, and the two\nbuttons, which its parent nests. It is the measured foot the snackbar draws above.",
+                    "moduleDoc": "page/CookingDock — the foot of a cooking page that has no timer section (web): the loading page and the\nmessage pages. The buttons, which its parent nests, on the dock's surface with the page's pads.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "page/CookingDock — the foot of the cooking page (web): the timer section, where there is one, and the two"
+                            "text": "page/CookingDock — the foot of a cooking page that has no timer section (web): the loading page and the"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — the page's layout rule places the parts"
                         }
                     ],
                     "description": "The dock.",
@@ -2064,32 +2069,8 @@
                                 "\"readingGround\""
                             ],
                             "required": false,
-                            "defaultValue": "readingGround",
+                            "defaultValue": null,
                             "description": "The ground behind its round corners beyond a desktop's recipe column: the page's white unless given.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
-                        },
-                        {
-                            "name": "edges",
-                            "type": "enum",
-                            "typeDetail": [
-                                "\"padded\"",
-                                "\"bare\""
-                            ],
-                            "required": false,
-                            "defaultValue": "padded",
-                            "description": "`bare` where the timer section pads itself and reaches the edges.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
-                        },
-                        {
-                            "name": "flow",
-                            "type": "enum",
-                            "typeDetail": [
-                                "\"column\"",
-                                "\"row\""
-                            ],
-                            "required": false,
-                            "defaultValue": "column",
-                            "description": "A bare dock's direction. A padded dock takes its own from the page.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
                         },
                         {
@@ -2123,11 +2104,11 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDock.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/page",
-                    "moduleDoc": "page/CookingDock (native) — the foot of the cooking page: the timer section, where there is one, and the two\nbuttons, which its parent nests. It reports its layout, so the one snackbar host draws above it.",
+                    "moduleDoc": "page/CookingDock (native) — the foot of a cooking page that has no timer section: the loading page and the\nmessage pages. The buttons, which its parent nests, on the dock's surface with the page's pads.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "page/CookingDock (native) — the foot of the cooking page: the timer section, where there is one, and the two"
+                            "text": "page/CookingDock (native) — the foot of a cooking page that has no timer section: the loading page and the"
                         },
                         {
                             "name": "pattern",
@@ -2152,32 +2133,8 @@
                                 "\"readingGround\""
                             ],
                             "required": false,
-                            "defaultValue": "readingGround",
+                            "defaultValue": null,
                             "description": "The ground behind its round corners beyond a desktop's recipe column: the page's white unless given.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
-                        },
-                        {
-                            "name": "edges",
-                            "type": "enum",
-                            "typeDetail": [
-                                "\"padded\"",
-                                "\"bare\""
-                            ],
-                            "required": false,
-                            "defaultValue": "padded",
-                            "description": "`bare` where the timer section pads itself and reaches the edges.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
-                        },
-                        {
-                            "name": "flow",
-                            "type": "enum",
-                            "typeDetail": [
-                                "\"column\"",
-                                "\"row\""
-                            ],
-                            "required": false,
-                            "defaultValue": "column",
-                            "description": "A bare dock's direction. A padded dock takes its own from the page.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
                         },
                         {
@@ -2351,7 +2308,10 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/page",
-            "patterns": [],
+            "patterns": [
+                "Policy — `pageLayout` says whether the dock is one row",
+                "Policy — the page's layout rule places the parts"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -2365,122 +2325,84 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDockFoot.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/page",
-                    "moduleDoc": "",
-                    "moduleTags": [],
-                    "description": "What stands beside or under the timer section in a bare dock, with the pads the dock gave up.",
+                    "moduleDoc": "page/CookingDockFoot (web) — the place of the buttons in the dock.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingDockFoot (web) — the place of the buttons in the dock."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — the page's layout rule places the parts"
+                        }
+                    ],
+                    "description": "The place of the buttons in `DockBody`: upright with the dock's pads; in a one-row dock it is no box at all.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
                         {
-                            "name": "end",
-                            "type": "number",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
-                        },
-                        {
-                            "name": "flow",
-                            "type": "enum",
-                            "typeDetail": [
-                                "\"column\"",
-                                "\"row\""
-                            ],
-                            "required": false,
-                            "defaultValue": "column",
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
-                        },
-                        {
-                            "name": "start",
-                            "type": "number",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
-                        },
-                        {
                             "name": "top",
                             "type": "number",
                             "typeDetail": null,
-                            "required": true,
+                            "required": false,
                             "defaultValue": null,
-                            "description": "The space between the section's rows and what stands here (px).",
+                            "description": "The space above the buttons, where the section stands over them (px).",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
                         }
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "CookingDockFoot",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDockFoot.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/page",
-                    "moduleDoc": "",
-                    "moduleTags": [],
-                    "description": "What stands beside or under the timer section in a bare dock, with the pads the dock gave up.",
+                    "moduleDoc": "page/CookingDockFoot (native) — the place of the buttons in the dock.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingDockFoot (native) — the place of the buttons in the dock."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — the page's layout rule places the parts"
+                        }
+                    ],
+                    "description": "The place of the buttons in `DockBody`: upright with the dock's pads; in a one-row dock it is no box at all.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Policy — `pageLayout` says whether the dock is one row"
+                        },
+                        {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
                         {
-                            "name": "end",
-                            "type": "number",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
-                        },
-                        {
-                            "name": "flow",
-                            "type": "enum",
-                            "typeDetail": [
-                                "\"column\"",
-                                "\"row\""
-                            ],
-                            "required": false,
-                            "defaultValue": "column",
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
-                        },
-                        {
-                            "name": "start",
-                            "type": "number",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
-                        },
-                        {
                             "name": "top",
                             "type": "number",
                             "typeDetail": null,
-                            "required": true,
+                            "required": false,
                             "defaultValue": null,
-                            "description": "The space between the section's rows and what stands here (px).",
+                            "description": "The space above the buttons, where the section stands over them (px).",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
                         }
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -2505,9 +2427,14 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDockSection.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/page",
-                    "moduleDoc": "",
-                    "moduleTags": [],
-                    "description": "The place of the timer section in the dock: its own column where it stands beside the buttons.",
+                    "moduleDoc": "page/CookingDockSection (web) — the place of the timer section in the dock.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingDockSection (web) — the place of the timer section in the dock."
+                        }
+                    ],
+                    "description": "The place of the timer section in the dock.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -2516,17 +2443,7 @@
                     ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
-                    "props": [
-                        {
-                            "name": "fill",
-                            "type": "boolean",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "It takes the room beside the buttons.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
-                        }
-                    ],
+                    "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "render"
@@ -2536,9 +2453,14 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDockSection.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/page",
-                    "moduleDoc": "",
-                    "moduleTags": [],
-                    "description": "The place of the timer section in the dock: its own column where it stands beside the buttons.",
+                    "moduleDoc": "page/CookingDockSection (native) — the place of the timer section in the dock.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingDockSection (native) — the place of the timer section in the dock."
+                        }
+                    ],
+                    "description": "The place of the timer section in the dock.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -2547,17 +2469,7 @@
                     ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
-                    "props": [
-                        {
-                            "name": "fill",
-                            "type": "boolean",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "It takes the room beside the buttons.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
-                        }
-                    ],
+                    "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "render"
@@ -3255,6 +3167,585 @@
                             "defaultValue": null,
                             "description": "The scroller's name.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/DockBody",
+            "name": "DockBody",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Policy — `pageLayout` says whether the dock is one row",
+                "Policy — the page's layout rule places the parts"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "DockBody",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/DockBody.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/DockBody (web) — the section and the buttons as the page arranges them.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/DockBody (web) — the section and the buttons as the page arranges them."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — the page's layout rule places the parts"
+                        }
+                    ],
+                    "description": "The section and the buttons as the page arranges them: one over the other upright, one row where the dock is one.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "DockBody",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/DockBody.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/DockBody (native) — the section and the buttons as the page arranges them.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/DockBody (native) — the section and the buttons as the page arranges them."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — the page's layout rule places the parts"
+                        }
+                    ],
+                    "description": "The section and the buttons as the page arranges them: one over the other upright, one row where the dock is one.",
+                    "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Policy — `pageLayout` says whether the dock is one row"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/DockOpenFoot",
+            "name": "DockOpenFoot",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Policy — the page's layout rule places the parts"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "DockOpenFoot",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/DockOpenFoot.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/DockOpenFoot (web) — the buttons beside the open section.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/DockOpenFoot (web) — the buttons beside the open section."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — the page's layout rule places the parts"
+                        }
+                    ],
+                    "description": "The buttons beside the open section, at the bottom of the dock.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "DockOpenFoot",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/DockOpenFoot.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/DockOpenFoot (native) — the buttons beside the open section.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/DockOpenFoot (native) — the buttons beside the open section."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — the page's layout rule places the parts"
+                        }
+                    ],
+                    "description": "The buttons beside the open section, at the bottom of the dock.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/DockOpenRow",
+            "name": "DockOpenRow",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Policy — the page's layout rule places the parts"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "DockOpenRow",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/DockOpenRow.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/DockOpenRow (web) — the open section beside the buttons.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/DockOpenRow (web) — the open section beside the buttons."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — the page's layout rule places the parts"
+                        }
+                    ],
+                    "description": "The open section beside the buttons: the section's place stretches, and the buttons stand at the bottom.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "DockOpenRow",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/DockOpenRow.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/DockOpenRow (native) — the open section beside the buttons.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/DockOpenRow (native) — the open section beside the buttons."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — the page's layout rule places the parts"
+                        }
+                    ],
+                    "description": "The open section beside the buttons: the section's place stretches, and the buttons stand at the bottom.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/DockOpenSection",
+            "name": "DockOpenSection",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "DockOpenSection",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/DockOpenSection.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/DockOpenSection (web) — the place of the open section beside the buttons.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/DockOpenSection (web) — the place of the open section beside the buttons."
+                        }
+                    ],
+                    "description": "The open section's place beside the buttons: as wide as the page says, and no higher than the dock.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "width",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "DockOpenSection",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/DockOpenSection.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/DockOpenSection (native) — the place of the open section beside the buttons.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/DockOpenSection (native) — the place of the open section beside the buttons."
+                        }
+                    ],
+                    "description": "The open section's place beside the buttons: as wide as the page says, and no higher than the dock.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "width",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/DockOpenStack",
+            "name": "DockOpenStack",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Policy — the page's layout rule places the parts"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "DockOpenStack",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/DockOpenStack.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/DockOpenStack (web) — the heading and the buttons under the open section.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/DockOpenStack (web) — the heading and the buttons under the open section."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — the page's layout rule places the parts"
+                        }
+                    ],
+                    "description": "On a narrow sideways page: the heading and the buttons in one row under the open section.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "top",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The space above the buttons, where the section stands over them (px).",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "DockOpenStack",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/DockOpenStack.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/DockOpenStack (native) — the heading and the buttons under the open section.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/DockOpenStack (native) — the heading and the buttons under the open section."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — the page's layout rule places the parts"
+                        }
+                    ],
+                    "description": "On a narrow sideways page: the heading and the buttons in one row under the open section.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "top",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The space above the buttons, where the section stands over them (px).",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/DockSurface",
+            "name": "DockSurface",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Policy — `pageLayout` says whether the dock is one row"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "DockSurface",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/DockSurface.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/DockSurface — the ground of the cooking page's foot (web): the measured foot the snackbar draws above.\nIt has no pads and no direction: a body that its parent nests has them.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/DockSurface — the ground of the cooking page's foot (web): the measured foot the snackbar draws above."
+                        }
+                    ],
+                    "description": "The surface.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "beyond",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"paperCalm\"",
+                                "\"readingGround\""
+                            ],
+                            "required": false,
+                            "defaultValue": "readingGround",
+                            "description": "The ground behind its round corners beyond a desktop's recipe column: the page's white unless given.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        },
+                        {
+                            "name": "ground",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"paperRaised\"",
+                                "\"ringing\""
+                            ],
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The surface the dock is: amber where a one-row dock holds a ringing bar.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        },
+                        {
+                            "name": "maxHeight",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The most the dock takes while the section is open.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "DockSurface",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/DockSurface.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/DockSurface (native) — the ground of the cooking page's foot. It reports its layout, so the one snackbar\nhost draws above it. It has no pads and no direction: a body that its parent nests has them.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/DockSurface (native) — the ground of the cooking page's foot. It reports its layout, so the one snackbar"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — `pageLayout` says whether the dock is one row"
+                        }
+                    ],
+                    "description": "The surface.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "beyond",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"paperCalm\"",
+                                "\"readingGround\""
+                            ],
+                            "required": false,
+                            "defaultValue": "readingGround",
+                            "description": "The ground behind its round corners beyond a desktop's recipe column: the page's white unless given.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        },
+                        {
+                            "name": "ground",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"paperRaised\"",
+                                "\"ringing\""
+                            ],
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The surface the dock is: amber where a one-row dock holds a ringing bar.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        },
+                        {
+                            "name": "maxHeight",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The most the dock takes while the section is open.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
                         }
                     ],
                     "usesRefApi": [],

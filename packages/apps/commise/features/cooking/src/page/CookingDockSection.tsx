@@ -1,3 +1,6 @@
+/**
+ * @module page/CookingDockSection (web) — the place of the timer section in the dock.
+ */
 import type { FC } from 'react';
 
 import type { DockPartProps } from './dockProps.js';

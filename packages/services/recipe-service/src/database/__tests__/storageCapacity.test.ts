@@ -260,6 +260,7 @@ const accounts: readonly ColumnAccount[] = [
     { table: 'recipe_statement_attestations', column: 'account_id', why: PRINCIPAL_DERIVED },
     { table: 'recipe_source_corrections', column: 'actor_account_id', why: PRINCIPAL_DERIVED },
     { table: 'recipe_source_hold_clears', column: 'actor_account_id', why: PRINCIPAL_DERIVED },
+    { table: 'recipe_giver_permissions', column: 'actor_account_id', why: PRINCIPAL_DERIVED },
     { table: 'account_erasure_jobs', column: 'owner_id', why: PRINCIPAL_DERIVED },
     { table: 'owner_media_keys', column: 'owner_id', why: PRINCIPAL_DERIVED },
 

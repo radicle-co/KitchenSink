@@ -154,6 +154,8 @@ describe('recipe-service schema — table contracts (T011–T014, T118, T119, T1
             engine_version: { type: 'text', notNull: false },
             public_attempts: { type: 'smallint', notNull: true },
             wording_hold: { type: 'boolean', notNull: true },
+            // 0122 — the name of the person the recipe is from (ADR-0109).
+            giver_name: { type: 'text', notNull: false },
             status: { type: 'text', notNull: true },
             // ADR-0058 — nullable: NULL exactly while the recipe has never been published. Set and kept by the 0053
             // trigger, which `tests/e2e/draftVersions.e2e.test.ts` proves against a real Postgres.

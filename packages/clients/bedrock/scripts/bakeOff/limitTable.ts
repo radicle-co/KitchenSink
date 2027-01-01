@@ -44,15 +44,23 @@ import {
     RESULT_FILE,
 } from './readingFiles.js';
 import { BakeOffRefusal } from './refusal.js';
-import { lengthLimitsOf, padded, pickPairs, reportOf, tableOf, type ChosenReport, type PairSource } from './table.js';
+import {
+    languageRates,
+    weigh,
+    lengthLimitsOf,
+    padded,
+    pickPairs,
+    reportOf,
+    tableOf,
+    type ChosenReport,
+    type PairSource,
+} from './table.js';
 
 const HAND_FILE = 'hand.jsonl';
 const HAND_MODEL = 'hand';
 const MOST_PAIRS = 60;
 /** The shortest run: a pair that shares none of three words says nothing about a limit. */
 const PACK_SIZE = 3;
-/** Independent recipes without a refusal, from which "1 in 100" is proved and no longer only held. */
-const PROVING_RECIPES = 299;
 
 type Print = (line: string) => void;
 
@@ -221,52 +229,24 @@ function readingOf(folder: string, name: string, choosing: Choosing): Reading {
     return { seen, marked };
 }
 
-interface Weighted extends Honest {
-    readonly weight: number;
-}
+type Weighted = Honest & { readonly weight: number };
 
-const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
-
-/**
- * An answer that shares a run and that nobody read is not honest by default: each pair that was read stands for its
- * like, and one not called honest leaves with its weight. An answer that shares nothing counts once. The weights are
- * whole numbers of `unit`.
- */
-function weigh(choosing: Choosing, { seen, marked }: Reading, print: Print): { unit: number; honest: Weighted[] } {
+function weighted(choosing: Choosing, { seen, marked }: Reading, print: Print): { unit: number; honest: Weighted[] } {
     const hasher = runHasher();
-    const entries = choosing.honest.map((entry) => ({
-        entry,
-        key: keyOf(entry),
-        shares: sharesARun(choosing, entry, hasher),
-    }));
-    const models = [...new Set(entries.map(({ entry }) => entry.model))].map((model) => {
-        const own = entries.filter(({ entry }) => entry.model === model);
+    const { unit, models, counted } = weigh(
+        choosing.honest.map((entry) => ({
+            ...entry,
+            shares: sharesARun(choosing, entry, hasher),
+            read: seen.has(keyOf(entry)),
+            marked: marked.has(keyOf(entry)),
+        })),
+    );
 
-        return {
-            model,
-            sharing: own.filter(({ shares }) => shares).length,
-            read: own.filter(({ key }) => seen.has(key)).length,
-        };
-    });
-    const unit = models.reduce((lcm, { read }) => (read === 0 ? lcm : (lcm * read) / gcd(lcm, read)), 1);
-
-    for (const { model, sharing, read } of models) {
+    for (const [model, { sharing, read }] of models) {
         print(`${model}: ${String(sharing)} answers share three words, ${String(read)} of them read`);
     }
 
-    const honest = entries.flatMap(({ entry, key, shares }): Weighted[] => {
-        const own = models.find((candidate) => candidate.model === entry.model);
-
-        if (!shares) {
-            return [{ ...entry, weight: unit }];
-        }
-
-        return own !== undefined && seen.has(key) && !marked.has(key)
-            ? [{ ...entry, weight: (own.sharing * unit) / own.read }]
-            : [];
-    });
-
-    return { unit, honest };
+    return { unit, honest: counted };
 }
 
 const countOf = (weight: number, unit: number): string => String(Number((weight / unit).toFixed(1)));
@@ -326,28 +306,6 @@ function printReport({ refused, blindUpTo, honestStep, honestShortStep }: Chosen
     print(`highest honest step: ${shareOf(honestStep)}; under ten words: ${shareOf(honestShortStep)}`);
 }
 
-interface Judged {
-    readonly entry: Weighted;
-    readonly language: string;
-    readonly measured: boolean;
-    readonly refused: boolean;
-}
-
-/** One language's honest rate, and how far it reaches: a language is never hidden inside a larger one. */
-function printLanguage(language: string, texts: readonly Judged[], unit: number, print: Print): void {
-    const judged = texts.filter((text) => text.measured);
-    const refused = judged.filter((text) => text.refused);
-    const weightOf = (some: readonly Judged[]): number => some.reduce((sum, { entry }) => sum + entry.weight, 0);
-    const recipesOf = (some: readonly Judged[]): number => new Set(some.map(({ entry }) => entry.recipeId)).size;
-    const proved = refused.length === 0 && judged.length === texts.length && recipesOf(judged) >= PROVING_RECIPES;
-    const holds = weightOf(refused) * 100 <= weightOf(judged);
-    const word = proved ? 'proved' : holds ? 'holds on this set' : 'does not hold';
-
-    print(
-        `${language}: honest refused ${countOf(weightOf(refused), unit)} of ${countOf(weightOf(judged), unit)}; recipes with a refused answer: ${String(recipesOf(refused))} of ${String(recipesOf(judged))}; ${word}`,
-    );
-}
-
 /** The honest answers the chosen limits refuse, by id, and the rate for each language. */
 function printHonest(
     choosing: Choosing,
@@ -356,11 +314,13 @@ function printHonest(
     print: Print,
 ): void {
     const hasher = runHasher();
-    const texts = honest.map((entry): Judged => {
+    const texts = honest.map((entry) => {
         const near = nearnessOf(entry.steps, sourceOf(choosing, entry.recipeId), chosen.size, hasher);
 
         return {
             entry,
+            recipeId: entry.recipeId,
+            weight: entry.weight,
             language: choosing.recipes.find(({ id }) => id === entry.recipeId)?.recipe.language ?? '',
             measured: near.whole !== undefined,
             refused: isOver(near, chosen),
@@ -370,12 +330,9 @@ function printHonest(
     print(`honest without a wording measure: ${namesOf(texts.filter((t) => !t.measured).map((t) => t.entry))}`);
     print(`refused honest: ${namesOf(texts.filter((text) => text.refused).map((text) => text.entry))}`);
 
-    for (const language of [...new Set(texts.map((text) => text.language))].sort((a, b) => a.localeCompare(b))) {
-        printLanguage(
-            language,
-            texts.filter((text) => text.language === language),
-            unit,
-            print,
+    for (const rate of languageRates(texts)) {
+        print(
+            `${rate.language}: honest refused ${countOf(rate.refused, unit)} of ${countOf(rate.judged, unit)}; recipes with a refused answer: ${String(rate.refusedRecipes)} of ${String(rate.recipes)}; ${rate.word}`,
         );
     }
 }
@@ -392,17 +349,17 @@ export async function table(given: string, reading: string, print: Print): Promi
     print(`answers refused before the wording: ${listOf(choosing.refusedEarlier)}`);
     print(`left out, not honest: ${String(read.marked.size)}`);
 
-    const weighted = weigh(choosing, read, print);
+    const sample = weighted(choosing, read, print);
     const sources: PairSource[] = choosing.recipes.map(({ id, recipe }) => ({
         id,
         source: recipe.sourceSteps,
-        honest: weighted.honest.filter((entry) => entry.recipeId === id),
+        honest: sample.honest.filter((entry) => entry.recipeId === id),
         synonyms: choosing.synonyms.get(id) ?? [],
     }));
     const rows = tableOf(sources, runHasher());
     const chosen = chooseLimits(rows);
 
-    printValues(rows, weighted.unit, print);
+    printValues(rows, sample.unit, print);
 
     if (chosen === undefined) {
         // A file of limits that were measured before would still open the judging part.
@@ -428,5 +385,5 @@ export async function table(given: string, reading: string, print: Print): Promi
     writeJson(join(folder, LIMITS_FILE), limits);
     print(`chosen: ${JSON.stringify(limits)}`);
     printReport(reportOf(sources, chosen, runHasher()), print);
-    printHonest(choosing, weighted, chosen, print);
+    printHonest(choosing, sample, chosen, print);
 }

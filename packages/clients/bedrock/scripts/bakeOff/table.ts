@@ -201,6 +201,104 @@ export function reportOf(
     };
 }
 
+/** An honest answer as the reader's sample sees it. */
+interface Sampled {
+    readonly model: string;
+    readonly shares: boolean;
+    readonly read: boolean;
+    readonly marked: boolean;
+}
+
+const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+
+/**
+ * An answer that shares a run and that nobody read is not honest by default: each pair that was read stands for its
+ * like, and one not called honest leaves with its weight. An answer that shares nothing counts once.
+ *
+ * @returns The answers that count, each with its weight as a whole number of `unit`. Pure.
+ */
+export function weigh<T extends Sampled>(
+    answers: readonly T[],
+): { readonly unit: number; readonly models: ReadonlyMap<string, Tallied>; readonly counted: (T & Weight)[] } {
+    const models = new Map(
+        [...new Set(answers.map((answer) => answer.model))].map((model) => {
+            const own = answers.filter((answer) => answer.model === model);
+            const tallied = { sharing: own.filter((a) => a.shares).length, read: own.filter((a) => a.read).length };
+
+            return [model, tallied] as const;
+        }),
+    );
+    const unit = [...models.values()].reduce((lcm, { read }) => (read === 0 ? lcm : (lcm * read) / gcd(lcm, read)), 1);
+    const counted = answers.flatMap((answer): (T & Weight)[] => {
+        if (!answer.shares) {
+            return [{ ...answer, weight: unit }];
+        }
+
+        const own = models.get(answer.model);
+
+        return own !== undefined && answer.read && !answer.marked
+            ? [{ ...answer, weight: (own.sharing * unit) / own.read }]
+            : [];
+    });
+
+    return { unit, models, counted };
+}
+
+interface Tallied {
+    readonly sharing: number;
+    readonly read: number;
+}
+
+interface Weight {
+    readonly weight: number;
+}
+
+/** One honest answer under the chosen limits. */
+export interface Rated extends Weight {
+    readonly language: string;
+    readonly recipeId: string;
+    readonly measured: boolean;
+    readonly refused: boolean;
+}
+
+/** The honest rate of one language, and how far it reaches. */
+export interface LanguageRate {
+    readonly language: string;
+    readonly refused: number;
+    readonly judged: number;
+    readonly refusedRecipes: number;
+    readonly recipes: number;
+    readonly word: 'proved' | 'holds on this set' | 'does not hold';
+}
+
+/** Independent recipes without a refusal, from which "1 in 100" is proved and no longer only held. */
+const PROVING_RECIPES = 299;
+
+/** @returns One rate for each language: none is hidden inside a larger one. Pure. */
+export function languageRates(texts: readonly Rated[]): LanguageRate[] {
+    const weightOf = (some: readonly Rated[]): number => some.reduce((sum, { weight }) => sum + weight, 0);
+    const recipesOf = (some: readonly Rated[]): number => new Set(some.map(({ recipeId }) => recipeId)).size;
+
+    return [...new Set(texts.map((text) => text.language))]
+        .sort((a, b) => a.localeCompare(b))
+        .map((language) => {
+            const own = texts.filter((text) => text.language === language);
+            const judged = own.filter((text) => text.measured);
+            const refused = judged.filter((text) => text.refused);
+            const proved = refused.length === 0 && judged.length === own.length && recipesOf(judged) >= PROVING_RECIPES;
+            const held = weightOf(refused) * 100 <= weightOf(judged) ? 'holds on this set' : 'does not hold';
+
+            return {
+                language,
+                refused: weightOf(refused),
+                judged: weightOf(judged),
+                refusedRecipes: recipesOf(refused),
+                recipes: recipesOf(judged),
+                word: proved ? 'proved' : held,
+            };
+        });
+}
+
 const spanOf = (ratios: readonly (number | undefined)[]): { least: number; most: number } | undefined => {
     const numbers = ratios.filter((ratio) => ratio !== undefined);
 

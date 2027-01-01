@@ -188,7 +188,7 @@ export const Button: FC<ButtonProps> = (props) => {
             <Elevated
                 // Kept, so the dim never moves the pill into it (`nativeFlattenFlips.test.ts`).
                 collapsable={false}
-                level="sm"
+                level="edge"
                 borderRadius="$full"
                 backgroundColor="$backFill"
                 opacity={inactive ? dimmedOpacity : 1}

@@ -172,6 +172,8 @@ export const elevation = {
     ],
     xl: [{ offsetX: 0, offsetY: 12, blur: 30, spread: 0, color: '10,20,30', opacity: 0.18 }],
     glow: [{ offsetX: 0, offsetY: 0, blur: 0, spread: 3, color: rgbTriplet(palette.steel), opacity: 0.25 }],
+    // On a ground of its own colour, the shadow is the control's only edge.
+    edge: [{ offsetX: 0, offsetY: 1, blur: 4, spread: 0, color: '20,44,66', opacity: 0.16 }],
     // A dock's shadow goes up, onto the page it covers. Android's `elevation` cannot, so native draws it as `boxShadow`.
     up: [
         { offsetX: 0, offsetY: -1, blur: 2, spread: 0, color: '20,44,66', opacity: 0.1 },

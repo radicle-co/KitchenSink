@@ -17,6 +17,7 @@ import { z } from 'zod';
 
 import { holdsAddress } from './holdsAddress.js';
 import { holdsControlCharacter, holdsDirectionControl, withoutInvisible } from './invisibleCharacters.js';
+import { stepCountRange } from './stepCountRange.js';
 
 /** The most text one written step may hold. */
 const MAX_STEP_CHARS = 2_000;
@@ -105,7 +106,7 @@ export function parseStepAnswer(raw: string, sourceStepCount: number): StepAnswe
         return refuse(wrapsAnswer(raw) ? 'outsideList' : 'unreadable');
     }
 
-    if (stepCount(json) > Math.min(2 * sourceStepCount + 1, MAX_STEPS)) {
+    if (stepCount(json) > Math.min(stepCountRange(sourceStepCount).most, MAX_STEPS)) {
         return refuse('overCap');
     }
 

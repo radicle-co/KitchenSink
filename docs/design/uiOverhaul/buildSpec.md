@@ -168,38 +168,52 @@ readers onto it, then delete the old key.
 
 <!-- BEGIN generated:colorRoles. Do not edit by hand: run `npm run docs:generate --workspace=packages/tools/docgen-components`. -->
 
-| Role            | Light                       | Dark                      |
-| --------------- | --------------------------- | ------------------------- |
-| `canvas`        | `#EFF3F6` (`fog`)           | `#0E161E`                 |
-| `paper`         | `#FCFDFF` (`cloud`)         | `#172029`                 |
-| `ink`           | `#171B20` (`charcoal`)      | `#EBEFF2`                 |
-| `inkMuted`      | `#5C646E` (`slate`)         | `#A3ACB6`                 |
-| `lineControl`   | `#80878F` (`pewter`)        | `#7D8792`                 |
-| `lineDivider`   | `#DFE3E8` (`mist`)          | `#262F38`                 |
-| `action`        | `#325C7F` (`steel`)         | `#96BCDE`                 |
-| `actionText`    | `#325C7F` (`steel`)         | `#96BCDE`                 |
-| `selectedFill`  | `#E4EEF7`                   | `#1F3548`                 |
-| `selectedEdge`  | `#325C7F` (`steel`)         | `#96BCDE`                 |
-| `hereBar`       | `#325C7F` (`steel`)         | `#96BCDE`                 |
-| `focusRing`     | `#325C7F` (`steel`)         | `#96BCDE`                 |
-| `rating`        | `#171B20` (`charcoal`)      | `#EBEFF2`                 |
-| `attention`     | `#8C5A00` (`warning-dark`)  | `#EFBA64`                 |
-| `attentionTint` | `rgba(245, 176, 65, 0.2)`   | `rgba(245, 176, 65, 0.2)` |
-| `accentTint`    | `#E9F1F9`                   | `#2A3D50`                 |
-| `danger`        | `#C05238` (`error`)         | `#E07A60`                 |
-| `dangerText`    | `#A53E27` (`error-dark`)    | `#EC8E76`                 |
-| `paperRaised`   | `#FFFFFF` (`snow`)          | `#212B36`                 |
-| `paperOverlay`  | `#FFFFFF` (`snow`)          | `#26313D`                 |
-| `raisedEdge`    | `#FFFFFF` (`snow`)          | `#39434D`                 |
-| `surfaceMuted`  | `#E9EDF2` (`pearl`)         | `#212B36`                 |
-| `inverse`       | `#171B20` (`charcoal`)      | `#EBEFF2`                 |
-| `inverseInk`    | `#FFFFFF` (`snow`)          | `#171B20`                 |
-| `inverseAction` | `#96BCDE` (`steel-light`)   | `#325C7F`                 |
-| `photoChip`     | `rgba(252, 253, 255, 0.94)` | `rgba(23, 32, 41, 0.86)`  |
-| `scrim`         | `rgba(10, 16, 24, 0.42)`    | `rgba(0, 0, 0, 0.66)`     |
-| `onAction`      | `#FFFFFF` (`snow`)          | `#0E161E`                 |
-| `actionPressed` | `#264A68` (`ocean-dark`)    | `#B4CFE8`                 |
-| `dangerPressed` | `#A33F2A`                   | `#CC6A52`                 |
+| Role            | Light                       | Dark                        |
+| --------------- | --------------------------- | --------------------------- |
+| `canvas`        | `#EFF3F6` (`fog`)           | `#0E161E`                   |
+| `paper`         | `#FCFDFF` (`cloud`)         | `#172029`                   |
+| `ink`           | `#171B20` (`charcoal`)      | `#EBEFF2`                   |
+| `inkMuted`      | `#5C646E` (`slate`)         | `#A3ACB6`                   |
+| `lineControl`   | `#80878F` (`pewter`)        | `#7D8792`                   |
+| `lineDivider`   | `#DFE3E8` (`mist`)          | `#262F38`                   |
+| `action`        | `#325C7F` (`steel`)         | `#96BCDE`                   |
+| `actionText`    | `#325C7F` (`steel`)         | `#96BCDE`                   |
+| `selectedFill`  | `#E4EEF7`                   | `#1F3548`                   |
+| `selectedEdge`  | `#325C7F` (`steel`)         | `#96BCDE`                   |
+| `hereBar`       | `#325C7F` (`steel`)         | `#96BCDE`                   |
+| `focusRing`     | `#325C7F` (`steel`)         | `#96BCDE`                   |
+| `rating`        | `#171B20` (`charcoal`)      | `#EBEFF2`                   |
+| `attention`     | `#8C5A00` (`warning-dark`)  | `#EFBA64`                   |
+| `attentionTint` | `rgba(245, 176, 65, 0.2)`   | `rgba(245, 176, 65, 0.2)`   |
+| `accentTint`    | `#E9F1F9`                   | `#2A3D50`                   |
+| `danger`        | `#C05238` (`error`)         | `#E07A60`                   |
+| `dangerText`    | `#A53E27` (`error-dark`)    | `#EC8E76`                   |
+| `paperRaised`   | `#FFFFFF` (`snow`)          | `#212B36`                   |
+| `paperOverlay`  | `#FFFFFF` (`snow`)          | `#26313D`                   |
+| `raisedEdge`    | `#FFFFFF` (`snow`)          | `#39434D`                   |
+| `surfaceMuted`  | `#E9EDF2` (`pearl`)         | `#212B36`                   |
+| `inverse`       | `#171B20` (`charcoal`)      | `#EBEFF2`                   |
+| `inverseInk`    | `#FFFFFF` (`snow`)          | `#171B20`                   |
+| `inverseAction` | `#96BCDE` (`steel-light`)   | `#325C7F`                   |
+| `photoChip`     | `rgba(252, 253, 255, 0.94)` | `rgba(23, 32, 41, 0.86)`    |
+| `scrim`         | `rgba(10, 16, 24, 0.42)`    | `rgba(0, 0, 0, 0.66)`       |
+| `onAction`      | `#FFFFFF` (`snow`)          | `#0E161E`                   |
+| `actionPressed` | `#264A68` (`ocean-dark`)    | `#B4CFE8`                   |
+| `dangerPressed` | `#A33F2A`                   | `#CC6A52`                   |
+| `paperCalm`     | `#EEF4F9`                   | `#0E161E`                   |
+| `inkSoft`       | `#3C4A57`                   | `#C3CBD3`                   |
+| `actionSoft`    | `#D3E3F0`                   | `#33506A`                   |
+| `onActionSoft`  | `#1C3D58`                   | `#CFE1F0`                   |
+| `chipFill`      | `#E6EFF6`                   | `#2A3642`                   |
+| `lineRule`      | `#A9BFD1`                   | `#44525F`                   |
+| `ringing`       | `#FBD080`                   | `#EFBA64`                   |
+| `onRinging`     | `#171B20` (`charcoal`)      | `#171B20`                   |
+| `onRingingFill` | `#FFFFFF` (`snow`)          | `#FFFFFF`                   |
+| `ringingButton` | `rgba(255, 255, 255, 0.7)`  | `rgba(255, 255, 255, 0.7)`  |
+| `readingGround` | `#FFFFFF` (`snow`)          | `#172029`                   |
+| `backFill`      | `#FFFFFF` (`snow`)          | `#33404D`                   |
+| `progressFill`  | `#264A68` (`ocean-dark`)    | `#96BCDE`                   |
+| `progressTrack` | `rgba(38, 74, 104, 0.18)`   | `rgba(150, 188, 222, 0.22)` |
 
 <!-- END generated:colorRoles -->
 
@@ -237,6 +251,20 @@ What each role is for:
 | `onAction`      | the label on an `action` or `danger` fill                                            |
 | `actionPressed` | the `action` fill under a press or a fine-pointer hover                              |
 | `dangerPressed` | the `danger` fill under a press or a fine-pointer hover                              |
+| `readingGround` | the ground of cooking mode's step, and the fade at its edges                         |
+| `paperCalm`     | the ground of the coming steps in cooking mode                                       |
+| `inkSoft`       | the text of the next step and of later steps in cooking mode                         |
+| `actionSoft`    | the quiet fill of the Start timer button                                             |
+| `onActionSoft`  | the label on `actionSoft`, `backFill` and `chipFill`                                 |
+| `chipFill`      | the fill of cooking mode's header pills                                              |
+| `backFill`      | the fill of the Back button in cooking mode                                          |
+| `progressFill`  | the filled part of a timer's progress line                                           |
+| `progressTrack` | the track of a timer's progress line                                                 |
+| `lineRule`      | the divider under a step when no timer runs. **Never text.**                         |
+| `ringing`       | the ground of a timer that is done, ringing or silenced. Amber means nothing else    |
+| `onRinging`     | words, icons, the focus ring and the bell and Stop fill on the `ringing` ground      |
+| `onRingingFill` | the label on the Stop fill of a ringing timer                                        |
+| `ringingButton` | the fill of the other button on the `ringing` ground                                 |
 
 Cover and illustration tints come from `covers.ts`, never from a role. A tint never marks a control edge, a label or a
 state.
@@ -272,6 +300,10 @@ yet. The table below is generated from `typeRole`. A size is one of 14, 16, 18 o
 | `figureInline` | Inter   | size of its line | 600    | size of its line | tabular, lining |
 | `figureStat`   | Inter   | 18               | 600    | 24               | tabular, lining |
 | `figureLarge`  | Inter   | 28               | 600    | 32               | tabular, lining |
+| `stepText`     | Manrope | 28               | 600    | 36               |                 |
+| `timerFigure`  | Manrope | 28               | 600    | 36               | tabular, lining |
+| `timerName`    | Manrope | 18               | 600    | 24               |                 |
+| `stepLabel`    | Manrope | 14               | 600    | 20               |                 |
 
 <!-- END generated:typeRoles -->
 
@@ -293,9 +325,14 @@ The default rule of each role:
 | `figureInline` | never wraps                                                       |
 | `figureStat`   | never wraps                                                       |
 | `figureLarge`  | never wraps                                                       |
+| `stepText`     | wrap. The step never shrinks, it scrolls                          |
+| `timerFigure`  | never wraps                                                       |
+| `timerName`    | per element                                                       |
+| `stepLabel`    | per element                                                       |
 
 - **Manrope sets names only:** the greeting, large titles, the recipe title, a collection name, the monogram cover,
-  the wordmark. **It never sets a number.** Every amount, time, count, kcal and serving uses a figure role.
+  the wordmark, and the cooking page's `stepText`, `timerName` and `stepLabel`. **It never sets a number**, except
+  `timerFigure`, the cooking countdown (D172). Every amount, time, count, kcal and serving uses a figure role.
 - Inputs never go below 16 px, so iOS Safari does not zoom.
 - A native role selects a **face per weight** from `displayFontFace` or `bodyFontFace` (`scale.ts`), never
   `fontFamily` plus `fontWeight` together. `nativeFontFace.test.ts` guards the faces.

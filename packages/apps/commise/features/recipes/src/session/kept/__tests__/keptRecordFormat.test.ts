@@ -131,7 +131,7 @@ const COMMON = [
 
 const FIELD_SOURCES = {
     running: { reducer: [...COMMON, 'endsAt'], recordOnly: [] },
-    paused: { reducer: [...COMMON, 'remainingMs'], recordOnly: ['pausedAt'] },
+    paused: { reducer: [...COMMON, 'remainingMs', 'pausedAt'], recordOnly: [] },
     ringing: { reducer: [...COMMON, 'endedAt'], recordOnly: [] },
     endedAway: { reducer: [...COMMON, 'endedAt'], recordOnly: ['announcedAt'] },
 } as const;
@@ -166,7 +166,10 @@ const BASE_HOMES = {
  */
 const REDUCER_HOMES = {
     running: { ...BASE_HOMES, kind: 'stored', endsAt: 'stored' } satisfies Record<keyof RunningTimer, FieldHome>,
-    paused: { ...BASE_HOMES, kind: 'stored', remainingMs: 'stored' } satisfies Record<keyof PausedTimer, FieldHome>,
+    paused: { ...BASE_HOMES, kind: 'stored', remainingMs: 'stored', pausedAt: 'stored' } satisfies Record<
+        keyof PausedTimer,
+        FieldHome
+    >,
     ringing: { ...BASE_HOMES, kind: 'stored', endedAt: 'stored' } satisfies Record<keyof RingingTimer, FieldHome>,
     endedAway: { ...BASE_HOMES, kind: 'stored', endedAt: 'stored' } satisfies Record<keyof EndedAwayTimer, FieldHome>,
 } satisfies Record<ActiveTimer['kind'], Readonly<Record<string, FieldHome>>>;

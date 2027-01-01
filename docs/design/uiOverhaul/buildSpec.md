@@ -335,7 +335,8 @@ The default rule of each role:
 | `bodyStrong`      | wrap                                                              |
 
 - **Manrope sets names only:** the greeting, large titles, the recipe title, a collection name, the monogram cover,
-  the wordmark, and the cooking page's `stepText`, `timerName`, `timerNameNarrow` and `stepLabel`. **It never sets a number**, except
+  the wordmark, and the cooking page's `stepText`, `timerName`, `timerNameNarrow` and `stepLabel`.
+  **It never sets a number**, except
   `timerFigure`, the cooking countdown (D172). Every amount, time, count, kcal and serving uses a figure role.
 - Inputs never go below 16 px, so iOS Safari does not zoom.
 - A native role selects a **face per weight** from `displayFontFace` or `bodyFontFace` (`scale.ts`), never

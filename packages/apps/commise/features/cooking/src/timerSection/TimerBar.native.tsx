@@ -1,11 +1,11 @@
 import { gapFor } from '@commise/ui/gap';
 import { PressScale } from '@commise/ui/press-scale';
 import { Text, useTextScale } from '@commise/ui/text';
+import { snugButtonHeight } from '@commise/ui/button';
 import { typeRole } from '@commise/ui/typography';
 import type { FC } from 'react';
 import { XStack, YStack } from 'tamagui';
 
-import { barRowHeight } from './barFit.js';
 import { GrabBar } from './GrabBar.native.js';
 import type { TimerBarProps } from './sectionProps.js';
 import { TimerLine } from './TimerLine.native.js';
@@ -35,7 +35,7 @@ export const TimerBar: FC<TimerBarProps> = ({ time, timeInk, fill, fraction, chi
                     flexWrap="wrap"
                     alignContent="center"
                     alignItems="baseline"
-                    minHeight={barRowHeight(scale)}
+                    minHeight={snugButtonHeight(scale, 'mdSnug')}
                     columnGap={gapFor('between', typeRole.timerFigure.lineHeight * scale)}
                 >
                     <Text typeRole="timerFigure" color={`$${timeInk}` as const}>

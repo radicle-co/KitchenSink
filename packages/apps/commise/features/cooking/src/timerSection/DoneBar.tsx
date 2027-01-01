@@ -4,17 +4,12 @@ import { Surface } from '@commise/ui/surface-tone';
 import type { FC } from 'react';
 
 import { PAGE_CLASS } from '../page/pageLayout.js';
+import { BAR_NAME_CLASS } from './BarName.js';
 import { GrabBar } from './GrabBar.js';
 import { RingingBell } from './RingingBell.js';
 import type { DoneBarProps } from './sectionProps.js';
 import { TIMER_SECTION_FOCUS_ID } from './timerFocusIds.js';
 import { useTimerFocus } from './useTimerFocus.js';
-
-const NAME = {
-    timerFigure: 'font-display text-timer-figure',
-    timerName: 'font-display text-timer-name',
-    timerNameNarrow: 'font-display text-timer-name-narrow',
-} as const;
 
 /**
  * The closed section of a timer that is done or ringing: one button on the amber, with the bell at the far left.
@@ -40,7 +35,7 @@ export const DoneBar: FC<DoneBarProps> = ({ name, nameRole, doneWord, lines, chi
                         className="flex flex-wrap items-baseline"
                         style={{ columnGap: `calc(${gapCss('between', 'timerFigure')} / 2)` }}
                     >
-                        <span className={`break-words ${NAME[nameRole]}`}>{name}</span>
+                        <span className={`break-words ${BAR_NAME_CLASS[nameRole]}`}>{name}</span>
                         {doneWord === undefined ? null : <span className="text-body-strong">{doneWord}</span>}
                         {children}
                     </span>

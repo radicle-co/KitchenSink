@@ -46,9 +46,6 @@ export interface BarForm {
     readonly ago: boolean;
 }
 
-/** The height of the bar's row on native at the cook's text size, the web's `min-h-[max(48px,1.5rem+16px)]`. Pure. */
-export const barRowHeight = (scale: number): number => Math.max(48, 24 * scale + 16);
-
 /** Parts of one line of a waiting bar, one sentence each. Pure. */
 const sentences = (parts: readonly (string | undefined)[]): string =>
     parts.filter((part) => part !== undefined && part !== '').join('. ');

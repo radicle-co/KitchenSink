@@ -1,8 +1,8 @@
-import { Text, useTextScale } from '@commise/ui/text';
+import { Text } from '@commise/ui/text';
 import type { FC } from 'react';
-import { useWindowDimensions } from 'react-native';
 import { XStack, YStack } from 'tamagui';
 
+import { useCookingRoom } from '../room/useCookingRoom.js';
 import { isNarrowestPage, isNarrowPage } from './narrowPage.js';
 import type { LiveRowLayoutProps } from './sectionProps.js';
 import { timeParts } from './timeParts.js';
@@ -27,8 +27,8 @@ export const LiveRowLayout: FC<LiveRowLayoutProps> = ({
     fill,
     children,
 }) => {
-    const { width } = useWindowDimensions();
-    const scale = useTextScale();
+    // The page less its safe areas, which the raw window still holds.
+    const { width, scale } = useCookingRoom();
     const narrow = isNarrowPage(width, scale);
     const unitRole = isNarrowestPage(width, scale) ? 'stepLabel' : 'timerFigure';
     const ink = timeInk === 'ink' ? '$ink' : '$inkSoft';

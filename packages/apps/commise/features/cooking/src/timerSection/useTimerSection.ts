@@ -43,7 +43,7 @@ export interface TimerSectionInput {
     /** The page, which decides the column of a done row's words. */
     readonly room: CookingRoom;
     readonly focus: Pick<FocusRequestStore, 'request'>;
-    /** Whether this device has shown the first timer's hint. */
+    /** Whether this device has shown the first timer's hint. The same object on every draw, or it is read again. */
     readonly hint: CookingHintRecord;
     /** The step on screen, for Start. */
     readonly step: {

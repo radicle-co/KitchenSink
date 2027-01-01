@@ -2,11 +2,11 @@ import { gapFor } from '@commise/ui/gap';
 import { PressScale } from '@commise/ui/press-scale';
 import { Surface } from '@commise/ui/surface-tone';
 import { Text, useTextScale } from '@commise/ui/text';
+import { snugButtonHeight } from '@commise/ui/button';
 import { typeRole } from '@commise/ui/typography';
 import type { FC } from 'react';
 import { XStack, YStack } from 'tamagui';
 
-import { barRowHeight } from './barFit.js';
 import { GrabBar } from './GrabBar.native.js';
 import { RingingBell } from './RingingBell.native.js';
 import type { DoneBarProps } from './sectionProps.js';
@@ -53,7 +53,7 @@ export const DoneBar: FC<DoneBarProps> = ({ name, nameRole, doneWord, lines, chi
                             testID="bar-row"
                             alignItems="center"
                             gap="$3"
-                            minHeight={barRowHeight(scale) + UNDER_ROW_PX}
+                            minHeight={snugButtonHeight(scale, 'mdSnug') + UNDER_ROW_PX}
                         >
                             <RingingBell />
                             <YStack flex={1}>

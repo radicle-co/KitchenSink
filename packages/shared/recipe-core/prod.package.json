@@ -22,6 +22,10 @@
             "types": "./dist/publicReaderToken.d.ts",
             "default": "./dist/publicReaderToken.js"
         },
+        "./locales/route-regions": {
+            "types": "./dist/locales/routeRegions.generated.d.ts",
+            "default": "./dist/locales/routeRegions.generated.js"
+        },
         "./source-event-names": {
             "types": "./dist/sourceEventNames.d.ts",
             "default": "./dist/sourceEventNames.js"

@@ -105,10 +105,10 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen
 - coverage: its three claims stay. The side space of the real bar is held by "gives the closed bar its own space at both sides" in `CookingScreen.section.native.test`, red without `paddingHorizontal` in `TimerBar.native`.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCookingAlarm.integration.test.tsx` blob=c7c55b6953846bfe143c0cc8ad2c81c9f5326d2e
+TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCookingAlarm.integration.test.tsx` blob=f6fa0afdaf840d27a740bd0baa4f49b25b0e1b69
 
 - kind: fixtureEdit
-- reason: the dock is made by the screen and section hooks. Stop and "+ 5 min" with the section closed move the focus to the closed bar (U9). The next ring without a body uses a timer of another recipe, since the screen moves an unmatched timer of its own recipe.
+- reason: the dock is made by the screen and section hooks. Stop and "+ 5 min" with the section closed move the focus to the closed bar (U9). The next ring without a body uses a timer of another recipe, since the screen moves an unmatched timer of its own recipe. The hook now takes `shown`, and every row passes true.
 - coverage: every row kept, with the new row "+ time with the section closed: to the closed bar".
 - reviewer: qse
 

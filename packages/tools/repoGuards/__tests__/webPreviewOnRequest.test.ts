@@ -30,7 +30,7 @@ describe('vercel.json git.deploymentEnabled', () => {
         expect(buildsOnPush('main')).toBe(true);
     });
 
-    it.each(['x', 'fix/x', 'dependabot/npm/x', 'main-fix', 'release/main'])(
+    it.each(['x', 'fix/x', 'dependabot/npm/x', 'main-fix', 'release/main', 'main/hotfix'])(
         'builds nothing for a push to %s',
         (branch) => {
             expect(buildsOnPush(branch)).toBe(false);

@@ -194,6 +194,13 @@ const green = (sha: string): Run => ({ sha, conclusion: 'success', jobs: [job('s
 const failed = (sha: string): Run => ({ sha, conclusion: 'failure', jobs: [job('failure')] });
 /** A run that a newer one replaced while it waited: GitHub lists no job for it. */
 const replaced = (sha: string): Run => ({ sha, conclusion: 'cancelled', jobs: [] });
+/** The run that is asking, as GitHub lists it: its deploy job is going. */
+const running = (sha: string): Run => ({
+    sha,
+    status: 'in_progress',
+    conclusion: null,
+    jobs: [job(null, 'in_progress')],
+});
 
 interface Scenario {
     readonly history: History;
@@ -359,12 +366,12 @@ describe('changedSinceDeploy evaluate: what is counted', () => {
         const outcome = evaluate({
             history,
             own,
-            runs: [replaced(recipe), replaced(stacks), green(deployed)],
+            runs: [running(own), replaced(recipe), replaced(stacks), green(deployed)],
         });
 
         expect(outcome.deploys).toEqual(deploys(...AFTER_GLOBAL, 'recipe'));
         expect(outcome.log).toContain(`counting from ${deployed}`);
-        expect(outcome.argv).toContain('runs?branch=main&');
+        expect(outcome.argv).toContain('repos/o/r/actions/workflows/prod-deploy.yml/runs?branch=main&');
     });
 
     it('deploys what a failed run left behind (AE2)', () => {
@@ -449,7 +456,14 @@ describe('changedSinceDeploy evaluate: what is counted', () => {
 
     it('deploys nothing when the green run is started again, and says so (AE6b)', () => {
         const { history, recipe } = threeMerges();
-        const outcome = evaluate({ history, own: recipe, attempt: 2, runs: [green(recipe)] });
+        // Its first attempt ended green and this one is going: both stand in the one run's jobs.
+        const again: Run = {
+            sha: recipe,
+            status: 'in_progress',
+            conclusion: null,
+            jobs: [job('success'), job(null, 'in_progress')],
+        };
+        const outcome = evaluate({ history, own: recipe, attempt: 2, runs: [again] });
 
         expect(outcome.status).toBe(0);
         expect(outcome.deploys).toEqual(NOTHING);
@@ -494,9 +508,24 @@ describe('changedSinceDeploy evaluate: an old run is refused', () => {
 
     it('a run older than one whose deploy job is still going', () => {
         const { history, deployed, stacks, recipe } = threeMerges();
-        const running: Run = { sha: recipe, status: 'in_progress', conclusion: null, jobs: [job(null, 'in_progress')] };
 
-        expectRefused(evaluate({ history, own: stacks, attempt: 2, runs: [running, green(deployed)] }));
+        expectRefused(evaluate({ history, own: stacks, attempt: 2, runs: [running(recipe), green(deployed)] }));
+    });
+
+    it.each(['failure', 'timed_out'])('a run older than one whose deploy job ended %s with no step listed', (end) => {
+        const { history, deployed, stacks, recipe } = threeMerges();
+        const newer: Run = { sha: recipe, conclusion: end, jobs: [job(end, 'completed', 0)] };
+
+        expectRefused(evaluate({ history, own: stacks, attempt: 2, runs: [newer, green(deployed)] }));
+    });
+
+    it('does not refuse for a newer run whose deploy job was cancelled before it ran', () => {
+        const { history, deployed, stacks, recipe } = threeMerges();
+        const newer: Run = { sha: recipe, conclusion: 'cancelled', jobs: [job('cancelled', 'completed', 0)] };
+
+        expect(evaluate({ history, own: stacks, attempt: 2, runs: [newer, green(deployed)] }).deploys).toEqual(
+            deploys(...AFTER_GLOBAL),
+        );
     });
 
     it('a first push run that is older than the green deploy', () => {
@@ -537,7 +566,11 @@ describe('changedSinceDeploy evaluate: when the count cannot be told', () => {
     it('refuses a repeated run when GitHub does not answer (AE6c)', () => {
         const { history, recipe } = threeMerges();
 
-        expectRefused(evaluate({ history, own: recipe, attempt: 2, runs: 'FAIL' }));
+        const outcome = evaluate({ history, own: recipe, attempt: 2, runs: 'FAIL' });
+
+        expectRefused(outcome);
+        // The way on is said outright: this run may have replaced nothing.
+        expect(outcome.log).toContain('nothing is deployed; start a run by hand on main');
     });
 
     it.each([

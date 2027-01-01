@@ -100,7 +100,8 @@ changed_since_find_deploy() {
             ! verdict=$(jq -r --arg name "$CHANGED_SINCE_JOB" '
                 [.jobs[] | select(.name == $name)]
                 | if any(.conclusion == "success") then "green"
-                  elif any(.status == "in_progress" or ((.steps // []) | length) > 0) then "started"
+                  elif any(.status == "in_progress" or .conclusion == "failure" or .conclusion == "timed_out"
+                      or ((.steps // []) | length) > 0) then "started"
                   elif length > 0 then "waited"
                   else "absent" end' <<<"$jobs"); then
             WHY="the answer about the jobs of run ${id} was not a list of jobs"
@@ -288,7 +289,7 @@ changed_since_evaluate() {
                     "deploy: nothing is deployed; ${CHANGED_SINCE_REPEAT_HINT}"
             else
                 echo "::error::this run is a repeated one and what was deployed last cannot be told (${WHY}):" \
-                    "nothing is deployed; ${CHANGED_SINCE_REPEAT_HINT}"
+                    "nothing is deployed; start a run by hand on main, also if this run replaced a waiting one"
             fi
             return 1
             ;;

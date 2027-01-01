@@ -846,6 +846,17 @@ describe('RecipesService.list', () => {
         expect(response.data).toHaveLength(1);
     });
 
+    it('answers the whole cover address of a row that has a cover key', async () => {
+        const coverPhotoKey = 'recipes/01JOWNER/r-1/photos/p1.thumb.jpg';
+        const dal = fakeRecipesDal({
+            findAll: vi.fn().mockResolvedValue({ rows: [{ ...aggregate(), coverPhotoKey }], total: 1 }),
+        });
+
+        const response = await newService(dal).list(OWNER, { page: 1, pageSize: 2, sortBy: 'updatedAt' });
+
+        expect(response.data[0]?.coverPhotoUrl).toBe(`${RECIPE_PHOTOS_CDN}/${coverPhotoKey}`);
+    });
+
     it('carries holdsPrivateFood from the DAL on every list item (revision 4, F7), true or false', async () => {
         const dal = fakeRecipesDal({
             findAll: vi.fn().mockResolvedValue({

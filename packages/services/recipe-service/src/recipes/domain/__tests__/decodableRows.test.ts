@@ -21,9 +21,7 @@ describe('decodableRows', () => {
         expect(decodableRows(rows, decode)).toEqual({ read: ['a', 'c'], skipped: [rows[1]] });
     });
 
-    it('lets every other error go on', () => {
-        const fault = new TypeError('not an origin fault');
-
+    it.each([new TypeError('not an origin fault'), new Error('not an origin fault')])('lets %o go on', (fault) => {
         expect(() =>
             decodableRows([{}], () => {
                 throw fault;

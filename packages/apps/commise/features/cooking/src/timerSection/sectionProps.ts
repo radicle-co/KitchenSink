@@ -54,3 +54,28 @@ export interface DoneBarProps extends ClosedBarProps {
     /** The rows under the name: how long ago, the other recipe and what a tap does, already joined as they fit. */
     readonly lines: readonly string[];
 }
+
+/** A sign-only button of a row. */
+export interface RowControl {
+    readonly accessibilityLabel: string;
+    readonly onPress: () => void;
+}
+
+/** A running or paused row. `toggle` is the pause button of one and the resume button of the other. */
+export interface LiveTrayRowProps {
+    readonly time: string;
+    readonly name: string;
+    /** Where the timer is: its step, or its recipe. */
+    readonly line: string;
+    /** The name of the row. */
+    readonly spoken: string;
+    readonly fraction: number;
+    readonly toggle: RowControl;
+    readonly cancel: RowControl;
+}
+
+/** What both live rows are laid out from. The buttons are children. */
+export interface LiveRowLayoutProps extends Pick<LiveTrayRowProps, 'time' | 'name' | 'line' | 'spoken' | 'fraction'> {
+    readonly fill: TimerLineFill;
+    readonly children: ReactNode;
+}

@@ -58,7 +58,7 @@ const holdsNewWord = (value: unknown, words: ReadonlyMap<string, readonly string
     Object.entries(value).some(([key, word]) => typeof word === 'string' && words.get(key)?.includes(word) === false);
 
 /** A part of an answer that reads as absent when `isNew` says that a newer server's word is in it. */
-const absentWhen = <Schema extends z.ZodType>(isNew: (value: unknown) => boolean, schema: Schema) =>
+export const absentWhen = <Schema extends z.ZodType>(isNew: (value: unknown) => boolean, schema: Schema) =>
     z.preprocess((value) => (isNew(value) ? undefined : value), schema.optional()).optional();
 
 /** A word of a closed list as an answer reads it: absent when a newer server's, so the rest of the answer stands. */

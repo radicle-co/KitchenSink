@@ -36,6 +36,14 @@ describe('the import item view of an older app', () => {
         expect(item(fields)).toStrictEqual({ ...ITEM, ...fields });
     });
 
+    it.each(['bulk', 'paste'])('keeps the channel %s', (channel) => {
+        expect(item({ channel }).channel).toBe(channel);
+    });
+
+    it('reads an unknown channel as absent', () => {
+        expect(item({ channel: 'scan' }).channel).toBeUndefined();
+    });
+
     it('reads an unknown offer as absent', () => {
         expect(item({ offer: { kind: 'sponsored' } }).offer).toBeUndefined();
     });

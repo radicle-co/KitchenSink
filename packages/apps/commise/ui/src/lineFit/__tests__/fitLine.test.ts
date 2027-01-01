@@ -3,11 +3,15 @@ import { describe, expect, it } from 'vitest';
 
 import { boxRoomAt, fitLine, fitRow, keepsHangingIndent, type LineRole, androidHyphenation } from '../fitLine.js';
 import { typeRole } from '../../tokens/typography.js';
-import { softHyphenate } from '../softHyphenate.js';
-import { wordWidthEm } from '../wordWidth.js';
+import { softHyphenate as hyphenateIn } from '../softHyphenate.js';
+import { wordWidthEm as emIn } from '../wordWidth.js';
 
 const SHY = '\u00ad';
 const plain = (text: string): string => text.replaceAll(SHY, '');
+
+/** A width in the face of the reading lines, which every row here is set in. */
+const wordWidthEm = (word: string): number => emIn(word, 'interRegular');
+const softHyphenate = (word: string, maxEm: number): string => hyphenateIn(word, maxEm, 'interRegular');
 
 describe('fitLine', () => {
     // Widths in em: temperature. 6.09, Worcestershire 7.25, Schwarzwälderkirschtorte 12.38. Sizes: 28 and 18 at 1x.

@@ -33,6 +33,10 @@ const CEILING = {
     caption: 2,
     figureStat: 2,
     figureLarge: 1.5,
+    stepText: 2,
+    timerFigure: 2,
+    timerName: 2,
+    stepLabel: 2,
 } as const satisfies Record<Exclude<TypeRole, 'figureInline'>, number>;
 
 const SCALES = [0.85, 1, 1.3, 1.5, 2, 2.643, 3.1] as const;
@@ -79,6 +83,14 @@ describe('scaledTypeMetrics', () => {
         expect(scaledTypeMetrics('readingLarge', 2)).toEqual({ fontSize: 56, lineHeight: '72px' });
         expect(scaledTypeMetrics('readingLarge', 3)).toEqual({ fontSize: 56, lineHeight: '72px' });
     });
+
+    it.each(['stepText', 'timerFigure'] as const)(
+        'draws %s at 56 on a 72 px leading at 2x, and stops there',
+        (role) => {
+            expect(scaledTypeMetrics(role, 2)).toEqual({ fontSize: 56, lineHeight: '72px' });
+            expect(scaledTypeMetrics(role, 3)).toEqual({ fontSize: 56, lineHeight: '72px' });
+        },
+    );
 
     // figureLarge is the timer row's time, a display-sized figure: it takes the display cap (1.5x), not the reading
     // cap. 3x is the assertion that tells DISPLAY_FONT_SCALE_CAP from FONT_SCALE_CAP: 28 x 1.5 = 42, 28 x 2 = 56.

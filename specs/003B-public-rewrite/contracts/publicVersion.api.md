@@ -54,7 +54,10 @@ source?:           { classification: 'open' | 'thirdParty' | 'paid', domain: str
 offer?:            PublicVersionOffer
 publicVersionJob?: { jobId, state } | null
 unreadLines?:      { place, text }[]
+channel?:          'bulk' | 'paste'
 ```
+
+A client offers a public version only for an item whose `channel` is `paste`. A new channel word reads as absent.
 
 `classification` is `paid` only for a clearly read paid signal. A page on the paid list with no clear signal, and an
 unknown signal, read `thirdParty` with `offer.credit: 'paid'` (FR-012b).

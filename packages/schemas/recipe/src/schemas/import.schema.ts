@@ -71,10 +71,12 @@ import {
     INT4_CEILING,
     MAX_PARSE_JOB_LINES,
     PARSE_JOB_LINE_MAX_CHARS,
+    isNewWord,
 } from '@kitchensink/recipe-core';
 
 import { parseProposalMatchSchema, recipeLineIndexSchema } from './parseJobs.schema.js';
 import {
+    absentWhen,
     publicVersionOfferViewSchema,
     publicVersionSourceViewSchema,
     unreadLinesSchema,
@@ -321,6 +323,12 @@ export const importMatchModeSchema = z.enum(['keepAsWritten', 'bindBest', 'revie
 /** One match mode. */
 export type ImportMatchMode = z.infer<typeof importMatchModeSchema>;
 
+/**
+ * What a create is: a file of recipes (`bulk`), or one pasted recipe (`paste`). `IMPORT_ITEM_CHANNELS` in the table's
+ * mirror owns the same set; `importSchemaParity.test.ts` compares them.
+ */
+export const importItemChannelSchema = z.enum(['bulk', 'paste']);
+
 /** Where an item stands. `ready` is not a stage: readiness is computed from the lines. */
 export const importStageSchema = z.enum(['received', 'parsing', 'matched', 'saved']);
 
@@ -356,9 +364,15 @@ export const createImportRequestSchema = z
         /** Public or private for every recipe, unless one overrides it. The visibility policy decides what each label allows. */
         visibility: recipeVisibilitySchema,
         items: importItemsSchema,
+        /** Absent means `bulk`. Fixed at the create: a later request for items cannot say it. */
+        channel: importItemChannelSchema.optional(),
     })
     .refine((body) => body.items.every((item) => item.ordinal < body.expectedTotal), {
         message: 'an item ordinal is at or past expectedTotal',
+    })
+    .refine((body) => body.channel !== 'paste' || body.expectedTotal === 1, {
+        message: 'a paste holds exactly one recipe',
+        path: ['expectedTotal'],
     });
 
 /** Body of `POST /api/v1/import`. */
@@ -612,6 +626,8 @@ export const importItemSummarySchema = z.object({
     publicVersionJob: publicVersionJobViewSchema.nullable().optional(),
     /** The lines that could not be read, for the cook to correct or leave out. */
     unreadLines: unreadLinesSchema.optional(),
+    /** How the recipe came in. A client offers a public version only for a `paste` item. */
+    channel: absentWhen((value) => isNewWord(value, importItemChannelSchema.options), importItemChannelSchema),
 });
 
 /** One item as the list shows it. */

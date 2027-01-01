@@ -242,12 +242,33 @@ interface CookingAddTimerMessages {
 
 /** What cooking mode says on the way out while a timer of this recipe is still counting or paused. */
 interface CookingExitMessages {
-    /** A running timer (contains `{label}`). It says where the timer rings, so each platform has its own sentence. */
-    readonly timerRunningWeb: string;
-    /** The same on the phone: the timer rings only while the app is on screen (contains `{label}`). */
-    readonly timerRunningNative: string;
+    /** A running timer (contains `{label}`). It says where the timer rings. */
+    readonly timerRunning: string;
     /** A paused timer (contains `{label}`). */
     readonly timerPaused: string;
+}
+
+/** What the phone's timer alerts say (plan 0020). */
+interface CookingAlertMessages {
+    /** The title for a timer with a name (contains `{name}`). */
+    readonly done: string;
+    /** The title for a timer named by its step (contains `{n}`). */
+    readonly stepDone: string;
+    /** The text under the title (contains `{recipe}` and `{n}`). */
+    readonly place: string;
+    /** The Android name of the channel the alerts use, shown in the phone's settings. */
+    readonly channel: string;
+    /** The row in Profile. */
+    readonly row: {
+        readonly label: string;
+        readonly on: string;
+        readonly off: string;
+        /** The line under the row. The phone's quiet mode has another name on Android. */
+        readonly line: string;
+        readonly lineAndroid: string;
+        /** Spoken only, when the press opens the phone's settings. */
+        readonly opensSettings: string;
+    };
 }
 
 /** Every string the cooking surface says. */
@@ -269,6 +290,7 @@ export interface CookingMessages {
     readonly duration: CookingDurationMessages;
     readonly alarm: CookingAlarmMessages;
     readonly addTimer: CookingAddTimerMessages;
+    readonly alerts: CookingAlertMessages;
 }
 
 export const cookingMessages: LocalizedMessages<CookingMessages> = {
@@ -371,8 +393,7 @@ export const cookingMessages: LocalizedMessages<CookingMessages> = {
             cancelled: '{label} timer cancelled',
         },
         exit: {
-            timerRunningWeb: 'Your {label} timer keeps running. It rings only while this tab is open.',
-            timerRunningNative: 'Your {label} timer keeps running. It rings only while Commise is on screen.',
+            timerRunning: 'Your {label} timer keeps running. It rings only in cooking mode.',
             timerPaused: 'Your {label} timer is paused. Open cooking mode to start it again.',
         },
         duration: {
@@ -399,6 +420,21 @@ export const cookingMessages: LocalizedMessages<CookingMessages> = {
             add10: '+ 10 min',
             notYet: 'Not yet? Add time. The oven sets the pace.',
             rangeNote: 'The recipe says {low} to {high}. Check it now.',
+        },
+        alerts: {
+            done: '{name} done',
+            stepDone: 'Step\u00a0{n} timer done',
+            place: '{recipe}, step\u00a0{n}',
+            channel: 'Timers',
+            row: {
+                label: 'Timer alerts',
+                on: 'On',
+                off: 'Off',
+                line: 'An alert when a timer ends and Commise is closed. You may not hear it on mute or in Focus.',
+                lineAndroid:
+                    'An alert when a timer ends and Commise is closed. You may not hear it on mute or Do Not Disturb.',
+                opensSettings: 'Opens Settings.',
+            },
         },
         addTimer: {
             hoursLabel: 'Hours',

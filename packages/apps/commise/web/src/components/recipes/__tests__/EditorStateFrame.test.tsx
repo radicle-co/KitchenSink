@@ -24,4 +24,16 @@ describe('EditorStateFrame', () => {
         expect(classes).toEqual(expect.arrayContaining(['px-4', 'medium:px-6', 'nav:px-8']));
         expect(classes).toEqual(expect.arrayContaining(EDITOR_GUTTER.split(' ')));
     });
+
+    it('makes the snackbar’s room under its state, which has no frame to do it (#642)', () => {
+        render(
+            <EditorStateFrame>
+                <p role="status">Loading</p>
+            </EditorStateFrame>,
+        );
+
+        expect(screen.getByRole('status').parentElement?.className.split(/\s+/u)).toContain(
+            'pb-[var(--snackbar-room,0px)]',
+        );
+    });
 });

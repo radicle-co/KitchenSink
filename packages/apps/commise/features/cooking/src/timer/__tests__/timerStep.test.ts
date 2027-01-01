@@ -44,10 +44,16 @@ describe('timerStepOf', () => {
         expect(timerStepOf(timerAt(0, 'Roast.'), recipe)).toEqual({ number: 1, lines: [] });
     });
 
-    it('gives the stored place with no lines when two steps share the text, never a guess at one', () => {
+    it('keeps the step and its lines while that step still reads the same, though another step does too', () => {
         const recipe = makeCookingRecipe({ steps: steps('Stir.', 'Chop.', 'Stir.') });
 
-        expect(timerStepOf(timerAt(2, 'Stir.'), recipe)).toEqual({ number: 3, lines: [] });
+        expect(timerStepOf(timerAt(2, 'Stir.'), recipe)).toEqual({ number: 3, lines: ['Stir.'] });
+    });
+
+    it('gives the stored place with no lines when the step moved and two steps share the text, never a guess', () => {
+        const recipe = makeCookingRecipe({ steps: steps('Stir.', 'Chop.', 'Stir.') });
+
+        expect(timerStepOf(timerAt(1, 'Stir.'), recipe)).toEqual({ number: 2, lines: [] });
     });
 
     it('gives no lines for a timer of another recipe, and never throws', () => {

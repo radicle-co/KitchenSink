@@ -8,6 +8,9 @@
  * service's ({@link privateSlotsOf} is a Port over it, ADR-0073).
  */
 import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+
+import type { PasteImportMode } from '@kitchensink/recipe-core';
 
 import { ImportAllowanceDal } from '../common/dal/importAllowance.dal.js';
 import { DrizzleProvider } from '../database/database.module.js';
@@ -19,10 +22,12 @@ import { RecipeImportItemsDal } from './dal/recipeImportItems.dal.js';
 import { RecipeImportLinesDal } from './dal/recipeImportLines.dal.js';
 import { RecipeImportsDal } from './dal/recipeImports.dal.js';
 import { DEFAULT_IMPORT_ADVANCE_LIMITS } from './domain/importLimits.js';
+import { FingerprintKeyModule } from './publicVersion/fingerprintKey.module.js';
 import { ImportController } from './import.controller.js';
 import { ImportService } from './import.service.js';
 import {
     IMPORT_ADVANCE_LIMITS,
+    IMPORT_PASTE_MODE,
     RECIPE_IMPORT_ITEMS_DAL,
     RECIPE_IMPORT_LINES_DAL,
     RECIPE_IMPORTS_DAL,
@@ -32,9 +37,10 @@ import { ImportLineView } from './importLineView.js';
 import { ImportStepService } from './importStep.service.js';
 import { ImportViewBuilder } from './importView.builder.js';
 import { PRIVATE_SLOTS, privateSlotsOf } from './privateSlots.port.js';
+import { FingerprintReadiness } from './publicVersion/fingerprintReadiness.js';
 
 @Module({
-    imports: [RecipesModule, IngredientsModule],
+    imports: [RecipesModule, IngredientsModule, FingerprintKeyModule],
     controllers: [ImportController],
     providers: [
         {
@@ -57,10 +63,19 @@ import { PRIVATE_SLOTS, privateSlotsOf } from './privateSlots.port.js';
         ImportAllowanceDal,
         { provide: IMPORT_ADVANCE_LIMITS, useValue: DEFAULT_IMPORT_ADVANCE_LIMITS },
         {
+            // The boot-time schema always materializes the default, so `getOrThrow` only guards a missing schema.
+            provide: IMPORT_PASTE_MODE,
+            inject: [ConfigService],
+            useFactory: (config: ConfigService): PasteImportMode =>
+                config.getOrThrow<PasteImportMode>('IMPORT_PASTE_MODE'),
+        },
+        {
             provide: PRIVATE_SLOTS,
             inject: [RecipesService],
             useFactory: privateSlotsOf,
         },
+        // A factory: the class takes values that are not providers.
+        { provide: FingerprintReadiness, useFactory: (): FingerprintReadiness => new FingerprintReadiness() },
         ImportViewBuilder,
         ImportLineView,
         ImportService,

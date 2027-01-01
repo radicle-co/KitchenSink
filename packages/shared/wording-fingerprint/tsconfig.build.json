@@ -11,6 +11,7 @@
         "src/**/*.test.ts",
         "src/format1/deriveLookAlikes.ts",
         "src/format1/renderLookAlikes.ts",
-        "src/unicode17/renderTables.ts"
+        "src/unicode17/renderTables.ts",
+        "src/unicode17/renderStandIns.ts"
     ]
 }

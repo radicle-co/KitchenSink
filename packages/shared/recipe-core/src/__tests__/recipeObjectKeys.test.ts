@@ -35,13 +35,14 @@ const OWNER = '01JOWNER0000000000000000A';
 const RECIPE = '00000000-0000-4000-8000-0000000000r1';
 const OBJECT_ID = 'e2b1a0c0-0000-4000-8000-000000000abc';
 
-/**
- * A recipe-photo original object key, built from the SAME authoritative helper the service uses. Pinning
- * containment against this (not a re-spelled literal) is what makes the guarantee structural: a change to
- * `ownerIdPrefix`/`recipePhotoKeyPrefix` that broke containment fails the containment describe below.
- */
-const photoKey = (ownerId: string, recipeId = RECIPE, objectId = OBJECT_ID): string =>
-    recipePhotoOriginalKey(ownerId, recipeId, objectId);
+const KEYS = {
+    ownerKey: parseMediaKey('6f1c2b7a-3d4e-4f5a-9b6c-7d8e9f0a1b2c'),
+    recipeKey: parseMediaKey('0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d'),
+};
+const OTHER_KEY = parseMediaKey('11111111-2222-4333-8444-555555555555');
+
+/** A recipe-photo original object key, built by the same helper the service uses. */
+const photoKey = (keys = KEYS): string => recipePhotoOriginalKey(keys, OBJECT_ID);
 
 describe('ownerIdPrefix', () => {
     it('is the owner-scoped prefix the GDPR erasure sweep lists and deletes', () => {
@@ -102,42 +103,33 @@ describe('the media-key form', () => {
     });
 
     it('spells the recipe prefix under its owner prefix', () => {
-        expect(recipeMediaPrefix(ownerKey, recipeKey)).toBe(`recipes/${ownerKey}/${recipeKey}/`);
-        expect(recipeMediaPrefix(ownerKey, recipeKey).startsWith(ownerMediaPrefix(ownerKey))).toBe(true);
+        expect(recipeMediaPrefix({ ownerKey, recipeKey })).toBe(
+            'recipes/6f1c2b7a-3d4e-4f5a-9b6c-7d8e9f0a1b2c/0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d/',
+        );
+        expect(recipeMediaPrefix({ ownerKey, recipeKey }).startsWith(ownerMediaPrefix(ownerKey))).toBe(true);
     });
 
     it('addresses an archived version the same way as the owner-id form', () => {
-        expect(versionArchiveKeyUnder(recipeMediaPrefix(ownerKey, recipeKey), 2)).toBe(
+        expect(versionArchiveKeyUnder(recipeMediaPrefix({ ownerKey, recipeKey }), 2)).toBe(
             `recipes/${ownerKey}/${recipeKey}/versions/2.json`,
         );
     });
 });
 
 describe('recipePhotoKeyPrefix / recipePhotoOriginalKey', () => {
-    it('derives the photo prefix from the owner erasure prefix by appending (not re-spelling it)', () => {
-        // The prefix MUST be built on top of ownerIdPrefix so containment is structural. Asserting the
-        // exact composition (ownerIdPrefix + `{recipeId}/photos/`) fails if the helper stops deriving
-        // from ownerIdPrefix — the coincidental-string-match regression this fix removes.
-        expect(recipePhotoKeyPrefix(OWNER, RECIPE)).toBe(`${ownerIdPrefix(OWNER)}${RECIPE}/photos/`);
-        expect(recipePhotoKeyPrefix(OWNER, RECIPE)).toBe(`recipes/${OWNER}/${RECIPE}/photos/`);
-    });
-
-    it('ends with a slash so a scope check cannot match a sibling recipe by prefix', () => {
-        expect(recipePhotoKeyPrefix(OWNER, RECIPE).endsWith('/')).toBe(true);
-        // recipe `r1` must not be a prefix of recipe `r10`'s photo space (delimiter guards the boundary).
-        expect(recipePhotoKeyPrefix(OWNER, 'r1').startsWith(recipePhotoKeyPrefix(OWNER, 'r10'))).toBe(false);
-        expect(recipePhotoKeyPrefix(OWNER, 'r10').startsWith(recipePhotoKeyPrefix(OWNER, 'r1'))).toBe(false);
-    });
-
-    it('composes the original key as the prefix plus the server-assigned object id', () => {
-        expect(recipePhotoOriginalKey(OWNER, RECIPE, OBJECT_ID)).toBe(
-            `${recipePhotoKeyPrefix(OWNER, RECIPE)}${OBJECT_ID}`,
+    it('puts the photos under the recipe’s media-key prefix, with no owner id and no recipe id', () => {
+        expect(recipePhotoKeyPrefix(KEYS)).toBe(
+            'recipes/6f1c2b7a-3d4e-4f5a-9b6c-7d8e9f0a1b2c/0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d/photos/',
         );
     });
 
+    it('composes the original key as the prefix plus the server-assigned object id', () => {
+        expect(recipePhotoOriginalKey(KEYS, OBJECT_ID)).toBe(`${recipePhotoKeyPrefix(KEYS)}${OBJECT_ID}`);
+    });
+
     it('separates recipes within one owner and owners from each other', () => {
-        expect(recipePhotoKeyPrefix(OWNER, 'rec-a')).not.toBe(recipePhotoKeyPrefix(OWNER, 'rec-b'));
-        expect(recipePhotoKeyPrefix('owner-a', RECIPE)).not.toBe(recipePhotoKeyPrefix('owner-b', RECIPE));
+        expect(recipePhotoKeyPrefix({ ...KEYS, recipeKey: OTHER_KEY })).not.toBe(recipePhotoKeyPrefix(KEYS));
+        expect(recipePhotoKeyPrefix({ ...KEYS, ownerKey: OTHER_KEY })).not.toBe(recipePhotoKeyPrefix(KEYS));
     });
 });
 
@@ -149,11 +141,7 @@ describe('recipeIdPrefix (CR-002 / U3a — the per-removed-recipe erasure prefix
         expect(recipeIdPrefix(OWNER, RECIPE)).toBe(`recipes/${OWNER}/${RECIPE}/`);
     });
 
-    it('covers BOTH the recipe’s photos AND its version archives (the whole {recipeId}/ subtree)', () => {
-        // The scoped erasure sweeps this prefix per removed recipe, so it must contain the photo prefix
-        // (…/{recipeId}/photos/) and the version-archive keys (…/{recipeId}/versions/…). If it didn't, a
-        // removed recipe's version snapshots — full recipe PII — would survive the scoped sweep.
-        expect(recipePhotoKeyPrefix(OWNER, RECIPE).startsWith(recipeIdPrefix(OWNER, RECIPE))).toBe(true);
+    it('covers the recipe’s version archives', () => {
         expect(versionArchiveKeyUnder(recipeIdPrefix(OWNER, RECIPE), 3).startsWith(recipeIdPrefix(OWNER, RECIPE))).toBe(
             true,
         );
@@ -184,7 +172,7 @@ describe('recipeIdPrefix (CR-002 / U3a — the per-removed-recipe erasure prefix
 
 describe('recipePhotoThumbnailKey', () => {
     it('derives the thumbnail as a distinct sibling BESIDE the original object (append, not relocate)', () => {
-        const original = photoKey(OWNER);
+        const original = photoKey();
         const thumbnail = recipePhotoThumbnailKey(original);
 
         // Appended, not moved: the thumbnail extends the original key rather than living under a new root.
@@ -196,28 +184,28 @@ describe('recipePhotoThumbnailKey', () => {
     });
 
     it('records the .jpg format the service writes the rendition in', () => {
-        expect(recipePhotoThumbnailKey(photoKey(OWNER)).endsWith('.thumb.jpg')).toBe(true);
+        expect(recipePhotoThumbnailKey(photoKey()).endsWith('.thumb.jpg')).toBe(true);
     });
 });
 
 describe('recipePhotoLargeKey', () => {
     // The name is stored in rows and public addresses, so it is pinned as a literal and not as the constant.
     it('is the original key followed by .large.jpg', () => {
-        const original = photoKey(OWNER);
+        const original = photoKey();
 
         expect(recipePhotoLargeKey(original)).toBe(`${original}.large.jpg`);
     });
 });
 
 describe('isRecipePhotoCopyKey', () => {
-    it.each([recipePhotoThumbnailKey(photoKey(OWNER)), recipePhotoLargeKey(photoKey(OWNER))])(
+    it.each([recipePhotoThumbnailKey(photoKey()), recipePhotoLargeKey(photoKey())])(
         'is true for the name of a copy: %s',
         (key) => {
             expect(isRecipePhotoCopyKey(key)).toBe(true);
         },
     );
 
-    it.each([photoKey(OWNER), `${photoKey(OWNER)}.jpg`, `${photoKey(OWNER)}.large.jpg.png`])(
+    it.each([photoKey(), `${photoKey()}.jpg`, `${photoKey()}.large.jpg.png`])(
         'is false for any other name: %s',
         (key) => {
             expect(isRecipePhotoCopyKey(key)).toBe(false);
@@ -246,38 +234,13 @@ describe('the GDPR containment invariant (verticals-8)', () => {
         }
     });
 
-    it('puts EVERY photo ORIGINAL key under its owner erasure prefix', () => {
-        // The recipe service builds photo original keys from recipePhotoKeyPrefix and stores each copy under
-        // the same prefix; if that prefix ever escaped ownerIdPrefix, a photo original would survive a
-        // right-to-erasure request (verticals-8). A mutation that re-rooted the photo prefix (e.g. a bucket
-        // -level `photos/{recipeId}/…`) fails here.
-        const owners = [OWNER, '01JOTHER000000000000000B', 'a'];
+    it('puts every photo key, and each copy’s, under its recipe prefix and its owner prefix', () => {
+        const original = photoKey();
 
-        for (const ownerId of owners) {
-            const original = recipePhotoOriginalKey(ownerId, RECIPE, OBJECT_ID);
-
-            expect(original.startsWith(ownerIdPrefix(ownerId))).toBe(true);
-        }
-    });
-
-    it('puts EVERY photo-thumbnail key under its owner erasure prefix (FOLLOW-UP-CR-001-A)', () => {
-        // The thumbnail rendition is a new owner-scoped object, so it is subject to the SAME containment
-        // guarantee as the archive: the erasure sweep only reaches what lives under `ownerIdPrefix`, so
-        // a thumbnail key that escaped it would survive a right-to-erasure request — the verticals-8
-        // defect, reintroduced. A mutation that relocated the thumbnail off the original key (e.g.
-        // `thumbnails/{uuid}` at the bucket root) fails here.
-        const owners = [OWNER, '01JOTHER000000000000000B', 'a'];
-
-        for (const ownerId of owners) {
-            const thumbnail = recipePhotoThumbnailKey(photoKey(ownerId));
-
-            expect(thumbnail.startsWith(ownerIdPrefix(ownerId))).toBe(true);
-        }
-    });
-
-    it('puts EVERY large-copy key under its owner erasure prefix', () => {
-        for (const ownerId of [OWNER, '01JOTHER000000000000000B', 'a']) {
-            expect(recipePhotoLargeKey(photoKey(ownerId)).startsWith(ownerIdPrefix(ownerId))).toBe(true);
+        for (const key of [original, recipePhotoThumbnailKey(original), recipePhotoLargeKey(original)]) {
+            expect(key.startsWith(recipeMediaPrefix(KEYS))).toBe(true);
+            expect(key.startsWith(ownerMediaPrefix(KEYS.ownerKey))).toBe(true);
+            expect(key.startsWith(ownerMediaPrefix(OTHER_KEY))).toBe(false);
         }
     });
 
@@ -285,11 +248,5 @@ describe('the GDPR containment invariant (verticals-8)', () => {
         const key = versionArchiveKeyUnder(recipeIdPrefix('owner-a', RECIPE), 1);
 
         expect(key.startsWith(ownerIdPrefix('owner-b'))).toBe(false);
-    });
-
-    it("does not place one owner's photo thumbnail under another owner's prefix", () => {
-        const thumbnail = recipePhotoThumbnailKey(photoKey('owner-a'));
-
-        expect(thumbnail.startsWith(ownerIdPrefix('owner-b'))).toBe(false);
     });
 });

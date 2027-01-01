@@ -471,3 +471,20 @@ describe('loadConfig — SSM fallback', () => {
         expect((caught as ConfigValidationError).message).toContain('CLERK_JWT_KEY');
     });
 });
+
+describe('the paste switch (`IMPORT_PASTE_MODE`)', () => {
+    it.each(['closed', 'granted', 'open'])('reads %s', (mode) => {
+        expect(loadConfig(apiConfigSchema, { ...validEnv(), IMPORT_PASTE_MODE: mode }).IMPORT_PASTE_MODE).toBe(mode);
+    });
+
+    it.each([
+        ['absent', undefined],
+        ['the wrong case', 'OPEN'],
+        ['empty', ''],
+        ['unknown', 'yes'],
+    ])('is closed when the value is %s, and the service still starts', (_label, value) => {
+        const env = value === undefined ? validEnv() : { ...validEnv(), IMPORT_PASTE_MODE: value };
+
+        expect(loadConfig(apiConfigSchema, env).IMPORT_PASTE_MODE).toBe('closed');
+    });
+});

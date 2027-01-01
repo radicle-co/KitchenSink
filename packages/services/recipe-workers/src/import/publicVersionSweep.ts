@@ -24,12 +24,11 @@
 import pg from 'pg';
 
 import {
-    MAX_PUBLIC_ATTEMPTS,
     PUBLIC_VERSION_JOB_STATES,
-    expiredJobState,
     type PublicVersionJobPath,
     type PublicVersionJobState,
-} from '@kitchensink/recipe-core/public-version/job-expiry';
+} from '@kitchensink/recipe-core';
+import { MAX_PUBLIC_ATTEMPTS, expiredJobState } from '@kitchensink/recipe-core/public-version/job-expiry';
 
 import { logger } from '../common/logger.js';
 import type { EmfMetric } from '../common/metrics.js';

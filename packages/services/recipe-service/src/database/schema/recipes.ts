@@ -154,7 +154,7 @@ export const recipes = pgTable(
         sourceCorrectionHold: boolean('source_correction_hold').notNull().default(false),
         /**
          * The recipe's origin in one column (0103, ADR-0104): the value recipe-service reads and writes. The triple below is kept
-         * in step with it by `recipes_origin_sync` until the contract change drops it; `commiseWritten` has no read mapping yet.
+         * in step with it by `recipes_origin_sync` until the contract change drops it; `commiseWritten` reads as a recipe with no stated source.
          */
         origin: text('origin').$type<OriginValue>().notNull().default('unstated'),
         /** @deprecated Written by `recipes_origin_sync` only (ADR-0104); the contract change drops it. */
@@ -218,6 +218,8 @@ export const recipes = pgTable(
         publicAttempts: smallint('public_attempts').notNull().default(0),
         // 0112 — the text is too close to its source: the read rule hides the recipe from every reader but its owner.
         wordingHold: boolean('wording_hold').notNull().default(false),
+        // 0122 — the name of the person the recipe is from, stored only under a grant that names them (ADR-0109).
+        giverName: text('giver_name'),
 
         currentVersion: integer('current_version').notNull().default(1),
 
@@ -278,6 +280,10 @@ export const recipes = pgTable(
             sql`(${table.publicCredit} IS NOT NULL) = (${table.sourceRecordId} IS NOT NULL)`,
         ),
         check('recipes_public_attempts_check', sql`${table.publicAttempts} BETWEEN 0 AND 3`),
+        check(
+            'recipes_giver_name_shape',
+            sql`${table.giverName} = btrim(${table.giverName}) AND char_length(${table.giverName}) BETWEEN 1 AND 100`,
+        ),
         uniqueIndex('recipes_public_version_page_key_idx')
             .on(table.sourcePageKey)
             .where(sql`${table.sourcePageKey} IS NOT NULL AND ${table.deletedAt} IS NULL`),

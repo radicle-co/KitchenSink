@@ -8,9 +8,12 @@
  * focus, and every string, are decided by the screen.
  */
 import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
+import { stepDownStyle } from '@commise/ui/line-fit/web';
 import type { FC } from 'react';
 
+import { WEB_LINE_GUTTER } from './cookingLayout.js';
 import { CookingLineRow } from './CookingLineRow.js';
+import { CookingLineText } from './CookingLineText.js';
 import type { CookingLineView, CookingStepProps, CookingStepTrackProps } from './cookingViewProps.js';
 import { FOCUS_LINE_TYPE } from './focusLineType.js';
 
@@ -49,7 +52,7 @@ const OtherLines: FC<{ readonly lines: readonly CookingLineView[] }> = ({ lines 
  * @componentKind render
  */
 export const CookingStep: FC<CookingStepProps> = ({ label, track, lineOf, ticked, focus, then, upNext, children }) => (
-    <section aria-label={label} className="flex flex-col gap-4 px-2 py-4">
+    <section aria-label={label} className={`flex flex-col gap-4 py-4 ${WEB_LINE_GUTTER.webClassName}`}>
         <CookingStepTrack {...track} />
         {ticked === undefined ? null : (
             <div className="flex flex-col gap-1">
@@ -72,12 +75,17 @@ export const CookingStep: FC<CookingStepProps> = ({ label, track, lineOf, ticked
         {then.length === 0 ? null : <OtherLines lines={then} />}
         {children}
         {upNext === undefined ? null : (
-            <div className="flex flex-col gap-2 px-2 pt-2">
+            <div className="mx-2 flex flex-col gap-2 pt-2 [container-type:inline-size]">
                 <p className="text-label text-action-text">{upNext.overline}</p>
-                <p className={`break-words text-ink ${FOCUS_LINE_TYPE.webClassName}`}>{upNext.lead}</p>
+                <p
+                    className={`break-words text-ink ${FOCUS_LINE_TYPE.webClassName}`}
+                    style={stepDownStyle(upNext.lead)}
+                >
+                    <CookingLineText text={upNext.lead} />
+                </p>
                 {upNext.rest.map((text, index) => (
                     <p key={index} className="break-words text-reading-body text-ink">
-                        {text}
+                        <CookingLineText text={text} />
                     </p>
                 ))}
             </div>

@@ -1,9 +1,11 @@
+import { KeptSessionContext } from '@commise/features-recipes/session';
 import { LocaleProvider } from '@commise/i18n/react';
 import { RecipeStatus } from '@kitchensink/recipe-core';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { settle } from '../../src/__fixtures__/settleKept.js';
 import { makeKeptStore } from '../../src/__fixtures__/makeKeptStore.js';
 import { makeCookingRecipe } from '../../src/__fixtures__/makeCookingRecipe.js';
 import type { CookingRecipe } from '../../src/cookingViewProps.js';
@@ -37,26 +39,41 @@ const RECIPE: CookingRecipe = makeCookingRecipe({
     ],
 });
 
-const wrapper = ({ children }: { readonly children: ReactNode }) => (
-    <LocaleProvider locale="en">{children}</LocaleProvider>
-);
+/** The locale over a kept store of its own, scoped to the cook. */
+const makeWrapper = (kept = makeKeptStore().kept) => {
+    void kept.scope('user_1');
 
-/** The locale and a real timer provider over a kept store, for the rows that read the timers. */
-const makeTimerWrapper = (kept: ReturnType<typeof makeKeptStore>['kept']) =>
-    function TimerWrapper({ children }: { readonly children: ReactNode }) {
+    return function Wrapper({ children }: { readonly children: ReactNode }) {
         return (
             <LocaleProvider locale="en">
-                <TimerProvider subject="user_1" kept={kept} sound={NULL_ALARM_SOUND}>
-                    {children}
-                </TimerProvider>
+                <KeptSessionContext value={kept}>{children}</KeptSessionContext>
             </LocaleProvider>
         );
     };
+};
 
-const mount = (recipe = RECIPE, onLeave = vi.fn()) => ({
-    onLeave,
-    ...renderHook(() => useCookingSessionScreen({ recipe, onLeave }), { wrapper }),
-});
+/** The same, with a real timer provider over the same kept store, for the rows that read the timers. */
+const makeTimerWrapper = () => {
+    const { kept } = makeKeptStore();
+    const Session = makeWrapper(kept);
+
+    return function TimerWrapper({ children }: { readonly children: ReactNode }) {
+        return (
+            <Session>
+                <TimerProvider subject="user_1" kept={kept} sound={NULL_ALARM_SOUND}>
+                    {children}
+                </TimerProvider>
+            </Session>
+        );
+    };
+};
+
+const mount = async (recipe = RECIPE, onLeave = vi.fn()) => {
+    const view = renderHook(() => useCookingSessionScreen({ recipe, onLeave }), { wrapper: makeWrapper() });
+    await settle();
+
+    return { onLeave, ...view };
+};
 
 describe('useCookingSessionScreen over the real session, copy and wake lock', () => {
     const release = vi.fn(() => Promise.resolve());
@@ -75,26 +92,77 @@ describe('useCookingSessionScreen over the real session, copy and wake lock', ()
         Reflect.deleteProperty(window, 'isSecureContext');
     });
 
-    it('opens on step 1 of 3 with nothing announced, and Back on step 1 leaves', () => {
-        const { result, onLeave } = mount();
+    it('opens on step 1 of 3 with nothing announced, and Back on step 1 leaves', async () => {
+        const { result, onLeave } = await mount();
 
         expect(result.current.place).toBe('Step 1 of 3');
         expect(result.current.announcement).toBe('');
         expect(result.current.nav.back.a11yName).toBe('Back to the recipe');
 
-        act(() => result.current.goBack());
+        await settle(() => {
+            result.current.goBack();
+        });
 
         expect(onLeave).toHaveBeenCalledTimes(1);
         expect(result.current.moves).toBe(0);
     });
 
-    it('announces a move once, and a tick afterwards changes nothing it says', () => {
-        const { result } = mount();
+    it('announces the step the cook reaches, however late the storage answers, and never the one left', async () => {
+        let open: (() => void) | undefined;
+        let held: Promise<void> | undefined = undefined;
+        const { kept } = makeKeptStore(new Map(), { gate: () => held ?? Promise.resolve() });
+        const view = renderHook(() => useCookingSessionScreen({ recipe: RECIPE, onLeave: vi.fn() }), {
+            wrapper: makeWrapper(kept),
+        });
+        await settle();
+        held = new Promise((resolve) => {
+            open = resolve;
+        });
 
-        act(() => result.current.goForward());
+        await settle(() => {
+            view.result.current.goForward();
+        });
+        expect(view.result.current.moves).toBe(0);
+        expect(view.result.current.announcement).toBe('');
+
+        await settle(() => open?.());
+        expect(view.result.current.moves).toBe(1);
+        expect(view.result.current.announcement).toBe('Step 2 of 3. Stir until golden.');
+    });
+
+    it('opens on the kept step with no move counted and nothing announced', async () => {
+        const data = new Map<string, string>();
+        const first = renderHook(() => useCookingSessionScreen({ recipe: RECIPE, onLeave: vi.fn() }), {
+            wrapper: makeWrapper(makeKeptStore(data).kept),
+        });
+        await settle();
+        await settle(() => {
+            first.result.current.goForward();
+        });
+        await settle(() => {
+            first.result.current.goForward();
+        });
+        first.unmount();
+
+        const { result } = renderHook(() => useCookingSessionScreen({ recipe: RECIPE, onLeave: vi.fn() }), {
+            wrapper: makeWrapper(makeKeptStore(data).kept),
+        });
+        await settle();
+
+        expect(result.current.place).toMatch(/^Step\s3\sof\s3$/u);
+        expect(result.current.moves).toBe(0);
+        expect(result.current.announcement).toBe('');
+    });
+
+    it('announces a move once, and a tick afterwards changes nothing it says', async () => {
+        const { result } = await mount();
+
+        await settle(() => {
+            result.current.goForward();
+        });
         expect(result.current.announcement).toBe('Step 2 of 3. Stir until golden.');
 
-        act(() => result.current.step.focus?.onToggle());
+        await settle(() => result.current.step.focus?.onToggle());
 
         expect(result.current.step.ticked?.summary).toBe('You ticked 1 line');
         expect(result.current.announcement).toBe('Step 2 of 3. Stir until golden.');
@@ -105,36 +173,44 @@ describe('useCookingSessionScreen over the real session, copy and wake lock', ()
     // press before then is ignored, which the first assertion below proves.
     it('holds the wake lock while cooking, lets go on Done with the plural title, and holds again on Cook again', async () => {
         vi.useFakeTimers();
-        const { result } = mount();
-        await act(async () => undefined);
+        const { result } = await mount();
+        await act(() => Promise.resolve());
         expect(request).toHaveBeenCalledTimes(1);
 
-        act(() => result.current.goForward());
-        act(() => result.current.goForward());
-        act(() => result.current.goForward());
-        await act(async () => undefined);
+        await settle(() => {
+            result.current.goForward();
+        });
+        await settle(() => {
+            result.current.goForward();
+        });
+        await settle(() => {
+            result.current.goForward();
+        });
+        await act(() => Promise.resolve());
 
         expect(result.current.done?.title).toBe('All 3 steps done');
         expect(result.current.done?.enjoy).toBe('Weeknight roast. Enjoy it.');
         expect(result.current.done?.screenNote).toBe('The screen can turn off again.');
         expect(release).toHaveBeenCalledTimes(1);
 
-        act(() => result.current.done?.cookAgain.onPress());
+        await settle(() => result.current.done?.cookAgain.onPress());
         expect(result.current.done, 'a press inside the settle is ignored').not.toBeNull();
 
         await act(async () => vi.advanceTimersByTimeAsync(DONE_SETTLE_MS));
-        act(() => result.current.done?.cookAgain.onPress());
-        await act(async () => undefined);
+        await settle(() => result.current.done?.cookAgain.onPress());
+        await act(() => Promise.resolve());
 
         expect(result.current.done).toBeNull();
         expect(result.current.announcement).toBe('Step 1 of 3. Heat the oil.');
         expect(request).toHaveBeenCalledTimes(2);
     });
 
-    it('titles a one-step recipe "All done"', () => {
-        const { result } = mount({ ...RECIPE, steps: [{ stepNumber: 1, instruction: 'Simmer the soup.' }] });
+    it('titles a one-step recipe "All done"', async () => {
+        const { result } = await mount({ ...RECIPE, steps: [{ stepNumber: 1, instruction: 'Simmer the soup.' }] });
 
-        act(() => result.current.goForward());
+        await settle(() => {
+            result.current.goForward();
+        });
 
         expect(result.current.done?.title).toBe('All done');
     });
@@ -145,8 +221,6 @@ describe('useCookingSessionScreen over the real session, copy and wake lock', ()
  * "Cook it again" leave a running, a paused and a ringing timer as they were, during the Done settle and after it.
  */
 describe('a timer across Finish and Cook it again', () => {
-    const { kept } = makeKeptStore();
-    const timerWrapper = makeTimerWrapper(kept);
     const STEP = {
         recipeId: 'rec_1',
         stepIndex: 0,
@@ -180,10 +254,11 @@ describe('a timer across Finish and Cook it again', () => {
                 screen: useCookingSessionScreen({ recipe: RECIPE, onLeave: vi.fn() }),
                 timers: useCookingTimers(),
             }),
-            { wrapper: timerWrapper },
+            { wrapper: makeTimerWrapper() },
         );
+        await settle();
 
-        act(() => {
+        await settle(() => {
             begin(result.current.timers);
         });
 
@@ -194,23 +269,23 @@ describe('a timer across Finish and Cook it again', () => {
         const before = result.current.timers.order;
 
         expect(before).toHaveLength(1);
-        act(() => {
+        await settle(() => {
             result.current.screen.goForward();
         });
-        act(() => {
+        await settle(() => {
             result.current.screen.goForward();
         });
-        act(() => {
+        await settle(() => {
             result.current.screen.goForward();
         });
-        act(() => {
+        await settle(() => {
             result.current.screen.done?.cookAgain.onPress();
         });
 
         expect(result.current.timers.order, 'inside the settle').toEqual(before);
 
         await act(async () => vi.advanceTimersByTimeAsync(DONE_SETTLE_MS));
-        act(() => {
+        await settle(() => {
             result.current.screen.done?.cookAgain.onPress();
         });
 
@@ -226,10 +301,8 @@ describe('a timer across Finish and Cook it again', () => {
  * lets go.
  */
 describe('the screen-on hold while a timer runs, over the real timer store and wake lock', () => {
-    const { kept } = makeKeptStore();
     const release = vi.fn(() => Promise.resolve());
     const request = vi.fn(() => Promise.resolve({ released: false, release }));
-    const timerWrapper = makeTimerWrapper(kept);
 
     beforeEach(() => {
         release.mockClear();
@@ -250,11 +323,12 @@ describe('the screen-on hold while a timer runs, over the real timer store and w
                 screen: useCookingSessionScreen({ recipe: RECIPE, onLeave: vi.fn(), holding: useHoldingTimer() }),
                 timers: useCookingTimers(),
             }),
-            { wrapper: timerWrapper },
+            { wrapper: makeTimerWrapper() },
         );
+        await settle();
         let id = '';
 
-        act(() => {
+        await settle(() => {
             id =
                 view.result.current.timers.start({
                     recipeId: 'rec_1',
@@ -267,12 +341,12 @@ describe('the screen-on hold while a timer runs, over the real timer store and w
         });
 
         for (let moves = 0; moves < 3; moves += 1) {
-            act(() => {
+            await settle(() => {
                 view.result.current.screen.goForward();
             });
         }
 
-        await act(() => Promise.resolve());
+        await settle(() => Promise.resolve());
 
         return { ...view, id };
     };
@@ -288,12 +362,17 @@ describe('the screen-on hold while a timer runs, over the real timer store and w
     it('lets the lock go and says the screen can turn off once the timer is paused', async () => {
         const { result, id } = await mountOnDone();
 
-        act(() => {
+        // Two holds, the screen's and the provider's (0002-U7awake): a pause lets go of both.
+        expect(request).toHaveBeenCalledTimes(2);
+        expect(release).not.toHaveBeenCalled();
+
+        await settle(() => {
             result.current.timers.command({ kind: 'pause', id, run: 1 });
         });
-        await act(() => Promise.resolve());
+        await settle(() => Promise.resolve());
 
-        expect(release).toHaveBeenCalledTimes(1);
+        expect(request).toHaveBeenCalledTimes(2);
+        expect(release).toHaveBeenCalledTimes(2);
         expect(result.current.screen.done?.screenNote).toBe('The screen can turn off again.');
     });
 });

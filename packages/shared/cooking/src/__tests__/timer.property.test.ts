@@ -22,12 +22,13 @@ import {
 
 type Template =
     | { readonly kind: 'start'; readonly durationMs: number; readonly step: number; readonly origin: TimerOrigin }
-    | { readonly kind: 'pause' | 'resume' | 'cancel' | 'stop' | 'discardUndo'; readonly pick: number }
+    | { readonly kind: 'pause' | 'resume' | 'cancel' | 'stop' | 'silence' | 'discardUndo'; readonly pick: number }
     | { readonly kind: 'addTime'; readonly pick: number; readonly addMs: number }
     | { readonly kind: 'rematch'; readonly picks: readonly number[]; readonly steps: readonly number[] }
-    | { readonly kind: 'ring' | 'restore' | 'settleAway' };
+    | { readonly kind: 'restore'; readonly pick: number }
+    | { readonly kind: 'ring' | 'settleAway' };
 
-/** The most timers the generated callers allow: the limit in force today (1) and the one S6.U1 brings (10). */
+/** The most timers the generated callers allow: the limit in force today (1) and the one C2 brings (10). */
 const LIMITS = [1, 10] as const;
 
 interface Step {
@@ -52,6 +53,7 @@ const templateArb: fc.Arbitrary<Template> = fc.oneof(
             'resume' as const,
             'cancel' as const,
             'stop' as const,
+            'silence' as const,
             'discardUndo' as const,
         ),
         pick: fc.nat(),
@@ -66,14 +68,16 @@ const templateArb: fc.Arbitrary<Template> = fc.oneof(
         pick: fc.nat(),
         addMs: fc.integer({ min: MIN_TIMER_MS, max: 600_000 }),
     }),
-    fc.record({ kind: fc.constantFrom('ring' as const, 'restore' as const, 'settleAway' as const) }),
+    fc.record({ kind: fc.constant('restore' as const), pick: fc.nat() }),
+    fc.record({ kind: fc.constantFrom('ring' as const, 'settleAway' as const) }),
 );
 
 const limitArb = fc.constantFrom(...LIMITS);
 
 const stepsArb = fc.array(
     fc.record({ template: templateArb, advanceMs: fc.integer({ min: -2 * MAX_TIMER_MS, max: 4_000_000 }) }),
-    { maxLength: 40 },
+    // `max`: the default size builds sequences too short to hold two Undos at once.
+    { maxLength: 40, size: 'max' },
 );
 
 /**
@@ -88,7 +92,7 @@ function commandFor(
     state: TimerState,
 ): TimerCommand {
     const pickedId = (pick: number) => `t${pick % (startedSoFar + 1)}`;
-    const runOf = (id: string) => state.timers.find((t) => t.id === id)?.run ?? state.undo?.run ?? 1;
+    const runOf = (id: string) => holdersOf(state).find((t) => t.id === id)?.run ?? 1;
 
     switch (template.kind) {
         case 'start':
@@ -107,7 +111,13 @@ function commandFor(
         case 'ring':
             return { kind: 'ring', nowMs };
         case 'restore':
-            return { kind: 'restore', limit, nowMs };
+            // Mostly a held timer, so two of them come back in either order; sometimes one that is not held.
+            return {
+                kind: 'restore',
+                id: state.undo[template.pick % (state.undo.length + 1)]?.id ?? 't0',
+                limit,
+                nowMs,
+            };
         case 'settleAway':
             return { kind: 'settleAway', heldElsewhere: nowMs % 2 === 0, nowMs };
         case 'rematch':
@@ -176,9 +186,10 @@ function trace(steps: readonly Step[], limit: number): readonly Trace[] {
 
 const stepsWithLimit = fc.tuple(stepsArb, limitArb);
 
-/** Every timer that holds a number: the list and the held Undo. */
-const holdersOf = (state: TimerState): readonly ActiveTimer[] =>
-    state.undo === undefined ? state.timers : [...state.timers, state.undo];
+/** Every timer that holds a number: the list and the held Undos. */
+const holdersOf = (state: TimerState): readonly ActiveTimer[] => [...state.timers, ...state.undo];
+
+const idsOf = (timers: readonly ActiveTimer[]): readonly string[] => timers.map((t) => t.id);
 
 describe('the timer model over any command sequence', () => {
     it('emits ended at most once per (id, run), only on an edge into ringing', () => {
@@ -206,22 +217,57 @@ describe('the timer model over any command sequence', () => {
         );
     });
 
-    it('changes the held Undo only on cancel, restore and discardUndo, and otherwise only by a rematch', () => {
+    it('changes the held Undos only as each command may', () => {
         fc.assert(
             fc.property(stepsWithLimit, ([steps, limit]) => {
                 for (const { command, before, after } of trace(steps, limit)) {
-                    if (['cancel', 'restore', 'discardUndo'].includes(command.kind)) {
-                        continue;
-                    }
+                    const held = idsOf(before.undo);
+                    const now = idsOf(after.undo);
 
-                    expect(after.undo?.id).toBe(before.undo?.id);
+                    switch (command.kind) {
+                        case 'cancel':
+                            // A refused or stale cancel adds nothing; a real one adds exactly its id, last.
+                            expect(now).toEqual(now.length === held.length ? held : [...held, command.id]);
+                            break;
 
-                    if (command.kind !== 'rematch') {
-                        expect(after.undo).toBe(before.undo);
+                        case 'restore':
+                        case 'discardUndo':
+                            expect(now).toEqual(
+                                now.length === held.length ? held : held.filter((id) => id !== command.id),
+                            );
+                            break;
+
+                        case 'start':
+                            for (const gone of before.undo.filter((t) => !now.includes(t.id))) {
+                                expect([gone.recipeId, gone.stepIndex, gone.origin.kind, command.origin.kind]).toEqual([
+                                    command.recipeId,
+                                    command.stepIndex,
+                                    'offer',
+                                    'offer',
+                                ]);
+                            }
+
+                            expect(now.every((id) => held.includes(id))).toBe(true);
+                            break;
+
+                        case 'rematch':
+                            expect(now).toEqual(held);
+                            break;
+
+                        default:
+                            expect(after.undo).toBe(before.undo);
                     }
                 }
             }),
             { numRuns: 500 },
+        );
+    });
+
+    it('reaches two held Undos, so the rules above are not true only of an empty list', () => {
+        const sampled = fc.sample(stepsWithLimit, { numRuns: 500, seed: 1 });
+
+        expect(sampled.some(([steps, limit]) => trace(steps, limit).some(({ after }) => after.undo.length > 1))).toBe(
+            true,
         );
     });
 

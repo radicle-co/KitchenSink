@@ -81,7 +81,7 @@ describe('photos vertical — client ↔ server contract conformance', () => {
             fileSize: PNG_BYTES.byteLength,
         });
         expect(presigned.uploadUrl).toContain('http');
-        expect(presigned.key).toContain(recipeId);
+        expect(presigned.key).not.toContain(recipeId);
         expect(presigned.expiresIn).toBeGreaterThan(0);
         expect(presigned.maxBytes).toBe(5 * 1024 * 1024);
 

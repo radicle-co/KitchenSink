@@ -1,6 +1,7 @@
 import { PSEUDO_LOCALE } from '@commise/i18n';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
+import { setBrowserFontSize } from './utils/browserFont';
 import { signInWithTicket } from './utils/auth';
 import { BASE_PATH, route } from './utils/basePath';
 import { makeRecipeDetail, mockRecipeApi, readViewerAppId } from './utils/recipeApi';
@@ -65,13 +66,6 @@ interface OpenOptions {
     readonly largeText?: boolean;
     /** The `en-XA` pseudo-locale: every label is about 35% longer, accented. */
     readonly pseudo?: boolean;
-}
-
-/** Sets the browser's default (standard) font size before navigation, which media-query rem and `html` rem both follow. */
-async function setBrowserFontSize(page: Page, px: number): Promise<void> {
-    const session = await page.context().newCDPSession(page);
-
-    await session.send('Page.setFontSizes', { fontSizes: { standard: px } });
 }
 
 /**

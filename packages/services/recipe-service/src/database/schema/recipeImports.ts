@@ -50,6 +50,9 @@ export const IMPORT_STAGES = ['received', 'parsing', 'matched', 'saved'] as cons
  */
 export const IMPORT_ITEM_CHANNELS = ['bulk', 'paste'] as const;
 
+/** One channel of an import item. */
+export type ImportItemChannel = (typeof IMPORT_ITEM_CHANNELS)[number];
+
 /** The cook's mark on an item in the wizard. Mirrors `ITEM_REVIEWS`. */
 export const IMPORT_ITEM_REVIEWS = ['pending', 'reviewed', 'skipped'] as const;
 
@@ -158,6 +161,11 @@ export const recipeImportItems = pgTable(
         saveFailures: integer('save_failures').notNull().default(0),
         /** Never changes after the insert (a trigger, 0109). A `paste` item stands at place 0. */
         channel: text('channel').notNull().default('bulk'),
+        /** What the pasted page says about itself, cleared with the payload at the save (0115). */
+        evidence: jsonb('evidence'),
+        /** The wording of the statement the cook saw (0115), and its language. Both or neither. */
+        statementWordingVersion: text('statement_wording_version'),
+        statementWordingLocale: text('statement_wording_locale'),
         /** The writer's attempts at the public version, 0 to 3 (0109). */
         publicAttempts: smallint('public_attempts').notNull().default(0),
         /** The writer's AI calls for this item (0109). */
@@ -230,6 +238,18 @@ export const recipeImportItems = pgTable(
             sql`${table.parseJobId} IS NULL OR ${table.allowanceSpentAt} IS NOT NULL OR ${table.channel} = 'paste'`,
         ),
         check('recipe_import_items_channel_check', inArray(table.channel, [...IMPORT_ITEM_CHANNELS])),
+        check(
+            'recipe_import_items_evidence_paste',
+            sql`${table.evidence} IS NULL OR (${table.channel} = 'paste' AND ${table.payload} IS NOT NULL)`,
+        ),
+        check(
+            'recipe_import_items_statement_wording_pair',
+            sql`(${table.statementWordingVersion} IS NULL) = (${table.statementWordingLocale} IS NULL)`,
+        ),
+        check(
+            'recipe_import_items_statement_wording_stated',
+            sql`${table.statementWordingVersion} IS NULL OR ${table.statementKind} IS NOT NULL`,
+        ),
         check('recipe_import_items_paste_at_zero', sql`${table.channel} = 'bulk' OR ${table.ordinal} = 0`),
         check('recipe_import_items_public_attempts_check', sql`${table.publicAttempts} BETWEEN 0 AND 3`),
         check(

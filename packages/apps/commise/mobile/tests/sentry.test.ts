@@ -197,4 +197,10 @@ describe('mobile sentry', () => {
         expect(scrubText('user@example.com trailing')).not.toContain('user@example.com');
         expect(scrubText('contact prefix-user@example.com now')).not.toContain('prefix-user@example.com');
     });
+
+    it('redacts a Cookie header and removes the parsed cookies', () => {
+        const out = scrubEvent({ request: { headers: { Cookie: 'theme=dark' }, cookies: { theme: 'dark' } } });
+
+        expect(out.request).toEqual({ headers: { Cookie: '[redacted]' } });
+    });
 });

@@ -8,20 +8,10 @@ import { z } from 'zod';
 
 import type { IngredientQuantity } from '../../ingredientQuantity.js';
 import type { HexDigest } from '../../resolution/verificationKey.js';
+import { makeOutputLanguage } from '../__fixtures__/makeOutputLanguage.js';
 import { contentDigest, type DigestedContent, type DigestedIngredient } from '../contentDigest.js';
-import { parseOutputLanguage, type OutputLanguage } from '../outputLanguage.js';
 
 const sha256: HexDigest = (input) => createHash('sha256').update(input, 'utf8').digest('hex');
-
-const language = (tag: string): OutputLanguage => {
-    const parsed = parseOutputLanguage(tag);
-
-    if (parsed === undefined) {
-        throw new Error('not a language tag');
-    }
-
-    return parsed;
-};
 
 const exact = (value: number): IngredientQuantity => ({ kind: 'exact', value });
 
@@ -36,7 +26,7 @@ const makeLine = (overrides: Partial<DigestedIngredient> = {}): DigestedIngredie
 });
 
 const makeContent = (overrides: Partial<DigestedContent> = {}): DigestedContent => ({
-    language: language('fr'),
+    language: makeOutputLanguage('fr'),
     steps: ['Mélanger "doucement".', 'Cuire 25 min.'],
     ingredients: [makeLine()],
     ...overrides,
@@ -59,7 +49,11 @@ const digestOfLine = (overrides: Partial<DigestedIngredient>): string =>
  */
 const goldenRows: readonly (readonly [string, Partial<DigestedContent>, string])[] = [
     ['the base recipe', {}, '6a8222e070295de40b19d19f5bc3bd2e3c9adcac1685165381af11d445bc84bf'],
-    ['"lang":"es"', { language: language('es') }, '2fdd618da584ac97b948e78eb5958e9b5611377a965769da7cbc9dab5687c8f7'],
+    [
+        '"lang":"es"',
+        { language: makeOutputLanguage('es') },
+        '2fdd618da584ac97b948e78eb5958e9b5611377a965769da7cbc9dab5687c8f7',
+    ],
     [
         'the second step "Cuire 35 min."',
         { steps: ['Mélanger "doucement".', 'Cuire 35 min.'] },
@@ -166,7 +160,7 @@ describe('contentDigest ignores what a cook cannot have meant as a change', () =
                 },
             ],
             steps: ['Mélanger "doucement".', 'Cuire 25 min.'],
-            language: language('fr'),
+            language: makeOutputLanguage('fr'),
         };
 
         expect(contentDigest(reordered, sha256)).toBe(digestOf());
@@ -209,7 +203,9 @@ describe('contentDigest sees every other change', () => {
     });
 
     it('sees another language', () => {
-        expect(digestOf({ language: language('es') })).not.toBe(digestOf({ language: language('pt') }));
+        expect(digestOf({ language: makeOutputLanguage('es') })).not.toBe(
+            digestOf({ language: makeOutputLanguage('pt') }),
+        );
     });
 
     it.each<readonly [string, Partial<DigestedIngredient>, Partial<DigestedIngredient>]>([

@@ -1,10 +1,9 @@
 /**
  * The two key forms of stored objects, through the REAL worker and sweeper handlers on the real schema (as
- * `recipe_app`, ADR-0039) and real S3 (LocalStack). Every case puts objects of BOTH forms by hand in both buckets and
- * compares exact keys. Writers still use the owner-id form, so nothing else would make an object of the media-key form.
+ * `recipe_app`, ADR-0039) and real S3 (LocalStack), comparing exact keys. A case that needs the owner-id form puts it
+ * by hand. One case writes a version through the real archive worker and spells its address out from the two keys in
+ * the tables.
  */
-import { readFile } from 'node:fs/promises';
-
 import type * as S3Module from '@aws-sdk/client-s3';
 import {
     CreateBucketCommand,
@@ -47,7 +46,12 @@ import {
     handler as orphanSweepHandler,
     readRecentlyCompletedOwners,
 } from '../../../src/handlers/erasureOrphanSweeper.js';
-import { makeErasureEvent, makeTestPrincipalResetEvent } from '../../../src/handlers/__fixtures__/messages.js';
+import {
+    makeArchiveEvent,
+    makeErasureEvent,
+    makeTestPrincipalResetEvent,
+} from '../../../src/handlers/__fixtures__/messages.js';
+import { handler as archiveHandler } from '../../../src/handlers/versionArchiveWorker.js';
 import { recipeWorkersDb } from '../roleDb.js';
 
 const roleDb = recipeWorkersDb();
@@ -56,12 +60,9 @@ const OTHER_COOK = '01JTESTMED1AKEYC00K0000001';
 const RUN_ID = String(Date.now());
 const MEDIA_BUCKET = `recipe-workers-keys-media-${RUN_ID}`;
 const ARCHIVE_BUCKET = `recipe-workers-keys-archive-${RUN_ID}`;
-const ADR = new URL(
-    '../../../../../../docs/architecture/decisions/0064-media-delivery-base-stage-cloudfront-oac-plain-urls.md',
-    import.meta.url,
-);
 
 const runHandler = handler as unknown as (event: SQSEvent) => Promise<void>;
+const archive = archiveHandler as unknown as (event: SQSEvent) => Promise<void>;
 
 /** A recipe the test made, with the keys the database gave it. */
 interface SeededRecipe {
@@ -136,7 +137,7 @@ describe('both key forms — the real erasure handlers on the real schema', () =
 
     const oldPrefix = (recipe: SeededRecipe): string => recipeIdPrefix(recipe.ownerId, recipe.id);
     const newPrefix = (recipe: SeededRecipe): string =>
-        recipeMediaPrefix(parseMediaKey(recipe.ownerKey), parseMediaKey(recipe.mediaKey));
+        recipeMediaPrefix({ ownerKey: parseMediaKey(recipe.ownerKey), recipeKey: parseMediaKey(recipe.mediaKey) });
 
     /** The keys of one file in each bucket under each prefix, in `listKeys` order. */
     const keysUnder = (...prefixes: string[]): string[] =>
@@ -196,16 +197,15 @@ describe('both key forms — the real erasure handlers on the real schema', () =
         return result.rows[0]?.id ?? '';
     }
 
-    /**
-     * The row step of the worker that recorded no keys, in its own SQL: it deletes the rows and adds their ids to the
-     * active job.
-     */
-    async function oldWorkerDeletes(...recipes: SeededRecipe[]): Promise<void> {
+    /** A row step that records no key: it deletes the rows and adds their ids to the active job, each with `null`. */
+    async function deleteRecordingNoKey(...recipes: SeededRecipe[]): Promise<void> {
         for (const { id, ownerId } of recipes) {
             await db.execute(sql`DELETE FROM recipes WHERE id = ${id}`);
             await db.execute(sql`
                 UPDATE account_erasure_jobs
                 SET removed_recipe_ids = COALESCE(removed_recipe_ids, '[]'::jsonb) || ${JSON.stringify([id])}::jsonb,
+                    removed_media_keys =
+                        COALESCE(removed_media_keys, '{}'::jsonb) || ${JSON.stringify({ [id]: null })}::jsonb,
                     updated_at = now()
                 WHERE owner_id = ${ownerId} AND status IN ('queued', 'running')
             `);
@@ -267,6 +267,41 @@ describe('both key forms — the real erasure handlers on the real schema', () =
         );
     });
 
+    it('leaves both buckets empty after the archive worker and a photo wrote under the media keys', async () => {
+        const recipe = await insertRecipe(COOK);
+        const form = `recipes/${recipe.ownerKey}/${recipe.mediaKey}/`;
+        const version = await db.execute<{ id: string }>(sql`
+            INSERT INTO recipe_versions (recipe_id, version_number, snapshot, created_by)
+            VALUES (${recipe.id}, 1, '{"title":"r"}'::jsonb, ${COOK})
+            RETURNING id
+        `);
+        const versionId = version.rows[0]?.id ?? '';
+        const photos = ['photos/p', 'photos/p.large.jpg', 'photos/p.thumb.jpg'].map((name) => `media:${form}${name}`);
+
+        await archive(makeArchiveEvent({ recipeId: recipe.id, versionId, versionNumber: 1, ownerId: COOK }));
+        await put(photos);
+
+        expect(await listKeys()).toEqual([`archive:${form}versions/1.json`, ...photos]);
+
+        await insertJob(COOK, 'queued');
+        await erase();
+
+        expect(await listKeys()).toEqual([]);
+    });
+
+    it('leaves an object under a media key that this database does not know', async () => {
+        const unknown = 'media:recipes/11111111-2222-4333-8444-555555555555/66666666-7777-4888-8999-aaaaaaaaaaaa/p';
+        const removed = await insertRecipe(COOK);
+        await put([unknown, ...bothForms(removed)]);
+        await insertJob(COOK, 'queued');
+
+        expect(await listKeys()).toContain(unknown);
+
+        await erase();
+
+        expect(await listKeys()).toEqual([unknown]);
+    });
+
     it('erasure removes both forms of a removed recipe and keeps every other file', async () => {
         const { removed, kept, others } = await estate();
         const jobId = await insertJob(COOK, 'queued');
@@ -308,10 +343,10 @@ describe('both key forms — the real erasure handlers on the real schema', () =
         expect(cook.rows).toEqual([{ media_key: removed.ownerKey }]);
     });
 
-    it('a job that the worker without keys wrote loses its old-form files and completes', async () => {
+    it('a job that records no key loses its old-form files and completes', async () => {
         const removed = await insertRecipe(COOK);
         const jobId = await insertJob(COOK, 'queued');
-        await oldWorkerDeletes(removed);
+        await deleteRecordingNoKey(removed);
         await put(keysUnder(oldPrefix(removed)));
 
         await erase();
@@ -320,10 +355,10 @@ describe('both key forms — the real erasure handlers on the real schema', () =
         expect((await job(jobId))?.status).toBe('completed');
     });
 
-    it('records null for what the old worker deleted and the key for what it deletes itself', async () => {
+    it('keeps null for what was removed with no key and records the key for what it deletes itself', async () => {
         const earlier = await insertRecipe(COOK);
         const jobId = await insertJob(COOK, 'queued');
-        await oldWorkerDeletes(earlier);
+        await deleteRecordingNoKey(earlier);
         const later = await insertRecipe(COOK);
         await put([...keysUnder(oldPrefix(earlier)), ...bothForms(later)]);
 
@@ -339,7 +374,7 @@ describe('both key forms — the real erasure handlers on the real schema', () =
     it('covers the recipes of an older failed job without keys, in the run and in the later sweep', async () => {
         const earlier = await insertRecipe(COOK);
         await db.execute(sql`DELETE FROM recipes WHERE id = ${earlier.id}`);
-        await insertJob(COOK, 'failed', [earlier.id]);
+        await insertJob(COOK, 'failed', [earlier.id], { [earlier.id]: null });
         const later = await insertRecipe(COOK);
         const jobId = await insertJob(COOK, 'queued');
         await put([...keysUnder(oldPrefix(earlier)), ...bothForms(later)]);
@@ -355,10 +390,10 @@ describe('both key forms — the real erasure handlers on the real schema', () =
         expect(await listKeys()).toEqual([]);
     });
 
-    it('takes a key from any job when the completed one has no entry, in the worker and the sweeper', async () => {
+    it('takes a key from any job when the completed one holds only null, in the worker and the sweeper', async () => {
         const removed = await insertRecipe(COOK);
         await db.execute(sql`DELETE FROM recipes WHERE id = ${removed.id}`);
-        await insertJob(COOK, 'completed', [removed.id], {});
+        await insertJob(COOK, 'completed', [removed.id], { [removed.id]: null });
         await insertJob(COOK, 'queued', [removed.id], { [removed.id]: removed.mediaKey });
         await put(bothForms(removed));
 
@@ -377,35 +412,6 @@ describe('both key forms — the real erasure handlers on the real schema', () =
         await insertJob(COOK, 'completed', [], {});
 
         expect(await readRecentlyCompletedOwners(db)).toEqual([COOK]);
-    });
-
-    it('refuses a removed id with no entry, and completes after the repair of ADR-0064 as written', async () => {
-        const keyed = await insertRecipe(COOK);
-        const bare = await insertRecipe(COOK);
-        await db.execute(sql`DELETE FROM recipes WHERE owner_id = ${COOK}`);
-        const jobId = await insertJob(COOK, 'queued', [keyed.id, bare.id], { [keyed.id]: keyed.mediaKey });
-        const untouched = { [bare.id]: bare.mediaKey };
-        const otherJob = await insertJob(OTHER_COOK, 'queued', [bare.id, keyed.id], untouched);
-        const files = [...bothForms(keyed), ...keysUnder(oldPrefix(bare))].sort((a, b) => a.localeCompare(b));
-        await put(files);
-
-        await expect(erase()).rejects.toThrow(bare.id);
-
-        expect(await listKeys()).toEqual(files);
-        expect((await job(jobId))?.status).toBe('running');
-
-        const repair = [...(await readFile(ADR, 'utf8')).matchAll(/```sql\n([\s\S]*?)```/g)]
-            .map((match) => match.at(1) ?? '')
-            .find((block) => block.includes('removed_media_keys'));
-        await pool.query(repair ?? '', [COOK]);
-        await erase();
-
-        expect(await job(jobId)).toMatchObject({
-            status: 'completed',
-            removed_media_keys: { [keyed.id]: keyed.mediaKey, [bare.id]: null },
-        });
-        expect(await listKeys()).toEqual([]);
-        expect((await job(otherJob))?.removed_media_keys).toEqual(untouched);
     });
 
     it.each([

@@ -25,6 +25,7 @@ const { mockInit, mockWrapHandler, mockLoggerError, mockCaptureException, mockSe
     }));
 
 vi.mock('@sentry/aws-serverless', () => ({
+    httpIntegration: vi.fn(),
     init: mockInit,
     wrapHandler: mockWrapHandler,
     logger: { error: mockLoggerError },
@@ -99,6 +100,7 @@ describe('recipe-workers observability', () => {
         expect(mockInit).toHaveBeenCalledWith(
             expect.objectContaining({ enableLogs: true, beforeSend: scrubEvent, beforeSendLog: scrubLog }),
         );
+        expect(mockInit).toHaveBeenCalledWith(expect.objectContaining({ beforeSendTransaction: scrubEvent }));
     });
 
     /**

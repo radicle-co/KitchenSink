@@ -39,7 +39,7 @@ describe('SourceCorrectionsDal reads decode origin', () => {
     });
 
     it('lockRecipe', async () => {
-        control.enqueue([{ ownerId: 'o', origin: 'paidSite', ...STALE }]);
+        control.enqueue([{ ownerId: 'o', origin: 'paidSite', storedOrigin: 'paidSite', ...STALE }]);
 
         const row = await inTx((tx) => dal.lockRecipe(tx, RECIPE));
 
@@ -86,6 +86,7 @@ describe('SourceCorrectionsDal writes', () => {
                 reason: 'wrong answer',
                 before: {
                     ownerId: 'o',
+                    storedOrigin: 'own',
                     sourceType: 'user_created',
                     sourceKind: null,
                     statementKind: 'authored',
@@ -107,6 +108,40 @@ describe('SourceCorrectionsDal writes', () => {
             newSourceType: 'imported_paid',
             oldOrigin: 'own',
             newOrigin: 'paidSite',
+        });
+    });
+
+    it('records the stored origin of a public version, not the source a reader sees', async () => {
+        await inTx((tx) =>
+            dal.recordCorrection(tx, {
+                recipeId: RECIPE,
+                actorAccountId: 'staff-1',
+                ground: 'ownerConfirmedByAccountEmail',
+                reason: 'wrong answer',
+                before: {
+                    ownerId: 'o',
+                    storedOrigin: 'commiseWritten',
+                    sourceType: 'user_created',
+                    sourceKind: null,
+                    statementKind: null,
+                    sourceUrl: null,
+                    sourceAttribution: null,
+                },
+                after: {
+                    sourceType: 'imported_paid',
+                    sourceKind: 'paid_site',
+                    statementKind: 'source',
+                    sourceUrl: null,
+                    sourceAttribution: 'A site',
+                },
+            }),
+        );
+
+        expect(payload('values')).toMatchObject({
+            oldOrigin: 'commiseWritten',
+            oldSourceType: 'commise_written',
+            oldSourceKind: null,
+            oldStatementKind: null,
         });
     });
 });

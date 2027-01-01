@@ -64,6 +64,88 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       description: Deliberately PUBLIC.
+  /api/v1/public/{locale}/recipes/{id}/retired:
+    get:
+      operationId: getPublicRecipeRetired
+      summary: Whether a public recipe id ended.
+      security: []
+      responses:
+        "200":
+          description: Whether the id ended.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicRecipeRetired"
+        "429":
+          description: Request limit exceeded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      description: "Deliberately PUBLIC. Only this spelling: there is no `/v1` alias."
+      parameters:
+        - name: locale
+          in: path
+          required: true
+          description: A route locale, as in `en-US`.
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          description: A recipe id.
+          schema:
+            type: string
+  /api/v1/public/{locale}/recipes/{id}/address:
+    get:
+      operationId: getPublicRecipeAddress
+      summary: The public id of an open recipe, asked by its row id or its current public id.
+      security: []
+      responses:
+        "200":
+          description: The public id of the open recipe.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicRecipeAddress"
+        "404":
+          description: Not available.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicRecipeNotAvailable"
+        "429":
+          description: Request limit exceeded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      description: "Deliberately PUBLIC. Only this spelling: there is no `/v1` alias."
+      parameters:
+        - name: locale
+          in: path
+          required: true
+          description: A route locale, as in `en-US`.
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          description: A recipe id.
+          schema:
+            type: string
   /api/v1/recipes:
     post:
       operationId: createRecipe
@@ -4886,6 +4968,8 @@ components:
                                     - text
                               isUserEntered:
                                 type: boolean
+                              isWholeLine:
+                                type: boolean
                               userCalories:
                                 type: number
                                 minimum: 0
@@ -5073,6 +5157,8 @@ components:
                                     - attribute
                                     - text
                               isUserEntered:
+                                type: boolean
+                              isWholeLine:
                                 type: boolean
                               userCalories:
                                 type: number
@@ -5826,6 +5912,33 @@ components:
         - status
         - service
         - contractHash
+    PublicRecipeRetired:
+      type: object
+      properties:
+        retired:
+          type: boolean
+          description: Whether this is a public id that ended. `false` for every other address.
+      required:
+        - retired
+    PublicRecipeAddress:
+      type: object
+      properties:
+        publicId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          description: The recipe's current public id.
+      required:
+        - publicId
+    PublicRecipeNotAvailable:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+            - NOT_AVAILABLE
+      required:
+        - code
     Recipe:
       type: object
       properties:
@@ -5949,6 +6062,8 @@ components:
         holdsPrivateFood:
           type: boolean
         hiddenReason:
+          type: string
+        notKeepableReason:
           type: string
         deletedAt:
           type: string
@@ -6105,6 +6220,8 @@ components:
         holdsPrivateFood:
           type: boolean
         hiddenReason:
+          type: string
+        notKeepableReason:
           type: string
         deletedAt:
           type: string
@@ -6342,6 +6459,80 @@ components:
           type: boolean
         sourceCorrected:
           type: boolean
+        credit:
+          nullable: true
+          type: object
+          properties:
+            checker:
+              nullable: true
+              type: object
+              properties:
+                displayName:
+                  nullable: true
+                  type: string
+                  minLength: 1
+                username:
+                  nullable: true
+                  type: string
+                  minLength: 1
+              required:
+                - displayName
+                - username
+            basedOn:
+              nullable: true
+              type: object
+              properties:
+                domain:
+                  type: string
+                  minLength: 1
+                url:
+                  type: string
+                  format: uri
+              required:
+                - domain
+                - url
+          required:
+            - checker
+            - basedOn
+        sourceRecordId:
+          nullable: true
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        hasSourceRecord:
+          type: boolean
+        publicVersionJob:
+          nullable: true
+          type: object
+          properties:
+            jobId:
+              type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            state:
+              type: string
+              enum:
+                - pending
+                - writing
+                - ready
+                - checkRefused
+                - budgetSpent
+                - failed
+                - cancelled
+                - published
+                - unrecognised
+          required:
+            - jobId
+            - state
+        author:
+          type: object
+          properties:
+            kind:
+              type: string
+              enum:
+                - former
+          required:
+            - kind
         clonePrivateFoodLineCount:
           type: integer
           minimum: 0
@@ -8579,6 +8770,8 @@ components:
                         - text
                   isUserEntered:
                     type: boolean
+                  isWholeLine:
+                    type: boolean
                   userCalories:
                     type: number
                     minimum: 0
@@ -9030,6 +9223,8 @@ components:
         holdsPrivateFood:
           type: boolean
         hiddenReason:
+          type: string
+        notKeepableReason:
           type: string
         deletedAt:
           type: string

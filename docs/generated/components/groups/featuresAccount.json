@@ -6,11 +6,11 @@
     "coverage": {
         "components": 19,
         "implementations": 36,
-        "props": 114,
+        "props": 116,
         "documentedComponents": 19,
         "implementationsWithModuleDoc": 36,
         "implementationsWithComponentDoc": 36,
-        "documentedProps": 79,
+        "documentedProps": 81,
         "implementationsWithKind": 31,
         "componentsWithPatternTag": 4,
         "crossPlatformComponents": 17
@@ -42,7 +42,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/account/src/danger/AccountEraseDialog.tsx",
                     "dir": "packages/apps/commise/features/account/src/danger",
-                    "moduleDoc": "@commise/features-account/danger/AccountEraseDialog — the WEB account-erasure dialog (CR-002 / U4b).\n\nA controlled `Dialog` built on `@radix-ui/react-dialog` — Radix owns focus-trapping, Escape-to-dismiss,\nbackdrop-click dismiss, and the `role=\"dialog\"` + `aria-labelledby`/`aria-describedby` wiring from its\n`Title`/`Description` parts, so this leaf only supplies the Commise visual language and the phrase gate. The\nhost nests the donate election in it. `onOpenChange(false)` (Escape + backdrop) maps onto the same `cancel` the\nCancel button uses — one exit path, not two.\n\nThe leaf decides nothing about the two buttons: its caller says whether each is `disabled`, whether the confirm is\n`busy` and why it waits (`waitLine`), so the two platforms cannot gate differently. A failure is seen as `errorLine`\nand heard from one hidden region, mounted empty with the dialog: a region that mounts with its text speaks at the\nopening on iOS.\n\nThe frame and type roles are the Close dialog's (`@commise/ui` `ConfirmDialog`): a `rounded-lg` `paper-overlay`\npanel, a `section-title` title, a `body` / `inkMuted` description, the design-system `Input` and buttons. The\nwarning is not painted red end to end; a `dangerText` glyph stands beside it, and its words already say\n\"permanently\" and \"cannot be undone\", so colour is never the only cue (`buildSpec.md` §10). It stays a Radix\n`Dialog`, not the `AlertDialog` under `ConfirmDialog`, because it holds a form (the phrase, and the election the\nhost nests).\n\nThe foot (the buttons, with the busy line, the error line and the waiting line above them) is the scroller's last\nchild, always. It is `sticky` at the bottom while the waiting line and the buttons are at most half of the dialog,\nand scrolls with the body when they are taller, so at a low window the phrase field can still be brought whole into\nview (`compactHeightLayout.md` §3.2). The rule does not read the error line, so a refused press never unpins the\nfoot. The scroller opts out of scroll anchoring: else the browser holds the buttons still when the error line appears\nabove them, and on a window about 150 px high the whole line is pushed out of view.",
+                    "moduleDoc": "@commise/features-account/danger/AccountEraseDialog — the WEB account-erasure dialog (CR-002 / U4b).\n\nA controlled `Dialog` built on `@radix-ui/react-dialog` — Radix owns focus-trapping, Escape-to-dismiss,\nbackdrop-click dismiss, and the `role=\"dialog\"` + `aria-describedby` wiring from its `Description` part. The leaf\nnames the dialog by its title's `titleId` and supplies the Commise visual language and the phrase gate. The\nhost nests the donate election in it. `onOpenChange(false)` (Escape + backdrop) maps onto the same `cancel` the\nCancel button uses — one exit path, not two.\n\nAt opening the focus is on the title, so the cook sees and hears what the dialog does before any field, and closing\ngives the focus back to what opened it. The title takes the focus by code only: it is no Tab stop.\n\nThe leaf decides nothing about the two buttons: its caller says whether each is `disabled`, whether the confirm is\n`busy` and what stands at the button (`waitLine`), so the two platforms cannot gate differently. A failure is seen\nas `errorLine` and heard from one hidden region, mounted empty with the dialog: a region that mounts with its text\nspeaks at the opening on iOS.\n\nThe frame and type roles are the Close dialog's (`@commise/ui` `ConfirmDialog`): a `rounded-lg` `paper-overlay`\npanel, a `section-title` title, a `body` / `inkMuted` description, the design-system `Input` and buttons. The\nwarning is not painted red end to end; a `dangerText` glyph stands beside it, and its words already say\n\"permanently\" and \"cannot be undone\", so colour is never the only cue (`buildSpec.md` §10). It stays a Radix\n`Dialog`, not the `AlertDialog` under `ConfirmDialog`, because it holds a form (the phrase, and the election the\nhost nests).\n\nThe foot (the buttons, with the busy line, the error line and the line at the button above them) is the scroller's\nlast child, always. It is `sticky` at the bottom while the line at the button and the buttons are at most half of the\ndialog, and scrolls with the body when they are taller, so at a low window the phrase field can still be brought\nwhole into view (`compactHeightLayout.md` §3.2). The rule does not read the error line, so a refused press never\nunpins the foot. The scroller opts out of scroll anchoring: else the browser holds the buttons still when the error\nline appears above them, and on a window about 150 px high the whole line is pushed out of view.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -154,7 +154,7 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "Why the confirm action waits, seen and said as its description; absent when it does not wait.",
+                            "description": "The line at the button (why it waits, or what a press deletes), also its description; absent otherwise.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         }
                     ],
@@ -167,7 +167,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/account/src/danger/AccountEraseDialog.native.tsx",
                     "dir": "packages/apps/commise/features/account/src/danger",
-                    "moduleDoc": "@commise/features-account/danger/AccountEraseDialog.native — the NATIVE account-erasure dialog\n(CR-002 / U4b). The React Native leaf of `AccountEraseDialog` — the\nSAME controlled, render contract as the web leaf, so the two platforms can never drift\non behaviour. The flow hook decides when the destructive confirm is enabled.\n\nRenders nothing while `open` is false: the frame returns early rather than toggling `Modal`'s `visible`, because\nunder `react-native-web` a `Modal` keeps its portal content mounted across a `visible` toggle.\n\nThe window, the scrim, the safe area, the keyboard and the card are the design system's `DialogFrame`\n(`docs/design/compactHeightLayout.md` §9): sideways, the keyboard used to cover the phrase field and both actions,\nwith nothing to move them. Taps persist through the keyboard, so the first tap on Erase presses it. On a card too low\nto hold the phrase field and the two buttons together, the buttons are the last item of the scroller, so the cook\nreaches both by scrolling. The busy line and the error line sit at the end of the content, under the phrase field,\nso a refused erase never changes the footer's height. The footer holds the buttons and, while they wait for the\nrecipes, the line that says why.",
+                    "moduleDoc": "@commise/features-account/danger/AccountEraseDialog.native — the NATIVE account-erasure dialog\n(CR-002 / U4b). The React Native leaf of `AccountEraseDialog` — the\nSAME controlled, render contract as the web leaf, so the two platforms can never drift\non behaviour. The flow hook decides when the destructive confirm is enabled.\n\nRenders nothing while `open` is false: the frame returns early rather than toggling `Modal`'s `visible`, because\nunder `react-native-web` a `Modal` keeps its portal content mounted across a `visible` toggle.\n\nThe window, the scrim, the safe area, the keyboard and the card are the design system's `DialogFrame`\n(`docs/design/compactHeightLayout.md` §9): sideways, the keyboard used to cover the phrase field and both actions,\nwith nothing to move them. Taps persist through the keyboard, so the first tap on Erase presses it. On a card too low\nto hold the phrase field and the two buttons together, the buttons are the last item of the scroller, so the cook\nreaches both by scrolling. The busy line and the error line sit at the end of the content, under the phrase field,\nso a refused erase never changes the footer's height. The footer holds the buttons and the line at the button.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -279,7 +279,7 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "Why the confirm action waits, seen and said as its description; absent when it does not wait.",
+                            "description": "The line at the button (why it waits, or what a press deletes), also its description; absent otherwise.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         }
                     ],
@@ -502,14 +502,14 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/account/src/danger/EraseConfirmWait.tsx",
                     "dir": "packages/apps/commise/features/account/src/danger",
-                    "moduleDoc": "@commise/features-account/danger — `EraseConfirmWait` (web): why the confirm action waits, and the word that\nthe wait is over. Two regions, both mounted and empty before there is anything to say: one is seen, one is only\nheard, so neither ever switches between the two.",
+                    "moduleDoc": "@commise/features-account/danger — `EraseConfirmWait` (web): the line at the button (why the confirm action\nwaits, or what a press deletes without a list) and the word that a wait is over. Two regions, both mounted and empty\nbefore there is anything to say: one is seen, one is only heard, so neither ever switches between the two.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/features-account/danger — `EraseConfirmWait` (web): why the confirm action waits, and the word that"
+                            "text": "@commise/features-account/danger — `EraseConfirmWait` (web): the line at the button (why the confirm action"
                         }
                     ],
-                    "description": "The waiting line and the spoken end of the wait.",
+                    "description": "The line at the button and the spoken end of a wait.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -525,7 +525,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "The line seen while the confirm action waits.",
+                            "description": "The line at the button: why the confirm action waits, or what a press deletes without a list.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
@@ -547,14 +547,14 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/account/src/danger/EraseConfirmWait.native.tsx",
                     "dir": "packages/apps/commise/features/account/src/danger",
-                    "moduleDoc": "@commise/features-account/danger — `EraseConfirmWait` (native): what is said aloud while the confirm action\nwaits, and when the wait is over. The visible line is `EraseConfirmWaitLine`. The words are spoken by one hidden\nregion in the content, mounted and empty before there is anything to say: Android speaks only a change of a region\nthat exists, and the footer mounts again when it moves into the scroller.",
+                    "moduleDoc": "@commise/features-account/danger — `EraseConfirmWait` (native): what is said aloud of the line at the\nbutton, and when a wait is over. The visible line is `EraseConfirmWaitLine`. The words are spoken by one hidden\nregion in the content, mounted and empty before there is anything to say: Android speaks only a change of a region\nthat exists, and the footer mounts again when it moves into the scroller.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/features-account/danger — `EraseConfirmWait` (native): what is said aloud while the confirm action"
+                            "text": "@commise/features-account/danger — `EraseConfirmWait` (native): what is said aloud of the line at the"
                         }
                     ],
-                    "description": "What a screen reader hears: the waiting line, then the end of the wait.",
+                    "description": "What a screen reader hears: the line at the button, or the end of a wait.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -600,14 +600,14 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/account/src/danger/EraseConfirmWaitLine.native.tsx",
                     "dir": "packages/apps/commise/features/account/src/danger",
-                    "moduleDoc": "@commise/features-account/danger — `EraseConfirmWaitLine` (native): why the confirm action waits, as plain\ntext in the dialog's footer.",
+                    "moduleDoc": "@commise/features-account/danger — `EraseConfirmWaitLine` (native): the line at the button (why it waits, or\nwhat a press deletes), as plain text in the dialog's footer.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/features-account/danger — `EraseConfirmWaitLine` (native): why the confirm action waits, as plain"
+                            "text": "@commise/features-account/danger — `EraseConfirmWaitLine` (native): the line at the button (why it waits, or"
                         }
                     ],
-                    "description": "The waiting line.",
+                    "description": "The line at the button.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -2079,7 +2079,7 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "A caption under the label (the danger rows' consequence).",
+                            "description": "A caption under the label (the danger rows' consequence). On native, beside a `value` it is a line under the label\nand the value.",
                             "declaredIn": "packages/apps/commise/features/account/src/profile/props.ts"
                         },
                         {
@@ -2116,6 +2116,15 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
+                            "declaredIn": "packages/apps/commise/features/account/src/profile/props.ts"
+                        },
+                        {
+                            "name": "spokenHint",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Native only: what a screen reader says last, about what the press does. Web ignores it.",
                             "declaredIn": "packages/apps/commise/features/account/src/profile/props.ts"
                         },
                         {
@@ -2203,7 +2212,7 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "A caption under the label (the danger rows' consequence).",
+                            "description": "A caption under the label (the danger rows' consequence). On native, beside a `value` it is a line under the label\nand the value.",
                             "declaredIn": "packages/apps/commise/features/account/src/profile/props.ts"
                         },
                         {
@@ -2240,6 +2249,15 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
+                            "declaredIn": "packages/apps/commise/features/account/src/profile/props.ts"
+                        },
+                        {
+                            "name": "spokenHint",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Native only: what a screen reader says last, about what the press does. Web ignores it.",
                             "declaredIn": "packages/apps/commise/features/account/src/profile/props.ts"
                         },
                         {

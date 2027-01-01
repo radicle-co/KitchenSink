@@ -18,7 +18,7 @@ const NEAR_LIMIT = makeTimer({ durationMs: MAX_TIMER_MS - MINUTE, endsAt: iso(T0
 const ADD_TWO_MINUTES: KeptCommand = {
     type: 'timer',
     command: { kind: 'addTime', id: timerId(1), run: 1, addMs: 2 * MINUTE, nowMs: NOW },
-    undo: undefined,
+    undo: [],
 };
 
 describe('added time past 24 h', () => {
@@ -43,7 +43,7 @@ describe('added time past 24 h', () => {
         const pause: KeptCommand = {
             type: 'timer',
             command: { kind: 'pause', id: timerId(1), run: 1, nowMs: NOW },
-            undo: undefined,
+            undo: [],
         };
         const replayed = replay(doc, [
             { command: ADD_TWO_MINUTES, at: iso(NOW) },

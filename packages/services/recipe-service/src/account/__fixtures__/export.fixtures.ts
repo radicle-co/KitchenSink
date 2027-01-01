@@ -4,7 +4,7 @@
  * default. Dates default to `Date` objects (as `node-postgres` yields for `timestamptz`), so the mapper
  * tests exercise the real `Date → ISO` normalization rather than a pre-stringified shortcut.
  */
-import { decodeOrigin } from '@kitchensink/recipe-core/recipe-state';
+import { decodeOrigin, readSourceOf } from '@kitchensink/recipe-core/recipe-state';
 
 import type { CollectionRow, RecipeCollectionRow } from '../../database/schema/collections.js';
 import type { RecipeRatingRow } from '../../database/schema/ratings.js';
@@ -41,7 +41,7 @@ export function makeRecipeRow(overrides: Partial<RecipeExportRow> = {}): RecipeE
         sourceConfirmedAt: CREATED,
         sourceCorrectionHold: false,
         origin,
-        ...decodeOrigin(origin),
+        ...readSourceOf(decodeOrigin(origin)),
         contentPastedAt: null,
         sourceUrl: null,
         sourceAttribution: null,
@@ -58,6 +58,7 @@ export function makeRecipeRow(overrides: Partial<RecipeExportRow> = {}): RecipeE
         publicCredit: null,
         engineVersion: null,
         publicAttempts: 0,
+        giverName: null,
         wordingHold: false,
         mediaKey: '7b0f6f0e-2a5a-4c1d-9b6e-1f2a3b4c5d6e',
         currentVersion: 1,

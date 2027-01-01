@@ -2,7 +2,8 @@
  * @module EditorStateFrame — the editor's loading and error states, in the editor's gutter.
  *
  * A focused task's `<main>` carries no gutter (the editor frame runs edge to edge and owns its own, F15), so a state
- * drawn before the frame exists would sit against the window's edge. This gives those states the frame's gutter.
+ * drawn before the frame exists would sit against the window's edge. This gives those states the frame's gutter, and
+ * the snackbar's room the frame would otherwise hold.
  *
  * `children → JSX`.
  */
@@ -21,5 +22,5 @@ export interface EditorStateFrameProps {
  * @componentKind render
  */
 export const EditorStateFrame: FC<EditorStateFrameProps> = ({ children }) => (
-    <div className={EDITOR_GUTTER}>{children}</div>
+    <div className={`${EDITOR_GUTTER} pb-[var(--snackbar-room,0px)]`}>{children}</div>
 );

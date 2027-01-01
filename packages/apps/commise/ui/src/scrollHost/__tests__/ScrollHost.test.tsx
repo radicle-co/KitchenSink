@@ -204,6 +204,24 @@ describe('ScrollHost (web)', () => {
         expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     });
 
+    // A scroll started first would be replaced by whatever answers the focus move with a shorter one.
+    it.each(['scrollToSection', 'scrollToField'] as const)('%s focuses before it scrolls', (jump) => {
+        const api = renderHost();
+        const section = document.getElementById('b');
+
+        if (section === null) {
+            throw new Error('no section');
+        }
+
+        const scrolled = vi.fn();
+        section.scrollIntoView = scrolled;
+        const focus = vi.spyOn(section, 'focus');
+
+        api()[jump]('b');
+
+        expect(focus.mock.invocationCallOrder[0]).toBeLessThan(scrolled.mock.invocationCallOrder[0] ?? 0);
+    });
+
     it('ignores an id with no element: no scroll, no hash', () => {
         const api = renderHost();
         window.history.replaceState(null, '', '#a');

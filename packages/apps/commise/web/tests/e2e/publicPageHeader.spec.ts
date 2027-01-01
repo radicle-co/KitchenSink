@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { PSEUDO_LOCALE, pseudoString } from '@commise/i18n';
 import { contrastRatio } from '@commise/test-utils';
 
+import { setBrowserFontSize } from './utils/browserFont';
 import { BASE_PATH, route } from './utils/basePath';
 import { SOURCES } from './utils/dataSourcesFixture';
 import { mockFoodApi } from './utils/foodApi';
@@ -705,13 +706,12 @@ test.describe('large text and narrow windows (AE6)', () => {
         test(`${language}: every width and text size keeps its words, and only one row stays`, async ({ page }) => {
             test.slow();
             await open(page, 320, 800, pseudo);
-            const session = await page.context().newCDPSession(page);
 
             for (const width of [320, 390, 768, 1280]) {
                 await page.setViewportSize({ width, height: 800 });
 
                 for (const percent of [100, 125, 150, 175, 200]) {
-                    await session.send('Page.setFontSizes', { fontSizes: { standard: (16 * percent) / 100 } });
+                    await setBrowserFontSize(page, (16 * percent) / 100);
                     await expect
                         .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).fontSize))
                         .toBe(`${String((16 * percent) / 100)}px`);
@@ -719,7 +719,7 @@ test.describe('large text and narrow windows (AE6)', () => {
                 }
 
                 // The second way to large text: the root font alone, as page zoom of text does.
-                await session.send('Page.setFontSizes', { fontSizes: { standard: 16 } });
+                await setBrowserFontSize(page, 16);
                 const style = await largeRootFont(page);
 
                 await expectShape(page, `${String(width)} at a root font of 200%`);

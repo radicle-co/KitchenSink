@@ -21,7 +21,7 @@ const START = {
 } as const;
 
 const originOf = (state: TimerState, id = 't1'): TimerOrigin | undefined =>
-    [...state.timers, ...(state.undo === undefined ? [] : [state.undo])].find((timer) => timer.id === id)?.origin;
+    [...state.timers, ...state.undo].find((timer) => timer.id === id)?.origin;
 
 describe('the offering line of an offered timer', () => {
     it('is stored from the start and survives a pause, a resume, and +time', () => {

@@ -63,6 +63,8 @@ export async function loadUnicodeData(): Promise<UnicodeData> {
         defaultIgnorable: await rangesOf('Binary_Property/Default_Ignorable_Code_Point'),
         whiteSpace: await rangesOf('Binary_Property/White_Space'),
         control: await rangesOf('General_Category/Control'),
+        punctuation: await rangesOf('General_Category/Punctuation'),
+        symbol: await rangesOf('General_Category/Symbol'),
         script: await rangesByName('Script'),
         scriptExtensions: await rangesByName('Script_Extensions'),
         lowercase,

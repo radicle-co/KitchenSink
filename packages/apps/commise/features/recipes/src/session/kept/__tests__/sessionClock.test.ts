@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { sessionClock, timerClock } from '../sessionClock.js';
+import { sessionClock, sessionEndsAt, timerClock } from '../sessionClock.js';
 
 import {
     HOUR,
@@ -73,6 +73,23 @@ describe('sessionClock (008-FR-039, 008-FR-040)', () => {
         expect(sessionClock(page, [], at(5 * HOUR))).toBe('resumeStraight');
         expect(sessionClock(page, [], at(24 * HOUR - S))).toBe('resumeStraight');
         expect(sessionClock(page, [], at(24 * HOUR))).toBe('ended');
+    });
+});
+
+describe('sessionEndsAt (the instant sessionClock first says ended)', () => {
+    const at = (ms: number) => iso(T0 + ms);
+
+    it.each([
+        ['no timer', makeCooking(), [], 24 * HOUR],
+        ['a timer ending after the last touch', makeCooking(), [makeTimer({ endsAt: at(2 * HOUR) })], 26 * HOUR],
+        ['a paused timer, which adds nothing', makeCooking(), [makePaused({ pausedAt: at(5 * HOUR) })], 24 * HOUR],
+        ['a page entry, which ignores timers', makePage(), [makeTimer({ endsAt: at(2 * HOUR) })], 24 * HOUR],
+    ])('%s', (_name, entry, timers, after) => {
+        const endsAt = sessionEndsAt(entry, timers);
+
+        expect(endsAt).toBe(T0 + after);
+        expect(sessionClock(entry, timers, iso(endsAt))).toBe('ended');
+        expect(sessionClock(entry, timers, iso(endsAt - 1))).not.toBe('ended');
     });
 });
 

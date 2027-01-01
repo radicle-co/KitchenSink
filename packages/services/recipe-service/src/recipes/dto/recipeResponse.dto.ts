@@ -24,7 +24,7 @@ import type {
     LineResolutionStatus,
     UnresolvedFoodReasonCode,
 } from '@kitchensink/recipe-core';
-import type { HiddenReason } from '@kitchensink/recipe-core/recipe-state';
+import type { HiddenReason, NotKeepableReason } from '@kitchensink/recipe-core/recipe-state';
 
 /** A serialized instruction step (`RecipeStep` in the contract). */
 export interface RecipeStepResponse {
@@ -166,6 +166,8 @@ export interface RecipeResponse {
     holdsPrivateFood?: boolean;
     /** Why the read rule hides this PUBLIC recipe from readers (`hiddenReasonOf`). ⛔ OWNER-ONLY, on detail and on the owner's list, search and collection items; absent for everyone else. A held public DRAFT carries one too: the client's chip order is Draft, then Hidden. */
     hiddenReason?: HiddenReason;
+    /** Why the recipe cannot stay public when its cook erases the account. ⛔ OWNER-ONLY, on the owner's list only. */
+    notKeepableReason?: NotKeepableReason;
     createdAt: string;
     updatedAt: string;
     /** Soft-delete tombstone (C-007); present only when deleted, absent otherwise (never `null`). */

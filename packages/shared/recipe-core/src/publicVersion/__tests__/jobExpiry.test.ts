@@ -3,14 +3,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import {
-    JOB_RESTING_WINDOW_MS,
-    JOB_WRITING_WINDOW_MS,
-    PUBLIC_VERSION_JOB_STATES,
-    PUBLIC_VERSION_LIVE_JOB_STATES,
-    expiredJobState,
-    type PublicVersionJobState,
-} from '../jobExpiry.js';
+import { JOB_RESTING_WINDOW_MS, JOB_WRITING_WINDOW_MS, expiredJobState } from '../jobExpiry.js';
+import { PUBLIC_VERSION_JOB_STATES, PUBLIC_VERSION_LIVE_JOB_STATES, type PublicVersionJobState } from '../jobStates.js';
 
 const changedAt = new Date('2027-01-01T12:00:00.000Z');
 const after = (milliseconds: number): Date => new Date(changedAt.getTime() + milliseconds);

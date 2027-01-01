@@ -19,13 +19,14 @@
         "test": "vitest run",
         "test:e2e": "vitest run --config vitest.e2e.config.ts",
         "test:integration": "vitest run --config vitest.integration.config.ts",
-        "test:load": "k6 run tests/load/searchLatency.load.js && k6 run tests/load/ingredientFoodNutrition.load.js && k6 run tests/load/sc009ReadWrite.load.js && k6 run tests/load/versionArchiveRead.load.js && k6 run tests/load/saveUnderArchive.load.js && k6 run tests/load/pullFromSource.load.js && k6 run tests/load/parseJobCreate.load.js && k6 run tests/load/parseJobMatches.load.js && k6 run tests/load/importAdvance.load.js && k6 run tests/load/analyticsIngest.load.js && k6 run tests/load/nutritionBatch.load.js && k6 run tests/load/serviceErasure.load.js",
+        "test:load": "k6 run tests/load/searchLatency.load.js && k6 run tests/load/publicAddressLookups.load.js && k6 run tests/load/ingredientFoodNutrition.load.js && k6 run tests/load/sc009ReadWrite.load.js && k6 run tests/load/versionArchiveRead.load.js && k6 run tests/load/saveUnderArchive.load.js && k6 run tests/load/pullFromSource.load.js && k6 run tests/load/parseJobCreate.load.js && k6 run tests/load/parseJobMatches.load.js && k6 run tests/load/importAdvance.load.js && k6 run tests/load/analyticsIngest.load.js && k6 run tests/load/nutritionBatch.load.js && k6 run tests/load/serviceErasure.load.js",
         "test:mutation": "stryker run",
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
         "@aws-sdk/client-cloudfront": "^3.1083.0",
         "@aws-sdk/client-s3": "^3.1083.0",
+        "@aws-sdk/client-secrets-manager": "^3.1163.0",
         "@aws-sdk/client-sqs": "^3.935.0",
         "@aws-sdk/client-ssm": "^3.1158.0",
         "@aws-sdk/rds-signer": "^3.1079.0",
@@ -43,6 +44,7 @@
         "@kitchensink/schema-food": "*",
         "@kitchensink/schema-recipe": "*",
         "@kitchensink/service-logging": "*",
+        "@kitchensink/wording-fingerprint": "*",
         "@nestjs/common": "^11.0.0",
         "@nestjs/config": "^4.0.0",
         "@nestjs/core": "^11.0.0",

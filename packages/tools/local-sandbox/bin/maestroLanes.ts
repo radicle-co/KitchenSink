@@ -72,7 +72,7 @@ import { MacSession } from '../src/maestroLanes/macSession.js';
 import { detailFromLanes } from '../src/maestroLanes/phaseRecord.js';
 import { gateFieldsOf, runKindOf } from '../src/maestroLanes/runKind.js';
 import { createRunRecorder } from '../src/maestroLanes/runRecorder.js';
-import { runTurns } from '../src/maestroLanes/turnRun.js';
+import { runTurns, turnDeps } from '../src/maestroLanes/turnRun.js';
 import { createIosShell } from '../src/maestroLanes/iosShell.js';
 import { acquireHostLockInOrder, currentBootId, pidIsAlive } from '../src/maestroLanes/hostLock.js';
 import {
@@ -97,6 +97,7 @@ import { stampStartOf } from '../src/maestroLanes/stampStart.js';
 import { createRerunDoor } from '../src/maestroLanes/rerunDoor.js';
 import { emptyUsage, laneProcesses, parsePs, recordSample, summarizeUsage } from '../src/maestroLanes/laneUsage.js';
 import type { CommandPort, DeviceAdapter, LanePlatform, LaneSpec } from '../src/maestroLanes/laneTypes.js';
+import { sharedFilesOf, type SlotPlan } from '../src/maestroLanes/slotPlan.js';
 import { processGroup } from '../src/maestroLanes/stopGroups.js';
 import { refusalForUnknownFlows } from '../src/maestroLanes/unknownFlows.js';
 import { startService } from '../src/maestroLanes/serviceProcess.js';
@@ -109,8 +110,12 @@ import { startSharedServices, type RunningService, type ServiceSpec } from '../s
 const REPO_ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 const LOCAL_MAESTRO = path.join(REPO_ROOT, 'packages/tools/local-sandbox/bin/localMaestro.sh');
 const RUNNER = path.join(REPO_ROOT, 'packages/apps/commise/mobile/tests/e2e/runMaestroFlows.sh');
-/** `localMaestro.sh`'s default state folder too; `localSettings.test.ts` holds the two equal. */
-const STATE_DIR = path.join(stateRoot(), 'localMaestro');
+/**
+ * The root both slots share: `localMaestro.sh`'s default state folder too (`localSettings.test.ts` holds the two
+ * equal). The lock, the rerun history, the run users' record and the cached Clerk keys live here.
+ */
+const SHARED = sharedFilesOf(stateRoot());
+const STATE_DIR = SHARED.sharedDir;
 /** Where the screen check writes one JSON report per platform, for the flow-row narrowing script. */
 const SCREEN_EVIDENCE_DIR = path.join(stateRoot(), 'screenEvidence');
 /** The door that makes and deletes the run's own Clerk users, by recorded id; `localMaestro.sh` uses the same one. */
@@ -207,10 +212,12 @@ function adapterFor(
     settings: LocalSettings,
     devices: Pick<LaneArgs, 'iosDevice' | 'androidDevice'>,
     log: (line: string) => void,
+    slot: SlotPlan,
 ): DeviceAdapter {
     if (platform === 'ios') {
         return new IosAdapter({
             device: devices.iosDevice,
+            slot,
             log,
             shell: createIosShell(),
             env,
@@ -235,6 +242,7 @@ function adapterFor(
     const host =
         settings.androidOn === 'mac'
             ? createMacAndroidHost({
+                  slot,
                   shell: createIosShell(),
                   env,
                   repoRoot: REPO_ROOT,
@@ -288,9 +296,7 @@ function serviceSpecs(root: string, settings: LocalSettings, env: Env): readonly
 }
 
 /** Start one service in its own group and wait until it is ready. */
-const startServiceFor = (spec: ServiceSpec, env: Env, root: string): Promise<RunningService> => {
-    const log = path.join(STATE_DIR, `service.${spec.name}.log`);
-
+const startServiceFor = (spec: ServiceSpec, env: Env, root: string, log: string): Promise<RunningService> => {
     return startService(spec, {
         log,
         spawn: () => spawnDetached(spec.command, spec.args, log, { ...env, ...spec.env }, root),
@@ -398,7 +404,7 @@ async function resolveSelection(
  *
  * @sideEffect Starts the queue consumers and the parse worker; writes the local recipe world.
  */
-async function startServices(base: Env, settings: LocalSettings) {
+async function startServices(base: Env, settings: LocalSettings, serviceLog: (name: string) => string) {
     // The stack is this checkout's: `local_maestro_stack_env` refused the run otherwise.
     const root = REPO_ROOT;
     const sqs = new SQSClient({
@@ -428,7 +434,7 @@ async function startServices(base: Env, settings: LocalSettings) {
                 return `its queue ${spec.queueUrl} is not in LocalStack (${error instanceof Error ? error.name : String(error)})`;
             }
         },
-        start: (spec) => startServiceFor(spec, base, root),
+        start: (spec) => startServiceFor(spec, base, root, serviceLog(spec.name)),
         resetPool: async (lane) => {
             await tool(laneEnvFor(base, lane), `the pool reset of lane ${lane.platform}-${lane.index}`, [
                 'packages/tools/e2e-seed/src/resetPool.ts',
@@ -575,7 +581,7 @@ async function main(argv: readonly string[]): Promise<number> {
     // The head the gate judged. Admission compares the tree against it, and every record names it.
     const head = verdict.head;
     const rerun = createRerunDoor({
-        historyFile: path.join(STATE_DIR, 'rerunHistory.json'),
+        historyFile: SHARED.rerunHistoryFile,
         head,
         digestOf: (flow) => {
             const file = path.join(REPO_ROOT, MAESTRO_DIR, `${flow}.yaml`);
@@ -627,12 +633,10 @@ async function main(argv: readonly string[]): Promise<number> {
     const append = ledgerSink(ownFile, appendLedger, log);
     const now = (): string => new Date().toISOString();
 
-    const deps: Omit<LaneRunDeps, 'treeMoved'> = {
-        adapterFor: (platform) => adapterFor(platform, base, settings, args, log),
-        stateDir: STATE_DIR,
+    const deps: Omit<LaneRunDeps, 'treeMoved' | 'stateDir' | 'startServices' | 'adapterFor'> = {
         runStamp,
         repoRoot: REPO_ROOT,
-        lockDir: path.join(STATE_DIR, 'locks'),
+        lockDir: SHARED.lockDir,
         baseEnv: base,
         acquireLock: async () => {
             const asked = Date.now();
@@ -640,23 +644,16 @@ async function main(argv: readonly string[]): Promise<number> {
             const queue = { waited: false };
             const lock = await acquireWithWaitLog(
                 (onWait) =>
-                    acquireHostLockInOrder(
-                        path.join(STATE_DIR, 'maestroLanes.lock'),
-                        process.pid,
-                        pidIsAlive,
-                        currentBootId(),
-                        'maestro:lanes',
-                        {
-                            now: Date.now,
-                            sleep: (ms) => delay(ms),
-                            signal: waiting.signal,
-                            wait: args.wait,
-                            onWait: (place) => {
-                                queue.waited = true;
-                                onWait(place);
-                            },
+                    acquireHostLockInOrder(SHARED.lockFile, process.pid, pidIsAlive, currentBootId(), 'maestro:lanes', {
+                        now: Date.now,
+                        sleep: (ms) => delay(ms),
+                        signal: waiting.signal,
+                        wait: args.wait,
+                        onWait: (place) => {
+                            queue.waited = true;
+                            onWait(place);
                         },
-                    ),
+                    }),
                 log,
             );
 
@@ -681,7 +678,6 @@ async function main(argv: readonly string[]): Promise<number> {
         },
         identityCap: async (platform) =>
             (await listLocalLanes(clerkPoolAdminPort(base['CLERK_SECRET_KEY'] ?? ''), platform)).present,
-        startServices: () => startServices(base, settings),
         createRunUsers: async (platforms) => {
             for (const platform of platforms) {
                 const made = await tool(base, `making the ${platform} run erasure subject`, [
@@ -783,10 +779,10 @@ async function main(argv: readonly string[]): Promise<number> {
 
     const selectionOf = (platform: LanePlatform) => selectionFor(request([platform]).selection, platform);
 
-    const macFacts = (signal: AbortSignal) =>
-        new MacSession({ env: base, repoRoot: REPO_ROOT, shell: createIosShell() }).facts(signal);
+    const macFacts = (slot: SlotPlan) => (signal: AbortSignal) =>
+        new MacSession({ env: base, repoRoot: REPO_ROOT, shell: createIosShell(), slot }).facts(signal);
 
-    const admit = (platforms: readonly LanePlatform[]) =>
+    const admit = (platforms: readonly LanePlatform[], slot: SlotPlan) =>
         admitAfterLock({
             head,
             readTree: () => readTree({ exec: run }),
@@ -797,7 +793,7 @@ async function main(argv: readonly string[]): Promise<number> {
                     iosDevice: args.iosDevice,
                     readers: {
                         local: readRoom,
-                        mac: () => readMacRoom(macFacts, MAC_ROOM_TIMEOUT_MS, waiting.signal),
+                        mac: () => readMacRoom(macFacts(slot), MAC_ROOM_TIMEOUT_MS, waiting.signal),
                     },
                     sleep: roomSleep(waiting.signal),
                     maxWaitSeconds: roomWaitSeconds(args.wait),
@@ -874,7 +870,19 @@ async function main(argv: readonly string[]): Promise<number> {
         turns: platformTurns(args.platforms, androidHost),
         recorderFor,
         runTurn: (platforms, record) =>
-            runLaneRun({ ...deps, record, admit: () => admit(platforms), treeMoved }, request(platforms)),
+            runLaneRun(
+                {
+                    ...deps,
+                    ...turnDeps(stateRoot(), platforms, {
+                        adapterFor: (platform, slot) => adapterFor(platform, base, settings, args, log, slot),
+                        startServices: (serviceLog) => startServices(base, settings, serviceLog),
+                        admit: (slot) => admit(platforms, slot),
+                    }),
+                    record,
+                    treeMoved,
+                },
+                request(platforms),
+            ),
         aborted: () => aborted,
         signalCode: () => signalCode,
         report,

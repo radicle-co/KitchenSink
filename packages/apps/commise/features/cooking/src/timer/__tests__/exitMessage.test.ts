@@ -1,7 +1,6 @@
 /**
- * What cooking mode says on the way out about this recipe's timer. Every expected string is filled from the catalogue
- * by the house helper, so a reworded key moves the test with it; the literal strings are only the labels the cook
- * typed. Each row names the mutant it kills.
+ * What cooking mode says on the way out about this recipe's timer. The first row types the whole running
+ * sentence; the others fill theirs from the catalogue by the house helper. Each row names the mutant it kills.
  */
 import { fillTemplate, resolveMessages } from '@commise/i18n';
 import type { TimerState } from '@kitchensink/cooking-core';
@@ -64,7 +63,6 @@ const message = (state: TimerState, overrides: { recipeId?: string; nowMs?: numb
         recipeId: overrides.recipeId ?? 'r1',
         recipe: overrides.recipe === false ? undefined : makeCookingRecipe({ id: 'r1', title: 'Soup' }),
         copy: en,
-        running: en.exit.timerRunningWeb,
         nowMs: overrides.nowMs ?? START,
     });
 
@@ -72,7 +70,7 @@ describe('exitMessageOf', () => {
     it('says a running timer keeps running, named by its typed label', () => {
         const state = stateOf('running', { label: { kind: 'typed', text: 'Rice' } });
 
-        expect(message(state)).toBe(fillTemplate(en.exit.timerRunningWeb, { label: 'Rice' }));
+        expect(message(state)).toBe('Your Rice timer keeps running. It rings only in cooking mode.');
     });
 
     it('says a paused timer is paused (mutant: the running text for every live timer)', () => {
@@ -86,7 +84,7 @@ describe('exitMessageOf', () => {
         const running = stateOf('running', { label: { kind: 'typed', text: 'Rice' } });
         const both = { ...running, timers: [...paused.timers, ...running.timers] };
 
-        expect(message(both)).toBe(fillTemplate(en.exit.timerRunningWeb, { label: 'Rice' }));
+        expect(message(both)).toBe(fillTemplate(en.exit.timerRunning, { label: 'Rice' }));
     });
 
     it('says nothing for a ringing timer, which already has the cook’s attention (mutant: any held timer)', () => {
@@ -100,13 +98,13 @@ describe('exitMessageOf', () => {
             throw new Error('the case needs a ringing timer');
         }
 
-        const state: TimerState = { timers: [{ ...ringing, kind: 'endedAway' }], undo: undefined };
+        const state: TimerState = { timers: [{ ...ringing, kind: 'endedAway' }], undo: [] };
 
         expect(message(state)).toBeUndefined();
     });
 
     it('says nothing with no timer', () => {
-        expect(message({ timers: [], undo: undefined })).toBeUndefined();
+        expect(message({ timers: [], undo: [] })).toBeUndefined();
     });
 
     it('says nothing for a running timer with no time left, which rings now (mutant: no time-left check)', () => {
@@ -125,23 +123,8 @@ describe('exitMessageOf', () => {
         const state = stateOf('running');
         const stepName = fillTemplate(en.timer.stepLabel, { n: 3 });
 
-        expect(message(state, { recipe: false })).toBe(fillTemplate(en.exit.timerRunningWeb, { label: stepName }));
+        expect(message(state, { recipe: false })).toBe(fillTemplate(en.exit.timerRunning, { label: stepName }));
         expect(message(state)).not.toContain('Soup');
-    });
-
-    it('takes the template of the platform it is given (mutant: the web text fixed)', () => {
-        const state = stateOf('running');
-
-        expect(
-            exitMessageOf({
-                state,
-                recipeId: 'r1',
-                recipe: undefined,
-                copy: en,
-                running: en.exit.timerRunningNative,
-                nowMs: START,
-            }),
-        ).toBe(fillTemplate(en.exit.timerRunningNative, { label: fillTemplate(en.timer.stepLabel, { n: 3 }) }));
     });
 });
 

@@ -23,6 +23,8 @@ import { render, resolvedStyle } from '../../testing/tamaguiTesting.native.js';
 import { DialogBody } from '../DialogBody.native.js';
 import { DialogContent } from '../DialogContent.native.js';
 import { DialogFooter } from '../DialogFooter.native.js';
+import { DialogFooterInBody } from '../DialogFooterInBody.native.js';
+import { DialogFooterPinned } from '../DialogFooterPinned.native.js';
 import { DialogFrame } from '../DialogFrame.native.js';
 import { useDialogFooterScrolls } from '../useDialogFooterScrolls.native.js';
 
@@ -56,13 +58,11 @@ afterEach(() => {
 const renders: boolean[] = [];
 
 /**
- * A host, as a dialog writes it: ONE private orchestration inside the frame, with one `footer` element placed by one
- * condition at each of two fixed places, never one ternary around the body.
+ * A host, as a dialog writes it: ONE private orchestration inside the frame, with one `footer` element nested in each
+ * of the frame's two footer places, never one ternary around the body.
  */
 const Host: FC<{ readonly actions?: boolean }> = ({ actions = false }) => {
-    const footerScrolls = useDialogFooterScrolls();
-
-    renders.push(footerScrolls);
+    renders.push(useDialogFooterScrolls());
     const footer = (
         <DialogFooter>
             {actions ? (
@@ -82,9 +82,9 @@ const Host: FC<{ readonly actions?: boolean }> = ({ actions = false }) => {
                 <DialogContent>
                     <TextInput accessibilityLabel="Confirmation phrase" />
                 </DialogContent>
-                {footerScrolls ? footer : null}
+                <DialogFooterInBody>{footer}</DialogFooterInBody>
             </DialogBody>
-            {footerScrolls ? null : footer}
+            <DialogFooterPinned>{footer}</DialogFooterPinned>
         </>
     );
 };

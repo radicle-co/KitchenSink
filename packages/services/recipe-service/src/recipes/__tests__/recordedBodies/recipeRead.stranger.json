@@ -1,0 +1,54 @@
+{
+    "id": "00000000-0000-4000-8000-00000000aa01",
+    "ownerId": "01J000000000000000000FREE0",
+    "title": "Test Recipe",
+    "prepTimeMinutes": 10,
+    "cookTimeMinutes": 20,
+    "totalTimeMinutes": 30,
+    "servings": 4,
+    "visibility": "public",
+    "status": "published",
+    "sourceType": "imported_public",
+    "hasSubstantiveEdit": false,
+    "dietaryFlags": [],
+    "tags": ["dinner"],
+    "currentVersion": 1,
+    "ratingCount": 0,
+    "usesPremiumCapability": false,
+    "createdAt": "2026-12-01T00:00:00.000Z",
+    "updatedAt": "2026-12-01T00:00:00.000Z",
+    "cuisine": "italian",
+    "firstPublishedAt": "2026-01-01T00:00:00.000Z",
+    "description": "A recipe used in tests.",
+    "photos": [],
+    "nutrition": {
+        "calories": 0,
+        "proteinG": 0,
+        "carbsG": 0,
+        "fatG": 0,
+        "isComplete": false,
+        "freshness": "fresh"
+    },
+    "ingredients": [
+        {
+            "ingredientId": "00000000-0000-4000-8000-00000000fd01",
+            "name": "Onion",
+            "foodId": "food-of-00000000-0000-4000-8000-00000000fd01",
+            "hasVariants": false,
+            "foodVisibility": "public",
+            "quantity": {
+                "kind": "exact",
+                "value": 2
+            },
+            "unit": "cup",
+            "isUserEntered": false,
+            "resolutionStatus": "RESOLVED"
+        }
+    ],
+    "steps": [
+        {
+            "stepNumber": 1,
+            "instruction": "Mix"
+        }
+    ]
+}

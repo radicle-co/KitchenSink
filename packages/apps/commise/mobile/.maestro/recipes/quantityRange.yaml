@@ -71,12 +71,34 @@ appId: ${APP_ID}
 - tapOn: 'Edit Tomato'
 - tapOn: 'Amount'
 - inputText: '2'
+# ⛔ THE KEYPAD STAYS UP, and the cook swipes the sheet. With it up the range control is below the sheet's visible part, and
+# a swipe reaches it (owner ruling 2026-12-26). Never `hideKeyboard` here: it would mask a sheet that cannot scroll. Not
+# `scrollIntoTapView.yaml` either: iOS calls the control visible while Done covers it, so that step would not move, and the
+# tap would close the editor. The check on the footer compares TOP edges only, so on iOS a control that starts just above
+# the footer and is mostly covered still passes it. The proof is what the tap did: the second amount appears.
+- swipe:
+      from: 'Amount'
+      direction: UP
+      duration: 600
+- runFlow: common/settleAfterScroll.yaml
+- assertVisible:
+      text: 'Add a range'
+      above:
+          id: 'ingredientSheetFooter'
+      label: 'Add a range starts above the pinned footer'
 - tapOn: 'Add a range'
+- assertVisible: 'Amount, up to'
 - tapOn: 'Amount, up to'
 - inputText: '3'
 - tapOn: 'Unit'
 - inputText: 'cups'
-- hideKeyboard
+# Android only: its keyboard's action key is ALSO named "Done" (`ingredientRowEditor.yaml`). On iOS `hideKeyboard` closed
+# the ingredient sheet here (local run 2026-12-27), and the sheet's button is in view above the keyboard.
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - hideKeyboard
 - tapOn: 'Done'
 - assertVisible: 'Edit 2–3 cups Tomato'
 
@@ -153,7 +175,21 @@ appId: ${APP_ID}
 # from here is the assertion — before U9 this form could not be submitted at all.
 - tapOn: 'Amount'
 - eraseText
+# The keypad is up again, so the same swipe reaches the control. The tap's outcome is that `Add a range` is back and the
+# upper amount is gone: the second alone is also true of a sheet that closed.
+- swipe:
+      from: 'Amount'
+      direction: UP
+      duration: 600
+- runFlow: common/settleAfterScroll.yaml
+- assertVisible:
+      text: 'Remove range'
+      above:
+          id: 'ingredientSheetFooter'
+      label: 'Remove range starts above the pinned footer'
 - tapOn: 'Remove range'
+- assertVisible: 'Add a range'
+- assertNotVisible: 'Amount, up to'
 # Through the shared step, which clears the whole field wherever the caret lands and reads the unit back.
 - runFlow:
       file: common/typeIntoField.yaml
@@ -162,7 +198,11 @@ appId: ${APP_ID}
           TEXT: 'the size of an egg'
 - assertVisible:
       text: '^the size of an egg$'
-- hideKeyboard
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - hideKeyboard
 - tapOn: 'Done'
 # The soft keyboard is up and the action bar has UNPINNED with it, so the bar is below this screen (build spec §7.1,
 # "Keyboard open (phones)"). The first heading closes the keyboard and pins the bar again.

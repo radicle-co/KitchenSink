@@ -57,6 +57,20 @@ export const ROLE_USAGE: Readonly<Record<Role, string>> = {
     inverseAction: 'Action colour on inverse.',
     photoChip: 'Chip floating over a photo.',
     scrim: 'Backdrop behind a modal.',
+    readingGround: "Ground of cooking mode's step and its fade.",
+    paperCalm: 'Ground of the coming steps in cooking mode.',
+    inkSoft: 'Text of the next step in cooking mode.',
+    lineRule: 'Divider under a step when no timer runs. Never text.',
+    actionSoft: 'Quiet fill of the Start timer button.',
+    onActionSoft: 'Label on the quiet action fills.',
+    chipFill: "Fill of cooking mode's header pills.",
+    backFill: 'Fill of the Back button in cooking mode.',
+    progressFill: "Filled part of a timer's progress line.",
+    progressTrack: "Track of a timer's progress line.",
+    ringing: 'Ground of a timer that is done, sounding or not. Amber means nothing else.',
+    onRinging: 'Words, icons and the bell and Stop fill on the ringing ground.',
+    onRingingFill: 'Label on the Stop fill of a ringing timer.',
+    ringingButton: 'Ground of the other button on the ringing ground.',
 };
 
 /** What the colour tokens that are not roles are for. */
@@ -100,6 +114,10 @@ export const TYPE_ROLE_DOC: Readonly<Record<TypeRole, TypeRoleDoc>> = {
     figureInline: { group: 'Text', usage: 'A number inside a line, set in tabular figures.' },
     figureStat: { group: 'Text', usage: 'Statistic figure.' },
     figureLarge: { group: 'Text', usage: 'The time in a timer row, set in tabular figures.' },
+    stepText: { group: 'Display', usage: "Cooking mode's current step, read at arm's length." },
+    timerFigure: { group: 'Display', usage: "Cooking mode's countdown, set in tabular figures." },
+    timerName: { group: 'Display', usage: "A timer's name in cooking mode." },
+    stepLabel: { group: 'Display', usage: 'The label over a coming step in cooking mode.' },
 };
 
 /** The groups, in the order the artifact lists them. */

@@ -209,3 +209,17 @@ export const LABEL_VALUE_MIN_ROOM = 280;
 export function labelValueStacksAt(contentWidth: number, cappedScale: number): boolean {
     return contentWidth / cappedScale < LABEL_VALUE_MIN_ROOM;
 }
+
+/**
+ * What a screen reader says after a row's name: each part that is there, as sentences, with no doubled full stop.
+ *
+ * @param parts - In the order they are said.
+ * @returns The joined text, or `undefined` when there is nothing to add. Pure.
+ */
+export function spokenRowHint(parts: readonly (string | undefined)[]): string | undefined {
+    const said = parts.filter((part) => part !== undefined);
+
+    return (
+        said.map((part, index) => (index < said.length - 1 ? part.replace(/\.$/u, '') : part)).join('. ') || undefined
+    );
+}

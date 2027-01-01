@@ -26,22 +26,22 @@ const timer = (id: string): Extract<ActiveTimer, { kind: 'running' }> => ({
 
 describe('offerShownWithout', () => {
     it('shows with no timer', () => {
-        expect(offerShownWithout(timerOrder({ timers: [], undo: undefined }))).toBe(true);
+        expect(offerShownWithout(timerOrder({ timers: [], undo: [] }))).toBe(true);
     });
 
     it('hides while a timer is live', () => {
-        expect(offerShownWithout(timerOrder({ timers: [timer('a')], undo: undefined }))).toBe(false);
+        expect(offerShownWithout(timerOrder({ timers: [timer('a')], undo: [] }))).toBe(false);
     });
 
     it('shows when the only live timer is the one going away', () => {
-        expect(offerShownWithout(timerOrder({ timers: [timer('a')], undo: undefined }), 'a')).toBe(true);
+        expect(offerShownWithout(timerOrder({ timers: [timer('a')], undo: [] }), 'a')).toBe(true);
     });
 
     it('hides when another timer stays live after the one going away', () => {
-        expect(offerShownWithout(timerOrder({ timers: [timer('a'), timer('b')], undo: undefined }), 'a')).toBe(false);
+        expect(offerShownWithout(timerOrder({ timers: [timer('a'), timer('b')], undo: [] }), 'a')).toBe(false);
     });
 
     it('is not held back by the Undo slot', () => {
-        expect(offerShownWithout(timerOrder({ timers: [], undo: timer('u') }))).toBe(true);
+        expect(offerShownWithout(timerOrder({ timers: [], undo: [timer('u')] }))).toBe(true);
     });
 });

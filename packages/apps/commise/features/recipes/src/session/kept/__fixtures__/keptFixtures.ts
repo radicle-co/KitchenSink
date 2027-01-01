@@ -1,5 +1,6 @@
 import {
     parseKeptDocument,
+    type CookingEntry,
     type KeptDocument,
     type KeptEntry,
     type KeptTimer,
@@ -15,7 +16,7 @@ export const iso = (ms: number): string => new Date(ms).toISOString();
 /** A valid UUIDv7 for timer number `n`. */
 export const timerId = (n: number): string => `01890a5d-ac96-774b-8cb9-b22e1d4a${String(n).padStart(4, '0')}`;
 
-export const makeCooking = (over: Partial<Extract<KeptEntry, { kind: 'cooking' }>> = {}): KeptEntry => ({
+export const makeCooking = (over: Partial<CookingEntry> = {}): CookingEntry => ({
     kind: 'cooking',
     step: { index: 3, digest: 's1:0000000d' },
     marks: [],

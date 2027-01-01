@@ -68,6 +68,8 @@ export interface AccountEraseMessages {
     readonly recipesLoadingLabel: string;
     /** Shown when the recipe list failed to load — erasure still proceeds; nothing is published (B17). */
     readonly recipesError: string;
+    /** Beside the confirm action while the phrase is right and the list failed: what a press deletes. */
+    readonly confirmWithoutRecipes: string;
     /** Visible instruction above the phrase field (contains `{phrase}`). */
     readonly phrasePrompt: string;
     /** Accessible label of the confirmation-phrase input. */
@@ -156,6 +158,7 @@ export const accountDangerMessages: LocalizedMessages<AccountDangerMessages> = {
             recipesError:
                 'We couldn’t load your recipes, so none are listed to keep. You can still erase your data — ' +
                 'nothing will be published.',
+            confirmWithoutRecipes: 'Your recipes didn’t load. If you erase now, all your private recipes are deleted.',
             phrasePrompt: 'To confirm, type {phrase} below.',
             phraseLabel: 'Confirmation phrase',
             confirm: 'Erase my data',

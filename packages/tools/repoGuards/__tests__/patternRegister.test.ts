@@ -293,6 +293,10 @@ const UNSANCTIONED_CEILING = 0;
  * exactly as one does for a component.
  */
 const REF_MODULES: Readonly<Record<string, RefSite>> = {
+    'packages/apps/commise/features/cooking/src/page/useStepFocus.native.ts': {
+        verdict: 'sanctioned',
+        why: "ONE `useRef`, the node of the current step's words, handed back for the caller to spread onto its box. Its sole use is `moveScreenReaderFocus` when the screen's focus store asks for that node's id, the imperative screen-reader API with no declarative form. It moves the reading cursor only, and nothing renders from it.",
+    },
     'packages/apps/commise/ui/src/screenReaderFocus/useScreenReaderFocusOnMount.native.ts': {
         verdict: 'sanctioned',
         why: "ONE `useRef` over a mounted native host node whose sole use is `AccessibilityInfo.sendAccessibilityEvent(node, 'focus')` — the imperative screen-reader API React Native requires, with no declarative form. It moves the READING cursor only (no keyboard), runs once per mount, and the node never leaves the module except through the ref the caller attaches.",
@@ -374,7 +378,6 @@ const LAYER_UNSTATED_CENSUS = 176;
 const TRIGGER4_PENDING: readonly string[] = [
     'packages/apps/commise/features/account/src/danger/AccountEraseDialog.tsx#AccountEraseDialog',
     'packages/apps/commise/features/account/src/profile/ProfileAccountGroup.tsx#ProfileAccountGroup',
-    'packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx#CookingLineRow',
     'packages/apps/commise/features/cooking/src/ingredients/CookingIngredientsSheet.tsx#CookingIngredientsSheet',
     'packages/apps/commise/features/recipes/src/actions/RecipeUpsellSheet.native.tsx#RecipeUpsellSheet',
     'packages/apps/commise/features/recipes/src/actions/RecipeUpsellSheet.tsx#RecipeUpsellSheet',
@@ -470,6 +473,7 @@ const MIXED_KIND_IDS: readonly string[] = [
     'designSystem/largeTitleHeader/CondensedTitleBar',
     'designSystem/sheet/Sheet',
     'featuresAccount/danger/AccountEraseDialog',
+    'featuresCooking/CookingLineRow',
     'featuresRecipes/collections/CollectionListFrame',
     'featuresRecipes/form/IngredientRow',
     'featuresRecipes/import/ImportModeChoice',
@@ -478,6 +482,8 @@ const MIXED_KIND_IDS: readonly string[] = [
     'featuresRecipes/versions/VersionPreviewModal',
 ];
 
+// TEST-CHANGE (CL-651): CookingLineRow joined MIXED_KIND_IDS. The native row picks its layout and is orchestration; the
+// web leaf stays render.
 // TEST-CHANGE (KINDS): RedactedAnalytics (Vercel's `Analytics` is not ours), RecipeHero (its photo parts take no
 // children) and RecipeNutritionSlot (it switches on a reading it is handed) left DECLARED_ORCHESTRATION: read from
 // their bodies, none performs an orchestration act, so each is now `@componentKind render`.

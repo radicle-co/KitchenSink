@@ -1,26 +1,19 @@
 import {
-    CustomResource,
     Duration,
-    RemovalPolicy,
     Stack,
     type StackProps,
     aws_cloudfront as cloudfront,
-    aws_iam as iam,
     aws_lambda as lambda,
     aws_logs as logs,
     aws_logs_destinations as logsDestinations,
-    aws_secretsmanager as secretsmanager,
     aws_ssm as ssm,
-    custom_resources as cr,
 } from 'aws-cdk-lib';
-import { existsSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { Construct } from 'constructs';
 
 import { remoteSearchSharedParameter } from '@radicle-co/infra-shared/remote-search';
-import { NODE_LAMBDA_RUNTIME } from '@radicle-co/infra-shared/security';
 import { remoteSearchParameterSchema, type RemoteSearchParameter } from '@kitchensink/schema-remote-search';
+
+import { signingKeyGeneration, signingKeyProvisioner, type SigningKeyGeneration } from './signingKeyProvisioning.js';
 
 /** The longest a found answer is kept: the `s-maxage` the function sends for one (ADR-0055 point 2). */
 const MAX_CACHE_LIFETIME = Duration.days(7);
@@ -52,10 +45,8 @@ export interface RemoteSearchSharedStackProps extends StackProps {
     readonly logForwarderArn?: string;
 }
 
-/** One signing key generation: the secret holding its private key, the resource that wrote it, its public key. */
-interface SigningKeyGeneration {
-    readonly secret: secretsmanager.Secret;
-    readonly provisioned: CustomResource;
+/** One signing key generation with its CloudFront public key. */
+interface PublishedGeneration extends SigningKeyGeneration {
     readonly publicKey: cloudfront.PublicKey;
 }
 
@@ -82,78 +73,20 @@ export class RemoteSearchSharedStack extends Stack {
 
         const { stage } = props;
 
-        // Bundled by esbuild.mjs to dist-lambda/ (npm run bundle:lambda, run by every global deploy). A bare synth
-        // ships an inline placeholder that refuses to provision, so an unbundled deploy fails instead of trusting a
-        // key nobody wrote, and that still answers Delete so a stack delete is never wedged.
-        const here = dirname(fileURLToPath(import.meta.url));
-        const lambdaAssetDir =
-            [resolve(here, '../../dist-lambda'), resolve(here, '../../../dist-lambda')].find((candidate) =>
-                existsSync(candidate),
-            ) ?? resolve(here, '../../dist-lambda');
-        const hasLambdaAsset = existsSync(lambdaAssetDir);
-
-        const logGroups = [
-            new logs.LogGroup(this, 'SigningKeyProvisionerLogGroup', {
-                retention: logs.RetentionDays.ONE_MONTH,
-                removalPolicy: RemovalPolicy.DESTROY,
-            }),
-            new logs.LogGroup(this, 'SigningKeyProviderLogGroup', {
-                retention: logs.RetentionDays.ONE_MONTH,
-                removalPolicy: RemovalPolicy.DESTROY,
-            }),
-        ] as const;
-        const [provisionerLogGroup, providerLogGroup] = logGroups;
-
-        const provisionerRole = new iam.Role(this, 'SigningKeyProvisionerRole', {
-            assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com'),
-            description: 'Writes the remote search CloudFront signing private key into its secret, and reads it back.',
+        const provisioning = signingKeyProvisioner(this, {
+            keyName: 'remote search',
+            handler: 'remoteSearchSigningKey/handler.handler',
+            functionDescription: `Provisions the remote search CloudFront signing key (${stage}), ADR-0055`,
+            roleDescription:
+                'Writes the remote search CloudFront signing private key into its secret, and reads it back.',
+            createFunction: (functionProps) => new lambda.Function(this, 'SigningKeyProvisioner', functionProps),
         });
 
-        provisionerLogGroup.grantWrite(provisionerRole);
-
-        const provisioner = new lambda.Function(this, 'SigningKeyProvisioner', {
-            description: `Provisions the remote search CloudFront signing key (${stage}), ADR-0055`,
-            role: provisionerRole,
-            runtime: NODE_LAMBDA_RUNTIME,
-            architecture: lambda.Architecture.ARM_64,
-            handler: hasLambdaAsset ? 'remoteSearchSigningKey/handler.handler' : 'index.handler',
-            code: hasLambdaAsset
-                ? lambda.Code.fromAsset(lambdaAssetDir)
-                : lambda.Code.fromInline(
-                      'exports.handler = async (e) => { if (e.RequestType === "Delete") { ' +
-                          'return { PhysicalResourceId: e.PhysicalResourceId }; } ' +
-                          'throw new Error("remote search signing key provisioner deployed WITHOUT its bundle; run ' +
-                          '`npm run bundle:lambda` in packages/infra/global before cdk deploy"); };',
-                  ),
-            memorySize: 256,
-            timeout: Duration.seconds(30),
-            logGroup: provisionerLogGroup,
-        });
-
-        const provider = new cr.Provider(this, 'SigningKeyProvider', {
-            onEventHandler: provisioner,
-            logGroup: providerLogGroup,
-        });
-
-        const generations: SigningKeyGeneration[] = SIGNING_KEY_GENERATIONS.map((generation) => {
-            // ⚠️ Its generated initial value is overwritten by the provisioner; nothing may change how it is
-            // generated, because CloudFormation would then generate a new value over the stored key.
-            const secret = new secretsmanager.Secret(this, `SigningKey${generation}Secret`, {
-                description: `Remote search CloudFront signing private key, generation ${generation} (${stage}). Read by food-service.`,
-                removalPolicy: RemovalPolicy.RETAIN,
-            });
-
-            provisionerRole.addToPolicy(
-                new iam.PolicyStatement({
-                    actions: ['secretsmanager:GetSecretValue', 'secretsmanager:PutSecretValue'],
-                    resources: [secret.secretArn],
-                }),
-            );
-
-            const provisioned = new CustomResource(this, `SigningKey${generation}`, {
-                serviceToken: provider.serviceToken,
+        const generations: PublishedGeneration[] = SIGNING_KEY_GENERATIONS.map((generation) => {
+            const { secret, provisioned } = signingKeyGeneration(this, provisioning, {
+                generation,
+                secretDescription: `Remote search CloudFront signing private key, generation ${String(generation)} (${stage}). Read by food-service.`,
                 resourceType: 'Custom::CloudFrontSigningKey',
-                properties: { SecretArn: secret.secretArn },
             });
 
             // Named for the stage: a public key's name is unique in the account, which prod and sandbox share.
@@ -258,7 +191,7 @@ export class RemoteSearchSharedStack extends Stack {
         if (props.logForwarderArn !== undefined) {
             const forwarder = lambda.Function.fromFunctionArn(this, 'ImportedLogForwarder', props.logForwarderArn);
 
-            for (const group of logGroups) {
+            for (const group of provisioning.logGroups) {
                 new logs.SubscriptionFilter(this, `${group.node.id}Drain`, {
                     logGroup: group,
                     destination: new logsDestinations.LambdaDestination(forwarder, { addPermissions: false }),

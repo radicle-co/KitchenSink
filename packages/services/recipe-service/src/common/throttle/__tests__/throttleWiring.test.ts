@@ -15,10 +15,12 @@ import {
 } from '../throttle.config.js';
 import { UserThrottlerGuard } from '../userThrottler.guard.js';
 import { AccountController } from '../../../account/account.controller.js';
+import { ServiceErasureController } from '../../../account/serviceErasure.controller.js';
 import { AnalyticsIngestController } from '../../../analytics/ingest.controller.js';
 import { CollectionsController } from '../../../collections/collections.controller.js';
 import { HealthController } from '../../../health/health.controller.js';
 import { IngredientsController } from '../../../ingredients/ingredients.controller.js';
+import { PublicAddressController } from '../../../publicRead/publicAddress.controller.js';
 import { PhotosController } from '../../../photos/photos.controller.js';
 import { RecipesController } from '../../../recipes/recipes.controller.js';
 import { SourceCorrectionController } from '../../../recipes/sourceCorrection.controller.js';
@@ -132,6 +134,16 @@ describe('throttle wiring — effective per-route limits enforced by the real Th
             readLimit,
         ],
 
+        ...(['getRetired', 'getAddress'] as const).map(
+            (name) =>
+                [
+                    `publicAddress.${name} (read)`,
+                    PublicAddressController,
+                    handlerOf(PublicAddressController, name),
+                    readLimit,
+                ] as const,
+        ),
+
         // Writes.
         ['recipes.create (write)', RecipesController, RecipesController.prototype.create, writeLimit],
         ['recipes.update (write)', RecipesController, RecipesController.prototype.update, writeLimit],
@@ -220,6 +232,13 @@ describe('throttle wiring — effective per-route limits enforced by the real Th
 
         // Far more than any category limit — a load balancer / ECS probe hammers this continuously.
         expect(await allowedBeforeThrottle(guard, ctx, writeLimit * 5)).toBe(writeLimit * 5);
+    });
+
+    it.each(['eraseAccount', 'foodReferences'])('never throttles the service route %s', async (name) => {
+        const guard = await buildGuard();
+        const ctx = contextFor(ServiceErasureController, handlerOf(ServiceErasureController, name));
+
+        expect(await allowedBeforeThrottle(guard, ctx, readLimit + 1)).toBe(readLimit + 1);
     });
 });
 

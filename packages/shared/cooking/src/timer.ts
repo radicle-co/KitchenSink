@@ -7,9 +7,9 @@
  * not the caller, decides when the end has come. That is what keeps "ended" at most once per run however many sources
  * fire.
  *
- * The list holds up to `limit` timers (see `TIMER_LIMIT`), each labelled by the caller on `start`. One held snapshot
- * can be brought back by Undo. The order cooks see (`timerOrder`) and the order alarms sound (`alarmQueue`)
- * are read here and nowhere else.
+ * The list holds up to `limit` timers (see `TIMER_LIMIT`), each labelled by the caller on `start`. Each cancelled
+ * timer is held, so Undo can bring it back by its id. The order cooks see (`timerOrder`) and the order alarms sound
+ * (`alarmQueue`) are read here and nowhere else.
  *
  * The reducer has no servings input, because cook time does not scale with yield (FR-034a).
  *
@@ -55,7 +55,7 @@ export interface TimerBase {
     readonly stepIndex: number;
     /** The step's text digest, carried so the kept record and the reducer hold one timer shape. */
     readonly stepDigest: string;
-    /** 1, 2, 3 ... unique among the timers and the held Undo on the same recipe and step. */
+    /** 1, 2, 3 ... unique among the timers and the held Undos on the same recipe and step. */
     readonly ordinal: number;
     /** What the cook typed. `undefined`: none, so the row is named from the step and the origin. */
     readonly label: TimerLabel | undefined;
@@ -70,10 +70,11 @@ export interface RunningTimer extends TimerBase {
     readonly endsAt: number;
 }
 
-/** Stopped with `remainingMs` left. */
+/** Stopped at `pausedAt` with `remainingMs` left. */
 export interface PausedTimer extends TimerBase {
     readonly kind: 'paused';
     readonly remainingMs: number;
+    readonly pausedAt: number;
 }
 
 /** Ended at `endedAt` and sounding until the cook stops it or adds time. */
@@ -82,7 +83,10 @@ export interface RingingTimer extends TimerBase {
     readonly endedAt: number;
 }
 
-/** Ended at `endedAt` while the app was away, and already announced. It waits for the cook like a ringing one. */
+/**
+ * Ended at `endedAt` and not sounding: it ended while the app was away, or the cook silenced it. It waits for the cook
+ * like a ringing one.
+ */
 export interface EndedAwayTimer extends TimerBase {
     readonly kind: 'endedAway';
     readonly endedAt: number;
@@ -95,7 +99,7 @@ export type HeldTimer = RunningTimer | PausedTimer;
 export type ActiveTimer = HeldTimer | RingingTimer | EndedAwayTimer;
 
 /**
- * Whether a timer has ended and waits for the cook: ringing, or ended while the app was away. The one rule for it.
+ * Whether a timer has ended and waits for the cook: ringing, or ended and not sounding. The one rule for it.
  *
  * @param timer - Any timer in the list.
  * @returns `true` for a ringing or an ended-away timer. Pure.
@@ -105,16 +109,16 @@ export function isWaitingForCook(timer: ActiveTimer): timer is RingingTimer | En
 }
 
 /**
- * The whole state: the timers, and the one a cancel left for Undo. Only `cancel`, `restore` and `discardUndo` change
- * `undo`, and `rematch` may rehome it to the step its timer moved to.
+ * The whole state: the timers, and those a cancel left for Undo (no order). Only `cancel`, `restore`, `discardUndo`
+ * and an offered `start` change which are held, and `rematch` may rehome one to the step its timer moved to.
  */
 export interface TimerState {
     readonly timers: readonly ActiveTimer[];
-    readonly undo: HeldTimer | undefined;
+    readonly undo: readonly HeldTimer[];
 }
 
 /** No timer, nothing to undo. */
-export const NO_TIMER: TimerState = Object.freeze({ timers: Object.freeze([]), undo: undefined });
+export const NO_TIMER: TimerState = Object.freeze({ timers: Object.freeze([]), undo: Object.freeze([]) });
 
 /** One timer's new place after the steps were rewritten: the index `matchStep` answered and the digest of that step. */
 export interface TimerMove {
@@ -125,8 +129,8 @@ export interface TimerMove {
 
 /**
  * Every command names the clock it ran at, in ms. A command for a timer names its id and the run it was meant for, so a
- * stale one is harmless: it applies only while the timer is still in that run. `discardUndo` names the id alone,
- * because Undo holds one timer.
+ * stale one is harmless: it applies only while the timer is still in that run. `restore` and `discardUndo` name the id
+ * of a held timer alone, because a held timer has no newer run.
  */
 export type TimerCommand =
     | {
@@ -142,7 +146,7 @@ export type TimerCommand =
           readonly nowMs: number;
       }
     | {
-          readonly kind: 'pause' | 'resume' | 'cancel' | 'stop';
+          readonly kind: 'pause' | 'resume' | 'cancel' | 'stop' | 'silence' | 'alerted' | 'alertMissed';
           readonly id: string;
           readonly run: number;
           readonly nowMs: number;
@@ -155,7 +159,7 @@ export type TimerCommand =
           readonly addMs: number;
           readonly nowMs: number;
       }
-    | { readonly kind: 'restore'; readonly limit: number; readonly nowMs: number }
+    | { readonly kind: 'restore'; readonly id: string; readonly limit: number; readonly nowMs: number }
     | {
           /** Bring a list of timers back (Undo of End). Refused whole past `limit`. */
           readonly kind: 'readmit';
@@ -195,7 +199,7 @@ export interface TimerResult {
     readonly refused?: TimerRefusal;
 }
 
-/** One place in the list the cook sees: a live timer, or the slot the held Undo timer would come back to. */
+/** One place in the list the cook sees: a live timer, or the slot a held Undo timer would come back to. */
 export type TimerOrderEntry =
     { readonly kind: 'live'; readonly timer: ActiveTimer } | { readonly kind: 'held'; readonly id: string };
 
@@ -244,9 +248,9 @@ const sameStep = (a: TimerBase, recipeId: string, stepIndex: number) =>
     a.recipeId === recipeId && a.stepIndex === stepIndex;
 
 /**
- * The least positive number not held, on this recipe and step, by any timer in the list or by the held Undo.
+ * The least positive number not held, on this recipe and step, by any timer in the list or by a held Undo.
  *
- * @param held - Every timer (and the held one) that counts.
+ * @param held - Every timer, held ones included, that counts.
  * @param recipeId - The recipe the new number is for.
  * @param stepIndex - The step the new number is for.
  * @returns A positive integer. Pure.
@@ -262,9 +266,8 @@ function lowestFreeOrdinal(held: readonly TimerBase[], recipeId: string, stepInd
     return next;
 }
 
-/** Every timer that holds a number: the list and the held Undo. */
-const holders = (state: TimerState): readonly TimerBase[] =>
-    state.undo === undefined ? state.timers : [...state.timers, state.undo];
+/** Every timer that holds a number: the list and the held Undos. */
+const holders = (state: TimerState): readonly TimerBase[] => [...state.timers, ...state.undo];
 
 /** Code-unit order, never `localeCompare`, which differs by runtime. */
 const byCodeUnits = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -277,6 +280,12 @@ const alarmOrder = (a: { readonly at: number; readonly id: string }, b: { readon
 function toRinging(timer: HeldTimer, endedAt: number): RingingTimer {
     return { ...baseOf(timer), kind: 'ringing', endedAt };
 }
+
+const toRingingAgain = (timer: EndedAwayTimer): RingingTimer => ({
+    ...baseOf(timer),
+    kind: 'ringing',
+    endedAt: timer.endedAt,
+});
 
 const endedEvent = (timer: TimerBase): TimerEvent => ({ kind: 'ended', id: timer.id, run: timer.run });
 
@@ -292,6 +301,14 @@ function start(state: TimerState, command: Extract<TimerCommand, { kind: 'start'
 
     assertDuration(command.durationMs);
 
+    // This start takes the place of the Undo the same offer left, and before the number is chosen.
+    const undo =
+        command.origin.kind === 'offer'
+            ? state.undo.filter(
+                  (held) => held.origin.kind !== 'offer' || !sameStep(held, command.recipeId, command.stepIndex),
+              )
+            : state.undo;
+
     const timer: RunningTimer = {
         kind: 'running',
         id: command.id,
@@ -299,14 +316,14 @@ function start(state: TimerState, command: Extract<TimerCommand, { kind: 'start'
         recipeId: command.recipeId,
         stepIndex: command.stepIndex,
         stepDigest: command.stepDigest,
-        ordinal: lowestFreeOrdinal(holders(state), command.recipeId, command.stepIndex),
+        ordinal: lowestFreeOrdinal([...state.timers, ...undo], command.recipeId, command.stepIndex),
         label: command.label,
         origin: command.origin,
         durationMs: command.durationMs,
         endsAt: command.nowMs + command.durationMs,
     };
 
-    return quiet({ timers: [...state.timers, timer], undo: state.undo });
+    return quiet({ timers: [...state.timers, timer], undo });
 }
 
 /**
@@ -316,7 +333,7 @@ function start(state: TimerState, command: Extract<TimerCommand, { kind: 'start'
  *
  * @param state - The settled list.
  * @param incoming - The timers to bring in. One whose id is already in the list is skipped.
- * @param against - The timers whose numbers count, so the held Undo is included or left out as the caller says.
+ * @param against - The timers whose numbers count, so the held Undos are included or left out as the caller says.
  * @param limit - How many timers the list may hold.
  * @param nowMs - The clock.
  * @returns The list with the timers added, or the limit refusal with the state given. Pure.
@@ -359,18 +376,19 @@ function admit(
 const endedAtOf = (timer: ActiveTimer): number => (isWaitingForCook(timer) ? timer.endedAt : 0);
 
 function restore(state: TimerState, command: Extract<TimerCommand, { kind: 'restore' }>): TimerResult {
-    const { undo, timers } = state;
+    const held = state.undo.find((t) => t.id === command.id);
 
-    if (undo === undefined) {
+    if (held === undefined) {
         return quiet(state);
     }
 
+    const others = state.undo.filter((t) => t !== held);
     // The Undo stays, so the cook can free a slot and try again inside the window.
-    const admitted = admit(state, [undo], timers, command.limit, command.nowMs);
+    const admitted = admit(state, [held], [...state.timers, ...others], command.limit, command.nowMs);
 
     return admitted === undefined
         ? atLimit(state)
-        : { state: { timers: admitted.timers, undo: undefined }, events: admitted.events };
+        : { state: { timers: admitted.timers, undo: others }, events: admitted.events };
 }
 
 function readmit(state: TimerState, command: Extract<TimerCommand, { kind: 'readmit' }>): TimerResult {
@@ -512,7 +530,7 @@ function rematch(state: TimerState, moves: readonly TimerMove[]): TimerResult {
 
     const apply = <T extends ActiveTimer>(timer: T): T => ({ ...timer, ...placed.get(timer.id) });
 
-    return quiet({ timers: state.timers.map(apply), undo: state.undo === undefined ? undefined : apply(state.undo) });
+    return quiet({ timers: state.timers.map(apply), undo: state.undo.map(apply) });
 }
 
 /** The command on a settled list. `reduceTimer` settles first, so no running timer here is past its end. */
@@ -532,6 +550,7 @@ function applyCommand(state: TimerState, command: Exclude<TimerCommand, { kind: 
                 ...baseOf(timer),
                 kind: 'paused',
                 remainingMs: Math.min(timer.durationMs, timer.endsAt - command.nowMs),
+                pausedAt: command.nowMs,
             };
 
             return quiet({ timers: withTimer(state, timer.id, paused), undo: state.undo });
@@ -560,8 +579,7 @@ function applyCommand(state: TimerState, command: Exclude<TimerCommand, { kind: 
                 return quiet(state);
             }
 
-            // The first cancel is final: a second one replaces the held timer.
-            return quiet({ timers: withTimer(state, timer.id, undefined), undo: timer });
+            return quiet({ timers: withTimer(state, timer.id, undefined), undo: [...state.undo, timer] });
         }
 
         case 'restore':
@@ -571,7 +589,9 @@ function applyCommand(state: TimerState, command: Exclude<TimerCommand, { kind: 
             return readmit(state, command);
 
         case 'discardUndo':
-            return state.undo?.id === command.id ? quiet({ timers: state.timers, undo: undefined }) : quiet(state);
+            return state.undo.some((t) => t.id === command.id)
+                ? quiet({ timers: state.timers, undo: state.undo.filter((t) => t.id !== command.id) })
+                : quiet(state);
 
         case 'addTime':
             return addTime(state, command);
@@ -581,6 +601,37 @@ function applyCommand(state: TimerState, command: Exclude<TimerCommand, { kind: 
 
             return timer !== undefined && isWaitingForCook(timer)
                 ? quiet({ timers: withTimer(state, timer.id, undefined), undo: state.undo })
+                : quiet(state);
+        }
+
+        // `silence` is the cook hearing it; `alerted` is the phone's alert standing for the app's sound.
+        // ⚠️ DELIBERATE — ADR-0117: one end has one signal, and `alertMissed` takes `alerted` back.
+        case 'silence':
+        // falls through
+
+        case 'alerted': {
+            const timer = timerFor(state, command);
+
+            return timer?.kind === 'ringing'
+                ? quiet({
+                      timers: withTimer(state, timer.id, {
+                          ...baseOf(timer),
+                          kind: 'endedAway',
+                          endedAt: timer.endedAt,
+                      }),
+                      undo: state.undo,
+                  })
+                : quiet(state);
+        }
+
+        case 'alertMissed': {
+            const timer = timerFor(state, command);
+
+            return timer?.kind === 'endedAway'
+                ? quiet({
+                      timers: withTimer(state, timer.id, toRingingAgain(timer)),
+                      undo: state.undo,
+                  })
                 : quiet(state);
         }
 
@@ -640,18 +691,16 @@ function listKey(timer: ActiveTimer): readonly [rank: number, key: number] {
 }
 
 /**
- * The order a cook sees the timers in. The cancelled timer Undo holds keeps its slot, reported as `held`, because its
+ * The order a cook sees the timers in. A cancelled timer that Undo holds keeps its slot, reported as `held`, because its
  * sort keys are the values it had when cancelled and no other timer's keys move without a command. Reads no clock.
  *
  * @param state - The timer state.
- * @returns One entry per live timer and one for the held Undo timer, if any. Pure.
+ * @returns One entry per live timer and one per held Undo timer. Pure.
  */
 export function timerOrder(state: TimerState): readonly TimerOrderEntry[] {
     const entries = [
         ...state.timers.map((timer) => ({ entry: { kind: 'live', timer } as const, timer })),
-        ...(state.undo === undefined
-            ? []
-            : [{ entry: { kind: 'held', id: state.undo.id } as const, timer: state.undo }]),
+        ...state.undo.map((timer) => ({ entry: { kind: 'held', id: timer.id } as const, timer })),
     ];
 
     return entries
@@ -692,4 +741,15 @@ export function timeLeftMs(timer: ActiveTimer | undefined, nowMs: number): numbe
         default:
             return 0;
     }
+}
+
+/**
+ * The part of its length a timer has left, for the fill of its bar.
+ *
+ * @param timer - The timer.
+ * @param nowMs - The clock, in ms. It may go backwards.
+ * @returns From 0 to 1. Pure.
+ */
+export function timeLeftFraction(timer: ActiveTimer, nowMs: number): number {
+    return Math.min(1, timeLeftMs(timer, nowMs) / timer.durationMs);
 }

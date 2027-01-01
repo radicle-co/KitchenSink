@@ -44,7 +44,9 @@ export const CookingFrame: FC<CookingFrameProps> = ({ topBar, body, foot, busy, 
         <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col ${COOKING_COLUMN.webClassName}`}>
             {notice}
             {topBar}
-            <div data-cooking-scroll className="min-h-0 flex-1 overflow-y-auto">
+            {/* The room for the snackbar is this region's own. `relative` clips its visually hidden text with it: that
+                text otherwise makes the document scroll, and a reveal then moves the whole page. */}
+            <div data-cooking-scroll data-snackbar-region className="relative min-h-0 flex-1 overflow-y-auto">
                 {body}
             </div>
             {foot === undefined ? null : (

@@ -30,7 +30,7 @@ export interface PageEnvelopeInput {
     readonly page: number;
     /** The requested page size. */
     readonly pageSize: number;
-    /** The ACTUAL number of rows returned for this page (`rows.length` / `results.length`). */
+    /** The number of rows READ from the database for this page, those left out of the answer included. */
     readonly rowCount: number;
 }
 
@@ -46,7 +46,7 @@ export interface PageEnvelopeMeta {
  * Build the shared pagination metadata block for a page of results.
  *
  * `hasMore` is `offset + rowCount < total` (`offset = (page - 1) * pageSize`) — correct on a short final
- * page because it is anchored to the ACTUAL row count returned, not an assumption that every page prior
+ * page because it is anchored to the ACTUAL row count read, not an assumption that every page prior
  * to the last is exactly `pageSize` rows. Pure.
  */
 export function toPageEnvelope(input: PageEnvelopeInput): PageEnvelopeMeta {

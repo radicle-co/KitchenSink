@@ -161,57 +161,57 @@
       "x": 31280,
       "y": 260,
       "w": 1280,
-      "h": 1991,
-      "title": "Recipe importing, paste duplicate (web, 1280)"
+      "h": 1982,
+      "title": "Recipe importing, paste, already saved (web, 1280)"
     },
     "ImportPasteEmptyWeb1280.dc.html": {
       "x": 32640,
       "y": 260,
       "w": 1280,
-      "h": 1798,
-      "title": "Recipe importing, paste empty (web, 1280)"
+      "h": 3956,
+      "title": "Recipe importing, paste a recipe (web, 1280)"
     },
     "ImportPasteErrorsWeb1280.dc.html": {
       "x": 34000,
       "y": 260,
       "w": 1280,
-      "h": 2263,
-      "title": "Recipe importing, paste errors (web, 1280)"
+      "h": 2939,
+      "title": "Recipe importing, paste, errors (web, 1280)"
     },
     "ImportPastePageCardWeb1280.dc.html": {
       "x": 35360,
       "y": 260,
       "w": 1280,
-      "h": 556,
-      "title": "Recipe importing, paste page card (web, 1280)"
+      "h": 2959,
+      "title": "Recipe importing, paste, a page was read (web, 1280)"
     },
     "ImportPastePickOneWeb1280.dc.html": {
       "x": 36720,
       "y": 260,
       "w": 1280,
-      "h": 921,
-      "title": "Recipe importing, paste pick one (web, 1280)"
+      "h": 2939,
+      "title": "Recipe importing, paste, choose a recipe (web, 1280)"
     },
     "ImportPasteRefusedWeb1280.dc.html": {
       "x": 38080,
       "y": 260,
       "w": 1280,
-      "h": 2778,
-      "title": "Recipe importing, paste refused (web, 1280)"
+      "h": 5890,
+      "title": "Recipe importing, paste, can’t be imported (web, 1280)"
     },
     "ImportPasteReviewHoldsWeb1280.dc.html": {
       "x": 39440,
       "y": 260,
       "w": 1280,
-      "h": 2040,
-      "title": "Recipe importing, paste review holds (web, 1280)"
+      "h": 3354,
+      "title": "Recipe importing, paste, something is missing (web, 1280)"
     },
     "ImportPasteReviewWeb1280.dc.html": {
       "x": 40800,
       "y": 260,
       "w": 1280,
-      "h": 1456,
-      "title": "Recipe importing, paste review (web, 1280)"
+      "h": 6728,
+      "title": "Recipe importing, paste, check the recipe (web, 1280)"
     },
     "ImportPasteSavedWeb1280.dc.html": {
       "x": 42160,
@@ -231,376 +231,376 @@
       "x": 46240,
       "y": 260,
       "w": 1280,
-      "h": 1562,
-      "title": "Recipe importing, paste waiting (web, 1280)"
+      "h": 2959,
+      "title": "Recipe importing, paste, waiting (web, 1280)"
     },
     "ImportPublicChoiceWeb1280.dc.html": {
       "x": 0,
-      "y": 15972,
+      "y": 41494,
       "w": 1280,
-      "h": 3959,
-      "title": "Recipe importing, choice (web, 1280)"
+      "h": 11944,
+      "title": "Recipe importing, public version choice (web, 1280)"
     },
     "ImportPublicPrivateOnlyWeb1280.dc.html": {
       "x": 1360,
-      "y": 15972,
+      "y": 41494,
       "w": 1280,
-      "h": 1967,
-      "title": "Recipe importing, private only (web, 1280)"
+      "h": 6867,
+      "title": "Recipe importing, public version private only (web, 1280)"
     },
     "ImportPublicExistsWeb1280.dc.html": {
       "x": 2720,
-      "y": 15972,
+      "y": 41494,
       "w": 1280,
-      "h": 2339,
+      "h": 6907,
       "title": "Recipe importing, public version exists (web, 1280)"
     },
     "ImportPublicOnlyWeb1280.dc.html": {
       "x": 4080,
-      "y": 15972,
+      "y": 41494,
       "w": 1280,
-      "h": 2455,
-      "title": "Recipe importing, public only, no slot (web, 1280)"
+      "h": 1005,
+      "title": "Recipe importing, public version only (web, 1280)"
     },
     "ImportPublicDeadEndWeb1280.dc.html": {
       "x": 5440,
-      "y": 15972,
+      "y": 41494,
       "w": 1280,
-      "h": 1829,
-      "title": "Recipe importing, dead end and Pro (web, 1280)"
+      "h": 1982,
+      "title": "Recipe importing, public version dead end (web, 1280)"
     },
     "ImportPublicWritingWeb1280.dc.html": {
       "x": 6800,
-      "y": 15972,
+      "y": 41494,
       "w": 1280,
-      "h": 923,
-      "title": "Recipe importing, writing (web, 1280)"
+      "h": 3976,
+      "title": "Recipe importing, public version writing (web, 1280)"
     },
     "ImportPublicReviewWeb1280.dc.html": {
       "x": 8160,
-      "y": 15972,
+      "y": 41494,
       "w": 1280,
-      "h": 3618,
+      "h": 13042,
       "title": "Recipe importing, public version review (web, 1280)"
     },
     "ImportPublicRefusedWeb1280.dc.html": {
       "x": 9520,
-      "y": 15972,
+      "y": 41494,
       "w": 1280,
-      "h": 1419,
-      "title": "Recipe importing, refused, failed and budget (web, 1280)"
+      "h": 5890,
+      "title": "Recipe importing, public version refused (web, 1280)"
     },
     "ImportPublicSavedWeb1280.dc.html": {
       "x": 10880,
-      "y": 15972,
+      "y": 41494,
       "w": 1280,
-      "h": 1736,
-      "title": "Recipe importing, saved and published (web, 1280)"
+      "h": 6887,
+      "title": "Recipe importing, public version saved (web, 1280)"
     },
     "ImportPublicAgeConfirmWeb1280.dc.html": {
       "x": 12240,
-      "y": 15972,
+      "y": 41494,
       "w": 1280,
-      "h": 634,
-      "title": "Recipe importing, age confirm (web, 1280)"
+      "h": 1458,
+      "title": "Recipe importing, public version age confirm (web, 1280)"
     },
     "ImportPublicReviewWeb768.dc.html": {
       "x": 0,
-      "y": 20372,
+      "y": 54977,
       "w": 768,
-      "h": 1649,
+      "h": 14010,
       "title": "Recipe importing, public version review (web, 768)"
     },
     "ImportPublicChoiceWeb390.dc.html": {
       "x": 0,
-      "y": 22472,
+      "y": 69438,
       "w": 390,
-      "h": 7768,
-      "title": "Recipe importing, choice (web, 390)"
+      "h": 9514,
+      "title": "Recipe importing, public version choice (web, 390)"
     },
     "ImportPublicPrivateOnlyWeb390.dc.html": {
       "x": 470,
-      "y": 22472,
+      "y": 69438,
       "w": 390,
-      "h": 4232,
-      "title": "Recipe importing, private only (web, 390)"
+      "h": 6547,
+      "title": "Recipe importing, public version private only (web, 390)"
     },
     "ImportPublicExistsWeb390.dc.html": {
       "x": 940,
-      "y": 22472,
+      "y": 69438,
       "w": 390,
-      "h": 4045,
+      "h": 6627,
       "title": "Recipe importing, public version exists (web, 390)"
     },
     "ImportPublicOnlyWeb390.dc.html": {
       "x": 1410,
-      "y": 22472,
+      "y": 69438,
       "w": 390,
-      "h": 3377,
-      "title": "Recipe importing, public only, no slot (web, 390)"
+      "h": 986,
+      "title": "Recipe importing, public version only (web, 390)"
     },
     "ImportPublicDeadEndWeb390.dc.html": {
       "x": 1880,
-      "y": 22472,
+      "y": 69438,
       "w": 390,
-      "h": 2682,
-      "title": "Recipe importing, dead end and Pro (web, 390)"
+      "h": 1942,
+      "title": "Recipe importing, public version dead end (web, 390)"
     },
     "ImportPublicWritingWeb390.dc.html": {
       "x": 2350,
-      "y": 22472,
+      "y": 69438,
       "w": 390,
-      "h": 1566,
-      "title": "Recipe importing, writing (web, 390)"
+      "h": 3876,
+      "title": "Recipe importing, public version writing (web, 390)"
     },
     "ImportPublicReviewWeb390.dc.html": {
       "x": 2820,
-      "y": 22472,
+      "y": 69438,
       "w": 390,
-      "h": 7043,
+      "h": 18587,
       "title": "Recipe importing, public version review (web, 390)"
     },
     "ImportPublicRefusedWeb390.dc.html": {
       "x": 3290,
-      "y": 22472,
+      "y": 69438,
       "w": 390,
-      "h": 2853,
-      "title": "Recipe importing, refused, failed and budget (web, 390)"
+      "h": 5570,
+      "title": "Recipe importing, public version refused (web, 390)"
     },
     "ImportPublicSavedWeb390.dc.html": {
       "x": 3760,
-      "y": 22472,
+      "y": 69438,
       "w": 390,
-      "h": 3057,
-      "title": "Recipe importing, saved and published (web, 390)"
+      "h": 8792,
+      "title": "Recipe importing, public version saved (web, 390)"
     },
     "ImportPublicAgeConfirmWeb390.dc.html": {
       "x": 4230,
-      "y": 22472,
+      "y": 69438,
       "w": 390,
-      "h": 812,
-      "title": "Recipe importing, age confirm (web, 390)"
+      "h": 985,
+      "title": "Recipe importing, public version age confirm (web, 390)"
     },
     "ImportAddRecipeWeb1024.dc.html": {
       "x": 0,
-      "y": 4274,
+      "y": 8224,
       "w": 1024,
       "h": 1656,
       "title": "Recipe importing, add recipe (web, 1024)"
     },
     "ImportPasteEmptyWeb1024.dc.html": {
       "x": 1104,
-      "y": 4274,
+      "y": 8224,
       "w": 1024,
-      "h": 812,
-      "title": "Recipe importing, paste empty (web, 1024)"
+      "h": 3956,
+      "title": "Recipe importing, paste a recipe (web, 1024)"
     },
     "ImportPasteReviewWeb1024.dc.html": {
       "x": 2208,
-      "y": 4274,
+      "y": 8224,
       "w": 1024,
-      "h": 1888,
-      "title": "Recipe importing, paste review (web, 1024)"
+      "h": 9594,
+      "title": "Recipe importing, paste, check the recipe (web, 1024)"
     },
     "ImportAddRecipeWeb768.dc.html": {
       "x": 0,
-      "y": 7398,
+      "y": 19054,
       "w": 768,
       "h": 800,
       "title": "Recipe importing, add recipe (web, 768)"
     },
     "ImportPasteDuplicateWeb768.dc.html": {
       "x": 848,
-      "y": 7398,
+      "y": 19054,
       "w": 768,
-      "h": 2597,
-      "title": "Recipe importing, paste duplicate (web, 768)"
+      "h": 2310,
+      "title": "Recipe importing, paste, already saved (web, 768)"
     },
     "ImportPasteEmptyWeb768.dc.html": {
       "x": 1696,
-      "y": 7398,
+      "y": 19054,
       "w": 768,
-      "h": 699,
-      "title": "Recipe importing, paste empty (web, 768)"
+      "h": 3471,
+      "title": "Recipe importing, paste a recipe (web, 768)"
     },
     "ImportPastePageCardWeb768.dc.html": {
       "x": 2544,
-      "y": 7398,
+      "y": 19054,
       "w": 768,
-      "h": 603,
-      "title": "Recipe importing, paste page card (web, 768)"
+      "h": 3451,
+      "title": "Recipe importing, paste, a page was read (web, 768)"
     },
     "ImportPastePickOneWeb768.dc.html": {
       "x": 3392,
-      "y": 7398,
+      "y": 19054,
       "w": 768,
-      "h": 973,
-      "title": "Recipe importing, paste pick one (web, 768)"
+      "h": 3431,
+      "title": "Recipe importing, paste, choose a recipe (web, 768)"
     },
     "ImportPasteRefusedWeb768.dc.html": {
       "x": 4240,
-      "y": 7398,
+      "y": 19054,
       "w": 768,
-      "h": 2816,
-      "title": "Recipe importing, paste refused (web, 768)"
+      "h": 6874,
+      "title": "Recipe importing, paste, can’t be imported (web, 768)"
     },
     "ImportPasteReviewHoldsWeb768.dc.html": {
       "x": 5088,
-      "y": 7398,
+      "y": 19054,
       "w": 768,
-      "h": 3199,
-      "title": "Recipe importing, paste review holds (web, 768)"
+      "h": 4805,
+      "title": "Recipe importing, paste, something is missing (web, 768)"
     },
     "ImportPasteReviewWeb768.dc.html": {
       "x": 5936,
-      "y": 7398,
+      "y": 19054,
       "w": 768,
-      "h": 1922,
-      "title": "Recipe importing, paste review (web, 768)"
+      "h": 9570,
+      "title": "Recipe importing, paste, check the recipe (web, 768)"
     },
     "ImportPasteSavedWeb768.dc.html": {
       "x": 6784,
-      "y": 7398,
+      "y": 19054,
       "w": 768,
       "h": 1442,
       "title": "Recipe importing, paste saved (web, 768)"
     },
     "ImportAddRecipeWeb390.dc.html": {
       "x": 0,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
       "h": 844,
       "title": "Recipe importing, add recipe (web, 390)"
     },
     "ImportLinkProgressWeb390.dc.html": {
       "x": 470,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
       "h": 844,
       "title": "Recipe importing, link progress (web, 390)"
     },
     "ImportReviewDraftWeb390.dc.html": {
       "x": 940,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
       "h": 1340,
       "title": "Recipe importing, review draft (web, 390)"
     },
     "ImportAlreadyImportedWeb390.dc.html": {
       "x": 1410,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
       "h": 844,
       "title": "Recipe importing, already imported (web, 390)"
     },
     "ImportImportFailedWeb390.dc.html": {
       "x": 1880,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
       "h": 844,
       "title": "Recipe importing, import failed (web, 390)"
     },
     "ImportBookSavedWeb390.dc.html": {
       "x": 2820,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
       "h": 844,
       "title": "Recipe importing, book saved (web, 390)"
     },
     "ImportLinkPrivateOnlyWeb390.dc.html": {
       "x": 3290,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
       "h": 1340,
       "title": "Recipe importing, link private only (web, 390)"
     },
     "ImportPasteNoAiCheckWeb390.dc.html": {
       "x": 3760,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
       "h": 844,
       "title": "Recipe importing, paste no ai check (web, 390)"
     },
     "ImportVideoProgressWeb390.dc.html": {
       "x": 4230,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
       "h": 844,
       "title": "Recipe importing, video progress (web, 390)"
     },
     "ImportVideoPickRecipesWeb390.dc.html": {
       "x": 4700,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
       "h": 844,
       "title": "Recipe importing, video pick recipes (web, 390)"
     },
     "ImportShareCaptureWeb390.dc.html": {
       "x": 5170,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
       "h": 844,
       "title": "Recipe importing, share capture (web, 390)"
     },
     "ImportModeChoiceWeb390.dc.html": {
       "x": 5640,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
       "h": 1260,
       "title": "Recipe importing, mode choice (web, 390)"
     },
     "ImportWizardStepWeb390.dc.html": {
       "x": 6110,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
       "h": 1530,
       "title": "Recipe importing, wizard step (web, 390)"
     },
     "ImportWizardStatesWeb390.dc.html": {
       "x": 6580,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
       "h": 2160,
       "title": "Recipe importing, wizard states (web, 390)"
     },
     "ImportWizardSummaryWeb390.dc.html": {
       "x": 7520,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
       "h": 1174,
       "title": "Recipe importing, wizard summary (web, 390)"
     },
     "ImportFlaggedLineWeb390.dc.html": {
       "x": 7990,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
       "h": 844,
       "title": "Recipe importing, flagged line (web, 390)"
     },
     "ImportStatementsWeb390.dc.html": {
       "x": 8460,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
       "h": 1600,
       "title": "Recipe importing, statements (web, 390)"
     },
     "ImportLimitReachedWeb390.dc.html": {
       "x": 8930,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
       "h": 844,
       "title": "Recipe importing, limit reached (web, 390)"
     },
     "ImportLibraryProgressWeb390.dc.html": {
       "x": 9400,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
       "h": 924,
       "title": "Recipe importing, library progress (web, 390)"
     },
     "ImportLibraryResultsWeb390.dc.html": {
       "x": 9870,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
       "h": 1200,
       "title": "Recipe importing, library results (web, 390)"
@@ -609,260 +609,491 @@
       "x": 47600,
       "y": 260,
       "w": 1280,
-      "h": 843,
-      "title": "Recipe importing, paste replace review (web, 1280)"
+      "h": 3314,
+      "title": "Recipe importing, paste, check before replacing (web, 1280)"
     },
     "ImportPasteReplaceDraftWeb1280.dc.html": {
       "x": 48960,
       "y": 260,
       "w": 1280,
-      "h": 800,
-      "title": "Recipe importing, paste replace a draft (web, 1280)"
+      "h": 1005,
+      "title": "Recipe importing, paste, replace a draft (web, 1280)"
     },
     "ImportPasteCopiesWeb1280.dc.html": {
       "x": 50320,
       "y": 260,
       "w": 1280,
-      "h": 2657,
-      "title": "Recipe importing, paste copies list (web, 1280)"
+      "h": 4968,
+      "title": "Recipe importing, paste, several copies (web, 1280)"
     },
     "ImportPasteReplaceConflictWeb1280.dc.html": {
       "x": 51680,
       "y": 260,
       "w": 1280,
-      "h": 856,
-      "title": "Recipe importing, paste replace conflict (web, 1280)"
+      "h": 1130,
+      "title": "Recipe importing, paste, the copy changed (web, 1280)"
     },
     "ImportPasteHeldWeb390.dc.html": {
       "x": 10340,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
       "h": 844,
       "title": "Recipe importing, paste held from public (web, 390)"
     },
     "ImportPasteReplaceReviewWeb390.dc.html": {
       "x": 10810,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
-      "h": 1566,
-      "title": "Recipe importing, paste replace review (web, 390)"
+      "h": 5026,
+      "title": "Recipe importing, paste, check before replacing (web, 390)"
     },
     "ImportPasteReplaceDraftWeb390.dc.html": {
       "x": 11280,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
-      "h": 844,
-      "title": "Recipe importing, paste replace a draft (web, 390)"
+      "h": 985,
+      "title": "Recipe importing, paste, replace a draft (web, 390)"
     },
     "ImportPasteCopiesWeb390.dc.html": {
       "x": 11750,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
-      "h": 1465,
-      "title": "Recipe importing, paste copies list (web, 390)"
+      "h": 5026,
+      "title": "Recipe importing, paste, several copies (web, 390)"
     },
     "ImportPasteReplaceConflictWeb390.dc.html": {
       "x": 12220,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
-      "h": 1754,
-      "title": "Recipe importing, paste replace conflict (web, 390)"
+      "h": 1842,
+      "title": "Recipe importing, paste, the copy changed (web, 390)"
     },
     "ImportPasteReviewHoldsWeb390.dc.html": {
       "x": 12690,
-      "y": 10977,
+      "y": 29004,
       "w": 390,
-      "h": 3587,
-      "title": "Recipe importing, paste review holds (web, 390)"
+      "h": 5519,
+      "title": "Recipe importing, paste, something is missing (web, 390)"
     },
     "ImportAddRecipeFullSetWeb1280.dc.html": {
       "x": 0,
-      "y": 1996,
+      "y": 5946,
       "w": 1280,
       "h": 800,
       "title": "Recipe importing, add recipe, full set when spec 004 ships (web, 1280)"
     },
     "ImportAddRecipeFullSetWeb390.dc.html": {
       "x": 0,
-      "y": 11901,
+      "y": 37423,
       "w": 390,
       "h": 844,
       "title": "Recipe importing, add recipe, full set when spec 004 ships (web, 390)"
     },
     "ImportPasteReadRefusedWeb1280.dc.html": {
       "x": 0,
-      "y": 30554,
+      "y": 88339,
       "w": 1280,
       "h": 1510,
       "title": "Recipe importing, paste refused, AI reader (S47 to S49) (web, 1280)"
     },
     "ImportPasteReadRefusedWeb768.dc.html": {
       "x": 1360,
-      "y": 30554,
+      "y": 88339,
       "w": 768,
       "h": 1552,
       "title": "Recipe importing, paste refused, AI reader (S47 to S49) (web, 768)"
     },
     "ImportPasteReadRefusedWeb390.dc.html": {
       "x": 2208,
-      "y": 30554,
+      "y": 88339,
       "w": 390,
       "h": 1936,
       "title": "Recipe importing, paste refused, AI reader (S47 to S49) (web, 390)"
     },
     "ImportPasteDuplicatePublicWeb1280.dc.html": {
       "x": 2678,
-      "y": 30554,
+      "y": 88339,
       "w": 1280,
-      "h": 771,
-      "title": "Recipe importing, paste duplicate, public copy (S50, S51) (web, 1280)"
+      "h": 1962,
+      "title": "Recipe importing, paste, already saved and public (web, 1280)"
     },
     "ImportPasteDuplicatePublicWeb768.dc.html": {
       "x": 4038,
-      "y": 30554,
+      "y": 88339,
       "w": 768,
-      "h": 813,
-      "title": "Recipe importing, paste duplicate, public copy (S50, S51) (web, 768)"
+      "h": 2290,
+      "title": "Recipe importing, paste, already saved and public (web, 768)"
     },
     "ImportPasteDuplicatePublicWeb390.dc.html": {
       "x": 4886,
-      "y": 30554,
+      "y": 88339,
       "w": 390,
-      "h": 1017,
-      "title": "Recipe importing, paste duplicate, public copy (S50, S51) (web, 390)"
+      "h": 1862,
+      "title": "Recipe importing, paste, already saved and public (web, 390)"
     },
     "ImportLinkPasteInsteadWeb1280.dc.html": {
       "x": 5356,
-      "y": 30554,
+      "y": 88339,
       "w": 1280,
       "h": 368,
       "title": "Recipe importing, link, paste the page instead (web, 1280)"
     },
     "ImportLinkPasteInsteadWeb768.dc.html": {
       "x": 6716,
-      "y": 30554,
+      "y": 88339,
       "w": 768,
       "h": 410,
       "title": "Recipe importing, link, paste the page instead (web, 768)"
     },
     "ImportLinkPasteInsteadWeb390.dc.html": {
       "x": 7564,
-      "y": 30554,
+      "y": 88339,
       "w": 390,
       "h": 614,
       "title": "Recipe importing, link, paste the page instead (web, 390)"
     },
     "ImportLibraryAlreadyInLibraryWeb1280.dc.html": {
       "x": 8034,
-      "y": 30554,
+      "y": 88339,
       "w": 1280,
       "h": 665,
       "title": "Recipe importing, library, already in your library (web, 1280)"
     },
     "ImportLibraryAlreadyInLibraryWeb768.dc.html": {
       "x": 9394,
-      "y": 30554,
+      "y": 88339,
       "w": 768,
       "h": 707,
       "title": "Recipe importing, library, already in your library (web, 768)"
     },
     "ImportLibraryAlreadyInLibraryWeb390.dc.html": {
       "x": 10242,
-      "y": 30554,
+      "y": 88339,
       "w": 390,
       "h": 1083,
       "title": "Recipe importing, library, already in your library (web, 390)"
     },
     "ImportPasteReviewPhotoWeb1280.dc.html": {
       "x": 10712,
-      "y": 30554,
+      "y": 88339,
       "w": 1280,
       "h": 851,
       "title": "Recipe importing, paste review with the source photo (P5, web, 1280)"
     },
     "ImportPasteReviewPhotoWeb768.dc.html": {
       "x": 12072,
-      "y": 30554,
+      "y": 88339,
       "w": 768,
       "h": 1406,
       "title": "Recipe importing, paste review with the source photo (P5, web, 768)"
     },
     "ImportPasteReviewPhotoWeb390.dc.html": {
       "x": 12920,
-      "y": 30554,
+      "y": 88339,
       "w": 390,
       "h": 1800,
       "title": "Recipe importing, paste review with the source photo (P5, web, 390)"
     },
     "ImportPublicDiscardWeb1280.dc.html": {
       "x": 0,
-      "y": 32950,
+      "y": 91089,
       "w": 1280,
-      "h": 1512,
-      "title": "Recipe importing, public version: writing, discard and allowance (web, 1280)"
+      "h": 6267,
+      "title": "Recipe importing, public version, left, discarded and refused at the save (web, 1280)"
     },
     "ImportPublicRefusedFinalWeb1280.dc.html": {
       "x": 1360,
-      "y": 32950,
+      "y": 91089,
       "w": 1280,
-      "h": 1968,
-      "title": "Recipe importing, public version: refused, failed and no-slot finals (web, 1280)"
+      "h": 8801,
+      "title": "Recipe importing, public version refused, no way on (web, 1280)"
     },
     "ImportPublicReviewStatesWeb1280.dc.html": {
       "x": 2720,
-      "y": 32950,
+      "y": 91089,
       "w": 1280,
-      "h": 1172,
-      "title": "Recipe importing, public version: check unavailable, no-slot review and flags (web, 1280)"
-    },
-    "ImportPublicPrivateOnlyReasonsWeb1280.dc.html": {
-      "x": 4080,
-      "y": 32950,
-      "w": 1280,
-      "h": 556,
-      "title": "Recipe importing, public version: private only, by reason (web, 1280)"
-    },
-    "ImportPublicOutcomesWeb1280.dc.html": {
-      "x": 5440,
-      "y": 32950,
-      "w": 1280,
-      "h": 732,
-      "title": "Recipe importing, public version: Pro outcomes and success (web, 1280)"
+      "h": 19768,
+      "title": "Recipe importing, public version review, other states (web, 1280)"
     },
     "ImportPublicDiscardWeb390.dc.html": {
       "x": 0,
-      "y": 35378,
+      "y": 111317,
       "w": 390,
-      "h": 3653,
-      "title": "Recipe importing, public version: writing, discard and allowance (web, 390)"
+      "h": 7455,
+      "title": "Recipe importing, public version, left, discarded and refused at the save (web, 390)"
     },
     "ImportPublicRefusedFinalWeb390.dc.html": {
       "x": 470,
-      "y": 35378,
+      "y": 111317,
       "w": 390,
-      "h": 5134,
-      "title": "Recipe importing, public version: refused, failed and no-slot finals (web, 390)"
+      "h": 8381,
+      "title": "Recipe importing, public version refused, no way on (web, 390)"
     },
     "ImportPublicReviewStatesWeb390.dc.html": {
       "x": 940,
-      "y": 35378,
+      "y": 111317,
       "w": 390,
-      "h": 2810,
-      "title": "Recipe importing, public version: check unavailable, no-slot review and flags (web, 390)"
+      "h": 27722,
+      "title": "Recipe importing, public version review, other states (web, 390)"
     },
-    "ImportPublicPrivateOnlyReasonsWeb390.dc.html": {
-      "x": 1410,
-      "y": 35378,
-      "w": 390,
-      "h": 1458,
-      "title": "Recipe importing, public version: private only, by reason (web, 390)"
+    "ImportPublicUnreadWeb1280.dc.html": {
+      "x": 13600,
+      "y": 41494,
+      "w": 1280,
+      "h": 8157,
+      "title": "Recipe importing, public version, lines we can’t read (web, 1280)"
     },
-    "ImportPublicOutcomesWeb390.dc.html": {
-      "x": 1880,
-      "y": 35378,
+    "ImportPublicUnreadWeb390.dc.html": {
+      "x": 4700,
+      "y": 69438,
       "w": 390,
-      "h": 1662,
-      "title": "Recipe importing, public version: Pro outcomes and success (web, 390)"
+      "h": 8603,
+      "title": "Recipe importing, public version, lines we can’t read (web, 390)"
+    },
+    "ImportPasteCopiesLargeTextWeb390.dc.html": {
+      "x": 13160,
+      "y": 29004,
+      "w": 390,
+      "h": 1651,
+      "title": "Recipe importing, paste, several copies (web, 390, largest text)"
+    },
+    "ImportPasteCopiesWeb768.dc.html": {
+      "x": 7632,
+      "y": 19054,
+      "w": 768,
+      "h": 5456,
+      "title": "Recipe importing, paste, several copies (web, 768)"
+    },
+    "ImportPasteDuplicateLargeTextWeb390.dc.html": {
+      "x": 13630,
+      "y": 29004,
+      "w": 390,
+      "h": 1926,
+      "title": "Recipe importing, paste, already saved (web, 390, largest text)"
+    },
+    "ImportPasteDuplicateWeb390.dc.html": {
+      "x": 14100,
+      "y": 29004,
+      "w": 390,
+      "h": 1922,
+      "title": "Recipe importing, paste, already saved (web, 390)"
+    },
+    "ImportPasteEmptyLargeTextWeb390.dc.html": {
+      "x": 14570,
+      "y": 29004,
+      "w": 390,
+      "h": 1942,
+      "title": "Recipe importing, paste a recipe (web, 390, largest text)"
+    },
+    "ImportPasteEmptyWeb390.dc.html": {
+      "x": 15040,
+      "y": 29004,
+      "w": 390,
+      "h": 2859,
+      "title": "Recipe importing, paste a recipe (web, 390)"
+    },
+    "ImportPasteErrorsLargeTextWeb390.dc.html": {
+      "x": 15510,
+      "y": 29004,
+      "w": 390,
+      "h": 1457,
+      "title": "Recipe importing, paste, errors (web, 390, largest text)"
+    },
+    "ImportPasteErrorsWeb390.dc.html": {
+      "x": 15980,
+      "y": 29004,
+      "w": 390,
+      "h": 2799,
+      "title": "Recipe importing, paste, errors (web, 390)"
+    },
+    "ImportPasteErrorsWeb768.dc.html": {
+      "x": 8480,
+      "y": 19054,
+      "w": 768,
+      "h": 3431,
+      "title": "Recipe importing, paste, errors (web, 768)"
+    },
+    "ImportPastePageCardLargeTextWeb390.dc.html": {
+      "x": 16450,
+      "y": 29004,
+      "w": 390,
+      "h": 1049,
+      "title": "Recipe importing, paste, a page was read (web, 390, largest text)"
+    },
+    "ImportPastePageCardWeb390.dc.html": {
+      "x": 16920,
+      "y": 29004,
+      "w": 390,
+      "h": 2819,
+      "title": "Recipe importing, paste, a page was read (web, 390)"
+    },
+    "ImportPastePickOneLargeTextWeb390.dc.html": {
+      "x": 17390,
+      "y": 29004,
+      "w": 390,
+      "h": 1079,
+      "title": "Recipe importing, paste, choose a recipe (web, 390, largest text)"
+    },
+    "ImportPastePickOneWeb390.dc.html": {
+      "x": 17860,
+      "y": 29004,
+      "w": 390,
+      "h": 2819,
+      "title": "Recipe importing, paste, choose a recipe (web, 390)"
+    },
+    "ImportPasteRefusedLargeTextWeb390.dc.html": {
+      "x": 18330,
+      "y": 29004,
+      "w": 390,
+      "h": 3078,
+      "title": "Recipe importing, paste, can’t be imported (web, 390, largest text)"
+    },
+    "ImportPasteRefusedWeb390.dc.html": {
+      "x": 18800,
+      "y": 29004,
+      "w": 390,
+      "h": 5610,
+      "title": "Recipe importing, paste, can’t be imported (web, 390)"
+    },
+    "ImportPasteReplaceConflictLargeTextWeb390.dc.html": {
+      "x": 19270,
+      "y": 29004,
+      "w": 390,
+      "h": 4804,
+      "title": "Recipe importing, paste, the copy changed (web, 390, largest text)"
+    },
+    "ImportPasteReplaceConflictWeb768.dc.html": {
+      "x": 9328,
+      "y": 19054,
+      "w": 768,
+      "h": 1516,
+      "title": "Recipe importing, paste, the copy changed (web, 768)"
+    },
+    "ImportPasteReplaceDraftLargeTextWeb390.dc.html": {
+      "x": 19740,
+      "y": 29004,
+      "w": 390,
+      "h": 985,
+      "title": "Recipe importing, paste, replace a draft (web, 390, largest text)"
+    },
+    "ImportPasteReplaceDraftWeb768.dc.html": {
+      "x": 10176,
+      "y": 19054,
+      "w": 768,
+      "h": 1169,
+      "title": "Recipe importing, paste, replace a draft (web, 768)"
+    },
+    "ImportPasteReplaceReviewLargeTextWeb390.dc.html": {
+      "x": 20210,
+      "y": 29004,
+      "w": 390,
+      "h": 4188,
+      "title": "Recipe importing, paste, check before replacing (web, 390, largest text)"
+    },
+    "ImportPasteReplaceReviewWeb768.dc.html": {
+      "x": 11024,
+      "y": 19054,
+      "w": 768,
+      "h": 4284,
+      "title": "Recipe importing, paste, check before replacing (web, 768)"
+    },
+    "ImportPasteReviewHoldsLargeTextWeb390.dc.html": {
+      "x": 20680,
+      "y": 29004,
+      "w": 390,
+      "h": 4769,
+      "title": "Recipe importing, paste, something is missing (web, 390, largest text)"
+    },
+    "ImportPasteReviewLargeTextWeb390.dc.html": {
+      "x": 21150,
+      "y": 29004,
+      "w": 390,
+      "h": 9214,
+      "title": "Recipe importing, paste, check the recipe (web, 390, largest text)"
+    },
+    "ImportPasteReviewWeb390.dc.html": {
+      "x": 21620,
+      "y": 29004,
+      "w": 390,
+      "h": 11082,
+      "title": "Recipe importing, paste, check the recipe (web, 390)"
+    },
+    "ImportPasteWaitingLargeTextWeb390.dc.html": {
+      "x": 22090,
+      "y": 29004,
+      "w": 390,
+      "h": 1241,
+      "title": "Recipe importing, paste, waiting (web, 390, largest text)"
+    },
+    "ImportPasteWaitingWeb390.dc.html": {
+      "x": 22560,
+      "y": 29004,
+      "w": 390,
+      "h": 2799,
+      "title": "Recipe importing, paste, waiting (web, 390)"
+    },
+    "ImportPasteWaitingWeb768.dc.html": {
+      "x": 11872,
+      "y": 19054,
+      "w": 768,
+      "h": 3451,
+      "title": "Recipe importing, paste, waiting (web, 768)"
+    },
+    "ImportPublicEndedLargeTextWeb390.dc.html": {
+      "x": 5170,
+      "y": 69438,
+      "w": 390,
+      "h": 2661,
+      "title": "Recipe importing, public version, ended (web, 390, largest text)"
+    },
+    "ImportPublicEndedWeb1280.dc.html": {
+      "x": 14960,
+      "y": 41494,
+      "w": 1280,
+      "h": 2979,
+      "title": "Recipe importing, public version, ended (web, 1280)"
+    },
+    "ImportPublicEndedWeb390.dc.html": {
+      "x": 5640,
+      "y": 69438,
+      "w": 390,
+      "h": 3337,
+      "title": "Recipe importing, public version, ended (web, 390)"
+    },
+    "ImportPublicEndedWeb768.dc.html": {
+      "x": 848,
+      "y": 54977,
+      "w": 768,
+      "h": 3471,
+      "title": "Recipe importing, public version, ended (web, 768)"
+    },
+    "ImportPublicFoodsLargeTextWeb390.dc.html": {
+      "x": 6110,
+      "y": 69438,
+      "w": 390,
+      "h": 1730,
+      "title": "Recipe importing, public version, a private food (web, 390, largest text)"
+    },
+    "ImportPublicFoodsWeb1280.dc.html": {
+      "x": 16320,
+      "y": 41494,
+      "w": 1280,
+      "h": 6622,
+      "title": "Recipe importing, public version, a private food (web, 1280)"
+    },
+    "ImportPublicFoodsWeb390.dc.html": {
+      "x": 6580,
+      "y": 69438,
+      "w": 390,
+      "h": 4833,
+      "title": "Recipe importing, public version, a private food (web, 390)"
+    },
+    "ImportPublicFoodsWeb768.dc.html": {
+      "x": 1696,
+      "y": 54977,
+      "w": 768,
+      "h": 5793,
+      "title": "Recipe importing, public version, a private food (web, 768)"
     }
   },
   "order": [
@@ -981,13 +1212,46 @@
     "ImportPublicDiscardWeb1280.dc.html",
     "ImportPublicRefusedFinalWeb1280.dc.html",
     "ImportPublicReviewStatesWeb1280.dc.html",
-    "ImportPublicPrivateOnlyReasonsWeb1280.dc.html",
-    "ImportPublicOutcomesWeb1280.dc.html",
     "ImportPublicDiscardWeb390.dc.html",
     "ImportPublicRefusedFinalWeb390.dc.html",
     "ImportPublicReviewStatesWeb390.dc.html",
-    "ImportPublicPrivateOnlyReasonsWeb390.dc.html",
-    "ImportPublicOutcomesWeb390.dc.html"
+    "ImportPublicUnreadWeb1280.dc.html",
+    "ImportPublicUnreadWeb390.dc.html",
+    "ImportPasteCopiesLargeTextWeb390.dc.html",
+    "ImportPasteCopiesWeb768.dc.html",
+    "ImportPasteDuplicateLargeTextWeb390.dc.html",
+    "ImportPasteDuplicateWeb390.dc.html",
+    "ImportPasteEmptyLargeTextWeb390.dc.html",
+    "ImportPasteEmptyWeb390.dc.html",
+    "ImportPasteErrorsLargeTextWeb390.dc.html",
+    "ImportPasteErrorsWeb390.dc.html",
+    "ImportPasteErrorsWeb768.dc.html",
+    "ImportPastePageCardLargeTextWeb390.dc.html",
+    "ImportPastePageCardWeb390.dc.html",
+    "ImportPastePickOneLargeTextWeb390.dc.html",
+    "ImportPastePickOneWeb390.dc.html",
+    "ImportPasteRefusedLargeTextWeb390.dc.html",
+    "ImportPasteRefusedWeb390.dc.html",
+    "ImportPasteReplaceConflictLargeTextWeb390.dc.html",
+    "ImportPasteReplaceConflictWeb768.dc.html",
+    "ImportPasteReplaceDraftLargeTextWeb390.dc.html",
+    "ImportPasteReplaceDraftWeb768.dc.html",
+    "ImportPasteReplaceReviewLargeTextWeb390.dc.html",
+    "ImportPasteReplaceReviewWeb768.dc.html",
+    "ImportPasteReviewHoldsLargeTextWeb390.dc.html",
+    "ImportPasteReviewLargeTextWeb390.dc.html",
+    "ImportPasteReviewWeb390.dc.html",
+    "ImportPasteWaitingLargeTextWeb390.dc.html",
+    "ImportPasteWaitingWeb390.dc.html",
+    "ImportPasteWaitingWeb768.dc.html",
+    "ImportPublicEndedLargeTextWeb390.dc.html",
+    "ImportPublicEndedWeb1280.dc.html",
+    "ImportPublicEndedWeb390.dc.html",
+    "ImportPublicEndedWeb768.dc.html",
+    "ImportPublicFoodsLargeTextWeb390.dc.html",
+    "ImportPublicFoodsWeb1280.dc.html",
+    "ImportPublicFoodsWeb390.dc.html",
+    "ImportPublicFoodsWeb768.dc.html"
   ],
   "notes": {
     "row0": {
@@ -999,56 +1263,56 @@
     },
     "row1": {
       "x": 0,
-      "y": 4014,
+      "y": 7964,
       "text": "Recipe importing: web, 1024",
       "kind": "title1",
       "maxW": 2400
     },
     "row2": {
       "x": 0,
-      "y": 7138,
+      "y": 18794,
       "text": "Recipe importing: web, 768",
       "kind": "title1",
       "maxW": 2400
     },
     "row3": {
       "x": 0,
-      "y": 10717,
+      "y": 28744,
       "text": "Recipe importing: web, 390",
       "kind": "title1",
       "maxW": 2400
     },
     "publicVersion1280": {
       "x": 0,
-      "y": 15712,
+      "y": 41234,
       "text": "Public version (spec 003B): web, 1280",
       "kind": "title1",
       "maxW": 2400
     },
     "publicVersion768": {
       "x": 0,
-      "y": 20112,
+      "y": 54717,
       "text": "Public version (spec 003B): web, 768",
       "kind": "title1",
       "maxW": 2400
     },
     "publicVersion390": {
       "x": 0,
-      "y": 22212,
+      "y": 69178,
       "text": "Public version (spec 003B): web, 390",
       "kind": "title1",
       "maxW": 2400
     },
     "rowFollow0": {
       "x": 0,
-      "y": 32690,
+      "y": 90829,
       "text": "Recipe importing, public version follow-ups: web, 1280",
       "kind": "title1",
       "maxW": 2400
     },
     "rowFollow1": {
       "x": 0,
-      "y": 35118,
+      "y": 111057,
       "text": "Recipe importing, public version follow-ups: web, 390",
       "kind": "title1",
       "maxW": 2400

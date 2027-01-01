@@ -222,6 +222,24 @@ export const role = {
     actionPressed: palette['ocean-dark'],
     // The `danger` fill under a press or a fine-pointer hover (white label 6.36:1; a visible step from `danger`).
     dangerPressed: '#A33F2A',
+    // The cooking page. The quieter band under the step (the coming steps) and the text of the next step.
+    paperCalm: '#EEF4F9',
+    inkSoft: '#3C4A57',
+    // The Start fill and the header pills, under `onActionSoft`.
+    actionSoft: '#D3E3F0',
+    onActionSoft: '#1C3D58',
+    chipFill: '#E6EFF6',
+    lineRule: '#A9BFD1',
+    // A ringing timer. Amber is light in both themes, so what stands on it is charcoal in both, never the theme's ink.
+    ringing: '#FBD080',
+    onRinging: palette.charcoal,
+    onRingingFill: palette.snow,
+    ringingButton: tint(palette.snow, 0.7),
+    // The ground of the step. The Back button, under `onActionSoft`. A timer's progress line and its track.
+    readingGround: palette.snow,
+    backFill: palette.snow,
+    progressFill: palette['ocean-dark'],
+    progressTrack: tint(palette['ocean-dark'], 0.18),
 } as const;
 
 /** A colour role's name. */
@@ -269,6 +287,20 @@ export const roleDark: Readonly<Record<Role, string>> = {
     inverseAction: palette.steel,
     photoChip: tint('#172029', 0.86),
     scrim: tint('#000000', 0.66),
+    paperCalm: '#0E161E',
+    inkSoft: '#C3CBD3',
+    actionSoft: '#33506A',
+    onActionSoft: '#CFE1F0',
+    chipFill: '#2A3642',
+    lineRule: '#44525F',
+    ringing: '#EFBA64',
+    onRinging: palette.charcoal,
+    onRingingFill: palette.snow,
+    ringingButton: tint(palette.snow, 0.7),
+    readingGround: '#172029',
+    backFill: '#33404D',
+    progressFill: palette['steel-light'],
+    progressTrack: tint(palette['steel-light'], 0.22),
 };
 
 /**

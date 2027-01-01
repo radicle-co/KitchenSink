@@ -12,6 +12,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { settle } from '../__fixtures__/settleKept.js';
 import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
 import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.native.js';
 import { CookingScreen } from '../CookingScreen.native.js';
@@ -45,8 +46,8 @@ const ringing = (id: string, endedAt: number): RingingTimer => ({
 });
 
 /** The cooking screen with these timers already ringing. */
-function mountRinging(...timers: RingingTimer[]): void {
-    const { Wrapper } = makeCookingWrapper(createTimerStore({ timers, undo: undefined }));
+async function mountRinging(...timers: RingingTimer[]): Promise<void> {
+    const { Wrapper } = makeCookingWrapper(createTimerStore({ timers, undo: [] }));
 
     render(
         <CookingScreen
@@ -62,6 +63,8 @@ function mountRinging(...timers: RingingTimer[]): void {
         />,
         { wrapper: Wrapper },
     );
+    await settle();
+    await settle();
     vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
 }
 
@@ -75,37 +78,37 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('CookingScreen (native): the cursor after the alarm closes, no sheet open', () => {
-    it('moves the cursor to the forward control after Stop alarm takes the timer away', () => {
-        mountRinging(ringing('a', 1));
+    it('moves the cursor to the forward control after Stop alarm takes the timer away', async () => {
+        await mountRinging(ringing('a', 1));
 
-        fireEvent.click(button(/^Stop alarm/));
+        await settle(() => fireEvent.click(button(/^Stop alarm/)));
 
         expect(lastTarget()).toBe(button(/^Next/));
     });
 
-    it("moves the cursor to the timer's own Pause after + time", () => {
-        mountRinging(ringing('a', 1));
+    it("moves the cursor to the timer's own Pause after + time", async () => {
+        await mountRinging(ringing('a', 1));
 
-        fireEvent.click(button(/^\+ 5 min/));
+        await settle(() => fireEvent.click(button(/^\+ 5 min/)));
 
         expect(lastTarget()).toBe(button(/^Pause /));
     });
 
-    it('while a second timer still rings, the dialog stays up and the cursor goes to its words, never behind it', () => {
-        mountRinging(ringing('a', 1), ringing('b', 2));
+    it('while a second timer still rings, the dialog stays up and the cursor goes to its words, never behind it', async () => {
+        await mountRinging(ringing('a', 1), ringing('b', 2));
 
-        fireEvent.click(button(/^Stop alarm/));
+        await settle(() => fireEvent.click(button(/^Stop alarm/)));
 
         expect(button(/^Stop alarm/)).toBeTruthy();
         expect(vi.mocked(AccessibilityInfo.sendAccessibilityEvent)).toHaveBeenCalledTimes(1);
         expect(lastTarget()).toBe(screen.getByLabelText(/Step.2: Roast/u));
     });
 
-    it('moves the cursor once the last ringing timer is stopped', () => {
-        mountRinging(ringing('a', 1), ringing('b', 2));
+    it('moves the cursor once the last ringing timer is stopped', async () => {
+        await mountRinging(ringing('a', 1), ringing('b', 2));
 
-        fireEvent.click(button(/^Stop alarm/));
-        fireEvent.click(button(/^Stop alarm/));
+        await settle(() => fireEvent.click(button(/^Stop alarm/)));
+        await settle(() => fireEvent.click(button(/^Stop alarm/)));
 
         expect(lastTarget()).toBe(button(/^Next/));
     });

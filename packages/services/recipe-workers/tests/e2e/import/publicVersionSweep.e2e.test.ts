@@ -16,10 +16,10 @@ import pg from 'pg';
 import {
     PUBLIC_VERSION_JOB_PATHS,
     PUBLIC_VERSION_JOB_STATES,
-    expiredJobState,
     type PublicVersionJobPath,
     type PublicVersionJobState,
-} from '@kitchensink/recipe-core/public-version/job-expiry';
+} from '@kitchensink/recipe-core';
+import { expiredJobState } from '@kitchensink/recipe-core/public-version/job-expiry';
 
 import { logger } from '../../../src/common/logger.js';
 import { endExpiredJob, readExpiredJobs, runPublicVersionSweep } from '../../../src/import/publicVersionSweep.js';

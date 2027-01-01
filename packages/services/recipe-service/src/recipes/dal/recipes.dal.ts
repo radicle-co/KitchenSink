@@ -11,6 +11,8 @@
  */
 import { and, asc, desc, eq, getTableColumns, inArray, sql } from 'drizzle-orm';
 
+import { PRIVATE_ONLY_SOURCE_KEYS_JSON } from '@kitchensink/recipe-core';
+
 import type { RecipeDrizzle } from '../../database/client.js';
 import {
     ingredients,
@@ -32,7 +34,12 @@ import type {
     RecipeStatus,
     RecipeVisibility,
 } from '@kitchensink/recipe-core';
-import { encodeOrigin, type OriginSource, type OriginValue } from '@kitchensink/recipe-core/recipe-state';
+import {
+    encodeOrigin,
+    type NotKeepableReason,
+    type OriginSource,
+    type OriginValue,
+} from '@kitchensink/recipe-core/recipe-state';
 import type { RecipeListSortBy } from '../dto/listRecipes.query.dto.js';
 import {
     activeRecipe,
@@ -262,6 +269,12 @@ export interface LockedRecipeFacts extends SlotFacts {
     readonly sourceCorrectionHold: RecipeRow['sourceCorrectionHold'];
 }
 
+/** The database's two answers about one recipe of a list page. */
+type PublicFacts = {
+    holds: boolean;
+    reason: NotKeepableReason | null;
+};
+
 /**
  * A list-page row: the recipe plus the resolved cover-photo object key (CR-001 / FR-001c). The key is resolved
  * for the whole page in ONE cover LATERAL (no N+1); the service maps it to an absolute CDN URL. ABSENT when the
@@ -282,6 +295,8 @@ export interface ListRecipeRow {
     coverPhotoKey?: string;
     /** Whether any line is bound to a private food (`recipe_holds_private_food`, migration 0064). */
     holdsPrivateFood?: boolean;
+    /** Why the recipe cannot stay public (`recipe_not_keepable_reason`, migration 0114); absent when nothing is in the way. */
+    notKeepableReason?: NotKeepableReason;
 }
 
 /**
@@ -337,9 +352,9 @@ export class RecipesDal {
     /**
      * Take the cook's private-slot lock and count their private recipes, inside the caller's transaction (ADR-0073).
      *
-     * ⛔ The FIRST statement of the transaction that writes the recipe, and the decision made from the number it returns
-     * belongs to that same transaction: a count read anywhere else is the race the lock closes. When this transaction also
-     * takes the import allowance lock, that lock comes first.
+     * ⛔ Taken BEFORE the recipe is written, in the transaction that writes it, and the decision made from the number it
+     * returns belongs to that same transaction: a count read anywhere else is the race the lock closes. When this
+     * transaction also takes the import allowance lock, that lock comes first.
      *
      * @param tx - The write's open transaction.
      * @param ownerId - The cook (the verified principal, never a request field).
@@ -719,18 +734,20 @@ export class RecipesDal {
 
         const ids = pageRows.map((row) => row.id);
         const coverKeys = ids.length > 0 ? await this.loadCoverKeys(ids) : new Map<string, string>();
-        const holding = ids.length > 0 ? await this.loadHoldingPrivateFood(ids) : new Set<string>();
+        const publicFacts = ids.length > 0 ? await this.loadPublicFacts(ids) : new Map<string, PublicFacts>();
 
         return {
             rows: pageRows.map((selected) => {
                 const { ownerHeldFromReaders, hasCookSourceEvidence, ...recipe } = selected;
                 const coverPhotoKey = coverKeys.get(recipe.id);
+                const facts = publicFacts.get(recipe.id);
 
                 return {
                     recipe,
                     ownerHeldFromReaders,
                     hasCookSourceEvidence,
-                    holdsPrivateFood: holding.has(recipe.id),
+                    holdsPrivateFood: facts?.holds === true,
+                    ...(facts?.reason ? { notKeepableReason: facts.reason } : {}),
                     ...(coverPhotoKey !== undefined ? { coverPhotoKey } : {}),
                 };
             }),
@@ -739,19 +756,21 @@ export class RecipesDal {
     }
 
     /**
-     * Which of a page's recipes hold a line bound to a private food, in ONE query, by the database's own rule
-     * (`recipe_holds_private_food`, migration 0064 - the rule is written once).
+     * What stands between each of a page's recipes and Public, in ONE query by the database's own rules: whether it holds a
+     * private food (`recipe_holds_private_food`, migration 0064) and why it cannot stay public
+     * (`recipe_not_keepable_reason`, migration 0114). It goes by the page's ids, not into the page's select, which the
+     * database works out for the skipped rows too.
      *
      * @param ids - The page's recipe ids.
-     * @returns The ids that hold one.
+     * @returns The two facts by recipe id.
      * @sideEffect Reads.
      */
-    private async loadHoldingPrivateFood(ids: readonly string[]): Promise<ReadonlySet<string>> {
-        const result = await this.db.execute<{ id: string }>(
-            sql`SELECT id FROM recipes WHERE id = ANY(${sql.param([...ids])}::uuid[]) AND recipe_holds_private_food(id)`,
+    private async loadPublicFacts(ids: readonly string[]): Promise<ReadonlyMap<string, PublicFacts>> {
+        const result = await this.db.execute<{ id: string } & PublicFacts>(
+            sql`SELECT id, recipe_holds_private_food(id) AS holds, recipe_not_keepable_reason(recipes, ${PRIVATE_ONLY_SOURCE_KEYS_JSON}::jsonb) AS reason FROM recipes WHERE id = ANY(${sql.param([...ids])}::uuid[])`,
         );
 
-        return new Set(result.rows.map((row) => row.id));
+        return new Map(result.rows.map((row) => [row.id, row]));
     }
 
     /**

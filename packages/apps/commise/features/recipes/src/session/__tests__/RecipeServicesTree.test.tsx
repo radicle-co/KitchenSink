@@ -42,21 +42,9 @@ vi.mock('@kitchensink/food-service-client/hooks', async (importOriginal) => {
     };
 });
 
-vi.mock('../../detail/CookMarksProvider.js', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../detail/CookMarksProvider.js')>();
-
-    return {
-        ...actual,
-        CookMarksProvider: (props: Parameters<typeof actual.CookMarksProvider>[0]) => (
-            <div data-provider="marks" data-subject={props.subject ?? ''}>
-                <actual.CookMarksProvider {...props} />
-            </div>
-        ),
-    };
-});
-
 const { RecipeServicesTree } = await import('../RecipeServicesTree.js');
 const { makeKeptStub } = await import('../kept/__fixtures__/keptStoreStub.js');
+const { useKeptSession } = await import('../kept/KeptSessionContext.js');
 
 const clients = { recipe: {}, food: {} } as unknown as RecipeServiceClients;
 
@@ -84,7 +72,7 @@ function queue() {
 }
 
 describe('RecipeServicesTree', () => {
-    it('nests the recipe client outside the food client, and the food client outside the cook marks', () => {
+    it('nests the recipe client outside the food client', () => {
         const { container } = render(
             <RecipeServicesTree
                 clients={clients}
@@ -97,27 +85,8 @@ describe('RecipeServicesTree', () => {
             </RecipeServicesTree>,
         );
 
-        expect(
-            container.querySelector('[data-provider="recipe"] [data-provider="food"] [data-provider="marks"] span'),
-        ).not.toBeNull();
+        expect(container.querySelector('[data-provider="recipe"] [data-provider="food"] span')).not.toBeNull();
         expect(container.querySelector('[data-provider="food"] [data-provider="recipe"]')).toBeNull();
-        expect(container.querySelector('[data-provider="marks"] [data-provider="food"]')).toBeNull();
-    });
-
-    it('gives the cook marks the cook the tree was given', () => {
-        const { container } = render(
-            <RecipeServicesTree
-                clients={clients}
-                store={createMemoryOutboxStore()}
-                kept={makeKeptStub()}
-                subject="user_a"
-                useQueue={queue().useQueue}
-            >
-                <span>child</span>
-            </RecipeServicesTree>,
-        );
-
-        expect(container.querySelector('[data-provider="marks"]')?.getAttribute('data-subject')).toBe('user_a');
     });
 
     it('records a synced recipe write in THAT cook’s device draft, via the injected queue', () => {
@@ -188,5 +157,32 @@ describe('RecipeServicesTree', () => {
         unmount();
 
         expect(bus.listeners.size).toBe(0);
+    });
+});
+
+describe('RecipeServicesTree kept-session access', () => {
+    it('gives its subtree the kept store it was given', () => {
+        const kept = makeKeptStub();
+        let seen: unknown;
+
+        const Probe = () => {
+            seen = useKeptSession().kept;
+
+            return null;
+        };
+
+        render(
+            <RecipeServicesTree
+                clients={clients}
+                store={createMemoryOutboxStore()}
+                kept={kept}
+                subject="user_a"
+                useQueue={queue().useQueue}
+            >
+                <Probe />
+            </RecipeServicesTree>,
+        );
+
+        expect(seen).toBe(kept);
     });
 });

@@ -10,6 +10,7 @@ import {
     type CatalogFoodResolutionStatus,
     type LineResolutionStatus,
 } from './foodResolutionStatus.js';
+import { PUBLIC_VERSION_JOB_STATES } from './publicVersion/jobStates.js';
 import { unresolvedFoodReasonSchema, type UnresolvedFoodReasonCode } from './unresolvedFood.js';
 
 const idSchema = z.string().min(1);
@@ -418,6 +419,12 @@ export interface Recipe {
      */
     hiddenReason?: string;
     /**
+     * Why this recipe cannot stay public when the account is erased (`NotKeepableReason`, recipe-state). ⛔ OWNER-ONLY, and
+     * only on the owner's own list (`GET /api/v1/recipes`); absent when there is nothing to say. An OPEN string on the wire,
+     * so an older client reads a newer word.
+     */
+    notKeepableReason?: string;
+    /**
      * Soft-delete tombstone (C-007). When set, the recipe is excluded from every
      * production read path. Hard removal happens only via the user-initiated
      * GDPR erasure flow.
@@ -526,6 +533,7 @@ export const recipeSchema = z.object({
     coverPhotoUrl: z.string().url().optional(),
     holdsPrivateFood: z.boolean().optional(),
     hiddenReason: z.string().optional(),
+    notKeepableReason: z.string().optional(),
     deletedAt: isoDateTimeStringSchema.optional(),
     createdAt: isoDateTimeStringSchema,
     updatedAt: isoDateTimeStringSchema,
@@ -889,6 +897,19 @@ export interface RecipeDetail extends Recipe {
      * absent value reads as `false`.
      */
     sourceCorrected?: boolean;
+    /** Who a public version is credited to, and the free page it was written from. ABSENT or `null` when there is neither. */
+    credit?: RecipeCredit | null;
+    /** The source record the copy guard reads. ⛔ OWNER-ONLY and ABSENT for every other viewer. */
+    sourceRecordId?: string | null;
+    /** Whether a source record exists to share a public version from. ⛔ OWNER-ONLY and ABSENT for every other viewer. */
+    hasSourceRecord?: boolean;
+    /** The latest writing job of this recipe, or `null` for none. ⛔ OWNER-ONLY and ABSENT for every other viewer. */
+    publicVersionJob?: PublicVersionJobView | null;
+    /**
+     * Present only when the owner reads as erased; the read then carries no author name. A client reads a newer
+     * server's kind as absent.
+     */
+    author?: FormerAuthor;
     /**
      * On a CLONE response only — how many lines KEPT their binding to a food the cloner may not see (plan 002:
      * a clone no longer unbinds them, so each reads `RESOLVED_UNAVAILABLE` with no name). The one-time clone
@@ -1055,6 +1076,8 @@ export interface RecipeIngredient {
     variantParts?: IngredientVariantPart[];
     /** Whether the cook declared this line's name, frozen at save. */
     isUserEntered: boolean;
+    /** The name is a whole line kept as written, frozen at save so a restore declares it with the same mark. */
+    isWholeLine?: boolean;
     userCalories?: number;
     userProteinG?: number;
     userCarbsG?: number;
@@ -1085,6 +1108,7 @@ export const recipeIngredientSchema = z.object({
     ingredientName: z.string().min(1).optional(),
     variantParts: z.array(ingredientVariantPartSchema).min(1).optional(),
     isUserEntered: z.boolean(),
+    isWholeLine: z.boolean().optional(),
     userCalories: nonNegativeNumberSchema.optional(),
     userProteinG: nonNegativeNumberSchema.optional(),
     userCarbsG: nonNegativeNumberSchema.optional(),
@@ -1163,6 +1187,64 @@ export const recipePhotoSchema = z.object({
     createdAt: isoDateTimeStringSchema,
 });
 
+/** What the reading of a source page says about it; `recipe_source_records.classification` holds the same list. */
+export const SOURCE_CLASSIFICATIONS = ['open', 'thirdParty', 'paid'] as const;
+
+/** The names of the cook a public version credits. At least one of them is not blank. */
+export const creditCookSchema = z
+    .object({ displayName: z.string().min(1).nullable(), username: z.string().min(1).nullable() })
+    .refine((cook) => [cook.displayName, cook.username].some((name) => name !== null && name.trim() !== ''), {
+        message: 'a credited cook has at least one name',
+    });
+
+/** See {@link creditCookSchema}. */
+export type CreditCook = z.infer<typeof creditCookSchema>;
+
+/**
+ * The credit of a public version. `checker` is `null` when no name is shown to this reader, and `basedOn` is `null` when
+ * no site is named.
+ */
+export const recipeCreditSchema = z.object({
+    checker: creditCookSchema.nullable(),
+    basedOn: z.object({ domain: z.string().min(1), url: z.url({ protocol: /^https?$/u }) }).nullable(),
+});
+
+/** See {@link recipeCreditSchema}. */
+export type RecipeCredit = z.infer<typeof recipeCreditSchema>;
+
+/** Whether a value is a word that a closed list does not have. Pure. */
+export const isNewWord = (value: unknown, words: readonly string[]): boolean =>
+    typeof value === 'string' && !words.includes(value);
+
+/**
+ * A writing job's state as a RESPONSE reads it. A state that a newer server adds reads as `unrecognised`, never as an
+ * error: a job is there, and an older app must not start a second one. The server never sends `unrecognised`.
+ */
+export const publicVersionJobStateViewSchema = z.preprocess(
+    (value) => (isNewWord(value, PUBLIC_VERSION_JOB_STATES) ? 'unrecognised' : value),
+    z.enum([...PUBLIC_VERSION_JOB_STATES, 'unrecognised']),
+);
+
+/** A writing job as a recipe and an import item name it. */
+export const publicVersionJobViewSchema = z.object({ jobId: z.uuid(), state: publicVersionJobStateViewSchema });
+
+/** See {@link publicVersionJobViewSchema}. */
+export type PublicVersionJobView = z.infer<typeof publicVersionJobViewSchema>;
+
+/** The one author fact the recipe read states: the owner reads as erased. */
+export const formerAuthorSchema = z.object({ kind: z.literal('former') });
+
+/** See {@link formerAuthorSchema}. */
+export type FormerAuthor = z.infer<typeof formerAuthorSchema>;
+
+/** Whether a value is an author of a kind this contract does not know. Pure. */
+const isLaterAuthor = (value: unknown): boolean =>
+    typeof value === 'object' &&
+    value !== null &&
+    'kind' in value &&
+    typeof value.kind === 'string' &&
+    value.kind !== formerAuthorSchema.shape.kind.value;
+
 /**
  * Runtime validator for {@link RecipeDetail}. Defined here (after {@link recipePhotoSchema}) so its
  * `photos` reference resolves — a `const` is not hoisted, so it cannot sit next to the interface above.
@@ -1181,6 +1263,13 @@ export const recipeDetailSchema = recipeSchema.extend({
     publicNeedsStatement: z.boolean().optional(),
     sourceConfirmed: z.boolean().optional(),
     sourceCorrected: z.boolean().optional(),
+    credit: recipeCreditSchema.nullable().optional(),
+    sourceRecordId: z.uuid().nullable().optional(),
+    hasSourceRecord: z.boolean().optional(),
+    publicVersionJob: publicVersionJobViewSchema.nullable().optional(),
+    author: z
+        .preprocess((value) => (isLaterAuthor(value) ? undefined : value), formerAuthorSchema.optional())
+        .optional(),
     // U13 — see the interface docstring. Non-strict schema: without this line a client would STRIP it.
     clonePrivateFoodLineCount: nonNegativeIntSchema.optional(),
     // ADR-0030 §8 — same stripping hazard as the two lines above; absent = UNKNOWN, zeros = never.

@@ -10,6 +10,18 @@
 
 /** Surface name to why it has no card. */
 export const UNCARDED: Readonly<Record<string, string>> = {
+    FadingScroller:
+        'A scroller that fades its edges while more content lies past them. It draws nothing until its content is taller than its box, so a still preview would show the content alone.',
+    GroundView:
+        "Native-only view painted in one of the FadingScroller's grounds. A part of ScrollerArea and ScrollerEdge, never placed on its own.",
+    ScrollerArea:
+        'An area of a FadingScroller with its own ground. It paints one token behind its content and is never placed for its own sake.',
+    ScrollerControl:
+        'A named box around a control inside a FadingScroller, so that no edge layer covers it. It draws nothing of its own.',
+    ScrollerEdge:
+        'One edge layer of the FadingScroller: the fade and the cover. A part of FadingScroller, never placed on its own.',
+    ScrollerText:
+        'Native-only: the design-system Text, which tells a FadingScroller where its lines stand. It looks as Text does.',
     CookingTimerSummary:
         'The body of a timer row: a part placed inside the row frame and never on its own. ' +
         'The RunningTimerRow card draws it in all three states.',
@@ -65,6 +77,10 @@ export const UNCARDED: Readonly<Record<string, string>> = {
         "Native-only engine of the centred dialog's card (Tamagui's Dialog inside the host's window). Screens place DialogFrame, which the DialogFrame card covers.",
     DialogFooter:
         'Native-only footer of a DialogFrame: under the body while the card has room, the last item of the scroller when it does not. A part of DialogFrame, never placed on its own; the DialogFrame card draws it.',
+    DialogFooterInBody:
+        "Native-only place for a DialogFrame host's footer inside DialogBody: it draws the footer when the card is too low to hold it still. A part of DialogFrame, never placed on its own; the DialogFrame card draws it.",
+    DialogFooterPinned:
+        "Native-only place for a DialogFrame host's footer after DialogBody: it draws the footer while the card has room to hold it still. A part of DialogFrame, never placed on its own; the DialogFrame card draws it.",
     KeyboardLift:
         "Native-only frame that lifts the Sheet's content above the keyboard. It has no look of its own and is placed only by the Sheet's engine.",
     LiveRegionText:

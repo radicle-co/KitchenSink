@@ -32,9 +32,9 @@ each state carries exactly the instants it needs: `running` has `endsAt`; `pause
 `ringing` and `endedAway` have `endedAt` alone (the reducer ends a timer at its own end, so a second instant could only
 equal it or be wrong), and only `endedAway` may carry `announcedAt`. Every timer, in every state, also carries a
 required `ordinal` and `run` (positive integers) and `durationMs` (an integer from `MIN_TIMER_MS` to `MAX_TIMER_MS` in
-cooking-core, so a timer the reducer would refuse is never stored). `pausedAt` and `announcedAt` live in the record
-alone. The reducer's `name` and its Undo are not stored. A timer has no
-label field, so a typed label can never be stored. The record holds ids, positions, digests, servings and instants only.
+cooking-core, so a timer the reducer would refuse is never stored). `announcedAt` lives in the record alone: it says
+that the cook was told about the end. The reducer's `name` and its Undo are not stored. A timer has no label field,
+so a typed label can never be stored. The record holds ids, positions, digests, servings and instants only.
 Every schema is strict and an unparseable document is removed, so any change to the shape, an added optional field
 included, is a new version (v2) and never an edit to v1: an older tab or app would delete a record it cannot read.
 
@@ -102,7 +102,8 @@ so a published, five-line, synchronous algorithm with reference vectors beats a 
 that runs on Hermes and in browsers.
 
 `matchStep` returns the one step whose digest matches, and with none or several it returns the saved index clamped to the
-last step. `matchStepStrict` returns the single match or nothing, so a mark or line tick with no single match is dropped.
+last step. `matchStepStrict` returns the saved index while that step still has
+the digest, else the single match or nothing, so a mark or line tick whose step moved or was reworded and has no single match is dropped.
 
 ## Consequences
 

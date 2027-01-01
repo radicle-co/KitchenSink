@@ -7,7 +7,7 @@ import type { StateNoticeProps } from '@commise/ui/state-notice';
 
 import type { CookingEntry } from './cookingEntry.js';
 import type { CookingRecipe, CookingScreenProps } from './cookingViewProps.js';
-import type { LoadingPhase } from './loadingPhase.js';
+import { framePhase, type LoadingPhase } from './loadingPhase.js';
 import type { CookingMessages } from './messages.js';
 
 /** What the read draws. */
@@ -46,7 +46,7 @@ function loadingView(
         };
     }
 
-    return { kind: 'loading', phase: phase === 'slow' ? 'label' : phase };
+    return { kind: 'loading', phase: framePhase(phase) };
 }
 
 /** A recipe with no steps: its owner is offered the editor, anyone else a plain way back. */

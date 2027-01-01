@@ -16,6 +16,7 @@ Sentry.init({
     sendDefaultPii: false,
     tracesSampleRate: tracesSampleRateFor(DEPLOY_STAGE),
     beforeSend: scrubEvent,
+    beforeSendTransaction: scrubEvent,
     beforeSendLog: scrubLog,
     // One release-health session per DOCUMENT LOAD. The default (`lifecycle: 'route'`) starts a new session on every
     // history write that changes the address, and this app writes the address for state, not for visits. An array

@@ -42,6 +42,7 @@ describe('absent-entry rule (ADR-0094 section 6)', () => {
             line: { stepIndex: 0, stepDigest: STEPS[0] ?? '', lineIndex: 0 },
             ticked: true,
         },
+        { type: 'advanceStep', recipeId: 'r1', from: step(0), mark: step(0), to: step(1) },
         { type: 'finish', recipeId: 'r1' },
     ])('$type on a recipe with no cooking entry changes nothing (mutant: applied to a stale copy)', (command) => {
         expect(run(doc, command)).toEqual({ kind: 'unchanged' });
@@ -104,6 +105,15 @@ describe('startSession', () => {
         const next = applied(run(makeDoc(), { type: 'startSession', recipeId: 'r1', step: step(0) }));
 
         expect(next.entries['r1']).toMatchObject({ kind: 'cooking', step: step(0), ticks: [] });
+    });
+
+    it('takes the given count only when the entry has none', () => {
+        const start: KeptCommand = { type: 'startSession', recipeId: 'r1', step: step(0), servings: 6 };
+
+        expect(applied(run(makeDoc(), start)).entries['r1']).toMatchObject({ servings: 6 });
+        expect(
+            applied(run(makeDoc({ entries: { r1: makePage({ servings: 8 }) } }), start)).entries['r1'],
+        ).toMatchObject({ servings: 8 });
     });
 
     it('over a cooking entry joins it, writes nothing, and returns that entry step (mutant: overwrites)', () => {
@@ -210,6 +220,36 @@ describe('rebind (ADR-0094 section 9)', () => {
             step: { index: 1, digest: digestOf('c') },
             marks: [{ index: 1, digest: digestOf('c') }],
             lineTicks: [{ stepIndex: 2, stepDigest: digestOf('d'), lineIndex: 1 }],
+        });
+    });
+});
+
+describe('rebind of two steps with the same words', () => {
+    it('keeps each tick and each mark once when both land on the step that is left', () => {
+        const stir = digestOf('a');
+        const entry = makeCooking({
+            step: { index: 1, digest: digestOf('b') },
+            marks: [
+                { index: 0, digest: stir },
+                { index: 2, digest: stir },
+            ],
+            lineTicks: [
+                { stepIndex: 0, stepDigest: stir, lineIndex: 0 },
+                { stepIndex: 2, stepDigest: stir, lineIndex: 0 },
+            ],
+        });
+
+        const next = applied(
+            run(makeDoc({ entries: { r1: entry } }), {
+                type: 'rebind',
+                recipeId: 'r1',
+                stepDigests: [digestOf('b'), stir],
+            }),
+        );
+
+        expect(next.entries['r1']).toMatchObject({
+            marks: [{ index: 1, digest: stir }],
+            lineTicks: [{ stepIndex: 1, stepDigest: stir, lineIndex: 0 }],
         });
     });
 });
@@ -374,5 +414,188 @@ describe('prune', () => {
         expect(run(makeDoc({ entries: { live: makeCooking() } }), { type: 'prune' }, iso(T0))).toEqual({
             kind: 'unchanged',
         });
+    });
+});
+
+describe('the recipe page’s commands', () => {
+    const both = [
+        ['a page entry', makePage({ ticks: [TICK.butter], servings: 6 })],
+        ['a cooking entry', makeCooking({ ticks: [TICK.butter], servings: 6 })],
+    ] as const;
+
+    it.each(both)('clearPageTicks empties the ticks of %s and keeps the rest (mutant: entry removed)', (_, entry) => {
+        const doc = applied(run(makeDoc({ entries: { r1: entry } }), { type: 'clearPageTicks', recipeId: 'r1' }));
+
+        expect(doc.entries['r1']).toEqual({ ...entry, ticks: [], lastTouch: NOW });
+    });
+
+    it('clearPageTicks writes nothing with no tick to clear', () => {
+        const doc = makeDoc({ entries: { r1: makePage() } });
+
+        expect(run(doc, { type: 'clearPageTicks', recipeId: 'r1' }).kind).toBe('unchanged');
+        expect(run(doc, { type: 'clearPageTicks', recipeId: 'gone' }).kind).toBe('unchanged');
+    });
+
+    it('clearPageMarks removes the ticks and the page step of a page entry in one change', () => {
+        const entry = makePage({ ticks: [TICK.butter], pageStep: step(2), servings: 6 });
+        const doc = applied(run(makeDoc({ entries: { r1: entry } }), { type: 'clearPageMarks', recipeId: 'r1' }));
+
+        expect(doc.entries['r1']).toEqual({ kind: 'page', ticks: [], servings: 6, lastTouch: NOW });
+    });
+
+    it('clearPageMarks keeps a session its step, and writes nothing with no mark', () => {
+        const entry = makeCooking({ ticks: [TICK.butter] });
+        const doc = applied(run(makeDoc({ entries: { r1: entry } }), { type: 'clearPageMarks', recipeId: 'r1' }));
+
+        expect(doc.entries['r1']).toEqual({ ...entry, ticks: [], lastTouch: NOW });
+        expect(run(doc, { type: 'clearPageMarks', recipeId: 'r1' }).kind).toBe('unchanged');
+        expect(run(makeDoc(), { type: 'clearPageMarks', recipeId: 'r1' }).kind).toBe('unchanged');
+    });
+
+    it('clearPageMarks removes a step mark from a page with no ticks (mutant: writes only when there are ticks)', () => {
+        const entry = makePage({ ticks: [], pageStep: step(0) });
+        const doc = applied(run(makeDoc({ entries: { r1: entry } }), { type: 'clearPageMarks', recipeId: 'r1' }));
+
+        expect(doc.entries['r1']).toEqual({ kind: 'page', ticks: [], lastTouch: NOW });
+    });
+
+    it.each(both)('restoreTicks adds ticks back to %s and removes none', (_, entry) => {
+        const doc = applied(
+            run(makeDoc({ entries: { r1: entry } }), {
+                type: 'restoreTicks',
+                recipeId: 'r1',
+                lines: [TICK.butter, TICK.salt],
+            }),
+        );
+
+        expect(doc.entries).toMatchObject({ r1: { ticks: [TICK.butter, TICK.salt] } });
+    });
+
+    it('restoreTicks makes a page entry where the clear left none, and writes nothing when all are there', () => {
+        const command = { type: 'restoreTicks', recipeId: 'r1', lines: [TICK.butter] } as const;
+        const doc = applied(run(makeDoc(), command));
+
+        expect(doc.entries['r1']).toEqual({ kind: 'page', ticks: [TICK.butter], lastTouch: NOW });
+        expect(run(doc, command).kind).toBe('unchanged');
+    });
+
+    it('setServings keeps the count on a new page entry and on a cooking entry', () => {
+        const page = applied(run(makeDoc(), { type: 'setServings', recipeId: 'r1', servings: 6 }));
+
+        expect(page.entries['r1']).toEqual({ kind: 'page', ticks: [], servings: 6, lastTouch: NOW });
+
+        const entry = makeCooking({ servings: 2 });
+        const cooking = applied(
+            run(makeDoc({ entries: { r1: entry } }), { type: 'setServings', recipeId: 'r1', servings: 6 }),
+        );
+
+        expect(cooking.entries['r1']).toEqual({ ...entry, servings: 6, lastTouch: NOW });
+    });
+
+    it('setServings writes nothing for the count already kept', () => {
+        const doc = makeDoc({ entries: { r1: makePage({ servings: 6 }) } });
+
+        expect(run(doc, { type: 'setServings', recipeId: 'r1', servings: 6 }).kind).toBe('unchanged');
+    });
+
+    it('setPageStep sets and removes the mark of a page entry', () => {
+        const marked = applied(run(makeDoc(), { type: 'setPageStep', recipeId: 'r1', step: step(2) }));
+
+        expect(marked.entries['r1']).toEqual({ kind: 'page', ticks: [], pageStep: step(2), lastTouch: NOW });
+
+        const cleared = applied(run(marked, { type: 'setPageStep', recipeId: 'r1', step: undefined }));
+
+        expect(cleared.entries['r1']).toEqual({ kind: 'page', ticks: [], lastTouch: NOW });
+    });
+
+    it('setPageStep on a session moves its step and keeps its marks, ticks and line ticks', () => {
+        const entry = makeCooking({ step: step(1), marks: [step(0)], ticks: [TICK.butter] });
+        const moved = applied(
+            run(makeDoc({ entries: { r1: entry } }), { type: 'setPageStep', recipeId: 'r1', step: step(2) }),
+        );
+
+        expect(moved.entries['r1']).toEqual({ ...entry, step: step(2), lastTouch: NOW });
+    });
+
+    it('a step tap on the step the session is on writes nothing (mutant: a stale tab extends the 24 h)', () => {
+        const doc = makeDoc({ entries: { r1: makeCooking({ step: step(1) }) } });
+
+        expect(run(doc, { type: 'setPageStep', recipeId: 'r1', step: step(1) })).toEqual({ kind: 'unchanged' });
+    });
+
+    it('removing a mark from a session, or one that is not there, writes nothing', () => {
+        const session = makeDoc({ entries: { r1: makeCooking() } });
+
+        expect(run(session, { type: 'setPageStep', recipeId: 'r1', step: undefined }).kind).toBe('unchanged');
+        expect(run(makeDoc(), { type: 'setPageStep', recipeId: 'r1', step: undefined }).kind).toBe('unchanged');
+    });
+});
+
+describe('advanceStep (Next): the step and its mark in one write', () => {
+    const doc = makeDoc({ entries: { r1: makeCooking({ step: step(1), marks: [step(0)] }) } });
+    const next: KeptCommand = { type: 'advanceStep', recipeId: 'r1', from: step(1), mark: step(1), to: step(2) };
+
+    it('moves to the next step, marks the one left, and touches the entry', () => {
+        const after = applied(run(doc, next));
+
+        expect(after.entries['r1']).toMatchObject({ step: step(2), marks: [step(0), step(1)], lastTouch: NOW });
+    });
+
+    it('does nothing when the session has left the step it was drawn for (mutant: no precondition)', () => {
+        expect(run(applied(run(doc, next)), next)).toEqual({ kind: 'unchanged' });
+    });
+
+    it('does nothing when the stored step has other words than the one it was drawn from', () => {
+        expect(run(doc, { ...next, from: { ...step(1), digest: step(3).digest } })).toEqual({ kind: 'unchanged' });
+    });
+
+    it('records the mark it is given, which need not be the stored step', () => {
+        const after = applied(run(doc, { ...next, mark: step(3) }));
+
+        expect(after.entries['r1']).toMatchObject({ step: step(2), marks: [step(0), step(3)] });
+    });
+
+    it('marks a step once when the cook passes it again', () => {
+        const back = applied(run(applied(run(doc, next)), { type: 'setStep', recipeId: 'r1', step: step(1) }));
+
+        expect(applied(run(back, next)).entries['r1']).toMatchObject({ marks: [step(0), step(1)] });
+    });
+
+    it('setStep keeps the marks', () => {
+        const after = applied(run(doc, { type: 'setStep', recipeId: 'r1', step: step(3) }));
+
+        expect(after.entries['r1']).toMatchObject({ marks: [step(0)] });
+    });
+});
+
+describe('advanceStep with two steps of the same words', () => {
+    const stir = digestOf('a');
+    const chop = digestOf('b');
+
+    it('refuses a Next drawn on the first of them when the record is on the second', () => {
+        const doc = makeDoc({ entries: { r1: makeCooking({ step: { index: 2, digest: stir } }) } });
+
+        expect(
+            run(doc, {
+                type: 'advanceStep',
+                recipeId: 'r1',
+                from: { index: 0, digest: stir },
+                mark: { index: 0, digest: stir },
+                to: { index: 1, digest: chop },
+            }),
+        ).toEqual({ kind: 'unchanged' });
+    });
+
+    it.each([
+        ['the same words at another index', { index: 0, digest: stir }, { index: 2, digest: stir }],
+        ['other words at the same index', { index: 1, digest: chop }, { index: 1, digest: stir }],
+    ])('keeps the mark of %s', (_name, kept, left) => {
+        const doc = makeDoc({ entries: { r1: makeCooking({ step: left, marks: [kept] }) } });
+
+        const next = applied(
+            run(doc, { type: 'advanceStep', recipeId: 'r1', from: left, mark: left, to: { index: 3, digest: chop } }),
+        );
+
+        expect(next.entries['r1']).toMatchObject({ marks: [kept, left] });
     });
 });

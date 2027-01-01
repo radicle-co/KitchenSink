@@ -97,8 +97,13 @@ describe('matchStepStrict', () => {
         expect(matchStepStrict({ index: 2, digest: stepDigest('one') }, steps)).toBe(0);
     });
 
+    it('keeps the saved index while that step still has the digest, though another step has it too', () => {
+        expect(matchStepStrict({ index: 1, digest: stepDigest('two') }, steps)).toBe(1);
+        expect(matchStepStrict({ index: 2, digest: stepDigest('two') }, steps)).toBe(2);
+    });
+
     it('drops on none or on several (no index fallback)', () => {
         expect(matchStepStrict({ index: 1, digest: stepDigest('gone') }, steps)).toBeUndefined();
-        expect(matchStepStrict({ index: 1, digest: stepDigest('two') }, steps)).toBeUndefined();
+        expect(matchStepStrict({ index: 0, digest: stepDigest('two') }, steps)).toBeUndefined();
     });
 });

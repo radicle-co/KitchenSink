@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { cookingStepViewOf } from '../cookingStepView.js';
 import { cookingMessages } from '../messages.js';
+import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.js';
+import { settle } from '../__fixtures__/settleKept.js';
 import { useCookingSession } from '../useCookingSession.js';
 
 afterEach(cleanup);
@@ -24,9 +26,17 @@ const STEPS = [
     { stepNumber: 3, instruction: 'Serve it hot.' },
 ];
 
-const mount = () => renderHook(() => useCookingSession({ recipeId: 'rec_1', steps: STEPS }));
+const mount = async () => {
+    const view = renderHook(() => useCookingSession({ recipeId: 'rec_1', steps: STEPS }), {
+        wrapper: makeCookingWrapper().Wrapper,
+    });
+    await act(async () => {});
+    await settle();
 
-type Session = ReturnType<typeof mount>['result'];
+    return view;
+};
+
+type Session = Awaited<ReturnType<typeof mount>>['result'];
 
 const viewOf = (session: Session, expanded = false, onToggleShow = vi.fn()) =>
     cookingStepViewOf({ session: session.current, copy: en, locale: 'en', label: 'Step n', expanded, onToggleShow });
@@ -34,8 +44,8 @@ const viewOf = (session: Session, expanded = false, onToggleShow = vi.fn()) =>
 const texts = (lines: readonly { readonly text: string }[] | undefined) => lines?.map(({ text }) => text);
 
 describe('cookingStepViewOf — a step of several lines', () => {
-    it('opens on line 1 of 3: the focus, the lines after it, nothing ticked, and the next step previewed for the foot', () => {
-        const { result } = mount();
+    it('opens on line 1 of 3: the focus, the lines after it, nothing ticked, and the next step previewed for the foot', async () => {
+        const { result } = await mount();
 
         const { step, preview } = viewOf(result);
 
@@ -49,9 +59,11 @@ describe('cookingStepViewOf — a step of several lines', () => {
         expect(preview).toEqual({ overline: 'Next · step\u00a02', line: 'Add the stock.' });
     });
 
-    it('moves the focus past a ticked line and records it behind the summary, collapsed', () => {
-        const { result } = mount();
-        act(() => result.current.tick(0));
+    it('moves the focus past a ticked line and records it behind the summary, collapsed', async () => {
+        const { result } = await mount();
+        await settle(() => {
+            result.current.tick(0);
+        });
 
         const { step, preview } = viewOf(result);
 
@@ -66,10 +78,14 @@ describe('cookingStepViewOf — a step of several lines', () => {
         expect(step.upNext).toBeUndefined();
     });
 
-    it('keeps a line ticked out of order out of the lines after the focus, and counts it', () => {
-        const { result } = mount();
-        act(() => result.current.tick(2));
-        act(() => result.current.tick(1));
+    it('keeps a line ticked out of order out of the lines after the focus, and counts it', async () => {
+        const { result } = await mount();
+        await settle(() => {
+            result.current.tick(2);
+        });
+        await settle(() => {
+            result.current.tick(1);
+        });
 
         const { step, preview } = viewOf(result);
 
@@ -82,9 +98,11 @@ describe('cookingStepViewOf — a step of several lines', () => {
         expect(step.upNext).toBeUndefined();
     });
 
-    it('passes the open disclosure through, and Show calls the toggle it was handed', () => {
-        const { result } = mount();
-        act(() => result.current.tick(0));
+    it('passes the open disclosure through, and Show calls the toggle it was handed', async () => {
+        const { result } = await mount();
+        await settle(() => {
+            result.current.tick(0);
+        });
         const onToggleShow = vi.fn();
 
         const { step } = viewOf(result, true, onToggleShow);
@@ -94,21 +112,27 @@ describe('cookingStepViewOf — a step of several lines', () => {
         expect(onToggleShow).toHaveBeenCalledTimes(1);
     });
 
-    it('ticks a line from its row, and unticks a ticked one', () => {
-        const { result } = mount();
+    it('ticks a line from its row, and unticks a ticked one', async () => {
+        const { result } = await mount();
 
-        act(() => viewOf(result).step.focus?.onToggle());
+        await settle(() => viewOf(result).step.focus?.onToggle());
         expect(result.current.isTicked(0)).toBe(true);
 
-        act(() => viewOf(result).step.ticked?.lines[0]?.onToggle());
+        await settle(() => viewOf(result).step.ticked?.lines[0]?.onToggle());
         expect(result.current.isTicked(0)).toBe(false);
     });
 
-    it('once every line is ticked, shows no focus and hands Up next for the body, its first line leading', () => {
-        const { result } = mount();
-        act(() => result.current.tick(0));
-        act(() => result.current.tick(1));
-        act(() => result.current.tick(2));
+    it('once every line is ticked, shows no focus and hands Up next for the body, its first line leading', async () => {
+        const { result } = await mount();
+        await settle(() => {
+            result.current.tick(0);
+        });
+        await settle(() => {
+            result.current.tick(1);
+        });
+        await settle(() => {
+            result.current.tick(2);
+        });
 
         const { step, preview } = viewOf(result);
 
@@ -126,9 +150,11 @@ describe('cookingStepViewOf — a step of several lines', () => {
 });
 
 describe('cookingStepViewOf — one line, and the last step', () => {
-    it('previews a one-line next step by its only line', () => {
-        const { result } = mount();
-        act(() => result.current.next());
+    it('previews a one-line next step by its only line', async () => {
+        const { result } = await mount();
+        await settle(() => {
+            result.current.next();
+        });
 
         const { preview, step } = viewOf(result);
 
@@ -136,11 +162,17 @@ describe('cookingStepViewOf — one line, and the last step', () => {
         expect(step.upNext).toBeUndefined();
     });
 
-    it('hands a one-line next step to Up next with no rest', () => {
-        const { result } = mount();
-        act(() => result.current.next());
-        act(() => result.current.tick(0));
-        act(() => result.current.tick(1));
+    it('hands a one-line next step to Up next with no rest', async () => {
+        const { result } = await mount();
+        await settle(() => {
+            result.current.next();
+        });
+        await settle(() => {
+            result.current.tick(0);
+        });
+        await settle(() => {
+            result.current.tick(1);
+        });
 
         const { preview, step } = viewOf(result);
 
@@ -148,10 +180,14 @@ describe('cookingStepViewOf — one line, and the last step', () => {
         expect(step.upNext).toEqual({ overline: 'Up next · step\u00a03', lead: 'Serve it hot.', rest: [] });
     });
 
-    it('on a one-line last step, says no Line n of m and has nothing after it', () => {
-        const { result } = mount();
-        act(() => result.current.next());
-        act(() => result.current.next());
+    it('on a one-line last step, says no Line n of m and has nothing after it', async () => {
+        const { result } = await mount();
+        await settle(() => {
+            result.current.next();
+        });
+        await settle(() => {
+            result.current.next();
+        });
 
         const { step, preview } = viewOf(result);
 
@@ -164,11 +200,17 @@ describe('cookingStepViewOf — one line, and the last step', () => {
         expect(step.upNext).toBeUndefined();
     });
 
-    it('on the last step with its line ticked, still has nothing after it', () => {
-        const { result } = mount();
-        act(() => result.current.next());
-        act(() => result.current.next());
-        act(() => result.current.tick(0));
+    it('on the last step with its line ticked, still has nothing after it', async () => {
+        const { result } = await mount();
+        await settle(() => {
+            result.current.next();
+        });
+        await settle(() => {
+            result.current.next();
+        });
+        await settle(() => {
+            result.current.tick(0);
+        });
 
         const { step, preview } = viewOf(result);
 

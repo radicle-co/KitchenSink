@@ -83,6 +83,19 @@ describe('Text (native)', () => {
         expect(styleOf('12').fontFamily).toContain(nativeTokens.type.figureInline.fontFamily);
     });
 
+    it('sets the cooking page roles in their token face, and only the countdown in tabular figures', () => {
+        const typeRole = new Map(Object.entries(Text.staticConfig.variants?.['typeRole'] ?? {}));
+
+        for (const name of ['stepText', 'timerName', 'stepLabel'] as const) {
+            expect(typeRole.get(name)).toEqual({ fontFamily: nativeTokens.type[name].fontFamily });
+        }
+
+        expect(typeRole.get('timerFigure')).toEqual({
+            fontFamily: nativeTokens.type.timerFigure.fontFamily,
+            fontVariant: ['tabular-nums', 'lining-nums'],
+        });
+    });
+
     // Designer ruling 2026-11-01 (nativeBoards/designAnswers.md): a figure in a line keeps its ROLE's face and only
     // changes its digits, so the rating number stays regular meta, like the web's `text-meta tabular-nums`.
     // `figureInline` keeps its semibold for a figure the copy stresses.

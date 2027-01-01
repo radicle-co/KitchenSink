@@ -16,8 +16,8 @@ import type { TimerStep } from './timerCopy.js';
  *
  * @param timer - The timer's recipe, stored step index and step digest.
  * @param recipe - The recipe now open, or `undefined` when none is.
- * @returns The 1-based place and the lines of the one step whose digest matches. For a timer of another recipe, a
- *   step edited since, or a digest that matches more than one step: the stored place and no lines, never a guess at
+ * @returns The 1-based place and the lines of the step `matchStepStrict` names. For a timer of another recipe, a step
+ *   edited since, or a step that moved and whose words two steps share: the stored place and no lines, never a guess at
  *   another step. Never throws. Pure.
  */
 export function timerStepOf(

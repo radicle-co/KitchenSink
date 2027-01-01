@@ -1,0 +1,48 @@
+{
+    "id": "66666666-6666-4666-8666-000000000001",
+    "matchMode": "keepAsWritten",
+    "visibility": "private",
+    "cursorOrdinal": 0,
+    "reviewClosed": false,
+    "expectedTotal": 3,
+    "allowance": {
+        "limit": 1000,
+        "used": 7,
+        "resetsAt": null
+    },
+    "pause": null,
+    "counts": {
+        "total": 2,
+        "received": 1,
+        "parsing": 0,
+        "matched": 0,
+        "saved": 1,
+        "refused": 0
+    },
+    "items": [
+        {
+            "ordinal": 0,
+            "title": "Soup",
+            "stage": "saved",
+            "review": "pending",
+            "statement": {
+                "kind": "authored"
+            },
+            "visibility": null,
+            "recipeId": "00000000-0000-4000-8000-00000000aa01",
+            "issue": null
+        },
+        {
+            "ordinal": 1,
+            "title": "Stew",
+            "stage": "received",
+            "review": "pending",
+            "statement": null,
+            "visibility": null,
+            "recipeId": null,
+            "issue": null
+        }
+    ],
+    "nextAfter": null,
+    "version": "v1:defa1ca67839d2c661499bc7abc032d7d9604d53182a271a53c736d8bbeb1dcf"
+}

@@ -1,4 +1,5 @@
 import { KEPT_KEY_PREFIX, type KeptSessionStore } from '@commise/features-recipes/session';
+import { useKeepAwake } from '@commise/ui/keep-awake';
 import { focusManager } from '@tanstack/react-query';
 import { act, render, renderHook } from '@testing-library/react';
 import { StrictMode, type ReactElement } from 'react';
@@ -81,8 +82,10 @@ function mount(
 /**
  * The provider's cases, shared by the web and the native test files (the provider is plain React, so both run the same
  * body under their own config). The hook reads the one store the provider makes.
+ *
+ * @param holds - How many screen-on holds the platform has now (wake locks on web, keep-awake tags on native).
  */
-export function timerProviderCases(): void {
+export function timerProviderCases(holds: () => number): void {
     it('gives the hook one store across re-renders', () => {
         const view = mount('A');
 
@@ -123,7 +126,7 @@ export function timerProviderCases(): void {
         });
 
         expect(id).toBeDefined();
-        expect(view.timers().undoId).toBe(id);
+        expect(view.timers().order).toEqual([{ kind: 'held', id }]);
     });
 
     it('clears the timers when the cook changes, in the same commit', () => {
@@ -136,8 +139,8 @@ export function timerProviderCases(): void {
 
         view.rerender('B');
 
+        // The order holds the live rows and the held Undo slots, so empty means neither.
         expect(view.timers().order).toEqual([]);
-        expect(view.timers().undoId).toBeUndefined();
     });
 
     it('keeps the timers while Clerk is loading (undefined) and for a first signed-out value', () => {
@@ -209,6 +212,163 @@ export function timerProviderCases(): void {
             vi.useRealTimers();
             focusManager.setFocused();
         }
+    });
+
+    it('holds the screen on while a timer counts down, and lets go when it is paused', async () => {
+        const view = mount('A');
+        let id = '';
+
+        expect(holds()).toBe(0);
+
+        await act(async () => {
+            id = view.timers().start({ ...STEP, durationMs: 5 * MINUTE }) ?? '';
+            await Promise.resolve();
+        });
+
+        expect(holds()).toBe(1);
+
+        await act(async () => {
+            view.timers().command({ kind: 'pause', id, run: 1 });
+            await Promise.resolve();
+        });
+
+        expect(holds()).toBe(0);
+    });
+
+    // Ringing holds only in cooking mode, by the screen's own hold: no other page can stop the alarm yet.
+    it('lets go when the timer rings outside cooking mode', async () => {
+        vi.useFakeTimers({ now: Date.parse('2026-11-20T10:00:00.000Z') });
+        focusManager.setFocused(false);
+
+        try {
+            const view = mount('A');
+            await act(async () => {
+                view.timers().start({ ...STEP, durationMs: 5_000 });
+                await Promise.resolve();
+            });
+            expect(holds()).toBe(1);
+
+            vi.setSystemTime(Date.now() + MINUTE);
+            await act(async () => {
+                focusManager.setFocused(true);
+                await Promise.resolve();
+            });
+
+            expect(view.timers().alarmQueue).toHaveLength(1);
+            expect(holds()).toBe(0);
+        } finally {
+            vi.useRealTimers();
+            focusManager.setFocused();
+        }
+    });
+
+    // No cook can start a second timer today (`TIMER_LIMIT`), but a kept record loads every timer it holds.
+    it('keeps one hold for a kept record with one timer ringing and a second still running', async () => {
+        vi.useFakeTimers({ now: Date.parse('2026-11-20T10:00:00.000Z') });
+        focusManager.setFocused(false);
+
+        const { kept, data } = makeKeptStore();
+        const timer = {
+            recipeId: 'roast',
+            stepIndex: 2,
+            stepDigest: 's1:0000000d',
+            run: 1,
+            durationMs: 10 * MINUTE,
+            state: 'running',
+            origin: { kind: 'added' },
+        };
+
+        data.set(
+            `${KEPT_KEY_PREFIX}A`,
+            JSON.stringify({
+                v: 2,
+                rev: 1,
+                entries: {},
+                timers: [
+                    {
+                        ...timer,
+                        id: '01900000-0000-7000-8000-000000000001',
+                        ordinal: 1,
+                        endsAt: new Date(Date.now() + 5_000).toISOString(),
+                    },
+                    {
+                        ...timer,
+                        id: '01900000-0000-7000-8000-000000000002',
+                        ordinal: 2,
+                        endsAt: new Date(Date.now() + 10 * MINUTE).toISOString(),
+                    },
+                ],
+            }),
+        );
+
+        try {
+            const view = mount('A', false, kept);
+
+            await act(async () => {
+                await kept.scope('A');
+                await vi.advanceTimersByTimeAsync(0);
+            });
+
+            expect(view.timers().order).toHaveLength(2);
+
+            vi.setSystemTime(Date.now() + MINUTE);
+            await act(async () => {
+                focusManager.setFocused(true);
+                await Promise.resolve();
+            });
+
+            expect(view.timers().alarmQueue).toHaveLength(1);
+            expect(holds()).toBe(1);
+        } finally {
+            vi.useRealTimers();
+            focusManager.setFocused();
+        }
+    });
+
+    it('lets go when the cook signs out', async () => {
+        const view = mount('A');
+
+        await act(async () => {
+            view.timers().start({ ...STEP, durationMs: 5 * MINUTE });
+            await Promise.resolve();
+        });
+        expect(holds()).toBe(1);
+
+        await act(async () => {
+            view.rerender(null);
+            await Promise.resolve();
+        });
+
+        expect(holds()).toBe(0);
+    });
+
+    it('keeps its own hold when another screen-on holder lets go', async () => {
+        const Other = (): null => {
+            useKeepAwake(true);
+
+            return null;
+        };
+
+        const view = mount('A');
+
+        await act(async () => {
+            view.timers().start({ ...STEP, durationMs: 5 * MINUTE });
+            await Promise.resolve();
+        });
+
+        const other = render(<Other />);
+
+        await act(async () => {
+            await Promise.resolve();
+        });
+        expect(holds()).toBe(2);
+
+        await act(async () => {
+            other.unmount();
+            await Promise.resolve();
+        });
+
+        expect(holds()).toBe(1);
     });
 
     it('throws a plain error when the hook is read outside the provider', () => {

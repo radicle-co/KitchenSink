@@ -8,8 +8,6 @@ import { makeTimer, rawKeptDocument, timerId } from '../__fixtures__/keptFixture
 import { keptTimerSchema, parseKeptDocument } from '../keptRecord.js';
 import { activeTimerOf, keptTimerOf } from '../keptTimerAdapter.js';
 
-const now = Date.parse('2026-11-20T10:00:00.000Z');
-
 const dropped = (origin: unknown): readonly string[] => {
     const parsed = parseKeptDocument(
         rawKeptDocument({ timers: [{ ...makeTimer({ id: timerId(1) }), origin }, makeTimer({ id: timerId(2) })] }),
@@ -57,6 +55,6 @@ describe('the adapter and the origin', () => {
         const stored = makeTimer({ origin });
 
         expect(activeTimerOf(stored).origin).toEqual(origin);
-        expect(keptTimerOf(activeTimerOf(stored), stored, now).origin).toEqual(origin);
+        expect(keptTimerOf(activeTimerOf(stored), stored).origin).toEqual(origin);
     });
 });

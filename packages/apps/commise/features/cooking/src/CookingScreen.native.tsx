@@ -15,60 +15,20 @@ import type { StateNoticeProps } from '@commise/ui/state-notice';
 import type { FC } from 'react';
 import { useWindowDimensions } from 'react-native';
 
-import { exitOf } from './cookingCopy.js';
 import { NARROW_ROW, PREVIEW_IN_BODY, SHORT_SCREEN } from './cookingLayout.js';
 import { CookingFrame } from './CookingFrame.native.js';
-import { CookingLoading } from './CookingLoading.native.js';
-import { CookingNav } from './CookingNav.native.js';
 import { CookingSessionScreen } from './CookingSessionScreen.native.js';
 import { CookingStateNotice } from './CookingStateNotice.native.js';
-import { CookingTopBar } from './CookingTopBar.native.js';
 import type { CookingScreenProps } from './cookingViewProps.js';
-import type { LoadingPhase } from './loadingPhase.js';
-import { cookingMessages, type CookingMessages } from './messages.js';
+import { cookingMessages } from './messages.js';
 import { useCookingEntry } from './cookingEntry.js';
+import { loadingFrame } from './cookingLoadingFrame.native.js';
 import { cookingEntryViewOf } from './cookingEntryView.js';
 import { useExitMessageWays } from './timer/useExitMessageWays.js';
-
-/** The disabled pair's handler while loading: a disabled control is never pressed. */
-const noop = (): void => undefined;
 
 /** A full-screen notice: no top bar, no foot. */
 const noticeFrame = (notice: StateNoticeProps) => (
     <CookingFrame topBar={null} busy={false} body={<CookingStateNotice {...notice} />} />
-);
-
-/** What {@link loadingFrame} draws from. */
-interface LoadingFrameInput {
-    readonly copy: CookingMessages;
-    readonly phase: Exclude<LoadingPhase, 'slow'>;
-    readonly narrow: boolean;
-    readonly onLeave: () => void;
-}
-
-/** The loading frame: Exit live, the place muted, Back and Next drawn and disabled, the skeleton in the body. Pure. */
-const loadingFrame = ({ copy, phase, narrow, onLeave }: LoadingFrameInput) => (
-    <CookingFrame
-        busy
-        topBar={
-            <CookingTopBar
-                exit={exitOf(copy.top, onLeave)}
-                place={{ text: copy.loading.place, tone: 'muted' }}
-                narrow={narrow}
-            />
-        }
-        body={<CookingLoading phase={phase} label={copy.loading.label} />}
-        foot={{
-            actions: (
-                <CookingNav
-                    disabled
-                    narrow={narrow}
-                    back={{ label: copy.nav.back, onPress: noop }}
-                    forward={{ label: copy.nav.next, onPress: noop, tone: 'quiet' }}
-                />
-            ),
-        }}
-    />
 );
 
 /**
@@ -85,7 +45,6 @@ export const CookingScreen: FC<CookingScreenProps> = ({ read, recipeId, ...route
         routeWays,
         recipeId,
         read.kind === 'ready' ? read.recipe : undefined,
-        copy.exit.timerRunningNative,
     );
     // Android Back leaves like the Back control, so it says so too: it goes through the same wrapped `onLeave`.
     useBackIntercept(() => {

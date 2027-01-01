@@ -13,6 +13,7 @@ import userEvent from '@testing-library/user-event';
 import { AccessibilityInfo } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { settle } from '../__fixtures__/settleKept.js';
 import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
 import { DockHeightContext } from '../dockHeightContext.js';
 import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.native.js';
@@ -35,7 +36,7 @@ const STEPS = [
 ];
 const user = userEvent.setup({ delay: null });
 
-function setup(reportFoot: (height: number) => void = vi.fn()) {
+async function setup(reportFoot: (height: number) => void = vi.fn()) {
     const { Wrapper, store } = makeCookingWrapper();
     const read = {
         kind: 'ready' as const,
@@ -49,6 +50,8 @@ function setup(reportFoot: (height: number) => void = vi.fn()) {
         </DockHeightContext>,
         { wrapper: Wrapper },
     );
+    await settle();
+    await settle();
 
     return { store };
 }
@@ -92,7 +95,7 @@ afterEach(() => {
 
 describe('CookingScreen (native): the timer dock', () => {
     it('draws no dock frame while no timer is live', async () => {
-        setup();
+        await setup();
 
         expect(screen.queryByTestId('cooking-timer-dock')).toBeNull();
 
@@ -102,14 +105,14 @@ describe('CookingScreen (native): the timer dock', () => {
         expect(screen.getByTestId('cooking-timer-dock')).toBeTruthy();
     });
 
-    it('offers no timer on a step with no length', () => {
-        setup();
+    it('offers no timer on a step with no length', async () => {
+        await setup();
 
         expect(screen.queryByRole('button', { name: /^Time / })).toBeNull();
     });
 
     it('starts the offered timer and moves the cursor to its Pause control', async () => {
-        setup();
+        await setup();
         await press(/^Next step, step 2/u);
         await press('Time 20 min');
 
@@ -118,7 +121,7 @@ describe('CookingScreen (native): the timer dock', () => {
     });
 
     it('Pause moves the cursor to Resume, and Resume back to Pause', async () => {
-        setup();
+        await setup();
         await press(/^Next step, step 2/u);
         await press('Time 20 min');
         await press(/^Pause /);
@@ -131,7 +134,7 @@ describe('CookingScreen (native): the timer dock', () => {
     });
 
     it('Cancel returns the offer and moves the cursor to it, never to Undo', async () => {
-        setup();
+        await setup();
         await press(/^Next step, step 2/u);
         await press('Time 20 min');
         await press(/^Cancel /);
@@ -141,7 +144,7 @@ describe('CookingScreen (native): the timer dock', () => {
     });
 
     it('Undo brings the timer back and moves the cursor to its Pause control', async () => {
-        setup();
+        await setup();
         await press(/^Next step, step 2/u);
         await press('Time 20 min');
         await press(/^Cancel /);
@@ -152,7 +155,7 @@ describe('CookingScreen (native): the timer dock', () => {
 
     it('keeps the foot reported, and not reported as 0, after the only timer is cancelled and Undo shows', async () => {
         const report = vi.fn();
-        setup(report);
+        await setup(report);
         await press(/^Next step, step 2/u);
         await press('Time 20 min');
         layOutFoot(150);
@@ -163,9 +166,9 @@ describe('CookingScreen (native): the timer dock', () => {
         expect(report.mock.calls).toEqual([[150], [96]]);
     });
 
-    it('a ring opens the alarm, and Stop alarm takes the timer away', () => {
+    it('a ring opens the alarm, and Stop alarm takes the timer away', async () => {
         vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
-        const { store } = setup();
+        const { store } = await setup();
         const disconnect = store.connect();
 
         act(() => {
@@ -186,7 +189,7 @@ describe('CookingScreen (native): the timer dock', () => {
         // The dock keeps the ended timer's Done row behind the alarm.
         expect(screen.getByText('Done')).toBeTruthy();
 
-        fireEvent.click(button(/^Stop alarm/));
+        await settle(() => fireEvent.click(button(/^Stop alarm/)));
 
         expect(store.getSnapshot().timers).toEqual([]);
         disconnect();
@@ -195,9 +198,9 @@ describe('CookingScreen (native): the timer dock', () => {
 });
 
 describe('CookingScreen (native): a timer that ends on its own (decisions/0138 section 10)', () => {
-    const startAndRing = (focusOn: RegExp | undefined) => {
+    const startAndRing = async (focusOn: RegExp | undefined) => {
         vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
-        const { store } = setup();
+        const { store } = await setup();
         const disconnect = store.connect();
 
         act(() => {
@@ -214,7 +217,7 @@ describe('CookingScreen (native): a timer that ends on its own (decisions/0138 s
         if (focusOn !== undefined) {
             // React Native reports keyboard and D-pad focus on a Pressable; it does not report the screen-reader
             // cursor.
-            fireEvent.focus(button(focusOn));
+            await settle(() => fireEvent.focus(button(focusOn)));
         }
 
         vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
@@ -231,16 +234,16 @@ describe('CookingScreen (native): a timer that ends on its own (decisions/0138 s
 
     it.each([/^Pause /, /^Cancel /])(
         'moves the cursor to the alarm words when the timer ends under a focused %s',
-        (control) => {
-            const disconnect = startAndRing(control);
+        async (control) => {
+            const disconnect = await startAndRing(control);
 
             expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenLastCalledWith(alarmWords(), 'focus');
             disconnect();
         },
     );
 
-    it('moves the cursor to the alarm words even when no Pause or Cancel was focused', () => {
-        const disconnect = startAndRing(undefined);
+    it('moves the cursor to the alarm words even when no Pause or Cancel was focused', async () => {
+        const disconnect = await startAndRing(undefined);
 
         expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenLastCalledWith(alarmWords(), 'focus');
         disconnect();
@@ -266,7 +269,7 @@ describe('CookingScreen (native): the cursor on Done', () => {
     };
 
     it('moves the cursor to the title again when Cancel takes the last row away on Done', async () => {
-        setup();
+        await setup();
         await toDone();
         const opened = moves();
 
@@ -276,22 +279,25 @@ describe('CookingScreen (native): the cursor on Done', () => {
         titleIsLast();
     });
 
-    it('moves the cursor to the title when Stop takes the ringing row away on Done', () => {
+    it('moves the cursor to the title when Stop takes the ringing row away on Done', async () => {
         vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
-        const { store } = setup();
+        const { store } = await setup();
         const disconnect = store.connect();
-        const click = (name: RegExp) => fireEvent.click(button(name));
 
-        click(/^Next step, step 2/u);
-        click(/^Time 20 min/u);
-        click(/^Next step, step 3/u);
-        click(/^Finish/u);
+        const click = async (name: RegExp) => {
+            await settle(() => fireEvent.click(button(name)));
+        };
+
+        await click(/^Next step, step 2/u);
+        await click(/^Time 20 min/u);
+        await click(/^Next step, step 3/u);
+        await click(/^Finish/u);
         act(() => {
             vi.advanceTimersByTime(21 * MINUTE);
         });
         const opened = moves();
 
-        click(/^Stop alarm/);
+        await click(/^Stop alarm/);
 
         expect(moves()).toBe(opened + 1);
         titleIsLast();

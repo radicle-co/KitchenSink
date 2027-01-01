@@ -84,6 +84,7 @@ jobs:
         outputs:
             stage: ${{ steps.pr.outputs.stage }}
             head_sha: ${{ steps.pr.outputs.head_sha }}
+            asked: ${{ steps.asked.outputs.asked }}
         env:
             GH_TOKEN: ${{ github.token }}
             PR: ${{ inputs.pr }}
@@ -117,6 +118,12 @@ jobs:
                   fi
                   echo "stage=pr-${PR}" >>"$GITHUB_OUTPUT"
                   echo "head_sha=${head_sha}" >>"$GITHUB_OUTPUT"
+
+            # A preview of the website is built only for a PR with the label `preview`, so `domain` waits only then.
+            # The services start either way.
+            - name: Was a web preview asked for?
+              id: asked
+              run: bash .github/scripts/previewAsked.sh "$GITHUB_REPOSITORY" "$PR" >>"$GITHUB_OUTPUT"
 
             # ⛔ REFUSE A PRESS INSIDE THE PRE-MIDNIGHT HEADROOM (ADR-0060). The midnight stop takes the database
             # and the NAT down whoever is mid-deploy; a deploy that straddles it fails the update, fails the
@@ -282,7 +289,7 @@ jobs:
     domain:
         name: Publish this PR's preview address
         needs: [start]
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && needs.start.outputs.asked == 'true'
         uses: ./.github/workflows/previewDomain.yml
         permissions:
             contents: read
@@ -301,7 +308,14 @@ jobs:
     verify:
         name: Verify the assembled sandbox
         needs: [start, identity, preview, domain]
-        if: github.event_name == 'workflow_dispatch'
+        # `domain` is skipped for a PR that asked for no preview, and a skipped need would skip this job too. It runs
+        # past that one skip only: `verify` sends the web address as an `Origin` text and never opens it.
+        if: >-
+            ${{ !cancelled() && github.event_name == 'workflow_dispatch'
+            && needs.start.result == 'success'
+            && needs.identity.result == 'success'
+            && needs.preview.result == 'success'
+            && (needs.domain.result == 'success' || (needs.domain.result == 'skipped' && needs.start.outputs.asked == 'false')) }}
         runs-on: ubuntu-latest
         timeout-minutes: 30
         permissions:
@@ -563,7 +577,7 @@ jobs:
 
                   keys=()
                   for prefix in avatars/ recipes/; do
-                      key="$(aws s3api list-objects-v2 --bucket "${bucket}" --prefix "${prefix}" --max-items 1 --query 'Contents[0].Key' --output text)"
+                      key="$(aws s3api list-objects-v2 --bucket "${bucket}" --prefix "${prefix}" --max-keys 1 --no-paginate --query 'Contents[0].Key' --output text)"
                       if [ -z "${key}" ] || [ "${key}" = "None" ]; then
                           echo "::warning::no object under ${prefix} yet - the CDN serving and bucket refusal for ${prefix} are NOT checked"
                       else

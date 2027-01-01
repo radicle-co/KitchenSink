@@ -57,6 +57,7 @@ export const CreateFab: FC<CreateFabProps> = ({
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             data-presentation={presentation}
+            data-foot-float
             className={fabSurfaceClass(presentation)}
             style={{ bottom: fabBottomOf(lift) }}
         >

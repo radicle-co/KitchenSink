@@ -66,6 +66,16 @@ describe('mapRecipe reads the origin column (0103)', () => {
         expect(result).toMatchObject({ sourceType: 'imported_physical', sourceKind: 'book' });
     });
 
+    it.each([
+        ['commiseWritten', 'commise_written'],
+        ['noSuchOrigin', 'noSuchOrigin'],
+    ])('never drops a %s recipe: its source type is %s', (origin, sourceType) => {
+        // The column is text: the row is built first, so the factory never decodes a word it does not know.
+        const row = Object.assign(makeRecipeRow(), { origin });
+
+        expect(mapRecipe(row)).toMatchObject({ sourceType, sourceKind: null });
+    });
+
     it('exports a null kind for an origin that states none', () => {
         expect(mapRecipe(makeRecipeRow({ origin: 'publicDomain' }))).toMatchObject({
             sourceType: 'imported_public',

@@ -11,7 +11,11 @@
  *     repository folds the owner into its WHERE, and a different answer would confirm the id exists. Creating an id some other
  *     cook holds is the same answer.
  *  2. **Create is idempotent.** The client mints the id, so a lost `201` replays: the same choices answer the same import,
- *     different choices are `IMPORT_ID_IN_USE`. The first chunk is stored by the same all-or-nothing upsert a later `PUT` uses.
+ *     different choices, the channel included, are `IMPORT_ID_IN_USE`. The first chunk is stored by the same all-or-nothing
+ *     upsert a later `PUT` uses.
+ *  2a. **A paste is asked for before anything is written** (`pasteImportAllowed`), and its header and its one item are one
+ *     transaction, so no header of a refused paste stays behind. A bulk header that holds no item, sent again as a paste,
+ *     is taken as one.
  *  3. **An item that cannot change says why**: `IMPORT_ITEM_LOCKED` once it is past `received` (a paid parse was made from
  *     what it holds), `IMPORT_ITEM_ALREADY_SAVED` once it is saved. And an ordinal at or past `expectedTotal` is a 400: SQL
  *     cannot hold that rule (a CHECK cannot read another table), so it is here.
@@ -19,6 +23,8 @@
  *     move and the one mark it makes; the repository applies both as a swap from where the caller said the cursor was.
  */
 import { Inject, Injectable } from '@nestjs/common';
+
+import { PASTE_IMPORT_SCOPE, pasteImportAllowed, type PasteImportMode } from '@kitchensink/recipe-core';
 
 import type { Principal } from '../auth/principal.js';
 import { apiError } from '../common/apiError.js';
@@ -37,10 +43,11 @@ import {
     importItemAlreadySaved,
     importItemLocked,
     importNotFound,
+    provenanceNotPermitted,
 } from '../recipes/recipe.error.js';
-import type { ImportHeader, RecipeImportsDal } from './dal/recipeImports.dal.js';
+import type { ImportHeader, InsertHeaderOutcome, RecipeImportsDal } from './dal/recipeImports.dal.js';
 import type { RecipeImportItemsDal, UpsertItemInput, UpsertOutcome } from './dal/recipeImportItems.dal.js';
-import { RECIPE_IMPORT_ITEMS_DAL, RECIPE_IMPORTS_DAL } from './import.tokens.js';
+import { IMPORT_PASTE_MODE, RECIPE_IMPORT_ITEMS_DAL, RECIPE_IMPORTS_DAL } from './import.tokens.js';
 import {
     backItem,
     nextItem,
@@ -78,50 +85,67 @@ export class ImportService {
         @Inject(RECIPE_IMPORTS_DAL)
         private readonly imports: Pick<
             RecipeImportsDal,
-            'insertHeader' | 'findHeader' | 'listHeaders' | 'deleteHeader' | 'moveCursor' | 'closeReview'
+            | 'insertHeader'
+            | 'findHeader'
+            | 'listHeaders'
+            | 'deleteHeader'
+            | 'moveCursor'
+            | 'closeReview'
+            | 'transaction'
         >,
         @Inject(RECIPE_IMPORT_ITEMS_DAL)
         private readonly items: Pick<RecipeImportItemsDal, 'upsertItems' | 'recordChoicesBatch'>,
         @Inject(ImportViewBuilder) private readonly builder: Pick<ImportViewBuilder, 'build'>,
+        @Inject(IMPORT_PASTE_MODE) private readonly pasteMode: PasteImportMode,
     ) {}
 
     /**
      * Create an import from the first chunk of the file, or answer the one this id already is.
      *
      * @param principal - The verified caller.
-     * @param body - The client-minted id, the choices and the first items.
+     * @param body - The client-minted id, the choices, the channel and the first items.
      * @returns The view.
-     * @throws `IMPORT_NOT_FOUND` for an id another cook holds, `IMPORT_ID_IN_USE` for the caller's own id with other choices,
+     * @throws `FORBIDDEN` for a paste the switch does not allow, `IMPORT_NOT_FOUND` for an id another cook holds,
+     *   `IMPORT_ID_IN_USE` for the caller's own id with other choices or the other channel,
      *   `IMPORT_ITEM_LOCKED` / `IMPORT_ITEM_ALREADY_SAVED` for an item that cannot change, `IMPORT_STORAGE_FULL` when the cook holds the most unpaid bytes one cook may.
-     *   A `IMPORT_STORAGE_FULL` on create keeps the header it just wrote, on purpose: it holds no bytes, the client's replay
-     *   of the same id resumes it, and the 30-day purge removes it if nothing does. Deleting it here could race that
-     *   replay and delete the items the replay stored.
+     *   A bulk create refused as `IMPORT_STORAGE_FULL` keeps the header it just wrote, on purpose: it holds no bytes, the
+     *   client's replay of the same id resumes it, and the 30-day purge removes it if nothing does. Deleting it here could
+     *   race that replay and delete the items the replay stored. A refused paste leaves nothing: its header and item are one
+     *   transaction.
      * @sideEffect Writes the header and the items.
      */
     public async create(principal: Principal, body: CreateImportRequest): Promise<ImportView> {
-        const created = await this.imports.insertHeader(principal.userId, {
-            id: body.id,
-            matchMode: body.matchMode,
-            visibility: body.visibility,
-            expectedTotal: body.expectedTotal,
+        const channel = body.channel ?? 'bulk';
+        const header =
+            channel === 'paste' ? await this.createPaste(principal, body) : await this.createBulk(principal, body);
+
+        return this.builder.build(principal, header, { limit: IMPORT_DEFAULT_PAGE_SIZE });
+    }
+
+    /** A bulk create: the header, then the items in their own transaction. @sideEffect Writes both. */
+    private async createBulk(principal: Principal, body: CreateImportRequest): Promise<ImportHeader> {
+        const header = headerOf(await this.imports.insertHeader(principal.userId, choicesOf(body)), body);
+
+        this.raiseIfRefused(await this.items.upsertItems(header.id, body.items.map(toUpsertInput), 'bulk'));
+
+        return header;
+    }
+
+    /** A paste create: the switch first, then the header and its one item in one transaction. @sideEffect Writes both. */
+    private async createPaste(principal: Principal, body: CreateImportRequest): Promise<ImportHeader> {
+        if (!pasteImportAllowed(this.pasteMode, [...principal.scopes, ...principal.permissions])) {
+            throw provenanceNotPermitted('Pasting a recipe is not open to this account.', {
+                requiredScope: PASTE_IMPORT_SCOPE,
+            });
+        }
+
+        return this.imports.transaction(async (tx) => {
+            const header = headerOf(await this.imports.insertHeader(principal.userId, choicesOf(body), tx), body);
+
+            this.raiseIfRefused(await this.items.upsertItems(header.id, body.items.map(toUpsertInput), 'paste', tx));
+
+            return header;
         });
-
-        if (created.kind === 'foreign') {
-            throw importNotFound(body.id);
-        }
-
-        const { header } = created;
-
-        if (
-            created.kind === 'existing' &&
-            (header.matchMode !== body.matchMode ||
-                header.visibility !== body.visibility ||
-                header.expectedTotal !== body.expectedTotal)
-        ) {
-            throw importIdInUse();
-        }
-
-        return this.storeAndView(principal, header, body.items);
     }
 
     /**
@@ -142,7 +166,9 @@ export class ImportService {
             );
         }
 
-        return this.storeAndView(principal, header, body.items);
+        this.raiseIfRefused(await this.items.upsertItems(header.id, body.items.map(toUpsertInput)));
+
+        return this.builder.build(principal, header, { limit: IMPORT_DEFAULT_PAGE_SIZE });
     }
 
     /** The owner's import, one page of items. @throws `IMPORT_NOT_FOUND`. @sideEffect Reads. */
@@ -290,21 +316,6 @@ export class ImportService {
         }
     }
 
-    /**
-     * Store a request's items, all or nothing, and answer the import's first page.
-     *
-     * @throws The contract's error for a refused item. @sideEffect Writes the items.
-     */
-    private async storeAndView(
-        principal: Principal,
-        header: ImportHeader,
-        items: PutImportItemsRequest['items'],
-    ): Promise<ImportView> {
-        this.raiseIfRefused(await this.items.upsertItems(header.id, items.map(toUpsertInput)));
-
-        return this.builder.build(principal, header, { limit: IMPORT_DEFAULT_PAGE_SIZE });
-    }
-
     /** Throw the contract's error for an upsert that was refused. */
     private raiseIfRefused(outcome: UpsertOutcome): void {
         if (outcome.kind === 'locked') {
@@ -315,10 +326,48 @@ export class ImportService {
             throw importItemAlreadySaved(outcome.ordinal);
         }
 
+        if (outcome.kind === 'otherChannel') {
+            throw importIdInUse();
+        }
+
+        if (outcome.kind === 'evidenceOnBulk') {
+            throw invalid(`items.${String(outcome.ordinal)}.evidence`, 'only a pasted item carries evidence');
+        }
+
         if (outcome.kind === 'storageFull') {
             throw importStorageFull();
         }
     }
+}
+
+/** The choices a create states, as the header holds them. Pure. */
+function choicesOf({ id, matchMode, visibility, expectedTotal }: CreateImportRequest) {
+    return { id, matchMode, visibility, expectedTotal };
+}
+
+/**
+ * The header a create may write its items under.
+ *
+ * @throws `IMPORT_NOT_FOUND` for an id another cook holds, `IMPORT_ID_IN_USE` for the caller's own id with other choices.
+ *   Pure apart from the throw.
+ */
+function headerOf(created: InsertHeaderOutcome, body: CreateImportRequest): ImportHeader {
+    if (created.kind === 'foreign') {
+        throw importNotFound(body.id);
+    }
+
+    const { header } = created;
+
+    if (
+        created.kind === 'existing' &&
+        (header.matchMode !== body.matchMode ||
+            header.visibility !== body.visibility ||
+            header.expectedTotal !== body.expectedTotal)
+    ) {
+        throw importIdInUse();
+    }
+
+    return header;
 }
 
 /** A request's item as the repository takes it. Pure. */
@@ -328,5 +377,6 @@ function toUpsertInput(item: CreateImportRequest['items'][number]): UpsertItemIn
         recipe: item.recipe,
         ...(item.statement === undefined ? {} : { statement: item.statement }),
         ...(item.visibility === undefined ? {} : { visibility: item.visibility }),
+        ...(item.evidence === undefined ? {} : { evidence: item.evidence }),
     };
 }

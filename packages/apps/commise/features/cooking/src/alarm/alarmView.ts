@@ -5,13 +5,12 @@
  * @pattern Presentation Model — the leaves are props to JSX; every decision about what they say is made here.
  */
 import { fillTemplate } from '@commise/i18n';
-import { sourceLineOf, stepCueLine } from '@kitchensink/cooking-core';
 import type { CatalogLanguage, RingingTimer } from '@kitchensink/cooking-core';
 
 import type { CookingRecipe } from '../cookingViewProps.js';
 import type { CookingMessages } from '../messages.js';
-import { alarmBodyFallback, alarmHeadlineFallback, rangLine, shownDuration, timerLabel } from '../timer/timerCopy.js';
-import type { TimerStep } from '../timer/timerCopy.js';
+import { cueLineOf, rangeNoteOf } from '../timerSection/doneRow.js';
+import { alarmBodyFallback, alarmHeadlineFallback, rangLine, timerLabel } from '../timer/timerCopy.js';
 import { timerStepOf } from '../timer/timerStep.js';
 
 /** What the alarm draws. */
@@ -45,36 +44,6 @@ export interface AlarmViewInput {
 }
 
 /**
- * The high and low of the range in the one step line the offered timer came from. A range for each repeat ("per side")
- * states no length for this ring.
- */
-function rangeNoteOf({ timer, copy }: AlarmViewInput, { lines, timerSeconds }: TimerStep): string | undefined {
-    if (timer.origin.kind !== 'offer') {
-        return undefined;
-    }
-
-    const reading = sourceLineOf({ lines, timerSeconds, lineIndex: timer.origin.lineIndex })?.reading;
-
-    return reading?.highSeconds === undefined || reading.perRepeat === true
-        ? undefined
-        : fillTemplate(copy.alarm.rangeNote, {
-              low: shownDuration(reading.seconds * 1000, copy.duration),
-              high: shownDuration(reading.highSeconds * 1000, copy.duration),
-          });
-}
-
-/** The step line that says how to tell the food is done, quoted, when this is an offered timer and one is certain. */
-function cueBodyOf({ timer, copy, language }: AlarmViewInput, { lines, timerSeconds }: TimerStep): string | undefined {
-    if (timer.origin.kind !== 'offer' || language === undefined) {
-        return undefined;
-    }
-
-    const line = stepCueLine({ lines, timerSeconds, lineIndex: timer.origin.lineIndex, language });
-
-    return line === undefined ? undefined : fillTemplate(copy.alarm.cueFromStep, { line });
-}
-
-/**
  * The alarm for a ringing timer.
  *
  * @param input - The ringing timer, the open recipe, the clock and the copy.
@@ -84,12 +53,19 @@ export function alarmView(input: AlarmViewInput): AlarmView {
     const { timer, recipe, nowMs, copy } = input;
     const step = timerStepOf(timer, recipe);
     const first = step.lines.at(0);
+    const cue = cueLineOf(timer, step, input.language);
+
+    let body = first === undefined ? undefined : alarmBodyFallback(step.number, first, copy);
+
+    if (cue !== undefined) {
+        body = fillTemplate(copy.alarm.cueFromStep, { line: cue });
+    }
 
     return {
         overline: rangLine(timerLabel(timer, step, copy.timer), nowMs - timer.endedAt, copy),
         headline: alarmHeadlineFallback(timer.durationMs, copy),
-        body: cueBodyOf(input, step) ?? (first === undefined ? undefined : alarmBodyFallback(step.number, first, copy)),
-        rangeNote: rangeNoteOf(input, step),
+        body,
+        rangeNote: rangeNoteOf(timer, step, copy),
         notYet: copy.alarm.notYet,
         stopLabel: copy.alarm.stop,
         add5Label: copy.alarm.add5,

@@ -20,6 +20,7 @@ import {
     aws_route53 as route53,
     aws_route53_targets as route53_targets,
     aws_s3 as s3,
+    aws_secretsmanager as secretsmanager,
     aws_sns as sns,
     aws_ssm as ssm,
 } from 'aws-cdk-lib';
@@ -42,9 +43,19 @@ import {
     subscribeAlarmEmail,
 } from '@radicle-co/infra-shared/security';
 import { recipeDatabaseNameParameter } from '@radicle-co/infra-shared/database';
+import {
+    PUBLIC_READER_KEY_TAG,
+    PUBLIC_READER_STAGE_TAG,
+    publicReaderKeyParameter,
+} from '@kitchensink/recipe-core/public-reader-key';
 import { RECIPE_QUEUE_KINDS, recipeQueueArn, recipeQueueUrl } from '@kitchensink/recipe-core/queue-names';
 import { DATABASE_ROLES } from '@kitchensink/db-schema-guard';
+import { fingerprintKeyringSecretName } from '@kitchensink/recipe-core/public-version/fingerprint-keyring-name';
 import { stageDimensions } from '@kitchensink/metric-dimensions';
+import {
+    FINGERPRINT_CHECK_FAILED_METRIC,
+    PUBLIC_VERSION_NAMESPACE,
+} from '@kitchensink/recipe-core/public-version/event-names';
 import {
     SOURCE_CORRECTED_METRIC,
     SOURCE_EVENT_NAMESPACE,
@@ -249,6 +260,30 @@ export class RecipeServiceStack extends Stack {
             ],
         });
 
+        // 003A: the public-reader signing key of the BASE stage, which every preview shares
+        // (`PublicReaderKeyStack`). Named by its bare ARN, and the role may also read every other generation that
+        // carries this key's tag and this base stage, so a task that starts again during a rotation finds its key.
+        const publicReaderSigningKey = secretsmanager.Secret.fromSecretCompleteArn(
+            this,
+            'PublicReaderSigningKey',
+            ssm.StringParameter.valueForStringParameter(
+                this,
+                publicReaderKeyParameter(baseStage, 'signing-key-secret-arn'),
+            ),
+        );
+        taskExecutionRole.addToPolicy(
+            new iam.PolicyStatement({
+                actions: ['secretsmanager:GetSecretValue'],
+                resources: [`arn:aws:secretsmanager:${this.region}:${this.account}:secret:*`],
+                conditions: {
+                    StringEquals: {
+                        [`secretsmanager:ResourceTag/${PUBLIC_READER_KEY_TAG.key}`]: PUBLIC_READER_KEY_TAG.value,
+                        [`secretsmanager:ResourceTag/${PUBLIC_READER_STAGE_TAG}`]: baseStage,
+                    },
+                },
+            }),
+        );
+
         // ⛔ READ, NEVER RE-DERIVED. `RecipeSchemaStack` creates this database and publishes the name it
         // used; deriving it again here means passing `recipeDatabaseNameForStage` a second set of arguments
         // and hoping they match. They did not: #119 put this task on `kitchensink_recipes_pr_73` while the
@@ -358,6 +393,8 @@ export class RecipeServiceStack extends Stack {
             // not a shared one), and there is no service token to inject — recipe forwards the CALLER's own
             // Clerk bearer (see `src/ingredients/FoodServiceClients.factory.ts`).
             FOOD_SERVICE_URL: foodServiceUrl,
+            // The keyring the base stage's data stack owns; the service reads it at run time, by name.
+            FINGERPRINT_KEYRING_SECRET: fingerprintKeyringSecretName(baseStage),
         };
 
         // ── API service (ECS/Fargate behind the shared ALB) ─────────────────────────────────────
@@ -368,6 +405,12 @@ export class RecipeServiceStack extends Stack {
         database.grantConnect(apiTaskRole, DATABASE_ROLES.recipe.app);
         photosBucket.grantReadWrite(apiTaskRole);
         versionsBucket.grantReadWrite(apiTaskRole);
+        // Read only, and this one secret (FR-050a).
+        secretsmanager.Secret.fromSecretNameV2(
+            this,
+            'ImportedFingerprintKeyring',
+            fingerprintKeyringSecretName(baseStage),
+        ).grantRead(apiTaskRole);
 
         // sqs:SendMessage on each queue the API produces onto, and NOTHING more (ARCH-IT-7, ADR-0024 layer 4b,
         // plan U9/U11). One statement PER QUEUE, so each grant reads as "this role may send to exactly this
@@ -463,6 +506,7 @@ export class RecipeServiceStack extends Stack {
             image: ecs.ContainerImage.fromEcrRepository(repository, imageTag),
             logging: ecs.LogDrivers.awsLogs({ streamPrefix: 'recipe-service', logGroup: apiLogGroup }),
             environment: { ...recipeDbEnvironment, PORT: '3000' },
+            secrets: { RECIPE_PUBLIC_READER_SIGNING_KEY: ecs.Secret.fromSecretsManager(publicReaderSigningKey) },
             // ⛔ `--import` MUST BE HERE AND NOT ONLY IN THE DOCKERFILE. An ECS container `command` OVERRIDES
             // the image's `CMD`, so this line silently discarded the Dockerfile's `--import
             // ./dist/src/instrument.js` and `Sentry.init` never ran in the deployed API — no issues, no
@@ -495,6 +539,9 @@ export class RecipeServiceStack extends Stack {
             healthCheckGracePeriod: Duration.seconds(120),
             circuitBreaker: { rollback: true },
         });
+
+        // ECS reads the signing secret with the execution role, so a task cannot start before that role's policy exists.
+        apiService.node.addDependency(taskExecutionRole);
 
         // ⛔ THE MIGRATION RUNNER AND ITS TRIGGER USED TO SIT HERE, and their absence is the decision.
         //
@@ -699,6 +746,25 @@ export class RecipeServiceStack extends Stack {
                 threshold: SOURCE_HOLD_CLEARED_DAILY_THRESHOLD,
                 evaluationPeriods: 1,
                 comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+                treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+            }).addAlarmAction(new cloudwatchActions.SnsAction(alarmTopic));
+
+            // A process writes this metric once, at its start, so one failure must fire it: greater than OR EQUAL. The same
+            // topic and Stage dimension as above.
+            new cloudwatch.Alarm(this, 'FingerprintCheckFailedAlarm', {
+                alarmName: `kitchensink-recipe-fingerprint-check-failed-${stage}`,
+                alarmDescription:
+                    'A recipe service process failed the fingerprint check at its start: a golden row or the Unicode version of its image differs (ADR-0115).',
+                metric: new cloudwatch.Metric({
+                    namespace: PUBLIC_VERSION_NAMESPACE,
+                    metricName: FINGERPRINT_CHECK_FAILED_METRIC,
+                    dimensionsMap: stageDimensions(stage),
+                    statistic: 'Sum',
+                    period: Duration.days(1),
+                }),
+                threshold: 1,
+                evaluationPeriods: 1,
+                comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
                 treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
             }).addAlarmAction(new cloudwatchActions.SnsAction(alarmTopic));
         }

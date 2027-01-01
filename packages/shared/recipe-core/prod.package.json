@@ -10,13 +10,45 @@
             "types": "./dist/index.d.ts",
             "default": "./dist/index.js"
         },
+        "./units": {
+            "types": "./dist/units.d.ts",
+            "default": "./dist/units.js"
+        },
+        "./step-writing/invisible-characters": {
+            "types": "./dist/stepWriting/invisibleCharacters.d.ts",
+            "default": "./dist/stepWriting/invisibleCharacters.js"
+        },
+        "./step-writing/step-prompt": {
+            "types": "./dist/stepWriting/stepPrompt.d.ts",
+            "default": "./dist/stepWriting/stepPrompt.js"
+        },
         "./database-name": {
             "types": "./dist/recipeDatabaseName.d.ts",
             "default": "./dist/recipeDatabaseName.js"
         },
+        "./locales/route-locales": {
+            "types": "./dist/locales/routeLocales.d.ts",
+            "default": "./dist/locales/routeLocales.js"
+        },
+        "./public-reader-key": {
+            "types": "./dist/publicReaderKey.d.ts",
+            "default": "./dist/publicReaderKey.js"
+        },
+        "./public-reader-token": {
+            "types": "./dist/publicReaderToken.d.ts",
+            "default": "./dist/publicReaderToken.js"
+        },
+        "./locales/route-regions": {
+            "types": "./dist/locales/routeRegions.generated.d.ts",
+            "default": "./dist/locales/routeRegions.generated.js"
+        },
         "./source-event-names": {
             "types": "./dist/sourceEventNames.d.ts",
             "default": "./dist/sourceEventNames.js"
+        },
+        "./public-version/event-names": {
+            "types": "./dist/publicVersion/eventNames.d.ts",
+            "default": "./dist/publicVersion/eventNames.js"
         },
         "./food-name": {
             "types": "./dist/foodName.d.ts",
@@ -129,12 +161,17 @@
             "types": "./dist/publicVersion/jobExpiry.d.ts",
             "default": "./dist/publicVersion/jobExpiry.js"
         },
+        "./public-version/fingerprint-keyring-name": {
+            "types": "./dist/publicVersion/fingerprintKeyringName.d.ts",
+            "default": "./dist/publicVersion/fingerprintKeyringName.js"
+        },
         "./source-link-key": {
             "types": "./dist/sourceLinkKey.d.ts",
             "default": "./dist/sourceLinkKey.js"
         }
     },
     "dependencies": {
+        "eld": "2.1.1",
         "numeric-quantity": "^3.3.1",
         "tldts": "^7.4.11",
         "zod": "^4.6.7"

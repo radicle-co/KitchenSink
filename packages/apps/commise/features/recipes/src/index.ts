@@ -131,8 +131,6 @@ export { RecipeDetailSkeleton } from './detail/RecipeDetailSkeleton.js';
 export { RecipeSourceLine } from './detail/RecipeSourceLine.js';
 export { ServingScaleControl } from './detail/ServingScaleControl.js';
 export { formatQuantity, isUnreachableRecovery } from './detail/model.js';
-export { resetServingScale } from './detail/servingScale.js';
-export { CookMarksProvider } from './detail/CookMarksProvider.js';
 export { detailMenuOf } from './detail/detailMenu.js';
 export { useCookMarks } from './detail/useCookMarks.js';
 export { useServingScale } from './detail/useServingScale.js';
@@ -143,7 +141,6 @@ export type {
     RecipeSourceLineProps,
     ServingScaleControlProps,
 } from './detail/model.js';
-export type { CookMarksProviderProps } from './detail/CookMarksProvider.js';
 export type { DetailMenu, DetailMenuInput, DetailMenuItem } from './detail/detailMenu.js';
 export type { DetailSection } from './detail/model.js';
 export type { CookMarksBinding } from './detail/useCookMarks.js';

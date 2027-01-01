@@ -30,11 +30,12 @@ describe('activeTimerOf', () => {
         });
     });
 
-    it("reads a paused timer with the time left (pausedAt is the record's own, not the reducer's)", () => {
-        expect(activeTimerOf(makePaused({ remainingMs: 1234 }))).toEqual({
+    it('reads a paused timer with the time left and the instant of the pause', () => {
+        expect(activeTimerOf(makePaused({ remainingMs: 1234, pausedAt: iso(T0 + 3) }))).toEqual({
             ...SHARED,
             kind: 'paused',
             remainingMs: 1234,
+            pausedAt: T0 + 3,
             label: undefined,
         });
     });
@@ -56,59 +57,56 @@ describe('activeTimerOf', () => {
 });
 
 describe('keptTimerOf', () => {
-    const now = T0 + 10 * HOUR;
     const base = { ...SHARED, label: { kind: 'typed', text: 'secret roast' } } as const;
 
     it('writes each state as the record holds it, with the instants as ISO strings and no label', () => {
         const all: readonly ActiveTimer[] = [
             { ...base, kind: 'running', endsAt: T0 + HOUR },
-            { ...base, kind: 'paused', remainingMs: 4321 },
+            { ...base, kind: 'paused', remainingMs: 4321, pausedAt: T0 + 2 },
             { ...base, kind: 'ringing', endedAt: T0 + 5 },
             { ...base, kind: 'endedAway', endedAt: T0 + 7 },
         ];
 
         for (const timer of all) {
-            const written = keptTimerOf(timer, undefined, now);
+            const written = keptTimerOf(timer, undefined);
 
             expect(keptTimerSchema.safeParse(written).success).toBe(true);
             expect(JSON.stringify(written)).not.toContain('secret roast');
         }
 
-        expect(keptTimerOf(all[0], undefined, now)).toMatchObject({
+        expect(keptTimerOf(all[0], undefined)).toMatchObject({
             state: 'running',
             endsAt: iso(T0 + HOUR),
         });
-        expect(keptTimerOf(all[3], undefined, now)).toMatchObject({
+        expect(keptTimerOf(all[3], undefined)).toMatchObject({
             state: 'endedAway',
             endedAt: iso(T0 + 7),
         });
     });
 
-    it('pausedAt carries from a paused prior, and is the clock when there is none', () => {
-        const paused: ActiveTimer = { ...base, kind: 'paused', remainingMs: 4321 };
+    it("writes the engine's pausedAt, never the clock of the write and never the prior's", () => {
+        const paused: ActiveTimer = { ...base, kind: 'paused', remainingMs: 4321, pausedAt: T0 + 2 };
 
-        expect(keptTimerOf(paused, makePaused({ pausedAt: iso(T0 + 3) }), now)).toMatchObject({
-            pausedAt: iso(T0 + 3),
-        });
-        expect(keptTimerOf(paused, makeTimer(), now)).toMatchObject({ pausedAt: iso(now) });
-        expect(keptTimerOf(paused, undefined, now)).toMatchObject({ pausedAt: iso(now) });
+        for (const prior of [makePaused({ pausedAt: iso(T0 + 3) }), makeTimer(), undefined]) {
+            expect(keptTimerOf(paused, prior)).toMatchObject({ pausedAt: iso(T0 + 2) });
+        }
     });
 
     it('announcedAt carries only from an endedAway prior of the same run', () => {
         const away: ActiveTimer = { ...base, kind: 'endedAway', endedAt: T0 + 7 };
         const prior = makeEnded('endedAway', { announcedAt: iso(T0 + 9) });
 
-        expect(keptTimerOf(away, prior, now)).toMatchObject({ announcedAt: iso(T0 + 9) });
-        expect(keptTimerOf({ ...away, run: 2 }, prior, now)).not.toHaveProperty('announcedAt');
-        expect(keptTimerOf(away, makeEnded('ringing'), now)).not.toHaveProperty('announcedAt');
-        expect(keptTimerOf(away, undefined, now)).not.toHaveProperty('announcedAt');
+        expect(keptTimerOf(away, prior)).toMatchObject({ announcedAt: iso(T0 + 9) });
+        expect(keptTimerOf({ ...away, run: 2 }, prior)).not.toHaveProperty('announcedAt');
+        expect(keptTimerOf(away, makeEnded('ringing'))).not.toHaveProperty('announcedAt');
+        expect(keptTimerOf(away, undefined)).not.toHaveProperty('announcedAt');
     });
 
     it('carries the origin both ways, so an offered timer is still offered after a round trip', () => {
         const offered = makeTimer({ origin: { kind: 'offer', lineIndex: null } });
 
         expect(activeTimerOf(offered)).toMatchObject({ origin: { kind: 'offer', lineIndex: null } });
-        expect(keptTimerOf(activeTimerOf(offered), offered, now)).toMatchObject({
+        expect(keptTimerOf(activeTimerOf(offered), offered)).toMatchObject({
             origin: { kind: 'offer', lineIndex: null },
         });
     });
@@ -122,7 +120,7 @@ describe('keptTimerOf', () => {
         ];
 
         for (const timer of stored) {
-            expect(keptTimerOf(activeTimerOf(timer), timer, now)).toEqual(timer);
+            expect(keptTimerOf(activeTimerOf(timer), timer)).toEqual(timer);
         }
     });
 });

@@ -47,6 +47,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { FoodServiceClient } from '@kitchensink/food-service-client';
+import { PUBLIC_CONFIRMATION_FOR_API_WRITERS } from '@kitchensink/recipe-core';
 import { RecipeServiceClient } from '@kitchensink/recipe-service-client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -144,6 +145,7 @@ describe.skipIf(TARGET.kind === 'absent')('the curated cookbook import against a
                 title: `${outcome.recipe.title} [deployed e2e ${Date.now()}]`,
                 description: outcome.recipe.description,
                 visibility: 'public',
+                publicConfirmation: PUBLIC_CONFIRMATION_FOR_API_WRITERS,
                 servings: outcome.recipe.servings,
                 prepTimeMinutes: outcome.recipe.prepTimeMinutes,
                 cookTimeMinutes: outcome.recipe.cookTimeMinutes,

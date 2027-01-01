@@ -53,6 +53,15 @@ describe('useFocusReveal', () => {
         expect(revealer).toHaveBeenCalledTimes(1);
     });
 
+    it('hands back a function that says the cook typed in the field', () => {
+        const { revealer, wrapper } = hosted();
+        const { result } = renderHook(() => useFocusReveal({ current: node }, false), { wrapper });
+
+        result.current();
+
+        expect(revealer).toHaveBeenCalledExactlyOnceWith({ kind: 'typed', field: node });
+    });
+
     it('releases when the field blurs, and asks again on the next focus', () => {
         const { release, revealer, wrapper } = hosted();
         const { rerender } = renderHook(({ focused }) => useFocusReveal({ current: node }, focused), {

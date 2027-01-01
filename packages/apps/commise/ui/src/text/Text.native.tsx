@@ -84,6 +84,19 @@ const TextFrame = styled(TamaguiText, {
                 fontFamily: type.figureLarge.fontFamily,
                 fontVariant: ['tabular-nums', 'lining-nums'],
             },
+            stepText: {
+                fontFamily: type.stepText.fontFamily,
+            },
+            timerFigure: {
+                fontFamily: type.timerFigure.fontFamily,
+                fontVariant: ['tabular-nums', 'lining-nums'],
+            },
+            timerName: {
+                fontFamily: type.timerName.fontFamily,
+            },
+            stepLabel: {
+                fontFamily: type.stepLabel.fontFamily,
+            },
             // Every type role, and only those: a role added to the scale is a type error here until it is styled.
         } as const satisfies Record<TypeRole, object>,
         // Tabular, lining digits in the role's own face, so a figure in a line keeps that line's weight (a rating in

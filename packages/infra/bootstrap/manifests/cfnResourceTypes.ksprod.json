@@ -75,6 +75,7 @@
         "AWS::SecretsManager::Secret",
         "AWS::SecretsManager::SecretTargetAttachment",
         "Custom::CloudFrontSigningKey",
+        "Custom::PublicReaderSigningKey",
         "Custom::S3AutoDeleteObjects"
     ],
     "roleActions": [
@@ -254,6 +255,14 @@
                 "lambda:GetFunction"
             ],
             "resources": [
+                "arn:aws:lambda:us-east-1:123456789012:function:kitchensink-public-reader-key-prod-SigningKeyProvisionerDAF8E697-GENERATED"
+            ]
+        },
+        {
+            "actions": [
+                "lambda:GetFunction"
+            ],
+            "resources": [
                 "arn:aws:lambda:us-east-1:123456789012:function:kitchensink-remote-search-shared-prod-SigningKeyProvisionerDAF8E697-GENERATED"
             ]
         },
@@ -272,6 +281,15 @@
             ],
             "resources": [
                 "arn:aws:lambda:us-east-1:123456789012:function:kitchensink-ingredient-parser-prod"
+            ]
+        },
+        {
+            "actions": [
+                "lambda:InvokeFunction"
+            ],
+            "resources": [
+                "arn:aws:lambda:us-east-1:123456789012:function:kitchensink-public-reader-key-prod-SigningKeyProvisionerDAF8E697-GENERATED",
+                "arn:aws:lambda:us-east-1:123456789012:function:kitchensink-public-reader-key-prod-SigningKeyProvisionerDAF8E697-GENERATED:*"
             ]
         },
         {
@@ -371,6 +389,15 @@
             ],
             "resources": [
                 "arn:aws:logs:us-east-1:123456789012:log-group:kitchensink-identity-webhooks-prod-WebhooksLogGroupA05F4FC6-GENERATED:*"
+            ]
+        },
+        {
+            "actions": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+            ],
+            "resources": [
+                "arn:aws:logs:us-east-1:123456789012:log-group:kitchensink-public-reader-key-prod-SigningKeyProvisionerLogGroupFD17740B-GENERATED:*"
             ]
         },
         {
@@ -541,6 +568,15 @@
                 "secretsmanager:GetSecretValue"
             ],
             "resources": [
+                "arn:aws:secretsmanager:us-east-1:123456789012:secret:kitchensink-recipe-prod-fingerprint-keyring-??????"
+            ]
+        },
+        {
+            "actions": [
+                "secretsmanager:DescribeSecret",
+                "secretsmanager:GetSecretValue"
+            ],
+            "resources": [
                 "arn:aws:secretsmanager:us-east-1:123456789012:secret:kitchensink/prod/food/usda-api-key-??????"
             ]
         },
@@ -578,6 +614,14 @@
             ],
             "resources": [
                 "arn:aws:secretsmanager:us-east-1:123456789012:secret:SigningKey1Secret95DF3295-GENERATED"
+            ]
+        },
+        {
+            "actions": [
+                "secretsmanager:GetSecretValue"
+            ],
+            "resources": [
+                "arn:aws:secretsmanager:us-east-1:123456789012:secret:*"
             ]
         },
         {
@@ -869,6 +913,7 @@
         "kitchensink-ingredient-parser-prod",
         "kitchensink-messaging-prod",
         "kitchensink-network-prod",
+        "kitchensink-public-reader-key-prod",
         "kitchensink-recipe-schema-prod",
         "kitchensink-recipe-service-prod",
         "kitchensink-recipe-workers-prod",

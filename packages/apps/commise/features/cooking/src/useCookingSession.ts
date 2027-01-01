@@ -3,39 +3,35 @@
 /**
  * @module useCookingSession — the cook's one session, as a hook the web and native screens share.
  *
- * The hook holds NO rule: the steps and their lines, the ticks and the focus, where the cook is and
- * whether they are done all come from cooking-core's reducers and formatters. What it adds is React: a `useReducer` that
- * composes the session reducer with the line-tick reducer. The screen-on hold is `useCookingKeepAwake`'s. If a rule
- * is missing, it is added to cooking-core, never here.
- *
- * The session lives in memory only: leaving the screen loses the place. The recipe is read ONCE: the steps
- * are split when the session opens, so a background refetch cannot change the steps or lines under the cook.
+ * The hook holds NO rule: the steps and their lines, the ticks and the focus come from cooking-core, and where the
+ * cook is comes from the kept record (ADR-0094), so a reload opens at the same step with the same lines ticked.
+ * Opening cooking mode starts the session, or joins the kept one; every later command over an ended session does
+ * nothing, so a stale tab cannot bring it back. The recipe is read ONCE: the steps are
+ * split when the screen opens, so a background refetch cannot change the steps or lines under the cook. The screen-on
+ * hold is `useCookingKeepAwake`'s.
  *
  * @pattern Headless hook — state and commands for two thin screens
  */
 import {
-    advance,
     allLinesTicked,
     cookingStepsOf,
-    createLineTicks,
-    createSession,
     focusLineIndex,
-    goBack,
+    InvalidTotalStepsError,
     isLineTicked,
     linePlace,
-    sessionStatus,
+    matchStep,
+    matchStepStrict,
+    stepDigestsOf,
     stepPlace,
     tickedLineCount,
-    tickLine,
-    untickLine,
-    type CookingSession,
     type CookingStep,
     type LinePlace,
     type LineTicks,
     type SessionStatus,
     type StepPlace,
 } from '@kitchensink/cooking-core';
-import { useCallback, useReducer } from 'react';
+import { useKeptSession } from '@commise/features-recipes/session';
+import { useCallback, useEffect, useState } from 'react';
 
 /** The recipe's steps as the hook reads them: the recipe's own step number and text. */
 type RecipeSteps = Parameters<typeof cookingStepsOf>[0];
@@ -50,6 +46,8 @@ export interface UseCookingSessionInput {
 
 /** What the hook hands a screen. */
 export interface UseCookingSessionResult {
+    /** True until the kept session has answered the start, so no screen draws a step it may not be on. */
+    readonly loading: boolean;
     /** The steps the cook walks: only steps with text, each split into lines. */
     readonly steps: readonly CookingStep[];
     /** The current step. */
@@ -82,79 +80,21 @@ export interface UseCookingSessionResult {
     readonly cookAgain: () => void;
 }
 
-interface State {
-    readonly steps: readonly CookingStep[];
-    readonly session: CookingSession;
-    readonly ticks: LineTicks;
-}
-
-/** A command names the step it was drawn for, so a tap queued behind another cannot land on a step it never showed. */
-type Action =
-    | { readonly type: 'next'; readonly stepIndex: number }
-    | { readonly type: 'back'; readonly stepIndex: number }
-    | { readonly type: 'tick'; readonly stepIndex: number; readonly lineIndex: number }
-    | { readonly type: 'untick'; readonly stepIndex: number; readonly lineIndex: number }
-    | { readonly type: 'again'; readonly startedAt: string };
-
 /**
- * Open a session on a recipe.
+ * The recipe as the screen opened it: its cooking steps and the digest each saved position is matched against.
  *
- * @param input - The recipe and its steps.
- * @returns The first state: step 1, nothing ticked.
- * @sideEffect Reads the clock for the session's start time.
+ * @param steps - The recipe's steps.
+ * @returns Both, aligned index for index. Pure.
  * @throws {InvalidTotalStepsError} When no step has text.
  */
-function open(input: UseCookingSessionInput): State {
-    const steps = cookingStepsOf(input.steps);
+function open(steps: RecipeSteps): { readonly steps: readonly CookingStep[]; readonly digests: readonly string[] } {
+    const cooking = cookingStepsOf(steps);
 
-    return {
-        steps,
-        session: createSession({
-            recipeId: input.recipeId,
-            steps,
-            startedAt: new Date().toISOString(),
-        }),
-        ticks: createLineTicks(),
-    };
-}
-
-/**
- * Compose the two core reducers. It routes a command to the reducer that owns it, and answers the same state to a
- * command drawn for a step the cook has already left.
- *
- * @param state - The current state.
- * @param action - The command.
- * @returns The next state. Pure.
- */
-function reduce(state: State, action: Action): State {
-    if (action.type === 'again') {
-        return {
-            ...state,
-            session: createSession({
-                recipeId: state.session.recipeId,
-                steps: state.steps,
-                startedAt: action.startedAt,
-            }),
-            ticks: createLineTicks(),
-        };
+    if (cooking.length === 0) {
+        throw new InvalidTotalStepsError(0);
     }
 
-    const { stepIndex } = action;
-
-    if (stepIndex !== state.session.currentStepIndex) {
-        return state;
-    }
-
-    switch (action.type) {
-        case 'next':
-            return { ...state, session: advance(state.session, state.steps) };
-        case 'back':
-            return { ...state, session: goBack(state.session, state.steps) };
-        case 'tick':
-            return { ...state, ticks: tickLine(state.ticks, { stepIndex, lineIndex: action.lineIndex }, state.steps) };
-        case 'untick':
-            return { ...state, ticks: untickLine(state.ticks, { stepIndex, lineIndex: action.lineIndex }) };
-    }
+    return { steps: cooking, digests: stepDigestsOf(steps) };
 }
 
 /**
@@ -162,31 +102,127 @@ function reduce(state: State, action: Action): State {
  *
  * @param input - The recipe and its steps.
  * @returns The state to draw and the commands behind it.
- * @sideEffect Holds the screen awake while cooking; reads the clock when a session opens and when it restarts.
+ * @sideEffect Reads the kept record and writes the cook's moves and ticks to it.
  * @throws {InvalidTotalStepsError} When no step has text. The screen decides `noSteps` before it mounts this.
  */
 export function useCookingSession(input: UseCookingSessionInput): UseCookingSessionResult {
-    const [state, dispatch] = useReducer(reduce, input, open);
-    const { steps, session, ticks } = state;
-    const stepIndex = session.currentStepIndex;
-    // `advance` and `goBack` keep the index inside the steps, so this is always a step.
+    const { recipeId } = input;
+    const { kept, doc } = useKeptSession();
+    const [{ steps, digests }] = useState(() => open(input.steps));
+    // Finish removes the kept entry, so Done lives only as long as the screen.
+    const [done, setDone] = useState(false);
+    const [started, setStarted] = useState(false);
+    const stored = doc?.entries[recipeId];
+    const live = stored?.kind === 'cooking' ? stored : undefined;
+    const ready = doc !== undefined;
+    // Another tab may end the session: this one keeps showing where it was. A record that stops being readable belongs
+    // to a cook who left, so what was shown goes with it.
+    const [shown, setShown] = useState(live);
+
+    if (live !== undefined && live !== shown) {
+        setShown(live);
+    } else if (!ready && (shown !== undefined || started)) {
+        setShown(undefined);
+        setStarted(false);
+    }
+
+    const entry = live ?? shown;
+    const stepIndex = entry === undefined ? 0 : (matchStep(entry.step, digests) ?? 0);
     const step = steps[stepIndex];
-    const status = sessionStatus(session, steps);
+    // Only the ticks whose step still reads the same. `stored` is the record's own reference, which an untick names:
+    // another tab may hold the recipe after an edit, where the same step has another index.
+    const lineTicks = (entry?.lineTicks ?? []).flatMap((stored) => {
+        const at = matchStepStrict({ index: stored.stepIndex, digest: stored.stepDigest }, digests);
+
+        return at === undefined ? [] : [{ stepIndex: at, lineIndex: stored.lineIndex, stored }];
+    });
+    const ticks: LineTicks = { ticked: lineTicks };
     const lineCount = step.lines.length;
     const focusLine = focusLineIndex(ticks, stepIndex, steps);
+    const status: SessionStatus = done ? 'complete' : 'cooking';
 
-    const isTicked = useCallback(
-        (lineIndex: number) => isLineTicked(ticks, { stepIndex, lineIndex }),
-        [ticks, stepIndex],
+    const start = useCallback(
+        (servings?: number) =>
+            kept.dispatch({ type: 'startSession', recipeId, step: { index: 0, digest: digests[0] }, servings }),
+        [kept, recipeId, digests],
     );
 
-    const tick = useCallback((lineIndex: number) => dispatch({ type: 'tick', stepIndex, lineIndex }), [stepIndex]);
-    const untick = useCallback((lineIndex: number) => dispatch({ type: 'untick', stepIndex, lineIndex }), [stepIndex]);
-    const next = useCallback(() => dispatch({ type: 'next', stepIndex }), [stepIndex]);
-    const back = useCallback(() => dispatch({ type: 'back', stepIndex }), [stepIndex]);
-    const cookAgain = useCallback(() => dispatch({ type: 'again', startedAt: new Date().toISOString() }), []);
+    // Opening cooking mode starts or joins the session: a day-old one is pruned first, and the rebind moves its
+    // positions onto today's steps, which the owner may have changed. Each is a no-op when there is nothing to do.
+    useEffect(() => {
+        if (!ready) {
+            return;
+        }
+
+        void kept.dispatch({ type: 'prune' });
+        void start();
+        void kept.dispatch({ type: 'rebind', recipeId, stepDigests: digests }).finally(() => {
+            setStarted(true);
+        });
+    }, [kept, recipeId, digests, ready, start]);
+
+    const setTick = (lineIndex: number, ticked: boolean): void => {
+        // The record takes any line number, so a line this step has not got stops here.
+        if (lineIndex >= lineCount) {
+            return;
+        }
+
+        const drawn = lineTicks.find((tick) => tick.stepIndex === stepIndex && tick.lineIndex === lineIndex);
+        const here = { stepIndex, stepDigest: digests[stepIndex], lineIndex };
+        const line = ticked ? here : (drawn?.stored ?? here);
+        void kept.dispatch({ type: 'tickLine', recipeId, line, ticked });
+    };
+
+    const isTicked = (lineIndex: number): boolean => isLineTicked(ticks, { stepIndex, lineIndex });
+
+    const tick = (lineIndex: number): void => {
+        setTick(lineIndex, true);
+    };
+
+    const untick = (lineIndex: number): void => {
+        setTick(lineIndex, false);
+    };
+
+    const next = (): void => {
+        if (done) {
+            return;
+        }
+
+        if (stepIndex === steps.length - 1) {
+            void kept.dispatch({ type: 'finish', recipeId });
+            setDone(true);
+
+            return;
+        }
+
+        void kept.dispatch({
+            type: 'advanceStep',
+            recipeId,
+            from: entry?.step ?? { index: 0, digest: digests[0] },
+            mark: { index: stepIndex, digest: digests[stepIndex] },
+            to: { index: stepIndex + 1, digest: digests[stepIndex + 1] },
+        });
+    };
+
+    const back = (): void => {
+        const index = Math.max(stepIndex - 1, 0);
+        void kept.dispatch({ type: 'setStep', recipeId, step: { index, digest: digests[index] } });
+    };
+
+    const restart = async (): Promise<void> => {
+        // Finish may still be on its way to storage, so Done stays until the new session is written: the old entry's
+        // step is never drawn. A start that fails leaves Done, where the cook can press again.
+        // Finish removed the entry and its servings with it, so the start carries the count the cook chose.
+        await start(entry?.servings);
+        setDone(false);
+    };
+
+    const cookAgain = (): void => {
+        void restart();
+    };
 
     return {
+        loading: !started || !ready,
         steps,
         step,
         place: stepPlace(stepIndex, steps),

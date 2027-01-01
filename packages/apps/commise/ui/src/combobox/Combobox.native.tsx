@@ -213,7 +213,7 @@ export const Combobox: FC<ComboboxProps> = ({
     const field = useRef<NativeTextInput>(null);
     // While it has focus the reveal host holds it in view; when the screen names it the host centres it and the
     // screen-reader cursor moves to it, and the list stays shut (moving that cursor raises no `onFocus`).
-    useFocusReveal(field, focused);
+    const typed = useFocusReveal(field, focused);
     useFieldTargetReveal(id, field);
     // Reads the text and the host's callback as they are when the request is taken; neither re-runs a request.
     useFocusRequest(
@@ -395,6 +395,7 @@ export const Combobox: FC<ComboboxProps> = ({
                         placeholder={placeholder}
                         placeholderTextColor={colors.inkMuted}
                         value={value}
+                        onChange={typed}
                         onChangeText={(text) => {
                             onValueChange(text);
                             setOpen(true);

@@ -116,6 +116,8 @@ export const EXPECTED_TABLES = [
     'recipe_source_corrections',
     // The hold-clear record (0100): erasure relabels `actor_account_id` on it, and the e2e reads and writes the rows.
     'recipe_source_hold_clears',
+    // The acts of the giver's permission (0122): erasure relabels `actor_account_id` on them, and the e2e reads them.
+    'recipe_giver_permissions',
     // The attestation record (0088): erasure replaces `account_id` on the rows of a recipe it keeps, and the e2e reads them.
     'recipe_statement_attestations',
     'recipe_verification_attempts',
@@ -125,6 +127,8 @@ export const EXPECTED_TABLES = [
     'recipes',
     // The cook's media-folder key (0106): erasure, the sweeper and the reset read it.
     'owner_media_keys',
+    // A recipe's public id (0118): the erasure e2e reads it to show that a kept recipe keeps its own.
+    'recipe_public_ids',
     'test_principals',
     'test_reset_jobs',
     'verification_spend',

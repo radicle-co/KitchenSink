@@ -10,7 +10,7 @@
  * `deleteCollection` is **no-cascade**: it removes the collection (and, via FK, its junction rows) but
  * never the recipes themselves — a recipe in multiple collections survives the delete of any one.
  */
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { RecipeCollectionAddedVia, recipeVisibilitySchema, type RecipeVisibility } from '@kitchensink/recipe-core';
 
 import { assertNotContained } from '../common/containment.error.js';
@@ -35,6 +35,7 @@ import {
 } from './collections.errors.js';
 import { defaultCollectionVisibility, evaluateCollectionVisibility } from './domain/collectionVisibilityPolicy.js';
 import { computePullDiff, pullDiffsAgree } from './domain/pullDiff.js';
+import { decodableRows, unreadableOriginLine } from '../recipes/domain/decodableRows.js';
 import { COLLECTION_COVER_LIMIT } from './collections.schema.js';
 import type {
     CloneCollectionRequest,
@@ -106,6 +107,8 @@ function isCollectionVisibleTo(collection: CollectionRow, viewerId: string): boo
 
 @Injectable()
 export class CollectionsService {
+    private readonly logger = new Logger(CollectionsService.name);
+
     public constructor(
         @Inject(CollectionsDal) private readonly dal: CollectionsDal,
         @Inject(AuthorHandlesDal) private readonly authorHandles: AuthorHandlesDal,
@@ -209,7 +212,7 @@ export class CollectionsService {
         // This embed emits NO nutrition — see `rowToRecipe` in search.dal.ts for why a pinned "partial"
         // flag was the wrong lie. Fetching it per member would be an N+1 on a collection page; a caller that
         // needs the numbers asks `POST /api/v1/recipes/nutrition-batch` for the page's ids in one call.
-        const recipes = recipeRows.map((row) => {
+        const { read: recipes, skipped } = decodableRows(recipeRows, (row) => {
             // The gate is "the viewer owns THIS RECIPE", never "owns the collection": a member is often another cook's.
             const hiddenReason = hiddenReasonOfRow(row, {
                 viewerId: ownerId,
@@ -223,6 +226,10 @@ export class CollectionsService {
                 ...(hiddenReason !== undefined ? { hiddenReason } : {}),
             };
         });
+
+        for (const row of skipped) {
+            this.logger.error(unreadableOriginLine(row));
+        }
 
         return {
             ...toCollectionResponse(collection, await this.sourceUsernamesOf([collection]), recipes.length),

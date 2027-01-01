@@ -8,12 +8,14 @@ import { scaledTypeSize } from '../scaledType.js';
  * other type role, so a heading can never outrank the title of its own screen. `figureInline` has no size of its own and
  * is not a sized role. 3.1 is iOS at AX XXXL, past every role's cap. `readingLarge` is exempt under the rule in
  * `typeRole`'s docblock (`typography.ts`): it is reading text, not a heading, and it draws at 56 against the title's 42.
+ * `stepText` and `timerFigure` are exempt for the same reason: the cooking step and its countdown are read at arm's length.
  */
 describe('scaledTypeSize — heading order at the cap', () => {
     const IOS_CAP_SCALE = 3.1;
+    const EXEMPT = ['figureInline', 'readingLarge', 'stepText', 'timerFigure'] as const;
     const sizedRoles = (Object.keys(typeRole) as (keyof typeof typeRole)[]).filter(
-        (role): role is Exclude<keyof typeof typeRole, 'figureInline' | 'readingLarge'> =>
-            role !== 'figureInline' && role !== 'readingLarge',
+        (role): role is Exclude<keyof typeof typeRole, (typeof EXEMPT)[number]> =>
+            !(EXEMPT as readonly string[]).includes(role),
     );
 
     it.each(sizedRoles)('draws largeTitle at least as large as %s', (role) => {
@@ -32,10 +34,10 @@ describe('scaledTypeSize — heading order at the cap', () => {
         expect(scaledTypeSize('readingLarge', IOS_CAP_SCALE).fontSize).toBe(56);
     });
 
-    it('exempts exactly figureInline and readingLarge from the title invariant', () => {
+    it('exempts exactly figureInline, readingLarge, stepText and timerFigure from the title invariant', () => {
         const kept = new Set<string>(sizedRoles);
         const exempt = (Object.keys(typeRole) as (keyof typeof typeRole)[]).filter((role) => !kept.has(role));
 
-        expect(exempt.sort()).toEqual(['figureInline', 'readingLarge']);
+        expect(new Set(exempt)).toEqual(new Set(['figureInline', 'readingLarge', 'stepText', 'timerFigure']));
     });
 });

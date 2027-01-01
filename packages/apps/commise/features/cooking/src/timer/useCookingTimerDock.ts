@@ -145,7 +145,8 @@ export function useCookingTimerDock({
 
         command({ kind: 'cancel', id: row.id, run: row.run });
 
-        const undo = store.getSnapshot().undo;
+        // None held: the cancel lost to a ring.
+        const undo = store.getSnapshot().undo.find((held) => held.id === row.id);
 
         if (timer === undefined || undo === undefined) {
             return;
@@ -158,7 +159,7 @@ export function useCookingTimerDock({
                 label: common.undo,
                 onAction: () => {
                     sound.prime();
-                    command({ kind: 'restore' });
+                    command({ kind: 'restore', id: undo.id });
                     focus.request(timerPrimaryFocusId(undo.id));
                 },
             },

@@ -46,6 +46,7 @@ android	cooking/cookingModeFlow	108	0
 android	cooking/cookingSystemBack	108	0
 android	cooking/cookingIngredients	108	0
 android	cooking/cookingAlarm	400	0
+android	cooking/cookingAlert	250	0
 android	recipes/discoverBrowse	102	6
 android	recipes/discoverDetailSaveCopy	117	4
 android	recipes/discoverIngredientCap	116	6
@@ -130,6 +131,7 @@ ios	recipes/detailLineTicks	96	0
 ios	cooking/cookingModeFlow	161	0
 ios	cooking/cookingIngredients	161	0
 ios	cooking/cookingAlarm	450	0
+ios	cooking/cookingAlert	300	0
 ios	recipes/discoverDetailSaveCopy	117	4
 ios	recipes/discoverIngredientCap	132	3
 ios	recipes/discoverRecentSearches	275	2

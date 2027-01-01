@@ -56,6 +56,8 @@ describe('CreateFab (web)', () => {
 
         expect(onPress).toHaveBeenCalledOnce();
         expect(fab().getAttribute('data-presentation')).toBe('extended');
+        // #642: the page reserves the button's room only while this marker is in it.
+        expect(fab().hasAttribute('data-foot-float')).toBe(true);
     });
 
     it('shrinks to a disc while a phone scrolls down, keeping its name, and grows back on scroll up', async () => {
@@ -82,6 +84,7 @@ describe('CreateFab (web)', () => {
         act(() => screen.getByLabelText('Search your recipes').focus());
 
         expect(screen.queryByRole('button', { name: 'New recipe' })).toBeNull();
+        expect(document.querySelector('[data-foot-float]')).toBeNull();
     });
 
     it('stays while it has focus when it must yield, and goes once focus leaves', () => {

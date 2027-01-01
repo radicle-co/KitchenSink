@@ -38,6 +38,7 @@ describe('verifyClerkToken — roles from a really signed token', () => {
         expect([...claims.scopes].sort()).toStrictEqual([
             'admin:users',
             'food:admin',
+            'recipes:import:paste',
             'recipes:import:public',
             'recipes:mappings:global',
             'recipes:parses:global',

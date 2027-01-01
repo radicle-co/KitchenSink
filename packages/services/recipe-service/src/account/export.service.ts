@@ -12,9 +12,12 @@
  * each result set is delegated to the pure mappers in `export.mappers.ts`, keeping this class a thin,
  * side-effect-only assembler.
  */
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+
+import { decodeOrigin } from '@kitchensink/recipe-core/recipe-state';
 
 import type { PhotoDownloadPort } from '../photos/photos.service.js';
+import { decodableRows, unreadableOriginLine } from '../recipes/domain/decodableRows.js';
 import { AccountExportDal } from './dal/export.dal.js';
 import { mapAuthorHandle, mapCollection, mapPhoto, mapRating, mapRecipe, mapVersion } from './export.mappers.js';
 import type { AccountExport } from './account.schema.js';
@@ -33,6 +36,8 @@ export interface AccountExportConfig {
 
 @Injectable()
 export class AccountExportService {
+    private readonly logger = new Logger(AccountExportService.name);
+
     public constructor(
         private readonly dal: AccountExportDal,
         @Inject(PHOTO_DOWNLOADS) private readonly downloads: PhotoDownloadPort,
@@ -61,6 +66,11 @@ export class AccountExportService {
                 this.dal.listVersions(ownerId),
                 this.dal.listAuthorHandles(ownerId),
             ]);
+
+        // The export holds every recipe; only the log line says one could not be read.
+        for (const row of decodableRows(recipeRows, (recipe) => decodeOrigin(recipe.origin)).skipped) {
+            this.logger.error(unreadableOriginLine(row));
+        }
 
         return {
             exportedAt: new Date().toISOString(),

@@ -608,8 +608,9 @@ function deriveCookingRecipe(runKey: string): FixtureRecipe {
         ]),
         steps: Object.freeze([
             Object.freeze({
-                instruction: 'Heat the oven to 200 degrees. Rub 1 tbsp. olive oil over a roasting tray.',
-                timerSeconds: undefined,
+                instruction:
+                    'Heat the oven to 200 degrees. Rub 1 tbsp. olive oil over a roasting tray and warm it for 1 minute.',
+                timerSeconds: 60,
             }),
             Object.freeze({
                 instruction:

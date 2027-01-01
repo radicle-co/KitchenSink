@@ -76,7 +76,7 @@ A recipe from an allowlisted source can be shown as it is, on its own terms. It 
 - The cook confirms the version before it publishes.
 - "Report a problem" hides the version until staff look at it.
 - It never uses the source's photos. Its title describes the dish.
-- It says plainly that AI wrote it, for example "Steps written by Commise with AI, checked by {cook}". The final
+- It says plainly that AI wrote it, for example "Steps written by Commise with AI, read and shared by {cook}". The final
   wording is to be confirmed.
 - Its text carries CC BY-SA 4.0, credited "Commise and contributors". This replaces CC0 for text Commise writes.
 - A version from a free site names and links the site's domain, with "Not affiliated."

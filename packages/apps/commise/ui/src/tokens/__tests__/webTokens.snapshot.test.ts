@@ -68,6 +68,7 @@ describe('web tokens — byte-identical values and order', () => {
             lg: '0 2px 4px rgba(10,20,30,0.08), 0 8px 22px rgba(10,20,30,0.12)',
             xl: '0 12px 30px rgba(10,20,30,0.18)',
             glow: '0 0 0 3px rgba(50,92,127,0.25)',
+            up: '0 -1px 2px rgba(20,44,66,0.1), 0 -8px 26px rgba(20,44,66,0.13)',
         });
     });
 
@@ -223,6 +224,7 @@ describe('web tokens — generated theme.css artifact', () => {
               --shadow-lg: 0 2px 4px rgba(10,20,30,0.08), 0 8px 22px rgba(10,20,30,0.12);
               --shadow-xl: 0 12px 30px rgba(10,20,30,0.18);
               --shadow-glow: 0 0 0 3px rgba(50,92,127,0.25);
+              --shadow-up: 0 -1px 2px rgba(20,44,66,0.1), 0 -8px 26px rgba(20,44,66,0.13);
               --background-image-hero: linear-gradient(180deg, #EFF3F6 0%, #EFF3F6 100%);
               --color-canvas: #EFF3F6;
               --color-paper: #FCFDFF;
@@ -254,6 +256,20 @@ describe('web tokens — generated theme.css artifact', () => {
               --color-on-action: #FFFFFF;
               --color-action-pressed: #264A68;
               --color-danger-pressed: #A33F2A;
+              --color-paper-calm: #EEF4F9;
+              --color-ink-soft: #3C4A57;
+              --color-action-soft: #D3E3F0;
+              --color-on-action-soft: #1C3D58;
+              --color-chip-fill: #E6EFF6;
+              --color-line-rule: #A9BFD1;
+              --color-ringing: #FBD080;
+              --color-on-ringing: #171B20;
+              --color-on-ringing-fill: #FFFFFF;
+              --color-ringing-button: rgba(255, 255, 255, 0.7);
+              --color-reading-ground: #FFFFFF;
+              --color-back-fill: #FFFFFF;
+              --color-progress-fill: #264A68;
+              --color-progress-track: rgba(38, 74, 104, 0.18);
               --color-press-canvas: #d9dde1;
               --color-press-paper: #e5e6e9;
               --color-press-paper-raised: #e8e8e9;
@@ -310,6 +326,18 @@ describe('web tokens — generated theme.css artifact', () => {
               --text-figure-large: 1.75rem;
               --text-figure-large--line-height: calc(32 / 28);
               --text-figure-large--font-weight: 600;
+              --text-step-text: 1.75rem;
+              --text-step-text--line-height: calc(36 / 28);
+              --text-step-text--font-weight: 600;
+              --text-timer-figure: 1.75rem;
+              --text-timer-figure--line-height: calc(36 / 28);
+              --text-timer-figure--font-weight: 600;
+              --text-timer-name: 1.125rem;
+              --text-timer-name--line-height: calc(24 / 18);
+              --text-timer-name--font-weight: 600;
+              --text-step-label: 0.875rem;
+              --text-step-label--line-height: calc(20 / 14);
+              --text-step-label--font-weight: 600;
               --breakpoint-medium: 37.5rem;
               --breakpoint-nav: 52.5rem;
               --container-regular: 37.5rem;
@@ -418,6 +446,20 @@ describe('web tokens — generated theme.css artifact', () => {
                   --color-inverse-action: #325C7F;
                   --color-photo-chip: rgba(23, 32, 41, 0.86);
                   --color-scrim: rgba(0, 0, 0, 0.66);
+                  --color-paper-calm: #0E161E;
+                  --color-ink-soft: #C3CBD3;
+                  --color-action-soft: #33506A;
+                  --color-on-action-soft: #CFE1F0;
+                  --color-chip-fill: #2A3642;
+                  --color-line-rule: #44525F;
+                  --color-ringing: #EFBA64;
+                  --color-on-ringing: #171B20;
+                  --color-on-ringing-fill: #FFFFFF;
+                  --color-ringing-button: rgba(255, 255, 255, 0.7);
+                  --color-reading-ground: #172029;
+                  --color-back-fill: #33404D;
+                  --color-progress-fill: #96BCDE;
+                  --color-progress-track: rgba(150, 188, 222, 0.22);
                   --color-press-canvas: #293037;
                   --color-press-paper: #303941;
                   --color-press-paper-raised: #39434d;

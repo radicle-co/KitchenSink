@@ -1,21 +1,25 @@
 'use client';
 
 /**
- * @module TimerProvider — makes the session's one timer store and ends it with the cook (S3a.U3, ADR-0094).
+ * @module TimerProvider — makes the session's one timer store and ends it with the cook (S3a.U3, ADR-0094), and holds
+ * the screen on, on every page, while a timer counts down. A ringing timer holds it only in cooking mode (the screen's
+ * own hold): no other page can stop the alarm yet.
  *
  * Mounted once, high in the app (web `RecipeProviders`, mobile `RecipeServiceGate`), fed Clerk's raw `userId`, so a
  * timer outlives every screen and every route and ends only with the cook who started it: a change from a cook to
  * nobody or to another cook clears it, and Clerk's loading `undefined` changes nothing.
  *
  * It renders only its children. What it constructs is the point: the store, its connection to the clock and the app
- * focus, and the rule that ends it. The alarm sound is built by the app root and handed down, so the one instance the
- * cook's tap primes is the one that rings, across every exit from and return to cooking mode.
+ * focus, the rule that ends it, and the screen-on hold (its own, beside the cooking screen's). The alarm sound is built
+ * by the app root and handed down, so the one instance the cook's tap primes is the one that rings, across every exit
+ * from and return to cooking mode.
  *
  * @pattern Composition root (Facade) over the timer store, which a hook reads through context
- * @pattern Observer — the store is read with `useSyncExternalStore` in `useCookingTimers`
+ * @pattern Observer — the store is read with `useSyncExternalStore`, here for the screen-on hold and in `useCookingTimers`
  */
 import type { KeptSessionStore } from '@commise/features-recipes/session';
-import { useEffect, useState } from 'react';
+import { useKeepAwake } from '@commise/ui/keep-awake';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import { AlarmSoundContext, type AlarmSound } from './alarmSound.js';
@@ -42,7 +46,8 @@ export interface TimerProviderProps {
  *
  * @param props - The cook, the kept store, the alarm sound and the subtree.
  * @returns The subtree under the store.
- * @sideEffect Connects the store to the clock and the app focus while mounted, and tells it who is signed in.
+ * @sideEffect Connects the store to the clock and the app focus while mounted, tells it who is signed in, and holds
+ * and releases a screen-on lock.
  * @componentKind orchestration
  */
 export function TimerProvider({ subject, kept, sound, children }: TimerProviderProps): ReactElement {
@@ -52,6 +57,14 @@ export function TimerProvider({ subject, kept, sound, children }: TimerProviderP
     useEffect(() => {
         store.observeCook(subject);
     }, [store, subject]);
+    // A boolean snapshot, so the provider renders again only when the hold turns on or off. The server holds nothing.
+    useKeepAwake(
+        useSyncExternalStore(
+            store.subscribe,
+            () => store.getSnapshot().timers.some((timer) => timer.kind === 'running'),
+            () => false,
+        ),
+    );
 
     return (
         <TimerStoreContext value={store}>

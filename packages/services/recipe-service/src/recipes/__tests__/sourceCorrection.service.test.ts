@@ -12,8 +12,7 @@ import { RecipeErrorCode } from '@kitchensink/recipe-core';
 import type { RecipeTx } from '../../database/unitOfWork.js';
 import type { Principal } from '../../auth/principal.js';
 import { FAKE_TX } from '../__fixtures__/recipesDal.fixture.js';
-import type { CorrectableRecipe } from '../domain/sourceCorrectionScopePolicy.js';
-import type { SourceCorrectionsDal } from '../dal/sourceCorrections.dal.js';
+import type { LockedRecipe, SourceCorrectionsDal } from '../dal/sourceCorrections.dal.js';
 import { SourceCorrectionService } from '../sourceCorrection.service.js';
 import { SOURCE_CORRECT_SCOPE, type SourceCorrectionRequest } from '../recipes.schema.js';
 
@@ -32,8 +31,9 @@ const staff = (scopes: string[] = [SOURCE_CORRECT_SCOPE]): Principal => ({
     containment: 'enforce',
 });
 
-const BOOK_RECIPE: CorrectableRecipe = {
+const BOOK_RECIPE: LockedRecipe = {
     ownerId: OWNER,
+    storedOrigin: 'book',
     sourceType: 'imported_physical',
     sourceKind: 'book',
     statementKind: 'source',
@@ -50,7 +50,7 @@ const body = (over: Partial<SourceCorrectionRequest> = {}): SourceCorrectionRequ
 });
 
 /** The calls, in order, so the ORDER of the work is an assertion. */
-function build(recipe: CorrectableRecipe | null = BOOK_RECIPE, latestCorrectionId: string | null = null) {
+function build(recipe: LockedRecipe | null = BOOK_RECIPE, latestCorrectionId: string | null = null) {
     const calls: string[] = [];
     const rewrite = vi.fn<SourceCorrectionsDal['rewriteSource']>(() => {
         calls.push('rewrite');

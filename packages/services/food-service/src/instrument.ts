@@ -30,6 +30,7 @@ if (sentryDsn) {
         enableLogs: true,
         sendDefaultPii: false,
         beforeSend: scrubEvent,
+        beforeSendTransaction: scrubEvent,
         beforeSendLog: scrubLog,
     });
 }

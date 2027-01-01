@@ -18,7 +18,7 @@
  * @sideEffect Every method reads or writes Postgres through the transaction it is given.
  */
 import type { RecipeVisibility } from '@kitchensink/recipe-core';
-import { encodeOrigin } from '@kitchensink/recipe-core/recipe-state';
+import { decodeOrigin, encodeOrigin, type OriginValue } from '@kitchensink/recipe-core/recipe-state';
 import { and, eq, sql } from 'drizzle-orm';
 
 import type { ResolvedProvenance } from '../domain/provenancePolicy.js';
@@ -30,11 +30,16 @@ import { descendantsCte } from './cloneWalks.js';
 import { withDecodedSource } from './decodedSource.js';
 import { activeRecipe } from './recipePredicates.js';
 
+/** The recipe a correction locks: the source a judgement sees, and the origin the row stores. */
+export interface LockedRecipe extends CorrectableRecipe {
+    readonly storedOrigin: OriginValue;
+}
+
 /** What `recordCorrection` stores. */
 export interface CorrectionRecord {
     readonly recipeId: string;
     readonly actorAccountId: string;
-    readonly before: CorrectableRecipe;
+    readonly before: LockedRecipe;
     readonly after: ResolvedProvenance;
     readonly ground: (typeof recipeSourceCorrections.$inferInsert)['ground'];
     readonly reason: string;
@@ -82,11 +87,12 @@ export class SourceCorrectionsDal {
      * @returns The facts, or `undefined` when no active recipe has that id.
      * @sideEffect Row-locks the `recipes` row until the transaction ends.
      */
-    public async lockRecipe(tx: RecipeTx, id: string): Promise<CorrectableRecipe | undefined> {
+    public async lockRecipe(tx: RecipeTx, id: string): Promise<LockedRecipe | undefined> {
         const [row] = await tx
             .select({
                 ownerId: recipes.ownerId,
                 origin: recipes.origin,
+                storedOrigin: recipes.origin,
                 sourceUrl: recipes.sourceUrl,
                 sourceAttribution: recipes.sourceAttribution,
             })
@@ -135,18 +141,19 @@ export class SourceCorrectionsDal {
      */
     public async recordCorrection(tx: RecipeTx, record: CorrectionRecord): Promise<void> {
         const { before, after } = record;
+        const stored = decodeOrigin(before.storedOrigin);
 
         await tx.insert(recipeSourceCorrections).values({
             recipeId: record.recipeId,
             actorAccountId: record.actorAccountId,
-            oldSourceType: before.sourceType,
+            oldSourceType: stored.sourceType,
             newSourceType: after.sourceType,
-            oldSourceKind: before.sourceKind,
+            oldSourceKind: stored.sourceKind,
             newSourceKind: after.sourceKind,
-            oldStatementKind: before.statementKind,
+            oldStatementKind: stored.statementKind,
             newStatementKind: after.statementKind,
             // The correction table keeps both sets until the contract change: its triple columns stay NOT NULL (KTD5).
-            oldOrigin: encodeOrigin(before),
+            oldOrigin: before.storedOrigin,
             newOrigin: encodeOrigin(after),
             oldSourceUrl: before.sourceUrl,
             newSourceUrl: after.sourceUrl,

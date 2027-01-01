@@ -100,33 +100,46 @@ describe('knownHiddenReasonOf', () => {
     });
 });
 
-describe('recipeSchema.hiddenReason (AE3c)', () => {
-    const base = {
-        id: '01HZX0000000000000000000AA',
-        ownerId: '01HZX0000000000000000000BB',
-        title: 'Soup',
-        prepTimeMinutes: 1,
-        cookTimeMinutes: 1,
-        totalTimeMinutes: 2,
-        servings: 2,
-        visibility: 'public',
-        status: 'published',
-        sourceType: 'user_created',
-        hasSubstantiveEdit: false,
-        dietaryFlags: [],
-        tags: [],
-        currentVersion: 1,
-        ratingCount: 0,
-        usesPremiumCapability: false,
-        createdAt: '2026-11-28T00:00:00.000Z',
-        updatedAt: '2026-11-28T00:00:00.000Z',
-    };
+/** A list item with every required field. */
+const base = {
+    id: '01HZX0000000000000000000AA',
+    ownerId: '01HZX0000000000000000000BB',
+    title: 'Soup',
+    prepTimeMinutes: 1,
+    cookTimeMinutes: 1,
+    totalTimeMinutes: 2,
+    servings: 2,
+    visibility: 'public',
+    status: 'published',
+    sourceType: 'user_created',
+    hasSubstantiveEdit: false,
+    dietaryFlags: [],
+    tags: [],
+    currentVersion: 1,
+    ratingCount: 0,
+    usesPremiumCapability: false,
+    createdAt: '2026-11-28T00:00:00.000Z',
+    updatedAt: '2026-11-28T00:00:00.000Z',
+};
 
+describe('recipeSchema.hiddenReason (AE3c)', () => {
     it('parses an item with a reason this build does not know, and keeps it', () => {
         expect(recipeSchema.parse({ ...base, hiddenReason: 'futureReason' }).hiddenReason).toBe('futureReason');
     });
 
     it('parses an item with no reason', () => {
         expect(recipeSchema.parse(base).hiddenReason).toBeUndefined();
+    });
+});
+
+describe('recipeSchema.notKeepableReason (ERASELIST AE8, E5)', () => {
+    it('parses an item with a word this build does not know, and keeps it', () => {
+        expect(recipeSchema.parse({ ...base, notKeepableReason: 'futureWord' }).notKeepableReason).toBe('futureWord');
+    });
+
+    it('is read by a schema without the field, which drops only the field', () => {
+        const older = recipeSchema.omit({ notKeepableReason: true });
+
+        expect(older.parse({ ...base, notKeepableReason: 'source' })).toStrictEqual(older.parse(base));
     });
 });

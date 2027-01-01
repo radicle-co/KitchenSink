@@ -1,16 +1,17 @@
 /**
- * `POST /api/v1/recipes/{id}/photos/confirm` over the REAL HTTP pipeline, its dependencies MOCKED
- * (`docs/CODING_STANDARDS.md` §7.1a): the status of each way the step can end.
+ * The photo upload's `upload-url` and `confirm` steps over the REAL HTTP pipeline, their dependencies MOCKED
+ * (`docs/CODING_STANDARDS.md` §7.1a): the address the first signs, and the status of each way the second can end.
  */
 import 'reflect-metadata';
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { recipePhotoSchema } from '@kitchensink/recipe-core';
+import { parseMediaKey, recipePhotoSchema } from '@kitchensink/recipe-core';
 import type { BootedServiceApp } from '@kitchensink/service-test-harness';
 
 import { makeRecipePhotoRow } from '../../../src/__fixtures__/index.js';
 import type { PhotosDal } from '../../../src/photos/dal/photos.dal.js';
+import { RecipeMediaKeysDal } from '../../../src/media/recipeMediaKeys.dal.js';
 import { PHOTOS_CDN, PHOTOS_DAL, PHOTOS_STORAGE, type PhotoStoragePort } from '../../../src/photos/photos.service.js';
 import { RecipesService } from '../../../src/recipes/recipes.service.js';
 import { ONE_PIXEL_PNG } from '../../../src/photos/__fixtures__/pictureBytes.js';
@@ -21,7 +22,9 @@ import { bootMockedRecipeApp } from '../../../tests/support/mockedRecipeApp.js';
 
 const COOK = '01J000000000000000000FREE0';
 const RECIPE_ID = '00000000-0000-4000-8000-00000000a001';
-const KEY = `recipes/${COOK}/${RECIPE_ID}/photos/one`;
+const OWNER_KEY = '6f1c2b7a-3d4e-4f5a-9b6c-7d8e9f0a1b2c';
+const RECIPE_KEY = '0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d';
+const KEY = `recipes/${OWNER_KEY}/${RECIPE_KEY}/photos/one`;
 
 const dal = {
     findByKey: vi.fn<PhotosDal['findByKey']>(),
@@ -30,6 +33,7 @@ const dal = {
     removeUnlessSaved: vi.fn<PhotosDal['removeUnlessSaved']>(),
 };
 const storage = {
+    presignUpload: vi.fn<PhotoStoragePort['presignUpload']>(),
     readAtMost: vi.fn<PhotoStoragePort['readAtMost']>(),
     putObject: vi.fn<PhotoStoragePort['putObject']>(),
 };
@@ -57,6 +61,13 @@ beforeAll(async () => {
         doubles: [
             { provide: RecipesService, useValue: { findOwnedRecipe: () => Promise.resolve({ ownerId: COOK }) } },
             { provide: PHOTOS_DAL, useValue: dal },
+            {
+                provide: RecipeMediaKeysDal,
+                useValue: {
+                    findByRecipe: () =>
+                        Promise.resolve({ ownerKey: parseMediaKey(OWNER_KEY), recipeKey: parseMediaKey(RECIPE_KEY) }),
+                },
+            },
             { provide: PHOTOS_STORAGE, useValue: storage },
             { provide: PHOTOS_CDN, useValue: { invalidate: () => Promise.resolve() } },
         ],
@@ -64,6 +75,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+    storage.presignUpload.mockReset().mockResolvedValue({ uploadUrl: 'https://store.example/put', expiresIn: 900 });
     dal.findByKey.mockReset().mockResolvedValue(undefined);
     dal.create.mockReset().mockResolvedValue(SAVED);
     dal.findByRecipe.mockReset().mockResolvedValue([SAVED]);
@@ -74,6 +86,25 @@ beforeEach(() => {
 
 afterAll(async () => {
     await booted.close();
+});
+
+describe('asking for an upload address (integration: real pipeline, mocked dependencies)', () => {
+    it('signs and answers an address under the media keys of the recipe, with neither id in it', async () => {
+        const response = await asPrincipal(COOK, () =>
+            fetch(`${booted.baseUrl}/api/v1/recipes/${RECIPE_ID}/photos/upload-url`, {
+                method: 'POST',
+                headers: { authorization: bearerFor(COOK), 'content-type': 'application/json' },
+                body: JSON.stringify({ fileName: 'soup.png', contentType: 'image/png', fileSize: 1000 }),
+            }),
+        );
+        const signed = storage.presignUpload.mock.calls[0]?.[0].s3Key;
+
+        expect(response.status).toBe(200);
+        expect(await response.json()).toMatchObject({ key: signed });
+        expect(signed.startsWith(`recipes/${OWNER_KEY}/${RECIPE_KEY}/photos/`)).toBe(true);
+        expect(signed).not.toContain(COOK);
+        expect(signed).not.toContain(RECIPE_ID);
+    });
 });
 
 describe('confirming a photo upload (integration: real pipeline, mocked dependencies)', () => {

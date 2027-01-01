@@ -11,7 +11,8 @@
  * @pattern Adapter over an element's `scrollBy`
  * @sideEffect `by` scrolls the track.
  */
-import { UNMEASURED_EXTENT, scrollBehaviorOf, type ScrollExtent } from '@commise/ui/horizontal-scroller';
+import { UNMEASURED_EXTENT, type ScrollExtent } from '@commise/ui/horizontal-scroller';
+import { scrollBehaviorOf } from '@commise/ui/motion';
 
 import { pageStepOf } from './railScroll.js';
 

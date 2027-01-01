@@ -551,14 +551,19 @@ honoured on Android only. So a field's error reaches a screen reader as its `acc
   `automaticallyAdjustKeyboardInsets`, and that path compares against the keyboard top, not a pinned bar
   (`RCTScrollViewComponentView.mm`, `_keyboardWillChangeFrame`). With `KeyboardAvoider`'s padding nothing scrolls,
   so a field can sit under the keyboard or the pinned bar (SC 2.4.11).
-- **The rule.** `RevealRequest` becomes a discriminated union on `kind` (`list`, `arrival`, `focus`, `target`), each
-  member carrying only what it needs: a `list` has `below`, an `arrival` has `above`, a `focus` has neither. Making
+- **The rule.** `RevealRequest` becomes a discriminated union on `kind` (`list`, `arrival`, `focus`, `typed`, `target`), each
+  member carrying only what it needs: a `list` has `below`, an `arrival` has `above`, a `focus` and a `typed` have neither. Making
   the shape a union, rather than adding a fourth `kind` to an interface whose `below` and `above` mean nothing for it,
   turns a request that carries a field it cannot use into a compile error. `Input.native`, `TextArea.native` and
   `Combobox.native` send a `focus` request on focus and release it on blur. The host shows the field by the smallest
   scroll (`spanTarget`), checked when the request arrives, and lays no blank space out.
   **A focus stays armed until the field blurs**, and re-checks each time the visible area gets SHORTER: the keyboard
-  rises, and then the pinned footer settles, and the field must end inside the last of those. It never re-checks when
+  rises, and then the pinned footer settles, and the field must end inside the last of those. Once the cook scrolls the page, a shorter area moves it only when
+  it covers the field's bottom edge, or the end it was shown with, that was in view since that scroll. A new focus
+  request ends that (#793), and so does typing: each field that sends a `focus` also sends `typed` on change, which
+  forgets the scroll and moves nothing by itself, so the next shorter area holds the field again. The recipe
+  editor and the dialog body report the cook's scroll. `AuthScreenFrame` reports only the iPhone's status-bar tap,
+  because a drag there blurs the field. A sheet holds no focus. It never re-checks when
   the area gets taller or the content resizes, so the cook's own scrolling is not undone. (The earlier text, "at most
   once", would have shown the field above the keyboard and then lost it behind the footer.) A `Combobox` whose list
   opens still sends its `list` request: while a list is armed or open the host skips the focus check, and checks it

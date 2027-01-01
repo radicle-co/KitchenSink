@@ -180,7 +180,9 @@ describe('useAccountEraseFlow', () => {
         });
     });
 
-    it.each(['complete', 'failed'] as const)('says the wait ended when a waited-for read ends %s', (end) => {
+    const WARNING = 'Your recipes didn’t load. If you erase now, all your private recipes are deleted.';
+
+    it.each(['complete', 'failed'] as const)('tells the cook once that a waited-for read ended %s', (end) => {
         const { result, reads } = setup({ recipes: { state: 'loading', loaded: 0 } });
 
         act(() => {
@@ -189,11 +191,92 @@ describe('useAccountEraseFlow', () => {
         expect(result.current.announcement).toBe('');
         reads(end === 'complete' ? complete([]) : { state: 'failed' });
 
-        expect(result.current.announcement).toBe(
-            end === 'complete'
-                ? accountDangerMessages.en.erase.recipesReady
-                : accountDangerMessages.en.erase.recipesError,
+        // A failed read is not announced here: the warning at the button is its own spoken line.
+        expect(result.current.announcement).toBe(end === 'complete' ? accountDangerMessages.en.erase.recipesReady : '');
+        expect(result.current.waitLine).toBe(end === 'complete' ? undefined : WARNING);
+    });
+
+    it('warns at the button when the list failed before the phrase was typed, and the button works', async () => {
+        const { result, steps } = setup({ recipes: { state: 'failed' } });
+
+        expect(result.current.waitLine).toBeUndefined();
+        act(() => {
+            result.current.onPhraseChange(PHRASE);
+        });
+
+        expect(result.current.waitLine).toBe(WARNING);
+        expect(result.current.confirm.disabled).toBe(false);
+        act(() => {
+            result.current.confirm.onPress();
+        });
+        await waitFor(() => {
+            expect(steps.eraseRecipes).toHaveBeenCalledWith({ confirmationPhrase: PHRASE, publishRecipeIds: [] });
+        });
+    });
+
+    it('takes the waiting line’s place when the list fails, and goes with the phrase', () => {
+        const { result, reads } = setup({ recipes: { state: 'loading', loaded: 0 } });
+
+        act(() => {
+            result.current.onPhraseChange(PHRASE);
+        });
+        reads({ state: 'failed' });
+        expect(result.current.waitLine).toBe(WARNING);
+
+        act(() => {
+            result.current.onPhraseChange('ERASE MY DAT');
+        });
+        expect(result.current.waitLine).toBeUndefined();
+    });
+
+    it('keeps the warning while the first request runs, and after it is refused', async () => {
+        let refuse = (): void => undefined;
+        const eraseRecipes = vi.fn(
+            () =>
+                new Promise<undefined>((_resolve, reject) => {
+                    refuse = () => {
+                        reject(new Error('refused'));
+                    };
+                }),
         );
+        const { result } = setup({ recipes: { state: 'failed' }, steps: { eraseRecipes } });
+
+        act(() => {
+            result.current.onPhraseChange(PHRASE);
+        });
+        act(() => {
+            result.current.confirm.onPress();
+        });
+        await waitFor(() => {
+            expect(result.current.confirm.busy).toBe(true);
+        });
+        expect(result.current.waitLine).toBe(WARNING);
+
+        act(() => {
+            refuse();
+        });
+        await waitFor(() => {
+            expect(result.current.errorLine).toBe(accountDangerMessages.en.erase.error);
+        });
+        expect(result.current.waitLine).toBe(WARNING);
+    });
+
+    it('does not warn once the recipe step was accepted, though its list had failed', async () => {
+        const eraseAccount = vi.fn(() => Promise.reject(new Error('refused')));
+        const { result } = setup({ recipes: { state: 'failed' }, steps: { eraseAccount } });
+
+        act(() => {
+            result.current.onPhraseChange(PHRASE);
+        });
+        act(() => {
+            result.current.confirm.onPress();
+        });
+        await waitFor(() => {
+            expect(result.current.errorLine).toBe(accountDangerMessages.en.erase.errorUnfinished);
+        });
+
+        expect(result.current.confirm.disabled).toBe(false);
+        expect(result.current.waitLine).toBeUndefined();
     });
 
     it('says no end of a wait that was not showing', () => {
@@ -242,7 +325,8 @@ describe('useAccountEraseFlow', () => {
             reads({ state: 'loading', loaded: 0 });
         });
 
-        expect(result.current.waitLine).toBeUndefined();
+        // The press was made without a list, so its warning stays; the new read does not put a wait there.
+        expect(result.current.waitLine).toBe(WARNING);
 
         act(() => {
             reads(complete([recipe('a')]));

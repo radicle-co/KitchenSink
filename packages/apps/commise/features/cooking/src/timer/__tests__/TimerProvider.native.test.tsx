@@ -2,8 +2,15 @@
 import { afterEach, describe } from 'vitest';
 import { cleanup } from '@testing-library/react';
 
+import { heldKeepAwakeTags } from '@commise/ui/testing/expo-keep-awake';
+
 import { timerProviderCases } from './timerProviderCases.js';
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    heldKeepAwakeTags.clear();
+});
 
-describe('TimerProvider (native)', timerProviderCases);
+describe('TimerProvider (native)', () => {
+    timerProviderCases(() => heldKeepAwakeTags.size);
+});

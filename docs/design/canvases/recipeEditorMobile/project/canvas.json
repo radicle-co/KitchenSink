@@ -1605,6 +1605,41 @@
       "w": 390,
       "h": 1884,
       "title": "Recipe editor, blocked save at the largest text (mobile, iPhone 390)"
+    },
+    "RecipeEditorWordRefusedAndroid384.dc.html": {
+      "x": 0,
+      "y": 35728,
+      "w": 384,
+      "h": 6113,
+      "title": "Recipe editor, a word that can’t go public (mobile, Android 384)"
+    },
+    "RecipeEditorWordRefusedIphone390.dc.html": {
+      "x": 464,
+      "y": 35728,
+      "w": 390,
+      "h": 6093,
+      "title": "Recipe editor, a word that can’t go public (mobile, iPhone 390)"
+    },
+    "RecipeEditorEditRefusedAndroid384.dc.html": {
+      "x": 0,
+      "y": 42341,
+      "w": 384,
+      "h": 4836,
+      "title": "Recipe editor, a change that can’t go public (mobile, Android 384)"
+    },
+    "RecipeEditorEditRefusedIphone390.dc.html": {
+      "x": 464,
+      "y": 42341,
+      "w": 390,
+      "h": 4860,
+      "title": "Recipe editor, a change that can’t go public (mobile, iPhone 390)"
+    },
+    "RecipeEditorEditRefusedLargeTextIphone390.dc.html": {
+      "x": 934,
+      "y": 42341,
+      "w": 390,
+      "h": 4567,
+      "title": "Recipe editor, a change that can’t go public (mobile, iPhone 390, largest text)"
     }
   },
   "order": [
@@ -1835,7 +1870,12 @@
     "RecipeEditorHeldSaveIphone390.dc.html",
     "RecipeEditorHeldSaveAndroid384.dc.html",
     "RecipeEditorHeldSaveIpad820.dc.html",
-    "RecipeEditorHeldSaveLargeTextIphone390.dc.html"
+    "RecipeEditorHeldSaveLargeTextIphone390.dc.html",
+    "RecipeEditorWordRefusedAndroid384.dc.html",
+    "RecipeEditorWordRefusedIphone390.dc.html",
+    "RecipeEditorEditRefusedAndroid384.dc.html",
+    "RecipeEditorEditRefusedIphone390.dc.html",
+    "RecipeEditorEditRefusedLargeTextIphone390.dc.html"
   ],
   "notes": {
     "row0": {
@@ -1877,6 +1917,20 @@
       "x": 0,
       "y": 26064,
       "text": "Recipe editor, state boxes after a save: mobile, Android 384",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "rowWordRefused": {
+      "x": 0,
+      "y": 35468,
+      "text": "Recipe editor, a word that can’t go public: mobile, iPhone 390 and Android 384",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "rowEditRefused": {
+      "x": 0,
+      "y": 42081,
+      "text": "Recipe editor, a change that can’t go public: mobile, iPhone 390 and Android 384",
       "kind": "title1",
       "maxW": 2400
     }

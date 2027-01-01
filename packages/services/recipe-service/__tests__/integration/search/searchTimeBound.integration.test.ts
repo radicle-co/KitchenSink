@@ -35,6 +35,7 @@ const search = vi.fn(async (_filters: RecipeSearchFilters): Promise<RecipeSearch
         ],
     },
     total: 0,
+    rowCount: 0,
 }));
 
 /**

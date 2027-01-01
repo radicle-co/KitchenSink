@@ -20,6 +20,25 @@ function endOf(timer: Exclude<KeptTimer, { state: 'paused' }>): number {
 }
 
 /**
+ * The instant a kept entry ends: 24 h after the later of its last touch and every timer's end. A paused timer adds
+ * nothing, and a `page` entry counts its last touch only.
+ *
+ * @param entry - The recipe's kept entry.
+ * @param recipeTimers - That recipe's timers.
+ * @returns Epoch ms. Pure.
+ */
+export function sessionEndsAt(entry: KeptEntry, recipeTimers: readonly KeptTimer[]): number {
+    return anchorOf(entry, recipeTimers) + END_AFTER_MS;
+}
+
+/** The instant idle time is counted from. */
+function anchorOf(entry: KeptEntry, recipeTimers: readonly KeptTimer[]): number {
+    return entry.kind === 'page'
+        ? ms(entry.lastTouch)
+        : Math.max(ms(entry.lastTouch), ...recipeTimers.flatMap((t) => (t.state === 'paused' ? [] : [endOf(t)])));
+}
+
+/**
  * Classifies a kept entry as resume straight, ask first or ended.
  *
  * @param entry - The recipe's kept entry.
@@ -30,11 +49,7 @@ function endOf(timer: Exclude<KeptTimer, { state: 'paused' }>): number {
  * boundary is "at or after". A `page` entry is only `resumeStraight` or `ended`, 24 h after its last touch.
  */
 export function sessionClock(entry: KeptEntry, recipeTimers: readonly KeptTimer[], now: string): SessionClockVerdict {
-    const anchor =
-        entry.kind === 'page'
-            ? ms(entry.lastTouch)
-            : Math.max(ms(entry.lastTouch), ...recipeTimers.flatMap((t) => (t.state === 'paused' ? [] : [endOf(t)])));
-    const idle = Math.max(0, ms(now) - anchor);
+    const idle = Math.max(0, ms(now) - anchorOf(entry, recipeTimers));
 
     if (idle >= END_AFTER_MS) {
         return 'ended';

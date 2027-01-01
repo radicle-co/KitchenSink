@@ -12,6 +12,7 @@
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import type { RecipeVersion } from '@kitchensink/recipe-core';
 
+import { ObjectStorageError } from '../common/objectStorage.error.js';
 import { upgradeStoredSnapshot } from './snapshotUpgrade.js';
 
 /** DI token for the {@link VersionArchiveReader}. */
@@ -53,26 +54,29 @@ export function createS3VersionArchiveReader(config: S3VersionArchiveConfig): Ve
 
     return {
         async read(key: string): Promise<RecipeVersion | undefined> {
+            let text: string | undefined;
+
             try {
                 const response = await client.send(new GetObjectCommand({ Bucket: config.bucket, Key: key }));
-
-                if (response.Body === undefined) {
-                    return undefined;
-                }
-
-                const archived = JSON.parse(await response.Body.transformToString()) as RecipeVersion;
-
-                // An ARCHIVED snapshot is the oldest data in the system by construction — it is only ever
-                // written for versions evicted past the DB retention window — so it is the read path MOST
-                // likely to hold a pre-U8 quantity. Same upgrade as the DB row's; see `snapshotUpgrade.ts`.
-                return { ...archived, snapshot: upgradeStoredSnapshot(archived.snapshot) };
+                text = await response.Body?.transformToString();
             } catch (error) {
                 if (isNotFound(error)) {
                     return undefined;
                 }
 
-                throw error;
+                throw new ObjectStorageError('GetObject', error);
             }
+
+            if (text === undefined) {
+                return undefined;
+            }
+
+            const archived = JSON.parse(text) as RecipeVersion;
+
+            // An ARCHIVED snapshot is the oldest data in the system by construction — it is only ever written for
+            // versions evicted past the DB retention window — so it is the read path MOST likely to hold a pre-U8
+            // quantity. Same upgrade as the DB row's; see `snapshotUpgrade.ts`.
+            return { ...archived, snapshot: upgradeStoredSnapshot(archived.snapshot) };
         },
     };
 }

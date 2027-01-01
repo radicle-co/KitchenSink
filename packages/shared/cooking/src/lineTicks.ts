@@ -1,6 +1,5 @@
 import { stepAt } from './cookingSteps.js';
 import type { CookingStep } from './cookingSteps.js';
-import { InvalidLineIndexError } from './errors.js';
 
 /** One line of one step. Both indexes are 0-based. */
 export interface LineKey {
@@ -10,23 +9,14 @@ export interface LineKey {
 
 /**
  * The cook's line ticks for one cooking session. An array of keys rather than a `Set`, so the state survives a JSON
- * round trip (the session's own rule, `types.ts`).
+ * round trip.
  *
  * These are session ticks, not the recipe's ingredient cook marks. They are keyed by the cooking step's index
- * (`cookingStepsOf`) and the line's index, and are valid only while the step's text is unchanged; storing them is the
- * resume story's work (FR-040).
+ * (`cookingStepsOf`) and the line's index, and are valid only while the step's text is unchanged. The kept session
+ * stores them with that text's digest.
  */
 export interface LineTicks {
     readonly ticked: readonly LineKey[];
-}
-
-/**
- * A session with no line ticked: the start, and "Cook it again".
- *
- * @returns The empty state. Pure.
- */
-export function createLineTicks(): LineTicks {
-    return { ticked: [] };
 }
 
 const sameKey = (a: LineKey, b: LineKey): boolean => a.stepIndex === b.stepIndex && a.lineIndex === b.lineIndex;
@@ -37,42 +27,6 @@ const sameKey = (a: LineKey, b: LineKey): boolean => a.stepIndex === b.stepIndex
  */
 const isLineOf = (lineIndex: number, lineCount: number): boolean =>
     Number.isInteger(lineIndex) && lineIndex >= 0 && lineIndex < lineCount;
-
-/**
- * Ticks one line. Ticking a ticked line changes nothing.
- *
- * @param ticks - The current ticks.
- * @param key - The line to tick.
- * @param steps - The cooking steps (`cookingStepsOf`); the line count is read from the named step, never passed in.
- * @returns The new ticks. Pure.
- * @throws {InvalidTotalStepsError} When the recipe has no steps.
- * @throws {InvalidStepIndexError} When `key.stepIndex` is not an index of `steps`.
- * @throws {InvalidLineIndexError} When `key.lineIndex` is not a line of that step.
- */
-export function tickLine(ticks: LineTicks, key: LineKey, steps: readonly CookingStep[]): LineTicks {
-    const lineCount = stepAt(steps, key.stepIndex).lines.length;
-
-    if (!isLineOf(key.lineIndex, lineCount)) {
-        throw new InvalidLineIndexError(key.lineIndex, lineCount);
-    }
-
-    if (isLineTicked(ticks, key)) {
-        return ticks;
-    }
-
-    return { ticked: [...ticks.ticked, { stepIndex: key.stepIndex, lineIndex: key.lineIndex }] };
-}
-
-/**
- * Unticks one line. A line above the focus becomes the focus again. Unticking an unticked line changes nothing.
- *
- * @param ticks - The current ticks.
- * @param key - The line to untick.
- * @returns The new ticks. Pure.
- */
-export function untickLine(ticks: LineTicks, key: LineKey): LineTicks {
-    return isLineTicked(ticks, key) ? { ticked: ticks.ticked.filter((ticked) => !sameKey(ticked, key)) } : ticks;
-}
 
 /**
  * Whether one line is ticked.

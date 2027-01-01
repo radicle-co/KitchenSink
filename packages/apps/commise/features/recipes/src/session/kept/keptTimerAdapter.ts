@@ -30,7 +30,12 @@ export function activeTimerOf(timer: KeptTimer): ActiveTimer {
         case 'running':
             return { ...shared, kind: 'running', endsAt: Date.parse(timer.endsAt) };
         case 'paused':
-            return { ...shared, kind: 'paused', remainingMs: timer.remainingMs };
+            return {
+                ...shared,
+                kind: 'paused',
+                remainingMs: timer.remainingMs,
+                pausedAt: Date.parse(timer.pausedAt),
+            };
         case 'ringing':
             return { ...shared, kind: 'ringing', endedAt: Date.parse(timer.endedAt) };
         case 'endedAway':
@@ -41,16 +46,14 @@ export function activeTimerOf(timer: KeptTimer): ActiveTimer {
 /**
  * The stored form of a reducer's timer.
  *
- * `pausedAt` is the instant a pause was made, which the reducer does not hold: it carries over from a paused prior,
- * else it is `nowMs`, the clock of the command that paused it. `announcedAt` belongs to an ended-away timer's run, so
- * it carries only from an ended-away prior of the same run.
+ * `announcedAt` belongs to an ended-away timer's run and the reducer does not hold it, so it carries only from an
+ * ended-away prior of the same run.
  *
  * @param timer - The timer as the reducer holds it. Its label is not written.
  * @param prior - The stored timer of the same id before this change, when there was one.
- * @param nowMs - The clock of the change, in ms.
  * @returns The timer as the record holds it. Pure.
  */
-export function keptTimerOf(timer: ActiveTimer, prior: KeptTimer | undefined, nowMs: number): KeptTimer {
+export function keptTimerOf(timer: ActiveTimer, prior: KeptTimer | undefined): KeptTimer {
     const { id, run, recipeId, stepIndex, stepDigest, ordinal, durationMs, origin } = timer;
     const shared = { id, run, recipeId, stepIndex, stepDigest, ordinal, durationMs, origin };
 
@@ -62,7 +65,7 @@ export function keptTimerOf(timer: ActiveTimer, prior: KeptTimer | undefined, no
                 ...shared,
                 state: 'paused',
                 remainingMs: timer.remainingMs,
-                pausedAt: prior?.state === 'paused' ? prior.pausedAt : new Date(nowMs).toISOString(),
+                pausedAt: new Date(timer.pausedAt).toISOString(),
             };
         case 'ringing':
             return { ...shared, state: 'ringing', endedAt: new Date(timer.endedAt).toISOString() };

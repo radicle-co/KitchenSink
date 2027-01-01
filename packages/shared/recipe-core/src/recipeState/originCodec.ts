@@ -8,7 +8,7 @@
  * field and no client changes.
  *
  * @pattern Registry — {@link ORIGIN_STORED_SOURCE}, one row per {@link Origin} key; `satisfies` makes a missing value a build failure.
- * @pattern Codec — {@link encodeOrigin} and {@link decodeOrigin} are one total mapping that refuses what it cannot represent.
+ * @pattern Codec — {@link encodeOrigin} and {@link decodeOrigin} are one mapping that refuses what it cannot represent.
  */
 import type { RecipeSourceKind, RecipeSourceType, RecipeStatementKind } from '../recipe.types.js';
 import { Origin } from './recipeStateValues.js';
@@ -97,20 +97,18 @@ export function encodeOrigin(source: OriginSource): OriginValue {
 }
 
 /**
- * The triple a stored origin reads as. `commiseWritten` is refused: it has no wire mapping in this release and nothing writes it
- * (KTD7), so a row holding it is unreadable by design until 003B ships its read mapping.
+ * The stored source of an origin: its {@link ORIGIN_STORED_SOURCE} row. A reader takes it through `readSourceOf`.
  *
  * @param origin - A `recipes.origin` value.
- * @returns The triple. Pure.
- * @throws {UnmappedOriginError} For `commiseWritten` and for an unknown value.
+ * @returns The row. Pure.
+ * @throws {UnmappedOriginError} For a value this release does not know.
  */
-export function decodeOrigin(origin: string): OriginSource {
+export function decodeOrigin(origin: string): StoredSource {
     const key = ORIGIN_KEYS.find((candidate) => Origin[candidate] === origin);
-    const stored: StoredSource | undefined = key === undefined ? undefined : ORIGIN_STORED_SOURCE[key];
 
-    if (stored === undefined || stored.sourceType === 'commise_written') {
+    if (key === undefined) {
         throw new UnmappedOriginError('This origin has no mapping to a source in this release.', origin);
     }
 
-    return stored;
+    return ORIGIN_STORED_SOURCE[key];
 }

@@ -449,3 +449,23 @@ describe('AccountEraseForm (web) — the ACCOUNT-erasure leg has its own busy an
         });
     });
 });
+
+/** The dialog is opened by a sibling row, which the dialog library cannot find again by itself. */
+describe('AccountEraseForm (web) — closing the dialog', () => {
+    it.each<[string, (user: ReturnType<typeof userEvent.setup>) => Promise<void>]>([
+        ['Escape', (user) => user.keyboard('{Escape}')],
+        ['Cancel', (user) => user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))],
+    ])('gives the focus back to the row that opened it, after %s', async (_how, close) => {
+        const user = userEvent.setup();
+        renderForm();
+        const row = screen.getByRole('button', { name: 'Erase my data' });
+        await user.click(row);
+
+        await close(user);
+
+        await vi.waitFor(() => {
+            expect(screen.queryByRole('dialog')).toBeNull();
+            expect(document.activeElement).toBe(row);
+        });
+    });
+});

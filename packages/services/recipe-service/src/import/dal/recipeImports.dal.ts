@@ -18,7 +18,7 @@
  */
 import { and, desc, eq, sql } from 'drizzle-orm';
 
-import type { Writer } from '../../database/unitOfWork.js';
+import { withTransaction, type RecipeTx, type Writer } from '../../database/unitOfWork.js';
 import type { RecipeDrizzle } from '../../database/client.js';
 import {
     IMPORT_VISIBILITIES,
@@ -131,10 +131,20 @@ export class RecipeImportsDal {
     public constructor(private readonly db: RecipeDrizzle) {}
 
     /**
+     * Run `fn` as one transaction, so a header and its first item stand or fall together.
+     *
+     * @sideEffect Opens a transaction; every write `fn` makes through `tx` commits or rolls back together.
+     */
+    public async transaction<T>(fn: (tx: RecipeTx) => Promise<T>): Promise<T> {
+        return withTransaction(this.db, fn);
+    }
+
+    /**
      * Create the header, or answer the one that exists.
      *
      * @param userId - The verified caller.
      * @param input - The client-minted id and the choices.
+     * @param db - The transaction to join; the base client by default.
      * @returns `created`; `existing` when the caller already holds this id; `foreign` when someone else does.
      * @sideEffect Writes `recipe_imports` once.
      */
@@ -146,14 +156,16 @@ export class RecipeImportsDal {
             readonly visibility: ImportVisibility;
             readonly expectedTotal: number;
         },
+        db: Pick<Writer, 'insert' | 'select'> = this.db,
     ): Promise<InsertHeaderOutcome> {
-        const created = await this.db
+        const created = await db
             .insert(recipeImports)
             .values({ ...input, userId })
             .onConflictDoNothing()
             .returning({ id: recipeImports.id });
 
-        const found = await this.selectHeader(input.id);
+        // Read through the same handle: a header this transaction wrote is invisible to any other.
+        const found = await this.selectHeader(input.id, db);
 
         if (found === undefined) {
             throw new Error('the import header vanished between its insert and its read');
@@ -357,8 +369,11 @@ export class RecipeImportsDal {
         return result.rows[0]?.count ?? 0;
     }
 
-    private async selectHeader(importId: string): Promise<ImportHeader | undefined> {
-        const [found] = await this.db
+    private async selectHeader(
+        importId: string,
+        db: Pick<Writer, 'select'> = this.db,
+    ): Promise<ImportHeader | undefined> {
+        const [found] = await db
             .select({ row: recipeImports, createdAtIso: CREATED_AT_ISO })
             .from(recipeImports)
             .where(eq(recipeImports.id, importId));

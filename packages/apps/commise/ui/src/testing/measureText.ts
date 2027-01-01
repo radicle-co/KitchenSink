@@ -57,7 +57,7 @@ export function asLoadedFace(face: string): LoadedFace {
  * @returns The parsed font.
  * @throws Error when the face is not one the app loads.
  */
-function fontOf(face: LoadedFace): opentype.Font {
+export function loadFont(face: LoadedFace): opentype.Font {
     const cached = fonts.get(face);
 
     if (cached !== undefined) {
@@ -98,7 +98,7 @@ function fontOf(face: LoadedFace): opentype.Font {
  * @returns The line's width in px, kerning applied.
  */
 export function measureTextWidth(text: string, face: LoadedFace, fontSize: number): number {
-    const font = fontOf(face);
+    const font = loadFont(face);
 
     return text === '' ? 0 : font.getAdvanceWidth(text, fontSize, { kerning: true });
 }

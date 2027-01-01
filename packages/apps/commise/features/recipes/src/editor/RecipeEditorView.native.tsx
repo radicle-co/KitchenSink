@@ -15,7 +15,8 @@
  *   in height the header goes too (`useTopBarCollapsed`): Back closes the keyboard and brings it back;
  * - an ingredient field whose list opens behind the bar or the keyboard is revealed (`useFieldRevealHost`), over the
  *   host's one scroller; and the cook's drag on that scroller closes an open food list unless it began on the list
- *   (`useScrollerDragHost`).
+ *   (`useScrollerDragHost`). A drag or a status-bar tap also tells the reveal the cook scrolled, so a header that grows
+ *   does not pull the page back to the focused field.
  *
  * No back-to-top control (D3): a second tap on the tab and the iOS status-bar tap do that job. × never asks.
  *
@@ -123,13 +124,14 @@ const EditorScreen: FC<RecipeEditorViewProps & { readonly bind: ScrollBind }> = 
     // render's `handle` holds it (`ScrollHostApi.handle`).
     const scroller = host.handle.current;
     const reveal = useFieldRevealHost({ current: revealScrollerOf(scroller) });
-    // The cook's drag on the page: it releases a section jump's hold (the host's), and closes an open food list unless
-    // it began on that list (`ScrollerDragContext`).
+    // The cook's drag on the page: it releases a section jump's hold (the host's), closes an open food list unless it
+    // began on that list (`ScrollerDragContext`), and tells the field reveal the cook scrolled.
     const drag = useScrollerDragHost();
 
     const onScrollBeginDrag = (): void => {
         bind.onScrollBeginDrag();
         drag.onScrollBeginDrag();
+        reveal.onCookScroll();
     };
 
     // A jump moves the screen-reader cursor to the section's heading: each section counts the jumps that landed on it, and
@@ -225,6 +227,7 @@ const EditorScreen: FC<RecipeEditorViewProps & { readonly bind: ScrollBind }> = 
                                 {...bind}
                                 testID="pinnedHeaderScroller"
                                 onScrollBeginDrag={onScrollBeginDrag}
+                                onScrollToTop={reveal.onCookScroll}
                                 style={styles.scroll}
                                 contentContainerStyle={[styles.content, { paddingHorizontal: gutter }]}
                                 keyboardShouldPersistTaps="handled"

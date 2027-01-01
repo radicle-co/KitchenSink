@@ -8,7 +8,7 @@
  */
 import { parse } from 'tldts';
 
-import { withoutInvisible } from './invisibleCharacters.js';
+import { withoutInvisible, withoutJoiners } from './invisibleCharacters.js';
 
 /** A link with its scheme: a web or mail link, or any scheme before a double slash. */
 const LINK = /https?:|mailto:|[a-z]:\/\//iu;
@@ -72,7 +72,7 @@ function wordsAfterDots(text: string, dotted: RegExp): readonly string[] {
  */
 export function holdsAddress(text: string): boolean {
     // The copy drops the two joiners as well: between two letters of a site's name they show as nothing.
-    const copy = withoutInvisible(text.normalize('NFKC')).replace(/[\u200c\u200d]/gu, '');
+    const copy = withoutJoiners(withoutInvisible(text.normalize('NFKC')));
 
     return (
         LINK.test(copy) ||

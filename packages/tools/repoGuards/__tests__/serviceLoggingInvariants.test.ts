@@ -4,7 +4,12 @@
  *
  * ## The class of defect this exists for
  *
- * Every gate here catches one shape: **a log line silently goes nowhere, and an absence of logs is what a
+ * L1 to L6 are about a service's logging; L7, on the hooks that clean reports, says on its own docblock what it
+ * reads. L7 finds its subjects by the import and the call, not by the manifest, and is proven against its own planted
+ * starts rather than the fake service below. L8 reads only `.stack` reads, in the services that write their logs through
+ * the shared sink. L9 reads only whether a logger call of an error handler names its error, in recipe-service alone.
+ *
+ * Each logging gate catches one shape: **a log line silently goes nowhere, and an absence of logs is what a
  * healthy quiet system looks like.** That is the worst failure mode an observability component has, and this
  * repository has now shipped it twice:
  *
@@ -22,7 +27,7 @@
  *
  * ## Why adoption is DISCOVERED from the manifest
  *
- * A service is a subject of these gates iff its own `package.json` declares the dependency. A sixth service
+ * A service is a subject of the logging gates iff its own `package.json` declares the dependency. A sixth service
  * is therefore covered the day its manifest lands, and no service can opt out by not being named here — the
  * failure mode `serviceInfraWiringInvariants.test.ts` records for its own predecessors, where "a list is not
  * a check when the list is the thing that is wrong".
@@ -33,7 +38,7 @@
  * the docstrings of every module it guards — `NestRoutedLogger.ts` explains the rule by quoting it. A text
  * gate would report its own rationale, or pass on a comment; that trap has been sprung twice in this
  * repository (`serviceSources.ts` records it). Every predicate below reads the TypeScript AST, where
- * comments are trivia, and every predicate is fired at {@link VIOLATING_SERVICE}.
+ * comments are trivia, and every logging predicate is fired at {@link VIOLATING_SERVICE}.
  */
 import { describe, expect, it } from 'vitest';
 import ts from 'typescript';
@@ -55,6 +60,8 @@ import {
     visit,
 } from './serviceSources.js';
 import { nestFactoryCreateCalls } from './nestFactoryCreateCalls.js';
+import { parseModule } from './appSources.js';
+import { localsOf, valueBindingsOf } from './moduleBindings.js';
 
 /** The package whose adoption makes a service a subject of these gates. */
 const PACKAGE = '@kitchensink/service-logging';
@@ -452,6 +459,121 @@ function unadoptedNestServices(services: readonly DiscoveredService[]): readonly
         );
 }
 
+/**
+ * L7 — every TypeScript start of the tracker cleans both kinds of report: `beforeSend` for errors and
+ * `beforeSendTransaction` for transactions. The second is asked of every start, with or without a sample rate in
+ * the call, because the SDK also reads the rate from the environment.
+ *
+ * Its subjects are found by the import and the call, so a start in a new file is covered without being named.
+ *
+ * @param source - One production file.
+ * @returns One finding per way a start can leave a report uncleaned.
+ */
+function uncleanedStarts(source: SourceFile): readonly string[] {
+    return sentryStarts(source).flatMap((start) => {
+        const options = start.arguments.at(0);
+
+        if (options === undefined || !ts.isObjectLiteralExpression(options)) {
+            return [`${source.file}: the tracker is not started with an object literal`];
+        }
+
+        const properties = objectProperties(options);
+        const findings: string[] = [];
+        const errorHook = properties.get('beforeSend');
+        const transactionHook = properties.get('beforeSendTransaction');
+
+        if (errorHook === undefined || !cleansFirst(errorHook)) {
+            findings.push(`${source.file}: beforeSend does not clean the event with scrubEvent first`);
+        }
+
+        if (transactionHook === undefined || referenceText(transactionHook) !== 'scrubEvent') {
+            findings.push(`${source.file}: beforeSendTransaction is not scrubEvent`);
+        }
+
+        if (spreadsOverHooks(options, [errorHook, transactionHook])) {
+            findings.push(`${source.file}: a spread after a report hook can replace it`);
+        }
+
+        return findings;
+    });
+}
+
+/** The calls of `init` from a `@sentry/*` package in a file, through a namespace or a named import. */
+function sentryStarts(source: SourceFile): readonly ts.CallExpression[] {
+    const tree = parseModule(source.file, source.contents);
+    const bindings = valueBindingsOf(tree, (specifier) => specifier.startsWith('@sentry/'));
+    const callees = new Set([
+        ...[...bindings.namespaces].map((namespace) => `${namespace}.init`),
+        ...localsOf(bindings, 'init'),
+    ]);
+    const calls: ts.CallExpression[] = [];
+
+    visit(tree, (node) => {
+        if (ts.isCallExpression(node) && callees.has(referenceText(node.expression) ?? '')) {
+            calls.push(node);
+        }
+    });
+
+    return calls;
+}
+
+/** Whether a spread stands after one of the report hooks, where it can replace the hook. Pure. */
+function spreadsOverHooks(options: ts.ObjectLiteralExpression, hooks: readonly (ts.Expression | undefined)[]): boolean {
+    const firstHook = options.properties.findIndex((property) => hooks.some((hook) => hook?.parent === property));
+
+    return firstHook >= 0 && options.properties.slice(firstHook).some((property) => ts.isSpreadAssignment(property));
+}
+
+/**
+ * Whether a `beforeSend` is `scrubEvent`, or an inline function whose first statement calls `scrubEvent` with the
+ * function's own parameter. Pure.
+ */
+function cleansFirst(hook: ts.Expression): boolean {
+    if (referenceText(hook) === 'scrubEvent') {
+        return true;
+    }
+
+    if (!ts.isArrowFunction(hook) && !ts.isFunctionExpression(hook)) {
+        return false;
+    }
+
+    const parameter = hook.parameters.at(0)?.name;
+    const first = ts.isBlock(hook.body) ? expressionOf(hook.body.statements.at(0)) : hook.body;
+
+    if (parameter === undefined || !ts.isIdentifier(parameter) || first === undefined || !ts.isCallExpression(first)) {
+        return false;
+    }
+
+    const argument = first.arguments.at(0);
+
+    return (
+        referenceText(first.expression) === 'scrubEvent' &&
+        argument !== undefined &&
+        referenceText(argument) === parameter.text
+    );
+}
+
+/** The expression a statement evaluates first, for the statements that can open a hook. Pure. */
+function expressionOf(statement: ts.Statement | undefined): ts.Expression | undefined {
+    if (statement === undefined) {
+        return undefined;
+    }
+
+    if (ts.isVariableStatement(statement)) {
+        return statement.declarationList.declarations.at(0)?.initializer;
+    }
+
+    return ts.isReturnStatement(statement) || ts.isExpressionStatement(statement) ? statement.expression : undefined;
+}
+
+/** Every production TypeScript file under `packages/` that starts the tracker. */
+function trackerStartFiles(): readonly SourceFile[] {
+    return presentFiles(['packages'])
+        .filter((file) => /\.tsx?$/u.test(file) && !isTestFile(file))
+        .map((file) => ({ file, contents: readFileSync(path.join(repoRoot, file), 'utf8') }))
+        .filter((source) => source.contents.includes('@sentry/') && sentryStarts(source).length > 0);
+}
+
 // ───────────────────────────── the mutation proof ─────────────────────────────
 
 /**
@@ -504,6 +626,135 @@ const VIOLATING_SERVICE: DiscoveredService = {
         },
     ],
 };
+
+/**
+ * Each `.stack` read of a file: the sink writes the stack, so no service does. Other ways to make a text of an error are
+ * not checked here. Pure.
+ */
+function stackReads(source: SourceFile): string[] {
+    const reads: string[] = [];
+
+    visit(parse(source), (node) => {
+        if (ts.isPropertyAccessExpression(node) && node.name.text === 'stack') {
+            reads.push(source.file);
+        }
+    });
+
+    return reads;
+}
+
+/** The services that write their logs through the shared sink: their sources under `src/`. Pure. */
+function sinkUserSources(services: readonly DiscoveredService[]): readonly SourceFile[] {
+    return services
+        .filter((service) => usesSink(service))
+        .flatMap((service) => runtimeSources(service).filter((source) => source.file.includes('/src/')));
+}
+
+describe('no service writes a stack itself', () => {
+    it('L8 reads no `.stack` under src/', () => {
+        const sources = sinkUserSources(discoverServices());
+
+        expect(sources).not.toEqual([]);
+        expect(sources.flatMap((source) => stackReads(source))).toEqual([]);
+    });
+
+    it('L8 reads a service for its import of the sink, and reports a read but not one in a comment', () => {
+        const planted: DiscoveredService = {
+            name: 'planted-service',
+            packageName: '@kitchensink/planted-service',
+            sources: [
+                {
+                    file: 'packages/services/planted-service/src/a.ts',
+                    contents: [
+                        `import { NestRoutedLogger } from '${PACKAGE}';`,
+                        '// error.stack',
+                        'logger.warn(line, error instanceof Error ? error.stack : String(error));',
+                    ].join('\n'),
+                },
+            ],
+        };
+
+        expect(sinkUserSources([planted]).flatMap((source) => stackReads(source))).toEqual([
+            'packages/services/planted-service/src/a.ts',
+        ]);
+    });
+});
+
+/** Whether the node is, or holds, a use of the name. Pure. */
+function usesName(root: ts.Node, name: string): boolean {
+    let used = false;
+
+    visit(root, (node) => {
+        used ||= ts.isIdentifier(node) && node.text === name;
+    });
+
+    return used;
+}
+
+/** The name of the error that a node starts to handle: a `catch`, or a function that takes `error`. Pure. */
+function errorHandledBy(node: ts.Node, file: ts.SourceFile): string | undefined {
+    if (ts.isCatchClause(node)) {
+        return node.variableDeclaration?.name.getText(file);
+    }
+
+    return ts.isArrowFunction(node) && node.parameters.some(({ name }) => name.getText(file) === 'error')
+        ? 'error'
+        : undefined;
+}
+
+/** Each line that an error handler logs without naming its error. Pure. */
+function linesWithoutTheirError(source: SourceFile): string[] {
+    const file = parse(source);
+    const lost: string[] = [];
+
+    const walk = (node: ts.Node, outer: string | undefined): void => {
+        const handled = errorHandledBy(node, file) ?? outer;
+
+        if (
+            handled !== undefined &&
+            ts.isCallExpression(node) &&
+            /logger\.(?:warn|error)$/iu.test(node.expression.getText(file)) &&
+            !node.arguments.some((argument) => usesName(argument, handled))
+        ) {
+            lost.push(node.arguments.at(0)?.getText(file) ?? '');
+        }
+
+        ts.forEachChild(node, (child) => {
+            walk(child, handled);
+        });
+    };
+
+    walk(file, undefined);
+
+    return lost;
+}
+
+describe('no error handler of recipe-service logs a line without its error', () => {
+    it('L9 names every line that does, and why', () => {
+        const sources = discoverServices()
+            .filter((service) => service.name === 'recipe-service')
+            .flatMap((service) => runtimeSources(service).filter((source) => source.file.includes('/src/')));
+
+        // Two lines say their reason themselves: the passed request deadline, and a stored origin that cannot be read.
+        expect(
+            sources
+                .flatMap((source) => linesWithoutTheirError(source))
+                .sort((left, right) => left.localeCompare(right)),
+        ).toEqual([
+            expect.stringContaining('the request deadline passed in a database call'),
+            'unreadableOriginLine(recipe)',
+        ]);
+    });
+
+    it('L9 reports a lost error, in a catch and in a callback', () => {
+        const contents = [
+            "try { f(); } catch (e) { this.logger.warn('a', {}); this.logger.warn('named', { e }); }",
+            "g({ h: (t, error) => { logger.error('b', {}); } });",
+        ].join('\n');
+
+        expect(linesWithoutTheirError({ file: 'a.ts', contents })).toEqual(["'a'", "'b'"]);
+    });
+});
 
 describe('every service that adopted the shared logger actually routes through it', () => {
     const services = discoverServices();
@@ -771,5 +1022,71 @@ describe('every service that adopted the shared logger actually routes through i
             expect(filters.length).toBeGreaterThanOrEqual(2);
             expect(filters.every((source) => source.contents.includes('captureException'))).toBe(true);
         });
+    });
+});
+
+describe('every TypeScript start of the tracker cleans its error reports and its transactions', () => {
+    const starts = trackerStartFiles();
+
+    it('L7 wires both hooks at every start', () => {
+        expect(starts.flatMap((source) => uncleanedStarts(source))).toEqual([]);
+    });
+
+    it.each([
+        ['a service', /^packages\/services\/[^/]+\/src\/instrument\.ts$/u],
+        ['a Lambda', /^packages\/services\/[^/]+\/src\/common\/observability\.ts$/u],
+        ['the web app', /^packages\/apps\/commise\/web\//u],
+        ['the mobile app', /^packages\/apps\/commise\/mobile\//u],
+    ])('L7 finds a start in %s', (_kind, where) => {
+        expect(starts.filter((source) => where.test(source.file))).not.toEqual([]);
+    });
+
+    const LAMBDA = 'packages/services/fake/src/common/observability.ts';
+    const NAMESPACE = "import * as Sentry from '@sentry/aws-serverless';\n";
+    const CLEAN = 'beforeSend: scrubEvent, beforeSendTransaction: scrubEvent';
+
+    it.each([
+        ['the two hooks', `${NAMESPACE}Sentry.init({ ${CLEAN} });`],
+        [
+            'an inline beforeSend that cleans first',
+            `${NAMESPACE}Sentry.init({ beforeSend: (event) => { const clean = scrubEvent(event); return clean; }, beforeSendTransaction: scrubEvent });`,
+        ],
+        ['a renamed named import', `import { init as start } from '@sentry/node';\nstart({ ${CLEAN} });`],
+        ['an init that is not the tracker', "import { init } from 'other';\ninit({});"],
+    ])('L7 accepts %s', (_label, contents) => {
+        expect(uncleanedStarts({ file: LAMBDA, contents })).toEqual([]);
+    });
+
+    it.each([
+        ['no beforeSend', `${NAMESPACE}Sentry.init({ beforeSendTransaction: scrubEvent });`],
+        [
+            'an inline beforeSend that never calls it',
+            `${NAMESPACE}Sentry.init({ beforeSend: (event) => event, beforeSendTransaction: scrubEvent });`,
+        ],
+        [
+            'an inline beforeSend that returns before the call',
+            `${NAMESPACE}Sentry.init({ beforeSend: (event) => { return event; scrubEvent(event); }, beforeSendTransaction: scrubEvent });`,
+        ],
+        ['no sample rate and no transaction hook, in a Lambda', `${NAMESPACE}Sentry.init({ beforeSend: scrubEvent });`],
+        [
+            'the right names only in a comment',
+            `${NAMESPACE}// beforeSend: scrubEvent\nSentry.init({ beforeSendTransaction: scrubEvent });`,
+        ],
+        ['an argument that is not a literal', `${NAMESPACE}Sentry.init(options);`],
+        ['a spread after the hooks', `${NAMESPACE}Sentry.init({ ${CLEAN}, ...overrides });`],
+    ])('L7 reports %s', (_label, contents) => {
+        expect(uncleanedStarts({ file: LAMBDA, contents })).toHaveLength(1);
+    });
+
+    it('L7 reports each missing hook of a named init', () => {
+        const contents = "import { init } from '@sentry/node';\ninit({ dsn });";
+
+        expect(uncleanedStarts({ file: LAMBDA, contents })).toHaveLength(2);
+    });
+
+    it('L7 reads a start in a .tsx file', () => {
+        const contents = `${NAMESPACE}export const view = <div />;\nSentry.init({ beforeSend: scrubEvent });`;
+
+        expect(uncleanedStarts({ file: 'packages/apps/fake/src/start.tsx', contents })).toHaveLength(1);
     });
 });

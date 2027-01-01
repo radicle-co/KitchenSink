@@ -1,23 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import {
-    CreateBucketCommand,
-    GetObjectCommand,
-    ListObjectsV2Command,
-    PutObjectCommand,
-    S3Client,
-} from '@aws-sdk/client-s3';
+import { CreateBucketCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 
 import { recipeIdPrefix, recipePhotoThumbnailKey } from '@kitchensink/recipe-core';
 
 import { ownerIdPrefix } from '../../../src/handlers/accountErasureWorker.js';
-import { snapshotObjectKey } from '../../../src/handlers/versionArchiveWorker.js';
 import { sweepOneRecipe } from '../sweepOneRecipe.js';
 
 /**
  * S3-backed integration coverage for the recipe workers, exercised against a real S3 API (LocalStack
  * from the repo test harness). Unlike the unit suites (which mock `send`), this proves the list →
- * delete → recount loop and the archive key round-trip against genuine S3 semantics — including
+ * delete → recount loop against genuine S3 semantics — including
  * prefix scoping (one owner's erase never touches another's) and idempotent replay.
  *
  * Runs only when `S3_ENDPOINT` is set (CI provides LocalStack); otherwise skipped in lockstep. Docker
@@ -97,34 +90,5 @@ describe('recipe-workers S3 integration', () => {
         // Both the original and its derived thumbnail were swept.
         expect(deleted).toBe(2);
         expect(await listKeys(client, bucket, recipeIdPrefix(OWNER_C, 'r1'))).toEqual([]);
-    });
-
-    it('writes and reads back a version snapshot at the deterministic key', async () => {
-        // ARCH-BE-3: the archive is keyed by the client-facing versionNumber, not the internal
-        // versionId, and the body is the RecipeVersion wire contract.
-        const message = {
-            ownerId: OWNER_A,
-            recipeId: 'rec-1',
-            versionId: 'ver-1',
-            versionNumber: 4,
-            requestedAt: '2026-07-10T00:00:00.000Z',
-        };
-        const key = snapshotObjectKey(message);
-        const snapshot = {
-            id: 'ver-1',
-            recipeId: 'rec-1',
-            versionNumber: 4,
-            snapshot: { version: 4, title: 'Soup', description: '', steps: [], ingredients: [] },
-            createdBy: OWNER_A,
-            createdAt: '2026-07-10T00:00:00.000Z',
-        };
-
-        await putObject(client, bucket, key, JSON.stringify(snapshot));
-
-        const got = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
-        const body = await got.Body?.transformToString();
-
-        expect(key).toBe(`recipes/${OWNER_A}/rec-1/versions/4.json`);
-        expect(JSON.parse(body ?? '{}')).toEqual(snapshot);
     });
 });

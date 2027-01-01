@@ -16,6 +16,7 @@ import type { BootedServiceApp } from '@kitchensink/service-test-harness';
 import { recipeApiErrorSchema } from '../../../src/common/apiError.schema.js';
 import { makeRecipeRow, makeRecipeStepRow } from '../../../src/__fixtures__/index.js';
 import type { Principal } from '../../../src/auth/principal.js';
+import { RecipeAddressDal } from '../../../src/recipes/dal/recipeAddress.dal.js';
 import type { ReadableRecipeAggregate } from '../../../src/recipes/dal/recipes.dal.js';
 import { RecipeSourceEvidenceDal } from '../../../src/recipes/dal/recipeSourceEvidence.dal.js';
 import { RecipesService } from '../../../src/recipes/recipes.service.js';
@@ -29,6 +30,13 @@ const READER = '01JREADRULEREADER000000001';
 const HELD_ID = '00000000-0000-4000-8000-00000000e101';
 const CLEAN_ID = '00000000-0000-4000-8000-00000000e102';
 const MISSING_ID = '00000000-0000-4000-8000-00000000e1ff';
+const HELD_ADDRESS = '00000000-0000-4000-8000-00000000a101';
+const MISSING_ADDRESS = '00000000-0000-4000-8000-00000000a1ff';
+/** Addresses that are not their recipe's row id, as a public id is not. */
+const addressed = new Map([
+    [HELD_ADDRESS, HELD_ID],
+    [MISSING_ADDRESS, MISSING_ID],
+]);
 
 function aggregate(id: string, heldFromReaders: boolean): ReadableRecipeAggregate {
     return {
@@ -57,6 +65,12 @@ function get(id: string, as: string): Promise<Response> {
 beforeAll(async () => {
     booted = await bootMockedRecipeApp({
         doubles: [
+            {
+                provide: RecipeAddressDal,
+                useValue: {
+                    findRowId: (address: string) => Promise.resolve(addressed.get(address) ?? address),
+                } satisfies Partial<RecipeAddressDal>,
+            },
             recipesDalDouble({
                 findOwnerHiddenFacts: (id: string) =>
                     Promise.resolve({
@@ -94,6 +108,18 @@ describe('detail read of a held public recipe', () => {
         // Controls: the same shape of recipe, not held, is readable by the reader; the owner reads the held one.
         expect((await get(CLEAN_ID, READER)).status).toBe(200);
         expect((await get(HELD_ID, OWNER)).status).toBe(200);
+    });
+
+    it('names only the address asked with, never the row id behind it', async () => {
+        const held = await get(HELD_ADDRESS, READER);
+        const missing = await get(MISSING_ADDRESS, READER);
+        const heldText = JSON.stringify(recipeApiErrorSchema.parse(await held.json()));
+        const missingText = JSON.stringify(recipeApiErrorSchema.parse(await missing.json()));
+
+        expect([held.status, missing.status]).toEqual([404, 404]);
+        expect(heldText.replaceAll(HELD_ADDRESS, 'ID')).toBe(missingText.replaceAll(MISSING_ADDRESS, 'ID'));
+        expect(heldText).not.toContain(HELD_ID);
+        expect((await get(HELD_ADDRESS, OWNER)).status).toBe(200);
     });
 });
 

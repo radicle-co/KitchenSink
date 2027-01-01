@@ -16,3 +16,6 @@ export const RECIPE_IMPORT_LINES_DAL = 'RECIPE_IMPORT_LINES_DAL';
 
 /** The advance step's bounds (`ImportAdvanceLimits`). */
 export const IMPORT_ADVANCE_LIMITS = 'IMPORT_ADVANCE_LIMITS';
+
+/** The stage's paste switch (`PasteImportMode`, `IMPORT_PASTE_MODE`). */
+export const IMPORT_PASTE_MODE = 'IMPORT_PASTE_MODE';

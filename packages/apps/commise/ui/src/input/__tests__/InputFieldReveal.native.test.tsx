@@ -25,20 +25,27 @@ afterEach(() => {
     cursor.moved = [];
 });
 
-const LEAVES: readonly [string, FC<{ readonly id: string }>][] = [
-    ['Input', ({ id }) => <Input id={id} label="Title" value="" onChangeText={vi.fn()} />],
-    ['TextArea', ({ id }) => <TextArea id={id} label="Title" value="" onChangeText={vi.fn()} minRows={2} />],
+type LeafProps = { readonly id: string; readonly onChangeText?: (text: string) => void };
+
+const LEAVES: readonly [string, FC<LeafProps>][] = [
+    ['Input', ({ id, onChangeText = vi.fn() }) => <Input id={id} label="Title" value="" onChangeText={onChangeText} />],
+    [
+        'TextArea',
+        ({ id, onChangeText = vi.fn() }) => (
+            <TextArea id={id} label="Title" value="" onChangeText={onChangeText} minRows={2} />
+        ),
+    ],
 ];
 
 describe.each(LEAVES)('%s (native) — the field reveal', (_name, Leaf) => {
     /** Render the leaf under a spy host, with the counts a case can change. */
-    function hosted(initial: Readonly<Record<string, number>> = {}) {
+    function hosted(initial: Readonly<Record<string, number>> = {}, onChangeText = vi.fn()) {
         const release = vi.fn();
         const revealer = vi.fn<FieldRevealer>(() => release);
         const tree = (counts: Readonly<Record<string, number>>) => (
             <FieldRevealContext.Provider value={revealer}>
                 <FieldTargetContext.Provider value={counts}>
-                    <Leaf id="title" />
+                    <Leaf id="title" onChangeText={onChangeText} />
                 </FieldTargetContext.Provider>
             </FieldRevealContext.Provider>
         );
@@ -71,6 +78,21 @@ describe.each(LEAVES)('%s (native) — the field reveal', (_name, Leaf) => {
         const [request] = requests('focus');
         expect(requests('focus')).toHaveLength(1);
         expect(request?.field).toBe(field());
+    });
+
+    it('tells the host once that the cook typed, and still hands the text on', () => {
+        const onChangeText = vi.fn();
+        const { requests } = hosted({}, onChangeText);
+
+        act(() => {
+            fireEvent.focus(field());
+        });
+        act(() => {
+            fireEvent.change(field(), { target: { value: 'a' } });
+        });
+
+        expect(requests('typed')).toEqual([{ kind: 'typed', field: field() }]);
+        expect(onChangeText).toHaveBeenCalledExactlyOnceWith('a');
     });
 
     it('releases the request when it blurs', () => {

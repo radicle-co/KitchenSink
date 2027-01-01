@@ -52,6 +52,7 @@ describe('withRevealEnd', () => {
         ['list', { kind: 'list', field, below: 120 }],
         ['arrival', { kind: 'arrival', field, above: 60 }],
         ['start', { kind: 'start', field }],
+        ['typed', { kind: 'typed', field }],
     ] as const)('passes a %s request through unchanged', (_kind, request) => {
         const parent = vi.fn<(request: RevealRequest) => () => void>(() => () => undefined);
 

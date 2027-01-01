@@ -9,14 +9,14 @@
  * `RecipesService.list` project through it; leaving it on the service would have made the assembler import
  * the orchestrator to render a response, inverting the dependency direction.
  */
-import { type HiddenReason } from '@kitchensink/recipe-core/recipe-state';
+import { type HiddenReason, type NotKeepableReason } from '@kitchensink/recipe-core/recipe-state';
 import {
     isBoundBy,
     type RecipeDetailNutrition,
     type RecipePhoto,
     type RecipeStatementKind,
 } from '@kitchensink/recipe-core';
-import { decodeOrigin } from '@kitchensink/recipe-core/recipe-state';
+import { decodeOrigin, readSourceOf } from '@kitchensink/recipe-core/recipe-state';
 
 import type { IngredientRow } from '../../database/schema/index.js';
 import { quantityFromColumns } from '../dal/quantityColumns.js';
@@ -98,6 +98,8 @@ export interface RecipeResponseExtras {
     holdsPrivateFood?: boolean;
     /** Why the read rule hides this public recipe from readers, for its OWNER only (`hiddenReasonOfRow`); omitted for everyone else. */
     hiddenReason?: HiddenReason;
+    /** Why the recipe cannot stay public when its cook erases the account, on the cook's own list only. */
+    notKeepableReason?: NotKeepableReason;
     /**
      * The owner-only statement facts (DETAIL reads only): set by the assembler for the recipe's own owner and for nobody else, so
      * a stranger's response carries none of the three keys.
@@ -122,13 +124,16 @@ export interface RecipeResponseExtras {
 }
 
 /**
- * The domain type's `hiddenReason` is an open wire string; only the caller's decided `extras.hiddenReason` may reach the
- * response, so the domain value is dropped here. Pure: it copies.
+ * The domain type's owner-only reasons are open wire strings; only the caller's decided `extras` may reach the response, so
+ * the domain values are dropped here. Pure: it copies.
  */
-function withoutHiddenReason<T extends { hiddenReason?: string }>(value: T): Omit<T, 'hiddenReason'> {
+function withoutOwnerReasons<T extends { hiddenReason?: string; notKeepableReason?: string }>(
+    value: T,
+): Omit<T, 'hiddenReason' | 'notKeepableReason'> {
     const copy = { ...value };
 
     delete copy.hiddenReason;
+    delete copy.notKeepableReason;
 
     return copy;
 }
@@ -142,10 +147,10 @@ function withoutHiddenReason<T extends { hiddenReason?: string }>(value: T): Omi
  */
 function toRecipeBase(recipe: RecipeAggregate['recipe'], extras: RecipeResponseExtras): RecipeSummaryResponse {
     const { description: _canonicalDescription, sourceKind: _domainKind, ...base } = recipeRowToDomain(recipe);
-    const { sourceKind } = decodeOrigin(recipe.origin);
+    const { sourceKind } = readSourceOf(decodeOrigin(recipe.origin));
 
     return {
-        ...withoutHiddenReason(base),
+        ...withoutOwnerReasons(base),
         // The kind the stored origin decodes to: the server's own type, never a client's `unrecognised` read.
         ...(sourceKind !== null ? { sourceKind } : {}),
         ...(recipe.description !== null ? { description: recipe.description } : {}),
@@ -155,6 +160,7 @@ function toRecipeBase(recipe: RecipeAggregate['recipe'], extras: RecipeResponseE
         ...(extras.coverPhotoUrl !== undefined ? { coverPhotoUrl: extras.coverPhotoUrl } : {}),
         ...(extras.holdsPrivateFood !== undefined ? { holdsPrivateFood: extras.holdsPrivateFood } : {}),
         ...(extras.hiddenReason !== undefined ? { hiddenReason: extras.hiddenReason } : {}),
+        ...(extras.notKeepableReason !== undefined ? { notKeepableReason: extras.notKeepableReason } : {}),
         // Embedded photos + per-serving nutrition for the detail read (absent on list/search metadata).
         ...(extras.photos !== undefined ? { photos: extras.photos } : {}),
         ...(extras.nutrition !== undefined ? { nutrition: extras.nutrition } : {}),

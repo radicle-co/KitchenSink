@@ -71,8 +71,9 @@ async function cookingOnStepThree() {
     const view = renderWithRecipeClient(screenOf(), client, { queryClient });
     await screen.findByText(stepOf(1, 4));
     fireEvent.click(nextStep());
+    await screen.findByText(stepOf(2, 4));
     fireEvent.click(nextStep());
-    expect(screen.getByText(stepOf(3, 4))).toBeTruthy();
+    expect(await screen.findByText(stepOf(3, 4))).toBeTruthy();
 
     return { client, read, queryClient, rerender: view.rerender };
 }
@@ -189,8 +190,9 @@ describe('CookingModeScreen: a cook on a step is not moved by a later read', () 
         expect(onEdit).not.toHaveBeenCalled();
 
         fireEvent.click(nextStep());
+        await screen.findByText(stepOf(4, 4));
         fireEvent.click(nextStep());
-        expect(screen.getByRole('heading', { name: 'All 4 steps done' })).toBeTruthy();
+        expect(await screen.findByRole('heading', { name: 'All 4 steps done' })).toBeTruthy();
     });
 
     it('never draws the loading frame while a background fetch is in flight', async () => {
@@ -266,11 +268,17 @@ describe('CookingModeScreen: a cook on a step is not moved by a later read', () 
 
     it('ends the session when the cook changes', async () => {
         const { rerender } = await cookingOnStepThree();
+        fireEvent.click(nextStep());
+        await screen.findByText(stepOf(4, 4));
+        fireEvent.click(nextStep());
+        await screen.findByRole('heading', { name: 'All 4 steps done' });
         vi.mocked(useSessionClaims).mockReturnValue({ external_id: 'usr_other' });
 
+        // The same kept store, and Finish removed its entry: only a screen built again shows step 1.
         rerender(screenOf());
 
         expect(await screen.findByText(stepOf(1, 4))).toBeTruthy();
+        expect(screen.queryByRole('heading', { name: 'All 4 steps done' })).toBeNull();
     });
 });
 

@@ -371,7 +371,7 @@ export const LIFECYCLE_ROWS: readonly EdgeDocRow[] = [
     {
         group: 'ERASE_DONATE',
         from: 'DPr, DPu, PPr (a PPu that is not held from readers stays PPu. A held PPu is deleted, ADR-0105)',
-        guard: 'the cook elected it, no statement owed, not `ORIGIN_PERSON`, no hold. Sets `SOURCE_CONFIRMED`. Never from Del',
+        guard: 'the cook elected it and `recipe_not_keepable_reason` says nothing: not `ORIGIN_PERSON`, no wording hold, no source hold, no private food, no statement owed. Sets `SOURCE_CONFIRMED`. Never from Del',
         to: 'PPu',
     },
 ];
@@ -511,7 +511,7 @@ export const CREATION_ROWS: readonly CreationDocRow[] = [
         creation: '`CLONE` of a public version',
         actor: 'another cook',
         lifecycleAudience: 'private draft (003B FR-062a)',
-        origin: 'as `CLONE`',
+        origin: "`ORIGIN_UNSTATED` (never the source's `ORIGIN_COMMISE_WRITTEN`)",
         confirmation: 'as `CLONE`',
         holds: 'as `CLONE`',
         evidence: 'keeps `source_record_id` and `public_credit`',

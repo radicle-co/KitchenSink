@@ -62,6 +62,18 @@ describe('useRenderedHeight', () => {
         expect(screen.getByTestId('box').textContent).toBe('40');
     });
 
+    it('answers 0 once the element empties, keeping no earlier height', () => {
+        render(<Probe initial={99} />);
+        screen.getByTestId('box').dataset['height'] = '0';
+        act(() => {
+            observers.forEach((o) => {
+                o.report();
+            });
+        });
+
+        expect(screen.getByTestId('box').textContent).toBe('0');
+    });
+
     it('reads again when the observer reports a new box', () => {
         render(<Probe initial={0} />);
         screen.getByTestId('box').dataset['height'] = '72';

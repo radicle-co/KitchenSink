@@ -432,7 +432,10 @@ describe('a repeated account erasure — the real handler on the real schema', (
         const removed = await insertRecipe(COOK, 'private');
         const jobId = await ask(COOK, 'user');
         await db.execute(sql`
-            UPDATE account_erasure_jobs SET removed_recipe_ids = ${JSON.stringify([removed])}::jsonb WHERE id = ${jobId}
+            UPDATE account_erasure_jobs
+            SET removed_recipe_ids = ${JSON.stringify([removed])}::jsonb,
+                removed_media_keys = ${JSON.stringify({ [removed]: null })}::jsonb
+            WHERE id = ${jobId}
         `);
 
         await expect(markErasureJobCompleted(db, jobId, [], COOK)).rejects.toMatchObject({ during: 'completion' });

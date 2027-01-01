@@ -343,6 +343,17 @@ describe('SourceStatementSheet (web) — focus on a failed Confirm', () => {
         await user.click(confirm);
         expect(document.activeElement).toBe(field);
     });
+
+    it('does nothing in an empty field, and shows no message', async () => {
+        const user = userEvent.setup();
+
+        render(<Hosted />);
+        await user.click(screen.getByRole('radio', { name: /From a cookbook or magazine/u }));
+        await user.click(screen.getByLabelText('Book or magazine title'));
+        await user.keyboard('{Enter}');
+
+        expect(screen.queryByText('Add the book or magazine title.')).toBeNull();
+    });
 });
 
 describe('SourceStatementSheet — paid website', () => {
@@ -405,5 +416,36 @@ describe('SourceStatementSheet (web) — the footer actions', () => {
             dismiss,
             confirm,
         ]);
+    });
+});
+
+describe('SourceStatementSheet (web) — Return in the field', () => {
+    it.each([
+        ['publicWeb', 'Link to the page', 'https://example.com/r'],
+        ['paidSite', 'Website name or address', 'Sam'],
+        ['book', 'Book or magazine title', 'Joy'],
+    ] as const)('%s: stays in the field, and only the button publishes', async (answer, label, typed) => {
+        const user = userEvent.setup();
+        const { dispatch, onConfirm, onDismiss } = renderSheet({
+            state: { answer, link: typed, paidSite: typed, bookTitle: typed },
+        });
+        const field = screen.getByLabelText(label);
+
+        await user.click(field);
+        await user.keyboard('{Enter}');
+
+        expect(onConfirm).not.toHaveBeenCalled();
+        expect(onDismiss).not.toHaveBeenCalled();
+        expect(dispatch).not.toHaveBeenCalled();
+        expect(field).toHaveProperty('value', typed);
+        expect(document.activeElement).toBe(field);
+
+        await user.tab();
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Keep as draft' }));
+        await user.tab();
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Publish' }));
+        await user.keyboard('{Enter}');
+
+        expect(onConfirm).toHaveBeenCalledTimes(1);
     });
 });

@@ -73,7 +73,7 @@ export const CREATIONS: readonly Creation[] = [
         id: 'CLONE_OF_PUBLIC_VERSION',
         actor: 'another cook',
         states: ['DPr'],
-        origin: 'fromSource',
+        origin: 'ORIGIN_UNSTATED',
         confirmation: 'asTheRouteSets',
         copiesSourceCorrectedHold: true,
         cloneLink: true,

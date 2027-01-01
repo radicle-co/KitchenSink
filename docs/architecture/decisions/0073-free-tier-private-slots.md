@@ -107,9 +107,9 @@ Two private writes can race at 49. Both read 49, both see a free slot, both writ
 
 - A new entry in `ADVISORY_LOCK_CLASSES` (`@kitchensink/db-schema-guard`), keyed per user:
   `pg_advisory_xact_lock(class, hashtext(owner_id))`.
-- Every writer that can make a recipe private takes it as the first statement of the transaction that writes the
-  row. It then counts, and writes in the same transaction. That covers create, set-visibility, clone and the bulk
-  import save.
+- Every writer that can make a recipe private takes it in the transaction that writes the row, before the write. It
+  then counts, and writes in the same transaction. That covers create, set-visibility, clone and the bulk import save.
+  A create first reads the cook's `author_handles` row, and the bulk import save then locks its import header and item.
 - This is the shape the import allowance ledger already uses (`importAllowance.dal.ts`). It serializes one cook's
   writes and no one else's.
 - A slot fact computed before the transaction is never trusted. That is exactly the race the lock exists to close.

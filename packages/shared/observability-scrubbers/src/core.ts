@@ -75,11 +75,86 @@ const redactAll = (text: string, pattern: RegExp): string => {
     }
 };
 
+/** Fields that hold an address: each ends at its path. */
+const ADDRESS_FIELDS: readonly string[] = ['url', 'http.url', 'http.target', 'url.full'];
+
+/** Fields that hold only an address's query or fragment: a value that is not empty is redacted whole. */
+const QUERY_FIELDS: readonly string[] = ['http.query', 'url.query', 'query_string', 'http.fragment', 'url.fragment'];
+
 /**
- * Structural shape of the parts of a Sentry error event we scrub. Declared locally rather than imported
- * because `@sentry/aws-serverless` re-exports runtime values from `@sentry/node` but not the
- * `Event`/`ErrorEvent` types — and because this module must not depend on a Sentry SDK at all: three
- * different ones consume it.
+ * End each named field that is text at its path, before the first `?` or `#`.
+ *
+ * @sideEffect Mutates the record.
+ */
+const cutToPaths = (record: object, fields: readonly string[]): void => {
+    for (const field of fields) {
+        const value: unknown = Reflect.get(record, field);
+
+        if (typeof value === 'string') {
+            Reflect.set(record, field, value.split(/[?#]/u, 1).join(''));
+        }
+    }
+};
+
+/**
+ * Take the query out of a record's address and query fields.
+ *
+ * @sideEffect Mutates the record.
+ */
+const removeQueries = (record: unknown): void => {
+    if (typeof record !== 'object' || record === null) {
+        return;
+    }
+
+    cutToPaths(record, ADDRESS_FIELDS);
+
+    for (const field of QUERY_FIELDS) {
+        const value: unknown = Reflect.get(record, field);
+
+        if (value !== undefined && value !== '') {
+            Reflect.set(record, field, REDACTED);
+        }
+    }
+};
+
+/**
+ * Take the queries out of every part of a report that records an address.
+ *
+ * @sideEffect Mutates the event.
+ */
+const removeEventQueries = (event: ScrubbableEvent): void => {
+    removeQueries(event.request);
+
+    for (const span of event.spans ?? []) {
+        removeQueries(span.data);
+    }
+
+    for (const crumb of event.breadcrumbs ?? []) {
+        removeQueries(crumb.data);
+
+        // `from` and `to` are addresses only here; in other records they are ordinary words.
+        if (crumb.category === 'navigation' && crumb.data) {
+            cutToPaths(crumb.data, ['from', 'to']);
+        }
+    }
+
+    const trace: unknown = event.contexts?.['trace'];
+    const nextjs: unknown = event.contexts?.['nextjs'];
+
+    if (typeof trace === 'object' && trace !== null) {
+        removeQueries(Reflect.get(trace, 'data'));
+    }
+
+    if (typeof nextjs === 'object' && nextjs !== null) {
+        cutToPaths(nextjs, ['request_path']);
+    }
+};
+
+/**
+ * Structural shape of the parts of a Sentry error event or transaction we scrub. Declared locally rather than
+ * imported because `@sentry/aws-serverless` re-exports runtime values from `@sentry/node` but not the
+ * `Event`/`ErrorEvent` types — and because this module must not depend on a Sentry SDK at all: several SDKs
+ * consume it.
  */
 export interface ScrubbableEvent {
     message?: string;
@@ -87,7 +162,15 @@ export interface ScrubbableEvent {
     extra?: Record<string, unknown>;
     contexts?: Record<string, unknown>;
     tags?: Record<string, unknown>;
-    request?: { data?: unknown };
+    request?: {
+        data?: unknown;
+        headers?: Record<string, unknown>;
+        cookies?: unknown;
+        url?: unknown;
+        query_string?: unknown;
+    };
+    breadcrumbs?: Array<{ category?: string; data?: Record<string, unknown> }>;
+    spans?: Array<{ data?: Record<string, unknown> }>;
     user?: { id?: string | number } & Record<string, unknown>;
 }
 
@@ -111,7 +194,8 @@ export interface Scrubbers {
     /** Deep-scrub an arbitrary structure: redact denied keys and bearer-shaped strings. Pure; returns a copy. */
     readonly scrubAttributes: <T>(value: T) => T;
     /**
-     * `beforeSend` hook: scrub the user-data-bearing parts of an event, preserving the opaque user id.
+     * `beforeSend` and `beforeSendTransaction` hook: scrub the user-data-bearing parts of a report, preserving the
+     * opaque user id.
      *
      * @sideEffect Mutates and returns the event, as the Sentry `beforeSend` contract expects.
      */
@@ -229,6 +313,24 @@ export function createScrubbers(pseudonymize?: (raw: string) => string): Scrubbe
         if (event.request?.data) {
             event.request.data = scrubAttributes(event.request.data);
         }
+
+        if (event.request?.headers) {
+            event.request.headers = scrubAttributes(event.request.headers);
+        }
+
+        if (event.request) {
+            // Removed by name: the parsed cookies are dropped without ever being read.
+            Reflect.deleteProperty(event.request, 'cookies');
+        }
+
+        for (const span of event.spans ?? []) {
+            if (span.data) {
+                span.data = scrubAttributes(span.data);
+            }
+        }
+
+        // After the walks above, which replace contexts and span data.
+        removeEventQueries(event);
 
         if (event.user) {
             // ⛔ THE ID IS PUT BACK AFTER THE WALK, AND IT IS PSEUDONYMIZED ON ITS WAY. It is the one

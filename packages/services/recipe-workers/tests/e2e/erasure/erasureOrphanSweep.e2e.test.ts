@@ -108,9 +108,11 @@ describe('erasure-orphan sweep — completed-owner reconciliation (integration)'
         removedRecipeIds: string[] = [ORPHAN_RECIPE],
     ): Promise<void> {
         await db.execute(sql`
-            INSERT INTO account_erasure_jobs (owner_id, status, removed_recipe_ids, created_at, updated_at)
+            INSERT INTO account_erasure_jobs
+                (owner_id, status, removed_recipe_ids, removed_media_keys, created_at, updated_at)
             VALUES (
                 ${ownerId}, ${status}, ${JSON.stringify(removedRecipeIds)}::jsonb,
+                ${JSON.stringify(Object.fromEntries(removedRecipeIds.map((id) => [id, null])))}::jsonb,
                 now() - ${`${updatedMinutesAgo} minutes`}::interval,
                 now() - ${`${updatedMinutesAgo} minutes`}::interval
             )

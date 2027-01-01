@@ -41,7 +41,7 @@ const running = (over: Partial<Extract<ActiveTimer, { kind: 'running' }>> = {}):
 
 const viewOf = (state: Partial<TimerState>, at = NOW) =>
     timerDockView({
-        order: timerOrder({ timers: [], undo: undefined, ...state }),
+        order: timerOrder({ timers: [], undo: [], ...state }),
         recipe,
         nowMs: at,
         copy,
@@ -69,7 +69,7 @@ describe('timerDockView', () => {
     });
 
     it('draws a paused timer with its kept time and the word Paused', () => {
-        const { rows } = viewOf({ timers: [{ ...base, kind: 'paused', remainingMs: 65_000 }] });
+        const { rows } = viewOf({ timers: [{ ...base, kind: 'paused', remainingMs: 65_000, pausedAt: NOW }] });
 
         expect(rows).toEqual([
             expect.objectContaining({
@@ -112,7 +112,7 @@ describe('timerDockView', () => {
         const rows = viewOf({
             timers: [
                 running({ label }),
-                { ...base, id: 't2', label, kind: 'paused', remainingMs: 60_000 },
+                { ...base, id: 't2', label, kind: 'paused', remainingMs: 60_000, pausedAt: NOW },
                 { ...base, id: 't3', label, kind: 'ringing', endedAt: NOW },
             ],
         }).rows;
@@ -137,7 +137,7 @@ describe('timerDockView', () => {
 
     it('draws no row for the held Undo slot, and still shows the offer', () => {
         const held = { ...base, kind: 'running', endsAt: NOW + 1000 } as const;
-        const view = viewOf({ timers: [], undo: held });
+        const view = viewOf({ timers: [], undo: [held] });
 
         expect(view).toEqual({ rows: [], offerShown: true });
     });

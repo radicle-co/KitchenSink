@@ -56,7 +56,7 @@ export class SearchService {
                 ? undefined
                 : await this.foodFilters.expand(caller, params.foodIds);
 
-        const { results, facets, total } = await this.dal.search({
+        const { results, facets, total, rowCount } = await this.dal.search({
             ownerId,
             query: params.query,
             cuisine: params.cuisine,
@@ -75,7 +75,7 @@ export class SearchService {
         return {
             results,
             facets,
-            ...toPageEnvelope({ total, page, pageSize, rowCount: results.length }),
+            ...toPageEnvelope({ total, page, pageSize, rowCount }),
         };
     }
 }

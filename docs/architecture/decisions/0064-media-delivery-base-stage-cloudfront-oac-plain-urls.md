@@ -95,11 +95,12 @@ and container image.
 'WHEN_REQUIRED'`, in a storage adapter, and the dev bucket default is removed so a missing bucket fails closed.
 
 **11. Media keys.** Every recipe has a random `recipes.media_key`, and every cook with a recipe has one random key in
-`owner_media_keys`. Both are version 4 UUIDs. They name the second form of an object's prefix,
-`recipes/{owner media key}/{recipe media key}/`, beside the first form, `recipes/{owner id}/{recipe id}/`. Every writer still
-uses the first form. Account erasure, the orphan sweeper, the test reset and the edge purge clean both forms, and an archived
-recipe version is read from the second form first. `recipeObjectKeys.ts` in `@kitchensink/recipe-core` is the one place that
-spells either form. No API response, export or version snapshot carries a media key.
+`owner_media_keys`. Both are version 4 UUIDs. A new object (a photo and its copies, an archived version) is written under
+`recipes/{owner media key}/{recipe media key}/`. The first form, `recipes/{owner id}/{recipe id}/`, holds what was written
+before. Account erasure, the orphan sweeper, the test reset and the edge purge clean both forms, and an archived recipe
+version is read from the second form first. `recipeObjectKeys.ts` in `@kitchensink/recipe-core` is the one place that
+spells either form. No API response field, export or version snapshot holds a media key on its own; a photo's address
+holds both.
 
 ## Consequences
 
@@ -123,17 +124,6 @@ spells either form. No API response, export or version snapshot carries a media 
 - The `owner_media_keys` row stays after an account erasure until the account closure plan's erasure worker deletes it. It
   holds the opaque owner id and a random key, and nothing else. Until then a public recipe that is kept still has its objects
   under that key, and the orphan sweeper needs the key to find an object that arrives late.
-- An erasure job records the media key of every recipe it removes. For some seconds during a deploy or a rollback, a worker
-  that records no keys can remove a recipe under a job that already has some. Every later run for that cook is then refused,
-  loudly. A job that such a worker already completed never runs again: only the orphan sweeper refuses it, with one error line
-  per tick, and only for 24 hours after the job's `updated_at`. While nothing writes the second form, `null` is the true
-  value, and this repairs one cook (`$1` is the owner id):
-
-```sql
-UPDATE account_erasure_jobs SET removed_media_keys =
-    (SELECT jsonb_object_agg(e.id, 'null'::jsonb) FROM jsonb_array_elements_text(removed_recipe_ids) AS e(id)) || removed_media_keys,
-    updated_at = now()
-WHERE owner_id = $1 AND removed_media_keys IS NOT NULL AND jsonb_array_length(removed_recipe_ids) > 0
-```
-
-Once anything writes the second form, nobody runs it, because `null` can then be false.
+- An erasure job records an entry for every recipe it removes: its media key, or `null` for a recipe that was removed
+  when nothing recorded one. The database refuses a job that lists a removed id with no entry
+  (`erasure_jobs_removed_recipes_keyed_check`, migration `0117`, which gave the earlier jobs their `null` entries).

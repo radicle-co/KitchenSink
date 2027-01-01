@@ -23,7 +23,7 @@ const STEP = {
     label: { kind: 'typed', text: 'Rice' },
     origin: { kind: 'added' },
 } as const;
-const RUNNING_TEXT = fillTemplate(en.exit.timerRunningWeb, { label: 'Rice' });
+const RUNNING_TEXT = fillTemplate(en.exit.timerRunning, { label: 'Rice' });
 
 beforeEach(() => {
     vi.useFakeTimers({ now: Date.parse('2026-11-20T10:00:00.000Z'), toFake: ['Date', 'setTimeout', 'clearTimeout'] });
@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 function Ways({ ways, recipeId }: { readonly ways: CookingWays; readonly recipeId: string }): ReactNode {
-    const wrapped = useExitMessageWays(ways, recipeId, makeCookingRecipe({ id: 'r1' }), en.exit.timerRunningWeb);
+    const wrapped = useExitMessageWays(ways, recipeId, makeCookingRecipe({ id: 'r1' }));
 
     return (
         <>

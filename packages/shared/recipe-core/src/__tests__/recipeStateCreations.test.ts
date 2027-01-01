@@ -23,6 +23,12 @@ describe('CREATIONS (5.7)', () => {
         expect(writers).toEqual(['PUBLIC_VERSION_PUBLISH']);
     });
 
+    it('gives a copy of a public version no stated source', () => {
+        const copy = CREATIONS.find((row) => row.id === 'CLONE_OF_PUBLIC_VERSION');
+
+        expect(copy?.origin).toBe('ORIGIN_UNSTATED');
+    });
+
     it('lets only a clone copy the correction hold, and only a clone carry a clone link', () => {
         expect(CREATIONS.filter((row) => row.copiesSourceCorrectedHold).map((row) => row.id)).toEqual([
             'CLONE',

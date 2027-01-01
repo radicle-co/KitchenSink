@@ -1,8 +1,9 @@
 /**
  * Account erasure's recipe step over a REAL drizzle session on a recording pool double (mocked database, DD12): the statements
  * the handler really issues, in order. A held recipe (ADR-0105) must meet the donate-flip BEFORE the delete that returns the
- * removed set, both statements must carry the one read function with the bound keys, and the flip must not name a held
- * rule of its own. What the database answers for a row is the LOCAL e2e tier's (`heldErasure.e2e.test.ts`).
+ * removed set. The flip asks `recipe_not_keepable_reason` (migration 0114), the delete asks the read function, both with the
+ * bound keys, and the flip names no held rule of its own. What the database answers for a row is the LOCAL e2e tier's
+ * (`heldErasure.e2e.test.ts`).
  */
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { Pool } from 'pg';
@@ -40,7 +41,7 @@ function recordingPool(): { pool: Pool; statements: { text: string; values: unkn
 }
 
 describe('erasure statement order with the read rule', () => {
-    it('flips the election first, then deletes the removed set and returns its ids, each through recipe_held_from_readers with the bound keys', async () => {
+    it('flips the election first, then deletes the removed set and returns its ids, each asking its database function with the bound keys', async () => {
         const { pool, statements } = recordingPool();
 
         await eraseRecipeRows(drizzle(pool), OWNER, [ELECTED_HELD]);
@@ -54,8 +55,10 @@ describe('erasure statement order with the read rule', () => {
         expect(statements[del]?.text).toMatch(/ returning id, media_key$/i);
         expect(statements.some((s) => /^select id from recipes/i.test(s.text))).toBe(false);
 
+        expect(statements[flip]?.text).toMatch(/recipe_not_keepable_reason\(recipes, \$\d+::jsonb\) IS NULL/i);
+        expect(statements[del]?.text).toMatch(/recipe_held_from_readers\(recipes, \$\d+::jsonb\)/i);
+
         for (const index of [flip, del]) {
-            expect(statements[index]?.text).toMatch(/recipe_held_from_readers\(recipes, \$\d+::jsonb\)/i);
             expect(statements[index]?.values).toContain(keys);
         }
 

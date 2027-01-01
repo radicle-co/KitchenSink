@@ -2,6 +2,7 @@ import { readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+import { FOCUS_RING_OFFSET_PX, FOCUS_RING_WIDTH_PX } from '@commise/ui/focus-ring';
 import { withoutCssComments } from '@kitchensink/repo-guards/sourceComments';
 
 /**
@@ -96,7 +97,42 @@ describe('globals.css', () => {
     it('reserves the import action bar’s height while it is in the page', () => {
         const compact = globalsCss.replace(/\s+/g, ' ');
 
-        expect(compact).toContain('html:has([data-import-bar]) { scroll-padding-bottom: calc(7.5rem + 1px); }');
+        expect(compact).toContain('html:has([data-import-bar]) { --foot-reserve: calc(7.5rem + 1px); }');
+    });
+
+    // #642: only a page where something floats at the foot reserves the create button's room; any other page leaves a
+    // focused control the band between the pinned bar and the snackbar. It reserves the focus ring above the tab bar.
+    it('reserves the floating room only while something floats at the foot, ahead of the import bar’s rule', () => {
+        const compact = globalsCss.replace(/\s+/g, ' ');
+        const ring = String(FOCUS_RING_WIDTH_PX + FOCUS_RING_OFFSET_PX);
+        const bare = `html:has([data-tab-bar]) { --foot-reserve: calc(4rem + env(safe-area-inset-bottom) + ${ring}px); }`;
+        const floating = `html:has([data-tab-bar]):where(:has([data-foot-float])) { --foot-reserve: calc(4rem + env(safe-area-inset-bottom) + max(${ring}px, var(--fab-reserved-bottom))); }`;
+        const order = [bare, floating, '@media (width >= 52.5rem)', 'html:has([data-import-bar])'].map((rule) =>
+            compact.indexOf(rule, compact.indexOf(bare)),
+        );
+
+        expect(order).not.toContain(-1);
+        expect(order).toEqual([...order].sort((a, b) => a - b));
+    });
+
+    // Plan 0014 KTD1: one declaration owns the document's foot scroll padding, adding the snackbar's block to the foot
+    // reserve. A second writer would win or lose by order, and drop one of the two.
+    it('composes the foot scroll padding from the reserve and the snackbar block, in one place', () => {
+        const compact = globalsCss.replace(/\s+/g, ' ');
+
+        expect(compact).toContain(
+            'html { scroll-padding-bottom: calc(var(--foot-reserve, 0px) + var(--snackbar-block, 0px)); }',
+        );
+        expect(compact.match(/[{;] scroll-padding-bottom:/gu)).toHaveLength(2);
+    });
+
+    // A region scrolls itself, so it needs the block and its own room (revision 4).
+    it('gives a snackbar region the block’s scroll padding and its own room', () => {
+        const compact = globalsCss.replace(/\s+/g, ' ');
+
+        expect(compact).toContain(
+            '[data-snackbar-region] { --snackbar-room: 0px; padding-bottom: var(--snackbar-room, 0px); scroll-padding-bottom: var(--snackbar-block, 0px); }',
+        );
     });
 
     it('declares the main top padding default once', () => {

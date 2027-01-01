@@ -1,23 +1,69 @@
 # Contract: public versions (recipe-service)
 
-The zod is authored in-service (DD15, ADR-0014) beside the controller, and copied to `@kitchensink/schema-recipe` by
-`contract:generate`. This file states the shape for planning only. All routes need a Bearer token. Another cook's job
-or recipe answers 404, never 403.
+The zod is authored in recipe-service `recipes/publicVersion.schema.ts` (DD15, ADR-0014) and copied to
+`@kitchensink/schema-recipe` by `contract:generate`; this file states the rules. All routes need a Bearer token. Another
+cook's job or recipe answers 404, never 403. The fields of the recipe read are in recipe-core's `recipeDetailSchema`.
+
+## The wire form of a refusal
+
+Every refusal has the service's one error form, `{ code, message, details? }`. The short words in this file (as in
+`409 { code: 'itemSaved', recipeId }`) stand for these wire codes, and the extra values go under `details`:
+
+| Word in this file               | Wire `code`                     | `details`                 |
+| ------------------------------- | ------------------------------- | ------------------------- |
+| `itemSaved`                     | `ITEM_SAVED`                    | `recipeId`                |
+| `attemptsUsed`                  | `ATTEMPTS_USED`                 | none                      |
+| `publicExists`                  | `PUBLIC_VERSION_EXISTS`         | `recipeId` or `null`      |
+| `offerChanged`                  | `OFFER_CHANGED`                 | `offer`                   |
+| `itemNotReady`                  | `ITEM_NOT_READY`                | none                      |
+| `itemNotPaste`                  | `ITEM_NOT_PASTE`                | none                      |
+| `IMPORT_AUTHORED_HAS_NO_CHOICE` | `IMPORT_AUTHORED_HAS_NO_CHOICE` | none                      |
+| `flags`                         | `FACT_FLAGS`                    | `flags`                   |
+| `tooSimilar`                    | `TOO_SIMILAR`                   | none                      |
+| `checkUnavailable`              | `CHECK_UNAVAILABLE`             | none                      |
+| `privateCopyChanged`            | `PRIVATE_COPY_CHANGED`          | none                      |
+| `linesChanged`                  | `LINES_CHANGED`                 | none                      |
+| `linesUnread`                   | `LINES_UNREAD`                  | `lines`                   |
+| `ageConfirmNeeded`              | `AGE_CONFIRM_NEEDED`            | none                      |
+| `notRetryable`                  | `NOT_RETRYABLE`                 | none                      |
+| `notKeepable`                   | `NOT_KEEPABLE`                  | none                      |
+| a refused word                  | `UNSAFE_CHARACTERS`             | `reason`, `word`, `field` |
+
+`reason` is `mixedScripts`, `lookAlike` (a sign that stands in place of a letter inside a word) or `direction`. `word`
+is given without its direction sign, so it can be empty. `field` is `{ kind: 'title' }` or `{ kind: 'step', index }`.
+An app that meets a new `reason` or `field` shows the word with no way to the field.
+
+The codes are declared in `publicVersionRefusalSchema`. None joins the published error code list until its route ships,
+with the status and the client's arm. `REFUSAL_SAVE_CANNOT_STAY_PUBLIC` with `cause: 'tooClose'` ("Recipe writes") is
+not in this table.
+
+## A newer server and an older app
+
+On the import item view, the job read and the offer route (`GET /api/v1/recipes/{recipeId}/public-version/offer`), an
+offer or a classification with a new word reads as absent, a new refusal
+word reads as absent, and a new job state reads as `unrecognised`, also when it carries the fields of `ready`. On the
+recipe read a new job state reads as `unrecognised` and an `author` of a new kind reads as absent. A broken known value
+still fails.
 
 ## Classification in the import item read
 
 `GET /api/v1/import/{importId}` items gain:
 
 ```text
-source: { classification: 'open' | 'thirdParty' | 'paid', domain: string | null }
-offer:  PublicVersionOffer
+source?:           { classification: 'open' | 'thirdParty' | 'paid', domain: string | null }
+offer?:            PublicVersionOffer
+publicVersionJob?: { jobId, state } | null
+unreadLines?:      { place, text }[]
+channel?:          'bulk' | 'paste'
 ```
+
+A client offers a public version only for an item whose `channel` is `paste`. A new channel word reads as absent.
 
 `classification` is `paid` only for a clearly read paid signal. A page on the paid list with no clear signal, and an
 unknown signal, read `thirdParty` with `offer.credit: 'paid'` (FR-012b).
 
 `PublicVersionOffer` is one zod schema, `publicVersionOfferSchema`, authored in recipe-service
-`import/publicVersion/publicVersion.schema.ts`. The import item view and the offer route below both use it:
+`recipes/publicVersion.schema.ts`. The import item view and the offer route below both use it:
 
 ```text
 PublicVersionOffer =
@@ -30,7 +76,7 @@ PublicVersionOffer =
           // A schema refine rejects holdEndsOn on any other reason.
           // Only a clearly read signal gives paidRecent, paidSignature, publisherOptOut or aiOptOut. An unknown signal
           // is never a reason: the offer is a choice (FR-012b).
-          // languageUnsupported: the detector or the platform's locale data cannot handle the language (FR-012c).
+          // languageUnsupported: the platform's locale data cannot handle the decided language (FR-012c).
           // languageUncertain: the language could not be decided with confidence (FR-012c).
           // 'under16' is not a reason: age is checked at Publish. Spec 016 adds it back.
         | { kind: 'publicExists', status: 'published' | 'writing' | 'inReview', recipeId: string | null }
@@ -83,7 +129,7 @@ The same read, `GET /api/v1/recipes/{id}` only (no list read carries it), carrie
 
 `GET /api/v1/recipes/{id}` also carries, for the owner only, `sourceRecordId: string | null`, the key the copy guard reads ("The copy guard", below).
 
-`GET /api/v1/recipes/{id}` carries `credit: { checker: CreditCook | null } | null`. `checker` names a cook only to the owner of the public version: it is built from the caller's own display name and username, read through `AuthorHandlesDal.findByline(principal.userId)` and `resolveByline` (`RS/authors/domain/bylinePolicy.ts`), the caller-byline path `RecipesService.bylineIn` already uses for a write. T407 tests it and T408 builds it. For every other reader (the owner of a copy, any reader of another cook's version), and for a public version whose owner reads as erased, `checker` is `null` and the clients show `credit.writtenNoCook`: no name is promised to a reader other than the owner (003A: `author` is absent before 012). `publicVersionJob`, `hasSourceRecord` and `sourceRecordId` stay owner-only, as ADR-0095's `statementKind`, `publicNeedsCheck` and `publicNeedsStatement` already are: a non-owner reader receives none of them.
+`GET /api/v1/recipes/{id}` carries `credit: { checker: CreditCook | null, basedOn: { domain, url } | null } | null`. `basedOn` is what the line `credit.basedOn` shows. It comes from the source record, only when `public_credit` is `free`, for every reader; `null` names no site, and the read gives no other hint. `checker` names a cook only to the owner of the public version: it is built from the caller's own display name and username, read through `AuthorHandlesDal.findByline(principal.userId)` and `resolveByline` (`RS/authors/domain/bylinePolicy.ts`), the caller-byline path `RecipesService.bylineIn` already uses for a write. T407 tests it and T408 builds it. For every other reader (the owner of a copy, any reader of another cook's version), and for a public version whose owner reads as erased, `checker` is `null` and the clients show `credit.writtenNoCook`: no name is promised to a reader other than the owner (003A: `author` is absent before 012). `publicVersionJob`, `hasSourceRecord` and `sourceRecordId` stay owner-only, as ADR-0095's `statementKind`, `publicNeedsCheck` and `publicNeedsStatement` already are: a non-owner reader receives none of them.
 
 A cook's name is never hidden in one place and shown in another on the same screen. On a public version, the read sends `authorDisplayName` and `authorUsername` only when `credit.checker` is non-null. The one other case is an owner who reads as erased (the server decides: `author_erased`, or `isPseudonymizedAuthorHandle` on the stored handle until closure plan U3b ships). The read then sends the closed fact `author: { kind: 'former' }` (003A's `PublicAuthor` arm, `specs/003A-signed-out-reading/contracts/publicRecipeRead.md`) and no `authorDisplayName`, no `authorUsername` and no handle: no author field and no `user_` string is in the body (`016-FR-076`, `016-FR-037`). `ownerId` stays a required field. Once closure plan U3b ships it carries U3b's per-recipe owner token, and U3b owns that change. The client's byline maps the arm to `former` ("a former member"), and the credit line still says `credit.writtenNoCook`. T407 tests it, T408 builds it and T113 maps it in `bylineOf`. ⚠️ This is a wire addition to the in-app recipe detail: `author` is not on `GET /api/v1/recipes/{id}` today, and it carries only the `former` arm there.
 
@@ -100,7 +146,7 @@ One pure Specification, `copyGuard` (T403), keyed on `source_record_id` and neve
 | Door                              | Answer                                                                                                                                                                                                                                     |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Make public (`setVisibility`)     | `400 INVALID_VISIBILITY`, `details.reason: 'REFUSAL_PUBLIC_VERSION_COPY'`. Nothing is written.                                                                                                                                             |
-| Publish                           | The same refusal, and the draft is saved (ADR-0105 D6).                                                                                                                                                                                    |
+| Publish                           | The same refusal. Nothing is written until T412 adds the saving (ADR-0105 D6; tasks.md, "Dependencies and order").                                                                                                                         |
 | Both                              | The same `400`, before the Both path's private save writes anything.                                                                                                                                                                       |
 | The later route (offer and Start) | The offer never lists the route for a copy (`hasSourceRecord` is false when `source_record_id` is set). Start answers the same `400`, with no job and nothing written.                                                                     |
 | An import's public choice         | The save's create answers `INVALID_VISIBILITY`, and `importAdvance.service.ts` maps any `INVALID_VISIBILITY` to `createRefused`: the item is held with the cook's facts and nothing is published. The import path answers `createRefused`. |
@@ -110,9 +156,9 @@ The client refuses it through the one refusal rule, `publicRefusalOf` (T405): `s
 
 ## Start a public version
 
-`POST /api/v1/import/{importId}/items/{ordinal}/public-version` with `{ choice: 'public' | 'both', shownOffer: ShownOffer }`.
+`POST /api/v1/import/{importId}/items/{ordinal}/public-version` with `{ choice: 'public' | 'both', shownOffer: ShownOffer, leaveOut?: number[] }`.
 `POST /api/v1/recipes/{recipeId}/public-version` for the later route (a private copy) with
-`{ shownOffer: { kind: 'choice', credit } }` and no `choice` field. Its job has `path = 'later'`, `private_recipe_id` set and
+`{ shownOffer: { kind: 'choice', credit }, leaveOut?: number[] }` and no `choice` field. Its job has `path = 'later'`, `private_recipe_id` set and
 no import item (the item pair NULL), builds its facts from the private copy and sets `private_digest`. A paid copy goes through the
 same paid-site rules. Start on the later route locks the recipe `FOR NO KEY UPDATE`, then returns the recipe's latest job (by `private_recipe_id`, a Both job included) with `202` and checks nothing else when that job is `pending`, `writing` or `ready`, so a second device of the same cook gets the same job (FR-034) and no row is inserted. When that job is resting (`checkRefused` or `failed` below 3 attempts), Start cancels it in the same transaction, clearing its text. It then answers `409 { code: 'attemptsUsed' }` when `recipes.public_attempts` is 3, checked after the live-job return.
 
@@ -134,19 +180,52 @@ same paid-site rules. Start on the later route locks the recipe `FOR NO KEY UPDA
 
 The import item view gains `publicVersionJob: { jobId, state } | null`, the item's latest job by `created_at`, or `null` when it has none (the job rows are deleted 7 days after they finish). The client routes a reopened import with it and with the item's `saved_at` (FR-044a). The recipe id is only the target to open once `saved_at` is set. It carries no job text.
 
+## Lines that could not be read
+
+`unreadLines` lists, for its owner, each pasted line of an item that could not be read; `place` is its place among the
+pasted lines. Both Start routes take `leaveOut?: number[]`, the places the cook chose to leave out, each once. Start
+answers `409 linesUnread` with `details.lines`, the unread lines of now, when an unread line is not in `leaveOut`, when a
+place in `leaveOut` is not an unread line, or when no line would be left.
+
+`PUT /api/v1/import/{importId}/items/{ordinal}/lines/{place}` with `{ text }` corrects one line. The text is one
+line, not blank, within the limit of a pasted line. It answers with the item's view. It takes every ingredient line of an unsaved paste, so a corrected line can be corrected again; the client offers it for lines that were unread, and the
+item goes back to its match. During that match the view keeps the other `unreadLines`; a line that is still not read
+stays there with its new text. A corrected line with no food or several takes the same `pick` as today, and Start waits
+for it.
+
 ## Read the job
 
 `GET /api/v1/public-version-jobs/{jobId}` →
-`{ state, attempts, output?: { title, steps: { text }[] }, refusal?: 'factMissing' | 'factAdded' | 'tooSimilar' | 'unreadable' }`.
-The output is present only in `ready`. It holds no source text, and the job's `source_steps` is never returned.
+
+```text
+{ state, attempts, refusal?: 'factMissing' | 'factAdded' | 'tooSimilar' | 'unreadable',
+  // in `ready` only:
+  output: { title, steps: { text }[], ingredients: PublicLine[], servings, prepTimeMinutes, cookTimeMinutes,
+            totalTimeMinutes },
+  yourCopy?: { steps: { text }[], lines: ({ place, text } | null)[] },
+  leftOut: { place, text }[],
+  shownVersion: string }
+
+PublicLine = { name?, quantity, unit?, displayText?, note?, preparation? }
+```
+
+`output` is the public version as Publish writes it. `title` can be empty when no title could be built; the cook then
+writes one. Servings and times can be `null`. A public line has no group label, its `name` can be absent while the amount
+stays, and `displayText` is only the food's words, never a whole source line. `output` holds no source text, and the
+job's `source_steps` is never returned. `yourCopy` holds the cook's own text, for the owner only: `lines[i]` belongs to
+`output.ingredients[i]`, so the two have the same length, and `place` shows a pasted line with two foods once. `leftOut`
+is each line the cook left out, empty when none. A `both` job whose private copy was deleted keeps its `output` with all
+lines and has no `yourCopy`: Start keeps the public lines and the left-out text in `facts_snapshot`.
 `attempts` is read from the job's holder, chosen by its `path`: the import item's count for `public`, the private recipe's count for `both` and `later`. A job with no holder (its copy was deleted) answers `attempts: 0`. The client reads `attempts` to decide which actions to show: at `attempts === 3` it hides `wizard.retry` and
 `flag.rewrite` and shows the Final variants (FR-031).
 
 ## Publish
 
-`POST /api/v1/public-version-jobs/{jobId}/publish` with `{ title, steps: { text }[], shownOffer: ShownOffer }` (the cook's edited version).
+`POST /api/v1/public-version-jobs/{jobId}/publish` with `{ title, steps: { text }[], shownOffer: ShownOffer, shownVersion }` (the cook's edited version). The title is not empty.
 
-- `201 { recipeId }`, or `200 { recipeId }` for a job already published (idempotent on the source page key). On the public-only path the same transaction runs `claimSave` with the public recipe's id, under the import header lock, using the `decision_rev` read under that lock: it records the recipe id and `saved_at` on the item and clears the item's draft (`payload`). On the Both path Publish does not write the item.
+- `409 { code: 'linesChanged' }` when `shownVersion` is not the job's version now, or a public line has no name: nothing is written, and the page reads again.
+
+- `201 { recipeId }`, or `200 { recipeId }` for a job already published (idempotent on the source page key). `200` means that an earlier Publish made the recipe and the text sent now was not written. The client says so (`done.earlierText`) only when title or steps differ and the recipe has no later version. On the public-only path the same transaction runs `claimSave` with the public recipe's id, under the import header lock, using the `decision_rev` read under that lock: it records the recipe id and `saved_at` on the item and clears the item's draft (`payload`). On the Both path Publish does not write the item.
 - The unit charge of FR-016a runs inside the Publish transaction, after the server fact check and the wording check have passed (so a `422 flags`, a `422 tooSimilar` or a `503 checkUnavailable` rolls back before anything is charged), and after the lock order of the data model, on the same `allowance_spent_at` guard as keepPrivate. On the public-only path Publish charges the unit. On the Both path the private save already set the guard, so Publish charges nothing, and the later route (no import item) charges nothing. A refusal by `admit` rolls the transaction back and answers `429 IMPORT_QUOTA_EXCEEDED`, and the job stays `ready`. A replay never charges twice.
 - `409 { code: 'itemNotReady' }` on the public-only path when the item is not matched yet, checked under the item lock before the recipe insert: retryable, nothing written, nothing charged. An `ImportItemChangedError` from `claimSave` rolls the transaction back and answers the same.
 - `422 { code: 'flags', flags: { kind: 'step' | 'allergen' | 'factAdded', line?, ingredient? }[] }` from the server fact check.
@@ -201,7 +280,7 @@ UPDATE it clears `facts_snapshot`, `source_steps` and `output`. It saves nothing
 It is an explicit discard on the public-only path (`review.discard`, Stop, and the offer after `403 PRIVATE_SLOTS_FULL`): after it ends the
 job it calls `ImportService.delete` in its own transaction, so the import's header goes, its items and lines cascade away
 with the item's draft, and the job's item pair goes to NULL. The import is no longer listed (FR-044a), and a later keepPrivate on the
-job answers `409 notKeepable` and charges nothing. Cancel on an already-cancelled public-only job is idempotent: if the item pair is still set it runs `ImportService.delete` again and answers as the first call did, and if the pair is NULL it does nothing and answers `200`. A discard with no job at all (the cook has not started one) uses the existing import delete, `DELETE /api/v1/import/{importId}`. On the Both path, and on any item that is already saved, every exit (Stop, Back from the writing screen or from the review, `review.notNowBoth`, `failed.done` and the blocked and final exits) calls cancel and the client goes to the private copy (P6): the job ends and the private copy stays. Nothing returns to the choice page (P5). On the later route cancel stops only the public-version job and never touches the cook's saved private recipe. On the public-only path Back from the review calls no route (FR-044). The expiry at 24 hours and the sweep end the job the same way
+job answers `409 notKeepable` and charges nothing. Cancel on an already-cancelled public-only job is idempotent: if the item pair is still set it runs `ImportService.delete` again and answers as the first call did, and if the pair is NULL it does nothing and answers `200`. A discard with no job at all (the cook has not started one) uses the existing import delete, `DELETE /api/v1/import/{importId}`. On the Both path, and on any item that is already saved, every exit but Back (Stop, `review.notNowBoth`, `failed.done` and the blocked and final exits) calls cancel and the client goes to the private copy (P6): the job ends and the private copy stays. Nothing returns to the choice page (P5). On the later route cancel stops only the public-version job and never touches the cook's saved private recipe. Back calls no route on any path (FR-044). The expiry at 24 hours and the sweep end the job the same way
 but clear only the job's own text, never the item's draft, and delete nothing (FR-033). The public-only path's private exits do not use this
 route: they use keepPrivate below.
 
@@ -227,8 +306,8 @@ screens on the public-only path (the job's `path` is `public`). It never infers 
 
 `PATCH /api/v1/recipes/{id}`, version restore, `setVisibility` and the publish of a draft, on a recipe with `source_record_id` set (a public version), answer
 `400 INVALID_VISIBILITY` with `details.reason: 'REFUSAL_SAVE_CANNOT_STAY_PUBLIC'` and `details.cause: 'tooClose'` on a refusal by the wording guard (FR-050), with the ADR-0105 D5 sheet.
-With `heldSave: 'hide'` and no free slot the edit is saved and the wording hold is set (FR-034b). `422 { code: 'tooSimilar' }` is the job's Publish answer only. When the stored fingerprint's key version cannot be read, they answer a retryable
-`503 { code: 'checkUnavailable' }` and raise an alarm (FR-050a). The editor keeps the cook's edit in its device draft. A
+With `heldSave: 'private'` and a free slot the edit is saved and the version made private, in one write. With `heldSave: 'hide'` and no free slot the edit is saved and the wording hold is set (FR-034b). `422 { code: 'tooSimilar' }` is the job's Publish answer only. When the stored fingerprint's key version cannot be read, they answer a retryable
+`503 { code: 'checkUnavailable' }` and raise an alarm (FR-050a). With `heldSave: 'hide'` and no free slot the write is saved and held instead, because it leaves every reader. The editor keeps the cook's edit in its device draft. A
 save that leaves the recipe private runs no wording check, and the move into published and public does (FR-050). No new route.
 
 ## Duplicate lookup

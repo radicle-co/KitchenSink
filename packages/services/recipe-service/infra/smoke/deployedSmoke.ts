@@ -455,6 +455,24 @@ export function parseQueueCheck(spec: string): QueueCheck {
 }
 
 /**
+ * Read a `--media-object-key` value: one stored file's name, which holds no white space. A URL drops a line break,
+ * so such a value would ask for a different file. Pure.
+ *
+ * @param value - The flag's value.
+ * @returns The name, unchanged.
+ * @throws {TypeError} when the name holds white space.
+ */
+function parseMediaObjectKey(value: string): string {
+    if (/\s/u.test(value)) {
+        throw new TypeError(
+            `--media-object-key ${JSON.stringify(value)} holds white space, so it is not one stored file's name`,
+        );
+    }
+
+    return value;
+}
+
+/**
  * This stage's food service actually answers. Pure.
  *
  * **A 401 is the PASS.** The probe is deliberately unauthenticated, and `GET /api/v1/foods/search` requires a
@@ -1252,12 +1270,14 @@ export async function main(argv: readonly string[]): Promise<void> {
     let preflightRoutes: PreflightRoute[];
     let denyPreflightRoutes: PreflightRoute[];
     let queueChecks: QueueCheck[];
+    let objectKeys: string[];
 
     try {
         values = parseFlags(argv);
         preflightRoutes = many(values['preflight-path']).map(parsePreflightRoute);
         denyPreflightRoutes = many(values['deny-preflight-path']).map(parsePreflightRoute);
         queueChecks = many(values['queue-check']).map(parseQueueCheck);
+        objectKeys = many(values['media-object-key']).map(parseMediaObjectKey);
     } catch (error) {
         console.error(`${error instanceof Error ? error.message : String(error)}\n${USAGE}`);
         process.exitCode = 2;
@@ -1284,7 +1304,6 @@ export async function main(argv: readonly string[]): Promise<void> {
             return;
         }
 
-        const objectKeys = many(values['media-object-key']);
         const mediaVerdicts = await runMediaSmoke({
             cdnUrl: mediaCdnUrl,
             bucketUrl: mediaBucketUrl,

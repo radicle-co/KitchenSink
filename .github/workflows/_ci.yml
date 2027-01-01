@@ -1409,8 +1409,11 @@ jobs:
         permissions:
             contents: read
             id-token: write # awsAuth: the non-prod role (describe calls only)
+            pull-requests: read # previewAsked.sh reads the labels and the changed files
         outputs:
             branch: ${{ steps.verdict.outputs.branch }}
+            asked: ${{ steps.preview.outputs.asked }}
+            must: ${{ steps.preview.outputs.must }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -1419,6 +1422,14 @@ jobs:
                   # it out (zizmor `artipacked`). This job uploads nothing today, which is exactly the kind
                   # of "true right now" that stops being true quietly.
                   persist-credentials: false
+            # A web preview is built only for a pull request with the label `preview`, so only the jobs that need the
+            # web address wait for one. The services are deployed and tested either way.
+            - name: Was a web preview asked for?
+              id: preview
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  PR: ${{ github.event.pull_request.number }}
+              run: bash .github/scripts/previewAsked.sh "$GITHUB_REPOSITORY" "$PR" >>"$GITHUB_OUTPUT"
             - name: Sign in to AWS
               id: aws
               if: ${{ github.event_name == 'pull_request' }}
@@ -1518,6 +1529,7 @@ jobs:
         needs: [sandbox-status, resolve-sandbox]
         if: >-
             ${{ needs.sandbox-status.outputs.branch == 'run'
+            && needs.sandbox-status.outputs.asked == 'true'
             && github.event_name == 'pull_request'
             && needs.resolve-sandbox.outputs.stage != '' }}
         uses: ./.github/workflows/previewDomain.yml
@@ -1585,7 +1597,7 @@ jobs:
         # A change that affects no flow builds no app: `maestro_run` is the same term that switches the tier on.
         if: >-
             ${{ needs.sandbox-status.outputs.branch == 'run'
-            && contains(github.event.pull_request.labels.*.name, 'mobile-e2e') && !github.event.pull_request.draft && needs.select-e2e.outputs.maestro_run == 'true'
+            && contains(github.event.pull_request.labels.*.name, 'mobile-e2e') && !github.event.pull_request.draft && needs.select-e2e.outputs.maestro_run == 'true' && needs.sandbox-status.outputs.asked == 'true'
             && needs.resolve-sandbox.outputs.stage != '' }}
         uses: ./.github/workflows/_mobileAppBuild.yml
         # `actions: read` lets the plan find and download an artifact an EARLIER run built (reuse). A called workflow can
@@ -1639,9 +1651,8 @@ jobs:
         # terms then restore what a bare `needs` gave for free: nothing runs past a failed or skipped REAL dependency.
         # `preview-address` IS in the condition, unlike the build: the web shards drive the preview HOSTNAME, and a
         # tier that ran past a skipped or failed address would test whatever commit the hostname last served (the
-        # defect `previewCurrency` exists to catch). It is skipped only when the sandbox is down or the run has no
-        # `pr-{N}` stage, and the tiers have nothing to drive in either case, so requiring `success` removes no
-        # run that could have happened.
+        # defect `previewCurrency` exists to catch). The one skip it runs past is "nobody asked for a preview": then
+        # `web_shards` is empty and no phone test runs, and the other tiers use the web origin only as text.
         # The build is deliberately absent from the condition. A FAILED build must not skip the tiers either — a skip
         # renders green, so a broken build would erase a tier's verdict instead of reddening it. The Maestro shards
         # refuse an empty app name themselves, which is the red (`mobileTestAppBuild.test.ts`).
@@ -1653,7 +1664,8 @@ jobs:
             && needs.select-e2e.result == 'success'
             && needs.sandbox-status.outputs.branch == 'run'
             && needs.deploy-preview.result == 'success'
-            && needs.preview-address.result == 'success'
+            && (needs.preview-address.result == 'success'
+                || (needs.preview-address.result == 'skipped' && needs.sandbox-status.outputs.asked == 'false'))
             && needs.wait-identity-deploy.result == 'success' }}
         # ⛔ ONE RUN OF A PULL REQUEST AT A TIME AGAINST ITS SANDBOX, WAITING, NEVER CANCELLING. Two overlapping runs share
         # one catalog, one test-user pool and one set of services: run 39688656484's shard found "halloumi" adopted by the
@@ -1677,7 +1689,7 @@ jobs:
             web_origin: ${{ needs.resolve-sandbox.outputs.web_origin }}
             # Maestro boots an Android emulator, so it is not wanted on every PR: the deploy decides whether it
             # COULD run, the `mobile-e2e` label whether it SHOULD. The manual door turns it on by default.
-            run_mobile_maestro: ${{ contains(github.event.pull_request.labels.*.name, 'mobile-e2e') && !github.event.pull_request.draft && needs.select-e2e.outputs.maestro_run == 'true' }}
+            run_mobile_maestro: ${{ contains(github.event.pull_request.labels.*.name, 'mobile-e2e') && !github.event.pull_request.draft && needs.select-e2e.outputs.maestro_run == 'true' && needs.sandbox-status.outputs.asked == 'true' }}
             # The apps the shards drive, built once by `mobile-app-build` above (empty when the build did not run, which
             # is exactly when Maestro does not). The shards refuse an empty name rather than skip.
             android_test_app: ${{ needs.mobile-app-build.outputs.android_test_app }}
@@ -1690,7 +1702,7 @@ jobs:
             # these decide HOW MUCH of it. They come from the selector (`select-e2e`), never from a list typed here.
             # An empty selector is the whole suite, which is what the runner reads it as and what the manual door passes.
             maestro_flow_selector: ${{ needs.select-e2e.outputs.maestro_selector }}
-            web_shards: ${{ needs.select-e2e.outputs.web_shards }}
+            web_shards: ${{ needs.sandbox-status.outputs.asked == 'false' && '[]' || needs.select-e2e.outputs.web_shards }}
             web_tests: ${{ needs.select-e2e.outputs.web_tests }}
             web_specs: ${{ needs.select-e2e.outputs.web_specs }}
         # No AWS secret: a pull request's preview is non-prod, and every tier signs in through `awsAuth`.
@@ -2164,6 +2176,10 @@ jobs:
             - name: Run recipe-core integration tests
               if: ${{ contains(fromJSON(steps.scope.outputs.packages), '@kitchensink/recipe-core') }}
               run: npm run test:integration --workspace=@kitchensink/recipe-core
+            # A paid run of the model test, start to settlement, with a fake transport. No Docker, no network.
+            - name: Run bedrock-client integration tests
+              if: ${{ contains(fromJSON(steps.scope.outputs.packages), '@kitchensink/bedrock-client') }}
+              run: npm run test:integration --workspace=@kitchensink/bedrock-client
             # The golden set of the built package on the engines that run it: the service image's base and AWS's Lambda
             # image. A stored fingerprint cannot be made again, so the two must give the same words.
             - name: Run the wording-fingerprint golden set in the service and Lambda images
@@ -2990,6 +3006,7 @@ jobs:
                   WEB_ORIGIN: ${{ needs.resolve-sandbox.outputs.web_origin }}
                   STAGE: ${{ needs.resolve-sandbox.outputs.stage }}
                   LIVE: ${{ needs.resolve-sandbox.outputs.live }}
+                  WEB_RESULT: ${{ needs.deployed-tiers.outputs.web_result }}
                   DOMAIN_NAME: ${{ vars.DOMAIN_NAME }}
               run: |
                   set -euo pipefail
@@ -2998,8 +3015,8 @@ jobs:
                   # this job still runs, because the stubbed tier owns the visual half and produces artifacts
                   # regardless. Asserting an origin here would fail the report for the absence of a target it
                   # was never promised; claiming one would be worse. It says what it covers instead.
-                  if [ "${LIVE}" != "true" ]; then
-                      echo "Playwright — **stubbed tier only**. No sandbox was running for this PR, so the deployed shards did not execute and this report makes NO claim about a deployed system." >> "$GITHUB_STEP_SUMMARY"
+                  if [ "${LIVE}" != "true" ] || [ "${WEB_RESULT:-skipped}" = "skipped" ]; then
+                      echo "Playwright — **stubbed tier only**. The deployed shards did not execute (sandbox down, no preview asked for, or no web test chosen), so this report makes NO claim about a deployed system." >> "$GITHUB_STEP_SUMMARY"
                       exit 0
                   fi
                   # ⚠️ THE SHARED PREDICATE, with its own message kept. `target_scope_assert`'s wording is

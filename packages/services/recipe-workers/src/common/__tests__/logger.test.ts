@@ -34,6 +34,7 @@ const { mockInit, mockWrapHandler, mockLoggerError, mockCaptureException, mockSe
     }));
 
 vi.mock('@sentry/aws-serverless', () => ({
+    httpIntegration: vi.fn(),
     init: mockInit,
     wrapHandler: mockWrapHandler,
     logger: { error: mockLoggerError },

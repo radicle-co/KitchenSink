@@ -78,7 +78,7 @@ export const RecipeEditorView: FC<RecipeEditorViewProps> = (props) => {
         // The frame owns the page gutter (a focused task's `<main>` gives none): the conflict view is drawn before the
         // frame, so it takes the gutter here, as the load and error states do (E9).
         return (
-            <div className={EDITOR_GUTTER}>
+            <div className={`${EDITOR_GUTTER} pb-[var(--snackbar-room,0px)]`}>
                 <RecipeConflictView
                     server={conflict.server}
                     {...(conflict.base === undefined ? {} : { base: conflict.base })}
@@ -129,6 +129,9 @@ const EditorPage: FC<RecipeEditorViewProps> = (props) => {
 
     const readInsets = useCallback(() => readChromeInsets(EDITOR_TOP_CHROME_IDS, EDITOR_ACTION_BAR_ID), []);
     const watchInsets = useResizeWatch(pinning.footer);
+    // The snackbar's room (#642). It stands above a pinned bar, which then stays under the snackbar at the page's end,
+    // and under an unpinned one. Its negative margin cancels the column's gap, so with no snackbar it takes no space.
+    const snackbarRoom = <div aria-hidden className="-mt-10 h-[var(--snackbar-room,0px)]" />;
     const [firstAction, secondAction] = chrome.failure?.actions ?? [];
     // The section bar sticks at the header's height. The class is the fallback until the header is measured, so the server
     // render and the first client render agree; a header that wraps (a status line, 200% text) then moves the bar down.
@@ -221,6 +224,7 @@ const EditorPage: FC<RecipeEditorViewProps> = (props) => {
                                     {sections[section]}
                                 </EditorSection>
                             ))}
+                            {pinning.unpinned ? null : snackbarRoom}
                             <EditorActionBar
                                 pinned={!pinning.unpinned}
                                 placeRef={pinning.footerRef}
@@ -246,6 +250,7 @@ const EditorPage: FC<RecipeEditorViewProps> = (props) => {
                                     )
                                 }
                             />
+                            {pinning.unpinned ? snackbarRoom : null}
                         </div>
                     </div>
                 </MainColumn>

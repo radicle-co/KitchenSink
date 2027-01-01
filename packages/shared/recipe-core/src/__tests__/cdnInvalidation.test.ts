@@ -14,14 +14,18 @@ import { describe, it, expect } from 'vitest';
 
 import { cdnPrefixInvalidationPath, cdnPathForKey } from '../cdnInvalidation.js';
 import { ownerIdPrefix, recipePhotoOriginalKey, recipePhotoThumbnailKey } from '../recipeObjectKeys.js';
+import { parseMediaKey } from '../ids.js';
 
 const OWNER = '01JOWNER0000000000000000A';
-const RECIPE = '00000000-0000-4000-8000-0000000000r1';
+const KEYS = {
+    ownerKey: parseMediaKey('6f1c2b7a-3d4e-4f5a-9b6c-7d8e9f0a1b2c'),
+    recipeKey: parseMediaKey('0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d'),
+};
 const OBJECT_ID = 'e2b1a0c0-0000-4000-8000-000000000abc';
 
 describe('cdnPathForKey', () => {
     it('anchors an S3 object key as a leading-slash CloudFront invalidation path', () => {
-        const key = recipePhotoOriginalKey(OWNER, RECIPE, OBJECT_ID);
+        const key = recipePhotoOriginalKey(KEYS, OBJECT_ID);
 
         expect(cdnPathForKey(key)).toBe(`/${key}`);
     });
@@ -33,7 +37,7 @@ describe('cdnPathForKey', () => {
     });
 
     it('derives distinct paths for the original and its thumbnail rendition', () => {
-        const original = recipePhotoOriginalKey(OWNER, RECIPE, OBJECT_ID);
+        const original = recipePhotoOriginalKey(KEYS, OBJECT_ID);
         const thumbnail = recipePhotoThumbnailKey(original);
 
         expect(cdnPathForKey(original)).not.toBe(cdnPathForKey(thumbnail));
@@ -43,9 +47,8 @@ describe('cdnPathForKey', () => {
 
 describe('cdnPrefixInvalidationPath', () => {
     it('is a wildcard CloudFront path over the SAME prefix the GDPR erasure sweep lists and deletes', () => {
-        // Structural, not coincidental: derived FROM ownerIdPrefix (append '*'), the same relationship
-        // recipePhotoKeyPrefix has to it — so this path can never silently diverge from the S3 prefix the
-        // erasure worker actually sweeps.
+        // Structural, not coincidental: derived FROM ownerIdPrefix (append '*'), so this path can never
+        // silently diverge from the S3 prefix the erasure worker actually sweeps.
         expect(cdnPrefixInvalidationPath(ownerIdPrefix(OWNER))).toBe(`/${ownerIdPrefix(OWNER)}*`);
         expect(cdnPrefixInvalidationPath(ownerIdPrefix(OWNER))).toBe(`/recipes/${OWNER}/*`);
     });

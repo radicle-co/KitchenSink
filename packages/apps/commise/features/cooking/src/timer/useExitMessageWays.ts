@@ -18,7 +18,6 @@ import { useTimerStore } from './useTimerStore.js';
  * @param ways - Where each way out goes.
  * @param recipeId - The route's recipe id.
  * @param recipe - The recipe once it is read, else `undefined`.
- * @param running - The sentence for a running timer: each platform says where it rings.
  * @returns The same ways. `onLeave` and `onHome` show the exit message first when there is one. `onEdit` is the
  *   caller's own function, since Edit keeps the cook in this recipe's work.
  * @throws {Error} When no `TimerProvider` or no `SnackbarHost` is above.
@@ -28,7 +27,6 @@ export function useExitMessageWays(
     ways: CookingWays,
     recipeId: string,
     recipe: Pick<CookingRecipe, 'id' | 'steps'> | undefined,
-    running: string,
 ): CookingWays {
     const copy = useMessages(cookingMessages);
     const store = useTimerStore();
@@ -40,7 +38,6 @@ export function useExitMessageWays(
             recipeId,
             recipe,
             copy,
-            running,
             nowMs: Date.now(),
         });
 

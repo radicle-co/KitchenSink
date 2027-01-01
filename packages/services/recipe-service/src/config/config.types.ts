@@ -10,6 +10,7 @@
 import { z } from 'zod';
 import { hasExactlyOneAzpMode } from '@kitchensink/clerk-verify';
 import { DATABASE_ROLES } from '@kitchensink/db-schema-guard';
+import { PASTE_IMPORT_MODES } from '@kitchensink/recipe-core';
 import { BASE_RECIPE_DATABASE_NAME } from '@kitchensink/recipe-core/database-name';
 import { TEST_PRINCIPAL_CONTAINMENT_MODES } from '../common/containmentPolicy.js';
 import { RATE_LIMIT_DEFAULTS } from '../common/throttle/throttleDefaults.js';
@@ -294,6 +295,30 @@ export const serviceAuthConfigMeta: Record<keyof ServiceAuthConfig, ConfigFieldM
 };
 
 // ---------------------------------------------------------------------------
+// Public-reader signing key (003A)
+// ---------------------------------------------------------------------------
+
+/**
+ * The private JWK recipe-service signs public-reader tokens with, from the ECS secret of `PublicReaderKeyStack`'s
+ * signing generation. Any string is accepted, and absent too: a wrong or missing key never stops the service, so
+ * `PublicReaderTokenSigner` judges it.
+ */
+export const publicReaderConfigSchema = z.object({
+    RECIPE_PUBLIC_READER_SIGNING_KEY: z.string().optional(),
+});
+
+/** Typed public-reader configuration. */
+export type PublicReaderConfig = z.infer<typeof publicReaderConfigSchema>;
+
+/** Secret/non-secret metadata for public-reader config fields. */
+export const publicReaderConfigMeta: Record<keyof PublicReaderConfig, ConfigFieldMeta> = {
+    RECIPE_PUBLIC_READER_SIGNING_KEY: {
+        secret: true,
+        description: 'Private Ed25519 JWK signing public-reader tokens to food-service (003A)',
+    },
+};
+
+// ---------------------------------------------------------------------------
 // S3 / Storage Config
 // ---------------------------------------------------------------------------
 
@@ -304,6 +329,14 @@ export const serviceAuthConfigMeta: Record<keyof ServiceAuthConfig, ConfigFieldM
 function blankIsAbsent<S extends z.ZodType>(schema: S) {
     return z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
 }
+
+/**
+ * The secret that keys the fingerprints of a public version's source. Absent, the service starts and every key read is
+ * `unreadable`.
+ */
+const fingerprintKeyConfigSchema = z.object({
+    FINGERPRINT_KEYRING_SECRET: blankIsAbsent(z.string().min(1)),
+});
 
 /** S3 and CloudFront configuration for photo storage and serving. */
 export const storageConfigSchema = z.object({
@@ -703,6 +736,32 @@ export const testPrincipalContainmentConfigMeta: Record<keyof TestPrincipalConta
 };
 
 // ---------------------------------------------------------------------------
+// Public Versions Config (FR-090)
+// ---------------------------------------------------------------------------
+
+/**
+ * The switch of public versions (FR-090): market codes with commas. Empty is off; `no` is Norway. It is read as text,
+ * so that no value stops the service.
+ */
+const publicVersionConfigSchema = z.object({
+    PUBLIC_VERSION_MARKETS: z.string().default(''),
+});
+
+// ---------------------------------------------------------------------------
+// Paste Import Config
+// ---------------------------------------------------------------------------
+
+/**
+ * The paste switch: whether a create may say it is a paste (`pasteImportAllowed`).
+ *
+ * An absent or unrecognised value is `closed`, and the service still starts: a switch for one new way in may not take
+ * the whole service down.
+ */
+const pasteImportConfigSchema = z.object({
+    IMPORT_PASTE_MODE: z.enum(PASTE_IMPORT_MODES).default('closed').catch('closed'),
+});
+
+// ---------------------------------------------------------------------------
 // Composite: Full API Config
 // ---------------------------------------------------------------------------
 
@@ -721,13 +780,17 @@ export const apiConfigSchema = baseConfigSchema
     .merge(databasePoolConfigSchema)
     .merge(clerkConfigSchema)
     .merge(serviceAuthConfigSchema)
+    .extend(publicReaderConfigSchema.shape)
     .merge(storageConfigSchema)
+    .extend(fingerprintKeyConfigSchema.shape)
     .merge(rateLimitConfigSchema)
     .merge(foodServiceConfigSchema)
     .merge(accountErasureConfigSchema)
     .merge(ingredientVerificationConfigSchema)
     .merge(parseJobConfigSchema)
     .merge(testPrincipalContainmentConfigSchema)
+    .extend(pasteImportConfigSchema.shape)
+    .extend(publicVersionConfigSchema.shape)
     // The DB connection is an either/or (URL vs discrete IAM parts), so it is intersected in rather
     // than merged — a union is not a ZodObject and cannot be `.merge()`d.
     .and(databaseConnectionSchema)

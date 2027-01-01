@@ -119,7 +119,7 @@ export const SourceStatementSheet: FC<SourceStatementSheetProps> = ({
                             focusRequested={field.focusRequested}
                             onFocusRequestHandled={() => dispatch({ type: 'focusHandled' })}
                             onChangeText={(text) => dispatch({ type: field.kind, text })}
-                            onSubmit={onConfirm}
+                            enterKeyHint="done"
                         />
                     </Field>
                 )}

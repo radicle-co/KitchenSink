@@ -15,6 +15,7 @@ import {
 import {
     ORIGIN_STORED_SOURCE,
     decodeOrigin,
+    readSourceOf,
     encodeOrigin,
     type OriginSource,
 } from '@kitchensink/recipe-core/recipe-state';
@@ -26,6 +27,7 @@ import type {
     RecipeStepRow,
     RecipeVersionRow,
 } from '../database/schema/index.js';
+import type { ContentReadings } from '../publicRead/domain/openToWebInputs.js';
 
 /**
  * The confirmation a COOK'S SCREEN sends when it showed the Public line: the wording and the locale it was shown in. For a suite
@@ -102,7 +104,7 @@ export function makeRecipeRow(overrides: Partial<RecipeRow> = {}): RecipeRow {
         origin,
         // The deprecated triple follows `origin` so a row's two sides cannot disagree; a test that wants to catch a reader of
         // the triple overrides one side.
-        ...decodeOrigin(origin),
+        ...readSourceOf(decodeOrigin(origin)),
         contentPastedAt: null,
         sourceUrl: null,
         sourceAttribution: null,
@@ -119,6 +121,7 @@ export function makeRecipeRow(overrides: Partial<RecipeRow> = {}): RecipeRow {
         publicCredit: null,
         engineVersion: null,
         publicAttempts: 0,
+        giverName: null,
         wordingHold: false,
         mediaKey: '7b0f6f0e-2a5a-4c1d-9b6e-1f2a3b4c5d6e',
         currentVersion: 1,
@@ -256,3 +259,11 @@ export function makeRecipePhotoRow(overrides: Partial<RecipePhotoRow> = {}): Rec
 
 /** Back-compat alias used by some suites — the version-row factory. */
 export const makeVersion = makeVersionRow;
+
+/** Readings that leave the recipe row alone to decide whether it is open. */
+export const OPEN_CONTENT_READINGS: ContentReadings = {
+    hold: 'open',
+    rightsLabel: 'open',
+    licence: 'open',
+    restriction: 'none',
+};

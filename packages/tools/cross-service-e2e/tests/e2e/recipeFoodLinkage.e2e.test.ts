@@ -45,6 +45,7 @@
  */
 import { readFileSync } from 'node:fs';
 
+import { PUBLIC_CONFIRMATION_FOR_API_WRITERS } from '@kitchensink/recipe-core';
 import {
     catalogSearchResponseSchema,
     foodErrorSchema,
@@ -319,6 +320,7 @@ describe('an ingredient RESOLVES to a real food record, not a freeform row', () 
                 cookTimeMinutes: 1,
                 totalTimeMinutes: 2,
                 cuisine: 'Italian',
+                publicConfirmation: PUBLIC_CONFIRMATION_FOR_API_WRITERS,
             }),
         });
 
@@ -497,6 +499,7 @@ describe('a line bound to a VARIANT carries the variant’s own figures (curated
                 cookTimeMinutes: 1,
                 totalTimeMinutes: 2,
                 cuisine: 'Italian',
+                publicConfirmation: PUBLIC_CONFIRMATION_FOR_API_WRITERS,
             }),
         });
 

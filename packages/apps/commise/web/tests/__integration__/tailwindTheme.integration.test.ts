@@ -223,10 +223,21 @@ describe('the room under the floating create button, compiled', () => {
         const reserve = `${String(FAB_RESERVED_BOTTOM_PX / 16)}rem`;
 
         expect(css).toContain(`--fab-reserved-bottom: ${reserve};`);
-        expect(css).toMatch(
-            /html:has\(\[data-tab-bar\]\) \{ scroll-padding-bottom: calc\(4rem \+ env\(safe-area-inset-bottom\) \+ var\(--fab-reserved-bottom\)\);/u,
+        // With nothing floating, the bar and the 4 px focus ring; with a floating control, its room, and never less than
+        // the ring: a short window's button is in the flow and reserves nothing (#642).
+        expect(css).toContain(
+            'html:has([data-tab-bar]) { --foot-reserve: calc(4rem + env(safe-area-inset-bottom) + 4px);',
+        );
+        expect(css).toContain(
+            'html:has([data-tab-bar]):where(:has([data-foot-float])) { --foot-reserve: calc(4rem + env(safe-area-inset-bottom) + max(4px, var(--fab-reserved-bottom)));',
         );
         expect(css).not.toContain('6.5rem');
+    });
+
+    it('keeps the composed foot scroll padding in the compiled stylesheet', async () => {
+        const css = (await compileAppCss()).replace(/\s+/gu, ' ');
+
+        expect(css).toContain('scroll-padding-bottom: calc(var(--foot-reserve, 0px) + var(--snackbar-block, 0px));');
     });
 
     // The button's own `bottom` is an inline style (`fabBottomOf`) that reads `--fab-bottom-margin`, and no stylesheet

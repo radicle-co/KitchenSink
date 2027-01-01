@@ -5,11 +5,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 
-import {
-    loadVersionSnapshot,
-    pruneArchivedVersion,
-    snapshotObjectKey,
-} from '../../../src/handlers/versionArchiveWorker.js';
+import { loadVersionSnapshot, pruneArchivedVersion } from '../../../src/handlers/versionArchiveWorker.js';
 import {
     claimPendingArchives,
     countBacklog,
@@ -122,10 +118,18 @@ describe('version-archive drain (T133 integration)', () => {
         const message = toArchiveMessage(row!, new Date().toISOString());
 
         // 2. The worker loads the real row and archives the real body.
-        const snapshot = await loadVersionSnapshot(db, message);
+        const { body: snapshot, mediaKeys } = await loadVersionSnapshot(db, message);
         expect(snapshot.snapshot).toMatchObject({ title: 'Archived Soup' });
 
-        const key = snapshotObjectKey(message);
+        const keys = await db.execute<{ owner_key: string; recipe_key: string }>(sql`
+            SELECT cook.media_key AS owner_key, recipe.media_key AS recipe_key
+            FROM recipes recipe JOIN owner_media_keys cook ON cook.owner_id = recipe.owner_id
+            WHERE recipe.id = ${recipeId}
+        `);
+        const ownerKey = keys.rows[0].owner_key;
+        const recipeKey = keys.rows[0].recipe_key;
+        expect(mediaKeys).toEqual({ ownerKey, recipeKey });
+        const key = `recipes/${ownerKey}/${recipeKey}/versions/101.json`;
         await s3.send(
             new PutObjectCommand({
                 Bucket: BUCKET,
@@ -138,10 +142,9 @@ describe('version-archive drain (T133 integration)', () => {
         // 3. Only now: prune.
         await pruneArchivedVersion(db, versionId);
 
-        // The object is really in S3, at the canonical ARCH-BE-3 key, with the snapshot intact.
+        // The object is really in S3, under the two media keys, with the snapshot intact.
         const fetched = await s3.send(new GetObjectCommand({ Bucket: BUCKET, Key: key }));
         const body = JSON.parse(await fetched.Body!.transformToString()) as { snapshot: { title: string } };
-        expect(key).toBe(`recipes/${OWNER}/${recipeId}/versions/101.json`);
         expect(body.snapshot.title).toBe('Archived Soup');
 
         // The version is pruned...

@@ -175,9 +175,9 @@ can always cook from the original steps.
   `008-FR-034a` note.
 - A step that says only "Enjoy!" or similar: carries no facts. The writer may drop it (FR-040 does not count it).
 - A recipe in a language other than the cook's app language: Flow Steps are written in the recipe's own language, with no
-  translation. The writer works for every language the platform's language detector supports (C-12). A recipe in a
-  language the detector or the platform's locale data cannot handle, or whose language cannot be decided with
-  confidence, is not offered.
+  translation. The writer works for every language the platform's language detector supports (C-12). A recipe whose
+  language cannot be decided with confidence, or that the platform's locale data cannot handle, is not offered. A
+  language that the detector does not know can be read as another one (`003B-FR-012c`).
 - The recipe is under a takedown or a content hold: not offered while the hold stands (FR-003).
 - The model returns more steps, fewer steps, merged or split steps: allowed, as long as FR-040 passes.
 
@@ -195,7 +195,7 @@ can always cook from the original steps.
 - **FR-003**: Flow Steps MUST be offered only for a recipe that has been saved as a recipe at least once (not a draft),
   has at least one step with text (`008-FR-033a`), and is not under a takedown or content hold. Each refusal MUST have
   its own reason and its own copy.
-- **FR-004**: The steps and ingredient lines sent for rewriting MUST be capped (the plan sets the figures). Over the
+- **FR-004**: The steps and ingredient names sent for rewriting MUST be capped (the plan sets the figures). Over the
   cap the request MUST be refused before anything is generated or reserved. Text MUST NOT be truncated: a cut recipe
   could lose its last steps and still look complete (the same rule as `004-FR-058`).
 - **FR-005**: Flow Steps MUST be made only when the cook asks, recipe by recipe. Nothing generates Flow Steps in the
@@ -258,8 +258,15 @@ can always cook from the original steps.
 - **FR-036**: The writer MUST be a model that is not made by Anthropic (owner ruling, 2026-11-17), run on Amazon Bedrock. The cook's own keys (`005-FR-015`) MUST NOT be used for Flow Steps. (C-6)
 - **FR-037**: The writer MUST rewrite into cook-ready steps: one main action per step, preparation gathered before the
   heat where the facts allow, waits named so the cook can work during them, and a short "before you start" step for
-  anything that must happen well ahead (preheat, marinate, rest). It MUST NOT add tips, reasons, substitutions,
-  serving ideas, or any fact not on the sheet.
+  anything that must happen well ahead (marinate, rest). It MUST NOT add tips, reasons, substitutions, serving ideas, or
+  any fact not on the sheet. The writer MUST read all steps before it writes. No step stands before what it needs, and
+  what the source does immediately after another action stays directly after it. Nothing is done so early that it
+  spoils, dries, goes cold or rises too long, and the oven is hot when it is needed and not long before. Food that is
+  eaten raw comes before raw meat, fish or egg when preparation is brought together; where the source keeps them apart,
+  its order stays. The cook has one job at a time: beside something that cooks by itself stand only short jobs, one
+  after the other, that fit into the wait together, and each names the wait, as does the step that needs its end. Two
+  things that cook by themselves may cook at the same time if they need neither the same pot nor the same oven, the
+  longer one first. A calm order goes before a fast one. No code checks the order: the cook's review covers it.
 - **FR-040**: Code MUST check every result before anyone sees it, in both directions, across the whole recipe:
     - every amount, temperature, time and ingredient name on the fact sheet appears in the result, as often as on the
       sheet. And
@@ -269,16 +276,15 @@ can always cook from the original steps.
       null: any other shape ties to nothing.
       Every ingredient name in the result matches the recipe's ingredient list exactly, in any script. The check works in
       any language, because it reads digits, fractions, unit symbols and digit times and temperatures only.
-      The result must be in the recipe's language, by the rule of `003B-FR-012c`: among the sentences the detector reads
-      confidently, the language with the most letters must be the recipe's language. Otherwise the result is refused
-      (log category `wrongLanguage`, wire `unreadable`). With no confidently read sentence the check passes, and so does
-      a tie that includes the recipe's language: the cook's review covers those. A few sentences in another language pass, and a result written
-      mostly in another language is refused. Verbs,
-      equipment, safety words and number words are not machine-checked. A safety instruction with no number, or an
-      amount written as a word, is checked only by the cook's review.
-      Steps may be merged, split or reordered. The step count of the result is within a range, from ⌈n/2⌉ to 2n+1
-      for n source steps, calibrated on the golden fixtures, and the sentence count is within a set range. A result that fails is never
-      shown, stored or charged.
+      The result must be in the recipe's language, by the rule of `003B-FR-012c`: the leading language, if there is one,
+      must be the recipe's language. Otherwise the result is refused (log category `wrongLanguage`, wire `unreadable`).
+      With no leading language the check passes, and so does a tie that includes the recipe's language: the cook's
+      review covers those. A few sentences in another language pass, and a result written mostly in another language is
+      refused. Verbs, equipment, safety words and number words are not machine-checked. A safety instruction with no
+      number, or an amount written as a word, is checked only by the cook's review. Steps may be merged, split or
+      reordered. The step count of the result is within a range, from ⌈n/2⌉ to 2n+1 for n source steps, calibrated on
+      the golden fixtures, and the sentence count is within a set range. A result that fails is never shown, stored or
+      charged.
 - **FR-041**: A safety line is a statement in the steps in one of these seven categories. Code checks only the part of
   a safety line that carries a number (an internal or doneness temperature, a time). The rest of a safety line, such
   as a "do not" warning or a named allergen with no number, is checked by the cook's review. (C-13)
@@ -299,7 +305,7 @@ can always cook from the original steps.
   in memory from the saved steps. Spec 003B stores one, because its job keeps no source step text once the job ends. Both run the one function.
 - **FR-043**: Flow Steps MUST carry a credit line wherever they are shown:
     - attached, to the owner: "Steps written by Commise from this recipe." (key `recipes.flowSteps.credit.attached`);
-    - after a replace on a public recipe the cook wrote: "Steps written by Commise with AI, checked by {cook}."
+    - after a replace on a public recipe the cook wrote: "Steps written by Commise with AI, read and shared by {cook}."
       (`recipes.flowSteps.credit.publicOwn`);
     - after a replace on a private copy of another site's recipe: "Steps written by Commise. Based on a recipe at
       {site}." (`recipes.flowSteps.credit.privateSourced`). It replaces the copy's "Saved from {site}" wording,
@@ -483,7 +489,7 @@ Each answer is the best-justified default. Each is **Assumed, owner to confirm**
 - **C-20. No second credit key.** Q: Does this feature keep its own credit for a public version of an imported recipe? → A:
   No. It uses spec 003B's credit keys, so each string has one key. (FR-043) _Assumed, owner to confirm._
 - **C-21. AI disclosure on a public replace.** Q: Does the credit say AI wrote the steps? → A: Yes, in 003B's words
-  ("with AI, checked by {cook}"), so every public page that carries Commise-written steps discloses the same way. (FR-043)
+  ("with AI, read and shared by {cook}"), so every public page that carries Commise-written steps discloses the same way. (FR-043)
   _Assumed, owner to confirm._
 
 ## Conflicts with existing specs (for the owner)

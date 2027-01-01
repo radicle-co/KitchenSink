@@ -33,6 +33,7 @@ import {
     type RemovedPrefix,
     type RemovedRecipe,
 } from '../common/removedRecipeObjects.js';
+import { withoutS3Text } from '../common/s3Refusal.js';
 
 /**
  * SQS-triggered account-erasure worker (GDPR right-to-erasure, C-007 / D7 / CR-002). VPC-attached DB
@@ -731,6 +732,9 @@ export const eraseRowsForJob = async (db: NodePgDatabase, ownerId: string, jobId
  *
  * The statements run in ONE transaction, in this order — the order is load-bearing:
  *
+ *  0a. **The row lock and the name.** After the handle row (step 11), every recipe of the owner is locked in id order and
+ *     every stored giver name on them is cleared. The acts of the giver's permission move to the erasure's token with the
+ *     attestations of step 5a.
  *  1. **Donate-flip (U3b), FIRST.** Elected recipes are set BOTH `visibility='public'` AND
  *     `status='published'` — a visibility-only flip would leave a donated *draft* owner-only (still
  *     removed). Scoped `AND owner_id = ownerId`, so an election id the owner does not own is a harmless
@@ -910,33 +914,36 @@ export const eraseRecipeRows = async (
                     erased_at = COALESCE(author_handles.erased_at, EXCLUDED.erased_at)
         `);
 
+        // 0a. Every recipe of the cook is locked, in id order, before a row of theirs is read or changed (migration 0122): a
+        //     grant of the giver's permission that is in flight is waited for and then cleaned, and a later one waits and is
+        //     then refused, because the job is running. No private-slot lock here: this transaction holds the handle row, and a
+        //     create or an edit takes the two in opposite orders.
+        await tx.execute(sql`SELECT 1 FROM recipes WHERE owner_id = ${ownerId} ORDER BY id FOR UPDATE`);
+        // 0b. A person's name goes with the cook who typed it, on every recipe that stays. A withdrawn-name act is not
+        //     written: the cook is gone and no new grant can follow.
+        await tx.execute(sql`
+            UPDATE recipes
+            SET giver_name = NULL, updated_at = now()
+            WHERE owner_id = ${ownerId} AND giver_name IS NOT NULL
+        `);
+
         // 1. Donate-flip (U3b): elected recipes → community-visible. BOTH columns; scoped to the owner.
         //    ⛔ NEVER a recipe the cook deleted (`deleted_at`): the choice can be older than the deletion, so it stays
         //    owner-only and is removed with its files below.
-        //    ⛔ ONLY a recipe that holds no private food (ADR-0029 section 6): a public recipe may not hold one (migration
-        //    0064 would roll this whole transaction back, stranding the erasure), and a dead author's private foods must
-        //    stay unreferenced so they are deleted. Such an elected recipe is removed with the owner-only set below.
-        //    ⛔ AND ONLY a recipe the read rule does not hold from readers (ADR-0105): the one database function
-        //    `recipe_held_from_readers` answers the correction hold, cook-captured third-party evidence (`sourceConflictOf`'s
-        //    read-side twin) and a private-only label (ADR-0089: a book, a paid-site recipe or a copy of a web page), the labels
-        //    bound as ONE jsonb parameter from recipe-core. A donation makes a recipe public, so a held one would be published
-        //    as the cook's own; it is removed with the owner-only set below, exactly as one that holds a private food is.
-        //    ⛔ AND ONLY a recipe whose cook owes no statement (`statementRequiredOf`, recipe-core): pasted content the
-        //    cook never said was theirs would be published as theirs by a donation, so it is removed with the owner-only
-        //    set. The database function is `recipe_needs_statement` (migration 0087); it adds no SQL parameter.
-        //    ⛔ AND ONLY a recipe the cook did not say is another person's (`fromPersonOf`, recipe-core): a donation publishes
-        //    it, and "from another person" is private at every route. The database function is `recipe_is_from_person`
-        //    (migration 0087), a separate rule from the statement rule on purpose, and it adds no SQL parameter either.
+        //    ⛔ AND ONLY a recipe that `recipe_not_keepable_reason` (migration 0114) says nothing about, the one rule the
+        //    owner's list also reads, so what the cook is offered is what is donated. It refuses a recipe the cook said is
+        //    another person's (ADR-0095), one the read rule holds from readers (ADR-0105: a donation would publish it as the
+        //    cook's own), one that holds a private food (ADR-0029 section 6: migration 0064 would roll this whole transaction
+        //    back, and a dead author's private foods must stay unreferenced so they are deleted) and one whose cook owes a
+        //    statement. A refused recipe is removed with the owner-only set below. The private-only labels are bound as ONE
+        //    jsonb parameter from recipe-core.
         await tx.execute(sql`
             UPDATE recipes
             SET visibility = 'public', status = 'published', updated_at = now()
             WHERE id IN (SELECT jsonb_array_elements_text(${publishElectionJson}::jsonb)::uuid)
               AND owner_id = ${ownerId}
               AND deleted_at IS NULL
-              AND NOT recipe_holds_private_food(id)
-              AND NOT ${heldFromReaders}
-              AND NOT recipe_needs_statement(id)
-              AND NOT recipe_is_from_person(id)
+              AND recipe_not_keepable_reason(recipes, ${PRIVATE_ONLY_SOURCE_KEYS_JSON}::jsonb) IS NULL
         `);
 
         // 4. Ratings root (CR-001) — before the recipe delete; the statement trigger re-derives survivors.
@@ -975,6 +982,12 @@ export const eraseRecipeRows = async (
         // A staff hold clear names its actor the same way (migration 0100); an earned clear has no actor and is untouched.
         await tx.execute(sql`
             UPDATE recipe_source_hold_clears
+            SET actor_account_id = ${attestationAccountToken}
+            WHERE actor_account_id = ${ownerId}
+        `);
+        // The acts of the giver's permission (migration 0122): the cook's own grants, and a staff account's withdrawals.
+        await tx.execute(sql`
+            UPDATE recipe_giver_permissions
             SET actor_account_id = ${attestationAccountToken}
             WHERE actor_account_id = ${ownerId}
         `);
@@ -1122,8 +1135,8 @@ export const eraseRecipeRows = async (
 /**
  * Purge EVERYTHING a registered test principal owns in the recipe database, atomically (ADR-0040). No public
  * carve-out, no donate election: a test-pool slot must start its next run from an empty world, so every user-keyed row
- * is DELETED, except the statement records (migration 0090), which the database refuses to delete and which are
- * relabelled to one `erased_` token instead. The caller has already claimed the `test_reset_jobs` row and re-checked the
+ * is DELETED, except the statement records (migration 0090) and the acts of the giver's permission (migration 0122), which
+ * the database refuses to delete and which are relabelled to one `erased_` token instead. The caller has already claimed the `test_reset_jobs` row and re-checked the
  * `test_principals` registry; this function only removes rows.
  *
  * ⛔ Keep this a `const` bound to an arrow function. `testResetSweepCoverage.test.ts` reads the purge's statement set
@@ -1143,6 +1156,8 @@ export const eraseRecipeRows = async (
  *  2b. **Statement records** — `UPDATE recipe_statement_attestations SET account_id` to one random `erased_` token. The
  *     append-only trigger refuses every DELETE and admits this swap for a registered test principal while its reset
  *     is running. The record stays, and who made it does not. Before step 3, while the rows still name their recipes.
+ *     First the principal's recipes are locked in id order, so that a grant in flight is waited for. The acts of the
+ *     giver's permission (`recipe_giver_permissions`) take the same token.
  *  3. **Every recipe** — `DELETE FROM recipes WHERE owner_id`: public and private, published and draft, tombstoned
  *     and live. Cascades (0001/0004/0010) to steps, ingredient lines, photos, versions (so `recipe_versions.created_by`
  *     goes with them — mutations are owner-only), collection memberships — including in OTHER users' collections —
@@ -1237,6 +1252,10 @@ export const purgeTestPrincipalRows = async (
               AND owner_id <> ${ownerId}
         `);
 
+        // Its recipes are locked in id order first, as in the erasure (migration 0122): a grant in flight is waited for, so
+        // its act is relabelled below.
+        await tx.execute(sql`SELECT 1 FROM recipes WHERE owner_id = ${ownerId} ORDER BY id FOR UPDATE`);
+
         // 2b. The principal's statement records are relabelled, never deleted: the append-only trigger (0090) refuses every
         //     DELETE and admits this swap only while the principal's reset job is running, which the caller's claim guarantees.
         //     The account moves to ONE random token, so the record of what was chosen stays and who chose it does not. Before
@@ -1256,6 +1275,13 @@ export const purgeTestPrincipalRows = async (
         // A staff hold clear names its actor the same way (migration 0100); an earned clear has no actor and is untouched.
         await tx.execute(sql`
             UPDATE recipe_source_hold_clears
+            SET actor_account_id = ${resetAccountToken}
+            WHERE actor_account_id = ${ownerId}
+        `);
+        // The acts of the giver's permission are relabelled, never deleted (migration 0122). Its recipes are deleted next,
+        // so no name is left to clear.
+        await tx.execute(sql`
+            UPDATE recipe_giver_permissions
             SET actor_account_id = ${resetAccountToken}
             WHERE actor_account_id = ${ownerId}
         `);
@@ -1470,26 +1496,22 @@ const deleteObjectsUnderPrefix = async (
 ): Promise<number> => {
     const failure = (detail: string): Error =>
         new Error(`account-erasure-worker: S3 failed to delete ${what} from ${bucket}: ${detail}`);
-    const safely = <T>(call: Promise<T>): Promise<T> =>
-        call.catch((error: unknown) => {
-            const code = error instanceof Error ? error.name : 'unknown error';
-
-            throw Object.assign(failure(code), { name: code });
-        });
     let deleted = 0;
     let continuationToken: string | undefined;
 
     do {
-        const listed = await safely(
+        const listed = await withoutS3Text(
             client.send(
                 new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: continuationToken }),
             ),
+            failure,
         );
         const objects = (listed.Contents ?? []).flatMap((entry) => (entry.Key ? [{ Key: entry.Key }] : []));
 
         if (objects.length > 0) {
-            const result = await safely(
+            const result = await withoutS3Text(
                 client.send(new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: objects } })),
+                failure,
             );
 
             // `DeleteObjects` is a BATCH api: S3 answers 200 and reports per-key failures in `Errors`

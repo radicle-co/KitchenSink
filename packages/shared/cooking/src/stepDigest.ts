@@ -75,9 +75,14 @@ export function matchStep(saved: StepRef, stepDigests: readonly string[]): numbe
  *
  * @param saved - A mark or line tick.
  * @param stepDigests - The digest of each current step, in order.
- * @returns The single matching step, else `undefined`: a mark with no single match is dropped, with no index fallback.
+ * @returns The saved index while that step still has the digest (two steps may read the same), else the single matching
+ * step, else `undefined`: a mark that moved with no single match is dropped, with no index fallback.
  */
 export function matchStepStrict(saved: StepRef, stepDigests: readonly string[]): number | undefined {
+    if (stepDigests[saved.index] === saved.digest) {
+        return saved.index;
+    }
+
     const found = matchesOf(saved, stepDigests);
 
     return found.length === 1 ? found[0] : undefined;

@@ -33,6 +33,16 @@ export function withoutInvisible(text: string): string {
 }
 
 /**
+ * Drop the two joiners, which `withoutInvisible` keeps. For a check that reads between two letters.
+ *
+ * @param text - Any text.
+ * @returns The text without U+200C and U+200D. Pure.
+ */
+export function withoutJoiners(text: string): string {
+    return text.replace(/[\u200c\u200d]/gu, '');
+}
+
+/**
  * Whether the text holds a control, half of a character or an annotation mark.
  *
  * @param text - Any text.

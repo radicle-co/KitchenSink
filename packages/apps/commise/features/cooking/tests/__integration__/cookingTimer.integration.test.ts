@@ -187,14 +187,14 @@ describe('Undo at limit 1', () => {
     it('is not held once a new timer starts', () => {
         const store = storeOf();
 
+        const first = store.start({ ...STEP, durationMs: 5 * MINUTE });
+        store.command({ kind: 'cancel', id: first ?? '', run: 1 });
+
+        expect(store.getSnapshot().undo.map((t) => t.id)).toEqual([first]);
+
         store.start({ ...STEP, durationMs: 5 * MINUTE });
-        store.command({ kind: 'cancel', id: store.getSnapshot().timers[0]?.id ?? '', run: 1 });
 
-        expect(store.getSnapshot().undo).toBeDefined();
-
-        store.start({ ...STEP, durationMs: 5 * MINUTE });
-
-        expect(store.getSnapshot().undo).toBeUndefined();
+        expect(store.getSnapshot().undo).toEqual([]);
         expect(store.getSnapshot().timers).toHaveLength(1);
     });
 
@@ -205,9 +205,9 @@ describe('Undo at limit 1', () => {
         );
         const before = store.getSnapshot();
 
-        expect(before.undo?.id).toBe('t1');
+        expect(before.undo.map((t) => t.id)).toEqual(['t1']);
         expect(() => {
-            store.command({ kind: 'restore' });
+            store.command({ kind: 'restore', id: 't1' });
         }).not.toThrow();
         expect(store.getSnapshot()).toBe(before);
     });
@@ -242,7 +242,7 @@ describe('a change of cook', () => {
         const told = listen(store);
 
         expect(store.getSnapshot().timers).toHaveLength(2);
-        expect(store.getSnapshot().undo?.id).toBe('t3');
+        expect(store.getSnapshot().undo.map((t) => t.id)).toEqual(['t3']);
 
         store.observeCook('A');
         store.observeCook(next);
@@ -267,11 +267,11 @@ describe('a change of cook', () => {
     it('drops a held Undo with no timer beside it, so a restore after the change does nothing', () => {
         const store = storeOf(stateOf(startAt('t1', 5 * MINUTE), { kind: 'cancel', id: 't1', run: 1, nowMs: T0 }));
 
-        expect(store.getSnapshot().undo?.id).toBe('t1');
+        expect(store.getSnapshot().undo.map((t) => t.id)).toEqual(['t1']);
 
         store.observeCook('A');
         store.observeCook('B');
-        store.command({ kind: 'restore' });
+        store.command({ kind: 'restore', id: 't1' });
 
         expect(store.getSnapshot()).toEqual(NO_TIMER);
     });
@@ -295,7 +295,7 @@ describe('a change of cook', () => {
         store.observeCook('A');
 
         expect(store.getSnapshot().timers).toHaveLength(2);
-        expect(store.getSnapshot().undo?.id).toBe('t3');
+        expect(store.getSnapshot().undo.map((t) => t.id)).toEqual(['t3']);
     });
 });
 

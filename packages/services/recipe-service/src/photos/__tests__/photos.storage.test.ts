@@ -2,9 +2,12 @@
  * How the S3 adapter reads the store's faults, over a stubbed client: "nothing is stored there" is an answer, and
  * every other fault is thrown.
  */
+import { inspect } from 'node:util';
+
 import { NoSuchKey, NotFound, S3ServiceException } from '@aws-sdk/client-s3';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { isObjectStorageError } from '../../common/objectStorage.error.js';
 import { createS3PhotoStorage } from '../photos.storage.js';
 
 const { send } = vi.hoisted(() => ({ send: vi.fn() }));
@@ -58,18 +61,21 @@ describe('readAtMost', () => {
         await expect(storage.readAtMost('k', 100, signal)).resolves.toEqual(new Uint8Array());
     });
 
-    it('throws any other fault', async () => {
-        const fault = s3Fault('AccessDenied');
-        send.mockRejectedValue(fault);
+    it('throws any other fault as a refusal of the read', async () => {
+        send.mockRejectedValue(s3Fault('AccessDenied'));
 
-        await expect(storage.readAtMost('k', 100, signal)).rejects.toBe(fault);
+        await expect(storage.readAtMost('k', 100, signal)).rejects.toMatchObject({
+            operation: 'GetObject',
+            s3ErrorName: 'AccessDenied',
+        });
     });
 
-    it('throws a fault from the middle of the body', async () => {
-        const fault = new Error('socket hang up');
-        send.mockResolvedValue({ Body: { transformToByteArray: () => Promise.reject(fault) } });
+    it('throws a fault from the middle of the body the same way', async () => {
+        send.mockResolvedValue({
+            Body: { transformToByteArray: () => Promise.reject(new Error('socket hang up')) },
+        });
 
-        await expect(storage.readAtMost('k', 100, signal)).rejects.toBe(fault);
+        await expect(storage.readAtMost('k', 100, signal)).rejects.toSatisfy(isObjectStorageError);
     });
 });
 
@@ -81,11 +87,50 @@ describe('exists', () => {
         await expect(storage.exists('k', signal)).resolves.toBe(false);
     });
 
-    it('throws any other fault', async () => {
-        const fault = s3Fault('AccessDenied');
-        send.mockRejectedValue(fault);
+    it('throws any other fault as a refusal', async () => {
+        send.mockRejectedValue(s3Fault('AccessDenied'));
 
-        await expect(storage.exists('k', signal)).rejects.toBe(fault);
+        await expect(storage.exists('k', signal)).rejects.toMatchObject({
+            operation: 'HeadObject',
+            s3ErrorName: 'AccessDenied',
+        });
+    });
+});
+
+describe('a refused request', () => {
+    const ADDRESS = 'recipes/owner-key/recipe-key/photos/object';
+
+    it.each<[string, () => Promise<unknown>]>([
+        ['GetObject', () => storage.readAtMost(ADDRESS, 1, signal)],
+        ['HeadObject', () => storage.exists(ADDRESS, signal)],
+        [
+            'PutObject',
+            () => storage.putObject({ s3Key: ADDRESS, body: new Uint8Array(), contentType: 'image/jpeg' }, signal),
+        ],
+        ['DeleteObject', () => storage.deleteObject(ADDRESS, signal)],
+    ])('by %s throws the operation, the name and the status, and nothing else from S3', async (operation, call) => {
+        send.mockRejectedValue(
+            new S3ServiceException({
+                name: 'AccessDenied',
+                $fault: 'client',
+                $metadata: { httpStatusCode: 403 },
+                message: `not allowed on ${ADDRESS}`,
+            }),
+        );
+
+        const error: unknown = await call().then(
+            () => undefined,
+            (reason: unknown) => reason,
+        );
+
+        expect(error).toMatchObject({
+            message: `S3 ${operation} failed: AccessDenied (403)`,
+            operation,
+            s3ErrorName: 'AccessDenied',
+            status: 403,
+        });
+        expect(inspect(error)).not.toContain(ADDRESS);
+        expect(error).not.toHaveProperty('cause');
     });
 });
 

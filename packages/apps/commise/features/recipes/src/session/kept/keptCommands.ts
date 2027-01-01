@@ -33,10 +33,34 @@ export type KeptCommand =
           readonly line: IngredientTickKey;
           readonly ticked: boolean;
       }
-    | { readonly type: 'startSession'; readonly recipeId: string; readonly step: StepMark }
+    /** The recipe page's and cooking mode's Clear ticks: the ingredient ticks go, the step stays. */
+    | { readonly type: 'clearPageTicks'; readonly recipeId: string }
+    /** The recipe page's Clear checks: the ticks and, before a session, the step mark, in one write. */
+    | { readonly type: 'clearPageMarks'; readonly recipeId: string }
+    /** Clear ticks' Undo: adds these ticks back and removes none. */
+    | { readonly type: 'restoreTicks'; readonly recipeId: string; readonly lines: readonly IngredientTickKey[] }
+    | { readonly type: 'setServings'; readonly recipeId: string; readonly servings: number }
+    /**
+     * A tap on the recipe page's step. Before cooking it sets the page's mark, and `undefined` removes it. In a session
+     * it moves the session's step, and `undefined` does nothing. The reducer chooses, because only it sees the entry as
+     * it is under the lock.
+     */
+    | { readonly type: 'setPageStep'; readonly recipeId: string; readonly step: StepMark | undefined }
+    /** `servings` is the count to keep when the entry has none, which is "Cook it again" after Finish removed it. */
+    | { readonly type: 'startSession'; readonly recipeId: string; readonly step: StepMark; readonly servings?: number }
     /** Resume's "Start from step 1": ends the session and starts a new one. */
     | { readonly type: 'resetSession'; readonly recipeId: string; readonly step: StepMark }
     | { readonly type: 'setStep'; readonly recipeId: string; readonly step: StepMark }
+    /** Next: moves to `to` and records `mark`, only while the session is still on `from`, in one write. */
+    | {
+          readonly type: 'advanceStep';
+          readonly recipeId: string;
+          /** The stored step the screen drew from: the command does nothing once the record has left it. */
+          readonly from: StepMark;
+          /** The step the cook left, on the recipe the screen holds. */
+          readonly mark: StepMark;
+          readonly to: StepMark;
+      }
     | { readonly type: 'tickLine'; readonly recipeId: string; readonly line: LineTickRef; readonly ticked: boolean }
     /** Keeps the recipe's timers (ADR-0094 section 2). */
     | { readonly type: 'finish'; readonly recipeId: string }
@@ -46,10 +70,10 @@ export type KeptCommand =
     | { readonly type: 'restoreSession'; readonly snapshot: EndedSnapshot; readonly limit: number }
     /**
      * One reducer command on the record's timers as just re-read, so the limit, the ordinals and the rematch have one
-     * owner (cooking-core) and the limit is read inside the lock. `undo` is the cook's held Undo, which the record does
+     * owner (cooking-core) and the limit is read inside the lock. `undo` is the cook's held Undos, which the record does
      * not hold but whose number the reducer counts. The reducer's events are dropped: the caller tells the cook.
      */
-    | { readonly type: 'timer'; readonly command: TimerCommand; readonly undo: HeldTimer | undefined }
+    | { readonly type: 'timer'; readonly command: TimerCommand; readonly undo: readonly HeldTimer[] }
     /**
      * Moves a recipe's step, marks and line ticks onto the recipe's current steps (ADR-0094 section 9). Timers are not
      * moved here: the timer reducer moves them with its `rematch` command. Ingredient ticks are content keys, so they
@@ -100,8 +124,19 @@ function rebindEntry(entry: KeptEntry, stepDigests: readonly string[]): KeptEntr
         return stepIndex === undefined ? [] : [{ ...tick, stepIndex }];
     });
 
-    return { ...entry, step: { index: step, digest: entry.step.digest }, marks, lineTicks };
+    // Two steps with the same words can land on the one that is left, so each mark and tick is kept once.
+    return {
+        ...entry,
+        step: { index: step, digest: entry.step.digest },
+        marks: uniqueBy(marks, sameMark),
+        lineTicks: uniqueBy(lineTicks, sameTick),
+    };
 }
+
+const uniqueBy = <T>(items: readonly T[], same: (a: T, b: T) => boolean): T[] =>
+    items.filter((item, at) => items.findIndex((other) => same(other, item)) === at);
+
+const sameMark = (a: StepMark, b: StepMark): boolean => a.index === b.index && a.digest === b.digest;
 
 const sameTick = (a: LineTickRef, b: LineTickRef): boolean =>
     a.stepIndex === b.stepIndex && a.stepDigest === b.stepDigest && a.lineIndex === b.lineIndex;
@@ -121,8 +156,53 @@ function tickPage(doc: KeptDocument, c: Extract<KeptCommand, { type: 'tickPage' 
     return applied(doc, { entries: withEntry(doc, c.recipeId, updated) });
 }
 
-function startSession(doc: KeptDocument, recipeId: string, step: StepMark, now: string): KeptOutcome {
-    const entry = doc.entries[recipeId];
+/** Changes one entry of either kind, making a page entry where there is none, and stamps it. */
+function onEntry(
+    doc: KeptDocument,
+    recipeId: string,
+    now: string,
+    change: (entry: KeptEntry) => KeptEntry | undefined,
+): KeptOutcome {
+    const next = change(doc.entries[recipeId] ?? { kind: 'page', ticks: [], lastTouch: now });
+
+    return next === undefined
+        ? UNCHANGED
+        : applied(doc, { entries: withEntry(doc, recipeId, { ...next, lastTouch: now }) });
+}
+
+function setPageStep(entry: KeptEntry, step: StepMark | undefined): KeptEntry | undefined {
+    if (entry.kind === 'cooking') {
+        return step === undefined || sameMark(entry.step, step) ? undefined : { ...entry, step };
+    }
+
+    if (step !== undefined) {
+        return { ...entry, pageStep: step };
+    }
+
+    if (entry.pageStep === undefined) {
+        return undefined;
+    }
+
+    // An undefined field is not written: the record is JSON.
+    return { ...entry, pageStep: undefined };
+}
+
+function clearPageMarks(entry: KeptEntry): KeptEntry | undefined {
+    const unmarked = setPageStep(entry, undefined);
+
+    if (unmarked === undefined && entry.ticks.length === 0) {
+        return undefined;
+    }
+
+    return { ...(unmarked ?? entry), ticks: [] };
+}
+
+function startSession(
+    doc: KeptDocument,
+    { recipeId, step, servings }: Extract<KeptCommand, { readonly type: 'startSession' }>,
+    now: string,
+): KeptOutcome {
+    const entry = Object.hasOwn(doc.entries, recipeId) ? doc.entries[recipeId] : undefined;
 
     if (entry?.kind === 'cooking') {
         return { kind: 'joined', step: entry.step };
@@ -134,7 +214,7 @@ function startSession(doc: KeptDocument, recipeId: string, step: StepMark, now: 
         marks: [],
         lineTicks: [],
         ticks: entry?.ticks ?? [],
-        ...(entry?.servings === undefined ? {} : { servings: entry.servings }),
+        ...((entry?.servings ?? servings) === undefined ? {} : { servings: entry?.servings ?? servings }),
         lastTouch: now,
     };
 
@@ -165,12 +245,34 @@ function onCooking(
 function storedTimers(
     doc: KeptDocument,
     result: ReturnType<typeof reduceTimer>,
-    nowMs: number,
     priors: readonly KeptTimer[] = doc.timers,
 ): readonly KeptTimer[] {
     const priorOf = new Map(priors.map((t) => [t.id, t]));
 
-    return result.state.timers.map((timer) => keptTimerOf(timer, priorOf.get(timer.id), nowMs));
+    return result.state.timers.map((timer) => keptTimerOf(timer, priorOf.get(timer.id)));
+}
+
+/**
+ * A silence is the cook hearing that timer, so the record says so. Stamped here, from the command: the restore rule
+ * makes the same change to a ringing timer that nobody heard.
+ *
+ * @param doc - The record before the command: a timer it already holds as ended-away is not stamped again.
+ * @param timers - The timers after the command.
+ * @param command - Stamps only for `silence`, with its `nowMs`.
+ * @returns `timers`, with the silenced one stamped.
+ */
+function stampHeard(doc: KeptDocument, timers: readonly KeptTimer[], command: TimerCommand): readonly KeptTimer[] {
+    if (command.kind !== 'silence') {
+        return timers;
+    }
+
+    const wasAway = doc.timers.some((t) => t.id === command.id && t.state === 'endedAway');
+
+    return timers.map((t) =>
+        !wasAway && t.id === command.id && t.state === 'endedAway'
+            ? { ...t, announcedAt: new Date(command.nowMs).toISOString() }
+            : t,
+    );
 }
 
 /**
@@ -195,6 +297,43 @@ function reduceOrRefuse(
     }
 }
 
+/**
+ * The entries after a timer command: what the cook does to a timer keeps that recipe's session alive (S4a R5), what
+ * the clock does (a ring, the restore rule, a rematch) does not. No entry is ever made here.
+ */
+function touchedByTimer(doc: KeptDocument, command: TimerCommand): KeptDocument['entries'] {
+    switch (command.kind) {
+        case 'start':
+        case 'pause':
+        case 'resume':
+        case 'stop':
+        case 'silence':
+        case 'cancel':
+        // falls through
+
+        case 'addTime': {
+            const recipeId =
+                command.kind === 'start' ? command.recipeId : doc.timers.find((t) => t.id === command.id)?.recipeId;
+            const entry = recipeId === undefined ? undefined : doc.entries[recipeId];
+
+            return recipeId === undefined || entry === undefined
+                ? doc.entries
+                : withEntry(doc, recipeId, { ...entry, lastTouch: new Date(command.nowMs).toISOString() });
+        }
+
+        // None of these is an act of the cook; the phone's alert, shown or not, included.
+        case 'discardUndo':
+        case 'restore':
+        case 'readmit':
+        case 'settleAway':
+        case 'alerted':
+        case 'alertMissed':
+        case 'ring':
+        case 'rematch':
+            return doc.entries;
+    }
+}
+
 function timerCommand(doc: KeptDocument, c: Extract<KeptCommand, { type: 'timer' }>): KeptOutcome {
     const state = { timers: doc.timers.map(activeTimerOf), undo: c.undo };
     const reduced = reduceOrRefuse(state, c.command);
@@ -207,7 +346,10 @@ function timerCommand(doc: KeptDocument, c: Extract<KeptCommand, { type: 'timer'
 
     return result.state.timers === state.timers
         ? UNCHANGED
-        : applied(doc, { timers: storedTimers(doc, result, c.command.nowMs) });
+        : applied(doc, {
+              entries: touchedByTimer(doc, c.command),
+              timers: stampHeard(doc, storedTimers(doc, result), c.command),
+          });
 }
 
 function restoreSession(
@@ -226,7 +368,7 @@ function restoreSession(
     // The reducer applies the limit, the numbers and a timer that ended meanwhile; a refusal refuses the whole Undo,
     // entry included, so the cook never gets half of an End back.
     const reduced = reduceOrRefuse(
-        { timers: doc.timers.map(activeTimerOf), undo: undefined },
+        { timers: doc.timers.map(activeTimerOf), undo: [] },
         { kind: 'readmit', timers: snapshot.timers.map(activeTimerOf), limit: c.limit, nowMs },
     );
 
@@ -253,7 +395,7 @@ function restoreSession(
 
     return applied(doc, {
         entries: withEntry(doc, snapshot.recipeId, entry),
-        timers: storedTimers(doc, result, nowMs, [...doc.timers, ...snapshot.timers]),
+        timers: storedTimers(doc, result, [...doc.timers, ...snapshot.timers]),
     });
 }
 
@@ -302,12 +444,39 @@ export function applyKeptCommand(doc: KeptDocument, command: KeptCommand, now: s
     switch (command.type) {
         case 'tickPage':
             return tickPage(doc, command, now);
+        case 'clearPageTicks':
+            return onEntry(doc, command.recipeId, now, (e) => (e.ticks.length === 0 ? undefined : { ...e, ticks: [] }));
+        case 'clearPageMarks':
+            return onEntry(doc, command.recipeId, now, clearPageMarks);
+        case 'restoreTicks':
+            return onEntry(doc, command.recipeId, now, (e) => {
+                const missing = command.lines.filter((line) => !e.ticks.includes(line));
+
+                return missing.length === 0 ? undefined : { ...e, ticks: [...e.ticks, ...missing] };
+            });
+        case 'setServings':
+            return onEntry(doc, command.recipeId, now, (e) =>
+                e.servings === command.servings ? undefined : { ...e, servings: command.servings },
+            );
+        case 'setPageStep':
+            return onEntry(doc, command.recipeId, now, (e) => setPageStep(e, command.step));
         case 'startSession':
-            return startSession(doc, command.recipeId, command.step, now);
+            return startSession(doc, command, now);
         case 'resetSession':
             return resetSession(doc, command.recipeId, command.step, now);
         case 'setStep':
             return onCooking(doc, command.recipeId, (e) => ({ ...e, step: command.step, lastTouch: now }));
+        case 'advanceStep':
+            return onCooking(doc, command.recipeId, (e) =>
+                e.step.index === command.from.index && e.step.digest === command.from.digest
+                    ? {
+                          ...e,
+                          step: command.to,
+                          marks: [...e.marks.filter((mark) => !sameMark(mark, command.mark)), command.mark],
+                          lastTouch: now,
+                      }
+                    : undefined,
+            );
         case 'tickLine':
             return onCooking(doc, command.recipeId, (e) => {
                 const has = e.lineTicks.some((t) => sameTick(t, command.line));

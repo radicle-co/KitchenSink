@@ -675,9 +675,9 @@ POST /v1/recipes/{id}/photos/upload-url
     (ContentLengthRange ≤ 5 MB; ContentType restricted to the allowlist)
   → Returns { uploadUrl, key, expiresIn: 900 }
 
-Client PUT → s3://{RECIPE_MEDIA_BUCKET}/recipes/{ownerId}/{recipeId}/photos/{uuid}
-             (ARCH-BE-3 — owner-prefixed. The key MUST start with `recipes/{ownerId}/` or the object
-              silently survives GDPR erasure, whose sweep matches exactly that prefix.)
+Client PUT → s3://{RECIPE_MEDIA_BUCKET}/{key}
+             (the address form is ADR-0064 decision 11. The key MUST be under the recipe's prefix there, or the
+              object silently survives GDPR erasure, whose sweep matches prefixes.)
 
 POST /v1/recipes/{id}/photos/confirm { key, contentType }
   → Fargate recipe API validates the uploaded object:
@@ -709,9 +709,8 @@ const command = new PutObjectCommand({
 On every recipe save:
 
 1. INSERT new `recipe_versions` row with full snapshot
-2. Serialize snapshot → upload to S3 at `versionArchiveKeyUnder(recipeIdPrefix(ownerId, recipeId), versionNumber)`
-   = `recipes/{ownerId}/{recipeId}/versions/{version_number}.json` (ARCH-BE-3 — owner-prefixed, built
-   ONLY via `@kitchensink/recipe-core`, never hand-assembled)
+2. Serialize snapshot → upload to S3 at the version's address (ADR-0064 decision 11; built ONLY via
+   `@kitchensink/recipe-core`, never hand-assembled)
 3. COUNT versions in DB for this recipe
 4. If count > 10: DELETE the oldest `recipe_versions` rows (keep 10 most recent)
 5. UPDATE `recipes.current_version` to new version number
@@ -964,7 +963,7 @@ CREATE INDEX idx_pending_archives_recipe_id
 
 1. Recipe save transaction commits: writes `recipes` + `recipe_versions` + `recipe_version_pending_archives` (status=`pending`) atomically.
 2. Same transaction enqueues an SQS message referencing `recipe_version_pending_archives.id`.
-3. Archive worker Lambda consumes the message, sets status=`in_flight`, uploads the JSON snapshot to `s3://{RECIPE_ARCHIVE_BUCKET}/` + `versionArchiveKeyUnder(recipeIdPrefix(ownerId, recipeId), versionNumber)` = `recipes/{ownerId}/{recipeId}/versions/{version_number}.json` (ARCH-BE-3 — the key comes from `@kitchensink/recipe-core`; the service and worker MUST NOT each build their own, which is the drift that defect recorded), then sets `recipe_versions.s3_key` and DELETEs the pending row on success.
+3. Archive worker Lambda consumes the message, sets status=`in_flight`, uploads the JSON snapshot to `{RECIPE_ARCHIVE_BUCKET}` at the version's address (ADR-0064 decision 11; the key comes from `@kitchensink/recipe-core`; the service and worker MUST NOT each build their own, which is the drift ARCH-BE-3 recorded), then sets `recipe_versions.s3_key` and DELETEs the pending row on success.
 4. On failure: increment `attempts`, set `status='failed'`, record `last_error`, schedule `next_attempt_at` with exponential backoff. SQS redrive policy moves messages exceeding `maxReceiveCount` to a DLQ; the worker marks `status='dlq'` for operator visibility.
 5. The user-facing read path **never blocks** on archive completion. `recipe_versions.s3_key IS NULL` simply means "DB-only so far"; the row is fully usable for restore.
 

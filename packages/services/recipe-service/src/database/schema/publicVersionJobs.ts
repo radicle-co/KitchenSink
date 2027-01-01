@@ -28,7 +28,7 @@ import {
     type PublicVersionJobPath,
     type PublicVersionJobRefusal,
     type PublicVersionJobState,
-} from '@kitchensink/recipe-core/public-version/job-expiry';
+} from '@kitchensink/recipe-core';
 
 import { recipeImportItems } from './recipeImports.js';
 import { recipeSourceRecords } from './recipeSourceRecords.js';

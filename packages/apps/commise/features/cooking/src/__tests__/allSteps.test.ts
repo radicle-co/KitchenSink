@@ -1,9 +1,7 @@
 import { resolveMessages } from '@commise/i18n';
 import {
     NO_TIMER,
-    createLineTicks,
     cookingStepsOf,
-    tickLine,
     type ActiveTimer,
     type HeldTimer,
     type TimerBase,
@@ -35,8 +33,9 @@ const STEPS = cookingStepsOf([
     { stepNumber: 5, instruction: 'Plate it. Garnish it. Serve it.' },
 ]);
 
-const ticked = (...keys: readonly [number, number][]): LineTicks =>
-    keys.reduce((ticks, [stepIndex, lineIndex]) => tickLine(ticks, { stepIndex, lineIndex }, STEPS), createLineTicks());
+const ticked = (...keys: readonly [number, number][]): LineTicks => ({
+    ticked: keys.map(([stepIndex, lineIndex]) => ({ stepIndex, lineIndex })),
+});
 
 /** The session's ticks: step 3 has lines 0 and 1 ticked, step 4 every line, step 5 one of three. */
 const SESSION_TICKS = ticked([2, 0], [2, 1], [3, 0], [3, 1], [4, 0]);
@@ -70,6 +69,7 @@ const paused = (stepIndex: number, overrides: Partial<TimerBase> = {}): HeldTime
     ...baseOf(stepIndex, overrides),
     kind: 'paused',
     remainingMs: 30_000 + nextId,
+    pausedAt: 1_000,
 });
 const ringing = (stepIndex: number): ActiveTimer => ({ ...baseOf(stepIndex), kind: 'ringing', endedAt: 500 + nextId });
 const endedAway = (stepIndex: number): ActiveTimer => ({
@@ -78,7 +78,7 @@ const endedAway = (stepIndex: number): ActiveTimer => ({
     endedAt: 500 + nextId,
 });
 
-const stateOf = (timers: readonly ActiveTimer[], undo?: HeldTimer): TimerState => ({ timers, undo });
+const stateOf = (timers: readonly ActiveTimer[], ...undo: readonly HeldTimer[]): TimerState => ({ timers, undo });
 
 const input = (overrides: Partial<AllStepsInput> = {}): AllStepsInput => ({
     steps: STEPS,
@@ -146,7 +146,7 @@ describe('allStepsRowsOf: the mark of each step', () => {
     it('gives one row, Now, for a one-step recipe', () => {
         const one = cookingStepsOf([{ stepNumber: 1, instruction: 'Eat it.' }]);
 
-        expect(allStepsRowsOf(input({ steps: one, stepIndex: 0, marks: [], lineTicks: createLineTicks() }))).toEqual([
+        expect(allStepsRowsOf(input({ steps: one, stepIndex: 0, marks: [], lineTicks: { ticked: [] } }))).toEqual([
             { index: 0, stepNumber: 1, firstLine: 'Eat it.', mark: { kind: 'now' }, timerParts: [] },
         ]);
     });
@@ -159,7 +159,7 @@ describe('allStepsRowsOf: the mark of each step', () => {
         ]);
 
         expect(
-            allStepsRowsOf(input({ steps: gap, stepIndex: 0, marks: [], lineTicks: createLineTicks() })).map(
+            allStepsRowsOf(input({ steps: gap, stepIndex: 0, marks: [], lineTicks: { ticked: [] } })).map(
                 ({ index, stepNumber }) => [index, stepNumber],
             ),
         ).toEqual([

@@ -35,7 +35,7 @@ describe('MacAndroidHost lane environment and the session', () => {
         expect(env['KS_MAC_ANDROID_HOME']).toBe('/Users/x/ksAndroid/sdk');
         expect(env['KS_MAC_ANDROID_ENV']).toBe('/Users/x/ksAndroid/env.sh');
         expect(env['PATH']?.startsWith('/s/shims:')).toBe(true);
-        expect(env['KS_MAC_LANE_HOME']).toBe('/Users/x/ksIos/lanes/lane1');
+        expect(env['KS_MAC_LANE_HOME']).toBe('/Users/x/ksIos/lanes.s2/lane1');
     });
 
     it('has the loss settled as soon as the tunnel exits', async () => {

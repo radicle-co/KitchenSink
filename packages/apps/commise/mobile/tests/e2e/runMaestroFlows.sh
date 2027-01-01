@@ -244,6 +244,7 @@ cooking:cooking/cookingModeFlow
 cooking:cooking/cookingSystemBack
 cooking:cooking/cookingIngredients
 cooking:cooking/cookingAlarm
+cooking:cooking/cookingAlert
 recipes:recipes/detailLineTicks
 recipes:recipes/detailBack
 recipes:recipes/deferredCalories
@@ -662,7 +663,7 @@ LONG_LIBRARY_FLOWS=" recipes/headerScrollsAway recipes/pinnedIngredients "
 # The flows whose reset adds the signer's multi-sentence cooking recipe (`reset.ts --mode cooking`, plan 0002 S1,
 # decisions/0019), and the recipe with two identical lines that `recipes/detailLineTicks` ticks (ADR-0096). Only
 # these hold them, so every other flow's `^4 recipes$` count stays true.
-COOKING_FLOWS=" cooking/cookingModeFlow cooking/cookingSystemBack cooking/cookingIngredients cooking/cookingAlarm recipes/detailLineTicks "
+COOKING_FLOWS=" cooking/cookingModeFlow cooking/cookingSystemBack cooking/cookingIngredients cooking/cookingAlarm cooking/cookingAlert recipes/detailLineTicks "
 # The flows whose reset seeds more than one page of collections (`reset.ts --mode collections`), so the flow does not tap them in.
 COLLECTIONS_FLOWS=" recipes/collectionsPagination "
 

@@ -18,7 +18,7 @@
  *
  * ⚠️ The on-device proof is the Maestro sign-in flow, which taps Sign in with the keyboard up.
  */
-import { resizeObserver as observer } from '@commise/ui/testing/resize-observer';
+import { reportResize, resizeObserver as observer } from '@commise/ui/testing/resize-observer';
 import { nativeTokens } from '@commise/ui/native';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { createElement, type ComponentProps, type JSX } from 'react';
@@ -37,6 +37,8 @@ const state = vi.hoisted(() => ({
     requests: [] as { readonly kind: string; readonly field: unknown }[],
     // A space the host is made to ask for, to see where the frame puts it.
     spacer: false,
+    // The scroll's event of the iPhone's status-bar tap.
+    onScrollToTop: undefined as (() => void) | undefined,
 }));
 
 vi.mock('@commise/ui/layout', async (importOriginal) => ({
@@ -69,12 +71,19 @@ vi.mock('react-native', async (importOriginal) => {
     return {
         ...actual,
         // The real ScrollView, its element marked, so "scrolls with the content" is "sits inside the scroll region".
-        ScrollView: (props: ComponentProps<typeof ScrollViewType>) =>
-            createElement(
+        ScrollView: (
+            props: Omit<ComponentProps<typeof ScrollViewType>, 'onScrollToTop'> & {
+                readonly onScrollToTop?: () => void;
+            },
+        ) => {
+            state.onScrollToTop = props.onScrollToTop;
+
+            return createElement(
                 'div',
                 { 'data-scroll-region': true, 'data-dismiss-mode': props.keyboardDismissMode },
                 createElement(actual.ScrollView, props),
-            ),
+            );
+        },
     };
 });
 
@@ -83,6 +92,7 @@ beforeEach(() => {
     state.keyboardShown = false;
     state.requests = [];
     state.spacer = false;
+    state.onScrollToTop = undefined;
     observer.observed.clear();
 });
 
@@ -353,5 +363,65 @@ describe('AuthScreenFrame — the field reveal', () => {
         });
 
         expect(written).toEqual([36]);
+    });
+
+    // A drag blurs the field here (`keyboardDismissMode`), which lets it go. The iPhone's status-bar tap does not.
+    it.each([
+        { tapped: true, outcome: 'leaves the page where the tap put it', scrolled: [] },
+        { tapped: false, outcome: 'brings the field back', scrolled: [86] },
+    ])('$outcome when the scroll then gets shorter (status bar tapped: $tapped)', async ({ tapped, scrolled }) => {
+        render(withField());
+
+        const scroll = scrollRegion().firstElementChild as HTMLElement;
+        const written: number[] = [];
+        Object.defineProperty(scroll, 'scrollTop', { configurable: true, get: () => 0 });
+        Object.defineProperty(scroll, 'scroll', {
+            configurable: true,
+            value: ({ top }: { readonly top: number }) => {
+                written.push(top);
+            },
+        });
+
+        const scrollTall = (height: number): void => {
+            Object.defineProperty(scroll, 'offsetHeight', { value: height, configurable: true });
+            act(() => {
+                reportResize([scroll]);
+            });
+            act(() => {
+                vi.runOnlyPendingTimers();
+            });
+        };
+
+        const field = screen.getByLabelText('Password');
+
+        let fieldTop = 200;
+
+        const measureLayout = vi.fn((_to: unknown, onSuccess: (x: number, y: number, w: number, h: number) => void) => {
+            onSuccess(0, fieldTop, 300, 48);
+        });
+
+        Object.assign(field, { measureLayout });
+        scrollTall(300);
+        await act(async () => {
+            fireEvent.focus(field);
+            await Promise.resolve();
+        });
+
+        if (tapped) {
+            act(() => {
+                state.onScrollToTop?.();
+            });
+        }
+
+        // The field now ends 328 dp down, and an error line under the fields takes 50 dp from the scroll.
+        fieldTop = 280;
+        const measuredBefore = measureLayout.mock.calls.length;
+        await act(async () => {
+            scrollTall(250);
+            await Promise.resolve();
+        });
+
+        expect(measureLayout).toHaveBeenCalledTimes(measuredBefore + 1);
+        expect(written).toEqual(scrolled);
     });
 });

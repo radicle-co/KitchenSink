@@ -51,6 +51,7 @@ import { z } from 'zod';
 import {
     boundBySchema,
     ingredientQuantitySchema,
+    publicVersionJobViewSchema,
     recipeCuisineSchema,
     recipeIngredientDisplayTextSchema,
     recipeIngredientNoteSchema,
@@ -59,19 +60,30 @@ import {
     INT4_CEILING,
     MAX_PARSE_JOB_LINES,
     PARSE_JOB_LINE_MAX_CHARS,
+    parseSourceLink,
+    SOURCE_LINK_MAX_LENGTH,
+    STATEMENT_WORDINGS_BY_CHOICE,
+    isNewWord,
 } from '@kitchensink/recipe-core';
 
-import { parseProposalMatchSchema } from './parseJobs.schema.js';
+import { parseProposalMatchSchema, recipeLineIndexSchema } from './parseJobs.schema.js';
+import {
+    absentWhen,
+    publicVersionOfferViewSchema,
+    publicVersionSourceViewSchema,
+    unreadLinesSchema,
+} from './publicVersion.schema.js';
 import {
     authoredStatementSchema,
     bookStatementSchema,
     createRecipeRequestSchema,
     fromPersonStatementSchema,
+    ownWebStatementSchema,
     paidSiteStatementSchema,
     publicWebStatementSchema,
-    recipeStatementSchema,
     recipeStepInputSchema,
     STATEMENT_CITATION_MAX_LENGTH,
+    wordingOf,
 } from './recipes.schema.js';
 
 // ── Bounds ───────────────────────────────────────────────────────────────────────────────────────
@@ -124,13 +136,6 @@ const importOrdinalSchema = z
     .min(0)
     .max(MAX_IMPORT_ITEMS - 1);
 
-/** A line or food index within one recipe: a non-negative integer bounded by the parse job's own line cap. */
-const importLineIndexSchema = z
-    .number()
-    .int()
-    .min(0)
-    .max(MAX_PARSE_JOB_LINES - 1);
-
 /** Whether a string has a visible character. A blank citation is a second spelling of "none". */
 const hasText = (value: string): boolean => value.trim() !== '';
 
@@ -154,18 +159,23 @@ const paidSiteStatement = paidSiteStatementSchema;
  *
  * ⚠️ A DISCRIMINATED UNION of strict members, not an object with an optional `citation`: "I wrote this" with a citation, or
  * a source with none, would be a state the server then has to refuse, and a wire that cannot express it needs no refusal.
- * This is also the one place `imported_public` is declarable by an unprivileged caller (ADR-0023's exception, this route
- * only); the stored statement and citation are what back the label.
+ * Each member may carry the `wording` the cook was shown (the attestation record). It is the cook's own act, so it is taken
+ * on every item; one statement replaces the other with its wording, and none sent means none held.
+ *
+ * This is also the one place `imported_public` is declarable by an unprivileged caller (ADR-0023's exception, this
+ * route only); the stored statement and citation are what back the label.
  *
  * ⛔ Counsel confirms the wording the cook sees before launch (016 FR-050). The WIRE shape does not depend on it.
  */
 export const importStatementSchema = z.discriminatedUnion('kind', [
-    authoredStatementSchema.strict(),
-    fromPersonStatementSchema.strict(),
+    authoredStatementSchema.extend({ wording: wordingOf(STATEMENT_WORDINGS_BY_CHOICE.authored).optional() }).strict(),
+    fromPersonStatementSchema
+        .extend({ wording: wordingOf(STATEMENT_WORDINGS_BY_CHOICE.fromPerson).optional() })
+        .strict(),
     // The REFINED member: the import refuses our own domain, localhost and an IP exactly as a recipe's own statement does.
-    recipeStatementSchema,
-    bookStatement.strict(),
-    paidSiteStatement.strict(),
+    ownWebStatementSchema,
+    bookStatement.extend({ wording: wordingOf(STATEMENT_WORDINGS_BY_CHOICE.book).optional() }).strict(),
+    paidSiteStatement.extend({ wording: wordingOf(STATEMENT_WORDINGS_BY_CHOICE.paidSite).optional() }).strict(),
 ]);
 
 /** One statement, as a request carries it. */
@@ -198,11 +208,9 @@ const hasUnknownKind = (value: unknown): boolean =>
 /**
  * The same forms as a RESPONSE reads them: loose, so a newer server's field does not break an installed client.
  *
- * ⚠️ The statement kind is the ONE open vocabulary on the way out (lead ruling 2026-11-11), so a new kind is an
- * expand-first union change with the server deployed first. Only an UNKNOWN kind reads as `unrecognised`: a broken KNOWN
- * statement (a `public_web` with a `javascript:` citation) still fails, so a server bug is not swallowed. The stage and
- * review vocabularies stay closed. A preprocess, not a transform, because the contract fingerprint describes the OUTPUT
- * side and records a transform as unrepresentable.
+ * Only an UNKNOWN statement kind reads as `unrecognised`: a broken KNOWN statement (a `public_web` with a `javascript:`
+ * citation) still fails, so a server bug is not swallowed. A preprocess, not a transform, because the contract
+ * fingerprint describes the OUTPUT side and records a transform as unrepresentable.
  */
 export const importStatementViewSchema = z.preprocess(
     (value) => (hasUnknownKind(value) ? { kind: 'unrecognised' } : value),
@@ -274,6 +282,122 @@ export const importRecipeSchema = createRecipeRequestSchema
 /** One recipe as the client read it from the file. */
 export type ImportRecipe = z.infer<typeof importRecipeSchema>;
 
+// ── What a pasted page says about itself ─────────────────────────────────────────────────────────
+
+/** A lone surrogate, which PostgreSQL text cannot hold. With the `u` flag a pair is one character and does not match. */
+const LONE_SURROGATE = /[\uD800-\uDFFF]/u;
+
+/**
+ * Text the database can store: not blank, no NUL, no lone surrogate, at most `max` of JavaScript's `.length`, which is
+ * never less than PostgreSQL's `length()`.
+ */
+const storableText = (max: number) =>
+    z
+        .string()
+        .max(max)
+        .refine((value) => hasText(value) && !value.includes('\u0000') && !LONE_SURROGATE.test(value));
+
+/** The longest name, publisher, copyright holder and licence a stored evidence row takes (0086). */
+const PAGE_TEXT_MAX = 500;
+
+/** The longest copyright notice a stored evidence row takes (0086). */
+const PAGE_NOTICE_MAX = 1_000;
+
+/** The most authors, and the most characters their names take together with one separator between two (0086). */
+const PAGE_AUTHORS_MAX = 10;
+const PAGE_AUTHORS_MAX_CHARS = 2_000;
+
+/**
+ * The values a fact of a page may KEEP. No part transforms, so a kept value reads back as it is. One record, so that
+ * the reader of the stored form and the request share every limit.
+ */
+const PAGE_FACTS = {
+    address: z.string().max(SOURCE_LINK_MAX_LENGTH),
+    payment: z.enum(['free', 'paid', 'metered']).nullable(),
+    optOut: z.literal(true).nullable(),
+    licence: storableText(PAGE_TEXT_MAX).nullable(),
+    publishedOn: z.iso.date().nullable(),
+    authors: z
+        .array(storableText(PAGE_TEXT_MAX))
+        .min(1)
+        .max(PAGE_AUTHORS_MAX)
+        .refine((names) => names.join(' ').length <= PAGE_AUTHORS_MAX_CHARS),
+    publisher: storableText(PAGE_TEXT_MAX),
+    copyrightNotice: storableText(PAGE_NOTICE_MAX),
+    copyrightHolder: storableText(PAGE_TEXT_MAX),
+    language: z.string().regex(/^[A-Za-z0-9_-]{1,35}$/),
+};
+
+/**
+ * One fact as a request states it. `read` gives the value to keep; a value `published` refuses is UNREAD, which is the
+ * missing key, never an error. A preprocess and not `.catch`: the address, the day and the language change the value,
+ * and the contract's fingerprint cannot describe a transform.
+ */
+const readOrUnread = <Published extends z.ZodType>(published: Published, read?: (value: unknown) => unknown) =>
+    z.preprocess((value) => {
+        const kept = read === undefined ? value : read(value);
+
+        return published.safeParse(kept).success ? kept : undefined;
+    }, published.optional());
+
+/** The link reader's answer for a page's address; `undefined` for anything it does not take. Pure. */
+const linkOf = (value: unknown): string | undefined => {
+    const result = typeof value === 'string' ? parseSourceLink(value) : undefined;
+
+    return result?.ok === true ? result.link.url : undefined;
+};
+
+/** A date, or a date with a time, as a page writes it. */
+const writtenDate = z.union([z.iso.date(), z.iso.datetime({ offset: true, local: true })]);
+
+/** The calendar day the page writes: the first ten characters of a date with a time. Other values pass unchanged. Pure. */
+const dayOf = (value: unknown): unknown => writtenDate.safeParse(value).data?.slice(0, 10) ?? value;
+
+/** A language as the page wrote it, without the spaces around it. Pure. */
+const trimmedText = (value: unknown): unknown => (typeof value === 'string' ? value.trim() : value);
+
+/**
+ * What the pasted page says about itself (ADR-0102, T085). The device reports; it never concludes, so there is no field
+ * for "paid site" or "third party".
+ *
+ * ⚠️ THE EXCEPTION to "requests are strict" (rule 1 above): a BAD VALUE of a page's fact is not a `400`, because it is the
+ * page's fault and never costs the cook the import. The key is then MISSING, which means unread. A `null` means the page
+ * was read and says nothing (payment, the opt-outs, the licence and the date); for the address, the language and each
+ * part of the credit `null` and a missing key are both none, and a page without a credit leaves the key out. An unknown
+ * key, a part that is no object, and a digest that is missing or not 64 lower-case hex characters are refused: without
+ * the digest a page's address could be held and leave no trace.
+ *
+ * ⚠️ A recipe near {@link MAX_IMPORT_RECIPE_BYTES} plus this can pass the 100 kB body limit: the client then sends it
+ * without `credit`.
+ */
+export const pasteEvidenceSchema = z.strictObject({
+    pasteDigest: z.string().regex(/^[0-9a-f]{64}$/),
+    page: z
+        .strictObject({
+            address: readOrUnread(PAGE_FACTS.address, linkOf),
+            payment: readOrUnread(PAGE_FACTS.payment),
+            publisherOptOut: readOrUnread(PAGE_FACTS.optOut),
+            aiOptOut: readOrUnread(PAGE_FACTS.optOut),
+            licence: readOrUnread(PAGE_FACTS.licence),
+            publishedOn: readOrUnread(PAGE_FACTS.publishedOn, dayOf),
+            credit: z
+                .strictObject({
+                    authors: readOrUnread(PAGE_FACTS.authors),
+                    publisher: readOrUnread(PAGE_FACTS.publisher),
+                    copyrightNotice: readOrUnread(PAGE_FACTS.copyrightNotice),
+                    copyrightHolder: readOrUnread(PAGE_FACTS.copyrightHolder),
+                })
+                .optional(),
+            language: readOrUnread(PAGE_FACTS.language, trimmedText),
+        })
+        .optional(),
+});
+
+/** The evidence of one pasted item, as the server keeps it. */
+export type PasteEvidence = z.infer<typeof pasteEvidenceSchema>;
+
+// ── The item of a request ────────────────────────────────────────────────────────────────────────
+
 /**
  * One item of a request: the recipe and its place in the file, and optionally what the cook already said about it.
  *
@@ -288,6 +412,12 @@ export const importItemInputSchema = z.strictObject({
     statement: importStatementSchema.optional(),
     /** This recipe's own visibility, overriding the import's. */
     visibility: recipeVisibilitySchema.optional(),
+    /**
+     * The facts of the pasted page. A PASTE item only: on a bulk item it is `400`. It belongs to the recipe and does not
+     * follow "absent keeps": it is set when the server takes a recipe (a first send, a replace, a reopen), "none"
+     * included, and the same recipe sent again never changes it. It is cleared with the recipe at the save.
+     */
+    evidence: pasteEvidenceSchema.optional(),
 });
 
 /** One item of a request. */
@@ -312,6 +442,12 @@ export const importMatchModeSchema = z.enum(['keepAsWritten', 'bindBest', 'revie
 
 /** One match mode. */
 export type ImportMatchMode = z.infer<typeof importMatchModeSchema>;
+
+/**
+ * What a create is: a file of recipes (`bulk`), or one pasted recipe (`paste`). `IMPORT_ITEM_CHANNELS` in the table's
+ * mirror owns the same set; `importSchemaParity.test.ts` compares them.
+ */
+export const importItemChannelSchema = z.enum(['bulk', 'paste']);
 
 /** Where an item stands. `ready` is not a stage: readiness is computed from the lines. */
 export const importStageSchema = z.enum(['received', 'parsing', 'matched', 'saved']);
@@ -348,9 +484,15 @@ export const createImportRequestSchema = z
         /** Public or private for every recipe, unless one overrides it. The visibility policy decides what each label allows. */
         visibility: recipeVisibilitySchema,
         items: importItemsSchema,
+        /** Absent means `bulk`. Fixed at the create: a later request for items cannot say it. */
+        channel: importItemChannelSchema.optional(),
     })
     .refine((body) => body.items.every((item) => item.ordinal < body.expectedTotal), {
         message: 'an item ordinal is at or past expectedTotal',
+    })
+    .refine((body) => body.channel !== 'paste' || body.expectedTotal === 1, {
+        message: 'a paste holds exactly one recipe',
+        path: ['expectedTotal'],
     });
 
 /** Body of `POST /api/v1/import`. */
@@ -414,8 +556,8 @@ export type ImportCursorRequest = z.infer<typeof importCursorRequestSchema>;
  * longer applies. A food is named by id only — the server re-validates it when it saves, as it does for any bind.
  */
 export const importPickRequestSchema = z.strictObject({
-    lineIndex: importLineIndexSchema,
-    foodIndex: importLineIndexSchema,
+    lineIndex: recipeLineIndexSchema,
+    foodIndex: recipeLineIndexSchema,
     against: z.string().min(1).max(255),
     pick: z.discriminatedUnion('kind', [
         z.strictObject({ kind: z.literal('food'), id: z.string().min(1).max(255) }),
@@ -598,6 +740,14 @@ export const importItemSummarySchema = z.object({
      * new stuck state arrives as a new key here and never as a new stage.
      */
     issue: z.object({ reason: z.string().min(1) }).nullable(),
+    source: publicVersionSourceViewSchema,
+    offer: publicVersionOfferViewSchema,
+    /** The item's latest writing job, or `null` for none. */
+    publicVersionJob: publicVersionJobViewSchema.nullable().optional(),
+    /** The lines that could not be read, for the cook to correct or leave out. */
+    unreadLines: unreadLinesSchema.optional(),
+    /** How the recipe came in. A client offers a public version only for a `paste` item. */
+    channel: absentWhen((value) => isNewWord(value, importItemChannelSchema.options), importItemChannelSchema),
 });
 
 /** One item as the list shows it. */

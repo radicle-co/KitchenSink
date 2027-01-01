@@ -13,12 +13,15 @@
  *    which is why {@link ErasureService.requestServiceErasure} skips the phrase the user path requires.
  *  - `@SkipErasureLock()`: like the user erasure route, this route CREATES the erasure job, so the HAZ-052
  *    write-lock (which would otherwise 423 a mutating request once a job exists) must not shadow it.
+ *  - `@SkipThrottle()`: the caller is a service with a signed token for one target, so there is no user to count
+ *    requests by.
  *
  * The response is `202` (async hand-off, no resource created at this URL). An already-erased account is an
  * idempotent no-op success (`status: 'completed'`), not a `410` — the deletion-worker caller only needs
  * "the erasure is handled".
  */
 import { Body, Controller, HttpCode, HttpStatus, Post, UseGuards, UsePipes } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import { ZodValidationPipe } from 'nestjs-zod';
 
 import { ErasureService } from './erasure.service.js';
@@ -37,6 +40,7 @@ import type { ServiceFoodReferencesResponse } from './account.schema.js';
 // inlined at build time. Removing it REQUIRES updating the Clerk dashboard first — see ADR-0011.
 @Controller(['api/v1/internal/account', 'v1/internal/account'])
 @UseGuards(ServiceErasureGuard)
+@SkipThrottle()
 // ⚠️ Required since U18 gave this controller its first @Body() (the food-references query): the DTO is a
 // `createZodDto` class, which validates ONLY under nestjs-zod's pipe — Nest's own ValidationPipe would
 // validate NOTHING while looking wired. The erasure route itself still takes no body.

@@ -436,3 +436,22 @@ shared with Sandbox Down ([ADR-0060](0060-sandbox-starts-only-by-hand.md)).
   clean up the current PR sandbox tables" half of the ruling. That path was broken for recipe previews until
   this same change; the census in `db-bootstrap/perPrInventory.ts` is what will say whether the backlog it
   left is bounded.
+
+## Amendment — a web preview only on request (label `preview`)
+
+Vercel allows a fixed number of deployments a day for the whole team, and a cancelled build counts. The owner ruled that
+a web preview is built only for a pull request that asks for one.
+
+- `git.deploymentEnabled` in the web `vercel.json` stops Vercel building a push to any branch but `main`.
+- The label `preview` asks. `sandbox-web-preview.yml` then builds the head commit on every push of that PR. Set the label
+  before the push; for a late label, re-run that workflow and the CI job "Is the sandbox up?" with its dependents.
+- Without the label only the web address, the web shards and the phone tests are off. The services are deployed and
+  tested as before.
+- This is a label again, for the web preview only. It is not silent: a PR that changes website sign-in, or has
+  `mobile-e2e`, and did not ask is red in `CI verdict` while the sandbox is up (`previewAsked.sh`, `ciVerdict.sh`).
+- The list of sign-in files in `previewAsked.sh` does not see a `@clerk/*` version bump, nor
+  `lib/clerkLocalization.ts`, `config/env.ts` or `packages/apps/commise/ui/src/clerk.ts`. For those the author sets the
+  label.
+- A `mobile-e2e` label added after the push needs a new push.
+- A push with no deployment can leave the mark `Vercel Deployments – Radicle` pending for ever. No merge rule requires
+  it. Wait for checks with `gh run watch <id>`, because `gh pr checks --watch` would not end.

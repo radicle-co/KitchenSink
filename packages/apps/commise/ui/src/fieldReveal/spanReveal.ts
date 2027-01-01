@@ -70,6 +70,25 @@ export function spanFits({
     return bottom - top + 2 * keep <= viewport;
 }
 
+/**
+ * Whether something covered an edge: it is below the visible area now, and the tallest area since the cook's scroll held
+ * it. An edge beyond that area was scrolled away, not covered. Pure.
+ *
+ * @param place - The edge, the visible area's height and the tallest height since the scroll.
+ * @returns `true` when covered; the area's own edge is not, the tallest area's edge is.
+ */
+export function coveredSince({
+    edge,
+    viewport,
+    tallest,
+}: {
+    readonly edge: number;
+    readonly viewport: number;
+    readonly tallest: number;
+}): boolean {
+    return edge > viewport && edge <= tallest;
+}
+
 /** A focused field and the end of what it sits in, in the visible area's units. */
 export interface FocusSpan extends Pick<SpanPlace, 'viewport' | 'keep'> {
     readonly top: number;

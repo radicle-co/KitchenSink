@@ -19,10 +19,12 @@ import {
     uuid,
 } from 'drizzle-orm/pg-core';
 
+import { SOURCE_CLASSIFICATIONS } from '@kitchensink/recipe-core';
+
 /** The kind of place a page is, kept for monitoring. It changes no rule. */
 export const SOURCE_RECORD_CLASSES = ['site', 'aggregator', 'paid_site'] as const;
 /** How the page's text may be used. */
-export const SOURCE_RECORD_CLASSIFICATIONS = ['open', 'thirdParty', 'paid'] as const;
+export const SOURCE_RECORD_CLASSIFICATIONS = SOURCE_CLASSIFICATIONS;
 
 export const recipeSourceRecords = pgTable(
     'recipe_source_records',

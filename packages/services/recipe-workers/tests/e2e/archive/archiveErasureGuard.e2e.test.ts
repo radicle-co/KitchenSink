@@ -9,7 +9,6 @@ import {
     loadVersionSnapshot,
     ownerErasureRequested,
     pruneArchivedVersion,
-    snapshotObjectKey,
 } from '../../../src/handlers/versionArchiveWorker.js';
 import { toArchiveMessage } from '../../../src/handlers/archiveSweeper.js';
 import { recipeWorkersDb } from '../roleDb.js';
@@ -167,10 +166,17 @@ describe('archive-resurrection guard (integration)', () => {
             { id: 'x', recipe_version_id: versionId, recipe_id: recipeId, version_number: 7, created_by: ERASED_OWNER },
             new Date().toISOString(),
         );
-        const snapshot = await loadVersionSnapshot(db, message);
+        const { body: snapshot } = await loadVersionSnapshot(db, message);
         expect(snapshot.snapshot).toMatchObject({ title: 'Should Not Be Archived' });
 
-        const key = snapshotObjectKey(message);
+        const keys = await db.execute<{ owner_key: string; recipe_key: string }>(sql`
+            SELECT cook.media_key AS owner_key, recipe.media_key AS recipe_key
+            FROM recipes recipe JOIN owner_media_keys cook ON cook.owner_id = recipe.owner_id
+            WHERE recipe.id = ${recipeId}
+        `);
+        const ownerKey = keys.rows[0].owner_key;
+        const recipeKey = keys.rows[0].recipe_key;
+        const key = `recipes/${ownerKey}/${recipeKey}/versions/7.json`;
         const suppressed = await ownerErasureRequested(db, ERASED_OWNER);
         expect(suppressed).toBe(true);
 

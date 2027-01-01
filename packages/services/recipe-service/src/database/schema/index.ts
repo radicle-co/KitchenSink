@@ -143,6 +143,7 @@ export { recipeRatings } from './ratings.js';
 export type { RecipeRatingRow, NewRecipeRatingRow } from './ratings.js';
 
 export { ownerMediaKeys } from './ownerMediaKeys.js';
+export { recipePublicIds, recipeRetiredPublicIds } from './recipePublicIds.js';
 export { authorHandles } from './authorHandles.js';
 export type { AuthorHandleRow, AuthorHandleInsert } from './authorHandles.js';
 
@@ -205,6 +206,8 @@ export { recipeSourceCorrections } from './recipeSourceCorrections.js';
 export type { NewRecipeSourceCorrectionRow, RecipeSourceCorrectionRow } from './recipeSourceCorrections.js';
 export { recipeSourceHoldClears } from './recipeSourceHoldClears.js';
 export type { RecipeSourceHoldClearRow } from './recipeSourceHoldClears.js';
+// Migration 0122: the confirmation that the person a recipe is from agreed (ADR-0109).
+export { recipeGiverPermissions } from './recipeGiverPermissions.js';
 
 // ── recipe_statement_attestations (0088) — the append-only record of every statement and Public confirmation ──
 export {

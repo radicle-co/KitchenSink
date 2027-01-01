@@ -5,7 +5,7 @@
  * an injected {@link PhotoStoragePort} (the S3 presigner + object reads and writes). It owns the rules the DAL and
  * the storage layer do not:
  * - **`upload-url`** — presigns an S3 PUT for an ALLOWLISTED `ContentType` only (jpeg/png/webp),
- *   passing the 5 MB {@link MAX_UPLOAD_BYTES} bound and a generated owner+recipe-scoped object key.
+ *   passing the 5 MB {@link MAX_UPLOAD_BYTES} bound and a generated object key under the recipe's media prefix.
  * - **`confirm`** — reads the uploaded object ONCE, accepts jpeg/png/webp up to 5 MB by MAGIC BYTES (never the
  *   client-sent Content-Type), stores a small and a large copy made from it, and then inserts the row. It has one
  *   deadline: after it no write and no save starts. A try that fails removes the upload's three names, unless the
@@ -18,7 +18,7 @@
  * is a domain `MAX_PHOTOS_EXCEEDED` thrown by the DAL.
  */
 import * as Sentry from '@sentry/nestjs';
-import { DrizzleQueryError } from 'drizzle-orm';
+import { reportableError } from '@kitchensink/service-logging';
 import { randomUUID } from 'node:crypto';
 
 import {
@@ -48,6 +48,7 @@ import {
 } from '@kitchensink/recipe-core';
 
 import { PhotosDal } from './dal/photos.dal.js';
+import { RecipeMediaKeysDal } from '../media/recipeMediaKeys.dal.js';
 import { resolvePhotoViews } from './photoView.js';
 import { isPhotoCopyError, makePhotoCopies, PHOTO_COPY_CONTENT_TYPE, type PhotoCopies } from './photoCopies.js';
 import { postgresErrorOf } from '../database/postgresError.js';
@@ -131,7 +132,7 @@ export interface PresignedUpload {
 
 /** An object to store: its key, bytes, and content type. */
 export interface PutObjectInput {
-    /** The object key (under the owner erasure prefix). */
+    /** The object key (under the recipe's media prefix). */
     readonly s3Key: string;
     /** The object's bytes. */
     readonly body: Uint8Array;
@@ -247,6 +248,7 @@ export class PhotosService {
         @Inject(PHOTOS_CONFIG) private readonly config: PhotosConfig,
         private readonly recipes: RecipesService,
         @Inject(PHOTOS_CDN) private readonly cdn: CdnInvalidationPort,
+        @Inject(RecipeMediaKeysDal) private readonly mediaKeys: Pick<RecipeMediaKeysDal, 'findByRecipe'>,
     ) {}
 
     /**
@@ -270,8 +272,8 @@ export class PhotosService {
     /**
      * Presign an S3 PUT for a new photo. Rejects any content type outside the allowlist BEFORE
      * presigning, pre-checks the declared file size against the 5 MB bound (the object is re-checked
-     * authoritatively at confirm, by reading it), and scopes the generated object key to the owner +
-     * recipe. The server assigns its own opaque object key — the client-supplied `fileName` is never used
+     * authoritatively at confirm, by reading it), and scopes the generated object key to the recipe's
+     * media prefix. The server assigns its own opaque object key — the client-supplied `fileName` is never used
      * to construct the key (a client-controlled key would let a caller write outside its prefix).
      *
      * @throws `UnsupportedMediaTypeException` (415) when `contentType` is not jpeg/png/webp.
@@ -296,7 +298,7 @@ export class PhotosService {
             );
         }
 
-        const key = recipePhotoOriginalKey(ownerId, recipeId, randomUUID());
+        const key = recipePhotoOriginalKey(await this.mediaKeys.findByRecipe(recipeId), randomUUID());
         const { uploadUrl, expiresIn } = await this.storage.presignUpload({
             s3Key: key,
             contentType: input.contentType,
@@ -310,7 +312,7 @@ export class PhotosService {
      * Confirm an uploaded object: make and store its two copies, then persist the row with the DETECTED content
      * type. A repeated call answers the photo that is saved already.
      *
-     * @throws `BadRequestException` when the key is not scoped to this owner+recipe, names a copy, or holds no file.
+     * @throws `BadRequestException` when the key is not under this recipe's media prefix, names a copy, or holds no file.
      * @throws `UnprocessableEntityException` (422) when the file can never be read as a supported picture.
      * @throws `PayloadTooLargeException` (413) when the object exceeds 5 MB.
      * @throws `ConflictException` (409) when the photo is saved and has no copy.
@@ -326,7 +328,9 @@ export class PhotosService {
         try {
             await boundedBy(deadline.signal, () => this.assertOwner(ownerId, recipeId));
 
-            if (!key.startsWith(recipePhotoKeyPrefix(ownerId, recipeId))) {
+            const mediaKeys = await boundedBy(deadline.signal, () => this.mediaKeys.findByRecipe(recipeId));
+
+            if (!key.startsWith(recipePhotoKeyPrefix(mediaKeys))) {
                 throw new BadRequestException('The upload key is not scoped to this recipe.');
             }
 
@@ -491,7 +495,7 @@ export class PhotosService {
                 throw error;
             }
 
-            Sentry.captureException(error);
+            Sentry.captureException(reportableError(error));
 
             return undefined;
         }
@@ -630,13 +634,12 @@ export class PhotosService {
 }
 
 /**
- * The message of a thrown value. For a failed statement it is the database's message: the ORM's own holds the whole
- * statement with its values, and a log line holds no object name. Pure.
+ * The message only: a storage error holds the object's name in its other fields. Pure.
  */
 function messageOf(error: unknown): string {
-    const fault = error instanceof DrizzleQueryError ? (error.cause ?? 'a failed statement') : error;
+    const report = reportableError(error);
 
-    return fault instanceof Error ? fault.message : String(fault);
+    return report instanceof Error ? report.message : String(report);
 }
 
 /** The one answer for a file that can never be read: the app offers no retry for it. Pure. */

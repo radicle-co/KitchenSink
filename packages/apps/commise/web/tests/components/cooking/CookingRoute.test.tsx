@@ -101,7 +101,9 @@ describe('CookingRoute: a failed server prefetch falls through to the browser re
         );
     }
 
-    it('ships the cooking screen in the server HTML when the prefetch succeeded, without reading', () => {
+    // The cook's kept step is on their device, so the server draws no step: the browser draws the kept one, from the
+    // prefetched recipe.
+    it('ships the loading frame in the server HTML of a prefetched recipe, and the browser draws the step without reading', async () => {
         const client = createFakeRecipeServiceClient();
         const read = vi.spyOn(client, 'getRecipeById');
         const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
@@ -112,8 +114,13 @@ describe('CookingRoute: a failed server prefetch falls through to the browser re
 
         const html = renderToString(page(client, queryClient));
 
-        expect(html).toMatch(/Step\s1\sof\s2/u);
-        expect(html).not.toContain('Step –');
+        expect(html).toContain('id="cooking-surface"');
+        expect(html).toContain('aria-busy="true"');
+        expect(html).not.toContain(STEP_TEXT);
+
+        render(page(client, queryClient));
+
+        expect(await screen.findByText(stepOf(1, 2))).toBeInTheDocument();
         expect(read).not.toHaveBeenCalled();
     });
 
@@ -312,8 +319,9 @@ describe('CookingRoute: a cook on a step is not moved by a later read', () => {
         const view = renderWithRecipeClient(<CookingRouteWithMarks />, client, { queryClient });
         await screen.findByText(stepOf(1, 4));
         await user.click(nextStep());
+        await screen.findByText(stepOf(2, 4));
         await user.click(nextStep());
-        expect(screen.getByText(stepOf(3, 4))).toBeInTheDocument();
+        expect(await screen.findByText(stepOf(3, 4))).toBeInTheDocument();
 
         return { user, client, read, queryClient, rerender: view.rerender };
     }
@@ -388,26 +396,38 @@ describe('CookingRoute: a cook on a step is not moved by a later read', () => {
         });
     });
 
-    // Another cook is another session: the old cook's place is not carried over.
+    // Another cook is another session. The kept store is the same one here and Finish removed its entry, so only a screen
+    // built again shows step 1: without that, the next cook would get the last cook's Done.
+    const finishFromStepThree = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+        await user.click(nextStep());
+        await screen.findByText(stepOf(4, 4));
+        await user.click(nextStep());
+        await screen.findByRole('heading', { level: 1, name: 'All 4 steps done' });
+    };
+
     it('ends the session when the cook changes', async () => {
-        const { rerender } = await cookingOnStepThree();
+        const { user, rerender } = await cookingOnStepThree();
+        await finishFromStepThree(user);
         useAuthMock.mockReturnValue({ sessionClaims: { external_id: 'usr_other' } });
 
         rerender(<CookingRouteWithMarks />);
 
         expect(await screen.findByText(stepOf(1, 4))).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: 'All 4 steps done' })).not.toBeInTheDocument();
     });
 
     // B-1: with no claim the profile decides who is cooking, so a change of profile id is a change of cook too.
     it('ends the session when the profile id changes and there is no claim', async () => {
         useAuthMock.mockReturnValue({ sessionClaims: {} });
         useUserProfileMock.mockReturnValue({ status: 'success', isLoading: false, data: { user: { id: 'usr_1' } } });
-        const { rerender } = await cookingOnStepThree();
+        const { user, rerender } = await cookingOnStepThree();
+        await finishFromStepThree(user);
         useUserProfileMock.mockReturnValue({ status: 'success', isLoading: false, data: { user: { id: 'usr_2' } } });
 
         rerender(<CookingRouteWithMarks />);
 
         expect(await screen.findByText(stepOf(1, 4))).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: 'All 4 steps done' })).not.toBeInTheDocument();
     });
 
     // B-1: a claim that arrives after the profile names the same cook, so a cook on a step stays on it.
@@ -518,7 +538,8 @@ describe('CookingRoute: the offline notice', () => {
         });
         render(cooking(true));
 
-        const exit = await screen.findByRole('button', { name: 'Exit cooking mode' });
+        await screen.findByText(stepOf(1, 2));
+        const exit = screen.getByRole('button', { name: 'Exit cooking mode' });
         const notices = screen.getAllByText(OFFLINE);
 
         expect(notices).toHaveLength(1);

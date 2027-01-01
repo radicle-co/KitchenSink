@@ -32,6 +32,7 @@
         "@kitchensink/board-css": "*",
         "@kitchensink/cdk-bootstrap": "*",
         "@kitchensink/clerk-verify": "*",
+        "@kitchensink/cooking-core": "*",
         "@kitchensink/db-schema-guard": "*",
         "@kitchensink/e2e-fixtures": "*",
         "@kitchensink/e2e-plan": "*",

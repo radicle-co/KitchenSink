@@ -25,7 +25,7 @@
  * Pure: no I/O, no mutation, no external calls — a straight structural translation.
  */
 import { usesPremiumCapability } from '@kitchensink/recipe-core';
-import { decodeOrigin } from '@kitchensink/recipe-core/recipe-state';
+import { decodeOrigin, readSourceOf } from '@kitchensink/recipe-core/recipe-state';
 import type {
     Recipe,
     RecipeDifficulty,
@@ -111,7 +111,7 @@ function toIsoString(value: Date | string): string {
  */
 export function recipeRowToDomain(row: RecipeRowInput): Recipe {
     const visibility = row.visibility as RecipeVisibility;
-    const { sourceType, sourceKind } = decodeOrigin(row.origin);
+    const { sourceType, sourceKind } = readSourceOf(decodeOrigin(row.origin));
 
     const recipe: Recipe = {
         id: row.id,

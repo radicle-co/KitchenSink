@@ -26,10 +26,16 @@ import {
     type VerifyIngredientLineMessage,
 } from '@kitchensink/recipe-core/resolution/verification-message';
 import { PROVISIONAL_VERIFICATION_THRESHOLDS } from '@kitchensink/recipe-core/resolution/verification-gate-policy';
-import { decodeOrigin } from '@kitchensink/recipe-core/recipe-state';
+import {
+    decodeOrigin,
+    readSourceOf,
+    isUnmappedOriginError,
+    type OriginSource,
+} from '@kitchensink/recipe-core/recipe-state';
 import { RecipeSourceType, RecipeStatus, RecipeVisibility, recipeStatusSchema } from '@kitchensink/recipe-core';
 
 import { toPageEnvelope } from '../common/pagination.js';
+import { decodableRows, unreadableOriginLine } from './domain/decodableRows.js';
 import { VersionsService } from '../versions/versions.service.js';
 import { RecipesDal, type LockedRecipeFacts, type RecipeAggregate, type StepInput } from './dal/recipes.dal.js';
 import { RatingsDal } from '../ratings/dal/ratings.dal.js';
@@ -100,6 +106,7 @@ import type { ListRecipesQueryDto } from './dto/listRecipes.query.dto.js';
 import type { PaginatedRecipesResponse, RecipeResponse } from './dto/recipeResponse.dto.js';
 import {
     isUserEnteredOf,
+    isWholeLineOf,
     shareableLineNameOf,
     shareableVariantPartsOf,
     type IngredientLineIdentity,
@@ -314,6 +321,7 @@ function aggregateToSnapshot(aggregate: RecipeAggregate, identities: LineIdentit
                 // Curated U9: history, like the name — a restore follows the binding, never these parts.
                 ...(variantParts !== undefined ? { variantParts: [...variantParts] } : {}),
                 isUserEntered: identity !== undefined && isUserEnteredOf(identity),
+                ...(identity !== undefined && isWholeLineOf(identity) ? { isWholeLine: true } : {}),
                 ...userNutritionFromColumns(line),
             };
         }),
@@ -405,8 +413,10 @@ export interface SnapshotDirective {
 export interface GetRecipeRequest {
     /** The user viewing the recipe — its owner, or anyone for a `public` recipe. */
     readonly viewerId: string;
-    /** The recipe's id. */
+    /** The recipe's row id. */
     readonly id: string;
+    /** The id the caller asked with, when it may differ from the row id: a refusal names this one only. */
+    readonly askedAs?: string;
     /** The caller's token, forwarded to the food service for nutrition; absent for an internal re-read. */
     readonly caller: CallerToken | undefined;
     /** How long the nutrition read may take. */
@@ -580,6 +590,12 @@ export interface ImportedCreate {
     readonly provenance: ResolvedProvenance;
     /** One directive per ingredient line, in line order: the origin the import states and the snapshot line it came from. */
     readonly lineOrigins: readonly LineOriginDirective[];
+    /**
+     * Runs INSIDE the recipe's transaction, after the byline read and BEFORE the private-slot lock. The import takes its
+     * own row locks here, so that every writer of an import takes them in one order. Takes locks only: no write and no
+     * network call. A throw rolls the create back.
+     */
+    readonly beforeLocks?: (tx: RecipeTx) => Promise<void>;
     /**
      * Runs INSIDE the recipe's transaction, right after the recipe row is written, with what was persisted. The import uses it
      * to claim its item (`UPDATE … WHERE saved_at IS NULL`) in the same transaction as the recipe, so two saves of one item
@@ -960,16 +976,20 @@ export class RecipesService {
         // 2026-09-06). Everything above stays OUTSIDE — reads, policy and pure derivation — and so does
         // everything below, because a Postgres transaction must never be held across a network call.
         const aggregate = await this.dal.transaction(async (tx) => {
-            // ⛔ ADR-0073: the per-user lock and the count are the FIRST statements of this transaction, and the verdict is
-            // read from the number counted under that lock - a count taken before the transaction is the race the lock closes.
+            // The author's byline (plan 2026-10-15-010 D8): the read model first, read INSIDE this transaction. ⛔ It is the
+            // FIRST statement: an account erasure locks the cook's `author_handles` row before it touches an import, so a save
+            // that waits for it here holds nothing the erasure needs.
+            const byline = await this.bylineIn(tx, principal);
+
+            await imported?.beforeLocks?.(tx);
+
+            // ⛔ ADR-0073: the verdict is read from the number counted under the per-user lock - a count taken before the
+            // transaction is the race the lock closes.
             if (needsSlot) {
                 const standing = await this.slotStandingIn(tx, principal.userId, isPremium);
 
                 assertVisibilityAllowed(visibilityAsk, standing);
             }
-
-            // The author's byline (plan 2026-10-15-010 D8): the read model first, read INSIDE this transaction.
-            const byline = await this.bylineIn(tx, principal);
 
             if (nowPublicFoods.length > 0) {
                 await this.dal.clearPublicFoodOwners(tx, nowPublicFoods);
@@ -1156,7 +1176,7 @@ export class RecipesService {
             this.logger.error(
                 `failed to enqueue ${requests.length} verification request(s) for recipe ${recipeId}; ` +
                     'the lines publish unverified, which is the behaviour that predates the gate',
-                error instanceof Error ? error.stack : String(error),
+                { error },
             );
         }
     }
@@ -1186,7 +1206,7 @@ export class RecipesService {
             (error) =>
                 this.logger.warn(
                     `recipe ${recipeId}: verdict dedup read failed; asking about all ${String(requests.length)} line(s)`,
-                    error instanceof Error ? error.stack : String(error),
+                    { error },
                 ),
         );
     }
@@ -1297,17 +1317,21 @@ export class RecipesService {
      */
     public async getById(request: GetRecipeRequest): Promise<RecipeResponse> {
         const { viewerId: ownerId, id, caller, budget } = request;
+        const askedAs = request.askedAs ?? id;
         const aggregate = await this.dal.findById(id);
 
         if (!aggregate) {
-            throw recipeNotFound(id);
+            throw recipeNotFound(askedAs);
         }
 
         // W8-a.4 (IDOR): a recipe the caller can't see (private/draft, not owned) is 404 — indistinguishable
         // from a missing id — not 403, which would confirm the id exists. getById is the hottest such path.
         if (!isRecipeViewableBy(aggregate.recipe, { kind: 'user', id: ownerId })) {
-            throw recipeNotFound(id);
+            throw recipeNotFound(askedAs);
         }
+
+        // After the viewability 404, so an unreadable row of another cook logs nothing; before any further read.
+        this.readableSourceOf(aggregate.recipe);
 
         // The viewer's OWN rating (FR-013) for `viewerRating`, scoped to (recipe, this viewer) so it can
         // only ever be the caller's own stars — one indexed point lookup on this single-recipe read.
@@ -1371,30 +1395,56 @@ export class RecipesService {
         return recipe;
     }
 
+    /**
+     * The source of a recipe that was loaded to be read, edited or copied. An origin this release does not know is
+     * answered as a missing recipe, with one log line.
+     *
+     * @throws {RecipeDomainError} `RECIPE_NOT_FOUND` for an unknown origin.
+     * @sideEffect Logs when the origin cannot be read.
+     */
+    private readableSourceOf(recipe: Pick<RecipeRow, 'id' | 'origin'>): OriginSource {
+        try {
+            return readSourceOf(decodeOrigin(recipe.origin));
+        } catch (error) {
+            if (!isUnmappedOriginError(error)) {
+                throw error;
+            }
+
+            this.logger.error(unreadableOriginLine(recipe));
+            throw recipeNotFound(recipe.id);
+        }
+    }
+
     /** List the caller's own recipes (owner-scoped, tombstones excluded), paginated. */
     public async list(ownerId: string, query: ListRecipesQueryDto): Promise<PaginatedRecipesResponse> {
         const { page, pageSize, sortBy } = query;
         const { rows, total } = await this.dal.findAll({ ownerId, page, pageSize, sortBy });
+        const { read, skipped } = decodableRows(rows, (row) => {
+            const hiddenReason = hiddenReasonOfRow(row.recipe, {
+                viewerId: ownerId,
+                ownerHeldFromReaders: row.ownerHeldFromReaders,
+                hasCookSourceEvidence: row.hasCookSourceEvidence,
+            });
+
+            return toRecipeSummaryResponse(row, {
+                ...(hiddenReason !== undefined ? { hiddenReason } : {}),
+                ...(row.holdsPrivateFood !== undefined ? { holdsPrivateFood: row.holdsPrivateFood } : {}),
+                ...(row.notKeepableReason !== undefined ? { notKeepableReason: row.notKeepableReason } : {}),
+                ...(row.coverPhotoKey !== undefined
+                    ? { coverPhotoUrl: resolveCdnUrl(this.photosCdnUrl, row.coverPhotoKey) }
+                    : {}),
+            });
+        });
+
+        for (const row of skipped) {
+            this.logger.error(unreadableOriginLine(row.recipe));
+        }
 
         return {
             // The published list item — no lines, steps, photos or nutrition, but WITH the derived cover URL
-            // resolved from the DAL's cover-photo key (one cover LATERAL for the page; no N+1). The explicit
-            // arrow is required (a bare `.map(toRecipeSummaryResponse)` would pass the index as the extras arg).
-            data: rows.map((row) => {
-                const hiddenReason = hiddenReasonOfRow(row.recipe, {
-                    viewerId: ownerId,
-                    ownerHeldFromReaders: row.ownerHeldFromReaders,
-                    hasCookSourceEvidence: row.hasCookSourceEvidence,
-                });
-
-                return toRecipeSummaryResponse(row, {
-                    ...(hiddenReason !== undefined ? { hiddenReason } : {}),
-                    ...(row.holdsPrivateFood !== undefined ? { holdsPrivateFood: row.holdsPrivateFood } : {}),
-                    ...(row.coverPhotoKey !== undefined
-                        ? { coverPhotoUrl: resolveCdnUrl(this.photosCdnUrl, row.coverPhotoKey) }
-                        : {}),
-                });
-            }),
+            // resolved from the DAL's cover-photo key (one cover LATERAL for the page; no N+1).
+            data: read,
+            // The rows READ, not the rows shown: a row left out must not move the next page.
             ...toPageEnvelope({ total, page, pageSize, rowCount: rows.length }),
         };
     }
@@ -1428,7 +1478,7 @@ export class RecipesService {
         // cuisine, and is private). The stored source is read from the aggregate this write's compare-and-swap on
         // `expectedVersion` then pins: a write that lands in between makes this one a 409 rather than a stale pass.
         const storedSource: StoredSource = {
-            ...decodeOrigin(existing.recipe.origin),
+            ...readSourceOf(decodeOrigin(existing.recipe.origin)),
             clonedFromId: existing.recipe.clonedFromId,
             sourceAttribution: existing.recipe.sourceAttribution,
             sourceUrl: existing.recipe.sourceUrl,
@@ -1566,7 +1616,8 @@ export class RecipesService {
             // 2026-10-15-010 D8). Read BEFORE the recipe row is written, as `create` and `clone` do: the handle-sync
             // fan-out locks `author_handles` and then the cook's recipes, so the opposite order here can deadlock. The
             // order is therefore slot lock, byline, row lock (below), write - and set-visibility takes the slot lock before
-            // the row lock too, so the two never wait on each other the other way round.
+            // the row lock too, so the two never wait on each other the other way round. `create` reads the byline before
+            // its slot lock; both read it `FOR SHARE`, so the two orders never wait on each other at that row.
             const editor = await this.bylineIn(tx, principal);
 
             // ⛔ The row's facts are read under the lock, and what depends on them is decided FROM them, in two cases. A write that
@@ -1928,6 +1979,8 @@ export class RecipesService {
         }
 
         this.assertOwner(ownerId, existing.recipe);
+        // Before the version check: a conflict answers with the whole recipe, which an unknown origin cannot shape.
+        this.readableSourceOf(existing.recipe);
 
         if (existing.recipe.currentVersion !== expectedVersion) {
             return this.raiseVersionConflict(id, expectedVersion, caller);
@@ -1984,7 +2037,7 @@ export class RecipesService {
             assertNotContained(principal, 'cloneForeign');
         }
 
-        const { sourceType, sourceKind, statementKind } = decodeOrigin(source.recipe.origin);
+        const { sourceType, sourceKind, statementKind } = this.readableSourceOf(source.recipe);
         // An imported source's attribution is kept verbatim. A user_created original has none, and none is
         // invented: provenance is `clonedFromId`, and a stored "Cloned from <owner id>" put a raw user id on
         // Discover cards and outlived the original author's erasure (W-03).
@@ -2261,7 +2314,7 @@ export class RecipesService {
     /**
      * A cook's private-slot standing, read UNDER the per-user lock (ADR-0073).
      *
-     * ⛔ Call it as the FIRST statement of the transaction that writes the recipe, and judge from what it returns inside
+     * ⛔ Call it BEFORE the recipe is written, in the transaction that writes it, and judge from what it returns inside
      * that same transaction. Premium never counts, so it takes no lock and no count.
      *
      * @param tx - The write's open transaction.

@@ -10,6 +10,7 @@ import { decodeOrigin } from '@kitchensink/recipe-core/recipe-state';
 
 import { resolveCdnUrl } from '../photos/photoView.js';
 import type { PhotoDownload } from '../photos/photos.service.js';
+import { decodableRows } from '../recipes/domain/decodableRows.js';
 import type { CollectionRow, RecipeCollectionRow } from '../database/schema/collections.js';
 import type { RecipeRatingRow } from '../database/schema/ratings.js';
 import type { RecipePhotoRow } from '../database/schema/photos.js';
@@ -35,9 +36,21 @@ export function toIsoStringOrNull(value: Date | string | null): string | null {
     return value === null ? null : toIsoString(value);
 }
 
+/**
+ * The source a recipe is exported with: the stored one, so a public version keeps its own name. An origin this release does
+ * not know is exported as the stored word: the export never drops a recipe. Pure.
+ */
+function exportedSourceOf(origin: string): Pick<RecipeExport, 'sourceType' | 'sourceKind'> {
+    const source = decodableRows([origin], decodeOrigin).read.at(0);
+
+    return source === undefined
+        ? { sourceType: origin, sourceKind: null }
+        : { sourceType: source.sourceType, sourceKind: source.sourceKind };
+}
+
 /** Map a `recipes` row (minus internal search columns) to its export shape. Pure. */
 export function mapRecipe(row: RecipeExportRow): RecipeExport {
-    const { sourceType, sourceKind } = decodeOrigin(row.origin);
+    const { sourceType, sourceKind } = exportedSourceOf(row.origin);
 
     return {
         id: row.id,

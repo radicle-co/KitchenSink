@@ -39,6 +39,7 @@ if (sentryDsn) {
 
             return scrubbed;
         },
+        beforeSendTransaction: scrubEvent,
         beforeSendLog: scrubLog,
     });
 }

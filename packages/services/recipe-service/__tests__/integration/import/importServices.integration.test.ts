@@ -23,6 +23,7 @@
  */
 import 'reflect-metadata';
 
+import type { Provider } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -34,9 +35,14 @@ import { resolveStatementProvenance } from '../../../src/recipes/domain/provenan
 import { CallerToken } from '../../../src/auth/CallerToken.js';
 import { ImportAllowanceDal } from '../../../src/common/dal/importAllowance.dal.js';
 import { DrizzleProvider } from '../../../src/database/database.module.js';
+import { FoodCatalogGateway } from '../../../src/ingredients/foodCatalog.gateway.js';
+import { FoodServiceClients } from '../../../src/ingredients/FoodServiceClients.factory.js';
+import { IngredientResolutionsDal } from '../../../src/ingredients/resolution/ingredientResolutions.dal.js';
 import { FoodLookupsDal } from '../../../src/ingredients/dal/foodLookups.dal.js';
 import { FoodRefsGateway } from '../../../src/ingredients/foodRefs.gateway.js';
 import { IngredientsService } from '../../../src/ingredients/ingredients.service.js';
+import { makeUnresolvedArm } from '../../../src/ingredients/__fixtures__/foodLookups.fixture.js';
+import type { NewFailure } from '../../../src/ingredients/domain/failureOutcome.js';
 import {
     IMPORT_ID,
     USER,
@@ -50,6 +56,7 @@ import { DEFAULT_IMPORT_ADVANCE_LIMITS } from '../../../src/import/domain/import
 import { ImportService } from '../../../src/import/import.service.js';
 import {
     IMPORT_ADVANCE_LIMITS,
+    IMPORT_PASTE_MODE,
     RECIPE_IMPORT_ITEMS_DAL,
     RECIPE_IMPORT_LINES_DAL,
     RECIPE_IMPORTS_DAL,
@@ -123,7 +130,35 @@ const recipes = { create: vi.fn() };
 const verdicts = { findBandsByKeys: vi.fn(), findExhaustedKeys: vi.fn(), findBudgetSpentKeys: vi.fn() };
 const refs = { resolve: vi.fn() };
 
-async function compile(slots: PrivateSlotsPort = UNLIMITED_PRIVATE_SLOTS) {
+const declareOnce = vi.fn((failure: NewFailure) => Promise.resolve(makeUnresolvedArm({ failure })));
+
+/** The stubbed declaration every save test but the whole-line one uses. */
+const STUBBED_INGREDIENTS: Provider[] = [
+    {
+        provide: IngredientsService,
+        useValue: { addByRef: vi.fn(), createFreeformOnce: vi.fn(() => Promise.resolve({ id: 'I-free' })) },
+    },
+];
+
+/** The REAL declaring path: `IngredientsService` over the mocked bindings store. */
+const REAL_INGREDIENTS: Provider[] = [
+    { provide: FoodServiceClients, useValue: {} },
+    { provide: FoodCatalogGateway, useValue: {} },
+    { provide: IngredientResolutionsDal, useValue: {} },
+    {
+        provide: IngredientsService,
+        inject: [FoodLookupsDal, FoodServiceClients, FoodCatalogGateway, FoodRefsGateway, IngredientResolutionsDal],
+        useFactory: (
+            lookups: FoodLookupsDal,
+            clients: FoodServiceClients,
+            catalog: FoodCatalogGateway,
+            foodRefs: FoodRefsGateway,
+            resolutions: IngredientResolutionsDal,
+        ) => new IngredientsService(lookups, clients, catalog, foodRefs, [], resolutions),
+    },
+];
+
+async function compile(slots: PrivateSlotsPort = UNLIMITED_PRIVATE_SLOTS, ingredients = STUBBED_INGREDIENTS) {
     const module = await Test.createTestingModule({
         providers: [
             ImportViewBuilder,
@@ -136,19 +171,17 @@ async function compile(slots: PrivateSlotsPort = UNLIMITED_PRIVATE_SLOTS) {
             { provide: RECIPE_IMPORT_LINES_DAL, useValue: lines },
             { provide: ImportAllowanceDal, useValue: allowance },
             { provide: DrizzleProvider, useValue: DB },
+            { provide: IMPORT_PASTE_MODE, useValue: 'closed' },
             { provide: PRIVATE_SLOTS, useValue: slots },
             { provide: IMPORT_ADVANCE_LIMITS, useValue: DEFAULT_IMPORT_ADVANCE_LIMITS },
             { provide: RECIPE_LINE_VERIFICATIONS_DAL, useValue: verdicts },
             { provide: CURATION_DISAGREEMENT_SINK, useValue: curationSink },
             { provide: FoodRefsGateway, useValue: refs },
-            { provide: FoodLookupsDal, useValue: { findByIds: vi.fn(async () => new Map()) } },
+            { provide: FoodLookupsDal, useValue: { findByIds: vi.fn(() => Promise.resolve(new Map())), declareOnce } },
             { provide: ParseJobsService, useValue: { createPrepaid: vi.fn(), retry: vi.fn() } },
             { provide: PARSE_JOB_MATCHES_DAL, useValue: { findForJob: vi.fn(async () => []) } },
             { provide: MatchProposalService, useValue: { proposeForJobs: vi.fn() } },
-            {
-                provide: IngredientsService,
-                useValue: { addByRef: vi.fn(), createFreeformOnce: vi.fn(async () => ({ id: 'I-free' })) },
-            },
+            ...ingredients,
             { provide: RecipesService, useValue: recipes },
             { provide: IngredientRebindService, useValue: { rebind: vi.fn() } },
         ],
@@ -360,6 +393,31 @@ describe('the import services under the real injector', () => {
                 payload: filed,
                 ...patch,
             });
+
+        it('⛔ declares a name as a whole line only when the raw line became it, through the real declaring path', async () => {
+            lines.findForItem.mockResolvedValue([
+                makeLine({ id: 'L0', lineIndex: 0, foodIndex: 0, name: '' }),
+                makeLine({ id: 'L1', lineIndex: 0, foodIndex: 1, name: 'cracked pepper' }),
+            ]);
+            items.findSaveCandidates.mockResolvedValue([
+                savable({
+                    servings: 4,
+                    prepTimeMinutes: 1,
+                    cookTimeMinutes: 1,
+                    payload: { ...filed, ingredientLines: ['salt and pepper', 'FOR THE SAUCE'] },
+                }),
+            ]);
+            declareOnce.mockClear();
+
+            const { advancer } = await compile(UNLIMITED_PRIVATE_SLOTS, REAL_INGREDIENTS);
+            await advancer.advance(COOK, CALLER, IMPORT_ID);
+
+            expect(declareOnce.mock.calls.map(([failure]) => [failure.name, failure.isWholeLine])).toEqual([
+                ['salt and pepper', true],
+                ['cracked pepper', false],
+                ['FOR THE SAUCE', true],
+            ]);
+        });
 
         it("⛔ an advance holds an item whose file states no servings or no times, and the cook's choices release it", async () => {
             lines.findForItem.mockResolvedValue([makeLine({ id: 'L0' })]);

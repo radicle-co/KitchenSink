@@ -18,6 +18,10 @@ function outcome(food: FoodAddAnswer, cascade: Parameters<typeof failureOf>[0]['
 }
 
 describe('failureOf — the reason table', () => {
+    it('never marks a failed lookup as a whole line', () => {
+        expect(outcome({ kind: 'unreachable', detail: 'down' }).isWholeLine).toBe(false);
+    });
+
     it('maps each of food’s answers to its reason, carrying the handle only while food is still working', () => {
         const rows: readonly (readonly [FoodAddAnswer, string, string | null])[] = [
             [{ kind: 'answered', foodId: 'f1', status: 'PENDING' }, 'awaiting_source', 'f1'],
@@ -74,7 +78,7 @@ describe('failureOf — the reason table', () => {
 
 describe('declaredFailure', () => {
     it('is the cook’s own name, with no handle and no tiers', () => {
-        expect(declaredFailure('grandma’s spice mix', 'grandma’s spice mix')).toStrictEqual({
+        expect(declaredFailure('grandma’s spice mix', 'grandma’s spice mix', false)).toStrictEqual({
             name: 'grandma’s spice mix',
             normalizedKey: 'grandma’s spice mix',
             sourcePhrase: null,
@@ -83,7 +87,12 @@ describe('declaredFailure', () => {
             tiersConsulted: [],
             tiersUnavailable: [],
             detail: null,
+            isWholeLine: false,
         });
+    });
+
+    it('carries the mark of a line that was kept whole', () => {
+        expect(declaredFailure('for the sauce', 'for the sauce', true).isWholeLine).toBe(true);
     });
 });
 
@@ -100,6 +109,7 @@ describe('mergeAttempt — R2 in code', () => {
             tiersUnavailable: [],
             attempts: 2,
             settledLookupId: null,
+            isWholeLine: false,
         };
     }
 

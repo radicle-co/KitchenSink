@@ -26,7 +26,12 @@ import {
     PUBLIC_CONFIRMATION_AS_SHOWN,
 } from '../../__fixtures__/index.js';
 import type { FoodRef } from '../../database/schema/foodLookupArm.js';
-import { fakeFoodLookupsDal, makeRootArm, makeVariantArm } from '../../ingredients/__fixtures__/foodLookups.fixture.js';
+import {
+    fakeFoodLookupsDal,
+    makeRootArm,
+    makeUnresolvedArm,
+    makeVariantArm,
+} from '../../ingredients/__fixtures__/foodLookups.fixture.js';
 import type { FoodRefAnswer } from '../../ingredients/domain/foodRefAnswer.js';
 import { canonicalIngredientName } from '../../ingredients/domain/ingredientName.js';
 import type { FoodRefsGateway } from '../../ingredients/foodRefs.gateway.js';
@@ -196,6 +201,27 @@ describe('RecipesService.create — line composition (T043b)', () => {
         });
         expect(response.ingredients[0]).toMatchObject({ foodId: ONION_FOOD_ID, variant: { id: 'V-red', parts } });
     });
+
+    it.each([true, false])(
+        '⛔ freezes the whole-line mark into the version only when it is set (%s)',
+        async (isWholeLine) => {
+            const versions = makeFakeVersionsService();
+            const createSnapshot = vi.spyOn(versions, 'createSnapshot');
+            const service = makeRecipesService({
+                dal: fakeRecipesDal({ create: vi.fn().mockResolvedValue(aggregateWithOnion()) }),
+                lookups: fakeFoodLookupsDal(makeUnresolvedArm({ lookupId: ONION_ID, failure: { isWholeLine } })),
+                refs: foodNaming('Onion'),
+                versions,
+                foodNutrition: nutritionGatewayDouble,
+            });
+
+            await service.create(OWNER_PRINCIPAL, CREATE_DTO, undefined);
+
+            const frozen = createSnapshot.mock.calls[0]?.[0].snapshot.ingredients.at(0);
+
+            expect(frozen?.isWholeLine).toBe(isWholeLine ? true : undefined);
+        },
+    );
 
     it('freezes no variant parts for a root line', async () => {
         const versions = makeFakeVersionsService();

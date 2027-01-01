@@ -305,6 +305,10 @@ describe('the leaf property', () => {
     // the Public Suffix List (`sourceLink.ts`), which the editor and the service must read one way: a hand-rolled suffix
     // table would be the reinvention library-first refuses. It is pure and browser-safe, and its ONLY dependency is its own
     // data-and-parser core, `tldts-core`, which has none (asserted below).
+    //
+    // ⚠️ Re-justified for the language check: `eld` joined them. It tells in which language written steps are. It has no
+    // dependencies (asserted below), and no app bundles it: only `sentenceDetector.ts` imports it, behind its own subpath,
+    // and `languageDetectorImporters.test.ts` refuses every other importer.
     it('is only safe because recipe-core is ITSELF a leaf of zod and dependency-free parsers', async () => {
         const manifest = JSON.parse(
             await readFile(join(SERVICE_ROOT, '../../shared/recipe-core/package.json'), 'utf8'),
@@ -318,7 +322,13 @@ describe('the leaf property', () => {
             return Object.keys({ ...parser.dependencies, ...parser.peerDependencies });
         };
 
-        expect(Object.keys(manifest.dependencies).sort()).toStrictEqual(['numeric-quantity', 'tldts', 'zod']);
+        expect(Object.keys(manifest.dependencies).sort((a, b) => a.localeCompare(b))).toStrictEqual([
+            'eld',
+            'numeric-quantity',
+            'tldts',
+            'zod',
+        ]);
+        expect(await dependenciesOf('eld')).toStrictEqual([]);
         expect(await dependenciesOf('numeric-quantity')).toStrictEqual([]);
         expect(await dependenciesOf('tldts')).toStrictEqual(['tldts-core']);
         expect(await dependenciesOf('tldts-core')).toStrictEqual([]);
@@ -675,6 +685,9 @@ describe('every published component’s zod is REACHABLE from @kitchensink/schem
         ApiError: 'apiErrorSchema',
         RecipeApiError: 'recipeApiErrorSchema',
         HealthStatus: 'healthStatusSchema',
+        PublicRecipeRetired: 'publicRecipeRetiredResponseSchema',
+        PublicRecipeAddress: 'publicRecipeAddressResponseSchema',
+        PublicRecipeNotAvailable: 'publicRecipeNotAvailableSchema',
         Recipe: 'recipeSchema',
         RecipeDetail: 'recipeDetailSchema',
         PaginatedRecipes: 'paginatedResponseSchema',

@@ -41,6 +41,7 @@ function dalResult(overrides: Partial<RecipeSearchDalResult> = {}): RecipeSearch
         results: [makeSearchResult()],
         facets: { dietaryFlags: [{ value: 'vegetarian', count: 1 }], tags: [], cuisine: [], totalTime: [] },
         total: 1,
+        rowCount: 1,
         ...overrides,
     };
 }

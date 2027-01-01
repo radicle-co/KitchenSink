@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { focusSpanBottom, spanFits, spanTarget, startSpanTarget } from '../spanReveal.js';
+import { coveredSince, focusSpanBottom, spanFits, spanTarget, startSpanTarget } from '../spanReveal.js';
 
 /** A 300 dp visible area, 8 dp kept at each edge. */
 const VIEW = { viewport: 300, keep: 8 } as const;
@@ -109,6 +109,17 @@ describe('spanFits', () => {
     it('fits when the span and a gap at each edge are no taller than the visible area (the boundary fits)', () => {
         expect(spanFits({ top: 100, bottom: 284, viewport: 200, keep: 8 })).toBe(true);
         expect(spanFits({ top: 100, bottom: 285, viewport: 200, keep: 8 })).toBe(false);
+    });
+});
+
+describe('coveredSince', () => {
+    it.each([
+        { name: 'an edge below the area that the tallest area held', edge: 280, covered: true },
+        { name: 'an edge exactly at the area’s edge', edge: 265, covered: false },
+        { name: 'an edge exactly at the tallest area’s edge', edge: 295, covered: true },
+        { name: 'an edge beyond the tallest area', edge: 296, covered: false },
+    ])('reads $name', ({ edge, covered }) => {
+        expect(coveredSince({ edge, viewport: 265, tallest: 295 })).toBe(covered);
     });
 });
 

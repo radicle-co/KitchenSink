@@ -236,6 +236,18 @@ describe('useFieldRevealHost', () => {
         expect(rendered.result.current.spacer).toBeNull();
     });
 
+    it('leaves an open list’s reveal as it is when the cook types', async () => {
+        const rendered = host();
+        seam.measures = [{ top: 240, height: 48, offset: 500 }];
+        await request(rendered);
+
+        act(() => {
+            rendered.result.current.revealer({ kind: 'typed', field });
+        });
+
+        expect(rendered.result.current.spacer).not.toBeNull();
+    });
+
     it.each([
         [true, false],
         [undefined, false],
@@ -1072,5 +1084,276 @@ describe('useFieldRevealHost: a held focus checks once more when the iPhone keyb
         await heldThroughTheShrink(rendered);
 
         expect(seam.scrolls).toEqual([{ y: 132, animated: true }]);
+    });
+});
+
+describe('useFieldRevealHost: a held focus the cook scrolled away from (#793)', () => {
+    const IN_VIEW: FieldMeasure = { top: 240, height: 48, offset: 0 };
+    const AWAY: FieldMeasure = { top: 770, height: 48, offset: 0 };
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    function drag(rendered: ReturnType<typeof host>): void {
+        act(() => {
+            rendered.result.current.onCookScroll();
+        });
+    }
+
+    async function held(): Promise<ReturnType<typeof host>> {
+        const rendered = host();
+        seam.measures = [{ top: 20, height: 48, offset: 750 }];
+        await focusOn(rendered);
+
+        return rendered;
+    }
+
+    async function shrinkOver(rendered: ReturnType<typeof host>, height: number, measure: FieldMeasure): Promise<void> {
+        seam.measures = [measure];
+        await resize(rendered, height);
+    }
+
+    it('leaves the page where the cook dragged it when a taller header shortens the area', async () => {
+        const rendered = await held();
+        drag(rendered);
+
+        await shrinkOver(rendered, 265, AWAY);
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('brings back a field that was still in view after a nudge and then got covered', async () => {
+        const rendered = await held();
+        drag(rendered);
+
+        await shrinkOver(rendered, 265, IN_VIEW);
+
+        expect(seam.scrolls).toEqual([{ y: 31, animated: true }]);
+    });
+
+    it('brings the field back once the cook has scrolled it into view again', async () => {
+        const rendered = await held();
+        drag(rendered);
+        await shrinkOver(rendered, 265, AWAY);
+
+        drag(rendered);
+        await shrinkOver(rendered, 230, { top: 200, height: 48, offset: 0 });
+
+        expect(seam.scrolls).toEqual([{ y: 26, animated: true }]);
+    });
+
+    it('follows a shrink in two steps after a nudge', async () => {
+        const rendered = await held();
+        drag(rendered);
+
+        await shrinkOver(rendered, 265, IN_VIEW);
+        await shrinkOver(rendered, 200, { top: 232, height: 48, offset: 0 });
+
+        expect(seam.scrolls).toEqual([
+            { y: 31, animated: true },
+            { y: 88, animated: true },
+        ]);
+    });
+
+    it('does not scroll again in the same gesture once its own scroll ran and the field is far away', async () => {
+        const rendered = await held();
+        drag(rendered);
+        await shrinkOver(rendered, 265, IN_VIEW);
+        await resize(rendered, VIEWPORT);
+
+        await shrinkOver(rendered, 265, AWAY);
+
+        expect(seam.scrolls).toEqual([{ y: 31, animated: true }]);
+    });
+
+    it('brings back the covered last line of a step taller than the area', async () => {
+        const rendered = await held();
+        drag(rendered);
+
+        await shrinkOver(rendered, 265, { top: -28, height: 320, offset: 100 });
+
+        expect(seam.scrolls).toEqual([{ y: 135, animated: true }]);
+    });
+
+    it('takes the tallest area from the latest drag, not from an earlier one', async () => {
+        const rendered = host(600);
+        seam.measures = [{ top: 20, height: 48, offset: 750 }];
+        await focusOn(rendered);
+        drag(rendered);
+        await shrinkOver(rendered, 295, { top: 20, height: 48, offset: 0 });
+        drag(rendered);
+
+        await shrinkOver(rendered, 265, { top: 352, height: 48, offset: 0 });
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it.each([
+        { end: 'inside the area the cook saw', fieldTop: 40, endTop: 232, scrolls: [{ y: 23, animated: true }] },
+        { end: 'below the area the cook saw', fieldTop: 60, endTop: 252, scrolls: [] },
+        {
+            end: 'already below the area, the field covered',
+            fieldTop: 230,
+            endTop: 250,
+            scrolls: [{ y: 41, animated: true }],
+        },
+    ])('reads an end that was $end', async ({ fieldTop, endTop, scrolls }) => {
+        const rendered = host();
+        const measures = (): FieldMeasure[] => [
+            { top: fieldTop, height: 48, offset: 0 },
+            { top: endTop, height: 48, offset: 0 },
+        ];
+        seam.measures = measures();
+        await act(async () => {
+            rendered.result.current.revealer({ kind: 'focus', field, end: field });
+            await Promise.resolve();
+        });
+        drag(rendered);
+        // The first check may scroll to the end; the rows below are about the shrink.
+        seam.scrolls = [];
+
+        seam.measures = measures();
+        await resize(rendered, 265);
+
+        expect(seam.scrolls).toEqual(scrolls);
+    });
+
+    it('scrolls again when the iPhone stopped its scroll and the field is still covered', async () => {
+        const keys = keyboardListeners();
+        keys.install();
+        const rendered = withPlatformOs('ios', () => host(600));
+        seam.measures = [{ top: 300, height: 48, offset: 100 }];
+        await focusOn(rendered);
+        drag(rendered);
+        await shrinkOver(rendered, 324, { top: 300, height: 48, offset: 100 });
+
+        seam.measures = [{ top: 290, height: 48, offset: 110 }];
+        await act(async () => {
+            keys.fire('keyboardDidShow');
+            await Promise.resolve();
+        });
+
+        expect(seam.scrolls).toEqual([
+            { y: 132, animated: true },
+            { y: 132, animated: true },
+        ]);
+    });
+
+    it('reads a drag that lands while the measurement is still out', async () => {
+        const rendered = await held();
+        seam.held = [];
+        await resize(rendered, 265);
+        const [answer] = seam.held;
+        drag(rendered);
+
+        await act(async () => {
+            answer(IN_VIEW);
+            await Promise.resolve();
+        });
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('leaves a field the cook scrolled past, above the area', async () => {
+        const rendered = await held();
+        drag(rendered);
+
+        await shrinkOver(rendered, 265, { top: -20, height: 48, offset: 500 });
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it.each([
+        { edge: 'at the tallest area', top: 247, scrolls: [{ y: 38, animated: true }] },
+        { edge: 'at the new area', top: 217, scrolls: [] },
+    ])('reads a bottom edge exactly $edge', async ({ top, scrolls }) => {
+        const rendered = await held();
+        drag(rendered);
+
+        await shrinkOver(rendered, 265, { top, height: 48, offset: 0 });
+
+        expect(seam.scrolls).toEqual(scrolls);
+    });
+
+    it('brings back a field a later, taller area showed again (the keyboard hid and came back)', async () => {
+        const rendered = await held();
+        drag(rendered);
+        await resize(rendered, 600);
+
+        await shrinkOver(rendered, 265, { top: 400, height: 48, offset: 0 });
+
+        expect(seam.scrolls).toEqual([{ y: 191, animated: true }]);
+    });
+
+    it('forgets the drag when a field asks for focus again', async () => {
+        const rendered = await held();
+        drag(rendered);
+
+        seam.measures = [AWAY];
+        await focusOn(rendered);
+
+        expect(seam.scrolls).toEqual([{ y: 531, animated: true }]);
+    });
+
+    it('leaves the page when the iPhone keyboard comes up after the shrink too', async () => {
+        const keys = keyboardListeners();
+        keys.install();
+        const rendered = withPlatformOs('ios', () => host(600));
+        seam.measures = [{ top: 20, height: 48, offset: 750 }];
+        await focusOn(rendered);
+        drag(rendered);
+        await shrinkOver(rendered, 265, AWAY);
+
+        const measured = seam.measured;
+        seam.measures = [AWAY];
+        await act(async () => {
+            keys.fire('keyboardDidShow');
+            await Promise.resolve();
+        });
+
+        expect(seam.measured).toBe(measured + 1);
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    function type(rendered: ReturnType<typeof host>): void {
+        act(() => {
+            rendered.result.current.revealer({ kind: 'typed', field });
+        });
+    }
+
+    it('holds the field again once the cook types after scrolling away', async () => {
+        const rendered = await held();
+        drag(rendered);
+        type(rendered);
+
+        await shrinkOver(rendered, 265, AWAY);
+
+        expect(seam.scrolls).toEqual([{ y: 561, animated: true }]);
+    });
+
+    it('leaves the page when the cook types first and scrolls away after', async () => {
+        const rendered = await held();
+        type(rendered);
+        drag(rendered);
+
+        await shrinkOver(rendered, 265, AWAY);
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('measures and moves nothing on typing alone', async () => {
+        const rendered = await held();
+        drag(rendered);
+        const measured = seam.measured;
+
+        seam.measures = [AWAY];
+        type(rendered);
+        await act(async () => {
+            await Promise.resolve();
+        });
+
+        expect(seam.measured).toBe(measured);
+        expect(seam.scrolls).toEqual([]);
     });
 });

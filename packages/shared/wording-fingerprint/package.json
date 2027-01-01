@@ -6,10 +6,13 @@
     "sideEffects": false,
     "exports": {
         "./comparison-words": "./src/format1/comparisonWords.ts",
+        "./stand-ins": "./src/standIns.ts",
         "./script-mix": "./src/scriptMix.ts",
         "./golden-set": "./src/format1/goldenSet.ts",
         "./word-shingles": "./src/wordShingles.ts",
-        "./keyed-shingle-hash": "./src/keyedShingleHash.ts"
+        "./keyring": "./src/keyring.ts",
+        "./keyed-shingle-hash": "./src/keyedShingleHash.ts",
+        "./unicode-version": "./src/unicode17/classes.generated.ts"
     },
     "scripts": {
         "build": "tsc -p tsconfig.build.json",

@@ -2,6 +2,7 @@ import { RecipeStatus } from '@kitchensink/recipe-core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { settle } from '../__fixtures__/settleKept.js';
 import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
 import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.js';
 import { CookingScreen } from '../CookingScreen.js';
@@ -21,7 +22,7 @@ const STEPS = [
     { stepNumber: 3, instruction: 'Serve.' },
 ];
 
-function setup() {
+async function setup() {
     const { Wrapper, store } = makeCookingWrapper();
     const read = {
         kind: 'ready' as const,
@@ -33,16 +34,19 @@ function setup() {
         <CookingScreen read={read} recipeId="r1" onLeave={vi.fn()} onEdit={vi.fn()} onHome={vi.fn()} />,
         { wrapper: Wrapper },
     );
+    await act(async () => {});
+    await act(async () => {});
+    await settle();
 
     return { store, container };
 }
 
-const press = (name: string | RegExp): void => {
-    fireEvent.click(screen.getByRole('button', { name }));
+const press = async (name: string | RegExp): Promise<void> => {
+    await settle(() => fireEvent.click(screen.getByRole('button', { name })));
 };
 
-const goToRoast = (): void => {
-    press(/^Next step, step 2/u);
+const goToRoast = async (): Promise<void> => {
+    await press(/^Next step, step 2/u);
 };
 
 beforeEach(() => {
@@ -54,29 +58,29 @@ afterEach(() => {
 });
 
 describe('CookingScreen: the timer dock', () => {
-    it('draws no dock frame while no timer is live', () => {
-        const { container } = setup();
+    it('draws no dock frame while no timer is live', async () => {
+        const { container } = await setup();
         const dockFrame = '.flex.flex-col.gap-2.px-4';
 
         expect(container.querySelector(dockFrame)).toBeNull();
 
-        goToRoast();
-        press('Time 20 min');
+        await goToRoast();
+        await press('Time 20 min');
 
         expect(container.querySelector(dockFrame)).not.toBeNull();
     });
 
-    it('offers no timer on a step with no length', () => {
-        setup();
+    it('offers no timer on a step with no length', async () => {
+        await setup();
 
         expect(screen.queryByRole('button', { name: /^Time / })).toBeNull();
     });
 
-    it('offers the step length, starts it on a press, and puts focus on its Pause control', () => {
-        setup();
-        goToRoast();
+    it('offers the step length, starts it on a press, and puts focus on its Pause control', async () => {
+        await setup();
+        await goToRoast();
 
-        press('Time 20 min');
+        await press('Time 20 min');
 
         const pause = screen.getByRole('button', { name: /^Pause / });
 
@@ -84,41 +88,41 @@ describe('CookingScreen: the timer dock', () => {
         expect(screen.queryByRole('button', { name: /^Time / })).toBeNull();
     });
 
-    it('keeps the cook’s place when Pause becomes Resume', () => {
-        setup();
-        goToRoast();
-        press('Time 20 min');
-        press(/^Pause /);
+    it('keeps the cook’s place when Pause becomes Resume', async () => {
+        await setup();
+        await goToRoast();
+        await press('Time 20 min');
+        await press(/^Pause /);
 
         expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Resume / }));
     });
 
-    it('Cancel says so with Undo, returns the offer, and puts focus on the offer, never on Undo', () => {
-        setup();
-        goToRoast();
-        press('Time 20 min');
-        press(/^Cancel /);
+    it('Cancel says so with Undo, returns the offer, and puts focus on the offer, never on Undo', async () => {
+        await setup();
+        await goToRoast();
+        await press('Time 20 min');
+        await press(/^Cancel /);
 
         expect(screen.getByText(/timer cancelled/)).toBeTruthy();
         expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Time 20 min' }));
         expect(document.activeElement).not.toBe(screen.getByRole('button', { name: 'Undo' }));
     });
 
-    it('Undo brings the timer back with focus on its primary control', () => {
-        setup();
-        goToRoast();
-        press('Time 20 min');
-        press(/^Cancel /);
-        press('Undo');
+    it('Undo brings the timer back with focus on its primary control', async () => {
+        await setup();
+        await goToRoast();
+        await press('Time 20 min');
+        await press(/^Cancel /);
+        await press('Undo');
 
         expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Pause / }));
     });
 
-    it('a ring opens the alarm, and Stop alarm takes the timer away', () => {
-        const { store } = setup();
+    it('a ring opens the alarm, and Stop alarm takes the timer away', async () => {
+        const { store } = await setup();
         const disconnect = store.connect();
-        goToRoast();
-        press('Time 20 min');
+        await goToRoast();
+        await press('Time 20 min');
         act(() => {
             vi.advanceTimersByTime(21 * MINUTE);
         });
@@ -127,7 +131,7 @@ describe('CookingScreen: the timer dock', () => {
         expect(screen.getByRole('alertdialog')).toBeTruthy();
         expect(screen.getByText('Done')).toBeTruthy();
 
-        press(/^Stop alarm/);
+        await press(/^Stop alarm/);
 
         expect(store.getSnapshot().timers).toEqual([]);
         disconnect();
@@ -141,17 +145,17 @@ describe('CookingScreen: a timer that ends on its own (decisions/0138 section 10
         });
     };
 
-    const start = () => {
-        const { store } = setup();
+    const start = async () => {
+        const { store } = await setup();
         const disconnect = store.connect();
-        goToRoast();
-        press('Time 20 min');
+        await goToRoast();
+        await press('Time 20 min');
 
         return disconnect;
     };
 
-    it('puts focus on Stop alarm when the timer ends while its Pause holds focus', () => {
-        const disconnect = start();
+    it('puts focus on Stop alarm when the timer ends while its Pause holds focus', async () => {
+        const disconnect = await start();
 
         expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Pause / }));
 
@@ -161,8 +165,8 @@ describe('CookingScreen: a timer that ends on its own (decisions/0138 section 10
         disconnect();
     });
 
-    it('puts focus on Stop alarm when the timer ends while its Cancel holds focus', () => {
-        const disconnect = start();
+    it('puts focus on Stop alarm when the timer ends while its Cancel holds focus', async () => {
+        const disconnect = await start();
         act(() => {
             screen.getByRole('button', { name: /^Cancel / }).focus();
         });
@@ -173,13 +177,13 @@ describe('CookingScreen: a timer that ends on its own (decisions/0138 section 10
         disconnect();
     });
 
-    it('after Cancel, Undo and a ring, the alarm takes focus whatever the cook had focused', () => {
-        const disconnect = start();
+    it('after Cancel, Undo and a ring, the alarm takes focus whatever the cook had focused', async () => {
+        const disconnect = await start();
         act(() => {
             screen.getByRole('button', { name: /^Cancel / }).focus();
         });
-        press(/^Cancel /);
-        press('Undo');
+        await press(/^Cancel /);
+        await press('Undo');
         act(() => {
             screen.getByRole('button', { name: /^Back/ }).focus();
         });
@@ -190,8 +194,8 @@ describe('CookingScreen: a timer that ends on its own (decisions/0138 section 10
         disconnect();
     });
 
-    it('puts focus on Stop alarm even when focus was on another control', () => {
-        const disconnect = start();
+    it('puts focus on Stop alarm even when focus was on another control', async () => {
+        const disconnect = await start();
         act(() => {
             screen.getByRole('button', { name: /^Back/ }).focus();
         });
@@ -204,11 +208,11 @@ describe('CookingScreen: a timer that ends on its own (decisions/0138 section 10
 });
 
 describe('CookingScreen: Stop on a step', () => {
-    it('leaves the focus ring on the offer, not on the page', () => {
-        const { store } = setup();
+    it('leaves the focus ring on the offer, not on the page', async () => {
+        const { store } = await setup();
         const disconnect = store.connect();
-        goToRoast();
-        press('Time 20 min');
+        await goToRoast();
+        await press('Time 20 min');
         act(() => {
             vi.advanceTimersByTime(21 * MINUTE);
         });
@@ -216,7 +220,7 @@ describe('CookingScreen: Stop on a step', () => {
             screen.getByRole('button', { name: /^Stop alarm/ }).focus();
         });
 
-        press(/^Stop alarm/);
+        await press(/^Stop alarm/);
         // Radix hands focus back one timer tick after the dialog unmounts.
         act(() => {
             vi.advanceTimersByTime(1);
@@ -229,35 +233,35 @@ describe('CookingScreen: Stop on a step', () => {
 
 describe('CookingScreen: focus on Done', () => {
     /** Starts the Roast timer and finishes the recipe, so Done shows with the timer's row in the dock. */
-    const timeThenFinish = (): void => {
-        goToRoast();
-        press('Time 20 min');
-        press(/^Next step, step 3/u);
-        press(/^Finish/u);
+    const timeThenFinish = async (): Promise<void> => {
+        await goToRoast();
+        await press('Time 20 min');
+        await press(/^Next step, step 3/u);
+        await press(/^Finish/u);
     };
 
     const title = () => screen.getByRole('heading', { name: /steps? done/iu });
 
-    it('puts focus on the title when Cancel takes the last row away on Done', () => {
-        setup();
-        timeThenFinish();
+    it('puts focus on the title when Cancel takes the last row away on Done', async () => {
+        await setup();
+        await timeThenFinish();
         screen.getByRole('button', { name: /^Cancel / }).focus();
 
-        press(/^Cancel /);
+        await press(/^Cancel /);
 
         expect(document.activeElement).toBe(title());
     });
 
-    it('puts focus on the title when Stop takes the last row away on Done', () => {
-        const { store } = setup();
+    it('puts focus on the title when Stop takes the last row away on Done', async () => {
+        const { store } = await setup();
         const disconnect = store.connect();
-        timeThenFinish();
+        await timeThenFinish();
         act(() => {
             vi.advanceTimersByTime(21 * MINUTE);
         });
         screen.getByRole('button', { name: /^Stop alarm/ }).focus();
 
-        press(/^Stop alarm/);
+        await press(/^Stop alarm/);
         act(() => {
             vi.advanceTimersByTime(1);
         });
@@ -266,26 +270,26 @@ describe('CookingScreen: focus on Done', () => {
         disconnect();
     });
 
-    it('leaves no request behind: after Cook again step 1 holds focus as it does, and a second Done takes it once', () => {
+    it('leaves no request behind: after Cook again step 1 holds focus as it does, and a second Done takes it once', async () => {
         const focused = vi.spyOn(HTMLElement.prototype, 'focus');
         const titleFocuses = (): number =>
             focused.mock.contexts.filter((node) => node instanceof HTMLHeadingElement).length;
-        setup();
-        timeThenFinish();
-        press(/^Cancel /);
+        await setup();
+        await timeThenFinish();
+        await press(/^Cancel /);
         const afterCancel = titleFocuses();
         act(() => {
             vi.advanceTimersByTime(DONE_SETTLE_MS);
         });
-        press(/^Cook it again/u);
+        await press(/^Cook it again/u);
 
         expect(screen.queryByRole('heading', { name: /steps? done/iu })).toBeNull();
         expect(titleFocuses()).toBe(afterCancel);
         expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Next step, step 2/u }));
 
-        goToRoast();
-        press(/^Next step, step 3/u);
-        press(/^Finish/u);
+        await goToRoast();
+        await press(/^Next step, step 3/u);
+        await press(/^Finish/u);
 
         expect(titleFocuses()).toBe(afterCancel + 1);
         expect(document.activeElement).toBe(title());

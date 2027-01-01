@@ -2,8 +2,8 @@ import type { SQSHandler, SQSRecord } from 'aws-lambda';
 
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { recipeIdPrefix, versionArchiveKeyUnder } from '@kitchensink/recipe-core';
-import type { RecipeVersion } from '@kitchensink/recipe-core';
+import { parseMediaKey, recipeMediaPrefix, versionArchiveKeyUnder } from '@kitchensink/recipe-core';
+import type { RecipeMediaKeys, RecipeVersion } from '@kitchensink/recipe-core';
 import { sql } from 'drizzle-orm';
 
 import { requireEnv } from '../common/config.js';
@@ -12,6 +12,7 @@ import { isInvalidPayload, recordInvalidPayload } from '../common/invalidPayload
 import { initObservability, withObservability } from '../common/observability.js';
 import { logger } from '../common/logger.js';
 import { recipeVersionArchiveMessageSchema } from '../common/messages.schema.js';
+import { withoutS3Text } from '../common/s3Refusal.js';
 import type { RecipeVersionArchiveMessage } from '../common/messages.schema.js';
 
 /**
@@ -49,7 +50,16 @@ type RecipeVersionArchiveRow = {
     readonly created_by: string;
     readonly change_summary: string | null;
     readonly created_at: Date | string;
+    readonly owner_media_key: string | null;
+    readonly recipe_media_key: string | null;
 };
+
+/** A version as it is to be archived: the object's body, and the keys that name where it goes. */
+export interface LoadedVersion {
+    readonly body: RecipeVersionSnapshot;
+    /** `null` when the recipe or its owner has none. The body never holds them. */
+    readonly mediaKeys: RecipeMediaKeys | null;
+}
 
 const s3 = new S3Client({});
 
@@ -75,39 +85,33 @@ export const parseArchiveMessage = (record: SQSRecord): RecipeVersionArchiveMess
     recipeVersionArchiveMessageSchema.parse(JSON.parse(record.body));
 
 /**
- * Deterministic S3 object key for a recipe version snapshot — the shared `recipeObjectKeys` scheme
- * (ARCH-BE-3), which this worker previously disagreed with.
- *
- * It keyed on the internal `versionId` UUID while `recipe-service`'s key keyed on the
- * client-facing `versionNumber`, so the two would archive the same snapshot to two different objects.
- * The service's scheme won: `versionNumber` is how the API addresses a version and is unique within a
- * recipe via the `(recipe_id, version_number)` index. Hence the message must now carry the number.
- */
-export const snapshotObjectKey = (message: RecipeVersionArchiveMessage): string =>
-    versionArchiveKeyUnder(recipeIdPrefix(message.ownerId, message.recipeId), message.versionNumber);
-
-/**
  * Load the version row from `kitchensink_recipes` and serialize the archive body.
  *
  * The snapshot itself already lives on `recipe_versions.snapshot` — the whole point of the outbox
  * carrying no snapshot column — so this is a single read, not a re-assembly from recipes/steps/
  * ingredients. Raw SQL because this Lambda's Drizzle handle is schema-less (see `common/db.ts`).
  *
+ * The recipe's media keys are read in the same statement, so the address belongs to the row that was loaded and
+ * not to anything the message says. The joins are outer ones: a missing key is not a missing version.
+ *
  * @throws When the version row is gone. That is NOT a retryable condition and must not be swallowed:
  *   the row is the payload, so if it has vanished (an erasure ran, a manual delete) there is nothing
  *   left to archive and silently PUTting an empty body would fabricate a bogus archive — exactly the
  *   failure the previous stub had, which returned an envelope with no snapshot and reported success.
- * @sideEffect Reads `recipe_versions` from RDS.
+ * @sideEffect Reads `recipe_versions`, `recipes` and `owner_media_keys` from RDS.
  */
 export const loadVersionSnapshot = async (
     db: NodePgDatabase<Record<string, never>>,
     message: RecipeVersionArchiveMessage,
-): Promise<RecipeVersionSnapshot> => {
+): Promise<LoadedVersion> => {
     const result = await db.execute<RecipeVersionArchiveRow>(sql`
-        SELECT id, recipe_id, version_number, snapshot, base_version, s3_key, created_by,
-               change_summary, created_at
-        FROM recipe_versions
-        WHERE id = ${message.versionId}
+        SELECT version.id, version.recipe_id, version.version_number, version.snapshot, version.base_version,
+               version.s3_key, version.created_by, version.change_summary, version.created_at,
+               cook.media_key AS owner_media_key, recipe.media_key AS recipe_media_key
+        FROM recipe_versions version
+        LEFT JOIN recipes recipe ON recipe.id = version.recipe_id
+        LEFT JOIN owner_media_keys cook ON cook.owner_id = recipe.owner_id
+        WHERE version.id = ${message.versionId}
         LIMIT 1
     `);
 
@@ -117,16 +121,24 @@ export const loadVersionSnapshot = async (
         throw new Error(`version-archive-worker: recipe_versions row ${message.versionId} not found`);
     }
 
+    const mediaKeys =
+        row.owner_media_key === null || row.recipe_media_key === null
+            ? null
+            : { ownerKey: parseMediaKey(row.owner_media_key), recipeKey: parseMediaKey(row.recipe_media_key) };
+
     return {
-        id: row.id,
-        recipeId: row.recipe_id,
-        versionNumber: row.version_number,
-        snapshot: row.snapshot as RecipeVersion['snapshot'],
-        ...(row.base_version !== null ? { baseVersion: row.base_version } : {}),
-        ...(row.s3_key !== null ? { s3Key: row.s3_key } : {}),
-        createdBy: row.created_by,
-        ...(row.change_summary !== null ? { changeSummary: row.change_summary } : {}),
-        createdAt: new Date(row.created_at).toISOString(),
+        mediaKeys,
+        body: {
+            id: row.id,
+            recipeId: row.recipe_id,
+            versionNumber: row.version_number,
+            snapshot: row.snapshot as RecipeVersion['snapshot'],
+            ...(row.base_version !== null ? { baseVersion: row.base_version } : {}),
+            ...(row.s3_key !== null ? { s3Key: row.s3_key } : {}),
+            createdBy: row.created_by,
+            ...(row.change_summary !== null ? { changeSummary: row.change_summary } : {}),
+            createdAt: new Date(row.created_at).toISOString(),
+        },
     };
 };
 
@@ -140,7 +152,7 @@ export const loadVersionSnapshot = async (
  * FIRST, then sweeps the owner's S3 prefix, then marks the job `completed` (see its header). So the
  * dangerous interleaving is: this worker {@link loadVersionSnapshot}s the row *before* erasure deletes
  * it, then PUTs the snapshot *after* erasure's prefix sweep has already run — materialising an object
- * under an erased owner's `recipes/{ownerId}/` prefix while the job row reads `completed`. That is user
+ * under an erased owner's prefix while the job row reads `completed`. That is user
  * data surviving a right-to-erasure request. Rows-first ordering in the erasure worker narrows the
  * window; it does not close it.
  *
@@ -206,7 +218,7 @@ const processRecord = async (record: SQSRecord, archiveBucket: string): Promise<
     const message = parseArchiveMessage(record);
     const db = getRecipeDb();
 
-    const snapshot = await loadVersionSnapshot(db, message);
+    const { body, mediaKeys } = await loadVersionSnapshot(db, message);
 
     // GDPR archive-resurrection guard (C-007 / D7) — see `ownerErasureRequested`. Read the erasure
     // state as late as possible, immediately before the PUT, so the read→PUT window is as small as it can
@@ -228,15 +240,25 @@ const processRecord = async (record: SQSRecord, archiveBucket: string): Promise<
         return;
     }
 
-    const key = snapshotObjectKey(message);
+    if (mediaKeys === null) {
+        // Thrown, so the message is tried again and then alarmed. No other form of address is ever written.
+        throw new Error(`version-archive-worker: no media keys for recipe_versions row ${message.versionId}`);
+    }
 
-    await s3.send(
-        new PutObjectCommand({
-            Bucket: archiveBucket,
-            Key: key,
-            ContentType: 'application/json',
-            Body: JSON.stringify(snapshot),
-        }),
+    await withoutS3Text(
+        s3.send(
+            new PutObjectCommand({
+                Bucket: archiveBucket,
+                Key: versionArchiveKeyUnder(recipeMediaPrefix(mediaKeys), body.versionNumber),
+                ContentType: 'application/json',
+                Body: JSON.stringify(body),
+            }),
+        ),
+        (code, status) =>
+            new Error(
+                `version-archive-worker: S3 PutObject failed for recipe_versions row ${message.versionId}: ` +
+                    `${code} (${String(status ?? 'no status')})`,
+            ),
     );
 
     // Only now is the snapshot safe to drop from Postgres. A throw above leaves both the version row
@@ -248,7 +270,6 @@ const processRecord = async (record: SQSRecord, archiveBucket: string): Promise<
         versionId: message.versionId,
         versionNumber: message.versionNumber,
         bucket: archiveBucket,
-        key,
     });
 };
 

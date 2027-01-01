@@ -17,6 +17,7 @@ import { z } from 'zod';
 
 import { holdsAddress } from './holdsAddress.js';
 import { holdsControlCharacter, holdsDirectionControl, withoutInvisible } from './invisibleCharacters.js';
+import { stepCountRange } from './stepCountRange.js';
 
 /** The most text one written step may hold. */
 const MAX_STEP_CHARS = 2_000;
@@ -39,11 +40,14 @@ const stepSchema = z.strictObject({
 const answerSchema = z.strictObject({ steps: z.array(stepSchema) });
 
 /** Why an answer was refused. */
-type AnswerRefusal = 'unreadable' | 'outsideList' | 'overCap' | 'badCovers' | 'unsafeText';
+export type AnswerRefusal = 'unreadable' | 'outsideList' | 'overCap' | 'badCovers' | 'unsafeText';
+
+/** One written step: its text, and the source steps that it stands for, counted from 0. */
+export type WrittenStep = z.infer<typeof stepSchema>;
 
 /** A readable answer, or the reason it was refused. */
 export type StepAnswer =
-    | { readonly ok: true; readonly steps: z.infer<typeof answerSchema>['steps'] }
+    | { readonly ok: true; readonly steps: readonly WrittenStep[] }
     | { readonly ok: false; readonly refused: AnswerRefusal };
 
 /** The value that the text holds as JSON, or `undefined` when it is not JSON. Pure. */
@@ -105,7 +109,7 @@ export function parseStepAnswer(raw: string, sourceStepCount: number): StepAnswe
         return refuse(wrapsAnswer(raw) ? 'outsideList' : 'unreadable');
     }
 
-    if (stepCount(json) > Math.min(2 * sourceStepCount + 1, MAX_STEPS)) {
+    if (stepCount(json) > Math.min(stepCountRange(sourceStepCount).most, MAX_STEPS)) {
         return refuse('overCap');
     }
 

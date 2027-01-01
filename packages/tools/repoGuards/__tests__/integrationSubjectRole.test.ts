@@ -78,6 +78,16 @@ const MASTER_CONSUMERS: readonly string[] = [
     'packages/services/recipe-service/tests/e2e/database/importItemChannel.e2e.test.ts',
     // Recipe's public-version column suite: it provisions a scratch database at migration 0111 to apply 0112 and 0113 over.
     'packages/services/recipe-service/tests/e2e/database/publicVersionRecipe.e2e.test.ts',
+    // Recipe's import-item evidence suite: it provisions a scratch database at migration 0113 to apply 0115 over.
+    'packages/services/recipe-service/tests/e2e/database/importItemEvidence.e2e.test.ts',
+    // Recipe's erasure-job rule suite: it provisions a scratch database at migration 0113 to apply 0117 over.
+    'packages/services/recipe-service/tests/e2e/database/erasureJobKeysRequired.e2e.test.ts',
+    // Recipe's giver-permission expand suite: it provisions a scratch database before migration 0122 to apply 0122 and 0123 over.
+    'packages/services/recipe-service/tests/e2e/database/recipeGiverPermissionsExpand.e2e.test.ts',
+    // Recipe's public-id suite: it reads another role's lock waits through the scratch database's `master`.
+    'packages/services/recipe-service/tests/e2e/database/publicIds.e2e.test.ts',
+    // A scratch recipe database of a suite's own, which the suite migrates itself.
+    'packages/services/recipe-service/tests/support/scratchDatabase.ts',
 ];
 
 /**
@@ -112,7 +122,8 @@ const SEEDER_SUBJECTS: readonly string[] = [
  * builds one without naming `masterUrl` at all — a suite holding an allowlisted handle could otherwise reach
  * the master through a name this guard never read.
  */
-const MASTER_SURFACE = /provisionRdsLikeDatabase|masterUrl|migratorMaintenanceUrl|TEST_MASTER_ROLE|\burlFor\b/u;
+const MASTER_SURFACE =
+    /provisionRdsLikeDatabase|masterUrl|migratorMaintenanceUrl|TEST_MASTER_ROLE|createScratchDatabase|\burlFor\b/u;
 
 describe('service integration tiers', () => {
     it('are discovered — an empty scan would pass everything below', () => {

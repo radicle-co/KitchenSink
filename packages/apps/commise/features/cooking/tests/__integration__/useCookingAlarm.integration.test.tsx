@@ -203,7 +203,7 @@ describe('useCookingAlarm over the real timer store', () => {
             }) as const;
 
         const mountTwo = (second: RingingTimer = ringing('b', 2), recipe = RECIPE) => {
-            const store = createTimerStore({ timers: [ringing('a', 1), second], undo: undefined });
+            const store = createTimerStore({ timers: [ringing('a', 1), second], undo: [] });
             const twoWrapper = ({ children }: { readonly children: ReactNode }) => (
                 <LocaleProvider locale="en">
                     <AlarmSoundContext value={sound}>

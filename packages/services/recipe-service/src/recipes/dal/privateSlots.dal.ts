@@ -12,7 +12,7 @@
  *     `domain/privateSlotPolicy.ts` is the in-memory twin of this `WHERE`). A stored counter would be a second copy of a fact `recipes` already holds, kept
  *     in step by every path that creates, deletes, erases, purges, clones or flips a recipe; one missed path and it drifts
  *     for good. The tombstone term is the SAME `activeRecipe()` every read uses, not a restatement of `deleted_at IS NULL`.
- *  2. **The lock is the first statement.** `pg_advisory_xact_lock(class, hashtext(owner_id))` serialises one cook's private
+ *  2. **The lock is taken before the count and the write it gates, in the write's transaction.** `pg_advisory_xact_lock(class, hashtext(owner_id))` serialises one cook's private
  *     writes and nobody else's. Without it two writes racing at 49 both count 49 and both land, and the cook holds 51. It is
  *     a transaction lock, so the commit or rollback of the CALLER's transaction releases it, which is why this takes the
  *     caller's `tx` and never opens its own.
@@ -35,8 +35,7 @@ export class PrivateSlotsDal {
     /**
      * Take the cook's private-slot lock, then count their private recipes.
      *
-     * Call it as the FIRST statement of the transaction that writes the recipe the count gates, and decide from the number
-     * it returns inside that same transaction.
+     * Call it BEFORE the write the count gates, in the same transaction, and decide from the number it returns there.
      *
      * @param tx - The open transaction (the lock lives and dies with it).
      * @param ownerId - The verified app-user ULID, never a request field.

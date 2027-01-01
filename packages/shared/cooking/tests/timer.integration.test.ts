@@ -120,7 +120,7 @@ describe('the timer over real recipe steps', () => {
         });
         send({ kind: 'pause', id: 't1', run: 1, nowMs: 1_000_000 });
         send({ kind: 'cancel', id: 't1', run: 1, nowMs: 1_500_000 });
-        send({ kind: 'restore', limit: TIMER_LIMIT, nowMs: 1_600_000 });
+        send({ kind: 'restore', id: 't1', limit: TIMER_LIMIT, nowMs: 1_600_000 });
 
         expect(state.timers[0]).toMatchObject({ kind: 'paused', stepIndex: 1, remainingMs: durationMs - 1_000_000 });
 

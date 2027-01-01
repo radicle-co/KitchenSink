@@ -20,7 +20,12 @@ import { boundBySchema } from '@kitchensink/recipe-core';
 
 import { BOUND_BY_VALUES } from '../../recipes/domain/bindingOriginCarryForward.js';
 import { IMPORT_ALLOWANCE_CHANNELS } from '../schema/importAllowanceEvents.js';
-import { importMatchModeSchema, importReviewMarkSchema, importStageSchema } from '../../recipes/import.schema.js';
+import {
+    importItemChannelSchema,
+    importMatchModeSchema,
+    importReviewMarkSchema,
+    importStageSchema,
+} from '../../recipes/import.schema.js';
 import {
     IMPORT_ITEM_CHANNELS,
     IMPORT_ITEM_REVIEWS,
@@ -174,6 +179,10 @@ describe('the wire contract names the same vocabularies as the tables', () => {
         expect(sorted(importStageSchema.options)).toStrictEqual(sorted(IMPORT_STAGES));
         expect(sorted(importReviewMarkSchema.options)).toStrictEqual(sorted(IMPORT_ITEM_REVIEWS));
         expect(sorted(importMatchModeSchema.options)).toStrictEqual(sorted(IMPORT_MATCH_MODES));
+    });
+
+    it('the channels a create may say', () => {
+        expect(sorted(importItemChannelSchema.options)).toStrictEqual(sorted(IMPORT_ITEM_CHANNELS));
     });
 
     it("⛔ the recipe line's boundBy (recipe-core), BOUND_BY_VALUES (the domain) and the CHECK are ONE set", () => {

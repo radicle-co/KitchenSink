@@ -16,7 +16,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Mock } from 'vitest';
 import { VersionsService } from '../versions.service.js';
-import type { RecipeMediaKeysDal } from '../dal/recipeMediaKeys.dal.js';
+import type { RecipeMediaKeysDal } from '../../media/recipeMediaKeys.dal.js';
 import type { VersionsDal } from '../dal/versions.dal.js';
 import type { PendingArchivesDal, EnqueueArchiveInput } from '../dal/pendingArchives.dal.js';
 import type { VersionArchiveReader } from '../versionArchive.storage.js';

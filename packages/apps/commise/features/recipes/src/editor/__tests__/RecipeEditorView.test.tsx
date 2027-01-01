@@ -688,6 +688,8 @@ describe('the conflict view', () => {
         const gutter = heading.closest(`.${EDITOR_GUTTER.split(' ')[0] ?? ''}`);
 
         expect(gutter?.className.split(/\s+/u)).toEqual(expect.arrayContaining(EDITOR_GUTTER.split(' ')));
+        // Save and Back end a long view, and no editor frame stands here to make the snackbar's room (#642).
+        expect(gutter?.className.split(/\s+/u)).toContain('pb-[var(--snackbar-room,0px)]');
     });
 });
 
@@ -794,6 +796,37 @@ describe('the action bar unpins past half the viewport (A1)', () => {
         expect(bar().className).toContain('sticky');
         expect(screen.getByRole('button', { name: /^Sections\. Current:/u })).toBeTruthy();
     });
+
+    /** The one block that holds the snackbar's room in the form column (#642). */
+    const roomBlock = (): Element => {
+        const blocks = document.querySelectorAll('[class*="--snackbar-room"]');
+        expect(blocks).toHaveLength(1);
+        const block = blocks.item(0);
+        // It adds only the room: its negative margin cancels the column's gap.
+        expect(block.className.split(/\s+/u)).toEqual(['-mt-10', 'h-[var(--snackbar-room,0px)]']);
+        expect(block.getAttribute('aria-hidden')).toBe('true');
+        expect(bar().parentElement?.className).toContain('gap-10');
+
+        return block;
+    };
+
+    it('holds the snackbar room above the pinned bar, so the bar stays under the snackbar', () => {
+        vi.stubGlobal('ResizeObserver', ResizeObserverStub);
+        render(view(makeEditorResult()));
+
+        expect(bar().previousElementSibling).toBe(roomBlock());
+    });
+
+    it('holds the room under the unpinned bar, and the bar is the same element across the change', () => {
+        vi.stubGlobal('ResizeObserver', ResizeObserverStub);
+        render(view(makeEditorResult()));
+        const before = bar();
+        layOut({ header: 56, bar: 121, viewport: 300 });
+        reportSizes();
+
+        expect(bar()).toBe(before);
+        expect(bar().nextElementSibling).toBe(roomBlock());
+    });
 });
 
 /**
@@ -866,7 +899,16 @@ describe('the document scrolls a focused control clear of the sticky chrome (E4)
         reportSizes();
 
         expect(root().scrollPaddingTop).toBe('100px');
-        expect(root().scrollPaddingBottom).toBe('88px');
+        expect(root().getPropertyValue('--foot-reserve')).toBe('88px');
+    });
+
+    it('writes no scroll padding of its own at the foot: the stylesheet composes it', () => {
+        vi.stubGlobal('ResizeObserver', ResizeObserverStub);
+        layOut({ header: 56, index: 44, bar: 72 });
+        render(view(makeEditorResult()));
+        reportSizes();
+
+        expect(root().scrollPaddingBottom).toBe('');
     });
 
     it('follows the bar: the fix line and the notice make it taller', () => {
@@ -878,7 +920,7 @@ describe('the document scrolls a focused control clear of the sticky chrome (E4)
         layOut({ header: 56, index: 44, bar: 140 });
         reportSizes();
 
-        expect(root().scrollPaddingBottom).toBe('156px');
+        expect(root().getPropertyValue('--foot-reserve')).toBe('156px');
     });
 
     it('asks nothing for the foot while the bar scrolls with the page, and asks again when it pins', () => {
@@ -888,7 +930,7 @@ describe('the document scrolls a focused control clear of the sticky chrome (E4)
         render(view(makeEditorResult()));
         reportSizes();
 
-        expect(root().scrollPaddingBottom).toBe('');
+        expect(root().getPropertyValue('--foot-reserve')).toBe('');
     });
 
     // #236: the section bar sticks at `--top-chrome`, which was a constant 3.5rem, so a header that wraps (a narrow phone, text
@@ -916,7 +958,7 @@ describe('the document scrolls a focused control clear of the sticky chrome (E4)
         unmount();
 
         expect(root().scrollPaddingTop).toBe('');
-        expect(root().scrollPaddingBottom).toBe('');
+        expect(root().getPropertyValue('--foot-reserve')).toBe('');
     });
 });
 

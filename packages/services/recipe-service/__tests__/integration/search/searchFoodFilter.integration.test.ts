@@ -32,6 +32,7 @@ const search = vi.fn(async (_filters: RecipeSearchFilters): Promise<RecipeSearch
     results: [],
     facets: { dietaryFlags: [], tags: [], cuisine: [], totalTime: [] },
     total: 0,
+    rowCount: 0,
 }));
 
 /** The requests food's API received, without the client's one-time `/health` skew probe. */

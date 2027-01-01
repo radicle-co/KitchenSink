@@ -2,7 +2,7 @@
 'use strict';
 const data = JSON.parse(document.getElementById('data').textContent);
 const app = document.getElementById('app');
-const ANSWERS = ['Fine', 'Something is missing or wrong', 'I would not publish this'];
+const ANSWERS = data.answers;
 const FILE_NAME = 'commise-recipe-answers.json';
 const KEY = `reading:${data.page}`;
 const state = { at: 0, answers: {} };
@@ -10,7 +10,6 @@ let kept = true;
 
 try {
     Object.assign(state, JSON.parse(window.localStorage.getItem(KEY) ?? '{}'));
-    window.localStorage.setItem(KEY, JSON.stringify(state));
 } catch {
     kept = false;
 }

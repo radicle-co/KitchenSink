@@ -9,6 +9,7 @@ import type { KeyItem } from './scoreReading.js';
 export interface PackItem {
     readonly recipeId: string;
     readonly model: string;
+    readonly attempt: KeyItem['attempt'];
     readonly steps: readonly string[];
     readonly planted: KeyItem['planted'];
 }
@@ -64,6 +65,12 @@ export function buildPack(
 
     return {
         pack: labelled.map(({ label, recipeId, steps }) => ({ label, source: sourceOf(recipeId), version: steps })),
-        key: labelled.map(({ label, recipeId, model, planted: kind }) => ({ label, recipeId, model, planted: kind })),
+        key: labelled.map(({ label, recipeId, model, attempt, planted: kind }) => ({
+            label,
+            recipeId,
+            model,
+            attempt,
+            planted: kind,
+        })),
     };
 }

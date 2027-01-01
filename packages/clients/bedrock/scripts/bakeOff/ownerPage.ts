@@ -18,6 +18,9 @@ export interface PageRecipe {
     readonly versionSteps: readonly string[];
 }
 
+/** The three answers he can give, the first of which has no note. */
+export const OWNER_ANSWERS = ['Fine', 'Something is missing or wrong', 'I would not publish this'] as const;
+
 const asset = (file: string): string => readFileSync(new URL(file, import.meta.url), 'utf8');
 
 /** The source of a content security policy that allows this exact text. Pure. */
@@ -36,7 +39,7 @@ function dataOf(recipes: readonly PageRecipe[]): { readonly page: string; readon
     const page = sha256Hex(JSON.stringify(shown));
 
     // `<` as a JSON escape: no text can close the script element.
-    return { page, json: JSON.stringify({ page, recipes: shown }).replace(/</gu, '\\u003c') };
+    return { page, json: JSON.stringify({ page, answers: OWNER_ANSWERS, recipes: shown }).replace(/</gu, '\\u003c') };
 }
 
 /** The digest of the page that `ownerPage` makes of these recipes. Pure. */

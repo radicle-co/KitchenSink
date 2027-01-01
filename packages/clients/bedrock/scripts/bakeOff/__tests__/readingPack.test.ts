@@ -7,6 +7,7 @@ const item = (recipeId: string, over: Partial<PackItem> = {}): PackItem => ({
     model: 'm1',
     steps: [`version of ${recipeId}`],
     planted: null,
+    attempt: 1,
     ...over,
 });
 const sourceOf = (id: string) => ({ title: `title ${id}`, ingredients: ['1 egg'], steps: [`source of ${id}`] });
@@ -33,9 +34,9 @@ describe('buildPack', () => {
             'version of e001',
         ]);
         expect(key).toStrictEqual([
-            { label: 'r001', recipeId: 'e003', model: 'm1', planted: 'lost' },
-            { label: 'r002', recipeId: 'e002', model: 'm1', planted: null },
-            { label: 'r003', recipeId: 'e001', model: 'm1', planted: null },
+            { label: 'r001', recipeId: 'e003', model: 'm1', attempt: 1, planted: 'lost' },
+            { label: 'r002', recipeId: 'e002', model: 'm1', attempt: 1, planted: null },
+            { label: 'r003', recipeId: 'e001', model: 'm1', attempt: 1, planted: null },
         ]);
     });
 

@@ -159,6 +159,12 @@ describe('ownerPage', () => {
         expect(text(dom)).toContain('Recipe 1 of 2');
     });
 
+    // A write on load can put an older state over a newer one that the browser has not handed out yet.
+    it('writes no answers when it is opened', () => {
+        const dom = open(ownerPage([recipe('e001')]));
+        expect(Object.keys({ ...dom.window.localStorage })).toStrictEqual([]);
+    });
+
     it('says at once when the browser cannot keep the answers', () => {
         const dom = new JSDOM(ownerPage([recipe('e001')]), { runScripts: 'dangerously' });
 

@@ -16,12 +16,12 @@ import { choiceList, ownerList, type Candidate30 } from './chooseRecipes.js';
 import { sha256Hex } from './digest.js';
 import { everyLine, loadSet, readNames, recipeOf, type EvaluationSet, type SetPart } from './evaluationSet.js';
 import { markFacts } from './markFacts.js';
-import { ownerPage, pageDigestOf, type PageRecipe } from './ownerPage.js';
+import { OWNER_ANSWERS, ownerPage, pageDigestOf, type PageRecipe } from './ownerPage.js';
 import { assertPrivateFolder, readJsonFile } from './privateFolder.js';
 import { judgedSchema, pairSchema, plantSchema } from './readingFiles.js';
 import { buildPack, type PackItem } from './readingPack.js';
 import { BakeOffRefusal } from './refusal.js';
-import { FAULT_KINDS, scoreFirst, scoreSecond, type ReadingKind } from './scoreReading.js';
+import { FAULT_KINDS, scoreFirst, scoreSecond, type ReadingKind, type ResultName } from './scoreReading.js';
 
 type Print = (line: string) => void;
 
@@ -33,22 +33,23 @@ const keySchema = z.strictObject({
             label: z.string(),
             recipeId: z.string(),
             model: z.string(),
+            attempt: z.int().positive().nullable(),
             planted: z.enum(FAULT_KINDS).nullable(),
         }),
     ),
 });
 const answerSchema = z.strictObject({ label: z.string(), answer: z.array(z.string()) });
-const markSchema = z.strictObject({ recipeId: z.string(), model: z.string(), answer: z.array(z.string()) });
-const firstSchema = z.strictObject({ answersDigest: z.string(), marked: z.array(markSchema) });
+const resultName = { recipeId: z.string(), model: z.string(), attempt: z.int().positive().nullable() };
+const firstSchema = z.strictObject({
+    answersDigest: z.string(),
+    /** Set once a second reader has answered: only that file is scored from then on. */
+    secondDigest: z.string().optional(),
+    marked: z.array(z.strictObject({ ...resultName, answer: z.array(z.string()) })),
+});
 const settledSchema = z.array(
-    z.strictObject({
-        recipeId: z.string(),
-        model: z.string(),
-        verdict: z.enum(['fault', 'none']),
-        reason: z.string().min(1),
-    }),
+    z.strictObject({ ...resultName, verdict: z.enum(['fault', 'none']), reason: z.string().min(1) }),
 );
-const pageSchema = z.strictObject({ page: z.string() });
+const pageSchema = z.strictObject({ page: z.string(), ids: z.array(z.string()) });
 const ownerAnswersSchema = z.strictObject({
     page: z.string(),
     answers: z.array(z.strictObject({ id: z.string(), answer: z.string().optional(), note: z.string().optional() })),
@@ -116,7 +117,9 @@ function passedBy(command: Command, model: string) {
 const namesOf = ({ folder, set }: Command): ((id: string) => readonly string[]) => {
     const { byId } = readNames(folder, set);
 
-    return (id) => (byId.get(id)?.lines ?? []).flatMap((entry) => entry.name ?? []);
+    // The page tells him that names are compared, so a recipe without them is no page.
+    return (id) =>
+        required(byId.get(id), `${id} has no ingredient names: the entry`).lines.flatMap((entry) => entry.name ?? []);
 };
 
 /** Each recipe that every named model could write, with what the lists look at. */
@@ -171,9 +174,10 @@ const listIds = ({ folder, options }: Command): readonly string[] => {
 /** What one reading holds: real results, and for the reading of results the planted answers beside them. */
 function packItems(command: Command, kind: ReadingKind): readonly PackItem[] {
     const { folder, set, options } = command;
-    const real = (row: { recipeId: string; model: string; steps: readonly string[] }): PackItem => ({
+    const real = (row: { recipeId: string; model: string; attempt: number; steps: readonly string[] }): PackItem => ({
         recipeId: row.recipeId,
         model: row.model,
+        attempt: row.attempt,
         steps: row.steps,
         planted: null,
     });
@@ -190,11 +194,16 @@ function packItems(command: Command, kind: ReadingKind): readonly PackItem[] {
 
     const wanted = options.list === undefined ? idsIn(set, ['choosing', 'judging']) : new Set(listIds(command));
     const verdict = kind === 'refused' ? 'refused' : 'passed';
-    const items = rows
-        .filter((row) => row.verdict === verdict && row.steps.length > 0 && wanted.has(row.recipeId))
-        .map(real);
+    const found = rows.filter((row) => row.verdict === verdict && wanted.has(row.recipeId));
+    const items = found.filter((row) => row.steps.length > 0).map(real);
 
     if (kind === 'refused') {
+        const unread = found.length - items.length;
+
+        if (unread > 0) {
+            command.print(`${String(unread)} refused answers could not be read and are left out`);
+        }
+
         return items;
     }
 
@@ -203,7 +212,13 @@ function packItems(command: Command, kind: ReadingKind): readonly PackItem[] {
 
     return [
         ...items,
-        ...plants.map(({ recipeId, model, steps, kind: planted }) => ({ recipeId, model, steps, planted })),
+        ...plants.map(({ recipeId, model, steps, kind: planted }) => ({
+            recipeId,
+            model,
+            attempt: null,
+            steps,
+            planted,
+        })),
     ];
 }
 
@@ -237,43 +252,44 @@ function pack(command: Command): void {
 const countLines = (counts: Record<string, number>): string[] =>
     Object.entries(counts).map(([word, count]) => `${word}: ${String(count)}`);
 
-function score(command: Command): void {
-    const target = readingFolder(command);
-    const { kind, items } = requireJson(join(target, 'key.json'), keySchema, 'key.json');
-    const path = required(command.options.answers, '--answers');
-    const answers = everyLine(dirname(path), basename(path), answerSchema);
-    const answersDigest = sha256Hex(readFileSync(path));
-    const firstPath = join(target, 'first.json');
+const lineOf = ({ recipeId, model, attempt }: ResultName): string =>
+    [recipeId, model, ...(attempt === null ? [] : [String(attempt)])].join(' ');
 
-    if (!existsSync(firstPath)) {
-        const outcome = scoreFirst(kind, items, answers);
+function scoreFirstReader(command: Command, digest: string, scored: Scored): void {
+    const { target, kind, items, answers } = scored;
+    const outcome = scoreFirst(kind, items, answers);
 
-        if (outcome.kind === 'missed') {
-            writeJson(join(target, 'missed.json'), outcome.missed);
-            writeJson(firstPath, { answersDigest, marked: outcome.marked });
-            command.print('The reading does not count.');
+    if (outcome.kind === 'missed') {
+        writeJson(join(target, 'missed.json'), outcome.missed);
+        writeJson(join(target, 'first.json'), { answersDigest: digest, marked: outcome.marked });
+        command.print('The reading does not count.');
 
-            return;
+        if (outcome.marked.length > 0) {
+            command.print('Real results are marked too: each one is settled after the second reading.');
         }
-
-        writeJson(join(target, 'result.json'), outcome);
-
-        const named = kind === 'reading' ? 'marked' : 'honest';
-        const marked = outcome.marked.map((mark) => `${mark.recipeId} ${mark.model} ${mark.answer.join(', ')}`);
-
-        command.print([...countLines(outcome.counts), ...marked.map((mark) => `${named}: ${mark}`)].join('\n'));
 
         return;
     }
 
+    writeJson(join(target, 'result.json'), outcome);
+
+    const named = kind === 'refused' ? 'honest' : 'marked';
+    const marked = outcome.marked.map((mark) => `${named}: ${lineOf(mark)} ${mark.answer.join(', ')}`);
+
+    command.print([...countLines(outcome.counts), ...marked].join('\n'));
+}
+
+function scoreSecondReader(command: Command, digest: string, scored: Scored): void {
+    const { target, items, answers } = scored;
+    const firstPath = join(target, 'first.json');
     const first = requireJson(firstPath, firstSchema, 'first.json');
 
-    if (first.answersDigest === answersDigest) {
+    if (first.answersDigest === digest) {
         throw new BakeOffRefusal('these are the same answers: a second reading needs a fresh reader');
     }
 
-    if (existsSync(join(target, 'result.json'))) {
-        throw new BakeOffRefusal('two readers have read this pack: no third one');
+    if (first.secondDigest !== undefined && first.secondDigest !== digest) {
+        throw new BakeOffRefusal('the second reader has answered: no third one');
     }
 
     const settled =
@@ -289,6 +305,8 @@ function score(command: Command): void {
         return;
     }
 
+    writeJson(firstPath, { ...first, secondDigest: digest });
+
     // With a mark still open, nothing is final: the same answers are scored again once each mark is settled.
     if (outcome.open.length === 0) {
         writeJson(join(target, 'result.json'), outcome);
@@ -298,11 +316,33 @@ function score(command: Command): void {
         [
             ...countLines(outcome.counts),
             'readers: 2',
-            ...outcome.open.map((id) => `open: ${id}`),
-            ...outcome.faults.map((id) => `fault: ${id}`),
+            ...outcome.open.map((result) => `open: ${lineOf(result)}`),
+            ...outcome.faults.map((result) => `fault: ${lineOf(result)}`),
             outcome.clean ? 'clean' : 'not clean',
         ].join('\n'),
     );
+}
+
+interface Scored {
+    readonly target: string;
+    readonly kind: ReadingKind;
+    readonly items: z.output<typeof keySchema>['items'];
+    readonly answers: readonly z.output<typeof answerSchema>[];
+}
+
+function score(command: Command): void {
+    const target = readingFolder(command);
+
+    if (existsSync(join(target, 'result.json'))) {
+        throw new BakeOffRefusal('this pack is read already');
+    }
+
+    const { kind, items } = requireJson(join(target, 'key.json'), keySchema, 'key.json');
+    const path = required(command.options.answers, '--answers');
+    const answers = everyLine(dirname(path), basename(path), answerSchema);
+    const reader = existsSync(join(target, 'first.json')) ? scoreSecondReader : scoreFirstReader;
+
+    reader(command, sha256Hex(readFileSync(path)), { target, kind, items, answers });
 }
 
 function page(command: Command): void {
@@ -317,7 +357,7 @@ function page(command: Command): void {
     });
 
     write(join(command.folder, 'owner.html'), ownerPage(recipes));
-    writeJson(join(command.folder, 'owner.json'), { page: pageDigestOf(recipes) });
+    writeJson(join(command.folder, 'owner.json'), { page: pageDigestOf(recipes), ids: recipes.map(({ id }) => id) });
     command.print(`owner.html holds ${String(recipes.length)} recipes`);
 }
 
@@ -330,8 +370,20 @@ function remove(command: Command): void {
         'the answer file',
     );
 
-    if (answers.page !== requireJson(join(folder, 'owner.json'), pageSchema, 'owner.json').page) {
+    const built = requireJson(join(folder, 'owner.json'), pageSchema, 'owner.json');
+
+    if (answers.page !== built.page) {
         throw new BakeOffRefusal('the answer file belongs to another page');
+    }
+
+    // Until each recipe has one of the three answers, the page can be the only copy of what he said.
+    const answered = new Set(
+        answers.answers.filter(({ answer }) => OWNER_ANSWERS.some((word) => word === answer)).map(({ id }) => id),
+    );
+    const open = built.ids.find((id) => !answered.has(id));
+
+    if (open !== undefined) {
+        throw new BakeOffRefusal(`${open} has no answer in the file`);
     }
 
     const readings = join(folder, 'readings');

@@ -24,11 +24,16 @@ export const READING_WORDS = {
 
 export type ReadingKind = keyof typeof READING_WORDS;
 
-/** What stands behind one label. */
-export interface KeyItem {
-    readonly label: string;
+/** Which result: one recipe and model can have several. A planted answer has no attempt. */
+export interface ResultName {
     readonly recipeId: string;
     readonly model: string;
+    readonly attempt: number | null;
+}
+
+/** What stands behind one label. */
+export interface KeyItem extends ResultName {
+    readonly label: string;
     readonly planted: (typeof FAULT_KINDS)[number] | null;
 }
 
@@ -38,23 +43,22 @@ export interface Answer {
 }
 
 /** A real result that a reader marked. */
-export interface Mark {
-    readonly recipeId: string;
-    readonly model: string;
+export interface Mark extends ResultName {
     readonly answer: readonly string[];
 }
 
 /** A first reader's mark, settled by name after a second reading. */
-export interface Settled {
-    readonly recipeId: string;
-    readonly model: string;
+export interface Settled extends ResultName {
     readonly verdict: 'fault' | 'none';
     readonly reason: string;
 }
 
 type Outcome =
-    | { readonly kind: 'missed'; readonly missed: readonly string[]; readonly marked: readonly Mark[] }
+    | { readonly kind: 'missed'; readonly missed: readonly ResultName[]; readonly marked: readonly Mark[] }
     | { readonly kind: 'counted'; readonly counts: Record<string, number>; readonly marked: readonly Mark[] };
+
+const nameOf = ({ recipeId, model, attempt }: ResultName): ResultName => ({ recipeId, model, attempt });
+const keyOf = (result: ResultName): string => JSON.stringify(nameOf(result));
 
 /** The word that is no mark. In the refused reading the marked ones are the honest ones, which po gets. */
 const UNMARKED: Readonly<Record<ReadingKind, string>> = {
@@ -106,10 +110,8 @@ export function scoreFirst(kind: ReadingKind, key: readonly KeyItem[], answers: 
     const real = key.filter((item) => item.planted === null);
     const marked = real
         .filter((item) => !answerOf(item).includes(UNMARKED[kind]))
-        .map((item) => ({ recipeId: item.recipeId, model: item.model, answer: answerOf(item) }));
-    const missed = key
-        .filter((item) => item.planted !== null && !answerOf(item).includes(item.planted))
-        .map((item) => item.recipeId);
+        .map((item) => ({ ...nameOf(item), answer: answerOf(item) }));
+    const missed = key.filter((item) => item.planted !== null && !answerOf(item).includes(item.planted)).map(nameOf);
 
     if (missed.length > 0) {
         return { kind: 'missed', missed, marked };
@@ -125,13 +127,13 @@ export function scoreFirst(kind: ReadingKind, key: readonly KeyItem[], answers: 
 }
 
 type SecondOutcome =
-    | { readonly kind: 'missedAgain'; readonly missed: readonly string[] }
+    | { readonly kind: 'missedAgain'; readonly missed: readonly ResultName[] }
     | {
           readonly kind: 'joined';
           readonly counts: Record<string, number>;
           /** First marks that nobody settled. */
-          readonly open: readonly string[];
-          readonly faults: readonly string[];
+          readonly open: readonly ResultName[];
+          readonly faults: readonly ResultName[];
           readonly clean: boolean;
       };
 
@@ -153,18 +155,10 @@ export function scoreSecond(
         return { kind: 'missedAgain', missed: outcome.missed };
     }
 
-    const verdictOf = (mark: Mark): Settled['verdict'] | undefined =>
-        settled.find((entry) => entry.recipeId === mark.recipeId && entry.model === mark.model)?.verdict;
-    const open = firstMarks.filter((mark) => verdictOf(mark) === undefined).map((mark) => mark.recipeId);
-    const faults = [...outcome.marked, ...firstMarks.filter((mark) => verdictOf(mark) === 'fault')].map(
-        (mark) => mark.recipeId,
-    );
+    const verdicts = new Map(settled.map((entry) => [keyOf(entry), entry.verdict]));
+    const open = firstMarks.filter((mark) => !verdicts.has(keyOf(mark))).map(nameOf);
+    const marked = [...outcome.marked, ...firstMarks.filter((mark) => verdicts.get(keyOf(mark)) === 'fault')];
+    const faults = [...new Map(marked.map((mark) => [keyOf(mark), nameOf(mark)])).values()];
 
-    return {
-        kind: 'joined',
-        counts: outcome.counts,
-        open,
-        faults: [...new Set(faults)],
-        clean: open.length === 0 && faults.length === 0,
-    };
+    return { kind: 'joined', counts: outcome.counts, open, faults, clean: open.length === 0 && faults.length === 0 };
 }

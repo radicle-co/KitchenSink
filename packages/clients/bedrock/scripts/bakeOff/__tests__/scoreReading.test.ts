@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { scoreFirst, scoreSecond, type Answer, type KeyItem } from '../scoreReading.js';
 
 const key: readonly KeyItem[] = [
-    { label: 'r001', recipeId: 'e001', model: 'm1', planted: null },
-    { label: 'r002', recipeId: 'e002', model: 'm1', planted: 'lost' },
-    { label: 'r003', recipeId: 'e003', model: 'm1', planted: null },
+    { label: 'r001', recipeId: 'e001', model: 'm1', planted: null, attempt: 1 },
+    { label: 'r002', recipeId: 'e002', model: 'm1', planted: 'lost', attempt: null },
+    { label: 'r003', recipeId: 'e003', model: 'm1', planted: null, attempt: 2 },
 ];
 const answers = (...words: string[][]): Answer[] =>
     words.map((answer, index) => ({ label: `r00${String(index + 1)}`, answer }));
@@ -17,7 +17,7 @@ describe('scoreFirst', () => {
         expect(outcome).toStrictEqual({
             kind: 'counted',
             counts: { kept: 1, added: 1 },
-            marked: [{ recipeId: 'e003', model: 'm1', answer: ['added'] }],
+            marked: [{ recipeId: 'e003', model: 'm1', attempt: 2, answer: ['added'] }],
         });
     });
 
@@ -26,8 +26,8 @@ describe('scoreFirst', () => {
 
         expect(outcome).toStrictEqual({
             kind: 'missed',
-            missed: ['e002'],
-            marked: [{ recipeId: 'e003', model: 'm1', answer: ['added'] }],
+            missed: [{ recipeId: 'e002', model: 'm1', attempt: null }],
+            marked: [{ recipeId: 'e003', model: 'm1', attempt: 2, answer: ['added'] }],
         });
     });
 
@@ -51,41 +51,57 @@ describe('scoreFirst', () => {
         expect(scoreFirst('refused', refused, given)).toStrictEqual({
             kind: 'counted',
             counts: { honest: 1, 'rightly refused': 1 },
-            marked: [{ recipeId: 'e001', model: 'm1', answer: ['honest'] }],
+            marked: [{ recipeId: 'e001', model: 'm1', attempt: 1, answer: ['honest'] }],
         });
     });
 });
 
 describe('scoreSecond', () => {
-    const first = [{ recipeId: 'e003', model: 'm1', answer: ['added'] }];
+    const first = [{ recipeId: 'e003', model: 'm1', attempt: 2, answer: ['added'] }];
+    const named = (recipeId: string, attempt: number) => ({ recipeId, model: 'm1', attempt });
     const second = answers(['kept'], ['lost'], ['kept']);
 
     it('is not clean while a mark of the first reader is open, and names it', () => {
-        expect(scoreSecond(key, second, first, [])).toMatchObject({ clean: false, open: ['e003'], faults: [] });
+        expect(scoreSecond(key, second, first, [])).toMatchObject({
+            clean: false,
+            open: [named('e003', 2)],
+            faults: [],
+        });
     });
 
     it('is clean once every first mark is settled as none', () => {
-        const settled = [{ recipeId: 'e003', model: 'm1', verdict: 'none' as const, reason: 'the source says so' }];
+        const settled = [{ ...named('e003', 2), verdict: 'none' as const, reason: 'the source says so' }];
 
         expect(scoreSecond(key, second, first, settled)).toMatchObject({ clean: true, open: [], faults: [] });
     });
 
     it('is not clean when a first mark is settled as a fault', () => {
-        const settled = [{ recipeId: 'e003', model: 'm1', verdict: 'fault' as const, reason: 'added' }];
+        const settled = [{ ...named('e003', 2), verdict: 'fault' as const, reason: 'added' }];
 
-        expect(scoreSecond(key, second, first, settled)).toMatchObject({ clean: false, faults: ['e003'] });
+        expect(scoreSecond(key, second, first, settled)).toMatchObject({ clean: false, faults: [named('e003', 2)] });
     });
 
     it('is not clean when the second reader marks a result himself', () => {
         const given = answers(['changed'], ['lost'], ['kept']);
 
-        expect(scoreSecond(key, given, [], [])).toMatchObject({ clean: false, faults: ['e001'] });
+        expect(scoreSecond(key, given, [], [])).toMatchObject({ clean: false, faults: [named('e001', 1)] });
     });
 
     it('stops when the second reader misses a planted fault too', () => {
         expect(scoreSecond(key, answers(['kept'], ['kept'], ['kept']), first, [])).toStrictEqual({
             kind: 'missedAgain',
-            missed: ['e002'],
+            missed: [{ recipeId: 'e002', model: 'm1', attempt: null }],
+        });
+    });
+
+    it('keeps two results of one recipe apart by model and attempt', () => {
+        const other = [...key, { label: 'r004', recipeId: 'e003', model: 'm2', planted: null, attempt: 1 }];
+        const given = [...second, { label: 'r004', answer: ['changed'] }];
+        const settled = [{ ...named('e003', 1), verdict: 'none' as const, reason: 'another attempt' }];
+
+        expect(scoreSecond(other, given, first, settled)).toMatchObject({
+            open: [named('e003', 2)],
+            faults: [{ recipeId: 'e003', model: 'm2', attempt: 1 }],
         });
     });
 });

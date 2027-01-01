@@ -5,7 +5,8 @@
  * `CookingScreen` only once the recipe has steps to cook, so the session never opens on an empty recipe. The model is
  * `useCookingSessionScreen`'s; this screen draws it and adds the web's own behaviour: the ← / → keys, the swipe, the
  * polite announcement of a step change, and moving focus to Done's title. The read-level states (loading, error, gone, no
- * steps) are `CookingScreen`'s, so the read always wins over the session.
+ * steps) are `CookingScreen`'s, so the read always wins over the session; until the kept session answers, this screen
+ * draws the same loading frame.
  *
  * @pattern Mediator — the session model, the web's key and swipe adapters and the render components meet here, so no render component knows another
  * @pattern Inversion of Control — the screen provides the focus-request store the dock hook made to its controls, so
@@ -33,6 +34,8 @@ import { CookingIngredientsSheet } from './ingredients/CookingIngredientsSheet.j
 import { CookingScaleNote } from './ingredients/CookingScaleNote.js';
 import { useCookingIngredientsPanel } from './ingredients/useCookingIngredientsPanel.js';
 import { cookingMessages } from './messages.js';
+import { loadingFrame } from './cookingLoadingFrame.js';
+import { framePhase, useLoadingPhase } from './loadingPhase.js';
 import { timerDockRows } from './timer/timerDockRows.js';
 import { useHoldingTimer } from './timer/useHoldingTimer.js';
 import type { CookingRecipe } from './cookingViewProps.js';
@@ -58,9 +61,10 @@ export interface CookingSessionScreenProps {
  */
 export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, onLeave }) => {
     const model = useCookingSessionScreen({ recipe, onLeave, holding: useHoldingTimer() });
+    const copy = useMessages(cookingMessages);
     const panel = useCookingIngredientsPanel({
         recipe,
-        copy: useMessages(cookingMessages),
+        copy,
         locale: useLocale(),
         wide: useIsTwoColumn(),
     });
@@ -79,6 +83,8 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
     const dock =
         timerDock.rows.length === 0 ? null : <CookingTimerDock>{timerDockRows(timerDock.rows)}</CookingTimerDock>;
     const { done, hasPrevious, hasNext, goForward, goBack } = model;
+    const { loading } = model.session;
+    const loadingPhaseNow = useLoadingPhase(loading);
     const finished = done !== null;
 
     // Focus has no declarative form, so Done's title takes it in an effect, found by its id: a ref would need an entry
@@ -99,7 +105,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
 
     // The keys and the swipe only move between steps: leaving on step 1 and finishing on the last are the buttons' alone.
     useArrowKeys(
-        finished
+        finished || loading
             ? undefined
             : {
                   forward: () => {
@@ -115,6 +121,13 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
               },
     );
     const swipe = useStepSwipe({ hasPrevious, hasNext, onNext: goForward, onBack: goBack });
+
+    // Nothing is drawn of a step the cook may not be on until the kept session has answered.
+    if (loading) {
+        const phase = framePhase(loadingPhaseNow);
+
+        return loadingFrame({ copy, phase, onLeave });
+    }
 
     if (done !== null) {
         return (

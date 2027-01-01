@@ -31,6 +31,8 @@ export type RevealTarget = Pick<HostInstance, 'measureLayout'>;
  *   and checks again each time the visible area gets shorter (the keyboard rising, then the pinned footer). An `end`
  *   is the bottom of what the field sits in (an open row editor, down to its Done and Cancel): when the field and the
  *   end fit in the visible area together, the host shows both, and otherwise the field alone (the field wins).
+ * - A `typed` says the cook changed the text of a field. It asks for nothing to move: a host that recorded the cook's
+ *   own scroll forgets it, so the next check holds the field again.
  * - A `start` is an element a deep link named (`ScrollHost.scrollToStart`): the host scrolls its top to the top of the
  *   visible area, once. It asks for no screen-reader cursor: the element's own sheet or notice owns that.
  * - A `nearest` is an element the screen asked to show only if it is hidden (`ScrollHost.showIfHidden`): the host
@@ -45,6 +47,7 @@ export type RevealRequest =
     | { readonly kind: 'list'; readonly field: RevealTarget; readonly below: number }
     | { readonly kind: 'arrival'; readonly field: RevealTarget; readonly above: number }
     | { readonly kind: 'focus'; readonly field: RevealTarget; readonly end?: RevealTarget }
+    | { readonly kind: 'typed'; readonly field: RevealTarget }
     | { readonly kind: 'target'; readonly field: RevealTarget; readonly onShown: () => void }
     | { readonly kind: 'start'; readonly field: RevealTarget }
     | { readonly kind: 'nearest'; readonly field: RevealTarget };
@@ -52,7 +55,10 @@ export type RevealRequest =
 /** The request of a field's list: the one kind the opening's reducer holds. */
 export type ListRequest = Extract<RevealRequest, { readonly kind: 'list' }>;
 
-/** Ask the host to show the field and the room below it. Called from an effect, never in render; returns the release. */
+/**
+ * Ask the host to show the field and the room below it. Called from an effect or, for `typed`, from a change event,
+ * never in render. Returns the release.
+ */
 export type FieldRevealer = (request: RevealRequest) => () => void;
 
 /**

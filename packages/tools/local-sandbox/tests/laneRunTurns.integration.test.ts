@@ -12,17 +12,17 @@ import { appendLedger } from '@kitchensink/e2e-plan/appendLedger';
 import { parseLedger } from '@kitchensink/e2e-plan/runLedger';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { makeUnusedLocaleDriver } from '../src/maestroLanes/__fixtures__/unusedLocaleDriver.js';
+import { makeFakeAdapter } from '../src/maestroLanes/__fixtures__/fakeAdapter.js';
 import { readDoorEvidence } from '../src/maestroLanes/doorEvidence.js';
 import type { LaneChild } from '../src/maestroLanes/laneProcess.js';
-import { runLaneRun, type LaneRunDeps } from '../src/maestroLanes/laneRun.js';
-import { NEVER_LOST, type DeviceAdapter, type LanePlatform } from '../src/maestroLanes/laneTypes.js';
+import { runLaneRun } from '../src/maestroLanes/laneRun.js';
 import { recordedBaseOf, recordedReasonsOf } from '../src/maestroLanes/plannedChoice.js';
 import { ledgerSink } from '../src/maestroLanes/ledgerSink.js';
 import { detailFromLanes, PHASE_RECORD_FILE } from '../src/maestroLanes/phaseRecord.js';
 import { createRunRecorder } from '../src/maestroLanes/runRecorder.js';
 import { slotFilesOf, slotOfTurn } from '../src/maestroLanes/slotPlan.js';
 import { runTurns } from '../src/maestroLanes/turnRun.js';
+import { makeLaneRunDeps } from './__fixtures__/laneRunDeps.js';
 
 const dirs: string[] = [];
 
@@ -32,66 +32,7 @@ afterEach(() => {
     }
 });
 
-/** A device that reads back what the text-size guard wrote, as the real ones do. */
-const sizes = new Map<string, string>();
-
-const makeAdapter = (platform: LanePlatform): DeviceAdapter => ({
-    platform,
-    lost: () => NEVER_LOST,
-    laneCost: { cpus: 1, memBytes: 1 },
-    maxLanes: 1,
-    locale: makeUnusedLocaleDriver(platform),
-    textSize: {
-        platform,
-        deviceIdOf: (lane) => lane.device,
-        read: (target) => Promise.resolve(sizes.get(target.id) ?? null),
-        write: (target) => {
-            sizes.set(target.id, platform === 'ios' ? 'large' : '1.0');
-
-            return Promise.resolve();
-        },
-    },
-    shots: { nowMs: () => Promise.resolve(0), between: () => Promise.resolve([]) },
-    hostFacts: () => Promise.resolve({ cpus: 64, load1: 0, memAvailable: 1024 }),
-    prepareHost: () => Promise.resolve(),
-    deviceFor: (index) => `${platform}-${String(index)}`,
-    startDevice: () => Promise.resolve(),
-    laneEnv: () => ({}),
-    stopDevice: () => Promise.resolve(),
-    teardownHost: () => Promise.resolve(),
-});
-
 const child: LaneChild = { pid: 0, exit: Promise.resolve(0), running: () => false, stop: () => undefined };
-
-const depsIn = (stateDir: string, root: string): LaneRunDeps => ({
-    adapterFor: makeAdapter,
-    aborted: () => false,
-    stateDir,
-    runStamp: 'run1',
-    repoRoot: root,
-    lockDir: path.join(root, 'locks'),
-    baseEnv: {},
-    acquireLock: () => Promise.resolve({ holds: () => true, release: () => undefined }),
-    selectFlows: () => Promise.resolve({ flows: ['a'], notes: [], owed: [], spine: [] }),
-    pack: () => Promise.resolve(['a']),
-    identityCap: () => Promise.resolve(1),
-    startServices: () => Promise.resolve({ resetLanes: () => Promise.resolve(), stop: () => Promise.resolve() }),
-    createRunUsers: () => Promise.resolve(),
-    removeRunUsers: () => Promise.resolve(),
-    setupLane: () => Promise.resolve(),
-    checkScreens: (lanes) =>
-        Promise.resolve({
-            code: 0,
-            results: new Map(lanes.map((lane) => [lane.platform, new Map([['a', 'passed' as const]])])),
-        }),
-    settleStamp: () => Promise.resolve(),
-    spawnLane: () => child,
-    recordTextSize: () => undefined,
-    recordLocale: () => undefined,
-    treeMoved: () => Promise.resolve(undefined),
-    staggerMs: 0,
-    log: () => undefined,
-});
 
 describe('a both run over two slot state folders', () => {
     it('leaves one ledger that holds evidence for both platforms', async () => {
@@ -121,7 +62,11 @@ describe('a both run over two slot state folders', () => {
             runTurn: (platforms, record) => {
                 const { stateDir } = slotFilesOf(root, slotOfTurn(platforms));
 
-                const deps = depsIn(stateDir, root);
+                const deps = makeLaneRunDeps({
+                    adapterFor: (platform) => makeFakeAdapter([], platform),
+                    stateDir,
+                    repoRoot: root,
+                });
 
                 return runLaneRun(
                     {

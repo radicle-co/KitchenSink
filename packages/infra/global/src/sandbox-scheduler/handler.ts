@@ -37,10 +37,12 @@ const rdsClient = new RDSClient({});
 const ecsClient = new ECSClient({});
 const ec2Client = new EC2Client({});
 const ssmClient = new SSMClient({});
-const cloudFormationClient = new CloudFormationClient({});
-// ⚠️ Adaptive retry, because every parallel deploy in Sandbox Up runs `sync` at once and each reads one tag set per
-// rule: EventBridge's control plane throttles that burst, and the default three attempts failed a deploy on it.
-const eventBridgeClient = new EventBridgeClient({ retryMode: 'adaptive', maxAttempts: 10 });
+// ⚠️ Adaptive retry for the two clients a `sync` calls in bursts, because every parallel deploy in Sandbox Up runs it
+// at once: it reads one tag set per rule from EventBridge, and who owns the rules from CloudFormation. Each control
+// plane throttles that burst, and the default three attempts have failed a deploy on each.
+const BURST_RETRY = { retryMode: 'adaptive', maxAttempts: 10 };
+const cloudFormationClient = new CloudFormationClient(BURST_RETRY);
+const eventBridgeClient = new EventBridgeClient(BURST_RETRY);
 
 /**
  * Build the clients for one invocation.

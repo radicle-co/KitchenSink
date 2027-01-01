@@ -217,6 +217,9 @@ export const recipeServiceKeys = {
     publicVersionJob: (jobId: string) => ['recipe-service', 'public-version-jobs', jobId] as const,
     /** The later route's offer for one saved recipe. */
     publicVersionOffer: (recipeId: string) => ['recipe-service', 'public-version-offer', recipeId] as const,
+    /** The same offer as asked under one version that is ready. */
+    publicVersionOfferFor: (recipeId: string, jobId: string, attempts: number | undefined) =>
+        ['recipe-service', 'public-version-offer', recipeId, jobId, attempts] as const,
 } as const;
 
 // ─── Cache policy (per-domain staleTime — see the module doc for the rationale behind each value) ──
@@ -823,7 +826,7 @@ export function publicVersionQueries(client: RecipeServiceClient) {
         /** The same offer under a version that is ready: asked once for each attempt of that job. */
         versionOffer: (recipeId: string, jobId: string, attempts: number | undefined) =>
             queryOptions({
-                queryKey: [...recipeServiceKeys.publicVersionOffer(recipeId), jobId, attempts],
+                queryKey: recipeServiceKeys.publicVersionOfferFor(recipeId, jobId, attempts),
                 queryFn: () => client.getPublicVersionOffer(recipeId),
                 staleTime: Infinity,
             }),

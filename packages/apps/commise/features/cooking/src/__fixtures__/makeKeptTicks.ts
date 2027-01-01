@@ -10,6 +10,7 @@ import { makeKeptStore } from './makeKeptStore.js';
  * @param steps - The recipe's steps.
  * @param lines - The ticked lines of step 1.
  * @returns The unscoped store.
+ * @sideEffect Writes the session and its ticks to the store's storage.
  */
 export async function makeKeptTicks(
     steps: Parameters<typeof stepDigestsOf>[0],
@@ -17,7 +18,7 @@ export async function makeKeptTicks(
 ): Promise<KeptSessionStore> {
     const first = makeKeptStore();
     await first.kept.scope('user_test');
-    const stepDigest = stepDigestsOf(steps)[0] ?? '';
+    const [stepDigest] = stepDigestsOf(steps);
     await first.kept.dispatch({ type: 'startSession', recipeId: 'r1', step: { index: 0, digest: stepDigest } });
 
     for (const lineIndex of lines) {

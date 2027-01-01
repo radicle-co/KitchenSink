@@ -262,3 +262,48 @@ describe('paidCall', () => {
         expect(spent()).toBe(80_004);
     });
 });
+
+describe('paidCall on a stored attempt', () => {
+    const second = (folder: string, send = answering()) => ({ send, ...setUp(send, { folder, newLedger: false }) });
+
+    it('asks a bare client error again, keeps one attempt for the key, and charges both', async () => {
+        const first = setUp(failing('ExpiredTokenException'));
+
+        await expect(first.call()).resolves.toMatchObject({ kind: 'attempt', fresh: true, failed: true });
+
+        const again = second(first.folder);
+
+        await expect(again.call()).resolves.toMatchObject({ kind: 'attempt', fresh: true, failed: false });
+        expect(again.send).toHaveBeenCalledTimes(1);
+        expect(again.run.store.all()).toHaveLength(1);
+        expect(again.spent()).toBe(WORST + ANSWER_MICROS);
+    });
+
+    it('does not ask a timeout or a stopped answer again', async () => {
+        const first = setUp(failing('TimeoutError'));
+
+        await first.call();
+        await setUp(answering(converseResponseWith('cut', { stopReason: 'max_tokens' })), {
+            folder: first.folder,
+            newLedger: false,
+        }).call({ recipeId: 'e002' });
+
+        const again = second(first.folder);
+
+        await expect(again.call()).resolves.toMatchObject({ kind: 'attempt', fresh: false, failed: false });
+        await again.call({ recipeId: 'e002' });
+        expect(again.send).not.toHaveBeenCalled();
+    });
+
+    it('stops the run again when it replays more input than was reserved', async () => {
+        const usage = { inputTokens: 5_000, outputTokens: 42, totalTokens: 5_042 };
+        const first = setUp(answering(converseResponseWith('Heat.', { usage })));
+
+        await first.call();
+
+        const again = second(first.folder);
+
+        await expect(again.call()).resolves.toMatchObject({ kind: 'stopRun', why: 'inputBeyondBound' });
+        expect(again.send).not.toHaveBeenCalled();
+    });
+});

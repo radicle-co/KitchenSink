@@ -77,13 +77,14 @@ The persisted format is a one-way door, and version 1 is this:
   until the format names it.
 - **Quarantine.** Bytes that do not parse go to `editor.draft.quarantine.{subject}`, a JSON list of raw strings. The
   main key then starts empty. Only the session-end clear removes the quarantine.
-- **Bound.** At most 20 drafts per user (`MAX_KEPT_DRAFTS`). The least recently saved goes first, so an abandoned
-  draft cannot grow the key until a write fails for quota and loses the draft being typed.
+- **Bound.** At most 20 drafts per user (`MAX_KEPT_DRAFTS`). The draft with the oldest real change goes first, so an
+  abandoned draft cannot grow the key until a write fails for quota and loses the draft being typed.
 - **One writer.** Every read-modify-write of the key runs in a serial queue (`createSerialQueue`), and every caller
   shares one store per port and cook (`draftStoreFor`), so the queue really is one.
 
-The editor writes the draft on every trigger: one second after typing stops, on blur, on a section change, on hide,
-on exit, and on Save changes or Publish.
+The editor sends the draft on every trigger: one second after typing stops, on blur, on a section change, on hide,
+on exit, and on Save changes or Publish. The store writes only a changed draft: an entry that differs only in `savedAt`
+is not written.
 
 ### 2. A checkpoint promotes the draft to a server write, by lifecycle
 

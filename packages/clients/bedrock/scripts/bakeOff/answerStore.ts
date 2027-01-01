@@ -58,6 +58,13 @@ export interface AnswerStore {
     add(attempt: Attempt): void;
 }
 
+/** Names the lines that did not read: each is paid for again. @sideEffect Calls `print`. */
+export function tellUnread({ unread }: AnswerStore, print: (line: string) => void): void {
+    if (unread.length > 0) {
+        print(`answer lines that do not read: ${unread.map(String).join(' ')}`);
+    }
+}
+
 /** @sideEffect Reads the store file now, and writes to it on `add`. */
 export function openStore(folder: string): AnswerStore {
     const path = join(folder, ANSWERS_FILE);

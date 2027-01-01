@@ -145,6 +145,7 @@ describe('runReading', () => {
         run('choose', folder, '--list', 'owner', '--model', 'm1');
         run('page', folder, '--list', 'owner', '--model', 'm1');
         writeFileSync(join(folder, 'spend-ledger.jsonl'), '');
+        writeFileSync(join(folder, 'hand.jsonl'), '');
 
         const answers = join(folder, 'owner-answers.json');
         const { page } = pageSchema.parse(JSON.parse(readFileSync(join(folder, 'owner.json'), 'utf8')));
@@ -175,7 +176,7 @@ describe('runReading', () => {
         );
         run('delete', folder, '--owner-answers', answers);
 
-        for (const gone of ['owner.html', 'judged.jsonl', 'plants-one.json', 'readings/one/reader']) {
+        for (const gone of ['owner.html', 'judged.jsonl', 'hand.jsonl', 'plants-one.json', 'readings/one/reader']) {
             expect(existsSync(join(folder, gone)), gone).toBe(false);
         }
 

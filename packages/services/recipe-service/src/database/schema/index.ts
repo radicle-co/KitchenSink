@@ -206,6 +206,8 @@ export { recipeSourceCorrections } from './recipeSourceCorrections.js';
 export type { NewRecipeSourceCorrectionRow, RecipeSourceCorrectionRow } from './recipeSourceCorrections.js';
 export { recipeSourceHoldClears } from './recipeSourceHoldClears.js';
 export type { RecipeSourceHoldClearRow } from './recipeSourceHoldClears.js';
+// Migration 0122: the confirmation that the person a recipe is from agreed (ADR-0109).
+export { recipeGiverPermissions } from './recipeGiverPermissions.js';
 
 // ── recipe_statement_attestations (0088) — the append-only record of every statement and Public confirmation ──
 export {

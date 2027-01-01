@@ -1,0 +1,52 @@
+/** @module trayHeight — how high the open section may be, and where a done row's buttons stand. */
+import { fillTemplate } from '@commise/i18n';
+
+import type { CookingRoom } from '../room/cookingRoom.js';
+import { doneNameHeight, doneRowForm, doneWordsLinesOf, footHeightOf, openLayout } from './openLayout.js';
+import { agoText } from './timeText.js';
+import type { TimerSectionModel } from './useTimerSection.js';
+import type { TrayRow } from './trayRows.js';
+
+/** The longest "Done ... ago" a timer can reach, so that time passing never moves the page. */
+const LONGEST_AGO_MS = (10 * 60 + 55) * 60 * 1000;
+
+/**
+ * The limit of the open section.
+ *
+ * @param rows - The section's rows.
+ * @param copy - The words the rows are drawn with.
+ * @param space - The room and the section's width.
+ * @returns The place of the done rows' buttons and the greatest height. Pure.
+ */
+export function trayHeightOf(
+    rows: readonly TrayRow[],
+    copy: TimerSectionModel['copy'],
+    { room, width }: { readonly room: CookingRoom; readonly width: number },
+): { readonly buttons: 'beside' | 'under'; readonly maxHeight: number } {
+    const done = rows.flatMap((row) => (row.kind === 'done' ? [row] : []));
+    const first = done.at(0);
+    const form = doneRowForm(
+        done.map(({ name }) => name),
+        { add: copy.cooking.alarm.add5, stop: copy.section.tray.stop },
+        { room, width },
+    );
+    const space = { width, scale: room.scale };
+    const ago = agoText(LONGEST_AGO_MS, copy.section.ago);
+    const { maxHeight } = openLayout({
+        room,
+        rows: rows.length,
+        buttons: form.buttons,
+        doneWordsLines: first === undefined ? 0 : doneWordsLinesOf(first.words, space),
+        nameHeight:
+            first === undefined
+                ? 0
+                : doneNameHeight(first.name, fillTemplate(copy.section.tray.doneAgo, { ago: ago ?? '' }), {
+                      width: form.nameWidth,
+                      scale: room.scale,
+                      pageWidth: room.width,
+                  }),
+        footHeight: footHeightOf({ scale: room.scale }),
+    });
+
+    return { buttons: form.buttons, maxHeight };
+}

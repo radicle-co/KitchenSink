@@ -70,6 +70,14 @@ export interface TimerSectionMessages {
         readonly cancelledRow: string;
         /** Spoken, the step of a row (contains `{n}`). */
         readonly spokenStep: string;
+        /** The button that closes the open section. */
+        readonly close: string;
+        readonly undo: string;
+        /** Contains `{label}`. */
+        readonly undoA11y: string;
+        readonly stop: string;
+        /** The spoken "+ 5 min" (contains `{label}`). */
+        readonly addA11y: string;
     };
     /** Start and the line that takes its place. */
     readonly start: {
@@ -134,6 +142,11 @@ export const timerSectionMessages: LocalizedMessages<TimerSectionMessages> = {
             doneRow: '{name} timer done',
             cancelledRow: '{name} timer cancelled',
             spokenStep: 'step\u00a0{n}',
+            close: 'Close',
+            undo: 'Undo',
+            undoA11y: 'Undo, {label} timer',
+            stop: 'Stop',
+            addA11y: '+ 5 min, {label} timer',
         },
         start: {
             start: 'Start {duration}',

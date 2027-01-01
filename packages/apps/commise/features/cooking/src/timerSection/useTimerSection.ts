@@ -11,7 +11,7 @@ import { NO_TIMER, type CatalogLanguage, type TimerState } from '@kitchensink/co
 import { useState, useSyncExternalStore } from 'react';
 
 import { timerPrimaryFocusId } from '../cookingFocusIds.js';
-import { cookingMessages } from '../messages.js';
+import { cookingMessages, type CookingMessages } from '../messages.js';
 import { useAlarmSound } from '../timer/alarmSound.js';
 import { shownDuration } from '../timer/timerCopy.js';
 import { useSecondTick } from '../timer/useSecondTick.js';
@@ -20,7 +20,7 @@ import { finishQuestionOf, type FinishQuestionView } from './finishQuestion.js';
 import { sectionView, type TimerSectionView } from './sectionView.js';
 import { startOffer, type StartOffer } from './startOffer.js';
 import { TIMER_SECTION_FOCUS_ID, TIMER_TRAY_HEADING_FOCUS_ID } from './timerFocusIds.js';
-import { timerSectionMessages } from './timerSectionMessages.js';
+import { timerSectionMessages, type TimerSectionMessages } from './timerSectionMessages.js';
 import { trayRows, type TimerRecipe, type TrayRow, type TrayRowsInput } from './trayRows.js';
 
 /** "+ 5 min". */
@@ -53,6 +53,8 @@ type RowRef = Pick<TrayRow, 'id' | 'run'>;
 /** What the section draws and does. */
 export interface TimerSectionModel {
     readonly view: TimerSectionView;
+    /** The words the factory draws the parts with. */
+    readonly copy: { readonly section: TimerSectionMessages; readonly cooking: CookingMessages };
     readonly offer: StartOffer;
     readonly finish: FinishQuestionView | undefined;
     /** Said once, politely, after a Start: a higher `occurrence` says it again. */
@@ -131,6 +133,7 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
 
     return {
         view: sectionView({ ...viewInput, open, press }),
+        copy: { section: copy, cooking },
         offer,
         finish: finishQuestionOf(state.timers, recipeId, copy, locale),
         announcement,

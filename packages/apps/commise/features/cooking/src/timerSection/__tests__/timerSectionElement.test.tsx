@@ -1,0 +1,95 @@
+/**
+ * The section drawn from its mediator on web: the cook opens it, pauses, cancels, takes back and closes.
+ *
+ * Mutation lens: wire a button to another action, name a button without its timer, or open and close nothing, and a row
+ * fails.
+ */
+import { NO_TIMER } from '@kitchensink/cooking-core';
+import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { type FC, type ReactElement } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { makeCookingWrapper } from '../../__fixtures__/makeCookingWrapper.js';
+import { createTimerStore } from '../../timer/timerStore.js';
+import { doneRowForm } from '../openLayout.js';
+import { timerSectionElement } from '../timerSectionElement.js';
+import { useTimerSection } from '../useTimerSection.js';
+import { snugButtonHeight } from '@commise/ui/button';
+
+beforeEach(() => {
+    vi.useFakeTimers({ now: 1_000_000 });
+});
+
+afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+});
+
+const room = { width: 390, height: 844, scale: 1 };
+const focus = createFocusRequestStore();
+
+const Section: FC = () => {
+    const model = useTimerSection({
+        recipeId: 'r1',
+        recipeOf: () => undefined,
+        language: 'en',
+        locale: 'en-US',
+        press: 'tap',
+        scale: 1,
+        width: 358,
+        focus,
+        step: { stepIndex: 0, lines: ['Boil for 5 min.'], timerSeconds: 300, stepDigest: 'd' },
+    });
+    const section: ReactElement | null = timerSectionElement(model, { room, width: 358 });
+
+    return (
+        <>
+            <button type="button" onClick={model.start}>
+                begin
+            </button>
+            {section}
+        </>
+    );
+};
+
+const press = (name: string | RegExp) => {
+    act(() => {
+        fireEvent.click(screen.getByRole('button', { name }));
+    });
+};
+
+describe('timerSectionElement', () => {
+    it('opens the closed bar, pauses, resumes, cancels, takes back and closes', () => {
+        const { Wrapper } = makeCookingWrapper(createTimerStore(NO_TIMER));
+        render(
+            <Wrapper>
+                <FocusRequestProvider store={focus}>
+                    <Section />
+                </FocusRequestProvider>
+            </Wrapper>,
+        );
+
+        press('begin');
+        press(/Open\.$/u);
+        expect(screen.getByRole('heading', { name: '1 timer' })).toBeTruthy();
+        press(/^Pause .* timer$/u);
+        press(/^Resume .* timer$/u);
+        press(/^Cancel .* timer$/u);
+        press(/^Undo, .* timer$/u);
+        expect(screen.getByRole('button', { name: /^Pause .* timer$/u })).toBeTruthy();
+        press('Close');
+        expect(screen.queryByRole('heading', { name: '1 timer' })).toBeNull();
+        expect(screen.getByRole('button', { name: /Open\.$/u })).toBeTruthy();
+    });
+
+    it.each([1, 1.5, 2])('counts a row button as high as mdSnug draws it, at %s', (scale) => {
+        const { nameWidth } = doneRowForm(
+            ['x'],
+            { add: '', stop: '' },
+            { room: { ...room, width: 1200, scale }, width: 1000 },
+        );
+
+        expect(1000 - 88 - nameWidth).toBeCloseTo(2 * snugButtonHeight(scale, 'mdSnug'));
+    });
+});

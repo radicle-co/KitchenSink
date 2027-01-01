@@ -20,7 +20,7 @@ import { CookingSessionScreen } from './CookingSessionScreen.native.js';
 import { CookingStateNotice } from './CookingStateNotice.native.js';
 import type { CookingScreenProps } from './cookingViewProps.js';
 import { CookingBody } from './page/CookingBody.native.js';
-import { CookingDock } from './page/CookingDock.native.js';
+import { CookingDock } from './page/CookingDock.js';
 import { CookingDockActions } from './page/CookingDockActions.native.js';
 import { CookingDockSingle } from './page/CookingDockSingle.native.js';
 import { CookingEndReading } from './page/CookingEndReading.native.js';

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @module page/CookingDock — the foot of a cooking page that has no timer section (web): the loading page and the
+ * @module page/CookingDock — the foot of a cooking page that has no timer section, on both platforms: the loading page and the
  * message pages. The buttons, which its parent nests, on the dock's surface with the page's pads.
  *
  * @pattern Composite — the surface, the body and the foot nest here through `children`

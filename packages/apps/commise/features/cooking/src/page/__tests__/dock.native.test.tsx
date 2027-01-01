@@ -28,7 +28,7 @@ vi.mock('react-native', async (importOriginal) => {
 
 import { DockHeightContext } from '../../dockHeightContext.js';
 import { COOKING_FORWARD_FOCUS_ID } from '../../cookingFocusIds.js';
-import { CookingDock } from '../CookingDock.native.js';
+import { CookingDock } from '../CookingDock.js';
 import { CookingDockActions } from '../CookingDockActions.native.js';
 
 afterEach(() => {

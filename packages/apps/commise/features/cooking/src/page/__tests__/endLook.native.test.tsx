@@ -19,7 +19,7 @@ vi.mock('react-native', async (importOriginal) => {
     return { ...actual, useWindowDimensions: () => ({ ...actual.useWindowDimensions(), ...viewport }) };
 });
 
-import { CookingDock } from '../CookingDock.native.js';
+import { CookingDock } from '../CookingDock.js';
 import { CookingEnd } from '../CookingEnd.native.js';
 import { CookingEndReading } from '../CookingEndReading.native.js';
 import { CookingReading } from '../CookingReading.native.js';

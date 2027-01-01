@@ -21,7 +21,7 @@ vi.mock('react-native', async (importOriginal) => {
 });
 
 import { ComingBeside } from '../ComingBeside.native.js';
-import { CookingDock } from '../CookingDock.native.js';
+import { CookingDock } from '../CookingDock.js';
 import { CookingEndReading } from '../CookingEndReading.native.js';
 import { NowStepText } from '../NowStepText.native.js';
 import { PreviousStep } from '../PreviousStep.native.js';

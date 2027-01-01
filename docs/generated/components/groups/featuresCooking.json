@@ -5,15 +5,15 @@
     "layer": "feature",
     "coverage": {
         "components": 75,
-        "implementations": 141,
-        "props": 342,
+        "implementations": 140,
+        "props": 340,
         "documentedComponents": 75,
-        "implementationsWithModuleDoc": 94,
-        "implementationsWithComponentDoc": 141,
-        "documentedProps": 211,
-        "implementationsWithKind": 141,
+        "implementationsWithModuleDoc": 93,
+        "implementationsWithComponentDoc": 140,
+        "documentedProps": 209,
+        "implementationsWithKind": 140,
         "componentsWithPatternTag": 45,
-        "crossPlatformComponents": 67
+        "crossPlatformComponents": 66
     },
     "components": [
         {
@@ -2027,10 +2027,9 @@
                 "Composite — the surface, the body and the foot nest here through `children`"
             ],
             "platforms": [
-                "web",
-                "native"
+                "web"
             ],
-            "crossPlatform": true,
+            "crossPlatform": false,
             "propsDiverge": false,
             "documented": true,
             "implementations": [
@@ -2039,66 +2038,11 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDock.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/page",
-                    "moduleDoc": "page/CookingDock — the foot of a cooking page that has no timer section (web): the loading page and the\nmessage pages. The buttons, which its parent nests, on the dock's surface with the page's pads.",
+                    "moduleDoc": "page/CookingDock — the foot of a cooking page that has no timer section, on both platforms: the loading page and the\nmessage pages. The buttons, which its parent nests, on the dock's surface with the page's pads.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "page/CookingDock — the foot of a cooking page that has no timer section (web): the loading page and the"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Composite — the surface, the body and the foot nest here through `children`"
-                        }
-                    ],
-                    "description": "The dock.",
-                    "tags": [
-                        {
-                            "name": "componentKind",
-                            "text": "orchestration"
-                        }
-                    ],
-                    "detectedBy": "react-docgen-typescript",
-                    "exportKind": "named",
-                    "props": [
-                        {
-                            "name": "beyond",
-                            "type": "enum",
-                            "typeDetail": [
-                                "\"paperCalm\"",
-                                "\"readingGround\""
-                            ],
-                            "required": false,
-                            "defaultValue": null,
-                            "description": "The ground behind its round corners beyond a desktop's recipe column: the page's white unless given.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
-                        },
-                        {
-                            "name": "ground",
-                            "type": "enum",
-                            "typeDetail": [
-                                "\"paperRaised\"",
-                                "\"ringing\""
-                            ],
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The surface the dock is: amber where a one-row dock holds a ringing bar.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
-                        }
-                    ],
-                    "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [],
-                    "kind": "orchestration"
-                },
-                {
-                    "name": "CookingDock",
-                    "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDock.native.tsx",
-                    "dir": "packages/apps/commise/features/cooking/src/page",
-                    "moduleDoc": "page/CookingDock (native) — the foot of a cooking page that has no timer section: the loading page and the\nmessage pages. The buttons, which its parent nests, on the dock's surface with the page's pads.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "page/CookingDock (native) — the foot of a cooking page that has no timer section: the loading page and the"
+                            "text": "page/CookingDock — the foot of a cooking page that has no timer section, on both platforms: the loading page and the"
                         },
                         {
                             "name": "pattern",

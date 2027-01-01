@@ -10,17 +10,14 @@ import { renderWithRecipeClient } from '@commise/test-utils';
 import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { idleUnreachableRetry, makeIngredientView, makeRecipeDetail } from '../../__fixtures__/index.js';
 import { DetailTestScope } from '../../__fixtures__/detailScope.js';
 import { recipeMessages } from '../../messages.js';
-import { resetServingScale } from '../servingScale.js';
 import { RecipeDetailView } from '../RecipeDetailView.js';
 
 const { detail } = recipeMessages.en;
-
-beforeEach(resetServingScale);
 afterEach(cleanup);
 
 const render = (ui: ReactElement): ReturnType<typeof renderWithRecipeClient> =>

@@ -1,5 +1,6 @@
 /**
- * One attempt of one recipe: the stored answer, or a call that is reserved, sent, stored and settled.
+ * One attempt of one recipe: the stored answer, or a call that is reserved, sent, stored and settled. A stored
+ * answer that is a bare client error says nothing about the model, and is asked again.
  *
  * @pattern Reserve-then-settle
  */
@@ -14,6 +15,7 @@ import {
 
 import type { ConverseOutcome, ConverseRequest } from '../../src/BedrockConverseClient.js';
 import {
+    BedrockClientError,
     isBedrockAccessDeniedError,
     isBedrockInvalidRequestError,
     isBedrockThrottledError,
@@ -45,7 +47,14 @@ export interface PaidRequest {
 
 /** What came of it. */
 type CallResult =
-    | { readonly kind: 'attempt'; readonly attempt: Attempt }
+    | {
+          readonly kind: 'attempt';
+          readonly attempt: Attempt;
+          /** This call paid for it; a replay did not. */
+          readonly fresh: boolean;
+          /** The call just made ended in an error, with no answer of the model. */
+          readonly failed: boolean;
+      }
     | { readonly kind: 'stopModel'; readonly why: string }
     | {
           readonly kind: 'stopRun';
@@ -64,6 +73,9 @@ const SYSTEM_CLOCK: Clock = {
     now: () => Math.round(performance.now()),
     sleep: (milliseconds) => setTimeout(milliseconds),
 };
+
+/** The name that {@link BedrockClientError} itself has: an error the client could not place. */
+const BARE_ERROR = new BedrockClientError('').name;
 
 type PaidRun = Pick<Run, 'client' | 'ledger' | 'store' | 'limitMicros' | 'loggingChecked' | 'modelIds'>;
 
@@ -107,6 +119,7 @@ type Reply =
     | { readonly kind: 'arrived'; readonly outcome: ConverseOutcome; readonly milliseconds: number }
     | { readonly kind: 'failed'; readonly error: unknown; readonly milliseconds: number };
 
+/** @sideEffect Calls Bedrock. */
 async function send(run: PaidRun, request: PaidRequest, clock: Clock): Promise<Reply> {
     const { systemPrompt, userMessage, settings, candidate } = request;
     const asked: ConverseRequest = {
@@ -164,7 +177,11 @@ function record(run: PaidRun, request: PaidRequest, key: AttemptKey, reply: Repl
     };
 }
 
-/** The answer is on the disk before the money is settled. */
+/**
+ * The answer is on the disk before the money is settled.
+ *
+ * @sideEffect Writes the ledger and the store.
+ */
 function keep(run: PaidRun, request: PaidRequest, reservation: string, attempt: Attempt, reply: Reply): CallResult {
     run.store.add(attempt);
     run.ledger.settle(reservation, attempt.micros);
@@ -175,7 +192,7 @@ function keep(run: PaidRun, request: PaidRequest, reservation: string, attempt: 
         return { kind: 'stopRun', why: 'inputBeyondBound', attempt };
     }
 
-    return { kind: 'attempt', attempt };
+    return { kind: 'attempt', attempt, fresh: true, failed: reply.kind === 'failed' };
 }
 
 /** @returns What a stored answer to this request is known by. Pure. */
@@ -189,7 +206,32 @@ export function attemptKeyOf(request: PaidRequest): AttemptKey {
     };
 }
 
-/** An outage is charged in full; a call that was refused or throttled cost nothing. */
+/** @returns The stored answer that stands for this request, if it is not one to ask again. Pure. */
+export function storedAttempt(store: Run['store'], request: PaidRequest): Attempt | undefined {
+    const stored = store.find(attemptKeyOf(request));
+
+    return stored?.answer.kind === 'none' && stored.answer.why === BARE_ERROR ? undefined : stored;
+}
+
+/** Whether the call ended in an error and left no answer of the model: a timeout, or one the client cannot place. Pure. */
+export const endedInError = ({ answer }: Attempt): boolean => answer.kind === 'none' && answer.why.endsWith('Error');
+
+/** Whether a stored answer to this request is there and is asked again. Pure. */
+export const isAskedAgain = (store: Run['store'], request: PaidRequest): boolean =>
+    store.find(attemptKeyOf(request)) !== undefined && storedAttempt(store, request) === undefined;
+
+/** A replay. An input over its bound stays a stop: the bound is wrong, and only a changed one may go on. */
+function replay(request: PaidRequest, attempt: Attempt): CallResult {
+    return (attempt.inputTokens ?? 0) > boundOf(request)
+        ? { kind: 'stopRun', why: 'inputBeyondBound', attempt }
+        : { kind: 'attempt', attempt, fresh: false, failed: false };
+}
+
+/**
+ * An outage is charged in full; a call that was refused or throttled cost nothing.
+ *
+ * @sideEffect Writes the ledger.
+ */
 function closeRefused(run: PaidRun, reservation: string, fate: Refusal, worst: number): void {
     if (fate === 'outage') {
         run.ledger.settle(reservation, worst);
@@ -226,10 +268,10 @@ export async function paidCall(run: PaidRun, request: PaidRequest, clock: Clock 
     }
 
     const key = attemptKeyOf(request);
-    const stored = run.store.find(key);
+    const stored = storedAttempt(run.store, request);
 
     if (stored !== undefined) {
-        return { kind: 'attempt', attempt: stored };
+        return replay(request, stored);
     }
 
     const worst = worstCaseOf(request);

@@ -94,6 +94,8 @@ const AuthFrame: FC<AuthScreenFrameProps & { readonly bind: ScrollBind }> = ({ c
                                 contentContainerStyle={styles.container}
                                 keyboardShouldPersistTaps="handled"
                                 keyboardDismissMode="on-drag"
+                                // No drag handler: a drag blurs the field here (`keyboardDismissMode`), which lets it go.
+                                onScrollToTop={reveal.onCookScroll}
                                 onLayout={reveal.onViewportLayout}
                             >
                                 {children}

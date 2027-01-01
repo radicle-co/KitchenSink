@@ -31,3 +31,4 @@
 export { emitLogRecord } from './logSink.js';
 export { NestRoutedLogger } from './NestRoutedLogger.js';
 export { createServiceLogger } from './serviceLogger.js';
+export { reportableError } from './reportableError.js';

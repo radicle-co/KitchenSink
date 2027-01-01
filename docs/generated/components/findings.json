@@ -2,13 +2,13 @@
     "schemaVersion": 2,
     "counts": {
         "boolean-prop-selects-subtree": 8,
-        "cross-platform-props-diverge": 34,
+        "cross-platform-props-diverge": 35,
         "missing-component-doc": 161,
         "missing-module-doc": 24,
-        "platform-singleton": 131,
+        "platform-singleton": 130,
         "ref-api": 26,
         "undeclared-kind": 176,
-        "undocumented-prop": 259
+        "undocumented-prop": 261
     },
     "findings": [
         {
@@ -3300,16 +3300,6 @@
             "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `DataSourcesStates` in packages/apps/commise/features/recipes/src/dataSources/DataSourcesStates.native.tsx (docs/CODING_STANDARDS.md §11.2)",
             "evidence": [
                 "packages/apps/commise/features/recipes/src/dataSources/DataSourcesStates.native.tsx#DataSourcesStates"
-            ]
-        },
-        {
-            "rule": "platform-singleton",
-            "severity": "review",
-            "component": "featuresRecipes/detail/CookMarksProvider",
-            "sourcePath": "packages/apps/commise/features/recipes/src/detail/CookMarksProvider.tsx",
-            "message": "a package that ships to both platforms has only one leaf of this component",
-            "evidence": [
-                "web"
             ]
         },
         {
@@ -7144,6 +7134,37 @@
             "evidence": [
                 "web: exit ingredients place",
                 "native: exit ingredients narrow place"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/page/CookingAside",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingAside.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "scrollerLabel"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/page/CookingAside",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingAside.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "scrollerLabel"
+            ]
+        },
+        {
+            "rule": "cross-platform-props-diverge",
+            "severity": "review",
+            "component": "featuresCooking/page/StepWords",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/StepWords.tsx",
+            "message": "the web and native leaves declare different prop names",
+            "evidence": [
+                "web: rowPx text time typeRole",
+                "native: drawn text time typeRole"
             ]
         },
         {

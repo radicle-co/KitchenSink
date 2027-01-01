@@ -211,7 +211,7 @@ export class AuthMiddleware implements NestMiddleware {
         } catch (error) {
             this.logger.warn(
                 `Could not register test principal ${userId}; its self-purge will 404 until a later request succeeds.`,
-                error instanceof Error ? error.stack : String(error),
+                { error },
             );
         }
     }

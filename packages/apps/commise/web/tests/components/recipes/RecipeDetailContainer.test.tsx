@@ -20,7 +20,7 @@ import { LocaleProvider } from '@commise/i18n/react';
 import { recipeQueries } from '@kitchensink/recipe-service-client';
 import { RecipeServiceProvider } from '@kitchensink/recipe-service-client/hooks';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState, type ReactElement, type ReactNode } from 'react';
+import { useState, type FC, type ReactElement, type ReactNode } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { act, screen, waitFor, within } from '@testing-library/react';
@@ -41,21 +41,44 @@ import { commonMessages } from '@commise/features-core/common';
 import { buttonSurfaceClass } from '@commise/ui/button';
 import { SnackbarHost } from '@commise/ui/snackbar';
 
-import { CookMarksProvider } from '@commise/features-recipes';
+import { createKeptSessionStore, KeptSessionContext } from '@commise/features-recipes/session';
 import { renderWithRecipeClient, withFoodClient as withFoodClientOnly } from '@commise/test-utils';
 
 import { RecipeDetailContainer } from '@/components/recipes/RecipeDetailContainer';
 
 import { makeRecipeDetail } from './__fixtures__/recipeFixtures';
 
+/** A fresh in-memory kept session per mount, as an app root mounts one; it writes nothing. */
+const KeptScope: FC<{ readonly children: ReactNode }> = ({ children }) => {
+    const [kept] = useState(() => {
+        const store = createKeptSessionStore({
+            port: {
+                read: () => Promise.resolve(null),
+                write: () => Promise.resolve({ ok: true }),
+                remove: () => Promise.resolve(undefined),
+                keys: () => Promise.resolve([]),
+            },
+            exclusiveOf: () => undefined,
+            now: () => new Date().toISOString(),
+            report: () => undefined,
+            warn: () => undefined,
+        });
+        void store.scope('user_test');
+
+        return store;
+    });
+
+    return <KeptSessionContext value={kept}>{children}</KeptSessionContext>;
+};
+
 /**
- * The container under the providers each app root mounts around it: the food client and the session's cook-marks
- * scope (blueprint A13). The marks are kept in the tab's `sessionStorage`, which is cleared after every test.
+ * The container under the providers each app root mounts around it: the food client and the kept session, a fresh one
+ * per mount.
  */
 const withFoodClient = (ui: ReactElement): ReactElement =>
     withFoodClientOnly(
         <SnackbarHost>
-            <CookMarksProvider subject="user_test">{ui}</CookMarksProvider>
+            <KeptScope>{ui}</KeptScope>
         </SnackbarHost>,
     );
 

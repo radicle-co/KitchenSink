@@ -345,3 +345,39 @@ describe('what every search copy and food read (SSM, never an export)', () => {
         expect(Object.values(outputs).filter((output) => output.Export !== undefined)).toEqual([]);
     });
 });
+
+describe('the logical ids of this stack', () => {
+    // CloudFormation replaces a resource whose logical id changes, and a replaced secret loses the key that food signs
+    // with.
+    it.each(['prod', 'sandbox'])('are unchanged at %s', (stage) => {
+        const { Resources } = synth(stage, FORWARDER_ARN).toJSON() as { Resources: Record<string, unknown> };
+
+        expect(new Set(Object.keys(Resources))).toStrictEqual(
+            new Set([
+                'CachePolicyIdParameter9DE4D950',
+                'KeyGroupIdParameter3B22FE1F',
+                'KeyPairIdParameterABEC5A63',
+                'OriginAccessControlIdParameter18E82AB9',
+                'OriginRequestPolicyIdParameter2F922380',
+                'SearchCachePolicyEB9A224D',
+                'SearchOriginAccessControl35FF6673',
+                'SearchOriginRequestPolicy4A1BDE2C',
+                'SigningKey1',
+                'SigningKey1PublicKey448806BF',
+                'SigningKey1Secret95DF3295',
+                'SigningKeyGroup48DA3F97',
+                'SigningKeyProviderLogGroup111512DC',
+                'SigningKeyProviderLogGroupDrainD8B34834',
+                'SigningKeyProviderframeworkonEventF00BFA5F',
+                'SigningKeyProviderframeworkonEventServiceRole30C2A372',
+                'SigningKeyProviderframeworkonEventServiceRoleDefaultPolicyB864B068',
+                'SigningKeyProvisionerDAF8E697',
+                'SigningKeyProvisionerLogGroupDrain42FB52A7',
+                'SigningKeyProvisionerLogGroupFD17740B',
+                'SigningKeyProvisionerRoleAD306860',
+                'SigningKeyProvisionerRoleDefaultPolicy17F855EC',
+                'SigningKeySecretParameter40A0C0B4',
+            ]),
+        );
+    });
+});

@@ -296,27 +296,38 @@ confirmation, make it public, and read it signed out. Revoke it as staff and rea
   T084, slice B2).
 - **FR-012c**: A public version is written in the language of the source recipe's steps, for every language the
   platform's language detector supports. There is no list of languages and no per-language reviewer: the cook's review
-  before publishing is the language check, beyond the output check of `027-FR-040`. Two reasons keep a recipe Private only. `languageUnsupported`: the detector
-  or the platform's Unicode and locale data cannot handle the language. `languageUncertain`: the language cannot be
-  decided with confidence. The server finds the language in this order:
-    1. It takes the steps text and removes the ingredient-name spans, digits and units.
+  before publishing is the language check, beyond the output check of `027-FR-040`. Two reasons keep a recipe Private
+  only. `languageUnsupported`: the platform's Unicode and locale data cannot handle a language that was decided.
+  `languageUncertain`: the language cannot be decided with confidence, or the page declares a language that the detector
+  does not know. When the page declares none, a recipe in such a language can be read as another one. The server finds
+  the language in this order:
+    1. It takes the steps text and removes links, hashtags and @names, the ingredient-name spans, and numbers with their
+       unit symbols. Unit words stay. When the page declares a language that the detector does not know, the language is
+       uncertain: the detector would name its nearest neighbor with confidence.
     2. It detects the language of each sentence and skips a sentence too short to judge.
-    3. A sentence is confidently detected when the detector's confidence is at least a stated threshold. Among the
-       confidently detected sentences, the language with the most letters wins. There is no share threshold, so a recipe
-       that mixes languages keeps its leading language, and a mix is never a refusal and never unsure. A tie in letters
-       goes to the declared tag (step 4) when it is among the tied languages, and otherwise to the language of the first
-       confident sentence. The one threshold is calibrated on the golden fixtures, mixed-language ones included (T183).
-    4. With no confidently detected sentence, it uses the page's declared language (the page `lang` or JSON-LD
+    3. A sentence is confidently detected when the detector's confidence is at least a stated threshold. Among them the
+       language with the most text leads, counted in letters and marks, where one Chinese, Japanese or Korean letter
+       counts as two, because it says more. A recipe that mixes two languages keeps its leading language. Nothing leads
+       in two cases. The sentences that are long enough but not confident could turn the result: if those that read best
+       as another language all belonged to the strongest other language, it would hold more text than the leader. Or
+       three or more languages are confident and none has half of the confident text. Then step 4 decides. A tie in
+       letters goes to the declared tag (step 4) when it is among the tied languages, and otherwise to the language of
+       the first confident sentence. The one threshold is calibrated on the golden fixtures, mixed-language ones
+       included (T183).
+    4. With no leading language, it uses the page's declared language (the page `lang` or JSON-LD
        `inLanguage`, carried on the import evidence as `evidence.page.language`), but only when that tag equals the
        detector's top candidate for the whole text.
     5. Otherwise the language is uncertain and the recipe stays Private only (`languageUncertain`). A recipe is
-       **unsure** when it has no confidently detected sentence and its declared tag does not equal the top candidate.
+       **unsure** when these steps decide no language. Two answers are also uncertain: Malay, unless the page declares
+       it, because Indonesian reads the same to the detector; and Croatian, when the page declares Serbian.
     6. When the language is decided, the server stores it, then checks that the platform can handle it: a language
        profile can be derived for it (027). If not, the recipe stays Private only (`languageUnsupported`).
 
-    A declared tag is cut to its lower-case primary subtag, and a tag with no primary subtag of 2 or 3 letters, and
-    `und`, read as no language. The result is stored on the source record (`recipe_source_records.language`, a BCP 47
-    primary subtag of 2 or 3 lower-case letters, set at the import save). Ingredient names pass through into the public version exactly as the cook wrote them, in any script.
+    A declared tag is brought to the platform's short form (`iw` is `he`, `cmn` is `zh`), then cut to its lower-case
+    primary subtag, and `nb` is `no`. A tag with no primary subtag of 2 or 3 letters, `und`, `mul`, `mis`, `zxx`, and
+    one that the platform has no name for, read as no language. The result is stored on the source record
+    (`recipe_source_records.language`, a BCP 47 primary subtag of 2 or 3 lower-case letters, set at the import save).
+    Ingredient names pass through into the public version exactly as the cook wrote them, in any script.
 
 - **FR-013**: The classification MUST be one pure rule that reads the detected evidence, the cook's statement, the live
   site claim, the honoured-licence list, the federal-publisher list and the paid-site list. A missing or unreadable
@@ -748,9 +759,10 @@ is never charged to a cook's uses (FR-081).
 
 ### Measurable Outcomes
 
-- **SC-001**: In a human audit of 200 public versions, 0 drop or change an amount, time, temperature or ingredient
-  from the cook's copy. The audit also counts the safety lines (`027-FR-041` categories 2 to 7) in each version and finds
-  each one kept.
+- **SC-001**: In 200 public versions read by an agent, and never called checked by a person, 0 drop, change or add an
+  amount, time, temperature or ingredient of the cook's copy. The reading also finds each safety line (`027-FR-041`
+  categories 2 to 7) kept. Every result that passes the checks is read, with ten planted faults among them, and a
+  reading that misses one does not count. The owner reads the thirty hardest himself.
 - **SC-002**: 0 public versions are published whose wording check against their source exceeds the threshold, at any
   save (measured from the source records).
 - **SC-003**: 0 public versions exist from an opted-out publisher, paid content

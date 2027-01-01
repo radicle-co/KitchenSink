@@ -9,9 +9,11 @@
  * specs.
  */
 import { describe, it, expect, vi } from 'vitest';
+import { RecipeErrorCode } from '@kitchensink/recipe-core';
 
 import { RecipesController } from '../recipes.controller.js';
 import type { RecipesService } from '../recipes.service.js';
+import type { RecipeAddressDal } from '../dal/recipeAddress.dal.js';
 import type { AnalyticsService } from '../../analytics/analytics.service.js';
 import type { Principal } from '../../auth/principal.js';
 import type { CreateRecipeDto } from '../dto/createRecipe.dto.js';
@@ -68,6 +70,10 @@ function makeController(
     service: RecipesService,
     analytics: ReturnType<typeof fakeAnalytics> = fakeAnalytics(),
     rebind: Pick<IngredientRebindService, 'rebind'> = { rebind: vi.fn() },
+    // Unless a case says otherwise, the address already is the row id.
+    addresses: Pick<RecipeAddressDal, 'findRowId'> = {
+        findRowId: vi.fn((address: string) => Promise.resolve(address)),
+    },
 ): RecipesController {
     // ⚠️ The assembler is a stub here on purpose: none of these cases drives the nutrition-batch route, which
     // is the only one that reaches it. `recipeNutritionBatch.controller.test.ts` is where that route is pinned.
@@ -76,6 +82,7 @@ function makeController(
         {} as unknown as RecipeDetailAssembler,
         analytics as unknown as AnalyticsService,
         rebind as IngredientRebindService,
+        addresses as RecipeAddressDal,
     );
 }
 
@@ -117,15 +124,42 @@ describe('RecipesController', () => {
         expect(list).toHaveBeenCalledWith(OWNER, query);
     });
 
-    it('getById delegates the owner key + id', async () => {
+    // The address is turned into the row id once; the read, the counts and the recorded view all take the row id.
+    it('getById delegates the owner key + the row id its address names', async () => {
         const getById = vi.fn().mockResolvedValue(RESPONSE);
-        const controller = makeController(fakeService({ getById }));
+        const analytics = fakeAnalytics();
+        const findRowId = vi.fn().mockResolvedValue('row-1');
+        const controller = makeController(fakeService({ getById }), analytics, { rebind: vi.fn() }, { findRowId });
 
         const result = await controller.getById(PRINCIPAL, 'r-1', CALLER);
 
+        expect(findRowId).toHaveBeenCalledWith('r-1');
         // A READ, so the full food-latency budget: a slightly slower right answer beats a degraded one.
-        expect(getById).toHaveBeenCalledWith({ viewerId: OWNER, id: 'r-1', caller: CALLER, budget: 'read' });
+        expect(getById).toHaveBeenCalledWith({
+            viewerId: OWNER,
+            id: 'row-1',
+            askedAs: 'r-1',
+            caller: CALLER,
+            budget: 'read',
+        });
+        expect(analytics.readImpactSignals).toHaveBeenCalledWith('row-1');
+        expect(analytics.capture).toHaveBeenCalledWith(expect.objectContaining({ recipeId: 'row-1' }));
         expect(result).toBe(RESPONSE);
+    });
+
+    it('getById reads, counts and records nothing for an address that names no recipe', async () => {
+        const getById = vi.fn();
+        const analytics = fakeAnalytics();
+        const findRowId = vi.fn().mockResolvedValue(undefined);
+        const controller = makeController(fakeService({ getById }), analytics, { rebind: vi.fn() }, { findRowId });
+
+        await expect(controller.getById(PRINCIPAL, 'r-1', CALLER)).rejects.toMatchObject({
+            code: RecipeErrorCode.RECIPE_NOT_FOUND,
+            message: 'Recipe r-1 not found.',
+        });
+        expect(getById).not.toHaveBeenCalled();
+        expect(analytics.readImpactSignals).not.toHaveBeenCalled();
+        expect(analytics.capture).not.toHaveBeenCalled();
     });
 
     // ⛔ REWRITTEN (not relaxed) for the three write routes below: each also asserts the caller's bearer is

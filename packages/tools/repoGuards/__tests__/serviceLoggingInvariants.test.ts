@@ -6,7 +6,8 @@
  *
  * L1 to L6 are about a service's logging; L7, on the hooks that clean reports, says on its own docblock what it
  * reads. L7 finds its subjects by the import and the call, not by the manifest, and is proven against its own planted
- * starts rather than the fake service below.
+ * starts rather than the fake service below. L8 reads only `.stack` reads, in the services that write their logs through
+ * the shared sink. L9 reads only whether a logger call of an error handler names its error, in recipe-service alone.
  *
  * Each logging gate catches one shape: **a log line silently goes nowhere, and an absence of logs is what a
  * healthy quiet system looks like.** That is the worst failure mode an observability component has, and this
@@ -625,6 +626,135 @@ const VIOLATING_SERVICE: DiscoveredService = {
         },
     ],
 };
+
+/**
+ * Each `.stack` read of a file: the sink writes the stack, so no service does. Other ways to make a text of an error are
+ * not checked here. Pure.
+ */
+function stackReads(source: SourceFile): string[] {
+    const reads: string[] = [];
+
+    visit(parse(source), (node) => {
+        if (ts.isPropertyAccessExpression(node) && node.name.text === 'stack') {
+            reads.push(source.file);
+        }
+    });
+
+    return reads;
+}
+
+/** The services that write their logs through the shared sink: their sources under `src/`. Pure. */
+function sinkUserSources(services: readonly DiscoveredService[]): readonly SourceFile[] {
+    return services
+        .filter((service) => usesSink(service))
+        .flatMap((service) => runtimeSources(service).filter((source) => source.file.includes('/src/')));
+}
+
+describe('no service writes a stack itself', () => {
+    it('L8 reads no `.stack` under src/', () => {
+        const sources = sinkUserSources(discoverServices());
+
+        expect(sources).not.toEqual([]);
+        expect(sources.flatMap((source) => stackReads(source))).toEqual([]);
+    });
+
+    it('L8 reads a service for its import of the sink, and reports a read but not one in a comment', () => {
+        const planted: DiscoveredService = {
+            name: 'planted-service',
+            packageName: '@kitchensink/planted-service',
+            sources: [
+                {
+                    file: 'packages/services/planted-service/src/a.ts',
+                    contents: [
+                        `import { NestRoutedLogger } from '${PACKAGE}';`,
+                        '// error.stack',
+                        'logger.warn(line, error instanceof Error ? error.stack : String(error));',
+                    ].join('\n'),
+                },
+            ],
+        };
+
+        expect(sinkUserSources([planted]).flatMap((source) => stackReads(source))).toEqual([
+            'packages/services/planted-service/src/a.ts',
+        ]);
+    });
+});
+
+/** Whether the node is, or holds, a use of the name. Pure. */
+function usesName(root: ts.Node, name: string): boolean {
+    let used = false;
+
+    visit(root, (node) => {
+        used ||= ts.isIdentifier(node) && node.text === name;
+    });
+
+    return used;
+}
+
+/** The name of the error that a node starts to handle: a `catch`, or a function that takes `error`. Pure. */
+function errorHandledBy(node: ts.Node, file: ts.SourceFile): string | undefined {
+    if (ts.isCatchClause(node)) {
+        return node.variableDeclaration?.name.getText(file);
+    }
+
+    return ts.isArrowFunction(node) && node.parameters.some(({ name }) => name.getText(file) === 'error')
+        ? 'error'
+        : undefined;
+}
+
+/** Each line that an error handler logs without naming its error. Pure. */
+function linesWithoutTheirError(source: SourceFile): string[] {
+    const file = parse(source);
+    const lost: string[] = [];
+
+    const walk = (node: ts.Node, outer: string | undefined): void => {
+        const handled = errorHandledBy(node, file) ?? outer;
+
+        if (
+            handled !== undefined &&
+            ts.isCallExpression(node) &&
+            /logger\.(?:warn|error)$/iu.test(node.expression.getText(file)) &&
+            !node.arguments.some((argument) => usesName(argument, handled))
+        ) {
+            lost.push(node.arguments.at(0)?.getText(file) ?? '');
+        }
+
+        ts.forEachChild(node, (child) => {
+            walk(child, handled);
+        });
+    };
+
+    walk(file, undefined);
+
+    return lost;
+}
+
+describe('no error handler of recipe-service logs a line without its error', () => {
+    it('L9 names every line that does, and why', () => {
+        const sources = discoverServices()
+            .filter((service) => service.name === 'recipe-service')
+            .flatMap((service) => runtimeSources(service).filter((source) => source.file.includes('/src/')));
+
+        // Two lines say their reason themselves: the passed request deadline, and a stored origin that cannot be read.
+        expect(
+            sources
+                .flatMap((source) => linesWithoutTheirError(source))
+                .sort((left, right) => left.localeCompare(right)),
+        ).toEqual([
+            expect.stringContaining('the request deadline passed in a database call'),
+            'unreadableOriginLine(recipe)',
+        ]);
+    });
+
+    it('L9 reports a lost error, in a catch and in a callback', () => {
+        const contents = [
+            "try { f(); } catch (e) { this.logger.warn('a', {}); this.logger.warn('named', { e }); }",
+            "g({ h: (t, error) => { logger.error('b', {}); } });",
+        ].join('\n');
+
+        expect(linesWithoutTheirError({ file: 'a.ts', contents })).toEqual(["'a'", "'b'"]);
+    });
+});
 
 describe('every service that adopted the shared logger actually routes through it', () => {
     const services = discoverServices();

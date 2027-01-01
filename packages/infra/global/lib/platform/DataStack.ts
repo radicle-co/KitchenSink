@@ -37,6 +37,7 @@ import {
     roleModelStatements,
     type DatabaseService,
 } from '@kitchensink/db-schema-guard';
+import { fingerprintKeyringSecretName } from '@kitchensink/recipe-core/public-version/fingerprint-keyring-name';
 
 import { domainParameterName } from './DomainStack.js';
 import { addMediaDelivery } from './mediaDelivery.js';
@@ -206,6 +207,26 @@ export class DataStack extends Stack {
             'Secret',
             `kitchensink/${stageTag}/identity/keys`,
         );
+
+        // The keys of the fingerprints of public version sources (FR-050a). Here and not in a recipe stack: this stack
+        // is deployed at both base stages, and a preview reads its base stage's.
+        // ⛔ NEVER CHANGE `generateSecretString`: CloudFormation answers a change with a NEW value, and every stored
+        // fingerprint is lost with key 1. A new version is added by an operator, who writes the whole JSON with every
+        // version, each named once (`PutSecretValue`).
+        // If a deploy says that this name exists, import the secret into the stack. Never delete it.
+        new secretsmanager.Secret(this, 'FingerprintKeyring', {
+            secretName: fingerprintKeyringSecretName(stageTag),
+            description: 'Keys of the fingerprints of public version sources, by version (FR-050a)',
+            generateSecretString: {
+                secretStringTemplate: '{}',
+                generateStringKey: '1',
+                passwordLength: 64,
+                excludePunctuation: true,
+                includeSpace: false,
+            },
+            // Not plain RETAIN: a rolled-back first deploy would leave the name behind and refuse every later one.
+            removalPolicy: stageTag === 'prod' ? RemovalPolicy.RETAIN_ON_UPDATE_OR_DELETE : RemovalPolicy.DESTROY,
+        });
 
         this.migrationPlanSecret = new secretsmanager.Secret(this, 'MigrationPlanSecret', {
             description: 'Deployment bootstrap instructions for pg_trgm extension',

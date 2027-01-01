@@ -24,6 +24,7 @@ import {
 } from '@kitchensink/recipe-core/source-event-names';
 import { METRIC_STAGE_DIMENSION } from '@kitchensink/metric-dimensions';
 import { recipeDatabaseNameForStage } from '@kitchensink/recipe-core/database-name';
+import { fingerprintKeyringSecretName } from '@kitchensink/recipe-core/public-version/fingerprint-keyring-name';
 
 import { RecipeSchemaStack } from '../lib/RecipeSchemaStack.js';
 import {
@@ -1502,6 +1503,145 @@ describe('the hold-clear volume alarm (ADR-0106)', () => {
         });
 
         expect(Object.keys(matching)).toHaveLength(0);
+    });
+});
+
+describe('the public-reader signing key (003A)', () => {
+    const conditionKey = 'secretsmanager:ResourceTag/kitchensink:base-stage';
+
+    type Statement = { Action?: string | string[]; Resource?: unknown; Condition?: object };
+
+    interface Policy {
+        readonly Properties: {
+            readonly Roles: { Ref?: string }[];
+            readonly PolicyDocument: { Statement: Statement[] };
+        };
+    }
+
+    /** The logical id and statements of each inline policy attached to the role whose logical id has this prefix. */
+    function policiesOf(template: Template, rolePrefix: string): readonly [string, Statement[]][] {
+        return Object.entries(template.findResources('AWS::IAM::Policy') as Record<string, Policy>)
+            .filter(([, policy]) => policy.Properties.Roles.some((role) => role.Ref?.startsWith(rolePrefix)))
+            .map(([id, policy]) => [id, policy.Properties.PolicyDocument.Statement]);
+    }
+
+    const secretStatements = (template: Template, rolePrefix: string): readonly Statement[] =>
+        policiesOf(template, rolePrefix)
+            .flatMap(([, statements]) => statements)
+            .filter((statement) => [statement.Action].flat().some((action) => action?.startsWith('secretsmanager:')));
+
+    it.each([
+        ['prod', 'prod'],
+        ['pr-73', 'sandbox'],
+    ])('gives the %s container the signing secret of the %s base stage', (stage, baseStage) => {
+        const template = synthTemplate(stage, baseStage);
+        const parameters = template.findParameters('*', {
+            Default: `/kitchensink/${baseStage}/public-reader/signing-key-secret-arn`,
+        });
+        const [parameterId] = Object.keys(parameters);
+
+        template.hasResourceProperties('AWS::ECS::TaskDefinition', {
+            ContainerDefinitions: [
+                Match.objectLike({
+                    Secrets: [{ Name: 'RECIPE_PUBLIC_READER_SIGNING_KEY', ValueFrom: { Ref: parameterId } }],
+                }),
+            ],
+        });
+    });
+
+    it.each([
+        ['prod', 'prod'],
+        ['pr-73', 'sandbox'],
+    ])('lets the %s execution role read the key by its tag, at the %s stage only', (stage, baseStage) => {
+        const template = synthTemplate(stage, baseStage);
+        const [pointerId] = Object.keys(
+            template.findParameters('*', { Default: `/kitchensink/${baseStage}/public-reader/signing-key-secret-arn` }),
+        );
+        // Two statements: CDK's own one for the pointer's ARN, and this grant.
+        expect(secretStatements(template, 'RecipeTaskExecutionRole')).toStrictEqual([
+            {
+                Action: 'secretsmanager:GetSecretValue',
+                Effect: 'Allow',
+                Resource: 'arn:aws:secretsmanager:us-east-1:123456789012:secret:*',
+                Condition: {
+                    StringEquals: {
+                        'secretsmanager:ResourceTag/kitchensink:key': 'public-reader-signing',
+                        [conditionKey]: baseStage,
+                    },
+                },
+            },
+            {
+                Action: ['secretsmanager:GetSecretValue', 'secretsmanager:DescribeSecret'],
+                Effect: 'Allow',
+                Resource: { Ref: pointerId },
+            },
+        ]);
+        // The API itself reads only the fingerprint keyring, never this key.
+        expect(
+            secretStatements(template, 'RecipeApiTaskRole').filter(
+                (statement) => !JSON.stringify(statement).includes('fingerprint-keyring'),
+            ),
+        ).toStrictEqual([]);
+    });
+
+    it('starts the service only after the execution role may read the key', () => {
+        const template = synthTemplate('prod', 'prod');
+        const [executionPolicy] = policiesOf(template, 'RecipeTaskExecutionRole').map(([id]) => id);
+        const services = Object.values(
+            template.findResources('AWS::ECS::Service') as Record<string, { readonly DependsOn: string[] }>,
+        );
+
+        expect(executionPolicy).toBeDefined();
+        expect(services.flatMap((service) => service.DependsOn)).toContain(executionPolicy);
+    });
+});
+
+describe('the read of the fingerprint keyring (FR-050a)', () => {
+    it.each([
+        ['prod', 'prod'],
+        ['pr-73', 'sandbox'],
+    ])('lets the %s API read the %s keyring and no other, by name', (stage, baseStage) => {
+        const name = fingerprintKeyringSecretName(baseStage);
+        const template = synthTemplate(stage, baseStage);
+        const statements = Object.values(template.findResources('AWS::IAM::Policy'))
+            .flatMap(
+                (policy: { Properties?: { PolicyDocument?: { Statement?: unknown[] } } }) =>
+                    policy.Properties?.PolicyDocument?.Statement ?? [],
+            )
+            .filter((statement) => JSON.stringify(statement).includes('fingerprint-keyring'));
+
+        expect(statements).toEqual([
+            {
+                Action: ['secretsmanager:GetSecretValue', 'secretsmanager:DescribeSecret'],
+                Effect: 'Allow',
+                Resource: {
+                    'Fn::Join': [
+                        '',
+                        [
+                            'arn:',
+                            { Ref: 'AWS::Partition' },
+                            `:secretsmanager:us-east-1:123456789012:secret:${name}-??????`,
+                        ],
+                    ],
+                },
+            },
+        ]);
+        expect(() => {
+            template.hasResourceProperties('AWS::ECS::TaskDefinition', {
+                ContainerDefinitions: [
+                    Match.objectLike({
+                        Environment: Match.arrayWith([{ Name: 'FINGERPRINT_KEYRING_SECRET', Value: name }]),
+                    }),
+                ],
+            });
+        }).not.toThrow();
+    });
+
+    it('makes no keyring of its own', () => {
+        expect(
+            Object.keys(synthSchemaTemplate('pr-73', 'sandbox').findResources('AWS::SecretsManager::Secret')),
+        ).toEqual([]);
+        expect(Object.keys(synthTemplate('prod', 'prod').findResources('AWS::SecretsManager::Secret'))).toEqual([]);
     });
 });
 

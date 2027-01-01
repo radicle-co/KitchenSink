@@ -21,6 +21,8 @@
     "scripts": {
         "build": "tsc -p tsconfig.build.json",
         "test": "vitest run",
+        "bakeOff:reading": "vite-node scripts/bakeOff/reading.ts",
+        "bakeOff:writing": "vite-node scripts/bakeOff/writing.ts",
         "test:integration": "vitest run --config vitest.integration.config.ts",
         "lint": "eslint .",
         "typecheck": "tsc --noEmit",
@@ -31,12 +33,17 @@
         "@kitchensink/eslint": "*",
         "@kitchensink/prettier": "*",
         "@kitchensink/recipe-core": "*",
+        "@kitchensink/recipe-import-core": "*",
         "@kitchensink/service-test-harness": "*",
         "@kitchensink/typescript": "*",
         "@kitchensink/vitest": "*",
+        "@kitchensink/wording-fingerprint": "*",
+        "@types/jsdom": "^30.0.0",
         "eslint": "^10.0.3",
+        "jsdom": "^30.0.1",
         "prettier": "^3.10.1",
         "typescript": "^6.0.3",
+        "vite-node": "^6.0.0",
         "vitest": "^4.1.12"
     },
     "engines": {

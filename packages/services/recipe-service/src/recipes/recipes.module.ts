@@ -20,6 +20,7 @@ import {
     RECIPE_LINE_VERIFICATIONS_DAL,
 } from './recipes.tokens.js';
 import { RecipesDal } from './dal/recipes.dal.js';
+import { RecipeAddressDal } from './dal/recipeAddress.dal.js';
 import { RecipeSourceEvidenceDal } from './dal/recipeSourceEvidence.dal.js';
 import { SourceCorrectionsDal } from './dal/sourceCorrections.dal.js';
 import { SourceHoldClearsDal } from './dal/sourceHoldClears.dal.js';
@@ -123,6 +124,11 @@ import { CURATION_DISAGREEMENT_SINK, emitCurationDisagreement, ParseJobMatchView
             provide: RECIPES_DAL,
             inject: [DrizzleProvider],
             useFactory: (db: RecipeDrizzle): RecipesDal => new RecipesDal(db),
+        },
+        {
+            provide: RecipeAddressDal,
+            inject: [DrizzleProvider],
+            useFactory: (db: RecipeDrizzle): RecipeAddressDal => new RecipeAddressDal(db),
         },
         // Migration 0086 — the append-only evidence of every third-party source ever stated. Stateless: each call takes the
         // write's own transaction; its one committed read serves the owner-only hints on a detail response.

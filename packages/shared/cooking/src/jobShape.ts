@@ -5,7 +5,8 @@
  * reading {@link stepWaitsOf}), and a discriminated union for the rows and the total. `rowOf` reads the step class with
  * a switch that returns from every arm, so a new class fails to compile there. The total is built by plain branches.
  */
-import { stepWaitsOf, type StepWaitsInput, type Wait } from './duration.js';
+import { stepWaitsOf, waitOf, type StepWaitsInput, type Wait } from './duration.js';
+import { sourceLineOf } from './sourceLine.js';
 
 /** The rounding step of the total: it goes up to the next 5 minutes. */
 const TOTAL_STEP_SECONDS = 300;
@@ -54,11 +55,18 @@ type StepClass =
     | { readonly kind: 'untimed' }
     | { readonly kind: 'readStep' };
 
+/** The wait of a stored timer: that of the one line that says its seconds, else the seconds alone. */
+const storedWaitOf = (lines: readonly string[], seconds: number): Wait => {
+    const source = sourceLineOf({ lines, timerSeconds: seconds, lineIndex: null });
+
+    return (source && waitOf(source.reading, source.index)) ?? { seconds, offers: true };
+};
+
 const classOf = (step: JobStepInput): StepClass => {
     const reading = stepWaitsOf(step);
 
     if (reading.kind === 'stored') {
-        return { kind: 'wait', waits: [{ seconds: reading.seconds, offers: true }] };
+        return { kind: 'wait', waits: [storedWaitOf(step.lines, reading.seconds)] };
     }
 
     if (reading.unread) {

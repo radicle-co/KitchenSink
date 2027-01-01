@@ -14,3 +14,12 @@ export class BakeOffRefusal extends Error {
 export function isBakeOffRefusal(error: unknown): error is BakeOffRefusal {
     return error instanceof BakeOffRefusal;
 }
+
+/** @returns The value that an option or a lookup must have. Pure. */
+export function required<T>(value: T | undefined, what: string): T {
+    if (value === undefined) {
+        throw new BakeOffRefusal(`${what} is missing`);
+    }
+
+    return value;
+}

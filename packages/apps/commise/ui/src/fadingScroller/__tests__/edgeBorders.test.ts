@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { edgesOf, sameEdges, type AreaSpan } from '../edges.js';
 
 /** The other colour where a row needs two. */
-const FIRST = 'paper';
+const FIRST = 'readingGround';
 
 const view = (offset: number, content = 300) => ({ offset, viewport: 100, content });
 

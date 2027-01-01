@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { RecipeSourceType } from '@kitchensink/recipe-core';
+import { Origin } from '@kitchensink/recipe-core/recipe-state';
 
 import { resolveStatementProvenance } from '../provenancePolicy.js';
-import { evidenceListOf, sourceConflictOfEvidence, type EvidenceCapturePath } from '../sourceEvidence.js';
+import {
+    evidenceListOf,
+    sourceConflictOfEvidence,
+    statementRequiredOfEvidence,
+    type EvidenceCapturePath,
+} from '../sourceEvidence.js';
 import type { ResolvedProvenance } from '../provenancePolicy.js';
 import { STAFF_EVIDENCE_MATRIX } from '../__fixtures__/staffEvidenceMatrix.js';
 
@@ -146,5 +152,16 @@ describe('sourceConflictOfEvidence — staff evidence (the AE7 matrix, ADR-0106)
 
     it('holds at least one row and releases at least one, so a rule that ignores every capture or none fails', () => {
         expect(new Set(STAFF_EVIDENCE_MATRIX.map((row) => row.conflict))).toEqual(new Set([true, false]));
+    });
+});
+
+describe('statementRequiredOfEvidence — a public version owes no statement', () => {
+    const pasted = { sourceType: RecipeSourceType.USER_CREATED, statementKind: null, contentPastedAt: '2026-12-01' };
+
+    it.each([
+        [Origin.ORIGIN_UNSTATED, true],
+        [Origin.ORIGIN_COMMISE_WRITTEN, false],
+    ])('pasted content on origin %s asks: %s', (origin, asks) => {
+        expect(statementRequiredOfEvidence([], { ...pasted, origin })).toBe(asks);
     });
 });

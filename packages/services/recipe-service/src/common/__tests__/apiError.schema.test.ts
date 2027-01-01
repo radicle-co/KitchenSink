@@ -425,11 +425,12 @@ describe('INVALID_VISIBILITY publishes the reasons a client branches on', () => 
             ...(details === undefined ? {} : { details }),
         }).success;
 
-    it('publishes exactly the six reasons the visibility rules answer with', () => {
+    it('publishes exactly the reasons the visibility rules answer with', () => {
         expect([...INVALID_VISIBILITY_REASONS].sort()).toEqual([
             'API_WRITER_CONFIRMATION_FORBIDDEN',
             'FROM_PERSON_PRIVATE_ONLY',
             'PUBLIC_CONFIRMATION_REQUIRED',
+            'REFUSAL_PUBLIC_VERSION_COPY',
             'SOURCE_CONFLICT',
             'SOURCE_CORRECTED',
             'STATEMENT_REQUIRED',

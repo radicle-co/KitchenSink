@@ -155,6 +155,7 @@ export function evaluateSourceCorrectionScope(input: {
         sourceKind: recipe.sourceKind,
         statementKind: recipe.statementKind,
         clonedFromId: null,
+        sourceRecordId: null,
         sourceAttribution: recipe.sourceAttribution,
         sourceUrl: recipe.sourceUrl,
         sourceConfirmed: true,

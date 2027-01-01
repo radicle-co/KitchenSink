@@ -14,6 +14,7 @@ import type { Principal } from '../../auth/principal.js';
 import { FAKE_TX } from '../__fixtures__/recipesDal.fixture.js';
 import type { RecipeSourceEvidenceDal } from '../dal/recipeSourceEvidence.dal.js';
 import type { EvidenceToWrite } from '../domain/sourceEvidence.js';
+import { NOT_A_COPY } from '../domain/visibilityPolicy.js';
 import { PublicStatementGate, type PublicWrite } from '../publicStatement.gate.js';
 
 const CONFIRM = { version: 'publicConfirm.v1', locale: 'en' } as const;
@@ -57,6 +58,7 @@ function writeOf(over: Partial<PublicWrite> = {}): PublicWrite {
         principal: REAL,
         before: undefined,
         sourceCorrected: false,
+        record: NOT_A_COPY,
         after: { status: 'published' as RecipeStatus, visibility: 'public' as RecipeVisibility },
         source: { sourceType: RecipeSourceType.USER_CREATED, sourceKind: null },
         statementKind: null,

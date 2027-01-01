@@ -365,6 +365,7 @@ export class RecipeDetailAssembler {
                 sourceType,
                 statementKind,
                 contentPastedAt: recipe.contentPastedAt,
+                origin: recipe.origin,
             }),
         };
     }

@@ -31,13 +31,20 @@ import {
     readSourceOf,
     isUnmappedOriginError,
     type OriginSource,
+    Origin,
 } from '@kitchensink/recipe-core/recipe-state';
 import { RecipeSourceType, RecipeStatus, RecipeVisibility, recipeStatusSchema } from '@kitchensink/recipe-core';
 
 import { toPageEnvelope } from '../common/pagination.js';
 import { decodableRows, unreadableOriginLine } from './domain/decodableRows.js';
 import { VersionsService } from '../versions/versions.service.js';
-import { RecipesDal, type LockedRecipeFacts, type RecipeAggregate, type StepInput } from './dal/recipes.dal.js';
+import {
+    RecipesDal,
+    type CreateRecipeInput,
+    type LockedRecipeFacts,
+    type RecipeAggregate,
+    type StepInput,
+} from './dal/recipes.dal.js';
 import { RatingsDal } from '../ratings/dal/ratings.dal.js';
 import type { IngredientLineInput } from './dal/ingredientLines.dal.js';
 import { quantityFromColumns, statedMeasureFromColumns } from './dal/quantityColumns.js';
@@ -86,6 +93,8 @@ import {
 import {
     defaultCloneVisibility,
     evaluateVisibility,
+    copyGuard,
+    NOT_A_COPY,
     savesPrivateOnChoice,
     type VisibilityPolicyInput,
 } from './domain/visibilityPolicy.js';
@@ -473,6 +482,25 @@ function assertVisibilityAllowed(
     throw policyRefusal(decision.denial, decision.reason, { visibility: ask.requested, sourceType: ask.sourceType });
 }
 
+/**
+ * The source record and credit a clone keeps, or `undefined` for a recipe that derives from none.
+ *
+ * @param recipe - The recipe being cloned.
+ * @returns What the clone is written with. Pure apart from the throw.
+ * @throws {Error} For a record with no credit, which the database refuses: dropping the record would free the copy.
+ */
+function copiedRecordOf(recipe: RecipeAggregate['recipe']): CreateRecipeInput['record'] {
+    if (recipe.sourceRecordId === null) {
+        return undefined;
+    }
+
+    if (recipe.publicCredit === null) {
+        throw new Error('A recipe with a source record holds no public credit.');
+    }
+
+    return { sourceRecordId: recipe.sourceRecordId, publicCredit: recipe.publicCredit };
+}
+
 /** What a set-visibility request may carry beyond the visibility itself. */
 export interface SetVisibilityExtras {
     /** What the cook said in the same write as Make public. */
@@ -498,7 +526,7 @@ function visibilityAskOf(
     principal: Principal,
     recipe: { readonly sourceType: RecipeSourceType; readonly sourceKind: RecipeSourceKind | null },
     requested: RecipeVisibility,
-    verdict: Pick<PublicVerdict, 'sourceConflict' | 'fromPerson' | 'sourceCorrected'>,
+    verdict: Pick<PublicVerdict, 'sourceConflict' | 'fromPerson' | 'sourceCorrected' | 'publicVersionCopy'>,
 ): Omit<VisibilityPolicyInput, 'hasAvailablePrivateSlot'> {
     return {
         principalKind: principal.principalKind,
@@ -510,6 +538,7 @@ function visibilityAskOf(
         sourceConflict: verdict.sourceConflict,
         fromPerson: verdict.fromPerson,
         sourceCorrected: verdict.sourceCorrected,
+        publicVersionCopy: verdict.publicVersionCopy,
     };
 }
 
@@ -565,6 +594,7 @@ function storedSourceOf(row: LockedRecipeFacts, attestedFromPerson: boolean): St
         sourceKind: row.sourceKind,
         statementKind: row.statementKind,
         clonedFromId: row.clonedFromId,
+        sourceRecordId: row.record.sourceRecordId,
         sourceAttribution: row.sourceAttribution,
         sourceUrl: row.sourceUrl,
         sourceConfirmed: row.sourceConfirmedAt !== null,
@@ -904,8 +934,9 @@ export class RecipesService {
             principal,
             before: undefined,
             after: { status, visibility: requested },
-            // A new recipe holds no staff correction.
+            // A new recipe holds no staff correction, and derives from no source record.
             sourceCorrected: false,
+            record: NOT_A_COPY,
             source: { sourceType: provenance.sourceType, sourceKind: provenance.sourceKind },
             statementKind: provenance.statementKind,
             contentPastedAt,
@@ -1464,6 +1495,7 @@ export class RecipesService {
         const storedSource: StoredSource = {
             ...readSourceOf(decodeOrigin(existing.recipe.origin)),
             clonedFromId: existing.recipe.clonedFromId,
+            sourceRecordId: existing.recipe.sourceRecordId,
             sourceAttribution: existing.recipe.sourceAttribution,
             sourceUrl: existing.recipe.sourceUrl,
             sourceConfirmed: existing.recipe.sourceConfirmedAt !== null,
@@ -1830,6 +1862,7 @@ export class RecipesService {
             before: { status: existingStatus, visibility: current.visibility },
             after: { status: afterStatus, visibility: visibilityAfter },
             sourceCorrected: current.sourceCorrectionHold,
+            record: current.record,
             source: sourceAfter,
             statementKind: applied ? correction.provenance.statementKind : current.statementKind,
             contentPastedAt:
@@ -2057,6 +2090,11 @@ export class RecipesService {
                     }),
                     fromPerson: await this.gate.fromPersonHeld(tx, source.recipe.id, statementKind),
                     sourceCorrected: source.recipe.sourceCorrectionHold,
+                    // The clone keeps the record and is never the public version, so it is a copy when the source has one.
+                    publicVersionCopy: copyGuard({
+                        origin: Origin.ORIGIN_UNSTATED,
+                        sourceRecordId: source.recipe.sourceRecordId,
+                    }),
                 },
             );
             const cloned = await this.dal.create(
@@ -2087,6 +2125,7 @@ export class RecipesService {
                     sourceUrl: source.recipe.sourceUrl,
                     sourceAttribution: attribution,
                     clonedFromId: source.recipe.id,
+                    record: copiedRecordOf(source.recipe),
                     hasSubstantiveEdit: false,
                     ...bylineColumnsOf(byline),
                     ingredientNamesText: ingredientNamesText(source.ingredients, identities),
@@ -2221,6 +2260,7 @@ export class RecipesService {
                 before: { status: current.status, visibility: current.visibility },
                 after: { status: current.status, visibility },
                 sourceCorrected: current.sourceCorrectionHold,
+                record: current.record,
                 source,
                 statementKind:
                     correction.kind === 'apply' ? correction.provenance.statementKind : current.statementKind,

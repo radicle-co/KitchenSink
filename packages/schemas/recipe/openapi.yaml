@@ -5446,6 +5446,7 @@ components:
                     - FROM_PERSON_PRIVATE_ONLY
                     - API_WRITER_CONFIRMATION_FORBIDDEN
                     - SOURCE_CORRECTED
+                    - REFUSAL_PUBLIC_VERSION_COPY
               additionalProperties: {}
           required:
             - code

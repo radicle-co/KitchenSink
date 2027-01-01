@@ -21,5 +21,6 @@ export function lockedFactsOf(row: RecipeRow): LockedRecipeFacts {
         contentPastedAt: row.contentPastedAt,
         clonedFromId: row.clonedFromId,
         sourceAttribution: row.sourceAttribution,
+        record: { origin: row.origin, sourceRecordId: row.sourceRecordId },
     };
 }

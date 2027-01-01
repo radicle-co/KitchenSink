@@ -14,12 +14,14 @@ import { describe, it, expect } from 'vitest';
 import { RecipeSourceType, RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
 
 import {
+    copyGuard,
     defaultCloneVisibility,
     evaluatePublishedState,
     evaluateVisibility,
     savesPrivateOnChoice,
     type VisibilityDecision,
 } from '../visibilityPolicy.js';
+import { Origin } from '@kitchensink/recipe-core/recipe-state';
 import type { ContainmentSubject } from '../../../common/containmentPolicy.js';
 
 const PUBLIC = RecipeVisibility.PUBLIC;
@@ -52,6 +54,7 @@ describe('evaluateVisibility — requested public', () => {
                     sourceConflict: false,
                     fromPerson: false,
                     sourceCorrected: false,
+                    publicVersionCopy: false,
                 }),
                 true,
             );
@@ -70,6 +73,7 @@ describe('evaluateVisibility — requested public', () => {
                 sourceConflict: false,
                 fromPerson: false,
                 sourceCorrected: false,
+                publicVersionCopy: false,
             }),
             true,
         );
@@ -86,6 +90,7 @@ describe('evaluateVisibility — requested public', () => {
             sourceConflict: false,
             fromPerson: false,
             sourceCorrected: false,
+            publicVersionCopy: false,
         });
         const paid = evaluateVisibility({
             ...REAL_ENFORCING,
@@ -97,6 +102,7 @@ describe('evaluateVisibility — requested public', () => {
             sourceConflict: false,
             fromPerson: false,
             sourceCorrected: false,
+            publicVersionCopy: false,
         });
 
         expectDecision(physical, false);
@@ -149,6 +155,7 @@ describe('evaluateVisibility — requested private (ADR-0073 §6, amended by ADR
             sourceConflict: false,
             fromPerson: false,
             sourceCorrected: false,
+            publicVersionCopy: false,
         });
 
         expectDecision(decision, row.allowed);
@@ -172,6 +179,7 @@ describe('evaluateVisibility — requested private (ADR-0073 §6, amended by ADR
                 sourceConflict: false,
                 fromPerson: false,
                 sourceCorrected: false,
+                publicVersionCopy: false,
             }),
             true,
         );
@@ -186,6 +194,7 @@ describe('evaluateVisibility — a web copy is private only (ADR-0089)', () => {
         sourceConflict: false,
         fromPerson: false,
         sourceCorrected: false,
+        publicVersionCopy: false,
     } as const;
 
     it.each([true, false])('DENIES public as a POLICY denial whatever the tier (premium %s)', (isPremium) => {
@@ -197,6 +206,7 @@ describe('evaluateVisibility — a web copy is private only (ADR-0089)', () => {
             sourceConflict: false,
             fromPerson: false,
             sourceCorrected: false,
+            publicVersionCopy: false,
         });
 
         expectDecision(decision, false);
@@ -216,6 +226,7 @@ describe('evaluateVisibility — a web copy is private only (ADR-0089)', () => {
                 sourceConflict: false,
                 fromPerson: false,
                 sourceCorrected: false,
+                publicVersionCopy: false,
             }),
             evaluateVisibility({
                 ...WEB_COPY,
@@ -227,6 +238,7 @@ describe('evaluateVisibility — a web copy is private only (ADR-0089)', () => {
                 sourceConflict: false,
                 fromPerson: false,
                 sourceCorrected: false,
+                publicVersionCopy: false,
             }),
         ].map((decision) => decision.reason);
 
@@ -244,6 +256,7 @@ describe('evaluateVisibility — a web copy is private only (ADR-0089)', () => {
                 sourceConflict: false,
                 fromPerson: false,
                 sourceCorrected: false,
+                publicVersionCopy: false,
             }),
             true,
         );
@@ -271,6 +284,7 @@ describe('evaluatePublishedState — a private-only recipe is never left publish
             sourceConflict: false,
             fromPerson: false,
             sourceCorrected: false,
+            publicVersionCopy: false,
             statementRequired: false,
             ...REAL_ENFORCING,
             sourceType: RecipeSourceType.IMPORTED_PUBLIC,
@@ -306,6 +320,7 @@ describe('defaultCloneVisibility', () => {
                 sourceConflict: false,
                 fromPerson: false,
                 sourceCorrected: false,
+                publicVersionCopy: false,
             }),
         ).toBe(PUBLIC);
         expect(
@@ -313,6 +328,7 @@ describe('defaultCloneVisibility', () => {
                 sourceConflict: false,
                 fromPerson: false,
                 sourceCorrected: false,
+                publicVersionCopy: false,
             }),
         ).toBe(PUBLIC);
     });
@@ -323,6 +339,7 @@ describe('defaultCloneVisibility', () => {
                 sourceConflict: false,
                 fromPerson: false,
                 sourceCorrected: false,
+                publicVersionCopy: false,
             }),
         ).toBe(PRIVATE);
     });
@@ -334,6 +351,7 @@ describe('defaultCloneVisibility', () => {
                     sourceConflict: false,
                     fromPerson: false,
                     sourceCorrected: false,
+                    publicVersionCopy: false,
                 }),
             ).toBe(PRIVATE);
         }
@@ -345,6 +363,7 @@ describe('defaultCloneVisibility', () => {
                 sourceConflict: false,
                 fromPerson: false,
                 sourceCorrected: false,
+                publicVersionCopy: false,
             }),
         ).toBe(PRIVATE);
         expect(
@@ -352,6 +371,7 @@ describe('defaultCloneVisibility', () => {
                 sourceConflict: false,
                 fromPerson: false,
                 sourceCorrected: false,
+                publicVersionCopy: false,
             }),
         ).toBe(PRIVATE);
     });
@@ -373,6 +393,7 @@ describe('evaluateVisibility — test-principal containment (ADR-0040)', () => {
                 sourceConflict: false,
                 fromPerson: false,
                 sourceCorrected: false,
+                publicVersionCopy: false,
             });
 
             expectDecision(decision, false);
@@ -392,6 +413,7 @@ describe('evaluateVisibility — test-principal containment (ADR-0040)', () => {
             sourceConflict: false,
             fromPerson: false,
             sourceCorrected: false,
+            publicVersionCopy: false,
         } as const;
         const premium = evaluateVisibility({ ...base, isPremium: true, hasAvailablePrivateSlot: false });
         const freeWithSlot = evaluateVisibility({ ...base, isPremium: false, hasAvailablePrivateSlot: true });
@@ -416,6 +438,7 @@ describe('evaluateVisibility — test-principal containment (ADR-0040)', () => {
                 sourceConflict: false,
                 fromPerson: false,
                 sourceCorrected: false,
+                publicVersionCopy: false,
             }),
             true,
         );
@@ -432,6 +455,7 @@ describe('evaluateVisibility — test-principal containment (ADR-0040)', () => {
             sourceConflict: false,
             fromPerson: false,
             sourceCorrected: false,
+            publicVersionCopy: false,
         });
 
         expect(decision.allowed === false && decision.denial).toBe('policy');
@@ -446,6 +470,7 @@ describe('defaultCloneVisibility — test-principal containment (ADR-0040)', () 
                     sourceConflict: false,
                     fromPerson: false,
                     sourceCorrected: false,
+                    publicVersionCopy: false,
                 }),
             ).toBe(PRIVATE);
         }
@@ -458,7 +483,7 @@ describe('defaultCloneVisibility — test-principal containment (ADR-0040)', () 
                 null,
                 { principalKind: 'test', containment: 'off' },
                 PUBLIC,
-                { sourceConflict: false, fromPerson: false, sourceCorrected: false },
+                { sourceConflict: false, fromPerson: false, sourceCorrected: false, publicVersionCopy: false },
             ),
         ).toBe(PUBLIC);
     });
@@ -480,6 +505,7 @@ describe('evaluateVisibility — sourceConflict', () => {
             sourceConflict: false,
             fromPerson: false,
             sourceCorrected: false,
+            publicVersionCopy: false,
             ...over,
         });
 
@@ -525,6 +551,7 @@ describe('evaluatePublishedState — sourceConflict', () => {
             sourceConflict: false,
             fromPerson: false,
             sourceCorrected: false,
+            publicVersionCopy: false,
             statementRequired: false,
             ...REAL_ENFORCING,
             ...over,
@@ -554,6 +581,7 @@ describe('defaultCloneVisibility — sourceConflict', () => {
                 sourceConflict: true,
                 fromPerson: false,
                 sourceCorrected: false,
+                publicVersionCopy: false,
             }),
         ).toBe(PRIVATE);
         expect(
@@ -561,6 +589,7 @@ describe('defaultCloneVisibility — sourceConflict', () => {
                 sourceConflict: false,
                 fromPerson: false,
                 sourceCorrected: false,
+                publicVersionCopy: false,
             }),
         ).toBe(PUBLIC);
     });
@@ -569,9 +598,17 @@ describe('defaultCloneVisibility — sourceConflict', () => {
 // The statement rule (Option B) and the stored "from another person" rule: the state a write LEAVES is refused, in ONE order.
 describe('evaluatePublishedState — the order of refusals', () => {
     /** The refusals in the policy's order, which is the contract: containment is asked before all of them, separately below. */
-    const REFUSALS = ['privateOnly', 'sourceConflict', 'fromPerson', 'sourceCorrected', 'statementRequired'] as const;
+    const REFUSALS = [
+        'publicVersionCopy',
+        'privateOnly',
+        'sourceConflict',
+        'fromPerson',
+        'sourceCorrected',
+        'statementRequired',
+    ] as const;
     type Refusal = (typeof REFUSALS)[number];
     const DENIAL_OF = {
+        publicVersionCopy: 'publicVersionCopy',
         privateOnly: 'policy',
         sourceConflict: 'sourceConflict',
         fromPerson: 'fromPerson',
@@ -595,6 +632,7 @@ describe('evaluatePublishedState — the order of refusals', () => {
             sourceConflict: present.includes('sourceConflict'),
             fromPerson: present.includes('fromPerson'),
             sourceCorrected: present.includes('sourceCorrected'),
+            publicVersionCopy: present.includes('publicVersionCopy'),
             statementRequired: present.includes('statementRequired'),
             ...subject,
         });
@@ -685,11 +723,12 @@ describe('evaluateVisibility — fromPerson', () => {
             sourceConflict: false,
             fromPerson: false,
             sourceCorrected: false,
+            publicVersionCopy: false,
             ...over,
         });
 
     it('denies Public with its own discriminant, even for a DRAFT request (a draft is public by default)', () => {
-        const decision = ask({ fromPerson: true, sourceCorrected: false });
+        const decision = ask({ fromPerson: true, sourceCorrected: false, publicVersionCopy: false });
 
         expect(decision).toMatchObject({ allowed: false, denial: 'fromPerson' });
         expect(decision.reason.length).toBeGreaterThan(0);
@@ -709,7 +748,9 @@ describe('evaluateVisibility — fromPerson', () => {
             denial: 'policy',
         });
         expect(ask(all)).toMatchObject({ denial: 'sourceConflict' });
-        expect(ask({ fromPerson: true, sourceCorrected: false })).toMatchObject({ denial: 'fromPerson' });
+        expect(ask({ fromPerson: true, sourceCorrected: false, publicVersionCopy: false })).toMatchObject({
+            denial: 'fromPerson',
+        });
     });
 });
 
@@ -720,6 +761,7 @@ describe('defaultCloneVisibility — fromPerson', () => {
                 sourceConflict: false,
                 fromPerson: true,
                 sourceCorrected: false,
+                publicVersionCopy: false,
             }),
         ).toBe(PRIVATE);
     });
@@ -738,20 +780,31 @@ describe('the staff-correction hold (migration 0092)', () => {
     } as const;
 
     it('refuses a request for Public on a held recipe, as the sourceCorrected denial', () => {
-        const decision = evaluateVisibility({ ...ASK, requested: PUBLIC, sourceCorrected: true });
+        const decision = evaluateVisibility({
+            ...ASK,
+            requested: PUBLIC,
+            sourceCorrected: true,
+            publicVersionCopy: false,
+        });
 
         expectDecision(decision, false);
         expect(!decision.allowed && decision.denial).toBe('sourceCorrected');
     });
 
     it('never refuses Private because of the hold, and allows Public once the hold is gone (the only difference)', () => {
-        expectDecision(evaluateVisibility({ ...ASK, requested: PRIVATE, sourceCorrected: true }), true);
-        expectDecision(evaluateVisibility({ ...ASK, requested: PUBLIC, sourceCorrected: false }), true);
+        expectDecision(
+            evaluateVisibility({ ...ASK, requested: PRIVATE, sourceCorrected: true, publicVersionCopy: false }),
+            true,
+        );
+        expectDecision(
+            evaluateVisibility({ ...ASK, requested: PUBLIC, sourceCorrected: false, publicVersionCopy: false }),
+            true,
+        );
     });
 
     it('a clone of a held recipe defaults to Private whoever clones it', () => {
-        const held = { sourceConflict: false, fromPerson: false, sourceCorrected: true };
-        const open = { ...held, sourceCorrected: false };
+        const held = { sourceConflict: false, fromPerson: false, sourceCorrected: true, publicVersionCopy: false };
+        const open = { ...held, sourceCorrected: false, publicVersionCopy: false };
 
         expect(defaultCloneVisibility(RecipeSourceType.USER_CREATED, null, REAL_ENFORCING, PUBLIC, held)).toBe(PRIVATE);
         expect(defaultCloneVisibility(RecipeSourceType.USER_CREATED, null, REAL_ENFORCING, PUBLIC, open)).toBe(PUBLIC);
@@ -773,6 +826,7 @@ describe('evaluatePublishedState — a held published public recipe is refused t
             sourceConflict: true,
             fromPerson: false,
             sourceCorrected: false,
+            publicVersionCopy: false,
             statementRequired: false,
             ...REAL_ENFORCING,
             ...over,
@@ -816,5 +870,57 @@ describe('savesPrivateOnChoice', () => {
         ['no field', { heldSave: undefined }],
     ])('is false for %s', (_label, over) => {
         expect(savesPrivateOnChoice({ ...base, ...over })).toBe(false);
+    });
+});
+
+describe('copyGuard: a recipe with a source record is public only as Commise wrote it', () => {
+    const RECORD = '00000000-0000-4000-8000-00000000c001';
+
+    it.each([
+        [Origin.ORIGIN_UNSTATED, RECORD, true],
+        [Origin.ORIGIN_OWN, RECORD, true],
+        [Origin.ORIGIN_COMMISE_WRITTEN, RECORD, false],
+        [Origin.ORIGIN_UNSTATED, null, false],
+        [Origin.ORIGIN_OWN, null, false],
+        [Origin.ORIGIN_COMMISE_WRITTEN, null, false],
+    ])('origin %s with record %s refuses: %s', (origin, sourceRecordId, refused) => {
+        expect(copyGuard({ origin, sourceRecordId })).toBe(refused);
+    });
+});
+
+describe('a copy of a public version', () => {
+    const held = { sourceConflict: false, fromPerson: false, sourceCorrected: false, publicVersionCopy: true };
+
+    it("is refused Public by a requested move, even for the cook's own label", () => {
+        const decision = evaluateVisibility({
+            ...REAL_ENFORCING,
+            ...held,
+            sourceType: RecipeSourceType.USER_CREATED,
+            sourceKind: null,
+            isPremium: true,
+            requested: PUBLIC,
+            hasAvailablePrivateSlot: true,
+        });
+
+        expect(decision.allowed === false && decision.denial).toBe('publicVersionCopy');
+    });
+
+    it('may move to private', () => {
+        expectDecision(
+            evaluateVisibility({
+                ...REAL_ENFORCING,
+                ...held,
+                sourceType: RecipeSourceType.USER_CREATED,
+                sourceKind: null,
+                isPremium: true,
+                requested: PRIVATE,
+                hasAvailablePrivateSlot: true,
+            }),
+            true,
+        );
+    });
+
+    it('clones private, whatever the source was', () => {
+        expect(defaultCloneVisibility(RecipeSourceType.USER_CREATED, null, REAL_ENFORCING, PUBLIC, held)).toBe(PRIVATE);
     });
 });

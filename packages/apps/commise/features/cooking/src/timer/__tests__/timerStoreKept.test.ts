@@ -468,6 +468,19 @@ describe('a start the record refuses', () => {
         expect(seen.filter((state) => state.live.includes(refused) && state.undo.includes(held))).toEqual([]);
     });
 
+    it('tells the refusal when the list already shows what the record holds', async () => {
+        const { device, one } = await staleTab();
+        let listed: readonly string[] = [];
+
+        one.timers.onRefused(() => {
+            listed = one.timers.getSnapshot().timers.map((t) => t.id);
+        });
+        start(one.timers);
+        await settle();
+
+        expect(listed).toEqual(stored(device).timers.map((t) => t.id));
+    });
+
     it('keeps the Undo of a cancel made before the refusal arrives, beside the one given back', async () => {
         const { one, held } = await staleTab();
         const heard = vi.fn();

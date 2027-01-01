@@ -288,6 +288,8 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
         const sentIn = session;
 
         void (async (): Promise<void> => {
+            let refusal: RefusedTimer | undefined;
+
             try {
                 const outcome = await kept.dispatch({ type: 'timer', command, undo });
 
@@ -306,7 +308,7 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
                     }
 
                     if (listed) {
-                        tellRefused({ kind: command.kind, id: command.id });
+                        refusal = { kind: command.kind, id: command.id };
                     }
                 }
 
@@ -319,6 +321,11 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
                 // included, as an outcome.
                 inFlight -= 1;
                 resync();
+
+                // Told last, so the listener reads a list that holds what the record holds.
+                if (refusal !== undefined) {
+                    tellRefused(refusal);
+                }
             }
         })();
     }

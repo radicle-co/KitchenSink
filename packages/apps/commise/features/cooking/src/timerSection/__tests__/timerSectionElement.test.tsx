@@ -40,6 +40,7 @@ const Section: FC<{ readonly size?: typeof room }> = ({ size = room }) => {
         press: 'tap',
         room: size,
         focus,
+        focusAfterGone: () => undefined,
         step: { stepIndex: 0, lines: ['Boil for 5 min.'], timerSeconds: 300, stepDigest: 'd' },
     });
     const section: ReactElement | null = timerSectionElement(model, { room: size });
@@ -157,6 +158,7 @@ describe('the open section', () => {
             press: 'tap',
             room: { width, height, scale: 1 },
             focus,
+            focusAfterGone: () => undefined,
             step: { stepIndex: 0, lines: [], timerSeconds: undefined, stepDigest: 'd' },
         });
         const section = timerSectionElement(model, { room: { width, height, scale: 1 } });

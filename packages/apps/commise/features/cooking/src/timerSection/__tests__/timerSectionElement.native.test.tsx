@@ -57,6 +57,7 @@ const Section: FC<{ readonly room?: { width: number; height: number } }> = ({ ro
         press: 'tap',
         room: { ...room, scale: 1 },
         focus,
+        focusAfterGone: () => undefined,
         step: { stepIndex: 0, lines: ['Boil for 5 min.'], timerSeconds: 300, stepDigest: 'd' },
     });
     const section: ReactElement | null = timerSectionElement(model, { room: { ...room, scale: 1 } });

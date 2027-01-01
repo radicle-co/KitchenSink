@@ -12,7 +12,7 @@ import type { FocusRequestStore } from '@commise/ui/focus-request';
 import { NO_TIMER, TIMER_LIMIT, type CatalogLanguage, type TimerState } from '@kitchensink/cooking-core';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
-import { COOKING_FORWARD_FOCUS_ID, timerPrimaryFocusId } from '../cookingFocusIds.js';
+import { timerPrimaryFocusId } from '../cookingFocusIds.js';
 import { cookingMessages, type CookingMessages } from '../messages.js';
 import { useAlarmSound } from '../timer/alarmSound.js';
 import { useSecondTick } from '../timer/useSecondTick.js';
@@ -39,6 +39,8 @@ export interface TimerSectionInput {
     readonly language: CatalogLanguage | undefined;
     readonly locale: string;
     readonly press: 'tap' | 'click';
+    /** Where the focus goes when no timer is left to hold it: the screen knows what stands on the page. */
+    readonly focusAfterGone: () => void;
     /** The page, which decides the column of a done row's words. */
     readonly room: CookingRoom;
     readonly focus: Pick<FocusRequestStore, 'request'>;
@@ -69,6 +71,8 @@ export interface TimerSectionModel {
     readonly hint: string | undefined;
     open(): void;
     close(): void;
+    /** Closes with no focus request: the focus belongs to what the cook pressed, or to the new step. */
+    closeQuietly(): void;
     start(): void;
     pause(row: RowRef): void;
     resume(row: RowRef): void;
@@ -91,7 +95,7 @@ const serverSnapshot = (): TimerState => NO_TIMER;
  * @sideEffect Sends timer commands, primes the alarm sound inside the press and asks for focus.
  */
 export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
-    const { recipeId, recipeOf, language, locale, press, room, focus, step } = input;
+    const { recipeId, recipeOf, language, locale, press, room, focus, focusAfterGone, step } = input;
     const { scale } = room;
     const copy = useMessages(timerSectionMessages);
     const cooking = useMessages(cookingMessages);
@@ -121,6 +125,29 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
         void hintRecord.wasShown().then(setHintShown);
     }, [hintRecord]);
     const open = order !== undefined;
+    // An Undo lives as long as the row that offers it. A refusal can give one back after the section closed (R21).
+    useEffect(() => {
+        if (open) {
+            return;
+        }
+
+        for (const held of state.undo) {
+            store.command({ kind: 'discardUndo', id: held.id });
+        }
+    }, [store, open, state.undo]);
+    // The record can refuse a press long after it was made, and names only the timer.
+    const [startedAt] = useState(() => new Map<string, number>());
+    useEffect(
+        () =>
+            store.onRefused(({ kind, id }) => {
+                if (kind === 'restore') {
+                    setRefusedUndo((refused) => new Set(refused).add(id));
+                } else {
+                    setRefusedStep(startedAt.get(id));
+                }
+            }),
+        [store, startedAt],
+    );
 
     const viewInput: TrayRowsInput = {
         state,
@@ -190,13 +217,14 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
 
             setOrder(undefined);
 
-            // An Undo lives as long as the row that offers it.
-            for (const held of store.getSnapshot().undo) {
-                store.command({ kind: 'discardUndo', id: held.id });
+            if (store.getSnapshot().timers.length > 0) {
+                focus.request(TIMER_SECTION_FOCUS_ID);
+            } else {
+                focusAfterGone();
             }
-
-            // With no timer left there is no bar to take the focus, and an open request would take the next one's.
-            focus.request(store.getSnapshot().timers.length > 0 ? TIMER_SECTION_FOCUS_ID : COOKING_FORWARD_FOCUS_ID);
+        },
+        closeQuietly: () => {
+            setOrder(undefined);
         },
         start: () => {
             if (offer.kind !== 'start') {
@@ -222,6 +250,7 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
             }
 
             if (id !== undefined) {
+                startedAt.set(id, step.stepIndex);
                 // Start is gone: the line in its place takes the focus, which reads it (D201).
                 focus.request(TIMER_STARTED_FOCUS_ID);
             }
@@ -261,11 +290,12 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
         },
         stop: ({ id, run }) => {
             store.command({ kind: 'stop', id, run });
-            focus.request(
-                store.getSnapshot().timers.length + store.getSnapshot().undo.length > 0
-                    ? TIMER_TRAY_HEADING_FOCUS_ID
-                    : COOKING_FORWARD_FOCUS_ID,
-            );
+
+            if (store.getSnapshot().timers.length + store.getSnapshot().undo.length > 0) {
+                focus.request(TIMER_TRAY_HEADING_FOCUS_ID);
+            } else {
+                focusAfterGone();
+            }
         },
         stopAll: () => {
             // Each command leaves alone a timer it is not for, so all three go to each. The last one drops the Undo a

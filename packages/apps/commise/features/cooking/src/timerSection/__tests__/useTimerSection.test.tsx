@@ -10,8 +10,10 @@ import { makeEndedAway, makeRunning, makeRinging } from '../__fixtures__/makeSec
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { makeKeptStore } from '../../__fixtures__/makeKeptStore.js';
+import { settle as settleKept } from '../../__fixtures__/settleKept.js';
 import { makeCookingWrapper } from '../../__fixtures__/makeCookingWrapper.js';
-import { COOKING_FORWARD_FOCUS_ID, timerPrimaryFocusId } from '../../cookingFocusIds.js';
+import { timerPrimaryFocusId } from '../../cookingFocusIds.js';
 import { createTimerStore, type TimerStore } from '../../timer/timerStore.js';
 import { TIMER_SECTION_FOCUS_ID, TIMER_STARTED_FOCUS_ID, TIMER_TRAY_HEADING_FOCUS_ID } from '../timerFocusIds.js';
 import { trayRows } from '../trayRows.js';
@@ -57,6 +59,7 @@ const draw = ({
     const store = given ?? createTimerStore(state);
     const { Wrapper } = makeCookingWrapper(store);
     const focus = makeSectionFocus();
+    const focusAfterGone = vi.fn();
     const page = { step: STEP };
     const hook = renderHook(
         () =>
@@ -68,6 +71,7 @@ const draw = ({
                 press,
                 room: room ?? { width: 390, height: 844, scale },
                 focus,
+                focusAfterGone,
                 step: page.step,
             }),
         {
@@ -79,7 +83,7 @@ const draw = ({
         },
     );
 
-    return { store, focus, hook, hint, page };
+    return { store, focus, focusAfterGone, hook, hint, page };
 };
 
 type Drawn = ReturnType<typeof draw>;
@@ -104,6 +108,21 @@ const row = ({ hook }: Drawn, index = 0) => {
     }
 
     return found;
+};
+
+/** The section open over `state`. A held Undo is one the cook cancelled in it: a closed section holds none. */
+const openWith = ({ timers, undo }: TimerState) => {
+    const drawn = draw({ state: { timers: [...timers, ...undo], undo: [] } });
+    act(() => {
+        drawn.hook.result.current.open();
+    });
+    act(() => {
+        for (const { id, run } of undo) {
+            drawn.store.command({ kind: 'cancel', id, run });
+        }
+    });
+
+    return drawn;
 };
 
 describe('useTimerSection', () => {
@@ -277,15 +296,6 @@ describe('the order of the rows', () => {
 });
 
 describe('the actions that end or lengthen a timer', () => {
-    const openWith = (state: TimerState) => {
-        const drawn = draw({ state });
-        act(() => {
-            drawn.hook.result.current.open();
-        });
-
-        return drawn;
-    };
-
     const done = (id: string) => makeEndedAway({ id, endedAt: Date.now() - 60_000 });
     const running = (id: string) => makeRunning({ id, endsAt: Date.now() + 60_000 });
 
@@ -295,7 +305,7 @@ describe('the actions that end or lengthen a timer', () => {
         act(() => {
             drawn.hook.result.current.stop(row(drawn));
         });
-        expect(drawn.focus.request).toHaveBeenLastCalledWith(COOKING_FORWARD_FOCUS_ID);
+        expect(drawn.focusAfterGone).toHaveBeenCalledTimes(1);
         start(drawn);
         expect(drawn.hook.result.current.view.kind).toBe('closed');
     });
@@ -377,15 +387,6 @@ describe('the actions that end or lengthen a timer', () => {
 describe('the clock, Close and leaving', () => {
     const running = (id: string) => makeRunning({ id, endsAt: Date.now() + 60_000 });
 
-    const openWith = (state: TimerState) => {
-        const drawn = draw({ state });
-        act(() => {
-            drawn.hook.result.current.open();
-        });
-
-        return drawn;
-    };
-
     it('lets "Done just now" move on when no timer runs', () => {
         const drawn = openWith({ timers: [makeEndedAway({ id: 'a', endedAt: Date.now() })], undo: [] });
 
@@ -413,7 +414,7 @@ describe('the clock, Close and leaving', () => {
             drawn.hook.result.current.close();
         });
 
-        expect(drawn.focus.request).toHaveBeenLastCalledWith(COOKING_FORWARD_FOCUS_ID);
+        expect(drawn.focusAfterGone).toHaveBeenCalledTimes(1);
     });
 
     it('drops the held Undos when the page is left', () => {
@@ -533,9 +534,7 @@ describe('a refusal comes back only with a press', () => {
     });
 
     it('drops the refused Undo once a place frees', () => {
-        const drawn = draw({
-            state: { timers: [makeRunning({ id: 'b' })], undo: [makeRunning({ id: 'a' })] },
-        });
+        const drawn = openWith({ timers: [makeRunning({ id: 'b' })], undo: [makeRunning({ id: 'a' })] });
 
         const refusalOf = () => {
             const { view } = drawn.hook.result.current;
@@ -544,9 +543,6 @@ describe('a refusal comes back only with a press', () => {
             return found?.kind === 'cancelled' ? found.refusal : 'no row';
         };
 
-        act(() => {
-            drawn.hook.result.current.open();
-        });
         act(() => {
             drawn.hook.result.current.undo({ id: 'a', run: 1 });
         });
@@ -579,11 +575,8 @@ describe('the ends of the hint and of "Stop all"', () => {
     });
 
     it('records no hint for a Start made while the section is open', async () => {
-        const drawn = draw({ state: { timers: [], undo: [makeRunning({ id: 'a' })] } });
+        const drawn = openWith({ timers: [], undo: [makeRunning({ id: 'a' })] });
         await settle();
-        act(() => {
-            drawn.hook.result.current.open();
-        });
         start(drawn);
 
         expect(drawn.store.getSnapshot().timers).toHaveLength(1);
@@ -624,5 +617,138 @@ describe('the width a done row’s words are fitted to', () => {
         });
 
         expect(vi.mocked(trayRows).mock.lastCall?.[0].space.width).toBe(width);
+    });
+});
+
+/** A tab whose list is behind the record: another tab's timer is kept, and this tab has not read it. */
+const staleTab = async () => {
+    const data = new Map<string, string>();
+    const tab = async (): Promise<TimerStore> => {
+        const { kept } = makeKeptStore(data);
+        const store = createTimerStore(undefined, kept);
+
+        store.connect();
+        await kept.scope('A');
+        await settleKept();
+
+        return store;
+    };
+    const one = await tab();
+    const two = await tab();
+    const other = () => {
+        two.start({
+            recipeId: 'r1',
+            stepIndex: 5,
+            stepDigest: 'e',
+            label: undefined,
+            origin: { kind: 'added' },
+            durationMs: 60_000,
+        });
+    };
+
+    return { one, other };
+};
+
+const press = async (drawn: Drawn, action: (model: Drawn['hook']['result']['current']) => void) => {
+    await settleKept(() => {
+        action(drawn.hook.result.current);
+    });
+};
+
+describe('a refusal that arrives late', () => {
+    it('shows the words at Start when the record refuses the start', async () => {
+        const { one, other } = await staleTab();
+        const drawn = draw({ store: one });
+
+        await settleKept(other);
+        await press(drawn, (model) => {
+            model.start();
+        });
+
+        expect(drawn.hook.result.current.offer).toMatchObject({ kind: 'start', refusal: expect.any(String) });
+    });
+
+    /** A cancelled row of this tab, while the record's one place is taken by another tab's timer. */
+    const cancelledBehind = async () => {
+        const { one, other } = await staleTab();
+        const drawn = draw({ store: one });
+
+        await press(drawn, (model) => {
+            model.start();
+        });
+        await press(drawn, (model) => {
+            model.open();
+        });
+        await press(drawn, (model) => {
+            model.cancel(row(drawn));
+        });
+        await settleKept(other);
+
+        return drawn;
+    };
+
+    it('shows the words in the row when the record refuses its Undo', async () => {
+        const drawn = await cancelledBehind();
+
+        await press(drawn, (model) => {
+            model.undo(row(drawn));
+        });
+
+        expect(row(drawn)).toMatchObject({ kind: 'cancelled', refusal: expect.any(String) });
+    });
+
+    it('holds no Undo when the refusal arrives after the section closed', async () => {
+        const drawn = await cancelledBehind();
+
+        act(() => {
+            drawn.hook.result.current.undo(row(drawn));
+        });
+        await press(drawn, (model) => {
+            model.close();
+        });
+
+        expect(drawn.store.getSnapshot().undo).toEqual([]);
+    });
+});
+
+describe('closing and the focus', () => {
+    it('brings the timer back on every Undo: cancel, Undo, cancel, Undo (#822)', () => {
+        const drawn = draw();
+        start(drawn);
+        act(() => {
+            drawn.hook.result.current.open();
+        });
+
+        for (const turn of [1, 2]) {
+            act(() => {
+                drawn.hook.result.current.cancel(row(drawn));
+            });
+            act(() => {
+                drawn.hook.result.current.undo(row(drawn));
+            });
+
+            expect(row(drawn).kind, `turn ${String(turn)}`).toBe('running');
+        }
+    });
+
+    it('closes without a focus request when the cook presses something else, and lets the Undo go', () => {
+        const drawn = draw();
+        start(drawn);
+        act(() => {
+            drawn.hook.result.current.open();
+        });
+        act(() => {
+            drawn.hook.result.current.cancel(row(drawn));
+        });
+        drawn.focus.request.mockClear();
+
+        act(() => {
+            drawn.hook.result.current.closeQuietly();
+        });
+
+        expect(drawn.hook.result.current.view.kind).toBe('none');
+        expect(drawn.store.getSnapshot().undo).toEqual([]);
+        expect(drawn.focus.request).not.toHaveBeenCalled();
+        expect(drawn.focusAfterGone).not.toHaveBeenCalled();
     });
 });

@@ -98,6 +98,6 @@ describe('prod-deploy.yml — the step that counts from the last green deploy', 
 
         const byName = (left: string, right: string): number => left.localeCompare(right);
 
-        expect(read.map((match) => match[1] ?? '').sort(byName)).toEqual(Object.keys(map).sort(byName));
+        expect(read.map((match) => match[1]).sort(byName)).toEqual(Object.keys(map).sort(byName));
     });
 });

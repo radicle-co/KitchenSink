@@ -15,7 +15,7 @@ import type { FC, FocusEvent } from 'react';
 
 import { SIDEWAYS_SCROLLBAR_CLASS } from '../horizontalScroller/scrollbarClass.js';
 import { scrollBehaviorOf } from '../motion/scrollBehaviorOf.js';
-import type { CardStripItemProps, CardStripProps } from './props.js';
+import type { CardStripProps } from './props.js';
 
 const STRIP =
     `${SIDEWAYS_SCROLLBAR_CLASS} flex list-none gap-3 -mx-4 -my-2 px-4 py-2 scroll-px-4 snap-x snap-mandatory ` +
@@ -23,12 +23,6 @@ const STRIP =
     '@regular/main:grid @regular/main:grid-cols-2 @regular/main:gap-4 @regular/main:mx-0 @regular/main:my-0 ' +
     '@regular/main:p-0 @regular/main:overflow-visible @regular/main:snap-none ' +
     '@wide/main:grid-cols-3 @wide/main:gap-6';
-
-/** A card is the column less 24 px, so the next card shows; alone it is the column. `grid` stretches the card. */
-const ITEM =
-    'grid min-w-0 grid-cols-[minmax(0,1fr)] shrink-0 basis-[calc(100%-24px)] only:basis-full snap-start snap-always';
-
-const WIDE = `${ITEM} @regular/main:col-span-full`;
 
 /**
  * Bring the whole card that holds the keyboard's focus into view, sideways only: the page never moves up or down. The
@@ -64,17 +58,3 @@ export const CardStrip: FC<CardStripProps> = ({ label, children }) => (
         {children}
     </ul>
 );
-
-/**
- * One card of the strip.
- *
- * @componentKind render
- */
-export const CardStripItem: FC<CardStripItemProps> = ({ children }) => <li className={ITEM}>{children}</li>;
-
-/**
- * The closing tile: a card in the strip, a whole row under the grid.
- *
- * @componentKind render
- */
-export const CardStripWide: FC<CardStripItemProps> = ({ children }) => <li className={WIDE}>{children}</li>;

@@ -7,7 +7,9 @@ import { Text } from '../../text/Text.native.js';
 import { render, resolvedStyle } from '../../testing/tamaguiTesting.native.js';
 import { layOutPage } from '../../testing/yogaPageLayout.js';
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
-import { CardStrip, CardStripItem, CardStripWide } from '../CardStrip.native.js';
+import { CardStrip } from '../CardStrip.native.js';
+import { CardStripItem } from '../CardStripItem.native.js';
+import { CardStripWide } from '../CardStripWide.native.js';
 import { useCardWidth } from '../cardStripContext.js';
 
 /**

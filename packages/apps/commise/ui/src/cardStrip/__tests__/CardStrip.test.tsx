@@ -2,7 +2,9 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createPortal } from 'react-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { CardStrip, CardStripItem, CardStripWide } from '../CardStrip.js';
+import { CardStrip } from '../CardStrip.js';
+import { CardStripItem } from '../CardStripItem.js';
+import { CardStripWide } from '../CardStripWide.js';
 
 /**
  * The web `CardStrip` (`plans/0006-r2`, D1): one named list, laid out by CSS alone, whose one focus handler brings the

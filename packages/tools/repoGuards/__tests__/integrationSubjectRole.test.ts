@@ -78,6 +78,8 @@ const MASTER_CONSUMERS: readonly string[] = [
     'packages/services/recipe-service/tests/e2e/database/importItemChannel.e2e.test.ts',
     // Recipe's public-version column suite: it provisions a scratch database at migration 0111 to apply 0112 and 0113 over.
     'packages/services/recipe-service/tests/e2e/database/publicVersionRecipe.e2e.test.ts',
+    // Recipe's public-id suite: it provisions a scratch database at migration 0114 to apply 0118 over.
+    'packages/services/recipe-service/tests/e2e/database/publicIds.e2e.test.ts',
 ];
 
 /**

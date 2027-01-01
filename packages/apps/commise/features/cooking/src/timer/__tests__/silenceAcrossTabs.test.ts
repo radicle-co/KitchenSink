@@ -130,6 +130,21 @@ describe('silence across tabs', () => {
         return { first, second, id };
     }
 
+    it.each([
+        ['Stop first', ['stop', 'addTime'], []],
+        ['+ 5 min first', ['addTime', 'stop'], ['running']],
+    ] as const)('applies only the first of Stop and + 5 min: %s (mutant: both apply)', async (_name, order, left) => {
+        const { first, second, id } = await twoRinging();
+        const press = { stop: { kind: 'stop' }, addTime: { kind: 'addTime', addMs: 5 * MINUTE } } as const;
+
+        // One press in each tab, before either has heard of the other's.
+        first.timers.command({ ...press[order[0]], id, run: 1 });
+        second.timers.command({ ...press[order[1]], id, run: 1 });
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect([kindsOf(first), kindsOf(second)]).toEqual([left, left]);
+    });
+
     it.each(['first', 'second'] as const)('re-times both tabs when + 5 min is pressed in the %s', async (which) => {
         const tabs = await twoRinging();
 

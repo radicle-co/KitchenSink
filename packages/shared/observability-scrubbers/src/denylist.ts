@@ -19,6 +19,11 @@ export const DENYLIST_KEYS: readonly string[] = [
     'password',
     'token',
     'authorization',
+    'cookie',
+    'cookies',
+    'set-cookie',
+    'proxy-authorization',
+    'x-middleware-set-cookie',
     'name',
     'picture',
     'avatarurl',
@@ -26,6 +31,19 @@ export const DENYLIST_KEYS: readonly string[] = [
 ];
 
 const DENYLIST = new Set(DENYLIST_KEYS);
+
+/**
+ * Header names, and span attribute keys that carry one header or one cookie of a header as
+ * `http.<side>.header.<name>[.<cookie>]`. Matched by their start, because the end of the key is data.
+ */
+const DENIED_KEY_PREFIXES: readonly string[] = [
+    'http.request.header.authorization',
+    'http.request.header.cookie',
+    'http.response.header.set_cookie',
+    'x-commise-',
+    'http.request.header.x_commise_',
+    'http.request.header.proxy_authorization',
+];
 
 /**
  * Keys whose values are a **person-linked identifier** (Clerk `sub` / app-user ULID). Unlike the
@@ -69,7 +87,11 @@ const BEARER_SEGMENT_WHOLE = /^[A-Za-z0-9_-]{8,}$/;
 const BEARER_SEGMENT_HEAD = /^[A-Za-z0-9_-]{8}/;
 
 /** True when a key name should have its value redacted regardless of content. */
-export const isDeniedKey = (key: string): boolean => DENYLIST.has(key.toLowerCase());
+export const isDeniedKey = (key: string): boolean => {
+    const lower = key.toLowerCase();
+
+    return DENYLIST.has(lower) || DENIED_KEY_PREFIXES.some((prefix) => lower.startsWith(prefix));
+};
 
 /** True when a key name holds a person-linked identifier (pseudonymized, not redacted). */
 export const isIdKey = (key: string): boolean => ID_KEY_SET.has(key.toLowerCase());

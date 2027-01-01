@@ -1,6 +1,6 @@
 /**
  * @module @commise/ui/label-fit — which of a label's forms fits its room, worked out from the font's own widths, so no
- * screen measures after layout (plan 0019, KTD5).
+ * screen measures after layout (`specs/008-cooking-mode/plan.md` section 11).
  *
  * @pattern Specification — one pure rule: the first candidate that fits
  */

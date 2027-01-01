@@ -305,19 +305,13 @@ function blankIsAbsent<S extends z.ZodType>(schema: S) {
     return z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
 }
 
-/** The secret that keys the fingerprints of a public version's source. */
-export const fingerprintKeyConfigSchema = z.object({
-    /** The keyring secret's name. Absent, the service starts and every key read is `unreadable`. */
+/**
+ * The secret that keys the fingerprints of a public version's source. Absent, the service starts and every key read is
+ * `unreadable`.
+ */
+const fingerprintKeyConfigSchema = z.object({
     FINGERPRINT_KEYRING_SECRET: blankIsAbsent(z.string().min(1)),
 });
-
-/** Typed fingerprint key configuration. */
-export type FingerprintKeyConfig = z.infer<typeof fingerprintKeyConfigSchema>;
-
-/** Secret/non-secret metadata for the fingerprint key config fields. */
-export const fingerprintKeyConfigMeta: Record<keyof FingerprintKeyConfig, ConfigFieldMeta> = {
-    FINGERPRINT_KEYRING_SECRET: { secret: false, description: 'Name of the fingerprint keyring secret' },
-};
 
 /** S3 and CloudFront configuration for photo storage and serving. */
 export const storageConfigSchema = z.object({
@@ -736,7 +730,7 @@ export const apiConfigSchema = baseConfigSchema
     .merge(clerkConfigSchema)
     .merge(serviceAuthConfigSchema)
     .merge(storageConfigSchema)
-    .merge(fingerprintKeyConfigSchema)
+    .extend(fingerprintKeyConfigSchema.shape)
     .merge(rateLimitConfigSchema)
     .merge(foodServiceConfigSchema)
     .merge(accountErasureConfigSchema)

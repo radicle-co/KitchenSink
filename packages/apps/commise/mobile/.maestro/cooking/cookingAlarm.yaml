@@ -26,3 +26,7 @@ appId: ${APP_ID}
 - tapOn: 'Close ingredients'
 - assertNotVisible: 'Close ingredients'
 - assertVisible: 'Step.3 of 3'
+
+# ── FINISH: the app keeps the session, so a flow that leaves one would open the next flow mid-recipe ──
+- tapOn: 'Finish'
+- assertVisible: 'All 3 steps done'

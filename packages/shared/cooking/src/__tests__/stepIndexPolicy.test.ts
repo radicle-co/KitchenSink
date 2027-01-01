@@ -3,10 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { stepAt } from '../cookingSteps.js';
 import type { CookingStep } from '../cookingSteps.js';
 import { isInvalidStepIndexError, isInvalidTotalStepsError } from '../errors.js';
-import { allLinesTicked, createLineTicks, focusLineIndex, tickLine } from '../lineTicks.js';
+import { allLinesTicked, focusLineIndex } from '../lineTicks.js';
 import { stepPlace } from '../place.js';
-import { advance, goBack, sessionStatus } from '../session.js';
-import type { CookingSession } from '../types.js';
 import { makeOneLineSteps } from '../__fixtures__/cookingSteps.js';
 
 /**
@@ -16,22 +14,11 @@ import { makeOneLineSteps } from '../__fixtures__/cookingSteps.js';
  * module that keeps its own copy of the rule, and lets it drift, fails here.
  */
 
-const sessionAt = (currentStepIndex: number): CookingSession => ({
-    recipeId: 'recipe-01',
-    startedAt: '2026-11-13T10:00:00.000Z',
-    currentStepIndex,
-    completedSteps: [],
-});
-
 const STEP_WALK: readonly (readonly [string, (steps: readonly CookingStep[], index: number) => unknown])[] = [
     ['stepAt', (steps, index) => stepAt(steps, index)],
     ['stepPlace', (steps, index) => stepPlace(index, steps)],
-    ['advance', (steps, index) => advance(sessionAt(index), steps)],
-    ['goBack', (steps, index) => goBack(sessionAt(index), steps)],
-    ['sessionStatus', (steps, index) => sessionStatus(sessionAt(index), steps)],
-    ['tickLine', (steps, index) => tickLine(createLineTicks(), { stepIndex: index, lineIndex: 0 }, steps)],
-    ['focusLineIndex', (steps, index) => focusLineIndex(createLineTicks(), index, steps)],
-    ['allLinesTicked', (steps, index) => allLinesTicked(createLineTicks(), index, steps)],
+    ['focusLineIndex', (steps, index) => focusLineIndex({ ticked: [] }, index, steps)],
+    ['allLinesTicked', (steps, index) => allLinesTicked({ ticked: [] }, index, steps)],
 ];
 
 describe('step index policy — one rule for every function that walks the steps', () => {

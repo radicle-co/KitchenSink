@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 const { mockCaptureException } = vi.hoisted(() => ({ mockCaptureException: vi.fn() }));
 
 vi.mock('@sentry/nestjs', () => ({ captureException: mockCaptureException }));
+import { inspect } from 'node:util';
+
 import { BadRequestException, HttpException, HttpStatus, Logger, type ArgumentsHost } from '@nestjs/common';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { RecipeErrorCode } from '@kitchensink/recipe-core';
 import type { RecipeError } from '@kitchensink/recipe-core';
 
@@ -14,7 +17,9 @@ interface CapturedResponse {
     body: unknown;
 }
 
-const makeHost = (): { host: ArgumentsHost; captured: CapturedResponse } => {
+const makeHost = (
+    request: { method?: string; originalUrl?: string } = {},
+): { host: ArgumentsHost; captured: CapturedResponse } => {
     const captured: CapturedResponse = { statusCode: undefined, body: undefined };
     const response = {
         status: vi.fn((code: number) => {
@@ -31,7 +36,7 @@ const makeHost = (): { host: ArgumentsHost; captured: CapturedResponse } => {
     const host = {
         switchToHttp: () => ({
             getResponse: () => response,
-            getRequest: () => ({}),
+            getRequest: () => request,
         }),
     } as unknown as ArgumentsHost;
 
@@ -222,6 +227,47 @@ describe('ApiExceptionFilter', () => {
 
                 expect(attributes.error).toBe(wrapped);
                 expect((attributes.error as Error).cause).toBe(driver);
+            } finally {
+                logged.mockRestore();
+            }
+        });
+
+        it('gives Sentry and the logger a failed statement without its values', () => {
+            const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+            const failed = new DrizzleQueryError('insert into "recipes" values ($1)', ['zanzibar-quince']);
+            const { host, captured } = makeHost();
+            mockCaptureException.mockClear();
+
+            try {
+                filter.catch(failed, host);
+
+                expect(captured.body).toEqual({ code: 'INTERNAL_ERROR', message: 'Internal server error' });
+                expect(mockCaptureException).toHaveBeenCalledTimes(1);
+                expect(logged).toHaveBeenCalledTimes(1);
+
+                const said = inspect([mockCaptureException.mock.calls, logged.mock.calls], { depth: Infinity });
+
+                expect(said).toContain('insert into "recipes" values ($1)');
+                expect(said).not.toContain('zanzibar-quince');
+            } finally {
+                logged.mockRestore();
+            }
+        });
+
+        it.each([
+            ['warn', new BadRequestException('bad input')],
+            ['error', new Error('a fault')],
+        ] as const)('logs the path of the request and not its query, at %s', (level, thrown) => {
+            const logged = vi.spyOn(Logger.prototype, level).mockImplementation(() => undefined);
+            const { host } = makeHost({ method: 'GET', originalUrl: '/api/v1/ingredients/search?q=zanzibar-quince' });
+
+            try {
+                filter.catch(thrown, host);
+
+                const line = String(logged.mock.calls[0]?.[0]);
+
+                expect(line).toContain('GET /api/v1/ingredients/search ->');
+                expect(line).not.toContain('zanzibar-quince');
             } finally {
                 logged.mockRestore();
             }

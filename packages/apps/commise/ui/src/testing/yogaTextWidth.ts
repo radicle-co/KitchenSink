@@ -1,12 +1,11 @@
 /**
  * @module testing/yogaTextWidth — the width the real Yoga engine gives one text of a rendered native tree, from the
  * styles the browser build resolves for each box around it. A declared-style test cannot say how wide a text's column
- * comes out. The engine and its errata are those of `yogaSnackbarLayout.ts`; a device run stays the authority.
+ * comes out. The engine and its errata are those of `yogaPageLayout.ts`; a device run stays the authority.
  */
 import Yoga, { type Node } from 'yoga-layout';
 
-import { resolvedStyle } from './tamaguiTesting.native.js';
-import { applyStyle } from './yogaSnackbarLayout.js';
+import { applyStyle } from './yogaPageLayout.js';
 
 /**
  * Lay `root` out at `rootWidth` and read the width of `text`, which must be inside it. The text is a leaf laid out as
@@ -41,17 +40,6 @@ export function layOutTextWidth(root: HTMLElement, text: HTMLElement, rootWidth:
         }
 
         applyStyle(node, element);
-
-        // An absolute box takes no width from its siblings.
-        if (resolvedStyle(element, 'position') === 'absolute') {
-            node.setPositionType(Yoga.POSITION_TYPE_ABSOLUTE);
-        }
-
-        const width = Number.parseFloat(resolvedStyle(element, 'width'));
-
-        if (!Number.isNaN(width) && !resolvedStyle(element, 'width').endsWith('%')) {
-            node.setWidth(width);
-        }
 
         let index = 0;
 

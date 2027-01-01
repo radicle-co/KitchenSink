@@ -560,7 +560,7 @@ TEST-CHANGE: `packages/apps/commise/ui/src/button/__tests__/shortButtonLabels.te
 - coverage: this file, which measures the label.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageClassTable.test.ts` blob=0fd43ba4e81fbf92fc4c4fde71f7149a153e3e48
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageClassTable.test.ts` blob=38c90418d69caa1ce8950515a933a5c9559e3986
 
 - kind: assertionEdit
 - reason: two sideways rows go from 16 to 24 (D203); the file comes from #832.

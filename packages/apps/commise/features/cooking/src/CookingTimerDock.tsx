@@ -1,9 +1,8 @@
 'use client';
 
 /**
- * @module CookingTimerDock — the web timer dock: the frame that holds one row for each timer of this recipe, pinned in
- *     the foot above the Next preview and the actions. The rows share the foot's 16 px gutter with the preview and Back
- *     / Next.
+ * @module CookingTimerDock — the web timer dock: the frame that holds one row for each timer of this recipe, in the
+ *     page's dock above the actions. The dock gives the side gutter.
  *
  * Props → JSX.
  */

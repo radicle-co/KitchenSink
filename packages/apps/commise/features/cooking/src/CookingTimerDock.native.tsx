@@ -15,7 +15,7 @@ import type { CookingTimerDockProps } from './CookingTimerDock.js';
  * @componentKind render
  */
 export const CookingTimerDock: FC<CookingTimerDockProps> = ({ children }) => (
-    <YStack testID="cooking-timer-dock" gap="$2" paddingHorizontal="$4">
+    <YStack testID="cooking-timer-dock" gap="$2">
         {children}
     </YStack>
 );

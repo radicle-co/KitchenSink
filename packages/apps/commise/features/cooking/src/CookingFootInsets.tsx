@@ -80,12 +80,13 @@ export const CookingFootInsets: FC<{ readonly children: ReactNode }> = ({ childr
         const root = document.documentElement;
         const slotBox = slot?.getBoundingClientRect();
         const twoPane = slotBox !== undefined && slotBox.width > 0;
-        const footLeft = footBox?.left ?? 0;
+
+        // The foot spans the page and the ingredients stand at its right: the step's column ends where they start.
+        const columnEnd = twoPane ? slotBox.left : (footBox?.right ?? 0);
 
         return stepColumnBandOf({
-            footLeft,
-            // The foot spans the page and the ingredients stand at its right: the step's column ends where they start.
-            footWidth: twoPane ? slotBox.left - footLeft : (footBox?.width ?? 0),
+            footLeft: footBox?.left ?? 0,
+            footWidth: footBox === undefined ? 0 : columnEnd - footBox.left,
             viewportWidth: root.clientWidth,
             remPx: parseFloat(getComputedStyle(root).fontSize),
             twoPane,

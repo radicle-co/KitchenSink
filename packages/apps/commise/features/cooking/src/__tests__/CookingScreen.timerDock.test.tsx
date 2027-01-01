@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { settle } from '../__fixtures__/settleKept.js';
 import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
 import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.js';
+import { COOKING_STEP_FOCUS_ID } from '../cookingFocusIds.js';
 import { CookingScreen } from '../CookingScreen.js';
+import { COOKING_FOOT_ID } from '../CookingFootInsets.js';
 import { DONE_SETTLE_MS } from '../doneSettle.js';
 
 /**
@@ -60,7 +62,7 @@ afterEach(() => {
 describe('CookingScreen: the timer dock', () => {
     it('draws no dock frame while no timer is live', async () => {
         const { container } = await setup();
-        const dockFrame = '.flex.flex-col.gap-2.px-4';
+        const dockFrame = '.flex.min-w-0.flex-col.gap-2';
 
         expect(container.querySelector(dockFrame)).toBeNull();
 
@@ -68,6 +70,16 @@ describe('CookingScreen: the timer dock', () => {
         await press('Time 20 min');
 
         expect(container.querySelector(dockFrame)).not.toBeNull();
+    });
+
+    it('draws a timer’s rows inside the page’s dock, which gives them their side gutter of 16', async () => {
+        await setup();
+        await goToRoast();
+        await press('Time 20 min');
+        const dock = document.getElementById(COOKING_FOOT_ID);
+
+        expect(dock?.contains(screen.getByRole('button', { name: /^Pause/u }))).toBe(true);
+        expect(dock?.classList.contains('p-[16px]')).toBe(true);
     });
 
     it('offers no timer on a step with no length', async () => {
@@ -285,7 +297,7 @@ describe('CookingScreen: focus on Done', () => {
 
         expect(screen.queryByRole('heading', { name: /steps? done/iu })).toBeNull();
         expect(titleFocuses()).toBe(afterCancel);
-        expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Next step, step 2/u }));
+        expect(document.activeElement?.id).toBe(COOKING_STEP_FOCUS_ID);
 
         await goToRoast();
         await press(/^Next step, step 3/u);

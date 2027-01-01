@@ -20,7 +20,7 @@ export interface CookingTimerOfferProps {
  * @componentKind render
  */
 export const CookingTimerOffer: FC<CookingTimerOfferProps> = ({ offer }) => (
-    <div className="px-2">
+    <div>
         <Button variant="secondary" onPress={offer.onPress} focusId={offer.focusId}>
             {offer.label}
         </Button>

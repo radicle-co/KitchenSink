@@ -23,6 +23,8 @@ export const ButtonLabel = styled(Text, {
             secondary: { color: '$ink' },
             ghost: { color: '$actionText' },
             quiet: { color: '$ink' },
+            soft: { color: '$onActionSoft' },
+            raised: { color: '$onActionSoft' },
             destructiveInline: { color: '$dangerText' },
             destructiveConfirm: { color: '$onAction' },
         } satisfies Record<ButtonSurface, { readonly color: `$${Role}` }>,

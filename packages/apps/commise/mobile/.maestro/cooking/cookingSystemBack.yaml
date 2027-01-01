@@ -10,3 +10,10 @@ appId: ${APP_ID}
 - back
 - assertVisible: 'Start cooking'
 - assertNotVisible: 'Step.1 of 3'
+
+# ── START COOKING OPENS THE KEPT STEP, AND FINISH REMOVES THE SESSION ──
+- tapOn: 'Start cooking'
+- assertVisible: 'Step.2 of 3'
+- tapOn: 'Next step, step 3'
+- tapOn: 'Finish'
+- assertVisible: 'All 3 steps done'

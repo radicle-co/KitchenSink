@@ -16,6 +16,8 @@
  *    button), drawn by the wrapper;
  *  - `inset`: a ring drawn INSIDE the box, for a control flush with its container (a list row, a menu item) where an
  *    outer ring would be clipped; it has no gap, so it needs no surface;
+ *  - `peer`: an inside ring drawn by a later sibling while the `peer` element has the focus, above whatever covers the
+ *    element's own box;
  *  - `floating`: a control over a photo or over scrolling content (the create button, a photo control) has no single
  *    surface, so its ring is two-tone: a 2 px `paperOverlay` inner band, then a 2 px `focusRing` ring, which reads on
  *    any background (WCAG 2.4.11 and 2.4.13).
@@ -34,7 +36,14 @@ export const FOCUS_RING_CLASS = {
     inset:
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ' +
         'focus-visible:ring-(--cm-ring,var(--color-focus-ring))',
+    peer:
+        'hidden peer-focus-visible:block peer-focus-visible:ring-2 peer-focus-visible:ring-inset ' +
+        'peer-focus-visible:ring-(--cm-ring,var(--color-focus-ring))',
     floating:
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 ' +
         'focus-visible:ring-offset-paper-overlay',
 } as const;
+
+/** The outer ring and its offset in px, as the classes above write them. */
+export const FOCUS_RING_WIDTH_PX = 2;
+export const FOCUS_RING_OFFSET_PX = 2;

@@ -11,11 +11,9 @@ export type { CookabilityInput } from './cookability.js';
 
 // ── Errors ───────────────────────────────────────────────────────────────────
 export {
-    InvalidLineIndexError,
     InvalidStepIndexError,
     InvalidTimerDurationError,
     InvalidTotalStepsError,
-    isInvalidLineIndexError,
     isInvalidStepIndexError,
     isInvalidTimerDurationError,
     isInvalidTotalStepsError,
@@ -30,25 +28,14 @@ export type { StepRef } from './stepDigest.js';
 export { cookingStepsOf } from './cookingSteps.js';
 export { stepDigestsOf } from './stepDigestsOf.js';
 export type { CookingStep } from './cookingSteps.js';
-export { linePlace, stepPlace } from './place.js';
-export type { LinePlace, StepPlace } from './place.js';
+export { stepPlace } from './place.js';
+export type { StepPlace } from './place.js';
 export { cookLinkOutcome } from './cookLinkOutcome.js';
 export type { CookLinkInput, CookLinkOutcome } from './cookLinkOutcome.js';
 
-// ── The session: step navigation and line ticks (FR-032, FR-033) ─────────────
-export { advance, createSession, goBack, sessionStatus } from './session.js';
-export type { CreateSessionInput, SessionStatus } from './session.js';
-export type { CookingSession } from './types.js';
-export {
-    allLinesTicked,
-    createLineTicks,
-    focusLineIndex,
-    focusLineOf,
-    isLineTicked,
-    tickedLineCount,
-    tickLine,
-    untickLine,
-} from './lineTicks.js';
+// ── The session: its status and the line ticks (FR-032, FR-033) ──────────────
+export type { SessionStatus } from './types.js';
+export { allLinesTicked, focusLineIndex, focusLineOf, isLineTicked, tickedLineCount } from './lineTicks.js';
 export type { FocusLineInput, LineKey, LineTicks, TappedLine } from './lineTicks.js';
 
 // ── The timer: one reducer over a list, and the reader of a step's duration ──

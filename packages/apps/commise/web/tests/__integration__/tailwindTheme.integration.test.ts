@@ -105,6 +105,10 @@ const PROBES = [
     'text-card-title',
     'text-list',
     'text-large-title',
+    'text-step-text',
+    'text-timer-figure',
+    'text-timer-name',
+    'text-step-label',
     'text-label',
     'bg-paper',
     'text-ink-muted',
@@ -223,10 +227,21 @@ describe('the room under the floating create button, compiled', () => {
         const reserve = `${String(FAB_RESERVED_BOTTOM_PX / 16)}rem`;
 
         expect(css).toContain(`--fab-reserved-bottom: ${reserve};`);
-        expect(css).toMatch(
-            /html:has\(\[data-tab-bar\]\) \{ scroll-padding-bottom: calc\(4rem \+ env\(safe-area-inset-bottom\) \+ var\(--fab-reserved-bottom\)\);/u,
+        // With nothing floating, the bar and the 4 px focus ring; with a floating control, its room, and never less than
+        // the ring: a short window's button is in the flow and reserves nothing (#642).
+        expect(css).toContain(
+            'html:has([data-tab-bar]) { --foot-reserve: calc(4rem + env(safe-area-inset-bottom) + 4px);',
+        );
+        expect(css).toContain(
+            'html:has([data-tab-bar]):where(:has([data-foot-float])) { --foot-reserve: calc(4rem + env(safe-area-inset-bottom) + max(4px, var(--fab-reserved-bottom)));',
         );
         expect(css).not.toContain('6.5rem');
+    });
+
+    it('keeps the composed foot scroll padding in the compiled stylesheet', async () => {
+        const css = (await compileAppCss()).replace(/\s+/gu, ' ');
+
+        expect(css).toContain('scroll-padding-bottom: calc(var(--foot-reserve, 0px) + var(--snackbar-block, 0px));');
     });
 
     // The button's own `bottom` is an inline style (`fabBottomOf`) that reads `--fab-bottom-margin`, and no stylesheet
@@ -332,6 +347,17 @@ describe('@commise/ui theme.css → Tailwind v4 namespaces (compiled)', () => {
     // REWRITTEN for the px type scale (owner ruling 2026-10-25): the `--leading-heading/body/caption` ratios (1.2, 1.5,
     // 1.4) gave 21, 21.6 and 33.6 px, off the 4 px grid, and nothing used them. A line height now comes from a type
     // role, as `calc(px / size)`; no ratio ramp is emitted.
+    it.each(['step-text', 'timer-figure', 'timer-name', 'step-label'])(
+        'ships the cooking type role text-%s with its size, line height and weight',
+        async (name) => {
+            const css = await cssPromise;
+
+            expect(ruleFor(css, `text-${name}`)).toBe(
+                `font-size:var(--text-${name});line-height:var(--tw-leading,var(--text-${name}--line-height));font-weight:var(--tw-font-weight,var(--text-${name}--font-weight))`,
+            );
+        },
+    );
+
     it('ships no ratio-based leading ramp: a line height comes from a type role', async () => {
         const css = await cssPromise;
 

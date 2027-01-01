@@ -4,15 +4,17 @@
  */
 import { touchFloor } from '../layout/touchFloor.native.js';
 import { BUTTON_VISUAL_HEIGHT, type ButtonSize } from './props.js';
+import { snugButtonHeight } from './snugSize.js';
 
 /**
  * A size's visual height on this platform. Pure apart from the platform read in {@link touchFloor}.
  *
  * @param size - The Button size.
+ * @param scale - The system text scale, which only `lgSnug` grows with.
  * @returns The height in points.
  * @sideEffect Reads the platform.
  */
-export function visualHeightOf(size: ButtonSize): number {
+export function visualHeightOf(size: ButtonSize, scale = 1): number {
     switch (size) {
         case 'md':
             return touchFloor();
@@ -20,5 +22,7 @@ export function visualHeightOf(size: ButtonSize): number {
             return BUTTON_VISUAL_HEIGHT.lg;
         case 'sm':
             return BUTTON_VISUAL_HEIGHT.sm;
+        case 'lgSnug':
+            return snugButtonHeight(scale);
     }
 }

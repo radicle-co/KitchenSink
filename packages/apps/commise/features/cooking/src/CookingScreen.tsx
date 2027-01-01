@@ -12,55 +12,50 @@
  */
 import { commonMessages } from '@commise/features-core/common';
 import { useMessages } from '@commise/i18n/react';
-import type { StateNoticeProps } from '@commise/ui/state-notice';
+import { Button } from '@commise/ui/button';
+import { ScrollerArea } from '@commise/ui/fading-scroller';
 import type { FC } from 'react';
 
-import { exitOf } from './cookingCopy.js';
-import { CookingFrame } from './CookingFrame.js';
-import { CookingLoading } from './CookingLoading.js';
-import { CookingNav } from './CookingNav.js';
+import { loadingFrame } from './cookingLoadingFrame.js';
 import { CookingSessionScreen } from './CookingSessionScreen.js';
 import { CookingStateNotice } from './CookingStateNotice.js';
-import { CookingTopBar } from './CookingTopBar.js';
 import type { CookingScreenProps } from './cookingViewProps.js';
-import type { LoadingPhase } from './loadingPhase.js';
-import { cookingMessages, type CookingMessages } from './messages.js';
+import { CookingBody } from './page/CookingBody.js';
+import { CookingDock } from './page/CookingDock.js';
+import { CookingDockActions } from './page/CookingDockActions.js';
+import { CookingPage } from './page/CookingPage.js';
+import { CookingReading } from './page/CookingReading.js';
+import { cookingMessages } from './messages.js';
 import { useCookingEntry } from './cookingEntry.js';
-import { cookingEntryViewOf } from './cookingEntryView.js';
+import { cookingEntryViewOf, type CookingNotice } from './cookingEntryView.js';
 import { useExitMessageWays } from './timer/useExitMessageWays.js';
 
-/** The disabled pair's handler while loading: a disabled control is never pressed. */
-const noop = (): void => undefined;
-
-/** A full-screen notice: no top bar, no foot. */
-const noticeFrame = (notice: StateNoticeProps) => (
-    <CookingFrame topBar={null} busy={false} body={<CookingStateNotice {...notice} />} />
+/** A full-screen notice: its words where the step stands, its ways out where Back and Next step stand (R33). */
+const noticeFrame = ({ title, body, primary, secondary }: CookingNotice) => (
+    <CookingPage>
+        <CookingBody>
+            <CookingReading label={title}>
+                <ScrollerArea ground="readingGround">
+                    <CookingStateNotice title={title} {...(body === undefined ? {} : { body })} />
+                </ScrollerArea>
+            </CookingReading>
+        </CookingBody>
+        <CookingDock ground="paperRaised">{noticeActions({ title, body, primary, secondary })}</CookingDock>
+    </CookingPage>
 );
 
-/** What {@link loadingFrame} draws from. */
-interface LoadingFrameInput {
-    readonly copy: CookingMessages;
-    readonly phase: Exclude<LoadingPhase, 'slow'>;
-    readonly onLeave: () => void;
-}
-
-/** The loading frame: Exit live, the place muted, Back and Next drawn and disabled, the skeleton in the body. Pure. */
-const loadingFrame = ({ copy, phase, onLeave }: LoadingFrameInput) => (
-    <CookingFrame
-        busy
-        topBar={<CookingTopBar exit={exitOf(copy.top, onLeave)} place={{ text: copy.loading.place, tone: 'muted' }} />}
-        body={<CookingLoading phase={phase} label={copy.loading.label} />}
-        foot={{
-            actions: (
-                <CookingNav
-                    disabled
-                    back={{ label: copy.nav.back, onPress: noop }}
-                    forward={{ label: copy.nav.next, onPress: noop, tone: 'quiet' }}
-                />
-            ),
-        }}
-    />
-);
+/** The dock's buttons for a notice: the pair, its first action described by the body, or the one way out alone. */
+const noticeActions = ({ body, primary, secondary }: CookingNotice) =>
+    primary === undefined ? (
+        <Button size="lgSnug" width="fill" icon={secondary.icon} onPress={secondary.onPress}>
+            {secondary.label}
+        </Button>
+    ) : (
+        <CookingDockActions
+            quiet={secondary}
+            primary={body === undefined ? primary : { ...primary, description: body }}
+        />
+    );
 
 /**
  * The web cooking screen.

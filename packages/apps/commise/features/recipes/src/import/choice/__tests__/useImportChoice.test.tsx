@@ -53,6 +53,7 @@ function setUp(entry: ImportChoiceEntry, world: World = {}) {
         cancel: vi.spyOn(client, 'cancelPublicVersionJob').mockResolvedValue({ state: 'cancelled' }),
         remove: vi.spyOn(client, 'deleteImport').mockResolvedValue(),
     };
+
     if (world.failing !== undefined) {
         spies[world.failing].mockRejectedValue(new ServiceUnreachableError('down'));
     }

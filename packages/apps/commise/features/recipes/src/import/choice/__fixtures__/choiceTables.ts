@@ -131,6 +131,13 @@ export const EXIT_ROWS: readonly ExitRow[] = [
         job: false,
         exits: { saveCopy: SAVE, back: BACK_PREVIOUS },
     },
+    {
+        page: 'publicExists',
+        path: 'public',
+        freeSlot: false,
+        job: true,
+        exits: { discard: DISCARD, back: BACK_PREVIOUS },
+    },
     { page: 'publicOnly', path: 'public', freeSlot: false, job: false, exits: { back: BACK_PREVIOUS } },
     {
         page: 'deadEnd',

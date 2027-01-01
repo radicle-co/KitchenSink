@@ -444,3 +444,99 @@ describe('useImportChoice — leaving', () => {
         expect(setup.host.leave).toHaveBeenCalledWith('previous');
     });
 });
+
+const paid = { kind: 'choice', credit: 'paid' } as const;
+
+const sentOffer = (setup: Setup, call: number) => setup.spies.publish.mock.calls[call]?.[1].shownOffer;
+
+describe('useImportChoice — a changed offer', () => {
+    it('sends the new offer on a saved recipe', async () => {
+        const setup = await opened(RECIPE, { job: makeJob('ready') });
+        setup.spies.publish.mockImplementationOnce(async () => {
+            setup.spies.offer.mockResolvedValue({ offer: paid });
+            throw refused({ code: 'OFFER_CHANGED', details: { offer: paid } });
+        });
+
+        await press(setup, (choice) => choice.actions.publish());
+        await press(setup, (choice) => choice.actions.publish());
+
+        expect(sentOffer(setup, 1)).toEqual(paid);
+    });
+
+    it('keeps the page and sends nothing until an unreadable offer is read again', async () => {
+        const setup = await opened(ITEM, readyItem());
+        setup.spies.publish.mockImplementationOnce(async () => {
+            setup.spies.item.mockRejectedValue(new ServiceUnreachableError('down'));
+            throw refused({ code: 'OFFER_CHANGED', details: { offer: { kind: 'aNewKind' } } });
+        });
+
+        await press(setup, (choice) => choice.actions.publish());
+        await press(setup, (choice) => choice.actions.publish());
+
+        expect(kind(setup)).toBe('review');
+        expect(setup.spies.publish).toHaveBeenCalledTimes(1);
+
+        setup.spies.item.mockResolvedValue(makeItemRead({ jobState: 'ready', offer: paid }));
+        await press(setup, (choice) => choice.actions.reload());
+        await press(setup, (choice) => choice.actions.publish());
+
+        expect(sentOffer(setup, 1)).toEqual(paid);
+    });
+});
+
+describe('useImportChoice — an answer that never came', () => {
+    it('reads the recipes again when a later read finds the publish', async () => {
+        const setup = await opened(ITEM, readyItem());
+        const invalidate = vi.spyOn(setup.queryClient, 'invalidateQueries');
+        setup.spies.publish.mockImplementation(async () => {
+            setup.spies.job.mockRejectedValueOnce(new ServiceUnreachableError('down'));
+            setup.state.job = makeJob('published');
+            throw new ServiceUnreachableError('lost');
+        });
+
+        await press(setup, (choice) => choice.actions.publish());
+        await pass();
+
+        expect(kind(setup)).toBe('done');
+        expect(
+            invalidate.mock.calls.filter(([filters]) => filters?.queryKey?.join() === 'recipe-service,recipes'),
+        ).toHaveLength(1);
+    });
+
+    it.each(['lost', 'offline'])('does not announce a discard that got no answer (%s)', async (how) => {
+        const setup = await opened(ITEM, { ...readyItem(), full: true });
+        setup.spies.cancel.mockImplementation(async () => {
+            setup.spies.item.mockRejectedValue(new NotFoundError());
+            throw new ServiceUnreachableError('lost');
+        });
+        act(() => onlineManager.setOnline(how !== 'offline'));
+
+        await press(setup, (choice) => choice.actions.press('discard'));
+        setup.spies.item.mockRejectedValue(new NotFoundError());
+        act(() => onlineManager.setOnline(true));
+        await press(setup, (choice) => choice.actions.reload());
+
+        expect(kind(setup)).toBe('gone');
+        expect(setup.host.announce).not.toHaveBeenCalled();
+    });
+
+    it('says that her copy was not saved', async () => {
+        const setup = await opened(ITEM);
+        setup.host.saveRecipe.mockRejectedValue(new Error('no'));
+
+        await press(setup, (choice) => choice.actions.press('saveCopy'));
+
+        expect(setup.result.current.notice).toEqual({ kind: 'saveFailed' });
+    });
+});
+
+describe('useImportChoice — sharing', () => {
+    it('keeps the page when it cannot send', async () => {
+        const setup = await opened(RECIPE, { job: makeJob('failed') });
+        act(() => onlineManager.setOnline(false));
+
+        await press(setup, (choice) => choice.actions.share());
+
+        expect(kind(setup)).toBe('failed');
+    });
+});

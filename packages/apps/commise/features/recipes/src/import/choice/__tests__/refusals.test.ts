@@ -126,4 +126,8 @@ describe('reactionTo', () => {
 
         expect(reaction).toMatchObject({ reread: true, notice: { kind, of: version } });
     });
+
+    it('says that a save failed', () => {
+        expect(reactionTo(new Error('no'), { ...context, command: 'save' }).notice).toEqual({ kind: 'saveFailed' });
+    });
 });

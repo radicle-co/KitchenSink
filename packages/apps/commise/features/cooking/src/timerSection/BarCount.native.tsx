@@ -1,0 +1,37 @@
+/**
+ * @module BarCount.native — the count at the end of a closed bar: the words, or a clock before the number where the
+ * words do not fit.
+ */
+import { Icon } from '@commise/ui/icon';
+import { Text } from '@commise/ui/text';
+import type { FC } from 'react';
+import { XStack } from 'tamagui';
+
+import type { BarCountClockProps, BarCountWordsProps } from './sectionProps.js';
+
+const INK = { inkMuted: '$inkMuted', onRinging: '$onRinging' } as const;
+
+/**
+ * The count in words.
+ *
+ * @componentKind render
+ */
+export const BarCountWords: FC<BarCountWordsProps> = ({ text, ink }) => (
+    <Text typeRole="caption" color={INK[ink]}>
+        {text}
+    </Text>
+);
+
+/**
+ * The count as a clock and a number.
+ *
+ * @componentKind render
+ */
+export const BarCountClock: FC<BarCountClockProps> = ({ n, ink }) => (
+    <XStack alignItems="center" gap={8}>
+        <Icon name="timer" size={16} scaleWith={{ role: 'caption' }} tone={ink} />
+        <Text typeRole="caption" color={INK[ink]}>
+            {String(n)}
+        </Text>
+    </XStack>
+);

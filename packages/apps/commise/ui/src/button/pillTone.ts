@@ -8,7 +8,18 @@
 import { pressToneOf, type SurfaceTone } from '../surfaceTone/surfaceTone.js';
 
 /** The flat surfaces a Button paints. */
-export type ButtonSurface = 'primary' | 'secondary' | 'ghost' | 'quiet' | 'destructiveInline' | 'destructiveConfirm';
+export type ButtonSurface =
+    | 'primary'
+    | 'secondary'
+    | 'ghost'
+    | 'quiet'
+    | 'soft'
+    | 'raised'
+    | 'actionSoft'
+    | 'onRinging'
+    | 'ringingButton'
+    | 'destructiveInline'
+    | 'destructiveConfirm';
 
 /**
  * The tone of the fill each surface paints for itself, or `null` for a surface that paints none or a fill of its own
@@ -21,6 +32,11 @@ export const SURFACE_FILL_TONE: Readonly<Record<ButtonSurface, 'paper' | null>> 
     secondary: 'paper',
     ghost: null,
     quiet: null,
+    soft: null,
+    raised: null,
+    actionSoft: null,
+    onRinging: null,
+    ringingButton: null,
     destructiveInline: 'paper',
     destructiveConfirm: null,
 };

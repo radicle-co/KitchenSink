@@ -4,6 +4,7 @@ import { fireEvent } from '@testing-library/dom';
 import { AccessibilityInfo } from 'react-native';
 
 import { allIn, pillOf } from '../../testing/buttonPill.js';
+import { elevationBoxShadow } from '../../testing/elevationShadow.js';
 import { withPlatformOs } from '../../testing/platformOs.native.js';
 import {
     pressFrameOf,
@@ -756,5 +757,98 @@ describe('Button (native) busy indicator follows its label', () => {
 
     it('is 20 at 1x and grows with the label: 30 at 1.5x, and stops at the label cap: 40 at 3x', () => {
         expect([1, 1.5, 3].map(boxAt)).toEqual(['20px', '30px', '40px']);
+    });
+});
+
+describe('Button (native) — a sign with no words', () => {
+    it('draws only its glyph, so no gap stands beside it', () => {
+        renderWithTamagui(
+            <Button icon="plus" accessibilityLabel="Add">
+                {null}
+            </Button>,
+            'light',
+        );
+
+        expect(pillOf(screen.getByRole('button', { name: 'Add' })).children).toHaveLength(1);
+    });
+});
+
+describe('Button (native) — a primary whose sign has no room', () => {
+    it('draws its words alone where the caller says so', () => {
+        renderWithTamagui(<Button icon={null}>Next step</Button>, 'light');
+
+        expect(pillOf(screen.getByRole('button', { name: 'Next step' })).children).toHaveLength(1);
+    });
+});
+
+describe('the cooking page’s button size (native)', () => {
+    it.each([
+        [1, '52px'],
+        [2, '64px'],
+    ])('is at least as high as the text needs at %s', (scale, height) => {
+        renderWithTamagui(
+            <Button variant="soft" size="lgSnug" icon="x">
+                Exit
+            </Button>,
+            'light',
+            scale,
+        );
+        const pill = getComputedStyle(pillOf(screen.getByRole('button', { name: 'Exit' })));
+
+        expect(pill.minHeight).toBe(height);
+        expect(pill.paddingLeft).toBe('12px');
+    });
+
+    it('is as wide as it is high without words', () => {
+        renderWithTamagui(
+            <Button variant="soft" size="lgSnug" icon="x" accessibilityLabel="Exit">
+                {null}
+            </Button>,
+            'light',
+            2,
+        );
+        const pill = getComputedStyle(pillOf(screen.getByRole('button', { name: 'Exit' })));
+
+        expect(pill.width).toBe('64px');
+        expect(pill.paddingLeft).toBe('0px');
+    });
+});
+
+describe('the raised tier’s shadow (native)', () => {
+    it('is drawn under the raised pill, and under no other', () => {
+        renderWithTamagui(
+            <>
+                <Button variant="raised" size="lgSnug">
+                    Back
+                </Button>
+                <Button variant="soft" size="lgSnug">
+                    Exit
+                </Button>
+            </>,
+            'light',
+        );
+        const shadowOf = (name: string) =>
+            resolvedStyle(pillOf(screen.getByRole('button', { name })).parentElement ?? document.body, 'boxShadow');
+
+        expect(shadowOf('Back')).toBe(elevationBoxShadow('sm'));
+        expect(shadowOf('Exit')).not.toBe(elevationBoxShadow('sm'));
+    });
+});
+
+describe('a disabled raised button (native)', () => {
+    it('dims its pill and the fill under it together', () => {
+        renderWithTamagui(
+            <Button variant="raised" size="lgSnug" disabled>
+                Back
+            </Button>,
+            'light',
+        );
+        const under = pillOf(screen.getByRole('button', { name: 'Back' })).parentElement ?? document.body;
+
+        expect(resolvedStyle(under, 'opacity')).toBe(String(dimmedOpacity));
+        // Once only: a second dim on the pill would show the fill through the words.
+        expect(getComputedStyle(pillOf(screen.getByRole('button', { name: 'Back' }))).opacity).not.toBe(
+            String(dimmedOpacity),
+        );
     });
 });

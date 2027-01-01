@@ -252,9 +252,22 @@ describe('colour roles (§1.4)', () => {
 
     // REWRITTEN: `dangerPressed` is a fifth role with no palette entry (a press step off `error`, like the dark theme's
     // own `danger`), so it joins the exemptions; every other role is still a palette entry.
-    it('draws every role but the six derived, press or literal fills from a palette entry', () => {
+    // The nine cooking roles are the build spec's own literals (section 5); `cookingColors.test.ts` pins each value.
+    it('draws every role but the derived, press or literal fills from a palette entry', () => {
         const paletteValues = new Set<string>(Object.values(palette));
+        const cooking = [
+            'paperCalm',
+            'inkSoft',
+            'lineRule',
+            'actionSoft',
+            'onActionSoft',
+            'chipFill',
+            'progressTrack',
+            'ringing',
+            'ringingButton',
+        ] as const;
         const derived = new Set<keyof typeof role>([
+            ...cooking,
             'selectedFill',
             'attentionTint',
             'accentTint',
@@ -267,6 +280,11 @@ describe('colour roles (§1.4)', () => {
             if (!derived.has(name as keyof typeof role)) {
                 expect(paletteValues.has(value), `${name} is not a palette entry`).toBe(true);
             }
+        }
+
+        // A role that a palette entry does hold takes that entry, and leaves this set.
+        for (const name of cooking) {
+            expect(paletteValues.has(role[name]), `${name} is a palette entry`).toBe(false);
         }
     });
 

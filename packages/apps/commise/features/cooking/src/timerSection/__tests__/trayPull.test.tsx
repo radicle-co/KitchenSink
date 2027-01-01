@@ -1,0 +1,83 @@
+/**
+ * The tray and its pull on web.
+ *
+ * Mutation lens: close on a pull up, on a sideways move, on a short slow one or on a pull on the rows, lose the heading's
+ * focus or the height limit, and a row fails.
+ */
+import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { htmlElementOf } from '../../__fixtures__/htmlElementOf.js';
+import { TIMER_TRAY_HEADING_FOCUS_ID } from '../timerFocusIds.js';
+import { TimerTray } from '../TimerTray.js';
+
+afterEach(cleanup);
+
+const drag = (node: Element, dx: number, dy: number, ms = 400): void => {
+    const event = (type: string, x: number, y: number, at: number): MouseEvent => {
+        const made = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y });
+        Object.defineProperty(made, 'timeStamp', { value: at });
+
+        return made;
+    };
+
+    fireEvent(node, event('pointerdown', 0, 0, 1000));
+    fireEvent(node, event('pointerup', dx, dy, 1000 + ms));
+};
+
+const draw = () => {
+    const onPress = vi.fn();
+    const store = createFocusRequestStore();
+    render(
+        <FocusRequestProvider store={store}>
+            <TimerTray heading="2 timers" close={{ label: 'Close', onPress }} maxHeight={500}>
+                <p>A row</p>
+            </TimerTray>
+        </FocusRequestProvider>,
+    );
+
+    return { onPress, store };
+};
+
+const heading = () => screen.getByRole('heading', { name: '2 timers' });
+
+describe('TimerTray', () => {
+    it('draws the heading, Close and the rows, no higher than the limit', () => {
+        const { onPress } = draw();
+
+        expect(screen.getByText('A row')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+        expect(onPress).toHaveBeenCalledTimes(1);
+        expect(htmlElementOf(heading().closest('[style]')).style.maxHeight).toBe('500px');
+    });
+
+    it('takes the focus on its heading when it opens', () => {
+        const { store } = draw();
+
+        act(() => {
+            store.request(TIMER_TRAY_HEADING_FOCUS_ID);
+        });
+        expect(document.activeElement).toBe(heading());
+    });
+
+    it.each([
+        ['far down', 0, 120, 400, 1],
+        ['fast down', 0, 40, 20, 1],
+        ['a little down, slowly', 0, 30, 400, 0],
+        ['up', 0, -120, 400, 0],
+        ['sideways', 140, 100, 400, 0],
+    ])('a pull %s on the heading', (_, dx, dy, ms, calls) => {
+        const { onPress } = draw();
+
+        drag(heading(), dx, dy, ms);
+        expect(onPress).toHaveBeenCalledTimes(calls);
+    });
+
+    it('does not close on a pull on the rows', () => {
+        const { onPress } = draw();
+
+        drag(screen.getByText('A row'), 0, 200);
+        expect(onPress).not.toHaveBeenCalled();
+    });
+});

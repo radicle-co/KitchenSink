@@ -12,8 +12,10 @@
  */
 import { useHomeGreeting } from '@commise/features-core/home';
 import { nativeTokens } from '@commise/ui/native';
+import { useScreenReaderFocusOnSignal } from '@commise/ui/screen-reader-focus';
 import { Text } from '@commise/ui/text';
 import type { JSX } from 'react';
+import { View } from 'react-native';
 import { XStack, YStack } from 'tamagui';
 
 /**
@@ -30,17 +32,20 @@ const TOP_GAP = 32;
 export interface HomeGreetingProps {
     /** The cook's display name, if any. */
     readonly name?: string;
+    /** Takes the screen reader to the greeting each time it advances. */
+    readonly focusSignal?: number;
 }
 
 /**
  * Home's header (native).
  *
- * @param props - The cook's name.
+ * @param props - The cook's name and the focus signal.
  * @returns The greeting over the date.
  * @componentKind render
  */
-export function HomeGreeting({ name }: HomeGreetingProps = {}): JSX.Element {
+export function HomeGreeting({ name, focusSignal = 0 }: HomeGreetingProps = {}): JSX.Element {
     const { title, subtitle } = useHomeGreeting(name);
+    const heading = useScreenReaderFocusOnSignal<View>(focusSignal);
 
     return (
         <XStack
@@ -53,9 +58,11 @@ export function HomeGreeting({ name }: HomeGreetingProps = {}): JSX.Element {
         >
             {/* Takes the free width and wraps, so a long name or a large text size never pushes the button away. */}
             <YStack flex={1} flexShrink={1} minWidth={0}>
-                <Text role="heading" typeRole="cardTitle" color="$ink">
-                    {title}
-                </Text>
+                <View ref={heading} accessible accessibilityRole="header">
+                    <Text typeRole="cardTitle" color="$ink">
+                        {title}
+                    </Text>
+                </View>
                 <Text typeRole="body" color="$inkMuted">
                     {subtitle}
                 </Text>

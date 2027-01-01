@@ -29,6 +29,8 @@ export interface HomeScreenProps {
     readonly onOpenRecipes: () => void;
     /** Push one recipe's detail, from a "Recent recipes" card. */
     readonly onOpenRecipe: (recipeId: string) => void;
+    /** Open cooking mode at a dish's kept step. */
+    readonly onContinueCooking: (recipeId: string) => void;
     /** Open the editor (the create button, and the recent block's first run). */
     readonly onCreateRecipe: () => void;
     /** The first run's Paste ingredients: the new editor at Ingredients with its paste sheet open (§7.5.4). */
@@ -48,6 +50,7 @@ export function HomeScreen({
     scrollBind,
     onOpenRecipes,
     onOpenRecipe,
+    onContinueCooking,
     onCreateRecipe,
     onPasteIngredients,
     onFindOnDiscover,
@@ -63,6 +66,7 @@ export function HomeScreen({
                 scrollBind={scrollBind}
                 onSeeAllRecipes={onOpenRecipes}
                 onSelectRecipe={onOpenRecipe}
+                onContinueCooking={onContinueCooking}
                 onCreateRecipe={onCreateRecipe}
                 onPasteIngredients={onPasteIngredients}
                 onFindOnDiscover={onFindOnDiscover}

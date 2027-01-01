@@ -23,6 +23,9 @@ import { QueryClient, QueryClientProvider, onlineManager, type Query } from '@ta
 import { RECENT_RECIPE_LIMIT } from '@commise/features-recipes/widget';
 import { recipeServiceKeys } from '@kitchensink/recipe-service-client';
 
+// The open dishes' host reads the session, which the host's own suite covers.
+vi.mock('../../src/components/home/ResumeCookingHost.js', () => ({ ResumeCookingHost: () => null }));
+
 vi.mock('@sentry/react-native', () => ({ captureException: vi.fn() }));
 
 // Zero insets by default; the landscape case sets distinct per-edge values, so one applied to the wrong edge fails.
@@ -80,6 +83,7 @@ function renderHome(onCreateRecipe = noop, queryClient = new QueryClient()): { s
                             scrollBind={bind}
                             onOpenRecipes={noop}
                             onOpenRecipe={noop}
+                            onContinueCooking={noop}
                             onCreateRecipe={onCreateRecipe}
                             onPasteIngredients={noop}
                             onFindOnDiscover={noop}

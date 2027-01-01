@@ -144,7 +144,9 @@ test.describe('Home: pick up where you left off', () => {
 
         // One name takes two lines, and its button still stands on the line of its neighbours’.
         const names = await Promise.all(
-            DISHES.map(async ({ title }) => (await boxOf(page.getByRole('link', { name: title, exact: true }))).height),
+            DISHES.map(
+                async ({ title }) => (await boxOf(cards(page).getByRole('link', { name: title, exact: true }))).height,
+            ),
         );
         const buttons = await Promise.all(
             DISHES.map(async ({ title }) => (await boxOf(continueButton(page, title))).y),

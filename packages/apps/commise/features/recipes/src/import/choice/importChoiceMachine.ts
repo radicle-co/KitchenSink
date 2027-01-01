@@ -153,7 +153,7 @@ export type ImportChoiceEvent =
           readonly type: 'edited';
           readonly of: VersionKey;
           readonly title?: string;
-          readonly steps?: VersionEdits['steps'];
+          readonly steps?: NonNullable<VersionEdits['steps']>;
       }
     | { readonly type: 'noticed'; readonly notice: Notice | null }
     /** A Start got no answer: it may have replaced the job this visit followed. */

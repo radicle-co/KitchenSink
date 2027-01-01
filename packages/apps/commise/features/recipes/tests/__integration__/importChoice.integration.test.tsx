@@ -138,7 +138,9 @@ const startAs = async (view: Opened, choice: 'public' | 'both') => {
     act(() => {
         view.result.current.actions.select(choice);
     });
-    await press(view, (current) => current.actions.continueChoice());
+    await press(view, (current) => {
+        current.actions.continueChoice();
+    });
 };
 
 beforeEach(() => {

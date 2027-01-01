@@ -73,7 +73,9 @@ describe('useDeleteImport', () => {
         const remove = vi.spyOn(client, 'deleteImport').mockRejectedValue(new Error('offline'));
         onlineManager.setOnline(false);
 
-        act(() => result.current.mutate('imp_a'));
+        act(() => {
+            result.current.mutate('imp_a');
+        });
         await pass(10);
         onlineManager.setOnline(true);
         await pass(60_000);

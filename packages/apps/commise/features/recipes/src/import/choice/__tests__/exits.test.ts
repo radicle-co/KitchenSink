@@ -57,10 +57,11 @@ describe('exitsOf', () => {
             hasChoice: row.hasChoice ?? false,
         });
         const shown = Object.fromEntries(
-            Object.entries(exits).map(([button, exit]) => [
-                button,
-                `${exit.command}>${exit.landing}${exit.announce === null ? '' : `!${exit.announce}`}`,
-            ]),
+            Object.entries(exits).map(([button, exit]) => {
+                const said = exit.announce === null ? '' : `!${exit.announce}`;
+
+                return [button, `${exit.command}>${exit.landing}${said}`];
+            }),
         );
 
         expect(shown).toEqual(row.exits);

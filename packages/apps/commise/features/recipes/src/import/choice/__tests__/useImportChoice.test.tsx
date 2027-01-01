@@ -901,6 +901,15 @@ const appCache = () =>
 
 const NEXT_JOB = '00000000-0000-4000-8000-0000000000d4';
 
+const startForEveryone = async (setup: Setup) => {
+    act(() => {
+        setup.result.current.actions.select('public');
+    });
+    await press(setup, (choice) => {
+        choice.actions.continueChoice();
+    });
+};
+
 const editTitle = (setup: Setup, title: string) => {
     act(() => {
         setup.result.current.actions.edit({ title });
@@ -1001,16 +1010,7 @@ describe('useImportChoice — after a command', () => {
     it('follows the job a lost second Start made', async () => {
         const setup = await opened(ITEM);
 
-        const start = async () => {
-            act(() => {
-                setup.result.current.actions.select('public');
-            });
-            await press(setup, (choice) => {
-                choice.actions.continueChoice();
-            });
-        };
-
-        await start();
+        await startForEveryone(setup);
         setup.state.job = makeJob('ready');
         await pass(5000);
         await press(setup, (choice) => {
@@ -1029,7 +1029,7 @@ describe('useImportChoice — after a command', () => {
             return Promise.reject(new ServiceUnreachableError('lost'));
         });
 
-        await start();
+        await startForEveryone(setup);
 
         expect(kind(setup)).toBe('writing');
 
@@ -1042,16 +1042,7 @@ describe('useImportChoice — after a command', () => {
     it('stays on the choice, with "not sent", when a second Start did not go through', async () => {
         const setup = await opened(ITEM);
 
-        const start = async () => {
-            act(() => {
-                setup.result.current.actions.select('public');
-            });
-            await press(setup, (choice) => {
-                choice.actions.continueChoice();
-            });
-        };
-
-        await start();
+        await startForEveryone(setup);
         setup.state.job = makeJob('ready');
         setup.state.item = makeItemRead({ jobState: 'ready' });
         await pass(5000);
@@ -1060,7 +1051,7 @@ describe('useImportChoice — after a command', () => {
         });
         setup.spies.start.mockRejectedValue(new ServiceUnreachableError('lost'));
 
-        await start();
+        await startForEveryone(setup);
 
         expect(kind(setup)).toBe('choice');
         expect(setup.result.current.notice).toMatchObject({ kind: 'notSent' });

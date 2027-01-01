@@ -354,7 +354,7 @@ picture of 1200 by 630 px, a title and a description. The owner chose this look 
 | No photo      | The title on the sky of the sea drawing. The logo on a white pill at the bottom left                          |
 | Not available | The same sea with the logo and the name only. One picture for every such address, and nothing of the recipe   |
 
-- **Title in the picture.** Manrope 600, `#171B20`. Up to 34 characters 64/72 px, up to 64 characters 52/60 px, longer 44/52 px. At most
+- **Title in the picture.** Manrope 600, `#171B20`. Up to 34 characters 64/72 px, up to 64 characters 52/60 px, longer 44/52 px. If the longest word is wider than the text at that size, the title takes the next smaller size. If it is too wide at 44 px too, the word breaks. Beside a photo the text is 440 px wide, without a photo 760 px. At most
   5 lines, at the smallest size 7, then an ellipsis. The full title is in the page's title tag.
 - **Logo.** 92 px high, its shape unchanged, `#325C7F`, with the name at 48 px. On the "not available" card 136 px and 80 px.
 - **A script that the font lacks.** The card is drawn without the title, never with empty boxes.

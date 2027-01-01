@@ -13,7 +13,7 @@ import { FadingScroller } from '../FadingScroller.js';
 import { ScrollerArea } from '../ScrollerArea.js';
 
 /** The other colour where a row needs two. */
-const FIRST = 'paper';
+const FIRST = 'readingGround';
 
 let scrollTop = 0;
 let rects: Record<string, readonly (readonly [number, number])[]> = {};

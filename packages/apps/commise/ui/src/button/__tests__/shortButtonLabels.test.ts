@@ -51,6 +51,10 @@ type Entry =
 
 /** Keyed `<file>#<dictionary>.<path>`, without the locale. */
 const REGISTER: Readonly<Record<string, Entry>> = {
+    'packages/apps/commise/features/cooking/src/page/pageMessages.ts#pageMessages.placeShort': {
+        // Filled with figures when drawn, so the template's width says nothing: the cooking header's fit holds it.
+        name: 'placeShortName',
+    },
     'packages/apps/commise/features/cooking/src/timerSection/timerSectionMessages.ts#timerSectionMessages.start.doneShort':
         { notALabel: 'the done line under a step, a status and not a control' },
     'packages/apps/commise/features/cooking/src/timerSection/timerSectionMessages.ts#timerSectionMessages.start.startedShort':

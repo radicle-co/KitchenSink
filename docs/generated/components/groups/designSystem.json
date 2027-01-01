@@ -9154,7 +9154,7 @@
                             "text": "@commise/ui/fading-scroller — a control inside an area of a `FadingScroller` (web): an edge that lies inside"
                         }
                     ],
-                    "description": "Presentational: props → JSX.",
+                    "description": "Props → JSX.",
                     "tags": [
                         {
                             "name": "pattern",
@@ -9194,7 +9194,7 @@
                             "text": "@commise/ui/fading-scroller — a control inside an area of a `FadingScroller` (native). It reports its box as"
                         }
                     ],
-                    "description": "Orchestration: reports its box, and takes its texts out of the lines.",
+                    "description": "Reports its box, and takes its texts out of the lines.",
                     "tags": [
                         {
                             "name": "pattern",

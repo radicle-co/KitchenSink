@@ -49,6 +49,7 @@ const layOut = (message: string, adjust: (bar: HTMLElement) => void = () => unde
             onResume={vi.fn()}
         />,
         'light',
+        text.scale,
     );
     const messageElement = screen.getByText(message);
     const undo = screen.getByRole('button', { name: 'Undo' });
@@ -60,10 +61,8 @@ const layOut = (message: string, adjust: (bar: HTMLElement) => void = () => unde
         {
             bar,
             messageBox: present(messageElement.parentElement, 'the message box'),
-            actionSlot: present(undo.parentElement, "Undo's slot"),
             actionFrame: undoFrameOf(undo),
         },
-        { message, label: 'Undo', systemScale: text.scale },
         BAR_WIDTH,
     );
 };

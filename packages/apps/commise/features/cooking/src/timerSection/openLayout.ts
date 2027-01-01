@@ -1,22 +1,18 @@
 /**
  * @module openLayout — how high the open timer section is, whether the step stays on the page, and where the heading
  * stands, by arithmetic on the room (spec section 17, D176, D183, D190; KTD18). No screen measures first.
+ * It measures the redesigned page, whose ingredients column starts at 1024 px (`hasAsideColumn`). The screen of today
+ * keeps `TWO_COLUMN` (800 px) until `specs/008-cooking-mode/tasks.md` T-032 replaces it.
  *
  * @pattern Specification — one pure rule with every number of the open section
  */
 import { labelWidth } from '@commise/ui/label-fit';
 import { typeRole } from '@commise/ui/typography';
 
-import type { CookingRoom } from '../room/cookingRoom.js';
+import { isSideways, type CookingRoom } from '../room/cookingRoom.js';
 import type { DoneWords } from './doneRow.js';
 import { lineCount } from './lineCount.js';
 import { isNarrowestPage, isNarrowPage } from './narrowPage.js';
-
-/** Sideways: a wide, low page (pageLayout's query). */
-const SIDEWAYS_MIN_WIDTH = 640;
-const SIDEWAYS_MAX_HEIGHT = 416;
-const ASIDE_MIN_WIDTH = 1024;
-const ASIDE_MIN_EM = 62;
 
 const ceil4 = (px: number): number => Math.ceil(px / 4) * 4;
 const button = (scale: number): number => Math.max(48, 24 * scale + 16);
@@ -124,13 +120,6 @@ export function footHeightOf(input: FootInput): number {
     const words = lineCount(question.words, 'interSemibold', fontPx('cardTitle', scale), width) * 24 * scale;
 
     return words + 8 + rows * footButton(scale) + (rows - 1) * BUTTON_GAP_PX;
-}
-
-/** Whether the page is laid out sideways (pageLayout). A page wide enough for the ingredients column never is. */
-function isSideways({ width, height, scale }: CookingRoom): boolean {
-    const hasAside = width >= ASIDE_MIN_WIDTH && width >= ASIDE_MIN_EM * 16 * scale;
-
-    return !hasAside && width >= SIDEWAYS_MIN_WIDTH && height <= SIDEWAYS_MAX_HEIGHT;
 }
 
 /** Between the bell, the name, the two buttons, and the row's end. */

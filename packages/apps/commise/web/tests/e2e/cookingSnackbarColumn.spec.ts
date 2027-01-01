@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
+import { setBrowserFontSize } from './utils/browserFont';
 import { signInWithTicket } from './utils/auth';
 import { route } from './utils/basePath';
 import { makeRecipeDetail, mockRecipeApi, readViewerAppId } from './utils/recipeApi';
@@ -27,13 +28,6 @@ const ROAST_STEPS = ['Heat the oil in a roasting tin.', 'Roast the chicken in th
 
 /** The ingredients slot's width at the default text size (`INGREDIENTS_COLUMN`). */
 const SLOT_PX = 300;
-
-/** Sets the browser's default (standard) font size, before any navigation. */
-async function setBrowserFontSize(page: Page, px: number): Promise<void> {
-    const session = await page.context().newCDPSession(page);
-
-    await session.send('Page.setFontSizes', { fontSizes: { standard: px } });
-}
 
 async function seed(page: Page): Promise<void> {
     await signInWithTicket(page);

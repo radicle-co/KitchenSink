@@ -242,10 +242,8 @@ interface CookingAddTimerMessages {
 
 /** What cooking mode says on the way out while a timer of this recipe is still counting or paused. */
 interface CookingExitMessages {
-    /** A running timer (contains `{label}`). It says where the timer rings, so each platform has its own sentence. */
-    readonly timerRunningWeb: string;
-    /** The same on the phone: the timer rings only while the app is on screen (contains `{label}`). */
-    readonly timerRunningNative: string;
+    /** A running timer (contains `{label}`). It says where the timer rings. */
+    readonly timerRunning: string;
     /** A paused timer (contains `{label}`). */
     readonly timerPaused: string;
 }
@@ -371,8 +369,7 @@ export const cookingMessages: LocalizedMessages<CookingMessages> = {
             cancelled: '{label} timer cancelled',
         },
         exit: {
-            timerRunningWeb: 'Your {label} timer keeps running. It rings only while this tab is open.',
-            timerRunningNative: 'Your {label} timer keeps running. It rings only while Commise is on screen.',
+            timerRunning: 'Your {label} timer keeps running. It rings only in cooking mode.',
             timerPaused: 'Your {label} timer is paused. Open cooking mode to start it again.',
         },
         duration: {

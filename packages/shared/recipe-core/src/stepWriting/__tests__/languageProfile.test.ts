@@ -1,17 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
+import { makeOutputLanguage } from '../__fixtures__/makeOutputLanguage.js';
 import { languageProfile } from '../languageProfile.js';
-import { parseOutputLanguage } from '../outputLanguage.js';
 
 /** The profile of a tag that the test knows to be well formed. */
 function profileOf(tag: string): ReturnType<typeof languageProfile> {
-    const language = parseOutputLanguage(tag);
-
-    if (language === undefined) {
-        throw new Error(`not a language tag: ${tag}`);
-    }
-
-    return languageProfile(language);
+    return languageProfile(makeOutputLanguage(tag));
 }
 
 describe('languageProfile', () => {

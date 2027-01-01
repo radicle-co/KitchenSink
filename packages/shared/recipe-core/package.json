@@ -48,6 +48,8 @@
         "./parsing/parse-retry-prompt": "./src/parsing/parseRetryPrompt.ts",
         "./parsing/parse-answer": "./src/parsing/parseAnswer.ts",
         "./scaling": "./src/scaling.ts",
+        "./units": "./src/units.ts",
+        "./step-writing/invisible-characters": "./src/stepWriting/invisibleCharacters.ts",
         "./step-text": "./src/stepText.ts",
         "./source-link-key": "./src/sourceLinkKey.ts",
         "./external-url": "./src/externalUrl.ts",

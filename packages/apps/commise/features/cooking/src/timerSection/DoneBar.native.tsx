@@ -7,7 +7,8 @@ import { XStack, YStack } from 'tamagui';
 import { GrabBar } from './GrabBar.native.js';
 import { RingingBell } from './RingingBell.native.js';
 import type { DoneBarProps } from './sectionProps.js';
-import { useBarButton } from './useBarButton.native.js';
+import { TIMER_SECTION_FOCUS_ID } from './timerFocusIds.js';
+import { useTimerFocus } from './useTimerFocus.native.js';
 
 /**
  * The closed section of a timer that is done or ringing: one button on the amber, with the bell at the far left.
@@ -16,7 +17,13 @@ import { useBarButton } from './useBarButton.native.js';
  */
 export const DoneBar: FC<DoneBarProps> = ({ name, doneWord, lines, children, spoken, onPress }) => (
     <Surface tone="ringing">
-        <PressScale width="fill" expanded={false} accessibilityLabel={spoken} onPress={onPress} {...useBarButton()}>
+        <PressScale
+            width="fill"
+            expanded={false}
+            accessibilityLabel={spoken}
+            onPress={onPress}
+            {...useTimerFocus(TIMER_SECTION_FOCUS_ID)}
+        >
             <YStack gap="$3" padding="$4">
                 <GrabBar fill="onRinging" />
                 <XStack alignItems="center" gap="$3">

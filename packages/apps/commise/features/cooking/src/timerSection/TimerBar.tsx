@@ -4,7 +4,8 @@ import type { FC } from 'react';
 import { GrabBar } from './GrabBar.js';
 import type { TimerBarProps } from './sectionProps.js';
 import { TimerLine } from './TimerLine.js';
-import { useBarButton } from './useBarButton.js';
+import { TIMER_SECTION_FOCUS_ID } from './timerFocusIds.js';
+import { useTimerFocus } from './useTimerFocus.js';
 
 const NAME = {
     timerFigure: 'font-display text-timer-figure',
@@ -34,7 +35,7 @@ export const TimerBar: FC<TimerBarProps> = ({
         aria-label={spoken}
         onClick={onPress}
         className={`flex w-full flex-col gap-[12px] p-[16px] text-start ${FOCUS_RING_CLASS.inset}`}
-        {...useBarButton()}
+        {...useTimerFocus<HTMLButtonElement>(TIMER_SECTION_FOCUS_ID)}
     >
         <GrabBar fill="lineControl" />
         <span className="flex w-full flex-wrap items-baseline gap-x-[12px]">

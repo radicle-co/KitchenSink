@@ -6,7 +6,8 @@ import { XStack, YStack } from 'tamagui';
 import { GrabBar } from './GrabBar.native.js';
 import type { TimerBarProps } from './sectionProps.js';
 import { TimerLine } from './TimerLine.native.js';
-import { useBarButton } from './useBarButton.native.js';
+import { TIMER_SECTION_FOCUS_ID } from './timerFocusIds.js';
+import { useTimerFocus } from './useTimerFocus.native.js';
 
 /**
  * The closed section of a running or paused timer: one button that opens the tray.
@@ -24,7 +25,13 @@ export const TimerBar: FC<TimerBarProps> = ({
     spoken,
     onPress,
 }) => (
-    <PressScale width="fill" expanded={false} accessibilityLabel={spoken} onPress={onPress} {...useBarButton()}>
+    <PressScale
+        width="fill"
+        expanded={false}
+        accessibilityLabel={spoken}
+        onPress={onPress}
+        {...useTimerFocus(TIMER_SECTION_FOCUS_ID)}
+    >
         <YStack gap="$3" padding="$4">
             <GrabBar fill="lineControl" />
             <XStack flexWrap="wrap" alignItems="baseline" columnGap="$3">

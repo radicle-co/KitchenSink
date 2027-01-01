@@ -5,7 +5,8 @@ import type { FC } from 'react';
 import { GrabBar } from './GrabBar.js';
 import { RingingBell } from './RingingBell.js';
 import type { DoneBarProps } from './sectionProps.js';
-import { useBarButton } from './useBarButton.js';
+import { TIMER_SECTION_FOCUS_ID } from './timerFocusIds.js';
+import { useTimerFocus } from './useTimerFocus.js';
 
 /**
  * The closed section of a timer that is done or ringing: one button on the amber, with the bell at the far left.
@@ -20,7 +21,7 @@ export const DoneBar: FC<DoneBarProps> = ({ name, doneWord, lines, children, spo
             aria-label={spoken}
             onClick={onPress}
             className={`flex w-full flex-col gap-[12px] p-[16px] text-start ${FOCUS_RING_CLASS.inset}`}
-            {...useBarButton()}
+            {...useTimerFocus<HTMLButtonElement>(TIMER_SECTION_FOCUS_ID)}
         >
             <GrabBar fill="onRinging" />
             <span className="flex w-full items-center gap-[12px]">

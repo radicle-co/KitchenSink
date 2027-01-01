@@ -30,13 +30,13 @@ type JobState = Parameters<typeof makeJob>[0];
 
 /** The service's side of one item: what the reads answer, and what each command changes. */
 function service() {
-    const state = {
-        stage: 'matched' as 'matched' | 'saved',
-        job: undefined as JobState | undefined,
-        attempts: 1,
-        offer: OFFERS.choice as PublicVersionOffer,
-        unread: false,
-    };
+    const state: {
+        stage: 'matched' | 'saved';
+        job: JobState | undefined;
+        attempts: number;
+        offer: PublicVersionOffer;
+        unread: boolean;
+    } = { stage: 'matched', job: undefined, attempts: 1, offer: OFFERS.choice, unread: false };
 
     const recipe = (request: RecordedRequest) => {
         const { method, path } = request;

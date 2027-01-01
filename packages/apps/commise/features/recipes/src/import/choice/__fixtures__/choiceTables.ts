@@ -1,6 +1,6 @@
 /**
  * The exits of every page, written from FR-044 and section 5 of `docs/design/publicVersion/spec.md`: for each button the
- * ONE command that goes out, where she lands and what is announced. The page tests of both platforms read the same rows.
+ * ONE command that goes out, where she lands and what is announced.
  *
  * An entry is `command>landing`, with `!announcement` when one is made.
  */

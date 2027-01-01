@@ -3,6 +3,7 @@ import { render } from '@commise/ui/testing/tamagui';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { settle } from '../__fixtures__/settleKept.js';
 import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
 import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.native.js';
 import { CookingScreen } from '../CookingScreen.native.js';
@@ -36,7 +37,7 @@ const STEPS = [
     { stepNumber: 2, instruction: 'Roast for 20 min.', timerSeconds: 1200 },
 ];
 
-function setup() {
+async function setup() {
     const { Wrapper, store } = makeCookingWrapper();
     const read = {
         kind: 'ready' as const,
@@ -47,19 +48,21 @@ function setup() {
     render(<CookingScreen read={read} recipeId="r1" onLeave={vi.fn()} onEdit={vi.fn()} onHome={vi.fn()} />, {
         wrapper: Wrapper,
     });
+    await settle();
+    await settle();
 
     return { store };
 }
 
-const press = (name: string | RegExp): void => {
-    fireEvent.click(screen.getByRole('button', { name }));
+const press = async (name: string | RegExp): Promise<void> => {
+    await settle(() => fireEvent.click(screen.getByRole('button', { name })));
 };
 
 /** Starts the Roast timer and finishes the recipe, so Done is showing. */
-const timeThenFinish = (): void => {
-    press(/^Next step, step 2/u);
-    press('Time 20 min');
-    press(/^Finish/u);
+const timeThenFinish = async (): Promise<void> => {
+    await press(/^Next step, step 2/u);
+    await press('Time 20 min');
+    await press(/^Finish/u);
 };
 
 const lastHold = (): boolean | undefined => keepAwake.calls.at(-1);
@@ -74,57 +77,57 @@ afterEach(() => {
 });
 
 describe('CookingScreen (native): keep awake with a timer', () => {
-    it('keeps the screen on at Done while a timer runs, and says so', () => {
-        setup();
-        timeThenFinish();
+    it('keeps the screen on at Done while a timer runs, and says so', async () => {
+        await setup();
+        await timeThenFinish();
 
         expect(lastHold()).toBe(true);
         expect(screen.getByText('The screen stays on until your Step 2 timer ends.')).toBeTruthy();
         expect(screen.queryByText('The screen can turn off again.')).toBeNull();
     });
 
-    it('lets the screen go at Done when no timer runs', () => {
-        setup();
-        press(/^Next step, step 2/u);
-        press(/^Finish/u);
+    it('lets the screen go at Done when no timer runs', async () => {
+        await setup();
+        await press(/^Next step, step 2/u);
+        await press(/^Finish/u);
 
         expect(lastHold()).toBe(false);
         expect(screen.getByText('The screen can turn off again.')).toBeTruthy();
     });
 
-    it('lets the screen go when the only timer is paused', () => {
-        setup();
-        press(/^Next step, step 2/u);
-        press('Time 20 min');
-        press(/^Pause /);
-        press(/^Finish/u);
+    it('lets the screen go when the only timer is paused', async () => {
+        await setup();
+        await press(/^Next step, step 2/u);
+        await press('Time 20 min');
+        await press(/^Pause /);
+        await press(/^Finish/u);
 
         expect(lastHold()).toBe(false);
         expect(screen.getByText('The screen can turn off again.')).toBeTruthy();
     });
 
-    it('lets the screen go once a ringing timer is stopped', () => {
+    it('lets the screen go once a ringing timer is stopped', async () => {
         vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
-        const { store } = setup();
+        const { store } = await setup();
         const disconnect = store.connect();
 
-        timeThenFinish();
+        await timeThenFinish();
         act(() => {
             vi.advanceTimersByTime(21 * MINUTE);
         });
 
         expect(lastHold()).toBe(true);
 
-        press(/^Stop alarm/);
+        await press(/^Stop alarm/);
 
         expect(lastHold()).toBe(false);
         disconnect();
     });
 
-    it('says nothing about the screen where the device cannot hold it on', () => {
+    it('says nothing about the screen where the device cannot hold it on', async () => {
         keepAwake.available = false;
-        setup();
-        timeThenFinish();
+        await setup();
+        await timeThenFinish();
 
         expect(screen.queryByText(/The screen stays on/)).toBeNull();
         expect(screen.queryByText('The screen can turn off again.')).toBeNull();

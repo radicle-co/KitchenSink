@@ -3,13 +3,16 @@
  *
  * @pattern Repository
  */
-import { and, eq, type InferInsertModel, type InferSelectModel } from 'drizzle-orm';
+import { and, eq, inArray, type InferInsertModel, type InferSelectModel } from 'drizzle-orm';
 
-import { PUBLIC_VERSION_JOB_STATES } from '@kitchensink/recipe-core/public-version/job-expiry';
+import {
+    PUBLIC_VERSION_JOB_STATES,
+    PUBLIC_VERSION_LIVE_JOB_STATES,
+} from '@kitchensink/recipe-core/public-version/job-expiry';
 
 import type { RecipeDrizzle } from '../../database/client.js';
 import { publicVersionJobs } from '../../database/schema/publicVersionJobs.js';
-import type { Writer } from '../../database/unitOfWork.js';
+import type { RecipeTx } from '../../database/unitOfWork.js';
 
 export type PublicVersionJobRow = InferSelectModel<typeof publicVersionJobs>;
 
@@ -17,6 +20,16 @@ export type NewPublicVersionJob = Omit<
     InferInsertModel<typeof publicVersionJobs>,
     'id' | 'createdAt' | 'stateChangedAt'
 >;
+
+/** `pageTaken`: another live job holds this page, so nothing was written and the transaction goes on. */
+export type InsertPublicVersionJobOutcome =
+    { readonly kind: 'stored'; readonly id: string } | { readonly kind: 'pageTaken' };
+
+/**
+ * The predicate of `public_version_jobs_live_page_idx`. PostgreSQL matches a partial index only when the statement
+ * repeats its predicate in literal text, not as bound values.
+ */
+const LIVE_PAGE_INDEX_PREDICATE = inArray(publicVersionJobs.state, [...PUBLIC_VERSION_LIVE_JOB_STATES]).inlineParams();
 
 /** A stored state that this release does not know. */
 export class UnknownJobStateError extends Error {
@@ -37,19 +50,19 @@ export class PublicVersionJobDal {
 
     /**
      * @param tx - The open transaction of the write that starts the job.
-     * @param job - The job. A second live job for one page is the database's refusal, which the caller handles.
-     * @returns The new job's id.
+     * @param job - The job.
+     * @returns The new job's id, or `pageTaken`.
      * @sideEffect Writes one row.
      */
-    public async insert(tx: Writer, job: NewPublicVersionJob): Promise<string> {
-        const rows = await tx.insert(publicVersionJobs).values(job).returning({ id: publicVersionJobs.id });
+    public async insert(tx: RecipeTx, job: NewPublicVersionJob): Promise<InsertPublicVersionJobOutcome> {
+        const rows = await tx
+            .insert(publicVersionJobs)
+            .values(job)
+            .onConflictDoNothing({ target: publicVersionJobs.pageKey, where: LIVE_PAGE_INDEX_PREDICATE })
+            .returning({ id: publicVersionJobs.id });
         const row = rows.at(0);
 
-        if (row === undefined) {
-            throw new Error('The insert of a public version job returned no row.');
-        }
-
-        return row.id;
+        return row === undefined ? { kind: 'pageTaken' } : { kind: 'stored', id: row.id };
     }
 
     /**

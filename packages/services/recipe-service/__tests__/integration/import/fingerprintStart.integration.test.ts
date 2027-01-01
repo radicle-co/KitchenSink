@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { makeFakeDrizzle } from '../../../src/__testing__/makeFakeDrizzle.js';
 import type { RecipeDrizzle } from '../../../src/database/client.js';
+import type { RecipeTx } from '../../../src/database/unitOfWork.js';
 import { FingerprintReadiness } from '../../../src/import/publicVersion/fingerprintReadiness.js';
 import { SourceRecordsDal, type NewSourceRecord } from '../../../src/import/publicVersion/sourceRecords.dal.js';
 import { bootMockedRecipeApp } from '../../../tests/support/mockedRecipeApp.js';
@@ -65,12 +66,14 @@ describe('the fingerprint check in the running service', () => {
         const readiness = booted.app.get(FingerprintReadiness);
         const fake = makeFakeDrizzle<RecipeDrizzle>();
 
+        const tx = makeFakeDrizzle<RecipeTx>();
+
         readiness.check();
 
-        await expect(new SourceRecordsDal(fake.db, readiness).insert(fake.db, record)).resolves.toEqual({
+        await expect(new SourceRecordsDal(fake.db, readiness).insert(tx.db, record)).resolves.toEqual({
             kind: 'refused',
         });
-        expect(fake.calls).toEqual([]);
+        expect([...fake.calls, ...tx.calls]).toEqual([]);
         expect(emit.mock.calls).toEqual([[expect.stringContaining(FINGERPRINT_CHECK_FAILED_METRIC)]]);
         expect((await fetch(`${booted.baseUrl}/health`)).status).toBe(200);
     });

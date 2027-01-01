@@ -8,10 +8,14 @@ import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
+import { sql } from 'drizzle-orm';
 
 import { createRecipeDrizzle, type RecipeDrizzle } from '../../../src/database/client.js';
 import { withTransaction } from '../../../src/database/unitOfWork.js';
-import { PublicVersionJobDal } from '../../../src/import/publicVersion/publicVersionJob.dal.js';
+import {
+    PublicVersionJobDal,
+    type NewPublicVersionJob,
+} from '../../../src/import/publicVersion/publicVersionJob.dal.js';
 import { SourceRecordsDal, type NewSourceRecord } from '../../../src/import/publicVersion/sourceRecords.dal.js';
 import { recipeDb } from '../../support/roleDb.js';
 
@@ -55,10 +59,28 @@ describe('the repositories of source records and writing jobs', () => {
     });
 
     async function stored(record: NewSourceRecord): Promise<string> {
-        const outcome = await records.insert(db, record);
+        const outcome = await withTransaction(db, (tx) => records.insert(tx, record));
 
         if (outcome.kind !== 'stored') {
             throw new Error('the record was refused');
+        }
+
+        return outcome.id;
+    }
+
+    const jobOf = (record: NewSourceRecord, sourceRecordId: string): NewPublicVersionJob => ({
+        sourceRecordId,
+        pageKey: record.pageKey,
+        userId: OWNER,
+        state: 'pending',
+        path: 'public',
+    });
+
+    async function storedJob(record: NewSourceRecord, sourceRecordId: string): Promise<string> {
+        const outcome = await withTransaction(db, (tx) => jobs.insert(tx, jobOf(record, sourceRecordId)));
+
+        if (outcome.kind !== 'stored') {
+            throw new Error('the page was taken');
         }
 
         return outcome.id;
@@ -94,19 +116,13 @@ describe('the repositories of source records and writing jobs', () => {
         const latest = await records.findLatestByEvidence(evidenceId);
 
         expect(ids).toHaveLength(8);
-        expect(latest?.id).toBe(ids.sort((left, right) => left.localeCompare(right)).at(-1));
+        expect(latest?.id).toBe([...ids].sort((left, right) => left.localeCompare(right)).at(-1));
     });
 
     it('gives a job to the cook who owns it, and to no other cook', async () => {
         const record = makeRecord(randomUUID());
         const sourceRecordId = await stored(record);
-        const jobId = await jobs.insert(db, {
-            sourceRecordId,
-            pageKey: record.pageKey,
-            userId: OWNER,
-            state: 'pending',
-            path: 'public',
-        });
+        const jobId = await storedJob(record, sourceRecordId);
 
         await expect(jobs.findOwned(jobId, OWNER)).resolves.toMatchObject({
             id: jobId,
@@ -118,5 +134,22 @@ describe('the repositories of source records and writing jobs', () => {
             publicWriterCalls: 0,
         });
         await expect(jobs.findOwned(jobId, OTHER)).resolves.toBeUndefined();
+    });
+
+    it('answers pageTaken for a second live job of a page, and the transaction goes on', async () => {
+        const record = makeRecord(randomUUID());
+        const sourceRecordId = await stored(record);
+        const firstId = await storedJob(record, sourceRecordId);
+
+        await withTransaction(db, async (tx) => {
+            await expect(jobs.insert(tx, jobOf(record, sourceRecordId))).resolves.toEqual({ kind: 'pageTaken' });
+            // A driver error would have aborted the transaction, and this statement would fail.
+            await tx.execute(sql`SELECT 1`);
+        });
+        await pool.query("UPDATE public_version_jobs SET state = 'cancelled', finished_at = now() WHERE id = $1", [
+            firstId,
+        ]);
+
+        await expect(storedJob(record, sourceRecordId)).resolves.not.toBe(firstId);
     });
 });

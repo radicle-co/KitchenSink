@@ -8,7 +8,7 @@ import { desc, eq, type InferInsertModel, type InferSelectModel } from 'drizzle-
 
 import type { RecipeDrizzle } from '../../database/client.js';
 import { recipeSourceRecords } from '../../database/schema/recipeSourceRecords.js';
-import type { Writer } from '../../database/unitOfWork.js';
+import type { RecipeTx } from '../../database/unitOfWork.js';
 import type { FingerprintReadiness } from './fingerprintReadiness.js';
 
 export type SourceRecord = InferSelectModel<typeof recipeSourceRecords>;
@@ -44,7 +44,7 @@ export class SourceRecordsDal {
      * @returns The id of the stored row, or `refused`.
      * @sideEffect Writes one row.
      */
-    public async insert(tx: Writer, record: NewSourceRecord): Promise<InsertSourceRecordOutcome> {
+    public async insert(tx: RecipeTx, record: NewSourceRecord): Promise<InsertSourceRecordOutcome> {
         if (this.readiness.state === 'differs') {
             return { kind: 'refused' };
         }

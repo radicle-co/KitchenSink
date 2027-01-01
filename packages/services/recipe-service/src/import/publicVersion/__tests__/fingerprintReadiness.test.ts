@@ -28,6 +28,10 @@ describe('FingerprintReadiness', () => {
 
     afterEach(() => {
         vi.restoreAllMocks();
+        vi.unstubAllEnvs();
+        vi.unstubAllGlobals();
+        vi.doUnmock('@kitchensink/wording-fingerprint/golden-set');
+        vi.resetModules();
     });
 
     it('answers differs before the check ran', () => {
@@ -75,5 +79,44 @@ describe('FingerprintReadiness', () => {
 
     it('prefers differs when both differ', () => {
         expect(run({ mismatches: () => ['x'], unicodeVersion: '16.0' }).state).toBe('differs');
+    });
+
+    it('checks the golden set by default', async () => {
+        vi.resetModules();
+        vi.doMock('@kitchensink/wording-fingerprint/golden-set', () => ({ goldenMismatches: () => ['x'] }));
+        const loaded = await import('../fingerprintReadiness.js');
+        const readiness = new loaded.FingerprintReadiness(undefined, () => undefined);
+
+        readiness.check();
+
+        expect(readiness.state).toBe('differs');
+    });
+
+    it('reads the Unicode version of the engine by default', async () => {
+        vi.resetModules();
+        vi.stubGlobal(
+            'process',
+            Object.create(process, { versions: { value: { ...process.versions, unicode: '16.0' } } }),
+        );
+        const loaded = await import('../fingerprintReadiness.js');
+        const readiness = new loaded.FingerprintReadiness(undefined, () => undefined);
+
+        readiness.check();
+
+        expect(readiness.state).toBe('unicodeDiffers');
+    });
+
+    it('writes its metric line to the console, under the stage of the process', () => {
+        vi.stubEnv('STAGE', 'pr-7');
+        const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+        new FingerprintReadiness({ ...matching, mismatches: () => ['x'] }).check();
+
+        expect(log).toHaveBeenCalledTimes(1);
+        expect(JSON.parse(String(log.mock.calls.at(0)?.at(0)))).toMatchObject({
+            _aws: { CloudWatchMetrics: [{ Namespace: 'Commise/PublicVersion', Dimensions: [['Stage']] }] },
+            Stage: 'pr-7',
+            [FINGERPRINT_CHECK_FAILED_METRIC]: 1,
+        });
     });
 });

@@ -4,6 +4,7 @@ import { makeFakeDrizzle } from '../../../__testing__/makeFakeDrizzle.js';
 import { orderBySql } from '../../../__testing__/orderBySql.js';
 import { statements } from '../../../__testing__/statements.js';
 import type { RecipeDrizzle } from '../../../database/client.js';
+import type { RecipeTx } from '../../../database/unitOfWork.js';
 import type { FingerprintReadinessState } from '../fingerprintReadiness.js';
 import { SourceRecordsDal, type NewSourceRecord } from '../sourceRecords.dal.js';
 
@@ -25,17 +26,19 @@ const record: NewSourceRecord = {
 function setup(state: FingerprintReadinessState = 'ready') {
     const fake = makeFakeDrizzle<RecipeDrizzle>();
 
-    return { fake, dal: new SourceRecordsDal(fake.db, { state }) };
+    // The transaction is a second fake: an insert through the class's own client is a fault.
+    return { fake, tx: makeFakeDrizzle<RecipeTx>(), dal: new SourceRecordsDal(fake.db, { state }) };
 }
 
 describe('SourceRecordsDal.insert', () => {
     it('stores each set of hashes in ascending signed order', async () => {
-        const { fake, dal } = setup();
+        const { fake, tx, dal } = setup();
 
-        fake.enqueue([{ id: RECORD_ID }]);
+        tx.enqueue([{ id: RECORD_ID }]);
 
-        await expect(dal.insert(fake.db, record)).resolves.toEqual({ kind: 'stored', id: RECORD_ID });
-        expect(fake.calls.find((call) => call.method === 'values')?.args.at(0)).toMatchObject({
+        await expect(dal.insert(tx.db, record)).resolves.toEqual({ kind: 'stored', id: RECORD_ID });
+        expect(fake.calls).toEqual([]);
+        expect(tx.calls.find((call) => call.method === 'values')?.args.at(0)).toMatchObject({
             stepShingles: [-9n, -1n, 10n, 9007199254740993n],
             titleShingles: [-2n, 2n],
             titleHash: -5n,
@@ -43,26 +46,26 @@ describe('SourceRecordsDal.insert', () => {
     });
 
     it('stores when only the Unicode version differs', async () => {
-        const { fake, dal } = setup('unicodeDiffers');
+        const { tx, dal } = setup('unicodeDiffers');
 
-        fake.enqueue([{ id: RECORD_ID }]);
+        tx.enqueue([{ id: RECORD_ID }]);
 
-        await expect(dal.insert(fake.db, record)).resolves.toEqual({ kind: 'stored', id: RECORD_ID });
+        await expect(dal.insert(tx.db, record)).resolves.toEqual({ kind: 'stored', id: RECORD_ID });
     });
 
     it('refuses without a statement when the fingerprints differ', async () => {
-        const { fake, dal } = setup('differs');
+        const { fake, tx, dal } = setup('differs');
 
-        await expect(dal.insert(fake.db, record)).resolves.toEqual({ kind: 'refused' });
-        expect(fake.calls).toEqual([]);
+        await expect(dal.insert(tx.db, record)).resolves.toEqual({ kind: 'refused' });
+        expect([...fake.calls, ...tx.calls]).toEqual([]);
     });
 
     it('throws when the insert answers no row', async () => {
-        const { fake, dal } = setup();
+        const { tx, dal } = setup();
 
-        fake.enqueue([]);
+        tx.enqueue([]);
 
-        await expect(dal.insert(fake.db, record)).rejects.toThrow('returned no row');
+        await expect(dal.insert(tx.db, record)).rejects.toThrow('returned no row');
     });
 });
 

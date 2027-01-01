@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { makeFakeDrizzle } from '../../../__testing__/makeFakeDrizzle.js';
 import { statements } from '../../../__testing__/statements.js';
 import type { RecipeDrizzle } from '../../../database/client.js';
+import type { RecipeTx } from '../../../database/unitOfWork.js';
 import { publicVersionJobs } from '../../../database/schema/publicVersionJobs.js';
 import { isUnknownJobStateError, PublicVersionJobDal, type NewPublicVersionJob } from '../publicVersionJob.dal.js';
 
@@ -42,8 +43,12 @@ describe('PublicVersionJobDal', () => {
         await expect(dal.findOwned(JOB_ID, OWNER)).rejects.toSatisfy(isUnknownJobStateError);
     });
 
-    it('writes a job and answers its id', async () => {
-        const { fake, dal } = setup([{ id: JOB_ID }]);
+    it.each([
+        { rows: [{ id: JOB_ID }], outcome: { kind: 'stored', id: JOB_ID } },
+        { rows: [], outcome: { kind: 'pageTaken' } },
+    ])('writes a job in the transaction given and answers $outcome.kind', async ({ rows, outcome }) => {
+        const { fake, dal } = setup();
+        const tx = makeFakeDrizzle<RecipeTx>();
         const job: NewPublicVersionJob = {
             sourceRecordId: JOB_ID,
             pageKey: 'https://example.org/soup',
@@ -52,8 +57,14 @@ describe('PublicVersionJobDal', () => {
             path: 'public',
         };
 
-        await expect(dal.insert(fake.db, job)).resolves.toBe(JOB_ID);
-        expect(fake.calls.find((call) => call.method === 'insert')?.args.at(0)).toBe(publicVersionJobs);
-        expect(fake.calls.find((call) => call.method === 'values')?.args).toEqual([job]);
+        tx.enqueue(rows);
+
+        await expect(dal.insert(tx.db, job)).resolves.toEqual(outcome);
+        expect(fake.calls).toEqual([]);
+        expect(tx.calls.find((call) => call.method === 'insert')?.args.at(0)).toBe(publicVersionJobs);
+        expect(tx.calls.find((call) => call.method === 'values')?.args).toEqual([job]);
+        expect(tx.calls.find((call) => call.method === 'onConflictDoNothing')?.args.at(0)).toMatchObject({
+            target: publicVersionJobs.pageKey,
+        });
     });
 });

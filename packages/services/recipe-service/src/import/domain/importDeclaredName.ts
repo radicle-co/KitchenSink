@@ -11,6 +11,8 @@
  * new records; a line kept whole (it parsed to no food) is `whole` in the food position.
  */
 import { uuidV8Of } from '../../common/derivedUuid.js';
+import { canonicalIngredientName, type CanonicalIngredientName } from '../../ingredients/domain/ingredientName.js';
+import { MAX_INGREDIENT_NAME_LENGTH } from '../../ingredients/ingredients.schema.js';
 
 /** Where a declared name sits in an import. */
 export interface DeclaredNameSlot {
@@ -44,4 +46,15 @@ export function importDeclaredNameIdsOf(slot: DeclaredNameSlot, sha256Hex: (text
         failureId: uuidV8Of(`recipe-import-declared-failure:${place}`, sha256Hex),
         lookupId: uuidV8Of(`recipe-import-declared-lookup:${place}`, sha256Hex),
     };
+}
+
+/**
+ * The name `text` can be declared under: canonical and cut to a declared name's length, or `undefined` when it has no
+ * visible content.
+ *
+ * @param text - A parsed phrase, or a raw line.
+ * @returns The name. Pure.
+ */
+export function usableNameOf(text: string): CanonicalIngredientName | undefined {
+    return canonicalIngredientName(text.slice(0, MAX_INGREDIENT_NAME_LENGTH));
 }

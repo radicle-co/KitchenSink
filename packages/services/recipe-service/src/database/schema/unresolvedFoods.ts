@@ -14,7 +14,7 @@
  * NULL `food_id` — one of the three illegal states 0051 removed.
  */
 import { sql, type InferInsertModel, type InferSelectModel } from 'drizzle-orm';
-import { check, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 export const unresolvedFoods = pgTable(
     'unresolved_foods',
@@ -83,6 +83,11 @@ export const unresolvedFoods = pgTable(
          * reference each other, and the mirror keeps one direction.
          */
         settledLookupId: uuid('settled_lookup_id'),
+        /**
+         * The name is a whole line, kept as written because no name was read from it (0121). Set only on a declaration,
+         * once, when it is written.
+         */
+        isWholeLine: boolean('is_whole_line').notNull().default(false),
     },
     (table) => [
         // ⛔ `cardinality`, NOT `array_length(..., 1)`: the latter answers NULL for an empty array and a

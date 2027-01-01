@@ -297,6 +297,7 @@ export class FoodLookupsDal {
                 tiersConsulted: [...failure.tiersConsulted],
                 tiersUnavailable: [...failure.tiersUnavailable],
                 detail: failure.detail,
+                isWholeLine: failure.isWholeLine,
             });
             const [inserted] =
                 failure.reasonCode === 'author_declared'
@@ -355,6 +356,7 @@ export class FoodLookupsDal {
                     tiersConsulted: [...failure.tiersConsulted],
                     tiersUnavailable: [...failure.tiersUnavailable],
                     detail: failure.detail,
+                    isWholeLine: failure.isWholeLine,
                 })
                 .onConflictDoNothing({ target: unresolvedFoods.id });
             await tx

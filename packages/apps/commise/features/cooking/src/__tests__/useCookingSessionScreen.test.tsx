@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { stepDigestsOf } from '@kitchensink/cooking-core';
 import { RecipeStatus } from '@kitchensink/recipe-core';
 
 import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.js';
@@ -8,6 +9,7 @@ import { settle } from '../__fixtures__/settleKept.js';
 import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
 import type { CookingRecipe } from '../cookingViewProps.js';
 import { DONE_SETTLE_MS } from '../doneSettle.js';
+import { createTimerStore } from '../timer/timerStore.js';
 import { useCookingSessionScreen } from '../useCookingSessionScreen.js';
 
 /**
@@ -273,5 +275,30 @@ describe('useCookingSessionScreen: what counts as a move', () => {
         await settle(() => result.current.done?.actions.quiet.onPress());
 
         expect(result.current.moves).toBe(7);
+    });
+});
+
+describe('useCookingSessionScreen: timers follow an edited recipe (R47, R56)', () => {
+    it('moves a timer to where its step now stands', async () => {
+        const store = createTimerStore();
+        const edited = recipeOf(['Preheat the oven.', 'Heat the oil. Add the onion.', 'Add the butter.']);
+
+        store.start({
+            recipeId: 'r1',
+            stepIndex: 0,
+            stepDigest: stepDigestsOf(SIX.steps)[0],
+            label: undefined,
+            origin: { kind: 'offer', lineIndex: 0 },
+            durationMs: 60_000,
+        });
+        renderHook(() => useCookingSessionScreen({ recipe: edited, onLeave: vi.fn() }), {
+            wrapper: makeCookingWrapper(store).Wrapper,
+        });
+        await act(async () => {
+            await Promise.resolve();
+        });
+        await settle();
+
+        expect(store.getSnapshot().timers).toMatchObject([{ stepIndex: 1, origin: { kind: 'offer', lineIndex: 0 } }]);
     });
 });

@@ -22,6 +22,7 @@ import type { CookingDoneProps, CookingRecipe } from './cookingViewProps.js';
 import { cookingMessages, type CookingMessages } from './messages.js';
 import { timerNameOf } from './timer/timerCopy.js';
 import { timerStepOf } from './timer/timerStep.js';
+import { useTimerRematch } from './timer/useTimerRematch.js';
 import { useCookingKeepAwake } from './useCookingKeepAwake.js';
 import { useCookingSession, type UseCookingSessionResult } from './useCookingSession.js';
 
@@ -73,6 +74,7 @@ export function useCookingSessionScreen({
     const pageCopy = useMessages(pageMessages);
     const locale = useLocale();
     const session = useCookingSession({ recipeId: recipe.id, steps: recipe.steps });
+    useTimerRematch(recipe, session.loading);
     const { keepAwakeAvailable } = useCookingKeepAwake(session.status, holding !== undefined);
     const { place: where } = session;
     const values = { current: where.position, total: where.total };

@@ -94,7 +94,7 @@ describe('the job shape over the corpus and the modern steps', () => {
         expect(shape.rows).toContainEqual({
             kind: 'wait',
             stepNumber: long,
-            waits: [{ seconds: 172_800, offers: false }],
+            waits: [{ seconds: 172_800, offers: false, lineIndex: 0 }],
         });
         expect(shape.rows).toContainEqual({ kind: 'readStep', stepNumber: twoTimes });
         expect(shape.total.kind).toBe('partial');

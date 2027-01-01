@@ -78,6 +78,8 @@ const MASTER_CONSUMERS: readonly string[] = [
     'packages/services/recipe-service/tests/e2e/database/importItemChannel.e2e.test.ts',
     // Recipe's public-version column suite: it provisions a scratch database at migration 0111 to apply 0112 and 0113 over.
     'packages/services/recipe-service/tests/e2e/database/publicVersionRecipe.e2e.test.ts',
+    // Recipe's import-item evidence suite: it provisions a scratch database at migration 0113 to apply 0115 over.
+    'packages/services/recipe-service/tests/e2e/database/importItemEvidence.e2e.test.ts',
     // Recipe's erasure-job rule suite: it provisions a scratch database at migration 0113 to apply 0117 over.
     'packages/services/recipe-service/tests/e2e/database/erasureJobKeysRequired.e2e.test.ts',
     // Recipe's public-id suite: it reads another role's lock waits through the scratch database's `master`.

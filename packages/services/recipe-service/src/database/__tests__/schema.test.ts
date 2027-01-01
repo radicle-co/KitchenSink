@@ -338,6 +338,10 @@ describe('recipe-service schema — table contracts (T011–T014, T118, T119, T1
             save_failures: { type: 'integer', notNull: true },
             // How the item arrived, and what the public version of its recipe has cost so far.
             channel: { type: 'text', notNull: true },
+            // What the pasted page says about itself, and the wording the cook saw beside the statement (0115).
+            evidence: { type: 'jsonb', notNull: false },
+            statement_wording_version: { type: 'text', notNull: false },
+            statement_wording_locale: { type: 'text', notNull: false },
             public_attempts: { type: 'smallint', notNull: true },
             public_writer_calls: { type: 'integer', notNull: true },
             public_writer_cost_micro_usd: { type: 'bigint', notNull: true },

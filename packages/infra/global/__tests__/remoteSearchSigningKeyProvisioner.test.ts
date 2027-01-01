@@ -4,7 +4,7 @@
  * refuses a secret that lost it, rather than swap the key food signs with behind a green deploy; on Delete it touches
  * nothing. The private key is never in what it answers.
  *
- * The store is a double; the real Secrets Manager wire is `tests/remoteSearchSigningKey.integration.test.ts`.
+ * The store is a double; the real Secrets Manager wire is `tests/signingKeyProvisioners.integration.test.ts`.
  */
 import { createPrivateKey, createPublicKey, createSign, createVerify, generateKeyPairSync } from 'node:crypto';
 
@@ -15,12 +15,13 @@ import type {
 } from 'aws-lambda';
 import { describe, expect, it } from 'vitest';
 
+import { rsa2048PemKind } from '../src/remoteSearchSigningKey/rsa2048PemKind.js';
 import {
     provisionSigningKey,
     type ProvisionedSigningKey,
     type SigningKeyResult,
     type SigningKeyStore,
-} from '../src/remoteSearchSigningKey/signingKeyProvisioner.js';
+} from '../src/signingKey/signingKeyProvisioner.js';
 
 const SECRET_ARN = 'arn:aws:secretsmanager:us-east-1:123456789012:secret:SigningKey1Secret-AbCdEf';
 
@@ -165,7 +166,7 @@ describe('provisionSigningKey — Create', () => {
     ])('writes an RSA-2048 key over %s, and answers with its public key', async (_label, initial) => {
         const { store, writes } = memoryStore(initial);
 
-        const result = await provisionSigningKey(makeCreateEvent(), store);
+        const result = await provisionSigningKey(makeCreateEvent(), store, rsa2048PemKind);
         const response = provisioned(result);
         const [written] = writes;
 
@@ -187,7 +188,7 @@ describe('provisionSigningKey — Create', () => {
         const stored = privateKeyPem('rsa2048');
         const { store, writes } = memoryStore(stored);
 
-        const result = await provisionSigningKey(makeCreateEvent(), store);
+        const result = await provisionSigningKey(makeCreateEvent(), store, rsa2048PemKind);
 
         expect(result.outcome).toBe('reused');
         expect(writes).toStrictEqual([]);
@@ -201,7 +202,7 @@ describe('provisionSigningKey — Create', () => {
     ])('refuses, and writes nothing, over %s it did not write', async (_label, initial) => {
         const { store, writes } = memoryStore(initial);
 
-        await expect(provisionSigningKey(makeCreateEvent(), store)).rejects.toThrow();
+        await expect(provisionSigningKey(makeCreateEvent(), store, rsa2048PemKind)).rejects.toThrow();
         expect(writes).toStrictEqual([]);
     });
 });
@@ -211,8 +212,8 @@ describe('provisionSigningKey — Update', () => {
         const stored = privateKeyPem('rsa2048');
         const { store, writes } = memoryStore(stored);
 
-        const first = provisioned(await provisionSigningKey(makeUpdateEvent(), store));
-        const second = provisioned(await provisionSigningKey(makeUpdateEvent(), store));
+        const first = provisioned(await provisionSigningKey(makeUpdateEvent(), store, rsa2048PemKind));
+        const second = provisioned(await provisionSigningKey(makeUpdateEvent(), store, rsa2048PemKind));
 
         expect(writes).toStrictEqual([]);
         expect(first.Data.PublicKeyPem).toBe(
@@ -228,7 +229,7 @@ describe('provisionSigningKey — Update', () => {
     ])('refuses a secret holding %s, rather than replace the key food signs with', async (_label, initial) => {
         const { store, writes } = memoryStore(initial);
 
-        await expect(provisionSigningKey(makeUpdateEvent(), store)).rejects.toThrow(/signing key/u);
+        await expect(provisionSigningKey(makeUpdateEvent(), store, rsa2048PemKind)).rejects.toThrow(/signing key/u);
         expect(writes).toStrictEqual([]);
     });
 });
@@ -237,7 +238,7 @@ describe('provisionSigningKey — what it answers, failures and deletes', () => 
     it('answers with the public key only, never the private key', async () => {
         const { store } = memoryStore(GENERATED_PLACEHOLDER);
 
-        const response = provisioned(await provisionSigningKey(makeCreateEvent(), store));
+        const response = provisioned(await provisionSigningKey(makeCreateEvent(), store, rsa2048PemKind));
 
         expect(Object.keys(response)).toStrictEqual(['PhysicalResourceId', 'Data']);
         expect(Object.keys(response.Data)).toStrictEqual(['PublicKeyPem']);
@@ -248,14 +249,14 @@ describe('provisionSigningKey — what it answers, failures and deletes', () => 
         const failure = new Error('AccessDeniedException');
         const { store, writes } = memoryStore(failure);
 
-        await expect(provisionSigningKey(makeCreateEvent(), store)).rejects.toBe(failure);
+        await expect(provisionSigningKey(makeCreateEvent(), store, rsa2048PemKind)).rejects.toBe(failure);
         expect(writes).toStrictEqual([]);
     });
 
     it('touches nothing on Delete: CloudFormation deletes the secret itself', async () => {
         const { store, reads, writes } = memoryStore(privateKeyPem('rsa2048'));
 
-        const { response, outcome } = await provisionSigningKey(makeDeleteEvent(), store);
+        const { response, outcome } = await provisionSigningKey(makeDeleteEvent(), store, rsa2048PemKind);
 
         expect(outcome).toBe('deleted');
         expect(response).toStrictEqual({ PhysicalResourceId: SECRET_ARN });
@@ -270,7 +271,9 @@ describe('provisionSigningKey — what it answers, failures and deletes', () => 
     ])('refuses an event that names %s, before reading anything', async (_label, ResourceProperties) => {
         const { store, reads } = memoryStore(GENERATED_PLACEHOLDER);
 
-        await expect(provisionSigningKey(makeCreateEvent({ ResourceProperties }), store)).rejects.toThrow(/SecretArn/u);
+        await expect(
+            provisionSigningKey(makeCreateEvent({ ResourceProperties }), store, rsa2048PemKind),
+        ).rejects.toThrow(/SecretArn/u);
         expect(reads).toStrictEqual([]);
     });
 });

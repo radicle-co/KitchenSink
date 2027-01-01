@@ -8,6 +8,8 @@
  *  - Two creates of one id at once give one import and one item: the loser reads the winner's row, and the other channel
  *    is `409`, never a `500`.
  *  - One paste, sent, matched and saved, spends exactly one unit.
+ *  - The page's facts are held as the request kept them at each limit, go with the recipe at the save and with the import,
+ *    count toward the unpaid bytes, and change no answer.
  *
  * That the database refuses a change of an item's channel is `importItemChannel.e2e.test.ts`.
  *
@@ -144,6 +146,148 @@ afterAll(async () => {
     vi.unstubAllEnvs();
 });
 
+/** The facts of a page as the row holds them. */
+async function heldFacts(importId: string): Promise<unknown> {
+    const { rows } = await pool.query<{ evidence: unknown }>(
+        `SELECT evidence FROM recipe_import_items WHERE import_id = $1`,
+        [importId],
+    );
+
+    return rows.at(0)?.evidence;
+}
+
+const DIGEST = 'a'.repeat(64);
+const ADDRESS_HEAD = 'https://example.com/';
+
+/** Every fact at its limit, each text filled with `unit` up to the most of it that fits. */
+function fullFacts(unit: string) {
+    const fill = (limit: number) => unit.repeat(Math.floor(limit / unit.length));
+
+    return {
+        pasteDigest: DIGEST,
+        page: {
+            address: `${ADDRESS_HEAD}${'x'.repeat(2_000 - ADDRESS_HEAD.length)}`,
+            payment: 'metered',
+            publisherOptOut: true,
+            aiOptOut: true,
+            licence: fill(500),
+            publishedOn: '2026-03-01',
+            credit: {
+                // Four names and the three separators between them make 1,999.
+                authors: Array.from({ length: 4 }, () => fill(499)),
+                publisher: fill(500),
+                copyrightNotice: fill(1_000),
+                copyrightHolder: fill(500),
+            },
+            language: 'x'.repeat(35),
+        },
+    };
+}
+
+/** A paste whose one item carries `evidence`. */
+const pasteWith = (id: string, evidence: unknown) => ({
+    ...pasteBody(id),
+    items: [{ ...pasteBody(id).items[0], evidence }],
+});
+
+/** An import's answer without the facts of its own moment. */
+const withoutMoment = (view: unknown) => ({
+    ...importViewSchema.parse(view),
+    version: '',
+    createdAt: '',
+    updatedAt: '',
+});
+
+describe("the page's facts on a pasted item (LOCAL e2e)", () => {
+    it.each([
+        ['plain letters', 'x'],
+        ['emoji', '\u{1F35C}'],
+    ])('holds every fact at its limit in %s', async (_name, unit) => {
+        const id = crypto.randomUUID();
+        const facts = fullFacts(unit);
+
+        expect((await call('POST', '', pasteWith(id, facts))).status).toBe(201);
+        expect(await heldFacts(id)).toEqual(facts);
+    });
+
+    it('holds an address as the link reader first answers it', async () => {
+        const id = crypto.randomUUID();
+        const address = `${ADDRESS_HEAD}(x/../y)`;
+
+        await call('POST', '', pasteWith(id, { pasteDigest: DIGEST, page: { address } }));
+
+        expect(await heldFacts(id)).toEqual({ pasteDigest: DIGEST, page: { address: `${ADDRESS_HEAD}y)` } });
+    });
+
+    it('⛔ changes no answer', async () => {
+        const id = crypto.randomUUID();
+        const without = await call('POST', '', pasteBody(id));
+        await call('DELETE', `/${id}`);
+        const withFacts = await call('POST', '', pasteWith(id, fullFacts('x')));
+
+        expect([without.status, withFacts.status]).toEqual([201, 201]);
+        expect(withoutMoment(withFacts.json)).toEqual(withoutMoment(without.json));
+    });
+
+    it('⛔ takes the facts of the new recipe only when a held item is reopened', async () => {
+        const id = crypto.randomUUID();
+        const old = { pasteDigest: DIGEST, page: { language: 'it' } };
+        const next = { pasteDigest: 'b'.repeat(64), page: { language: 'de' } };
+        const changed = { ordinal: 0, recipe: { ...recipe, title: `${SCOPE} waffles` }, evidence: next };
+        const match = (extra: string) =>
+            pool.query(
+                `UPDATE recipe_import_items SET stage = 'matched', matched_at = now()${extra} WHERE import_id = $1`,
+                [id],
+            );
+
+        await call('POST', '', pasteWith(id, old));
+        await match('');
+        expect((await call('PUT', `/${id}/items`, { items: [changed] })).status).toBe(409);
+        expect(await heldFacts(id)).toEqual(old);
+
+        await match(`, held_reason = 'unreadable', held_at_rev = decision_rev`);
+        expect((await call('PUT', `/${id}/items`, { items: [changed] })).status).toBe(200);
+        expect(await heldFacts(id)).toEqual(next);
+    });
+
+    it('⛔ counts the facts toward the unpaid bytes: past the cap, nothing is written', async () => {
+        await pool.query(`DELETE FROM recipe_imports WHERE user_id = $1`, [COOK]);
+        const measured = crypto.randomUUID();
+        await call('POST', '', pasteBody(measured));
+        const { rows } = await pool.query<{ bytes: number }>(
+            `SELECT payload_bytes AS bytes FROM recipe_import_items WHERE import_id = $1`,
+            [measured],
+        );
+        await call('DELETE', `/${measured}`);
+        const cap = rows.at(0)?.bytes ?? 0;
+        const db = createRecipeDrizzle(pool);
+        const service = new ImportService(
+            new RecipeImportsDal(db),
+            new RecipeImportItemsDal(db, new ImportAllowanceDal(), cap),
+            { build: () => Promise.reject(new Error('a refused create builds no view')) },
+            'open',
+        );
+        const id = crypto.randomUUID();
+        const create = (evidence?: { pasteDigest: string }) =>
+            service.create(makePrincipal({ userId: COOK }), {
+                id,
+                channel: 'paste',
+                expectedTotal: 1,
+                matchMode: 'bindBest',
+                visibility: 'private',
+                items: [{ ordinal: 0, recipe, ...(evidence === undefined ? {} : { evidence }) }],
+            });
+
+        await expect(create({ pasteDigest: DIGEST })).rejects.toMatchObject({
+            code: RecipeErrorCode.IMPORT_STORAGE_FULL,
+        });
+        expect(await headerCount(id)).toBe(0);
+        // The recipe alone fits the cap exactly: it is written, and only the view is refused.
+        await expect(create()).rejects.toThrow('a refused create builds no view');
+        expect(await headerCount(id)).toBe(1);
+    });
+});
+
 describe('a paste import against a real database (LOCAL e2e)', () => {
     it('is created, replayed and read back as one paste item at place 0', async () => {
         const id = crypto.randomUUID();
@@ -224,7 +368,7 @@ describe('a paste import against a real database (LOCAL e2e)', () => {
     });
 
     // T218 moves a paste's charge to the save: it edits this case.
-    it('⛔ sent, matched and saved, spends exactly ONE unit', async () => {
+    it('⛔ sent, matched and saved, spends exactly ONE unit, and the facts go with the recipe', async () => {
         const id = crypto.randomUUID();
 
         const units = async (): Promise<number> => {
@@ -237,7 +381,7 @@ describe('a paste import against a real database (LOCAL e2e)', () => {
         };
 
         await pool.query('DELETE FROM import_allowance_events WHERE user_id = $1', [COOK]);
-        expect((await call('POST', '', pasteBody(id))).status).toBe(201);
+        expect((await call('POST', '', pasteWith(id, fullFacts('x')))).status).toBe(201);
         expect((await call('POST', `/${id}/advance`, {})).status).toBe(200);
         expect(await units()).toBe(1);
 
@@ -279,5 +423,8 @@ describe('a paste import against a real database (LOCAL e2e)', () => {
 
         expect(saved.rows).toEqual([{ saved: true }]);
         expect(await units()).toBe(1);
+        expect(await heldFacts(id)).toBeNull();
+        expect((await call('DELETE', `/${id}`)).status).toBe(204);
+        expect(await itemsOf(id)).toEqual([]);
     });
 });

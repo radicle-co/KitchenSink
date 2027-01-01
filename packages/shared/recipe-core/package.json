@@ -10,6 +10,8 @@
         ".": "./src/index.ts",
         "./testing": "./src/testing/index.ts",
         "./database-name": "./src/recipeDatabaseName.ts",
+        "./public-reader-key": "./src/publicReaderKey.ts",
+        "./public-reader-token": "./src/publicReaderToken.ts",
         "./queue-names": "./src/recipeQueueNames.ts",
         "./source-event-names": "./src/sourceEventNames.ts",
         "./public-version/event-names": "./src/publicVersion/eventNames.ts",
@@ -59,6 +61,7 @@
         "./recipe-state/planned": "./src/recipeState/plannedTransitions.ts",
         "./step-writing/language-profile": "./src/stepWriting/languageProfile.ts",
         "./step-writing/output-language": "./src/stepWriting/outputLanguage.ts",
+        "./step-writing/reading-copy": "./src/stepWriting/readingCopy.ts",
         "./step-writing/step-answer": "./src/stepWriting/stepAnswer.ts",
         "./step-writing/step-prompt": "./src/stepWriting/stepPrompt.ts",
         "./step-writing/rewrite-steps": "./src/stepWriting/rewriteSteps.ts",
@@ -66,9 +69,12 @@
         "./step-writing/digit-times": "./src/stepWriting/digitTimes.ts",
         "./step-writing/facts-sheet": "./src/stepWriting/factsSheet.ts",
         "./step-writing/fact-check": "./src/stepWriting/factCheck.ts",
+        "./step-writing/language-vote": "./src/stepWriting/languageVote.ts",
+        "./step-writing/sentence-detector": "./src/stepWriting/sentenceDetector.ts",
         "./public-version/job-expiry": "./src/publicVersion/jobExpiry.ts"
     },
     "dependencies": {
+        "eld": "2.1.1",
         "numeric-quantity": "^3.3.1",
         "tldts": "^7.4.11",
         "zod": "^4.6.7"

@@ -48,7 +48,13 @@ const TITLE = `title-${randomUUID()}`;
 const STEP = `step-${randomUUID()}`;
 const LINE = `line-${randomUUID()}`;
 const CITATION = `citation-${randomUUID()}`;
-const MARKERS = [TITLE, STEP, LINE, CITATION];
+// The page's facts of a pasted item.
+const ADDRESS = `address-${randomUUID()}`;
+const LICENCE = `licence-${randomUUID()}`;
+const AUTHOR = `author-${randomUUID()}`;
+// A language is at most 35 characters.
+const LANGUAGE = `lang-${randomUUID().slice(0, 18)}`;
+const MARKERS = [TITLE, STEP, LINE, CITATION, ADDRESS, LICENCE, AUTHOR, LANGUAGE];
 const CONSTRAINT = 'recipe_import_items_recipe_check';
 
 const create = {
@@ -70,6 +76,15 @@ const create = {
                 steps: [{ instruction: STEP }],
             },
             statement: { kind: 'book', citation: CITATION },
+            evidence: {
+                pasteDigest: 'a'.repeat(64),
+                page: {
+                    address: `https://example.com/${ADDRESS}`,
+                    licence: LICENCE,
+                    credit: { authors: [AUTHOR] },
+                    language: LANGUAGE,
+                },
+            },
         },
     ],
 };

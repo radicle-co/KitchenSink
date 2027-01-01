@@ -18,9 +18,21 @@
             "types": "./dist/stepWriting/invisibleCharacters.d.ts",
             "default": "./dist/stepWriting/invisibleCharacters.js"
         },
+        "./step-writing/step-prompt": {
+            "types": "./dist/stepWriting/stepPrompt.d.ts",
+            "default": "./dist/stepWriting/stepPrompt.js"
+        },
         "./database-name": {
             "types": "./dist/recipeDatabaseName.d.ts",
             "default": "./dist/recipeDatabaseName.js"
+        },
+        "./public-reader-key": {
+            "types": "./dist/publicReaderKey.d.ts",
+            "default": "./dist/publicReaderKey.js"
+        },
+        "./public-reader-token": {
+            "types": "./dist/publicReaderToken.d.ts",
+            "default": "./dist/publicReaderToken.js"
         },
         "./locales/route-regions": {
             "types": "./dist/locales/routeRegions.generated.d.ts",
@@ -155,6 +167,7 @@
         }
     },
     "dependencies": {
+        "eld": "2.1.1",
         "numeric-quantity": "^3.3.1",
         "tldts": "^7.4.11",
         "zod": "^4.6.7"

@@ -18,6 +18,16 @@ describe('alertChanges', () => {
         expect(alertChanges([running], [alert], setHere, true)).toEqual({ set: [], cancel: [] });
     });
 
+    it('cancels an alert of another id and sets the running timer its own', () => {
+        const other = makePhoneAlert({ id: 'other', endsAt: 60_000 });
+
+        expect(alertChanges([running], [other], NONE, true)).toEqual({ set: [{ timer: running }], cancel: ['other'] });
+    });
+
+    it('sets again an alert that this process set and the phone no longer lists', () => {
+        expect(alertChanges([running], [], setHere, true)).toStrictEqual({ set: [{ timer: running }], cancel: [] });
+    });
+
     it('sets again, with the words the phone has, an alert this process did not set', () => {
         expect(alertChanges([running], [alert], NONE, true)).toEqual({
             set: [{ timer: running, listed: alert }],
@@ -37,7 +47,7 @@ describe('alertChanges', () => {
         { name: 'paused', timers: [makeActiveTimer({ kind: 'paused', remainingMs: 10 })] },
         { name: 'ringing at another run', timers: [makeActiveTimer({ kind: 'ringing', endedAt: 1, run: 2 })] },
     ])('cancels the alert of a timer that is $name, also while away', ({ timers }) => {
-        expect(alertChanges(timers, [alert], setHere, false).cancel).toEqual([alert.id]);
+        expect(alertChanges(timers, [alert], setHere, false)).toEqual({ set: [], cancel: [alert.id] });
     });
 
     it.each(['ringing', 'endedAway'] as const)('leaves a %s timer at its own run alone until in front', (kind) => {

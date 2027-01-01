@@ -53,3 +53,17 @@ describe('endedWhileAway', () => {
         );
     });
 });
+
+describe('awaySpansAfter', () => {
+    it('keeps each time away as its own span', () => {
+        let spans = awaySpansAfter([], 'background', 10);
+        spans = awaySpansAfter(spans, 'active', 20);
+        spans = awaySpansAfter(spans, 'background', 30);
+        spans = awaySpansAfter(spans, 'active', 40);
+
+        expect(spans).toEqual([
+            { from: 10, to: 20 },
+            { from: 30, to: 40 },
+        ]);
+    });
+});

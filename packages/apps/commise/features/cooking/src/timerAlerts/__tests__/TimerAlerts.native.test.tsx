@@ -73,6 +73,28 @@ describe('TimerAlerts', () => {
         expect(session.recipeOf('rec_1')).toBe(recipe);
     });
 
+    it('lets go of the old timer store and connects the new one', () => {
+        const { alerts, connect, disconnect } = fakeReconciler();
+        const next = createTimerStore();
+        const onEnded = vi.spyOn(next, 'onEnded');
+        const tree = (timers: typeof store) => (
+            <LocaleProvider locale="en">
+                <TimerStoreContext value={timers}>
+                    <TimerAlerts alerts={alerts} recipeOf={recipeOf}>
+                        {null}
+                    </TimerAlerts>
+                </TimerStoreContext>
+            </LocaleProvider>
+        );
+
+        const view = render(tree(store));
+        view.rerender(tree(next));
+        connect.mock.calls[1][0].onEnded(vi.fn());
+
+        expect(disconnect).toHaveBeenCalledTimes(1);
+        expect(onEnded).toHaveBeenCalledTimes(1);
+    });
+
     it('names a timer as the cook typed it', () => {
         const { alerts, connect } = fakeReconciler();
         const Wrapper = wrapperOf(alerts);

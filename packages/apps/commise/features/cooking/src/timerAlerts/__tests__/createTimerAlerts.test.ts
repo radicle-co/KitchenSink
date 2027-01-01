@@ -190,6 +190,19 @@ describe('createTimerAlerts: the list follows the record', () => {
         expect(second.session.alerted).toHaveBeenCalledWith(ID, 1);
     });
 
+    it('keeps the alert, with no change on the phone, when cooking mode is left and the record keeps the timer', async () => {
+        const { fake, record, unmount } = setup();
+
+        await settled();
+        fake.calls.length = 0;
+        unmount();
+        record(running());
+        await settled();
+
+        expect(fake.calls.filter((call) => call === 'set' || call === 'cancel')).toEqual([]);
+        expect(fake.pending.get(ID)?.endsAt).toBe(END);
+    });
+
     it('keeps the other alerts when the middle one of three is cancelled', async () => {
         const [second, third] = [ID.replace(/1$/u, '2'), ID.replace(/1$/u, '3')];
         const middle = { ...running(END + 1000), id: second };

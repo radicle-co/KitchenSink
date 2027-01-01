@@ -109,6 +109,15 @@ describe('createAlertPhone', () => {
         });
     });
 
+    it('names the channel with the words it is given', async () => {
+        await createAlertPhone(() => 'Zeitschalter', asked).set(ALERT);
+
+        expect(library.setNotificationChannelAsync).toHaveBeenCalledWith('timers', {
+            name: 'Zeitschalter',
+            importance: 6,
+        });
+    });
+
     it('makes the channel before the question, and remembers the question after it came back', async () => {
         await phone().ask();
 
@@ -217,6 +226,15 @@ describe('createAlertPhone', () => {
         stop();
 
         expect(library.responses.size).toBe(0);
+    });
+
+    it('gives the tap that started the app when the phone reports it in no other way', () => {
+        const tapped = vi.fn();
+        library.getLastNotificationResponse.mockReturnValue(response(OURS));
+
+        phone().onTap(tapped);
+
+        expect(tapped.mock.calls).toEqual([[{ id: 'timer-1', run: 2 }]]);
     });
 
     it('ignores a tap with data that is not ours', () => {

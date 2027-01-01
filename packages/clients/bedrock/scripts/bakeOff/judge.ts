@@ -19,7 +19,7 @@ import { hasStepText } from '@kitchensink/recipe-core/step-text';
 import type { KeyedHasher } from '@kitchensink/wording-fingerprint/word-shingles';
 
 import type { Attempt } from './answerStore.js';
-import { lengthRatiosOf, nearnessOf, type LengthRatios, type Limits, type Nearness } from './limits.js';
+import { isOver, lengthRatiosOf, nearnessOf, type LengthRatios, type Limits, type Nearness } from './limits.js';
 
 /** A recipe as it is sent and checked. */
 export interface PreparedRecipe {
@@ -78,11 +78,11 @@ const within = (ratio: number | undefined, limit: { least: number; most: number 
 
 /** Why the limits refuse a readable text with its facts kept, or `undefined`. Pure. */
 function refusedBy(
-    { whole, step }: Nearness,
+    near: Nearness,
     ratios: LengthRatios,
     limits: Limits,
 ): 'wording' | 'unmeasured' | 'length' | undefined {
-    if ((whole ?? 0) > limits.whole || (step ?? 0) > limits.step) {
+    if (isOver(near, limits)) {
         return 'wording';
     }
 
@@ -91,7 +91,7 @@ function refusedBy(
         { ratio: ratios.characters, limit: limits.characters },
     ].filter((entry) => entry.limit !== undefined);
 
-    if (whole === undefined || lengths.some(({ ratio }) => ratio === undefined)) {
+    if (near.whole === undefined || lengths.some(({ ratio }) => ratio === undefined)) {
         return 'unmeasured';
     }
 

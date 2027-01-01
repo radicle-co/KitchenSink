@@ -22,6 +22,15 @@ const line = {
 /** The higher of the two wording measures, each over its limit. Missing when the text is too short to measure. */
 const nearness = z.number().nonnegative().optional();
 
+/** @returns The name of a reading, which becomes a folder and a file name, so it can lead nowhere else. Pure. */
+export function requireReadingName(name: string): string {
+    if (!/^[A-Za-z0-9-]+$/u.test(name)) {
+        throw new BakeOffRefusal('the name of the reading takes letters, digits and hyphens');
+    }
+
+    return name;
+}
+
 export const JUDGED_FILE = 'judged.jsonl';
 export const PAIRS_FILE = 'pairs.jsonl';
 export const PAGE_FILE = 'owner.html';

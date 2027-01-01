@@ -83,6 +83,10 @@ export function nearnessOf(
     };
 }
 
+/** @returns Whether the wording is over one of the limits. A measure without a number is over none. Pure. */
+export const isOver = ({ whole, step }: Nearness, limit: Pick<Limits, 'whole' | 'step'>): boolean =>
+    (whole ?? 0) > limit.whole || (step ?? 0) > limit.step;
+
 /** Written over source. No number for a language without a profile, or a source with nothing to count. */
 export interface LengthRatios {
     readonly sentences: number | undefined;

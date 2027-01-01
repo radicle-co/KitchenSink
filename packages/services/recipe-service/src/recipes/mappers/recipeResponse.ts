@@ -16,7 +16,7 @@ import {
     type RecipePhoto,
     type RecipeStatementKind,
 } from '@kitchensink/recipe-core';
-import { decodeOrigin } from '@kitchensink/recipe-core/recipe-state';
+import { decodeOrigin, readSourceOf } from '@kitchensink/recipe-core/recipe-state';
 
 import type { IngredientRow } from '../../database/schema/index.js';
 import { quantityFromColumns } from '../dal/quantityColumns.js';
@@ -142,7 +142,7 @@ function withoutHiddenReason<T extends { hiddenReason?: string }>(value: T): Omi
  */
 function toRecipeBase(recipe: RecipeAggregate['recipe'], extras: RecipeResponseExtras): RecipeSummaryResponse {
     const { description: _canonicalDescription, sourceKind: _domainKind, ...base } = recipeRowToDomain(recipe);
-    const { sourceKind } = decodeOrigin(recipe.origin);
+    const { sourceKind } = readSourceOf(decodeOrigin(recipe.origin));
 
     return {
         ...withoutHiddenReason(base),

@@ -5,7 +5,7 @@
  * applies the script's own `--jq`, so the filters are exercised too.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -122,6 +122,17 @@ describe('previewAsked.sh', () => {
 
     it('reads every page of the changed files, not only the first', () => {
         expect(ask({ files: ['README.md'], nextPage: [`${WEB}/middleware.ts`] }).out).toBe(answer(false, true));
+    });
+
+    it('names only paths that exist, so a rename cannot quietly stop a sign-in change from asking', () => {
+        const named = [...readFileSync(SCRIPT, 'utf8').matchAll(/(?:"\$web|packages\/apps)\/[^"*|)\s]+/gu)].map(
+            ([text]) => text.replace('"$web', WEB),
+        );
+
+        expect(named.filter((file) => !existsSync(path.join(repoRoot, file)))).toEqual([]);
+        expect(named).toContain(`${WEB}/lib/requireSignedIn.ts`);
+        expect(named).toContain(`${WEB}/app/[locale]/sign-in/`);
+        expect(named).toContain('packages/apps/commise/features/account/src/session/');
     });
 
     it('must ask when a sign-in file is moved away', () => {

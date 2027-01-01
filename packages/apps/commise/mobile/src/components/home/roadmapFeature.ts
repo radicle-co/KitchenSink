@@ -29,10 +29,6 @@ const ROADMAP_SKELETON_LOADERS: Readonly<Record<RoadmapWidgetId, HomeWidgetLoade
         import('./skeletons/NutritionWidgetSkeleton.js').then((module) => ({
             default: module.NutritionWidgetSkeleton,
         })),
-    'resume-cooking': () =>
-        import('./skeletons/ResumeCookingWidgetSkeleton.js').then((module) => ({
-            default: module.ResumeCookingWidgetSkeleton,
-        })),
     'meal-plan': () =>
         import('./skeletons/MealPlanWidgetSkeleton.js').then((module) => ({
             default: module.MealPlanWidgetSkeleton,

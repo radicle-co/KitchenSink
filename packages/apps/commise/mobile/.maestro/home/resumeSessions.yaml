@@ -1,0 +1,83 @@
+# Home's cards of the open dishes (plan 0006, U3). Three dishes are started through cooking mode, because the kept
+# record is device storage the seeder cannot write. Home draws them latest first: salad, asparagus, lamb.
+#
+#   1. One swipe moves the strip one card: the asparagus menu comes on screen and the lamb menu does not.
+#   2. A swipe that starts on "Continue cooking" scrolls and opens nothing.
+#   3. "Continue cooking" opens the dish at its kept step.
+#   4. Every dish the flow started is ended, so no later flow finds a card.
+#
+# Run it also with the device at its largest text size on a small phone (the device door sets the size): every step
+# selects by name, so the same file holds there.
+appId: ${APP_ID}
+---
+- runFlow: ../auth/signin.yaml
+- assertVisible: 'My recipes'
+- runFlow:
+      file: common/startDish.yaml
+      env:
+          RECIPE: '${E2E_RECIPE_LAMB}'
+- runFlow:
+      file: common/startDish.yaml
+      env:
+          RECIPE: '${E2E_RECIPE_ASPARAGUS}'
+- runFlow:
+      file: common/startDish.yaml
+      env:
+          RECIPE: '${E2E_RECIPE_SALAD}'
+
+- tapOn: 'Home'
+- extendedWaitUntil:
+      visible: 'Pick up where you left off'
+      timeout: 40000
+# designer2 judges these four pictures at the largest text.
+- takeScreenshot: resumeSessionsAtRest
+- runFlow:
+      file: ../recipes/common/scrollIntoTapView.yaml
+      env:
+          TARGET: 'Continue cooking ${E2E_RECIPE_SALAD}'
+          DIRECTION: DOWN
+          TIMEOUT: 20000
+- takeScreenshot: resumeSessionsScrolled
+- assertNotVisible: 'More actions for ${E2E_RECIPE_ASPARAGUS}'
+
+# ── 1. ONE SWIPE, ONE CARD ──
+- swipe:
+      from:
+          text: 'More actions for ${E2E_RECIPE_SALAD}'
+      direction: LEFT
+- assertVisible: 'More actions for ${E2E_RECIPE_ASPARAGUS}'
+- assertNotVisible: 'More actions for ${E2E_RECIPE_LAMB}'
+- takeScreenshot: resumeSessionsSwiped
+
+# ── 2. A SWIPE ON THE BUTTON OPENS NOTHING ──
+- swipe:
+      from:
+          text: 'Continue cooking ${E2E_RECIPE_ASPARAGUS}'
+      direction: RIGHT
+- assertVisible: 'Pick up where you left off'
+- assertVisible: 'More actions for ${E2E_RECIPE_SALAD}'
+
+# ── 3. BACK TO THE STOVE IN ONE TAP ──
+- tapOn: 'Continue cooking ${E2E_RECIPE_SALAD}'
+- extendedWaitUntil:
+      visible: 'Back to step 1'
+      timeout: 30000
+- tapOn: 'Exit cooking mode'
+- extendedWaitUntil:
+      visible: 'Pick up where you left off'
+      timeout: 20000
+
+# ── 4. END EVERY DISH THE FLOW STARTED ──
+- tapOn: 'More actions for ${E2E_RECIPE_SALAD}'
+- takeScreenshot: resumeSessionsMenu
+- tapOn: 'End this session.*'
+- assertNotVisible: 'More actions for ${E2E_RECIPE_SALAD}'
+- runFlow:
+      file: common/endDish.yaml
+      env:
+          RECIPE: '${E2E_RECIPE_ASPARAGUS}'
+- runFlow:
+      file: common/endDish.yaml
+      env:
+          RECIPE: '${E2E_RECIPE_LAMB}'
+- assertNotVisible: 'Pick up where you left off'

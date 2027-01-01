@@ -6,7 +6,7 @@
  */
 import { activeTimerOf } from '@commise/features-recipes/session';
 import type { KeptTimer } from '@commise/features-recipes/session';
-import { isWaitingForCook, NO_TIMER, timeLeftMs, timerOrder } from '@kitchensink/cooking-core';
+import { isWaitingForCook, NO_TIMER, timeLeftFraction, timeLeftMs, timerOrder } from '@kitchensink/cooking-core';
 import type { ActiveTimer } from '@kitchensink/cooking-core';
 
 const MINUTE_MS = 60_000;
@@ -27,9 +27,15 @@ export const shownMinutesOf = (msLeft: number): number => Math.ceil(msLeft / MIN
  */
 export const msUntilShownChange = (msLeft: number): number => msLeft - (shownMinutesOf(msLeft) - 1) * MINUTE_MS;
 
-/** What the line says. `label` is `undefined` until the recipe is read. */
+/** What the line says. */
 export type HomeTimerLine = { readonly more: number; readonly label: string | undefined } & (
-    { readonly form: 'left' | 'paused'; readonly minutes: number } | { readonly form: 'done' }
+    | {
+          readonly form: 'left' | 'paused';
+          readonly minutes: number;
+          /** The share of the timer's length that is left, from 0 to 1. */
+          readonly fraction: number;
+      }
+    | { readonly form: 'done' }
 );
 
 /**
@@ -55,7 +61,7 @@ export function isDoneAt(timer: ActiveTimer, nowMs: number): boolean {
 export function homeTimerLineOf(
     timers: readonly KeptTimer[],
     recipeId: string,
-    labelOf: ((timer: ActiveTimer) => string) | undefined,
+    labelOf: ((timer: ActiveTimer) => string | undefined) | undefined,
     nowMs: number,
 ): HomeTimerLine | undefined {
     const active = timers.filter((timer) => timer.recipeId === recipeId).map(activeTimerOf);
@@ -72,9 +78,14 @@ export function homeTimerLineOf(
         return { ...shared, form: 'done' };
     }
 
+    const minutes = shownMinutesOf(timeLeftMs(timer, nowMs));
+
     return {
         ...shared,
         form: timer.kind === 'paused' ? 'paused' : 'left',
-        minutes: shownMinutesOf(timeLeftMs(timer, nowMs)),
+        minutes,
+        // A running timer's line is read at the instant its minutes last changed to, so line and number move together.
+        // A paused timer's time stands still, and it has no end to count back from.
+        fraction: timeLeftFraction(timer, timer.kind === 'running' ? timer.endsAt - minutes * MINUTE_MS : nowMs),
     };
 }

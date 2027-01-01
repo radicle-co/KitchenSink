@@ -4,9 +4,10 @@
  * @module @commise/ui/horizontal-scroller — the web design-system {@link HorizontalScroller}
  * (`docs/design/uiOverhaul/horizontalScrollHint.md`).
  *
- * The one horizontal scroller of the app. Its scrollbar stays hidden until the reader scrolls (and, with a fine
- * pointer, while the pointer is over it); a decorative chevron shows at the inline-end edge only while the content
- * overflows and the scroller rests at its start; a fade over the end shows while more lies ahead.
+ * The app's scroller with the scroll hint (a strip of cards with none is `CardStrip`). Its scrollbar stays hidden until
+ * the reader scrolls (and, with a fine pointer, while the pointer is over it); a decorative chevron shows at the
+ * inline-end edge only while the content overflows and the scroller rests at its start; a fade over the end shows while
+ * more lies ahead.
  *
  * - The scrollbar is always `thin`, so it never moves the layout; once scripts run it is transparent at rest, and it is
  *   coloured while `data-scrolling` is set by the hook. With no script it keeps the browser's own colour.
@@ -30,6 +31,7 @@ import type { FC, FocusEvent, KeyboardEvent } from 'react';
 
 import { Icon } from '../icon/Icon.js';
 import type { HorizontalScrollerProps, ScrollerSnap } from './props.js';
+import { SIDEWAYS_SCROLLBAR_CLASS } from './scrollbarClass.js';
 import { itemStepOf, scrollHintOf } from './scrollHint.js';
 import { useScrollHint } from './useScrollHint.js';
 import { FOCUS_RING_CLASS } from '../focusRing/focusRingClass.js';
@@ -42,10 +44,8 @@ const MORE = 'linear-gradient(to_right,black_calc(100%-16px),transparent)';
 const MORE_RTL = 'linear-gradient(to_left,black_calc(100%-16px),transparent)';
 
 const SCROLLER =
-    'overflow-x-auto scroll-pe-4 [scrollbar-width:thin] ' +
-    '[@media(scripting:enabled)]:[scrollbar-color:transparent_transparent] ' +
+    `${SIDEWAYS_SCROLLBAR_CLASS} scroll-pe-4 ` +
     'data-[scrolling]:[scrollbar-color:var(--color-line-control)_transparent] ' +
-    '[@media(hover:hover)_and_(pointer:fine)]:hover:[scrollbar-color:var(--color-line-control)_transparent] ' +
     `data-[hint=more]:[mask-image:${MORE}] rtl:data-[hint=more]:[mask-image:${MORE_RTL}]`;
 
 /** A named scroller's focus ring is drawn inside it: the mask would erase an outer one. */

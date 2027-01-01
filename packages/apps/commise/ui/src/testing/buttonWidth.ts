@@ -3,35 +3,11 @@
  * Button's own padding, gap, outline and glyph, and the label's own font file. A fit test asks it whether a label fits
  * the narrowest window, which jsdom cannot answer: it lays nothing out. Test-only: it reads files from disk.
  */
-import { BUTTON_GLYPH_SIZE, BUTTON_LABEL_ROLE } from '../button/props.js';
-import { BUTTON_OUTLINE_WIDTH, BUTTON_PILL_LAYOUT } from '../button/surfacePaint.native.js';
-import { grownScale, scaledTypeSize } from '../text/scaledType.js';
+import { nativeButtonChrome, type ButtonParts } from '../button/nativeChrome.js';
+import { BUTTON_LABEL_ROLE } from '../button/props.js';
+import { scaledTypeSize } from '../text/scaledType.js';
 import { nativeTokens } from '../tokens/native.js';
 import { asLoadedFace, measureTextWidth } from './measureText.js';
-
-/** What a native Button draws beside its label. */
-export interface ButtonParts {
-    /** The Button draws a glyph. */
-    readonly icon: boolean;
-    /** Its surface draws the outline. */
-    readonly outlined: boolean;
-}
-
-/**
- * Everything of a native Button's width that is not its label: the padding, the outline and the glyph with its gap.
- *
- * @param parts - What the Button draws.
- * @param fontScale - The system text scale, which grows the glyph.
- * @returns The width in points.
- */
-export function nativeButtonChrome(parts: ButtonParts, fontScale: number): number {
-    const glyph = parts.icon
-        ? BUTTON_GLYPH_SIZE * grownScale(BUTTON_LABEL_ROLE, fontScale) + Number(BUTTON_PILL_LAYOUT.gap)
-        : 0;
-    const outline = parts.outlined ? 2 * BUTTON_OUTLINE_WIDTH : 0;
-
-    return glyph + outline + 2 * Number(BUTTON_PILL_LAYOUT.paddingHorizontal);
-}
 
 /**
  * The width of a native Button at a text scale.

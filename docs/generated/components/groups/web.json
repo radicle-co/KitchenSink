@@ -4,15 +4,15 @@
     "packageName": "@commise/web",
     "layer": "app",
     "coverage": {
-        "components": 98,
-        "implementations": 98,
-        "props": 110,
-        "documentedComponents": 96,
-        "implementationsWithModuleDoc": 76,
-        "implementationsWithComponentDoc": 75,
+        "components": 99,
+        "implementations": 99,
+        "props": 111,
+        "documentedComponents": 97,
+        "implementationsWithModuleDoc": 77,
+        "implementationsWithComponentDoc": 76,
         "documentedProps": 67,
-        "implementationsWithKind": 48,
-        "componentsWithPatternTag": 41,
+        "implementationsWithKind": 50,
+        "componentsWithPatternTag": 43,
         "crossPlatformComponents": 0
     },
     "components": [
@@ -3382,6 +3382,73 @@
             ]
         },
         {
+            "id": "web/components/home/HomeCreateButton",
+            "name": "HomeCreateButton",
+            "group": "web",
+            "packageName": "@commise/web",
+            "layer": "app",
+            "dir": "packages/apps/commise/web/src/components/home",
+            "patterns": [
+                "Mediator — the library, the open dishes, the window and the scroller decide one button"
+            ],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "HomeCreateButton",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/web/src/components/home/HomeCreateButton.tsx",
+                    "dir": "packages/apps/commise/web/src/components/home",
+                    "moduleDoc": "home/HomeCreateButton — Home's floating \"New recipe\" (web): away while the library is read or on the first run,\nand on a low window with an open dish until the first scroll (D4).",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "home/HomeCreateButton — Home's floating \"New recipe\" (web): away while the library is read or on the first run,"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Mediator — the library, the open dishes, the window and the scroller decide one button"
+                        }
+                    ],
+                    "description": "Home's create button.",
+                    "tags": [
+                        {
+                            "name": "param",
+                            "text": "props - What the button opens."
+                        },
+                        {
+                            "name": "returns",
+                            "text": "The button, or nothing while it is away."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "onCreateRecipe",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
             "id": "web/components/home/HomeGreeting",
             "name": "HomeGreeting",
             "group": "web",
@@ -3536,7 +3603,7 @@
                             "type": "Container",
                             "typeDetail": null,
                             "required": false,
-                            "defaultValue": "createHomeContainer({\n    features: [addRecipeFeature, addRoadmapPlaceholders],\n    errorReporter: reportErrorToSentry,\n})",
+                            "defaultValue": "createHomeContainer({\n    features: [addCookingFeature, addRecipeFeature, addRoadmapPlaceholders],\n    errorReporter: reportErrorToSentry,\n})",
                             "description": "The appShell container to resolve widget descriptors from. Defaults to the app singleton.",
                             "declaredIn": "packages/apps/commise/web/src/components/home/HomeWidgetSurface.tsx"
                         },
@@ -3716,6 +3783,59 @@
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": null
+                }
+            ]
+        },
+        {
+            "id": "web/components/home/ResumeCookingHost",
+            "name": "ResumeCookingHost",
+            "group": "web",
+            "packageName": "@commise/web",
+            "layer": "app",
+            "dir": "packages/apps/commise/web/src/components/home",
+            "patterns": [
+                "Adapter — the router, the session and the page's visibility, to `ResumeSection`'s props"
+            ],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ResumeCookingHost",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/web/src/components/home/ResumeCookingHost.tsx",
+                    "dir": "packages/apps/commise/web/src/components/home",
+                    "moduleDoc": "home/ResumeCookingHost — the Home surface's render-map entry for the open dishes (web): the routes, the viewer,\nthe visit and where the focus goes when the last card is gone.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "home/ResumeCookingHost — the Home surface's render-map entry for the open dishes (web): the routes, the viewer,"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Adapter — the router, the session and the page's visibility, to `ResumeSection`'s props"
+                        }
+                    ],
+                    "description": "The open dishes' render-map entry.",
+                    "tags": [
+                        {
+                            "name": "returns",
+                            "text": "The section, wired to this app's routes."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -3926,49 +4046,6 @@
                             "declaredIn": "packages/apps/commise/web/src/components/home/skeletons/PlaceholderWidgetCard.tsx"
                         }
                     ],
-                    "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [],
-                    "kind": null
-                }
-            ]
-        },
-        {
-            "id": "web/components/home/skeletons/ResumeCookingWidgetSkeleton",
-            "name": "ResumeCookingWidgetSkeleton",
-            "group": "web",
-            "packageName": "@commise/web",
-            "layer": "app",
-            "dir": "packages/apps/commise/web/src/components/home/skeletons",
-            "patterns": [],
-            "platforms": [
-                "web"
-            ],
-            "crossPlatform": false,
-            "propsDiverge": false,
-            "documented": true,
-            "implementations": [
-                {
-                    "name": "ResumeCookingWidgetSkeleton",
-                    "platform": "web",
-                    "sourcePath": "packages/apps/commise/web/src/components/home/skeletons/ResumeCookingWidgetSkeleton.tsx",
-                    "dir": "packages/apps/commise/web/src/components/home/skeletons",
-                    "moduleDoc": "home/skeletons/ResumeCookingWidgetSkeleton — the \"Resume cooking\" roadmap placeholder (web).\n\nMirrors the mockup's resume-cooking strip SHAPE — a 64px thumbnail, a title line, a progress bar, and a\ntrailing action — with skeleton blocks throughout. Feature 009 replaces it by registering a live\n`resume-cooking` widget; see `roadmapWidgets.ts`.\n\nThe mockup's \"Continue\" button is rendered as a **shape, not a button**: a real control here would either\ndo nothing (a broken affordance) or need a destination that does not exist. A placeholder must not offer an\naction it cannot honour.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "home/skeletons/ResumeCookingWidgetSkeleton — the \"Resume cooking\" roadmap placeholder (web)."
-                        }
-                    ],
-                    "description": "The resume-cooking widget's skeleton placeholder.",
-                    "tags": [
-                        {
-                            "name": "returns",
-                            "text": "The resume-cooking strip's shape with no session data in it."
-                        }
-                    ],
-                    "detectedBy": "react-docgen-typescript",
-                    "exportKind": "named",
-                    "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": null

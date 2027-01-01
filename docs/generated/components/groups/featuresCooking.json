@@ -4,16 +4,16 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 44,
-        "implementations": 80,
-        "props": 251,
-        "documentedComponents": 44,
-        "implementationsWithModuleDoc": 80,
-        "implementationsWithComponentDoc": 79,
-        "documentedProps": 229,
-        "implementationsWithKind": 80,
-        "componentsWithPatternTag": 27,
-        "crossPlatformComponents": 37
+        "components": 66,
+        "implementations": 118,
+        "props": 341,
+        "documentedComponents": 64,
+        "implementationsWithModuleDoc": 94,
+        "implementationsWithComponentDoc": 111,
+        "documentedProps": 238,
+        "implementationsWithKind": 118,
+        "componentsWithPatternTag": 40,
+        "crossPlatformComponents": 53
     },
     "components": [
         {
@@ -2849,6 +2849,2086 @@
             ]
         },
         {
+            "id": "featuresCooking/home/FallbackResumeFace",
+            "name": "FallbackResumeFace",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [
+                "Compound Component — its parts nest as plain children"
+            ],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "FallbackResumeFace",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/FallbackResumeFace.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "home/FallbackResumeFace — the face of a recipe that cannot be read now.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "home/FallbackResumeFace — the face of a recipe that cannot be read now."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Component — its parts nest as plain children"
+                        }
+                    ],
+                    "description": "The recipe cannot be read now.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "onOpenRecipe",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "recipeHref",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "stepNumber",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/home/FullResumeFace",
+            "name": "FullResumeFace",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [
+                "Compound Component — its parts nest as plain children"
+            ],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "FullResumeFace",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/FullResumeFace.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "home/FullResumeFace — the face of a read recipe.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "home/FullResumeFace — the face of a read recipe."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Component — its parts nest as plain children"
+                        }
+                    ],
+                    "description": "The recipe is read.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "card",
+                            "type": "{ readonly kind: \"full\"; readonly stepNumber: number; readonly stepCount: number | undefined; readonly title: string; readonly photoUrl?: string | undefined; readonly cuisine?: string | undefined; }",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        },
+                        {
+                            "name": "onOpenRecipe",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "recipeHref",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "recipeId",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/home/GoneResumeCard",
+            "name": "GoneResumeCard",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [
+                "Compound Component — its parts nest as plain children"
+            ],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "GoneResumeCard",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/GoneResumeCard.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "home/GoneResumeCard — the unavailable card.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "home/GoneResumeCard — the unavailable card."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Component — its parts nest as plain children"
+                        }
+                    ],
+                    "description": "The recipe can no longer be cooked: only End is left.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "cookHref",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "data",
+                            "type": "ResumeSectionCard",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "onContinue",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "onEnd",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "onFocusRequestHandled",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "onOpenRecipe",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "recipeHref",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/home/LoadingResumeFace",
+            "name": "LoadingResumeFace",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [
+                "Compound Component — its parts nest as plain children"
+            ],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "LoadingResumeFace",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/LoadingResumeFace.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "home/LoadingResumeFace — the face while the recipe is read.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "home/LoadingResumeFace — the face while the recipe is read."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Component — its parts nest as plain children"
+                        }
+                    ],
+                    "description": "The recipe is being read.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "onOpenRecipe",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "recipeHref",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "stepNumber",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/home/OpenResumeCard",
+            "name": "OpenResumeCard",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [
+                "Compound Component — its parts nest as plain children"
+            ],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "OpenResumeCard",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/OpenResumeCard.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "home/OpenResumeCard — a card that can be continued.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "home/OpenResumeCard — a card that can be continued."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Component — its parts nest as plain children"
+                        }
+                    ],
+                    "description": "A card that can be continued: its menu, its face, the timer and \"Continue\". One component for every face, so the card's\ncontrols and the focus on them stay when the read answers.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "cookHref",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "data",
+                            "type": "ResumeSectionCard",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "onContinue",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "onEnd",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "onFocusRequestHandled",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "onOpenRecipe",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "recipeHref",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "title",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/home/ResumeCardFooter",
+            "name": "ResumeCardFooter",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ResumeCardFooter",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardFooter.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "The card's action row, held at its foot.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "ResumeCardFooter",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardFooter.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "The card's action row, held at its foot.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/home/ResumeCardFrame",
+            "name": "ResumeCardFrame",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ResumeCardFrame",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardFrame.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "The card is a CSS container, so its buttons choose their words from the card's width.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "ResumeCardFrame",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardFrame.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/home/ResumeCardGone",
+            "name": "ResumeCardGone",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [
+                "Compound Component — one part of the Home card, nested by its orchestrator"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ResumeCardGone",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardGone.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "The name and reason of a card whose recipe is gone.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "line",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        },
+                        {
+                            "name": "name",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "ResumeCardGone",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardGone.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "home/ResumeCardGone — the name and reason of a gone recipe.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "home/ResumeCardGone — the name and reason of a gone recipe."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Component — one part of the Home card, nested by its orchestrator"
+                        }
+                    ],
+                    "description": "The name and reason of a card whose recipe is gone.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "line",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        },
+                        {
+                            "name": "name",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/home/ResumeCardMenuSlot",
+            "name": "ResumeCardMenuSlot",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ResumeCardMenuSlot",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardMenuSlot.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "Where the more-actions menu stands: over the photo's end corner.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "ResumeCardMenuSlot",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardMenuSlot.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "Where the more-actions menu stands: over the photo's end corner.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/home/ResumeCardName",
+            "name": "ResumeCardName",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [
+                "Compound Component — one part of the Home card, nested by its orchestrator"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ResumeCardName",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardName.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "The card's name and step; the name goes to the recipe and covers the card.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "href",
+                            "type": "string | undefined",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "name",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        },
+                        {
+                            "name": "onPress",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "step",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "ResumeCardName",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardName.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "home/ResumeCardName — the card's name and step.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "home/ResumeCardName — the card's name and step."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Component — one part of the Home card, nested by its orchestrator"
+                        }
+                    ],
+                    "description": "The card's name and step; the name goes to the recipe.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "href",
+                            "type": "string | undefined",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "name",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        },
+                        {
+                            "name": "onPress",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "step",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/home/ResumeCardNoPhoto",
+            "name": "ResumeCardNoPhoto",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ResumeCardNoPhoto",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardNoPhoto.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "The photo of a card that cannot name its recipe.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "ResumeCardNoPhoto",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardNoPhoto.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "The photo of a card that cannot name its recipe.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/home/ResumeCardPendingName",
+            "name": "ResumeCardPendingName",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [
+                "Compound Component — one part of the Home card, nested by its orchestrator"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ResumeCardPendingName",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardPendingName.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "home/ResumeCardPendingName — the name's place while the recipe is read.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "home/ResumeCardPendingName — the name's place while the recipe is read."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Component — one part of the Home card, nested by its orchestrator"
+                        }
+                    ],
+                    "description": "The name's place while the recipe is read.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "href",
+                            "type": "string | undefined",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        },
+                        {
+                            "name": "onPress",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "step",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "ResumeCardPendingName",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardPendingName.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "home/ResumeCardPendingName — the name's place while the recipe is read.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "home/ResumeCardPendingName — the name's place while the recipe is read."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Component — one part of the Home card, nested by its orchestrator"
+                        }
+                    ],
+                    "description": "The name's place while the recipe is read.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "href",
+                            "type": "string | undefined",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        },
+                        {
+                            "name": "onPress",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "step",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/home/ResumeCardPhoto",
+            "name": "ResumeCardPhoto",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ResumeCardPhoto",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardPhoto.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "The photo's rounded box.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "ResumeCardPhoto",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardPhoto.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "The photo's rounded box, hidden from a screen reader: the name says what it is.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/home/ResumeCardPressablePhoto",
+            "name": "ResumeCardPressablePhoto",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [
+                "Decorator — adds the press to `ResumeCardPhoto`"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ResumeCardPressablePhoto",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardPressablePhoto.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "The photo of a recipe that can be opened. The name's link covers it here, so the press is the link's.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "onPress",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "ResumeCardPressablePhoto",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardPressablePhoto.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "home/ResumeCardPressablePhoto — the photo of a recipe that can be opened.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "home/ResumeCardPressablePhoto — the photo of a recipe that can be opened."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Decorator — adds the press to `ResumeCardPhoto`"
+                        }
+                    ],
+                    "description": "The photo of a recipe that can be opened. A native link cannot cover the card, so the photo opens it too.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "onPress",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/home/ResumeCardTimer",
+            "name": "ResumeCardTimer",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ResumeCardTimer",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardTimer.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "The timer that matters now: its time, its name, how many there are and the line that empties.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "timer",
+                            "type": "ResumeTimerView",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "ResumeCardTimer",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardTimer.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "The timer that matters now: its time, its name, how many there are and the line that empties.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "timer",
+                            "type": "ResumeTimerView",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/home/ResumeContinue",
+            "name": "ResumeContinue",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [
+                "Compound Component — one part of the Home card, nested by its orchestrator"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ResumeContinue",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeContinue.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "home/ResumeContinue — the card's Continue button.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "home/ResumeContinue — the card's Continue button."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Component — one part of the Home card, nested by its orchestrator"
+                        }
+                    ],
+                    "description": "\"Continue cooking\", or \"Continue\" on a card too narrow for it. The hidden words are hidden from a screen reader too,\nand the accessible name is the host's.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "accessibilityLabel",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        },
+                        {
+                            "name": "full",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        },
+                        {
+                            "name": "href",
+                            "type": "string | undefined",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "onPress",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "short",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "ResumeContinue",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeContinue.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "\"Continue cooking\", or \"Continue\" where that does not fit the card.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "accessibilityLabel",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        },
+                        {
+                            "name": "full",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        },
+                        {
+                            "name": "href",
+                            "type": "string | undefined",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "onPress",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "short",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/home/ResumeEnd",
+            "name": "ResumeEnd",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [
+                "Compound Component — one part of the Home card, nested by its orchestrator"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ResumeEnd",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeEnd.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "home/ResumeEnd — the unavailable card's End button.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "home/ResumeEnd — the unavailable card's End button."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Component — one part of the Home card, nested by its orchestrator"
+                        }
+                    ],
+                    "description": "\"End this session\", or \"End session\" where that does not fit the card (D213).",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "focusRequested",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "full",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "lastShort",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Only where `short` does not fit (D214).",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "onFocusRequestHandled",
+                            "type": "(() => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "onPress",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "short",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "shortSpoken",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "What a screen reader hears while a short form shows. It holds its words (WCAG 2.5.3).",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "ResumeEnd",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeEnd.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "\"End this session\", or \"End session\" where that does not fit the card (D213).",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "focusRequested",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "full",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "lastShort",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Only where `short` does not fit (D214).",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "onFocusRequestHandled",
+                            "type": "(() => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "onPress",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "short",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        },
+                        {
+                            "name": "shortSpoken",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "What a screen reader hears while a short form shows. It holds its words (WCAG 2.5.3).",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/home/ResumeOfflineNote",
+            "name": "ResumeOfflineNote",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": false,
+            "implementations": [
+                {
+                    "name": "ResumeOfflineNote",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeOfflineNote.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "message",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "ResumeOfflineNote",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeOfflineNote.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "message",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/home/ResumeSection",
+            "name": "ResumeSection",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [
+                "Compound Component — the strip, its cards and its closing tile nest as plain children"
+            ],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ResumeSection",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSection.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "home/ResumeSection — Home's section of open dishes (`specs/008-cooking-mode`, Home cards). With none it\ndraws nothing, and stays to say what ended.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "home/ResumeSection — Home's section of open dishes (`specs/008-cooking-mode`, Home cards). With none it"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Component — the strip, its cards and its closing tile nest as plain children"
+                        }
+                    ],
+                    "description": "",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "default",
+                    "props": [
+                        {
+                            "name": "cookHref",
+                            "type": "((recipeId: string) => string)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeSection.tsx"
+                        },
+                        {
+                            "name": "focusAfterSection",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Where the focus goes when the last card is gone.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/useResumeSection.ts"
+                        },
+                        {
+                            "name": "onContinue",
+                            "type": "(recipeId: string) => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeSection.tsx"
+                        },
+                        {
+                            "name": "onOpenRecipe",
+                            "type": "(recipeId: string) => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeSection.tsx"
+                        },
+                        {
+                            "name": "recipeHref",
+                            "type": "((recipeId: string) => string)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeSection.tsx"
+                        },
+                        {
+                            "name": "viewer",
+                            "type": "ResumeViewer",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Who is looking.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/useResumeSection.ts"
+                        },
+                        {
+                            "name": "visit",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Counts the visits of Home.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/useResumeSection.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/home/ResumeSectionFrame",
+            "name": "ResumeSectionFrame",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": false,
+            "implementations": [
+                {
+                    "name": "ResumeSectionFrame",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSectionFrame.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "title",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "ResumeSectionFrame",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSectionFrame.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "title",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/home/ResumeTimerWords",
+            "name": "ResumeTimerWords",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [
+                "Compound Component — one part of the Home card, nested by its orchestrator"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ResumeTimerWords",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeTimerWords.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "A timer's name with its note.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "words",
+                            "type": "ResumeTimerPlace",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "ResumeTimerWords",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeTimerWords.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "home/ResumeTimerWords — the words of a card's timer.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "home/ResumeTimerWords — the words of a card's timer."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Component — one part of the Home card, nested by its orchestrator"
+                        }
+                    ],
+                    "description": "A timer's name with its note.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "words",
+                            "type": "ResumeTimerPlace",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
             "id": "featuresCooking/ingredients/CookingIngredientsColumn",
             "name": "CookingIngredientsColumn",
             "group": "featuresCooking",
@@ -5521,6 +7601,112 @@
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/timerSection/TimerLine",
+            "name": "TimerLine",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/timerSection",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "TimerLine",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/TimerLine.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/timerSection",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "The line that shrinks as a timer runs. It is decoration.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "fill",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"lineControl\"",
+                                "\"ringing\"",
+                                "\"progressFill\""
+                            ],
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        },
+                        {
+                            "name": "fraction",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The share of the time that is left, from 0 to 1.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "TimerLine",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/TimerLine.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/timerSection",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "The line that shrinks as a timer runs. It is decoration.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "fill",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"lineControl\"",
+                                "\"ringing\"",
+                                "\"progressFill\""
+                            ],
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        },
+                        {
+                            "name": "fraction",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The share of the time that is left, from 0 to 1.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
                 }
             ]
         }

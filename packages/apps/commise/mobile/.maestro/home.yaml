@@ -34,7 +34,6 @@ appId: ${APP_ID}
       direction: DOWN
 - runFlow: recipes/common/settleAfterScroll.yaml
 - assertVisible: 'Today’s nutrition(, Soon)?'
-- assertVisible: 'Resume cooking(, Soon)?'
 - assertVisible: '(.*, )?Soon'
 
 # Tapping the recipe widget's entry point navigates into the recipes surface. It heads the Home surface, above the

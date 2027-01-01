@@ -1,0 +1,34 @@
+# Sub-flow: from My recipes, start cooking `RECIPE`, go to step 2, and come back to My recipes.
+appId: ${APP_ID}
+---
+- runFlow:
+      file: ../../recipes/common/scrollIntoTapView.yaml
+      env:
+          TARGET: '^${RECIPE}${E2E_ROW_SUFFIX}$'
+          DIRECTION: DOWN
+          TIMEOUT: 30000
+- tapOn:
+      text: '^${RECIPE}${E2E_ROW_SUFFIX}$'
+- runFlow:
+      file: ../../recipes/common/scrollIntoTapView.yaml
+      env:
+          TARGET: 'Start cooking'
+          DIRECTION: UP
+          TIMEOUT: 20000
+- tapOn: 'Start cooking'
+- extendedWaitUntil:
+      visible: 'Next step, step 2'
+      timeout: 30000
+- tapOn: 'Next step, step 2'
+- assertVisible: 'Back to step 1'
+- tapOn: 'Exit cooking mode'
+- runFlow:
+      file: ../../recipes/common/scrollIntoTapView.yaml
+      env:
+          TARGET: 'Back to My recipes'
+          DIRECTION: UP
+          TIMEOUT: 20000
+- tapOn: 'Back to My recipes'
+- extendedWaitUntil:
+      visible: 'My recipes'
+      timeout: 20000

@@ -17,6 +17,7 @@ import {
     type ErrorReporter,
     type HomeWidgetDescriptor,
 } from '@commise/features-core';
+import { makeCookingWrapper } from '@commise/features-cooking/testing/web';
 import { RECIPE_HOME_WIDGET_ID } from '@commise/features-recipes';
 import { renderWithProviders } from '@commise/test-utils';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -58,6 +59,7 @@ vi.mock('../RecipeWidgetSlot', async () => {
 });
 
 const { HomeWidgetSurface } = await import('../HomeWidgetSurface');
+const { Wrapper } = makeCookingWrapper();
 
 afterEach(() => {
     cleanup();
@@ -98,7 +100,9 @@ describe('HomeWidgetSurface (web) — recipe slot identity', () => {
                     <button type="button" onClick={() => setReporter(() => second)}>
                         swap reporter
                     </button>
-                    <HomeWidgetSurface container={container} />
+                    <Wrapper>
+                        <HomeWidgetSurface container={container} />
+                    </Wrapper>
                 </QueryClientProvider>
             );
         };

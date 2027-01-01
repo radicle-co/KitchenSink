@@ -1,0 +1,32 @@
+import { Text } from '@commise/ui/text';
+import type { FC } from 'react';
+import { XStack, YStack } from 'tamagui';
+
+import { TimerLine } from '../timerSection/TimerLine.js';
+import type { ResumeTimerView } from './resumeTimerView.js';
+import { ResumeTimerWords } from './ResumeTimerWords.native.js';
+
+/**
+ * The timer that matters now: its time, its name, how many there are and the line that empties.
+ *
+ * @componentKind render
+ */
+export const ResumeCardTimer: FC<{ readonly timer: ResumeTimerView }> = ({ timer }) => (
+    <YStack marginHorizontal={10} marginTop={16} accessible accessibilityLabel={timer.spoken}>
+        <XStack flexWrap="wrap" alignItems="baseline" columnGap={14}>
+            <Text typeRole="figureLarge" color={timer.paused ? '$inkMuted' : '$ink'}>
+                {timer.time}
+            </Text>
+            {timer.beside === undefined ? null : <ResumeTimerWords words={timer.beside} />}
+            {timer.count === undefined ? null : (
+                <Text typeRole="caption" color="$inkMuted" marginLeft="auto">
+                    {timer.count}
+                </Text>
+            )}
+        </XStack>
+        {timer.below === undefined ? null : <ResumeTimerWords words={timer.below} />}
+        <YStack marginTop={8}>
+            <TimerLine fraction={timer.fraction} fill={timer.fill} />
+        </YStack>
+    </YStack>
+);

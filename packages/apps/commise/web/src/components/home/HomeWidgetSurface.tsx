@@ -28,9 +28,10 @@ import {
     useOncePerSessionNudge,
     type HomeWidgetSlot,
 } from '@commise/features-core/home';
-import { RECIPE_HOME_WIDGET_ID, RecipeCreateButton } from '@commise/features-recipes';
-import { LIVE_CAPABILITIES, useHomeCreateEntryYields } from '@commise/features-recipes/widget';
+import { RECIPE_HOME_WIDGET_ID } from '@commise/features-recipes';
+import { LIVE_CAPABILITIES } from '@commise/features-recipes/widget';
 import { homeMessages } from '@commise/features-core/home';
+import { RESUME_COOKING_WIDGET_ID } from '@commise/features-cooking/home';
 import { useRouteLocale, useMessages } from '@commise/i18n/react';
 import { paidFeatureStateOf } from '@commise/features-account';
 import type { Container } from 'ditox';
@@ -42,10 +43,13 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { AppShell } from '@/components/app/AppShell';
 import { useUserProfile } from '@/hooks/useUserProfile';
 
+import { HomeCreateButton } from './HomeCreateButton';
 import { HomeGreeting } from './HomeGreeting';
 import { homeContainer } from './homeContainer';
 import { HomeWidgetErrorNotice } from './HomeWidgetErrorNotice';
+import { HOME_WIDGETS_ID } from './homeIds';
 import { RecipeWidgetErrorContext, RecipeWidgetHost, type RecipeWidgetErrorReporter } from './RecipeWidgetHost';
+import { ResumeCookingHost } from './ResumeCookingHost';
 import { RoadmapWidgetSlot } from './RoadmapWidgetSlot';
 import { SubscriptionNudge } from './SubscriptionNudge';
 
@@ -57,18 +61,20 @@ export interface HomeWidgetSurfaceProps {
     readonly renderers?: Readonly<Record<HomeWidgetId, ComponentType>>;
 }
 
-/** The v1 render map: the recipe widget is the only one with a slot. Module-level, so its component has one identity. */
-const RECIPE_RENDERERS: Readonly<Record<HomeWidgetId, ComponentType>> = { [RECIPE_HOME_WIDGET_ID]: RecipeWidgetHost };
+/** The render map of the live widgets. Module-level, so each component has one identity. */
+const RENDERERS: Readonly<Record<HomeWidgetId, ComponentType>> = {
+    [RECIPE_HOME_WIDGET_ID]: RecipeWidgetHost,
+    [RESUME_COOKING_WIDGET_ID]: ResumeCookingHost,
+};
 
 /**
- * Where each placeholder sits in the Coming soon group at `@wide`: nutrition and resume side by side 1 : 2, the week
- * strip full width under them (`buildSpec.md` §4.2). Below `@wide` the group stacks. A total `Record`, so a roadmap
+ * Where each placeholder sits in the Coming soon group at `@wide`: nutrition and the week strip side by side, 1 : 2
+ * (`buildSpec.md` §4.2). Below `@wide` the group stacks. A total `Record`, so a roadmap
  * widget added without a place does not compile.
  */
 const COMING_SOON_SPAN: Readonly<Record<RoadmapWidgetId, string>> = {
     nutrition: '@wide/main:col-span-1',
-    'resume-cooking': '@wide/main:col-span-2',
-    'meal-plan': '@wide/main:col-span-3',
+    'meal-plan': '@wide/main:col-span-2',
 };
 
 /**
@@ -103,13 +109,9 @@ export function HomeWidgetSurface({ container = homeContainer, renderers }: Home
     // (never a hard-coded Sentry import), mirroring the mobile host so both platforms share ONE seam.
     const reportWidgetError = resolveErrorReporter(container);
 
-    // The library's state, from the cache: the floating button yields while the recent recipes load and on the first run
-    // (§3.4), and shows when they are unreachable.
-    const createEntryYields = useHomeCreateEntryYields();
-
     // The slot's OWN inner boundaries catch a throw before the per-widget boundary below ever sees it, so without
     // this seam a recipe-widget failure goes unobserved (B23/DA9). It travels by context to a module-level host
-    // (`RECIPE_RENDERERS`): a component type built here per reporter would remount the slot whenever it changed.
+    // (`RENDERERS`): a component type built here per reporter would remount the slot whenever it changed.
     const reportRecipeWidgetError = useCallback<RecipeWidgetErrorReporter>(
         (error) => reportWidgetError(error, { widget: RECIPE_HOME_WIDGET_ID }),
         [reportWidgetError],
@@ -117,7 +119,7 @@ export function HomeWidgetSurface({ container = homeContainer, renderers }: Home
 
     const curated = useHomeWidgets({
         container,
-        renderers: renderers ?? RECIPE_RENDERERS,
+        renderers: renderers ?? RENDERERS,
         liveCapabilities: LIVE_CAPABILITIES,
         paidFeatures,
     });
@@ -188,16 +190,17 @@ export function HomeWidgetSurface({ container = homeContainer, renderers }: Home
                 <HomeGreeting
                     {...(cookName === undefined ? {} : { name: cookName })}
                     afterTitle={
-                        <RecipeCreateButton
-                            yielded={createEntryYields}
-                            onCreateRecipe={() => router.push(`/${locale}/recipes/new` as Route)}
+                        <HomeCreateButton
+                            onCreateRecipe={() => {
+                                router.push(`/${locale}/recipes/new` as Route);
+                            }}
                         />
                     }
                 />
 
                 <HomeNudgeContext.Provider value={{ trigger: nudge.trigger }}>
                     <RecipeWidgetErrorContext.Provider value={reportRecipeWidgetError}>
-                        <section role="region" aria-label={home.regionLabel} className="flex flex-col gap-6">
+                        <section id={HOME_WIDGETS_ID} aria-label={home.regionLabel} className="flex flex-col gap-6">
                             {curated.live.map(renderWidget)}
 
                             {/* The placeholders sit together, AFTER the recent recipes, under one "Coming soon" heading

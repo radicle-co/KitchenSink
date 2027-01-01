@@ -23,6 +23,7 @@ describe('homeTimerLineOf (R2, AE11)', () => {
         expect(homeTimerLineOf(timers, 'r1', undefined, T0)).toEqual({
             form: 'left',
             minutes: 43,
+            fraction: 43 / 60,
             more: 2,
             label: undefined,
         });
@@ -49,6 +50,38 @@ describe('homeTimerLineOf (R2, AE11)', () => {
             form: 'paused',
             minutes: 12,
         });
+    });
+
+    const FORTY = 40 * MINUTE;
+
+    const fractionOf = (timer: Parameters<typeof homeTimerLineOf>[0][number], nowMs = T0) => {
+        const line = homeTimerLineOf([timer], 'r1', undefined, nowMs);
+
+        return line === undefined || line.form === 'done' ? undefined : line.fraction;
+    };
+
+    it.each([
+        ['running', makeTimer({ durationMs: FORTY, endsAt: iso(T0 + 10 * MINUTE) })],
+        ['paused', makePaused({ durationMs: FORTY, remainingMs: 10 * MINUTE })],
+    ])('gives the share that is left, not the share that passed, when %s', (_name, timer) => {
+        expect(fractionOf(timer)).toBe(0.25);
+    });
+
+    it('takes the new length after "+ 5 min"', () => {
+        const longer = makeTimer({ durationMs: FORTY + 5 * MINUTE, endsAt: iso(T0 + 15 * MINUTE) });
+
+        expect(fractionOf(longer)).toBeCloseTo(15 / 45, 10);
+    });
+
+    it('moves with the number: still between two changes of the minute', () => {
+        const timer = makeTimer({ durationMs: FORTY, endsAt: iso(T0 + 10 * MINUTE) });
+
+        expect(fractionOf(timer, T0 + 59 * SECOND)).toBe(0.25);
+        expect(fractionOf(timer, T0 + 60 * SECOND)).toBeCloseTo(9 / 40, 10);
+    });
+
+    it('is never above 1 when the clock went back', () => {
+        expect(fractionOf(makeTimer({ durationMs: FORTY, endsAt: iso(T0 + 50 * MINUTE) }))).toBe(1);
     });
 
     it('names the shown timer through the caller’s labeller', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyKeptCommand, snapshotForEnd, type KeptCommand, type KeptOutcome } from '../keptCommands.js';
+import { applyKeptCommand, type EndedSnapshot, type KeptCommand, type KeptOutcome } from '../keptCommands.js';
 import { parseKeptDocument, serializeKeptDocument, type KeptDocument } from '../keptRecord.js';
 
 import {
@@ -189,6 +189,13 @@ describe('session commands', () => {
         expect(next.entries['r1']).toBeUndefined();
         expect(next.timers).toEqual([other]);
     });
+
+    it.each([
+        ['a page entry', makeDoc({ entries: { r1: makePage() }, timers: [makeTimer()] })],
+        ['timers only', makeDoc({ timers: [makeTimer()] })],
+    ])('endSession without a cooking entry is unchanged: %s', (_case, without) => {
+        expect(run(without, { type: 'endSession', recipeId: 'r1' })).toEqual({ kind: 'unchanged' });
+    });
 });
 
 describe('rebind (ADR-0094 section 9)', () => {
@@ -318,19 +325,29 @@ describe('End then Undo (ADR-0094 section 2)', () => {
     const timer = makeTimer({ recipeId: 'r1', stepIndex: 2, stepDigest: step(2).digest, ordinal: 2 });
     const before = makeDoc({ entries: { r1: entry }, timers: [timer] });
 
-    it('snapshotForEnd captures the entry and its timers, or nothing', () => {
-        expect(snapshotForEnd(before, 'r1')).toEqual({ recipeId: 'r1', entry, timers: [timer] });
-        expect(snapshotForEnd(before, 'nope')).toBeUndefined();
-        expect(snapshotForEnd(makeDoc({ entries: { r1: makePage() } }), 'r1')).toBeUndefined();
+    const endedOf = (doc: KeptDocument): EndedSnapshot => {
+        const outcome = run(doc, { type: 'endSession', recipeId: 'r1' });
+
+        if (outcome.kind !== 'applied' || outcome.ended === undefined) {
+            throw new Error('no copy');
+        }
+
+        return outcome.ended;
+    };
+
+    it('endSession answers the entry and its own timers as its copy, and nothing without a cooking entry', () => {
+        const other = makeTimer({ id: timerId(2), recipeId: 'r2' });
+
+        expect(endedOf({ ...before, timers: [timer, other] })).toEqual({ recipeId: 'r1', entry, timers: [timer] });
+        expect(run(before, { type: 'endSession', recipeId: 'nope' })).toEqual({ kind: 'unchanged' });
+        expect(run(makeDoc({ entries: { r1: makePage() } }), { type: 'endSession', recipeId: 'r1' })).toEqual({
+            kind: 'unchanged',
+        });
     });
 
     it('brings the entry and its timers back unchanged in one write', () => {
         const ended = applied(run(before, { type: 'endSession', recipeId: 'r1' }));
-        const snapshot = snapshotForEnd(before, 'r1');
-
-        if (snapshot === undefined) {
-            throw new Error('no snapshot');
-        }
+        const snapshot = endedOf(before);
 
         // Before the timer's end: one that ended meanwhile comes back ringing (keptTimerCommands.test.ts).
         const back = applied(run(ended, { type: 'restoreSession', snapshot, limit: 10 }, iso(T0)));
@@ -341,23 +358,15 @@ describe('End then Undo (ADR-0094 section 2)', () => {
     });
 
     it('is dropped when a cooking entry for the recipe now exists', () => {
-        const snapshot = snapshotForEnd(before, 'r1');
-
-        if (snapshot === undefined) {
-            throw new Error('no snapshot');
-        }
+        const snapshot = endedOf(before);
 
         expect(run(before, { type: 'restoreSession', snapshot, limit: 10 })).toEqual({ kind: 'unchanged' });
     });
 
     it('ticks made on the page entry in the window are merged, not overwritten', () => {
-        const snapshot = snapshotForEnd(before, 'r1');
+        const snapshot = endedOf(before);
         const ended = applied(run(before, { type: 'endSession', recipeId: 'r1' }));
         const withPage = applied(run(ended, { type: 'tickPage', recipeId: 'r1', line: TICK.salt, ticked: true }));
-
-        if (snapshot === undefined) {
-            throw new Error('no snapshot');
-        }
 
         const back = applied(run(withPage, { type: 'restoreSession', snapshot, limit: 10 }));
 
@@ -368,14 +377,7 @@ describe('End then Undo (ADR-0094 section 2)', () => {
         ['the page entry is newer, so its servings win', iso(T0 + HOUR), 6],
         ['the snapshot is newer, so its servings win', iso(T0 - HOUR), 4],
     ])('%s', (_name, pageTouch, expected) => {
-        const snapshot = snapshotForEnd(
-            makeDoc({ entries: { r1: makeCooking({ servings: 4, lastTouch: iso(T0) }) } }),
-            'r1',
-        );
-
-        if (snapshot === undefined) {
-            throw new Error('no snapshot');
-        }
+        const snapshot = endedOf(makeDoc({ entries: { r1: makeCooking({ servings: 4, lastTouch: iso(T0) }) } }));
 
         const withPage = makeDoc({ entries: { r1: makePage({ servings: 6, lastTouch: pageTouch }) } });
         const back = applied(run(withPage, { type: 'restoreSession', snapshot, limit: 10 }));

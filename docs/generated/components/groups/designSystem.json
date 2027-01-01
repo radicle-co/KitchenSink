@@ -4,16 +4,16 @@
     "packageName": "@commise/ui",
     "layer": "design-system",
     "coverage": {
-        "components": 124,
-        "implementations": 192,
-        "props": 1790,
-        "documentedComponents": 124,
-        "implementationsWithModuleDoc": 192,
-        "implementationsWithComponentDoc": 178,
-        "documentedProps": 1396,
-        "implementationsWithKind": 161,
-        "componentsWithPatternTag": 123,
-        "crossPlatformComponents": 68
+        "components": 127,
+        "implementations": 198,
+        "props": 1798,
+        "documentedComponents": 127,
+        "implementationsWithModuleDoc": 198,
+        "implementationsWithComponentDoc": 184,
+        "documentedProps": 1404,
+        "implementationsWithKind": 167,
+        "componentsWithPatternTag": 126,
+        "crossPlatformComponents": 71
     },
     "components": [
         {
@@ -1151,6 +1151,329 @@
                             "defaultValue": null,
                             "description": "",
                             "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "designSystem/cardStrip/CardStrip",
+            "name": "CardStrip",
+            "group": "designSystem",
+            "packageName": "@commise/ui",
+            "layer": "design-system",
+            "dir": "packages/apps/commise/ui/src/cardStrip",
+            "patterns": [
+                "Compound Component — the list, its cards and its closing tile nest as plain children",
+                "Policy — the layout is the shared `containerClassOf` rule over the content width"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CardStrip",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/ui/src/cardStrip/CardStrip.tsx",
+                    "dir": "packages/apps/commise/ui/src/cardStrip",
+                    "moduleDoc": "@commise/ui/card-strip — the web {@link CardStrip} (`specs/008-cooking-mode`, Home cards).\n\nOne `ul`, laid out by CSS alone, with no measuring and no state. Below the `main` container's regular width it scrolls\nsideways and settles on one card for each swipe, the next card's edge being the only hint; from the regular width it is\na grid of two columns, and of three from the wide one. The strip reaches over the page's own gutter at each side (16, 24\nor 32 px with the window) and keeps that room inside, so a card rests on the column's edge and the next card is cut at\nthe page's edge; 8 px above and below keep its shadow and focus ring.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/card-strip — the web {@link CardStrip} (`specs/008-cooking-mode`, Home cards)."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Component — the list, its cards and its closing tile nest as plain children"
+                        }
+                    ],
+                    "description": "The web card strip.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "`CardStripItem`s, and at most a closing `CardStripWide`, each a direct child.",
+                            "declaredIn": "packages/apps/commise/ui/src/cardStrip/props.ts"
+                        },
+                        {
+                            "name": "label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The list's spoken name, the words of the heading above it.",
+                            "declaredIn": "packages/apps/commise/ui/src/cardStrip/props.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "CardStrip",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/ui/src/cardStrip/CardStrip.native.tsx",
+                    "dir": "packages/apps/commise/ui/src/cardStrip",
+                    "moduleDoc": "@commise/ui/card-strip — the native {@link CardStrip} (`specs/008-cooking-mode`, Home cards).\n\nBelow the regular container width, a sideways `ScrollView` that settles on one card for each swipe, the next card's\nedge being the only hint; from it, a wrapped row of two columns, and of three from the wide one. The strip works out the\nlayout and the card width from the window and gives both to its cards by context. It reaches 16 dp over each side of\nits column and keeps 16 dp of room inside; 8 dp above and below keep the card's shadow.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/card-strip — the native {@link CardStrip} (`specs/008-cooking-mode`, Home cards)."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Component — the list, its cards and its closing tile nest as plain children"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — the layout is the shared `containerClassOf` rule over the content width"
+                        }
+                    ],
+                    "description": "The native card strip.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "`CardStripItem`s, and at most a closing `CardStripWide`, each a direct child.",
+                            "declaredIn": "packages/apps/commise/ui/src/cardStrip/props.ts"
+                        },
+                        {
+                            "name": "label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The list's spoken name, the words of the heading above it.",
+                            "declaredIn": "packages/apps/commise/ui/src/cardStrip/props.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "designSystem/cardStrip/CardStripItem",
+            "name": "CardStripItem",
+            "group": "designSystem",
+            "packageName": "@commise/ui",
+            "layer": "design-system",
+            "dir": "packages/apps/commise/ui/src/cardStrip",
+            "patterns": [
+                "Compound Component — a card nests in the list as a plain child"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CardStripItem",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/ui/src/cardStrip/CardStripItem.tsx",
+                    "dir": "packages/apps/commise/ui/src/cardStrip",
+                    "moduleDoc": "cardStrip/CardStripItem — one card of the web `CardStrip`.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "cardStrip/CardStripItem — one card of the web `CardStrip`."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Component — a card nests in the list as a plain child"
+                        }
+                    ],
+                    "description": "One card of the strip.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The card. All cards of a row are as tall as the tallest; on native the card needs `flexGrow: 1` to fill that.",
+                            "declaredIn": "packages/apps/commise/ui/src/cardStrip/props.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "CardStripItem",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/ui/src/cardStrip/CardStripItem.native.tsx",
+                    "dir": "packages/apps/commise/ui/src/cardStrip",
+                    "moduleDoc": "cardStrip/CardStripItem — one card of the native `CardStrip`.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "cardStrip/CardStripItem — one card of the native `CardStrip`."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Component — a card nests in the list as a plain child"
+                        }
+                    ],
+                    "description": "One card of the strip.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The card. All cards of a row are as tall as the tallest; on native the card needs `flexGrow: 1` to fill that.",
+                            "declaredIn": "packages/apps/commise/ui/src/cardStrip/props.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "designSystem/cardStrip/CardStripWide",
+            "name": "CardStripWide",
+            "group": "designSystem",
+            "packageName": "@commise/ui",
+            "layer": "design-system",
+            "dir": "packages/apps/commise/ui/src/cardStrip",
+            "patterns": [
+                "Compound Component — the tile nests in the list as a plain child"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CardStripWide",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/ui/src/cardStrip/CardStripWide.tsx",
+                    "dir": "packages/apps/commise/ui/src/cardStrip",
+                    "moduleDoc": "cardStrip/CardStripWide — the closing tile of the web `CardStrip`.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "cardStrip/CardStripWide — the closing tile of the web `CardStrip`."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Component — the tile nests in the list as a plain child"
+                        }
+                    ],
+                    "description": "The closing tile: a card in the strip, a whole row under the grid.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The card. All cards of a row are as tall as the tallest; on native the card needs `flexGrow: 1` to fill that.",
+                            "declaredIn": "packages/apps/commise/ui/src/cardStrip/props.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "CardStripWide",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/ui/src/cardStrip/CardStripWide.native.tsx",
+                    "dir": "packages/apps/commise/ui/src/cardStrip",
+                    "moduleDoc": "cardStrip/CardStripWide — the closing tile of the native `CardStrip`.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "cardStrip/CardStripWide — the closing tile of the native `CardStrip`."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Component — the tile nests in the list as a plain child"
+                        }
+                    ],
+                    "description": "The closing tile: a card in the strip, a whole row under the grid.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The card. All cards of a row are as tall as the tallest; on native the card needs `flexGrow: 1` to fill that.",
+                            "declaredIn": "packages/apps/commise/ui/src/cardStrip/props.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -9983,7 +10306,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/ui/src/horizontalScroller/HorizontalScroller.tsx",
                     "dir": "packages/apps/commise/ui/src/horizontalScroller",
-                    "moduleDoc": "@commise/ui/horizontal-scroller — the web design-system {@link HorizontalScroller}\n(`docs/design/uiOverhaul/horizontalScrollHint.md`).\n\nThe one horizontal scroller of the app. Its scrollbar stays hidden until the reader scrolls (and, with a fine\npointer, while the pointer is over it); a decorative chevron shows at the inline-end edge only while the content\noverflows and the scroller rests at its start; a fade over the end shows while more lies ahead.\n\n- The scrollbar is always `thin`, so it never moves the layout; once scripts run it is transparent at rest, and it is\n  coloured while `data-scrolling` is set by the hook. With no script it keeps the browser's own colour.\n- The fade is a 16 px `mask-image` ramp at the scroller's own inline-end edge. A mask erases its own children, so the\n  chevron is a SIBLING of the scroller.\n- The chevron has a COLUMN of its own: while the content overflows the wrapper is a two-column grid and the chevron\n  fills the 24 px column beside the scroller, so it never sits on a chip (drawn over the scroller it hid the last\n  characters of the chip at the edge: \"Vegan 21\" read \"Vegan 2›\" in a 255 px panel). The column is kept for as long\n  as the content overflows, and only the chevron's opacity changes, so nothing reflows on the first scroll. Whether\n  the content overflows is read against the WHOLE wrapper (the gutter does not move it), never against the scroller\n  (the gutter does), or the column would switch itself on and off.\n- A named scroller (`regionLabel`) is a focusable region whose arrow keys move it by one item. A child that takes\n  focus is scrolled whole into view, clear of the fade (`scroll-pe-4`).\n\nProps → JSX; the position is read by {@link useScrollHint}.",
+                    "moduleDoc": "@commise/ui/horizontal-scroller — the web design-system {@link HorizontalScroller}\n(`docs/design/uiOverhaul/horizontalScrollHint.md`).\n\nThe app's scroller with the scroll hint (a strip of cards with none is `CardStrip`). Its scrollbar stays hidden until\nthe reader scrolls (and, with a fine pointer, while the pointer is over it); a decorative chevron shows at the\ninline-end edge only while the content overflows and the scroller rests at its start; a fade over the end shows while\nmore lies ahead.\n\n- The scrollbar is always `thin`, so it never moves the layout; once scripts run it is transparent at rest, and it is\n  coloured while `data-scrolling` is set by the hook. With no script it keeps the browser's own colour.\n- The fade is a 16 px `mask-image` ramp at the scroller's own inline-end edge. A mask erases its own children, so the\n  chevron is a SIBLING of the scroller.\n- The chevron has a COLUMN of its own: while the content overflows the wrapper is a two-column grid and the chevron\n  fills the 24 px column beside the scroller, so it never sits on a chip (drawn over the scroller it hid the last\n  characters of the chip at the edge: \"Vegan 21\" read \"Vegan 2›\" in a 255 px panel). The column is kept for as long\n  as the content overflows, and only the chevron's opacity changes, so nothing reflows on the first scroll. Whether\n  the content overflows is read against the WHOLE wrapper (the gutter does not move it), never against the scroller\n  (the gutter does), or the column would switch itself on and off.\n- A named scroller (`regionLabel`) is a focusable region whose arrow keys move it by one item. A child that takes\n  focus is scrolled whole into view, clear of the fade (`scroll-pe-4`).\n\nProps → JSX; the position is read by {@link useScrollHint}.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -19184,7 +19507,8 @@
                             "typeDetail": [
                                 "\"4:3\"",
                                 "\"1:1\"",
-                                "\"band\""
+                                "\"band\"",
+                                "\"card\""
                             ],
                             "required": true,
                             "defaultValue": null,
@@ -19272,7 +19596,8 @@
                             "typeDetail": [
                                 "\"4:3\"",
                                 "\"1:1\"",
-                                "\"band\""
+                                "\"band\"",
+                                "\"card\""
                             ],
                             "required": true,
                             "defaultValue": null,

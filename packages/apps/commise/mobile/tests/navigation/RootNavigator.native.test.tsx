@@ -114,6 +114,7 @@ vi.mock('../../src/screens/HomeScreen.js', async () => {
             onOpenRecipes: () => void;
             onOpenRecipe: (id: string) => void;
             onCreateRecipe: () => void;
+            onContinueCooking: (id: string) => void;
         }) => {
             const { show } = useSnackbar();
 
@@ -121,6 +122,9 @@ vi.mock('../../src/screens/HomeScreen.js', async () => {
                 'See all': props.onOpenRecipes,
                 'Open Lamb': () => props.onOpenRecipe('lamb'),
                 'New recipe': props.onCreateRecipe,
+                'Continue Lamb': () => {
+                    props.onContinueCooking('lamb');
+                },
                 Remove: () => show({ message: 'Removed Pasta' }),
             });
         },
@@ -347,6 +351,14 @@ describe('the tabs', () => {
         expect(showing('Home screen')).toBe(true);
         expect(tabNames()).toEqual(['Home', 'Recipes', 'Discover', 'You']);
         expect(tab('Home').getAttribute('aria-selected')).toBe('true');
+    });
+
+    it('opens cooking mode for a dish Home continues', () => {
+        renderRoot();
+
+        press('Continue Lamb');
+
+        expect(showing('Cooking lamb')).toBe(true);
     });
 
     it('switches tabs, marking the selected one', () => {

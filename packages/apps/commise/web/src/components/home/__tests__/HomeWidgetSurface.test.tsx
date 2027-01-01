@@ -22,6 +22,8 @@ import {
 } from '@commise/features-core';
 import { useHomeNudge } from '@commise/features-core/home';
 import { RECIPE_HOME_WIDGET_ID } from '@commise/features-recipes';
+import { RESUME_COOKING_WIDGET_ID } from '@commise/features-cooking/home';
+import { makeCookingWrapper } from '@commise/features-cooking/testing/web';
 import { RECENT_RECIPE_LIMIT } from '@commise/features-recipes/widget';
 import { renderWithProviders } from '@commise/test-utils';
 import { recipeServiceKeys } from '@kitchensink/recipe-service-client';
@@ -53,6 +55,9 @@ vi.mock('@/hooks/useUserSettings', () => ({ useUserSettings: () => ({ data: { se
 // `homeContainer` binds `errorReporterToken` to a real Sentry-backed reporter; mocked (never loaded for real)
 // so importing it here doesn't require a live Sentry client under test.
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
+
+// The host's own suite proves what it draws; here only the place it takes matters.
+vi.mock('../ResumeCookingHost', () => ({ ResumeCookingHost: () => <div>open-dishes-host</div> }));
 
 const { HomeWidgetSurface } = await import('../HomeWidgetSurface');
 const { homeContainer } = await import('../homeContainer');
@@ -91,10 +96,14 @@ const containerWith = (...descriptors: readonly HomeWidgetDescriptor[]): Contain
     return container;
 };
 
+const { Wrapper } = makeCookingWrapper();
+
 const renderSurface = (props: Parameters<typeof HomeWidgetSurface>[0], queryClient = new QueryClient()): void => {
     renderWithProviders(
         <QueryClientProvider client={queryClient}>
-            <HomeWidgetSurface {...props} />
+            <Wrapper>
+                <HomeWidgetSurface {...props} />
+            </Wrapper>
         </QueryClientProvider>,
     );
 };
@@ -354,6 +363,23 @@ describe('HomeWidgetSurface (web) — host composition', () => {
         expect(recipes.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
+    it('puts the week beside nutrition on a wide Home, one to two (D209)', async () => {
+        const Skeleton: FC = () => <div>fake-skeleton</div>;
+
+        renderSurface({
+            container: containerWith(
+                makePlaceholderDescriptor('nutrition', Skeleton),
+                makePlaceholderDescriptor('meal-plan', Skeleton),
+            ),
+            renderers: {},
+        });
+
+        const [nutrition, week] = await screen.findAllByText('fake-skeleton');
+
+        expect(nutrition.closest('[class*="col-span"]')?.className).toBe('@wide/main:col-span-1');
+        expect(week.closest('[class*="col-span"]')?.className).toBe('@wide/main:col-span-2');
+    });
+
     it('draws no "Coming soon" heading once no placeholder remains', async () => {
         renderSurface({
             container: containerWith(makeLiveDescriptor(RECIPE_HOME_WIDGET_ID)),
@@ -536,7 +562,19 @@ describe('homeContainer (web) — v1 registration', () => {
             expect(descriptor && isPlaceholderHomeWidget(descriptor)).toBe(true);
         }
 
-        const recipe = byId.get(RECIPE_HOME_WIDGET_ID);
-        expect(recipe && isPlaceholderHomeWidget(recipe)).toBe(false);
+        for (const liveId of [RECIPE_HOME_WIDGET_ID, RESUME_COOKING_WIDGET_ID]) {
+            const live = byId.get(liveId);
+            expect(live && isPlaceholderHomeWidget(live)).toBe(false);
+        }
+    });
+
+    it('draws the open dishes through their host, above two “Coming soon” cards', async () => {
+        renderSurface({}, warmClient(3));
+
+        const group = screen.getByRole('region', { name: 'Coming soon' });
+
+        expect(await screen.findByText('open-dishes-host')).toBeTruthy();
+        expect(within(group).queryByText('open-dishes-host')).toBeNull();
+        expect(await within(group).findAllByRole('region')).toHaveLength(2);
     });
 });

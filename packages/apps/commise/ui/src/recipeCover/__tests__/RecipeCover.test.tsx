@@ -119,6 +119,7 @@ describe('RecipeCover (web) — the aspect', () => {
         ['4:3', 'aspect-[4/3]'],
         ['1:1', 'aspect-square'],
         ['band', 'h-24'],
+        ['card', 'h-32'],
     ] as const)('reserves the %s box before anything loads', (aspect, token) => {
         const { container } = render(<RecipeCover recipeId="rec_1" title="Tart" aspect={aspect} />);
 

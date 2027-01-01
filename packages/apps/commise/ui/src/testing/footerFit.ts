@@ -9,7 +9,7 @@
  */
 import type { DialogActionsShares, DialogActionsSideBySideFrom } from '../dialogActions/props.js';
 import { nativeTokens } from '../tokens/native.js';
-import { nativeButtonChrome } from './buttonWidth.js';
+import { nativeButtonChrome } from '../button/nativeChrome.js';
 import type { FooterAction } from './footerFitTypes.js';
 import { asLoadedFace, measureTextWidth } from './measureText.js';
 

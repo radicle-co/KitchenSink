@@ -29,8 +29,6 @@ export const ROADMAP_CAPABILITIES = {
     shopping: 'shopping',
     /** Feature 007 — nutrition tracking ("Today's Nutrition"). */
     nutrition: 'nutrition',
-    /** Feature 009 — an in-progress cooking session ("Resume cooking"). */
-    cookingSession: 'cooking-session',
 } as const;
 
 /** A capability from the roadmap vocabulary. */

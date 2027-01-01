@@ -2,8 +2,11 @@
  * @module @commise/ui/recipe-cover — the shared contract of the design-system `RecipeCover`
  * (`docs/design/uiOverhaul/buildSpec.md` §1.8): a recipe's photo, or its monogram when it has none.
  */
-/** The cover's shape: a 4:3 card, a 1:1 thumbnail, or the 96 px band across a phone's detail hero. */
-export type CoverAspect = '4:3' | '1:1' | 'band';
+/**
+ * The cover's shape: a 4:3 card, a 1:1 thumbnail, the 96 px band across a phone's detail hero, or the 128 px band of a
+ * card whose width changes, such as a Home cooking card.
+ */
+export type CoverAspect = '4:3' | '1:1' | 'band' | 'card';
 
 /** The cross-platform `RecipeCover` contract. */
 export interface RecipeCoverProps {
@@ -26,6 +29,9 @@ export interface RecipeCoverProps {
 
 /** The height from which a monogram shows its cuisine, in px or points (§1.8). */
 export const CUISINE_FROM = 96;
+
+/** The height of the `card` cover, in px or points. */
+export const CARD_COVER_HEIGHT = 128;
 
 /** The monogram letter's size, as a share of the cover's height (§1.8). */
 export const LETTER_SHARE = 0.4;

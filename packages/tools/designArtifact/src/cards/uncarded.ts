@@ -10,6 +10,8 @@
 
 /** Surface name to why it has no card. */
 export const UNCARDED: Readonly<Record<string, string>> = {
+    CardStripItem: 'One card of a CardStrip, a part placed only inside it. The CardStrip card draws it.',
+    CardStripWide: 'The closing tile of a CardStrip, a part placed only inside it. The CardStrip card draws it.',
     FadingScroller:
         'A scroller that fades its edges while more content lies past them. It draws nothing until its content is taller than its box, so a still preview would show the content alone.',
     GroundView:

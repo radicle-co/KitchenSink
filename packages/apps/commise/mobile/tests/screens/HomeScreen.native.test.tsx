@@ -17,11 +17,31 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen } from '@testing-library/react';
 
+import { makeCookingWrapper } from '@commise/features-cooking/testing/mobile';
 import { renderWithProviders } from '@commise/test-utils';
 import { act, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider, onlineManager, type Query } from '@tanstack/react-query';
 import { RECENT_RECIPE_LIMIT } from '@commise/features-recipes/widget';
 import { recipeServiceKeys } from '@kitchensink/recipe-service-client';
+
+// The open dishes' host reads the session, which the host's own suite covers. This one only presses "Continue".
+vi.mock('../../src/components/home/ResumeCookingHost.js', async () => {
+    const { useContext } = await import('react');
+    const { Pressable, Text } = await import('react-native');
+    const { ResumeCookingRoutesContext } = await import('../../src/components/home/resumeCookingRoutes.js');
+
+    return {
+        ResumeCookingHost: () => {
+            const routes = useContext(ResumeCookingRoutesContext);
+
+            return (
+                <Pressable accessibilityRole="button" onPress={() => routes?.onContinue('r1')}>
+                    <Text>continue-dish</Text>
+                </Pressable>
+            );
+        },
+    };
+});
 
 vi.mock('@sentry/react-native', () => ({ captureException: vi.fn() }));
 
@@ -49,6 +69,10 @@ vi.mock('@kitchensink/recipe-service-client/hooks', () => ({
 const { HomeScreen } = await import('../../src/screens/HomeScreen.js');
 const { ScrollHost } = await import('@commise/ui/scroll-host');
 
+// jsdom's window is 0 high, which is a low window (D4). A phone's is not.
+vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(844);
+window.dispatchEvent(new Event('resize'));
+
 afterEach(() => {
     cleanup();
     onlineManager.setOnline(true);
@@ -58,35 +82,44 @@ afterEach(() => {
 
 const noop = (): void => undefined;
 
+const { Wrapper } = makeCookingWrapper();
+
 /** Render Home in its scroll host, as the Home tab's root does, handing back a way to scroll it. */
-function renderHome(onCreateRecipe = noop, queryClient = new QueryClient()): { scroll: (y: number) => void } {
+function renderHome(
+    onCreateRecipe = noop,
+    queryClient = new QueryClient(),
+    routes = { onOpenRecipe: noop as (id: string) => void, onContinueCooking: noop as (id: string) => void },
+): { scroll: (y: number) => void } {
     const seen: { scroll?: (y: number) => void } = {};
 
     renderWithProviders(
         <QueryClientProvider client={queryClient}>
-            <ScrollHost>
-                {(bind) => {
-                    seen.scroll = (y) =>
-                        bind.onScroll({
-                            nativeEvent: {
-                                contentOffset: { y },
-                                layoutMeasurement: { height: 800 },
-                                contentSize: { height: 3000 },
-                            },
-                        });
+            <Wrapper>
+                <ScrollHost>
+                    {(bind) => {
+                        seen.scroll = (y) => {
+                            bind.onScroll({
+                                nativeEvent: {
+                                    contentOffset: { y },
+                                    layoutMeasurement: { height: 800 },
+                                    contentSize: { height: 3000 },
+                                },
+                            });
+                        };
 
-                    return (
-                        <HomeScreen
-                            scrollBind={bind}
-                            onOpenRecipes={noop}
-                            onOpenRecipe={noop}
-                            onCreateRecipe={onCreateRecipe}
-                            onPasteIngredients={noop}
-                            onFindOnDiscover={noop}
-                        />
-                    );
-                }}
-            </ScrollHost>
+                        return (
+                            <HomeScreen
+                                scrollBind={bind}
+                                onOpenRecipes={noop}
+                                {...routes}
+                                onCreateRecipe={onCreateRecipe}
+                                onPasteIngredients={noop}
+                                onFindOnDiscover={noop}
+                            />
+                        );
+                    }}
+                </ScrollHost>
+            </Wrapper>
         </QueryClientProvider>,
     );
 
@@ -98,6 +131,16 @@ function renderHome(onCreateRecipe = noop, queryClient = new QueryClient()): { s
  * avatar (Profile, pushed); the floating "New recipe" sits over the screen's foot. There is no condensed bar.
  */
 describe('HomeScreen (mobile) — the large title, the avatar and the create button', () => {
+    it('opens cooking, not the recipe, from a dish’s “Continue”', async () => {
+        const routes = { onOpenRecipe: vi.fn(), onContinueCooking: vi.fn() };
+        renderHome(noop, new QueryClient(), routes);
+
+        fireEvent.click(await screen.findByRole('button', { name: 'continue-dish' }));
+
+        expect(routes.onContinueCooking).toHaveBeenCalledWith('r1');
+        expect(routes.onOpenRecipe).not.toHaveBeenCalled();
+    });
+
     it('greets the cook by name in the screen’s one header, on the canvas', () => {
         renderHome();
 

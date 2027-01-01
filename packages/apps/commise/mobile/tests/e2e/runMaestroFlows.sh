@@ -231,6 +231,7 @@ APK="${MAESTRO_ANDROID_APK:-packages/apps/commise/mobile/android/app/build/outpu
 #     only proof is an emulator run belongs in a PR whose Maestro tier is watched.
 FLOW_PLAN="spine:auth/loginFlow
 home:home
+home:home/resumeSessions
 recipes:recipes/rating
 recipes:recipes/listDetail
 recipes:recipes/headerScrollsAway

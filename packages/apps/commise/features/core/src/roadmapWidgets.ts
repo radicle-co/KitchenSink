@@ -8,7 +8,7 @@
  * without anyone editing a shared list. That works precisely because the feature package exists.
  *
  * CR-001 (amending FR-046 / R6) requires Home to show a **skeleton placeholder** for widgets whose feature
- * has NOT shipped (005–009: meal-plan, grocery/shopping, nutrition, resume-cooking). Those descriptors have
+ * has NOT shipped (005–009: meal-plan, grocery/shopping, nutrition). Those descriptors have
  * no package to live in — there is, by construction, no `@commise/features-meal-plan` to colocate them with.
  * So they are declared here, and this module is knowingly a **central registry**: the exact thing R6's
  * decentralized design avoids. That is the honest cost of the placeholder decision, and it is bounded three
@@ -67,10 +67,10 @@ export interface RoadmapWidgetSpec {
  * Every roadmap widget id. A literal union (not `string`), so each app's skeleton map must be exhaustive over
  * it — a platform missing a skeleton fails `typecheck`, not review.
  */
-export type RoadmapWidgetId = 'nutrition' | 'resume-cooking' | 'meal-plan';
+export type RoadmapWidgetId = 'nutrition' | 'meal-plan';
 
 /**
- * The roadmap widgets, in the order of Home's "Coming soon" group: Today's nutrition, Resume cooking, This week's
+ * The roadmap widgets, in the order of Home's "Coming soon" group: Today's nutrition, This week's
  * meals. All weigh LESS than {@link RECIPE_WIDGET_DEFAULT_WEIGHT_REFERENCE}: the owner ruled that Home shows recent
  * recipes first and the placeholders after them (`docs/design/uiOverhaul/ownerDecisions.md`, buildSpec §4.2).
  *
@@ -79,7 +79,6 @@ export type RoadmapWidgetId = 'nutrition' | 'resume-cooking' | 'meal-plan';
  */
 export const ROADMAP_WIDGET_SPECS: readonly RoadmapWidgetSpec[] = [
     { id: 'nutrition', capability: ROADMAP_CAPABILITIES.nutrition, defaultWeight: 900 },
-    { id: 'resume-cooking', capability: ROADMAP_CAPABILITIES.cookingSession, defaultWeight: 800 },
     { id: 'meal-plan', capability: ROADMAP_CAPABILITIES.mealPlanning, defaultWeight: 700 },
 ];
 

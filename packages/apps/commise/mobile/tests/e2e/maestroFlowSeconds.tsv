@@ -18,6 +18,7 @@ android	accountErasure	91	6
 android	auth/loginFlow	118	42
 android	dataSources	48	5
 android	home	32	5
+android	home/resumeSessions	108	0
 android	profileUsername	26	4
 android	recipes/accessibility	51	6
 android	recipes/addIngredientLine	105	5
@@ -104,6 +105,7 @@ ios	accountErasure	157	4
 ios	auth/loginFlow	304	20
 ios	dataSources	73	3
 ios	home	112	3
+ios	home/resumeSessions	161	0
 ios	profileUsername	64	4
 ios	recipes/accessibility	86	4
 ios	recipes/addIngredientLine	184	4

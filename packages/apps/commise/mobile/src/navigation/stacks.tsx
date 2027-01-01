@@ -165,6 +165,9 @@ function HomeRoute({ navigation }: TabScreenProps<'HomeRoot'>): JSX.Element {
                     scrollBind={bind}
                     onOpenRecipes={() => navigation.navigate('recipes')}
                     onOpenRecipe={(recipeId) => navigation.push('RecipeDetail', { recipeId })}
+                    onContinueCooking={(recipeId) => {
+                        navigation.getParent()?.navigate('CookingMode', { recipeId });
+                    }}
                     onCreateRecipe={() => navigation.navigate('RecipeCreate')}
                     onPasteIngredients={() =>
                         navigation.navigate('RecipeCreate', { section: 'ingredients', paste: true })

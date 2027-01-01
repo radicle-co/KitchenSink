@@ -65,6 +65,8 @@ export default [
                 'error',
                 { tags: [], roles: ['tabpanel', 'region'], allowExpressionValues: true },
             ],
+            // Safari drops the list of an element with list-style none, so the role is said again on purpose.
+            'jsx-a11y/no-redundant-roles': ['error', { nav: ['navigation'], ul: ['list'] }],
             'react/no-unstable-nested-components': 'error',
             'react/jsx-no-constructed-context-values': 'error',
             'react/no-array-index-key': 'error',

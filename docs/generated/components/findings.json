@@ -3,12 +3,12 @@
     "counts": {
         "boolean-prop-selects-subtree": 8,
         "cross-platform-props-diverge": 35,
-        "missing-component-doc": 162,
-        "missing-module-doc": 24,
-        "platform-singleton": 131,
+        "missing-component-doc": 168,
+        "missing-module-doc": 48,
+        "platform-singleton": 137,
         "ref-api": 26,
-        "undeclared-kind": 176,
-        "undocumented-prop": 261
+        "undeclared-kind": 175,
+        "undocumented-prop": 291
     },
     "findings": [
         {
@@ -7137,6 +7137,603 @@
             ]
         },
         {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresCooking/home/FallbackResumeFace",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/FallbackResumeFace.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "web"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/FallbackResumeFace",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/FallbackResumeFace.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "onOpenRecipe",
+                "recipeHref",
+                "stepNumber"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresCooking/home/FullResumeFace",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/FullResumeFace.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "web"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/FullResumeFace",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/FullResumeFace.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "card",
+                "onOpenRecipe",
+                "recipeHref",
+                "recipeId"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresCooking/home/GoneResumeCard",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/GoneResumeCard.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "web"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/GoneResumeCard",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/GoneResumeCard.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "cookHref",
+                "data",
+                "onContinue",
+                "onEnd",
+                "onFocusRequestHandled",
+                "onOpenRecipe",
+                "recipeHref"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresCooking/home/LoadingResumeFace",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/LoadingResumeFace.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "web"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/LoadingResumeFace",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/LoadingResumeFace.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "onOpenRecipe",
+                "recipeHref",
+                "stepNumber"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresCooking/home/OpenResumeCard",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/OpenResumeCard.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "web"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/OpenResumeCard",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/OpenResumeCard.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "cookHref",
+                "data",
+                "onContinue",
+                "onEnd",
+                "onFocusRequestHandled",
+                "onOpenRecipe",
+                "recipeHref",
+                "title"
+            ]
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardFooter",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardFooter.native.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardFooter",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardFooter.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "missing-component-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardFrame",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardFrame.native.tsx",
+            "message": "the component declaration has no JSDoc summary",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardFrame",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardFrame.native.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardFrame",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardFrame.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardGone",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardGone.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardGone",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardGone.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "line",
+                "name"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardGone",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardGone.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "line",
+                "name"
+            ]
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardMenuSlot",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardMenuSlot.native.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardMenuSlot",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardMenuSlot.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardName",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardName.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardName",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardName.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "href",
+                "name",
+                "onPress",
+                "step"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardName",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardName.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "href",
+                "name",
+                "onPress",
+                "step"
+            ]
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardNoPhoto",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardNoPhoto.native.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardNoPhoto",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardNoPhoto.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardPendingName",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardPendingName.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "href",
+                "label",
+                "onPress",
+                "step"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardPendingName",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardPendingName.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "href",
+                "label",
+                "onPress",
+                "step"
+            ]
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardPhoto",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardPhoto.native.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardPhoto",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardPhoto.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardPressablePhoto",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardPressablePhoto.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardPressablePhoto",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardPressablePhoto.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "onPress"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardPressablePhoto",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardPressablePhoto.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "onPress"
+            ]
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardTimer",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardTimer.native.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardTimer",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardTimer.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardTimer",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardTimer.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "timer"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardTimer",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardTimer.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "timer"
+            ]
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeContinue",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeContinue.native.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeContinue",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeContinue.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "accessibilityLabel",
+                "full",
+                "href",
+                "onPress",
+                "short"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeContinue",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeContinue.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "accessibilityLabel",
+                "full",
+                "href",
+                "onPress",
+                "short"
+            ]
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeEnd",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeEnd.native.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeEnd",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeEnd.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "focusRequested",
+                "full",
+                "onFocusRequestHandled",
+                "onPress",
+                "short"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeEnd",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeEnd.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "focusRequested",
+                "full",
+                "onFocusRequestHandled",
+                "onPress",
+                "short"
+            ]
+        },
+        {
+            "rule": "missing-component-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeOfflineNote",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeOfflineNote.native.tsx",
+            "message": "the component declaration has no JSDoc summary",
+            "evidence": []
+        },
+        {
+            "rule": "missing-component-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeOfflineNote",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeOfflineNote.tsx",
+            "message": "the component declaration has no JSDoc summary",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeOfflineNote",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeOfflineNote.native.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeOfflineNote",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeOfflineNote.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeOfflineNote",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeOfflineNote.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "message"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeOfflineNote",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeOfflineNote.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "message"
+            ]
+        },
+        {
+            "rule": "missing-component-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeSection",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSection.tsx",
+            "message": "the component declaration has no JSDoc summary",
+            "evidence": []
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresCooking/home/ResumeSection",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSection.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "web"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeSection",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSection.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "cookHref",
+                "onContinue",
+                "onOpenRecipe",
+                "recipeHref"
+            ]
+        },
+        {
+            "rule": "missing-component-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeSectionFrame",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSectionFrame.native.tsx",
+            "message": "the component declaration has no JSDoc summary",
+            "evidence": []
+        },
+        {
+            "rule": "missing-component-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeSectionFrame",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSectionFrame.tsx",
+            "message": "the component declaration has no JSDoc summary",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeSectionFrame",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSectionFrame.native.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeSectionFrame",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSectionFrame.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeSectionFrame",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSectionFrame.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "title"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeSectionFrame",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSectionFrame.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "title"
+            ]
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeTimerWords",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeTimerWords.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeTimerWords",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeTimerWords.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "words"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeTimerWords",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeTimerWords.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "words"
+            ]
+        },
+        {
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresCooking/page/CookingAside",
@@ -7193,6 +7790,42 @@
             "message": "a package that ships to both platforms has only one leaf of this component",
             "evidence": [
                 "native"
+            ]
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/TimerLine",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/TimerLine.native.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/TimerLine",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/TimerLine.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/TimerLine",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/TimerLine.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "fill"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/TimerLine",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/TimerLine.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "fill"
             ]
         },
         {
@@ -8205,6 +8838,16 @@
             ]
         },
         {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "web/components/home/HomeCreateButton",
+            "sourcePath": "packages/apps/commise/web/src/components/home/HomeCreateButton.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "onCreateRecipe"
+            ]
+        },
+        {
             "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/components/home/HomeGreeting",
@@ -8272,16 +8915,6 @@
             "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `PlaceholderWidgetCard` in packages/apps/commise/web/src/components/home/skeletons/PlaceholderWidgetCard.tsx (docs/CODING_STANDARDS.md §11.2)",
             "evidence": [
                 "packages/apps/commise/web/src/components/home/skeletons/PlaceholderWidgetCard.tsx#PlaceholderWidgetCard"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "web/components/home/skeletons/ResumeCookingWidgetSkeleton",
-            "sourcePath": "packages/apps/commise/web/src/components/home/skeletons/ResumeCookingWidgetSkeleton.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCookingWidgetSkeleton` in packages/apps/commise/web/src/components/home/skeletons/ResumeCookingWidgetSkeleton.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/web/src/components/home/skeletons/ResumeCookingWidgetSkeleton.tsx#ResumeCookingWidgetSkeleton"
             ]
         },
         {
@@ -8468,6 +9101,16 @@
             ]
         },
         {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "mobile/components/home/HomeCreateButton",
+            "sourcePath": "packages/apps/commise/mobile/src/components/home/HomeCreateButton.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "onCreateRecipe"
+            ]
+        },
+        {
             "rule": "undeclared-kind",
             "severity": "gap",
             "component": "mobile/components/home/HomeWidgetErrorNotice",
@@ -8485,6 +9128,16 @@
             "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `HomeWidgetSurface` in packages/apps/commise/mobile/src/components/home/HomeWidgetSurface.tsx (docs/CODING_STANDARDS.md §11.2)",
             "evidence": [
                 "packages/apps/commise/mobile/src/components/home/HomeWidgetSurface.tsx#HomeWidgetSurface"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "mobile/components/home/PageScrollsContext",
+            "sourcePath": "packages/apps/commise/mobile/src/components/home/HomeCreateButton.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `PageScrollsContext` in packages/apps/commise/mobile/src/components/home/HomeCreateButton.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/mobile/src/components/home/HomeCreateButton.tsx#PageScrollsContext"
             ]
         },
         {
@@ -8523,16 +9176,6 @@
             "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `PlaceholderWidgetCard` in packages/apps/commise/mobile/src/components/home/skeletons/PlaceholderWidgetCard.tsx (docs/CODING_STANDARDS.md §11.2)",
             "evidence": [
                 "packages/apps/commise/mobile/src/components/home/skeletons/PlaceholderWidgetCard.tsx#PlaceholderWidgetCard"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
-            "component": "mobile/components/home/skeletons/ResumeCookingWidgetSkeleton",
-            "sourcePath": "packages/apps/commise/mobile/src/components/home/skeletons/ResumeCookingWidgetSkeleton.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCookingWidgetSkeleton` in packages/apps/commise/mobile/src/components/home/skeletons/ResumeCookingWidgetSkeleton.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/mobile/src/components/home/skeletons/ResumeCookingWidgetSkeleton.tsx#ResumeCookingWidgetSkeleton"
             ]
         },
         {

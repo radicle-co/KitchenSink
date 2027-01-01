@@ -34,6 +34,7 @@ export interface KeptSessionStore {
     readonly subscribe: (listener: () => void) => () => void;
     /** `undefined` is loading, `null` is signed out, a string is the cook (ADR-0094 section 5). */
     scope(subject: string | null | undefined): Promise<void>;
+    /** An answer for a cook who is gone by then is `unchanged`, so nobody hands it to the next one. */
     dispatch(command: KeptCommand): Promise<KeptOutcome>;
     /** Ends this device's record for `subject` through the store's own writer (ADR-0094 section 4). */
     clear(subject: string | undefined): Promise<void>;
@@ -141,19 +142,17 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
     };
 
     const persist = async (key: string, doc: KeptDocument, fromRev: number): Promise<void> => {
+        const { generation } = state;
         const raw = serializeKeptDocument(doc);
         const outcome = await port.write(key, raw);
 
-        if (outcome.ok) {
-            pending = undefined;
-            lastRaw = raw;
-
-            return;
+        // What the write held belongs to its cook: after a change of cook it must not become the next one's base.
+        if (state.generation === generation) {
+            pending = outcome.ok ? undefined : { fromRev, doc };
+            lastRaw = outcome.ok ? raw : lastRaw;
         }
 
-        pending = { fromRev, doc };
-
-        if (!reportedWriteFailure) {
+        if (!outcome.ok && !reportedWriteFailure) {
             reportedWriteFailure = true;
             deps.report(outcome.error);
         }
@@ -379,8 +378,13 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
             const at = deps.now();
             const outcome = applyKeptCommand(base, command, at);
 
-            if (outcome.kind !== 'applied' || state.generation !== generation) {
-                return outcome.kind === 'applied' ? UNCHANGED : outcome;
+            // An answer for a cook who is gone is `unchanged`: it must not reach the next one.
+            if (state.generation !== generation) {
+                return UNCHANGED;
+            }
+
+            if (outcome.kind !== 'applied') {
+                return outcome;
             }
 
             if (writable) {
@@ -390,9 +394,11 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
                 unsaved = [...unsaved, { command, at }];
             }
 
-            if (state.generation === generation) {
-                set({ snapshot: { status: 'ready', doc: outcome.doc } });
+            if (state.generation !== generation) {
+                return UNCHANGED;
             }
+
+            set({ snapshot: { status: 'ready', doc: outcome.doc } });
 
             return outcome;
         });

@@ -26,8 +26,8 @@ const noopLoaders = Object.fromEntries(ROADMAP_WIDGET_SPECS.map((spec) => [spec.
 >;
 
 describe('ROADMAP_WIDGET_SPECS', () => {
-    it('declares the three widgets the Home mockup shows for unshipped features (005–009)', () => {
-        expect(ROADMAP_WIDGET_SPECS.map((spec) => spec.id)).toEqual(['nutrition', 'resume-cooking', 'meal-plan']);
+    it('declares the two widgets the Home mockup shows for unshipped features (005–009)', () => {
+        expect(ROADMAP_WIDGET_SPECS.map((spec) => spec.id)).toEqual(['nutrition', 'meal-plan']);
     });
 
     it('gives every spec a non-empty capability — a placeholder is defined by what it waits on', () => {
@@ -76,7 +76,7 @@ describe('ROADMAP_WIDGET_SPECS', () => {
             tier: 'free',
         });
 
-        expect(curated.map((widget) => widget.id)).toEqual(['recipes', 'nutrition', 'resume-cooking', 'meal-plan']);
+        expect(curated.map((widget) => widget.id)).toEqual(['recipes', 'nutrition', 'meal-plan']);
     });
 
     it('exposes ROADMAP_WIDGET_IDS as exactly the spec ids (the parity keystone apps key their skeletons by)', () => {

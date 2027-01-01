@@ -12,6 +12,7 @@
  * harmless: it gates itself out once the capability is live). No central widget registry is edited; each feature owns
  * its descriptor, and capability gating in `curateHomeWidgets` reveals it once its backing service is live.
  */
+import { addCookingFeature } from '@commise/features-cooking/home';
 import { createHomeContainer } from '@commise/features-core/home';
 import { addRecipeFeature } from '@commise/features-recipes';
 import type { Container } from 'ditox';
@@ -21,6 +22,6 @@ import { addRoadmapPlaceholders } from './roadmapFeature.js';
 
 /** The app-wide Home appShell container singleton (built once with every v1 feature registered). */
 export const homeContainer: Container = createHomeContainer({
-    features: [addRecipeFeature, addRoadmapPlaceholders],
+    features: [addCookingFeature, addRecipeFeature, addRoadmapPlaceholders],
     errorReporter: reportErrorToSentry,
 });

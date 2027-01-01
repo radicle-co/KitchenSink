@@ -25,6 +25,7 @@ import {
     useOncePerSessionNudge,
     type HomeWidgetSlot,
 } from '@commise/features-core/home';
+import { RESUME_COOKING_WIDGET_ID } from '@commise/features-cooking/home';
 import { RECIPE_HOME_WIDGET_ID } from '@commise/features-recipes';
 import { LIVE_CAPABILITIES } from '@commise/features-recipes/widget';
 import { homeMessages } from '@commise/features-core/home';
@@ -35,21 +36,27 @@ import { nativeTokens } from '@commise/ui/native';
 import { Text } from '@commise/ui/text';
 import type { ScrollBind } from '@commise/ui/scroll-host';
 import type { Container } from 'ditox';
-import { Suspense, useMemo, type ComponentType, type JSX, type ReactNode } from 'react';
+import { Suspense, useMemo, useState, type ComponentType, type JSX, type ReactNode } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useUserProfile } from '../../hooks/useUserProfile.js';
+import type { PageMeasure } from './HomeCreateButton.js';
 import { HomeGreeting } from './HomeGreeting.js';
 import { HomeWidgetErrorNotice } from './HomeWidgetErrorNotice.js';
 import { homeContainer } from './homeContainer.js';
 import { RecipeWidgetHost, RecipeWidgetPropsContext } from './RecipeWidgetHost.js';
 import type { RecipeWidgetSlotProps } from './RecipeWidgetSlot.js';
+import { ResumeCookingHost } from './ResumeCookingHost.js';
+import { ResumeCookingRoutesContext, type ResumeCookingRoutes } from './resumeCookingRoutes.js';
 import { RoadmapWidgetSlot } from './RoadmapWidgetSlot.js';
 import { SubscriptionNudge } from './SubscriptionNudge.js';
 
-/** The v1 render map: the recipe widget is the only one with a slot. Module-level, so its component has one identity. */
-const RECIPE_RENDERERS: Readonly<Record<HomeWidgetId, ComponentType>> = { [RECIPE_HOME_WIDGET_ID]: RecipeWidgetHost };
+/** The render map of the live widgets. Module-level, so each component has one identity. */
+const RENDERERS: Readonly<Record<HomeWidgetId, ComponentType>> = {
+    [RECIPE_HOME_WIDGET_ID]: RecipeWidgetHost,
+    [RESUME_COOKING_WIDGET_ID]: ResumeCookingHost,
+};
 
 /** Props for {@link HomeWidgetSurface}. `container`/`renderers` are injectable seams for tests. */
 export interface HomeWidgetSurfaceProps {
@@ -57,8 +64,12 @@ export interface HomeWidgetSurfaceProps {
     readonly onSeeAllRecipes: () => void;
     /** Invoked with the activated recipe's id when a "Recent recipes" card is tapped. */
     readonly onSelectRecipe: (id: string) => void;
+    /** "Continue cooking" on an open dish's card. */
+    readonly onContinueCooking: (recipeId: string) => void;
     /** The bind for this screen's one vertical scroller, from its `ScrollHost` (`TabRootScreen`). */
     readonly scrollBind?: ScrollBind;
+    /** What the scroller reports of its own size and its content's. */
+    readonly pageMeasure?: PageMeasure;
     /** The recent block's first run: open an empty editor (`buildSpec.md` §4.2). With Discover, its ways in show. */
     readonly onCreateRecipe?: () => void;
     /** The first run: paste an ingredient list. */
@@ -80,7 +91,9 @@ export interface HomeWidgetSurfaceProps {
 export function HomeWidgetSurface({
     onSeeAllRecipes,
     onSelectRecipe,
+    onContinueCooking,
     scrollBind,
+    pageMeasure,
     onCreateRecipe,
     onPasteIngredients,
     onFindOnDiscover,
@@ -103,7 +116,7 @@ export function HomeWidgetSurface({
 
     // The recipe slot needs the navigation intents and, because its OWN inner boundary catches a throw before the
     // per-widget boundary below ever sees it, the reporting seam too (B23/DA9). They travel by context to a
-    // module-level host (`RECIPE_RENDERERS`): a component type built here from those values would remount the slot
+    // module-level host (`RENDERERS`): a component type built here from those values would remount the slot
     // whenever one of them changed identity.
     const recipeSlotProps = useMemo<RecipeWidgetSlotProps>(
         () => ({
@@ -117,7 +130,20 @@ export function HomeWidgetSurface({
         [onSeeAllRecipes, onSelectRecipe, onCreateRecipe, onPasteIngredients, onFindOnDiscover, reportWidgetError],
     );
 
-    const activeRenderers = renderers ?? RECIPE_RENDERERS;
+    const [greetingFocus, setGreetingFocus] = useState(0);
+    const cookingRoutes = useMemo<ResumeCookingRoutes>(
+        () => ({
+            onOpenRecipe: onSelectRecipe,
+            onContinue: onContinueCooking,
+            // D7's fallback only: the next widget's heading is inside its package.
+            focusAfterSection: () => {
+                setGreetingFocus((last) => last + 1);
+            },
+        }),
+        [onSelectRecipe, onContinueCooking],
+    );
+
+    const activeRenderers = renderers ?? RENDERERS;
 
     const curated = useHomeWidgets({
         container,
@@ -180,38 +206,44 @@ export function HomeWidgetSurface({
         <View style={styles.screen}>
             <HomeNudgeContext.Provider value={{ trigger: nudge.trigger }}>
                 <RecipeWidgetPropsContext.Provider value={recipeSlotProps}>
-                    <ScrollView
-                        keyboardShouldPersistTaps="handled"
-                        {...scrollBind}
-                        accessibilityLabel={home.regionLabel}
-                        style={styles.region}
-                        contentContainerStyle={[styles.regionContent, { paddingBottom: fabRoom }]}
-                    >
-                        {/* The one-row header is the scroller's first child; it sits on the app canvas, never in a card (§1.6). */}
-                        <HomeGreeting {...(cookName === undefined ? {} : { name: cookName })} />
+                    <ResumeCookingRoutesContext value={cookingRoutes}>
+                        <ScrollView
+                            keyboardShouldPersistTaps="handled"
+                            {...scrollBind}
+                            {...pageMeasure}
+                            accessibilityLabel={home.regionLabel}
+                            style={styles.region}
+                            contentContainerStyle={[styles.regionContent, { paddingBottom: fabRoom }]}
+                        >
+                            {/* The one-row header is the scroller's first child; it sits on the app canvas, never in a card (§1.6). */}
+                            <HomeGreeting
+                                focusSignal={greetingFocus}
+                                {...(cookName === undefined ? {} : { name: cookName })}
+                            />
 
-                        {/* The widgets pad themselves: the header insets its own sides, so the region does not pad. */}
-                        <View style={styles.widgets}>
-                            {curated.live.map(renderWidget)}
+                            {/* The widgets pad themselves: the header insets its own sides, so the region does not pad. */}
+                            <View style={styles.widgets}>
+                                {curated.live.map(renderWidget)}
 
-                            {/* The placeholders sit together, AFTER the recent recipes, under one "Coming soon" heading (owner
+                                {/* The placeholders sit together, AFTER the recent recipes, under one "Coming soon" heading (owner
                         ruling; `buildSpec.md` §4.2). Gone with the last placeholder. */}
-                            {curated.comingSoon.length > 0 && (
-                                <View style={styles.comingSoon}>
-                                    {/* The heading and its line are one group, 4 pt apart, as on web (`gap-1`). */}
-                                    <View style={styles.comingSoonHeader}>
-                                        <Text role="heading" typeRole="sectionTitle" color="$ink">
-                                            {home.roadmap.comingSoonHeading}
-                                        </Text>
-                                        <Text typeRole="body" color="$inkMuted">
-                                            {home.roadmap.comingSoonBody}
-                                        </Text>
+                                {curated.comingSoon.length > 0 && (
+                                    <View style={styles.comingSoon}>
+                                        {/* The heading and its line are one group, 4 pt apart, as on web (`gap-1`). */}
+                                        <View style={styles.comingSoonHeader}>
+                                            <Text role="heading" typeRole="sectionTitle" color="$ink">
+                                                {home.roadmap.comingSoonHeading}
+                                            </Text>
+                                            <Text typeRole="body" color="$inkMuted">
+                                                {home.roadmap.comingSoonBody}
+                                            </Text>
+                                        </View>
+                                        {curated.comingSoon.map(renderWidget)}
                                     </View>
-                                    {curated.comingSoon.map(renderWidget)}
-                                </View>
-                            )}
-                        </View>
-                    </ScrollView>
+                                )}
+                            </View>
+                        </ScrollView>
+                    </ResumeCookingRoutesContext>
                 </RecipeWidgetPropsContext.Provider>
             </HomeNudgeContext.Provider>
 

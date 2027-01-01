@@ -2,7 +2,15 @@ import { cookingStepsOf, stepDigest } from '@kitchensink/cooking-core';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeFakeLocks, makeFakePort } from '../../src/session/kept/__fixtures__/fakeKeptPort.js';
-import { HOUR, iso, makeCooking, makeDoc, T0 } from '../../src/session/kept/__fixtures__/keptFixtures.js';
+import {
+    HOUR,
+    iso,
+    makeCooking,
+    makeDoc,
+    makeTimer,
+    T0,
+    timerId,
+} from '../../src/session/kept/__fixtures__/keptFixtures.js';
 import { keptKeyFor, parseKeptDocument, serializeKeptDocument } from '../../src/session/kept/keptRecord.js';
 import { createKeptSessionStore } from '../../src/session/kept/keptSessionStore.js';
 import type { ExclusiveRunner } from '../../src/session/kept/keptPort.js';
@@ -244,7 +252,146 @@ describe('sign-out during a write (ADR-0094 section 4)', () => {
         expect(store.getSnapshot()).toEqual({ status: 'loading' });
         expect(fake.data.has(KEY)).toBe(false);
     });
+
+    it('answers unchanged for a write that ends after its cook has gone (mutant: applied is handed over)', async () => {
+        const fake = makeFakePort({ [KEY]: withSession });
+        const door = makeDoor();
+        const write = vi.fn(async (key: string, value: string) => {
+            await door.shut;
+
+            return fake.port.write(key, value);
+        });
+        const locks = makeFakeLocks();
+        const store = createKeptSessionStore({
+            port: { ...fake.port, write },
+            exclusiveOf: () => locks,
+            now: () => NOW,
+            report: vi.fn(),
+            warn: vi.fn(),
+        });
+
+        await store.scope('A');
+        const ending = store.dispatch({ type: 'endSession', recipeId: 'r1' });
+
+        await vi.waitFor(() => {
+            expect(write).toHaveBeenCalled();
+        });
+        const clearing = store.clear('A');
+
+        door.open();
+        await clearing;
+
+        await expect(ending).resolves.toEqual({ kind: 'unchanged' });
+    });
+
+    it('answers unchanged, not refused, for a command whose cook has gone while it waited at the lock', async () => {
+        const fake = makeFakePort({
+            [KEY]: serializeKeptDocument(makeDoc({ timers: [makeTimer({ endsAt: iso(T0 + 2 * HOUR) })] })),
+        });
+        const door = makeDoor();
+        let shut = Promise.resolve();
+        const locks = makeFakeLocks();
+        const asked = vi.fn();
+
+        const lock: ExclusiveRunner = (name, work) => {
+            asked();
+
+            return shut.then(() => locks(name, work));
+        };
+
+        const store = createKeptSessionStore({
+            port: fake.port,
+            exclusiveOf: () => lock,
+            now: () => NOW,
+            report: vi.fn(),
+            warn: vi.fn(),
+        });
+
+        await store.scope('A');
+        asked.mockClear();
+        shut = door.shut;
+        const starting = store.dispatch({
+            type: 'timer',
+            undo: [],
+            command: {
+                kind: 'start',
+                id: timerId(2),
+                recipeId: 'r2',
+                stepIndex: 0,
+                stepDigest: 's1:00000001',
+                durationMs: HOUR,
+                label: undefined,
+                origin: { kind: 'added' },
+                limit: 1,
+                nowMs: Date.parse(NOW),
+            },
+        });
+        // Only now is the command past the store's first look at who is cooking.
+        await vi.waitFor(() => {
+            expect(asked).toHaveBeenCalled();
+        });
+        const clearing = store.clear('A');
+
+        door.open();
+        await clearing;
+
+        await expect(starting).resolves.toEqual({ kind: 'unchanged' });
+    });
 });
+
+describe('a write that fails after its cook has gone', () => {
+    it("keeps nothing of that cook for the next one's first write (mutant: pending set for a cook who has gone)", async () => {
+        const fake = makeFakePort({});
+        const door = makeDoor();
+        const write = vi.fn(async (key: string, value: string) => fake.port.write(key, value));
+        write.mockImplementationOnce(async () => {
+            await door.shut;
+
+            return { ok: false, error: new Error('quota') };
+        });
+        const locks = makeFakeLocks();
+        const report = vi.fn();
+        const store = createKeptSessionStore({
+            port: { ...fake.port, write },
+            exclusiveOf: () => locks,
+            now: () => NOW,
+            report,
+            warn: vi.fn(),
+        });
+
+        await store.scope('A');
+        const writing = store.dispatch(tickButter);
+
+        await vi.waitFor(() => {
+            expect(write).toHaveBeenCalled();
+        });
+        const changing = store.scope('B');
+
+        door.open();
+        await Promise.all([writing, changing]);
+        await store.dispatch({ type: 'tickPage', recipeId: 'r2', line: TICK.salt, ticked: true });
+
+        const stored = parseKeptDocument(fake.data.get(keptKeyFor('B')) ?? null);
+
+        expect(stored.kind === 'ok' && Object.keys(stored.doc.entries)).toEqual(['r2']);
+        expect(report).toHaveBeenCalledTimes(1);
+    });
+});
+
+/** A promise a test opens when it wants. */
+function makeDoor(): { readonly shut: Promise<void>; readonly open: () => void } {
+    let open = (): void => undefined;
+    const shut = new Promise<void>((resolve) => {
+        open = resolve;
+    });
+
+    return {
+        shut,
+        open: () => {
+            open();
+        },
+    };
+}
 
 function makePageOnly() {
     return { kind: 'page' as const, ticks: [], lastTouch: iso(T0) };

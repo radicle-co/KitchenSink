@@ -362,7 +362,7 @@ const REF_MODULES: Readonly<Record<string, RefSite>> = {
  * `undeclared-kind` finding (`docs/generated/components/findings.json`), and the test below holds the two equal
  * as SETS. The NOPROPS guard replaces this count with the K1 keys of its baseline.
  */
-const LAYER_UNSTATED_CENSUS = 176;
+const LAYER_UNSTATED_CENSUS = 175;
 
 /**
  * Trigger 4 of the kinds rule: render-tagged leaves that put element children inside one of our own components. Under
@@ -470,10 +470,17 @@ const TRIGGER4_PENDING: readonly string[] = [
  * of an id. The test below holds this list equal to the set computed from the catalogue.
  */
 const MIXED_KIND_IDS: readonly string[] = [
+    'designSystem/cardStrip/CardStrip',
     'designSystem/largeTitleHeader/CondensedTitleBar',
     'designSystem/sheet/Sheet',
     'featuresAccount/danger/AccountEraseDialog',
     'featuresCooking/CookingLineRow',
+    'featuresCooking/home/ResumeCardGone',
+    'featuresCooking/home/ResumeCardName',
+    'featuresCooking/home/ResumeCardPressablePhoto',
+    'featuresCooking/home/ResumeContinue',
+    'featuresCooking/home/ResumeEnd',
+    'featuresCooking/home/ResumeTimerWords',
     'featuresRecipes/collections/CollectionListFrame',
     'featuresRecipes/form/IngredientRow',
     'featuresRecipes/import/ImportModeChoice',
@@ -487,8 +494,12 @@ const MIXED_KIND_IDS: readonly string[] = [
 // TEST-CHANGE (KINDS): RedactedAnalytics (Vercel's `Analytics` is not ours), RecipeHero (its photo parts take no
 // children) and RecipeNutritionSlot (it switches on a reading it is handed) left DECLARED_ORCHESTRATION: read from
 // their bodies, none performs an orchestration act, so each is now `@componentKind render`.
+// TEST-CHANGE (0006-U0): the native CardStrip reads the window and gives its cards the layout through providers, so it
+// is orchestration; the web leaf is CSS alone and stays render, so the id joined MIXED_KIND_IDS.
 // TEST-CHANGE (573-T1): the native AccountEraseDialog is `@componentKind orchestration` (it nests `DialogFrame` and
 // `Parts`), so its key left TRIGGER4_PENDING. Its web leaf stays `render`, so the id joined MIXED_KIND_IDS.
+// TEST-CHANGE (0006-U3): six parts of the Home card joined MIXED_KIND_IDS. One platform puts elements inside a
+// component of ours and is orchestration; the other does not and is render.
 // TEST-CHANGE (KINDS): AuthScreenFrame joined DECLARED_ORCHESTRATION. Its module-local `AuthFrame` provides the field
 // reveal context and chooses the footer slot from keyboard state, and the export's kind covers the acts of the
 // module-local components it renders.

@@ -28,7 +28,18 @@ const cardOf = (read: CookingScreenRead, parked = false, online = true) => homeC
 
 describe('homeCardOf (R2, R6, R6a, KTD5)', () => {
     it('shows the step the digest now names, out of the steps with text', () => {
-        expect(cardOf(ready())).toEqual({ kind: 'full', stepNumber: 2, stepCount: 2 });
+        expect(cardOf(ready())).toEqual({ kind: 'full', stepNumber: 2, stepCount: 2, title: 'Soup' });
+    });
+
+    it('carries the recipe’s name, photo and cuisine on a full card', () => {
+        const cover = { coverPhotoUrl: 'https://img/leek.jpg', cuisine: 'French' };
+        const read = ready({ title: 'Leek soup' });
+
+        expect(homeCardOf({ entry, read, cover, parked: false, online: true })).toMatchObject({
+            title: 'Leek soup',
+            photoUrl: 'https://img/leek.jpg',
+            cuisine: 'French',
+        });
     });
 
     it('is loading while a read is under way, online or not parked', () => {
@@ -58,6 +69,7 @@ describe('homeCardOf (R2, R6, R6a, KTD5)', () => {
             kind: 'full',
             stepNumber: 5,
             stepCount: undefined,
+            title: 'Soup',
         });
     });
 });

@@ -32,11 +32,14 @@ import { nativeTokens } from '@commise/ui/native';
 import { rgb, rolesFor } from '@commise/ui/testing/system-color-scheme';
 import { renderWithTamagui, resolvedColour, resolvedStyle } from '@commise/ui/testing/tamagui';
 import { createContainer, type Container } from 'ditox';
-import { Pressable, Text } from 'react-native';
+import { useContext } from 'react';
+import { AccessibilityInfo, Pressable, Text } from 'react-native';
 
+import { RESUME_COOKING_WIDGET_ID } from '@commise/features-cooking/home';
 import { HomeWidgetSurface } from '../../../src/components/home/HomeWidgetSurface.js';
 import { homeContainer } from '../../../src/components/home/homeContainer.js';
 import { useHomeNudge } from '@commise/features-core/home';
+import { ResumeCookingRoutesContext } from '../../../src/components/home/resumeCookingRoutes.js';
 
 // The profile hook hits Clerk + the identity API; stub it to a controllable tier + display name.
 const { profileRef } = vi.hoisted(() => ({
@@ -62,6 +65,26 @@ vi.mock('react-native-safe-area-context', async (importOriginal) => ({
     ...(await importOriginal<Record<string, unknown>>()),
     useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
     SafeAreaProvider: ({ children }: { readonly children?: unknown }) => children,
+}));
+
+// The host's own suite proves what it draws; here only its place and what the surface hands it matter.
+vi.mock('../../../src/components/home/ResumeCookingHost.js', () => ({
+    ResumeCookingHost: () => {
+        const routes = useContext(ResumeCookingRoutesContext);
+
+        return (
+            <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                    routes?.onContinue('r1');
+                    routes?.onOpenRecipe('r1');
+                    routes?.focusAfterSection();
+                }}
+            >
+                <Text>open-dishes-host</Text>
+            </Pressable>
+        );
+    },
 }));
 
 afterEach(() => {
@@ -100,7 +123,9 @@ const containerWith = (...descriptors: readonly HomeWidgetDescriptor[]): Contain
 };
 
 const renderSurface = (props: Partial<Parameters<typeof HomeWidgetSurface>[0]> = {}): void => {
-    renderWithProviders(<HomeWidgetSurface onSeeAllRecipes={noop} onSelectRecipe={noop} {...props} />);
+    renderWithProviders(
+        <HomeWidgetSurface onSeeAllRecipes={noop} onSelectRecipe={noop} onContinueCooking={noop} {...props} />,
+    );
 };
 
 const FakeRecipeWidget: FC = () => <Text>fake-recipe-widget</Text>;
@@ -156,6 +181,7 @@ describe('HomeWidgetSurface (mobile) — host composition', () => {
             <HomeWidgetSurface
                 onSeeAllRecipes={noop}
                 onSelectRecipe={noop}
+                onContinueCooking={noop}
                 container={containerWith(makeLiveDescriptor(RECIPE_HOME_WIDGET_ID))}
                 renderers={{ [RECIPE_HOME_WIDGET_ID]: FakeRecipeWidget }}
             />,
@@ -439,6 +465,7 @@ describe('HomeWidgetSurface (mobile) — the foot under the floating create butt
                 <HomeWidgetSurface
                     onSeeAllRecipes={noop}
                     onSelectRecipe={noop}
+                    onContinueCooking={noop}
                     container={containerWith(makeLiveDescriptor(RECIPE_HOME_WIDGET_ID))}
                     renderers={{ [RECIPE_HOME_WIDGET_ID]: FakeRecipeWidget }}
                 />
@@ -523,8 +550,27 @@ describe('homeContainer (mobile) — v1 registration', () => {
             expect(descriptor && isPlaceholderHomeWidget(descriptor)).toBe(true);
         }
 
-        const recipe = byId.get(RECIPE_HOME_WIDGET_ID);
-        expect(recipe && isPlaceholderHomeWidget(recipe)).toBe(false);
+        for (const liveId of [RECIPE_HOME_WIDGET_ID, RESUME_COOKING_WIDGET_ID]) {
+            const live = byId.get(liveId);
+            expect(live && isPlaceholderHomeWidget(live)).toBe(false);
+        }
+    });
+
+    it('draws the open dishes through their host, hands it the ways out, and takes the screen reader to the greeting', async () => {
+        const focus = vi.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation(() => {});
+        const onContinueCooking = vi.fn();
+        const onSelectRecipe = vi.fn();
+
+        renderSurface({ onContinueCooking, onSelectRecipe });
+        fireEvent.click(await screen.findByRole('button', { name: 'open-dishes-host' }));
+
+        expect(onContinueCooking).toHaveBeenCalledWith('r1');
+        expect(onSelectRecipe).toHaveBeenCalledWith('r1');
+        await waitFor(() => {
+            expect(focus).toHaveBeenCalledWith(screen.getByRole('heading', { name: /Jane Doe/u }), 'focus');
+        });
+        // "Coming soon" keeps its two cards, without the old third.
+        expect(screen.queryByText('Resume cooking')).toBeNull();
     });
 });
 
@@ -541,6 +587,7 @@ describe('HomeWidgetSurface (mobile) — the "Coming soon" heading’s type and 
             <HomeWidgetSurface
                 onSeeAllRecipes={noop}
                 onSelectRecipe={noop}
+                onContinueCooking={noop}
                 container={containerWith(makePlaceholderDescriptor('nutrition', Skeleton))}
                 renderers={{}}
             />,

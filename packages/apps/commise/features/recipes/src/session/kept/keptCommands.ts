@@ -83,7 +83,12 @@ export type KeptCommand =
     | { readonly type: 'prune' };
 
 export type KeptOutcome =
-    | { readonly kind: 'applied'; readonly doc: KeptDocument }
+    | {
+          readonly kind: 'applied';
+          readonly doc: KeptDocument;
+          /** What `endSession` removed, for its Undo. */
+          readonly ended?: EndedSnapshot;
+      }
     /** No write: a no-op, or a stale command dropped. */
     | { readonly kind: 'unchanged' }
     /** `startSession` over an existing cooking entry (ADR-0094 section 2): nothing written, open at this step. */
@@ -93,7 +98,10 @@ export type KeptOutcome =
 
 const UNCHANGED: KeptOutcome = { kind: 'unchanged' };
 
-const applied = (doc: KeptDocument, patch: Partial<Pick<KeptDocument, 'entries' | 'timers'>>): KeptOutcome => ({
+const applied = (
+    doc: KeptDocument,
+    patch: Partial<Pick<KeptDocument, 'entries' | 'timers'>>,
+): Extract<KeptOutcome, { kind: 'applied' }> => ({
     kind: 'applied',
     doc: { ...doc, ...patch, rev: doc.rev + 1 },
 });
@@ -495,14 +503,21 @@ export function applyKeptCommand(doc: KeptDocument, command: KeptCommand, now: s
             return doc.entries[command.recipeId]?.kind === 'cooking'
                 ? applied(doc, { entries: withoutEntry(doc.entries, command.recipeId) })
                 : UNCHANGED;
-        case 'endSession':
-            return doc.entries[command.recipeId] === undefined &&
-                !doc.timers.some((t) => t.recipeId === command.recipeId)
+
+        case 'endSession': {
+            const ended = snapshotForEnd(doc, command.recipeId);
+
+            return ended === undefined
                 ? UNCHANGED
-                : applied(doc, {
-                      entries: withoutEntry(doc.entries, command.recipeId),
-                      timers: doc.timers.filter((t) => t.recipeId !== command.recipeId),
-                  });
+                : {
+                      ...applied(doc, {
+                          entries: withoutEntry(doc.entries, command.recipeId),
+                          timers: doc.timers.filter((t) => t.recipeId !== command.recipeId),
+                      }),
+                      ended,
+                  };
+        }
+
         case 'restoreSession':
             return restoreSession(doc, command, now);
         case 'timer':
@@ -522,7 +537,7 @@ export function applyKeptCommand(doc: KeptDocument, command: KeptCommand, now: s
  * @returns What Undo needs to bring the entry and its timers back, or `undefined` unless the recipe has a `cooking`
  * entry (End only ever ends a session).
  */
-export function snapshotForEnd(doc: KeptDocument, recipeId: string): EndedSnapshot | undefined {
+function snapshotForEnd(doc: KeptDocument, recipeId: string): EndedSnapshot | undefined {
     const entry = doc.entries[recipeId];
 
     if (entry?.kind !== 'cooking') {

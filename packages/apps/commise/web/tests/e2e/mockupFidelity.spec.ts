@@ -176,8 +176,8 @@ const PAIRS: readonly PairSpec[] = [
             'The greeting and its date line derive from the VIEWER\u2019s clock after hydration (#144), so the ' +
                 'pinned browser clock reaches them and both documents depict the same afternoon bucket \u2014 ' +
                 'any greeting delta on this pair is real copy drift, not two different clocks.',
-            'Home v1 implements ONE live widget (recent recipes) by design \u2014 FR-046; the nutrition, ' +
-                'meal-plan and resume-cooking slots are deliberate "coming soon" roadmap placeholders.',
+            'Home implements TWO live widgets (recent recipes and the open dishes) \u2014 FR-046; the nutrition and ' +
+                'meal-plan slots are deliberate "coming soon" roadmap placeholders.',
         ],
         settle: async (page) => {
             await expect(page.getByRole('region', { name: 'Home' })).toBeVisible();

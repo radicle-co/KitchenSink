@@ -20,6 +20,9 @@ import { renderWithProviders } from '@commise/test-utils';
 import { createContainer, type Container } from 'ditox';
 import { Pressable, Text } from 'react-native';
 
+// The open dishes' host reads the session, which the host's own suite covers.
+vi.mock('../../../src/components/home/ResumeCookingHost.js', () => ({ ResumeCookingHost: () => null }));
+
 vi.mock('../../../src/hooks/useUserProfile.js', () => ({
     useUserProfile: () => ({ data: { account: { paidFeatures: 'hidden' }, user: { displayName: 'Jane' } } }),
 }));
@@ -89,7 +92,12 @@ describe('HomeWidgetSurface (mobile) — recipe slot identity', () => {
                     <Pressable accessibilityRole="button" onPress={() => setReporter(() => second)}>
                         <Text>swap reporter</Text>
                     </Pressable>
-                    <HomeWidgetSurface onSeeAllRecipes={vi.fn()} onSelectRecipe={vi.fn()} container={container} />
+                    <HomeWidgetSurface
+                        onSeeAllRecipes={vi.fn()}
+                        onSelectRecipe={vi.fn()}
+                        onContinueCooking={vi.fn()}
+                        container={container}
+                    />
                 </>
             );
         };

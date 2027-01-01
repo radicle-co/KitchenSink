@@ -4,7 +4,10 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { execFileSync, appendFileSync } = vi.hoisted(() => ({ execFileSync: vi.fn(), appendFileSync: vi.fn() }));
+const { execFileSync, appendFileSync } = vi.hoisted(() => ({
+    execFileSync: vi.fn((_file: string, _args: readonly string[]): string => ''),
+    appendFileSync: vi.fn((_file: string, _line: string): void => undefined),
+}));
 
 vi.mock('node:child_process', async (importOriginal) => ({
     ...(await importOriginal<typeof import('node:child_process')>()),
@@ -22,9 +25,9 @@ const PS = [
 ].join('\n');
 
 /** Every remote command the watcher sent, in order. */
-const sent = (): string[] => execFileSync.mock.calls.map((call) => String((call[1] as readonly string[]).at(-1)));
+const sent = (): string[] => execFileSync.mock.calls.map(([, args]) => args.at(-1) ?? '');
 /** The resident memory of each sample line it kept. */
-const sampledKb = (): string[] => appendFileSync.mock.calls.map((call) => String(call[1]).trim().split('\t')[3] ?? '');
+const sampledKb = (): string[] => appendFileSync.mock.calls.map(([, line]) => line.trim().split('\t')[3] ?? '');
 
 const argv = process.argv;
 
@@ -38,7 +41,7 @@ beforeEach(() => {
     vi.resetModules();
     vi.stubEnv('LOCAL_MAESTRO_IOS_HOST', 'mac');
     vi.spyOn(process.stdout, 'write').mockReturnValue(true);
-    execFileSync.mockReset().mockImplementation((_file: string, args: readonly string[]) => {
+    execFileSync.mockReset().mockImplementation((_file, args) => {
         const command = args.at(-1) ?? '';
 
         if (command === 'printenv HOME') {

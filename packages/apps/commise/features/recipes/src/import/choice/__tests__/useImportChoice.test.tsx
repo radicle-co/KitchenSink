@@ -163,7 +163,9 @@ describe('useImportChoice — one press, one request', () => {
 
     it('changes nothing when an answer arrives after she left', async () => {
         const setup = await opened(ITEM, readyItem());
+
         let answer: (value: { recipeId: string }) => void = () => {};
+
         setup.spies.keep.mockReturnValue(
             new Promise((resolve) => {
                 answer = resolve;
@@ -384,6 +386,7 @@ describe('useImportChoice — leaving', () => {
         });
 
         await press(setup, (choice) => choice.actions.press('keepPrivate'));
+
         for (let step = 0; step < 20; step += 1) {
             seen.push(kind(setup));
             await pass(100);

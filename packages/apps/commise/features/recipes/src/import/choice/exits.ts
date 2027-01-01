@@ -151,6 +151,7 @@ export function exitsOf(screen: ImportChoiceScreen, context: ExitContext): Exits
         case 'saved':
         case 'idle':
             return {};
+
         default: {
             const own = context.path === 'public' ? publicExits(screen, context.freeSlot) : savedExits(screen);
 

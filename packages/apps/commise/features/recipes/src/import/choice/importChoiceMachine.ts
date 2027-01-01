@@ -324,11 +324,13 @@ function jobScreen(page: JobPage, local: ImportChoiceLocal): ImportChoiceScreen 
         case 'pending':
         case 'writing':
             return { kind: 'writing', version };
+
         case 'ready': {
             const edits = local.edits !== null && sameVersion(local.edits.of, version) ? local.edits : null;
 
             return similar ? { kind: 'blocked', version, final } : { kind: 'review', version, job, offer, edits };
         }
+
         case 'checkRefused':
             return { kind: job.refusal === 'tooSimilar' ? 'blocked' : 'failed', version, final };
         case 'failed':

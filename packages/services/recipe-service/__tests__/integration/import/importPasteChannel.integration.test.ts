@@ -449,6 +449,16 @@ describe("the page's facts belong to the recipe that the server takes", () => {
         expect(status).toBe(200);
         expect(itemUpdates()).toEqual([]);
     });
+
+    it('⛔ the same recipe sent again with a statement writes the statement and no facts', async () => {
+        await heldPaste({ evidence });
+
+        await sendItems([{ ...item, evidence: otherEvidence, statement: stated }]);
+
+        expect(itemUpdates()).toHaveLength(1);
+        expect(itemUpdates()[0]?.values).toMatchObject({ statementKind: 'authored' });
+        expect(itemUpdates()[0]?.values).not.toHaveProperty('evidence');
+    });
 });
 
 describe('the facts are refused on a bulk item', () => {

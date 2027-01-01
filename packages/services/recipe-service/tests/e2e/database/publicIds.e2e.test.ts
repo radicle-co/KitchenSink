@@ -197,6 +197,15 @@ describe('public ids', () => {
             expect(ids.filter((id) => [...existing, heldRecipe].includes(id))).toEqual([]);
             await expect(wholeRows(existing)).resolves.toEqual(rowsBefore);
         });
+
+        it('leaves no recipe without a public id', async () => {
+            const { rows } = await service.query<{ n: number }>(
+                `SELECT count(*)::int AS n FROM recipes r
+                  WHERE NOT EXISTS (SELECT 1 FROM recipe_public_ids p WHERE p.recipe_id = r.id)`,
+            );
+
+            expect(rows).toEqual([{ n: 0 }]);
+        });
     });
 
     describe('the tables', () => {

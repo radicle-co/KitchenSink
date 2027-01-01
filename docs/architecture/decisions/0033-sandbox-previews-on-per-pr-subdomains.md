@@ -115,3 +115,8 @@ routinely contains that shared host; only an exact match enters the change batch
   future record that is more specific still would silently take precedence over it.
 - `transition` mode admits the legacy apex origin. It is a migration posture, not the end state; tightening
   to strict is owed once the path form has drained.
+
+## Amendment — previews only on request
+
+A PR has a preview, and so an address, only with the label `preview`
+([ADR-0028](0028-on-demand-sandbox.md), amendment on previews on request). The addressing form does not change.

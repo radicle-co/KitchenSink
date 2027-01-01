@@ -42,7 +42,7 @@ const GUTTER = nativeTokens.spacing[4];
  */
 export const RecipeDetailView: FC<RecipeDetailViewProps> = (props) => {
     const scale = useServingScale(props.recipe.id, props.recipe.servings);
-    const marks = useCookMarks(props.recipe.id, props.recipe.ingredients);
+    const marks = useCookMarks(props.recipe.id, props.recipe.ingredients, props.recipe.steps);
     const { width, fontScale } = useWindowDimensions();
     const [screenOn, setScreenOn] = useState(false);
     const [descriptionExpanded, setDescriptionExpanded] = useState(false);

@@ -49,3 +49,40 @@ describe('bin/maestroLanes.ts: admission and the evidence line', () => {
         expect(run.stdout).toMatch(/android: evidence no$/mu);
     });
 });
+
+describe('bin/maestroLanes.ts: the two slots', () => {
+    /** The stack's Mac-side ports, which the iOS adapter reads even when it starts no lane. */
+    const PORTS = {
+        MAESTRO_LOCAL_RECIPE_HOST_PORT: '3110',
+        MAESTRO_LOCAL_IDENTITY_HOST_PORT: '3111',
+        MAESTRO_LOCAL_FOOD_HOST_PORT: '3112',
+    };
+
+    it('keeps an android run state under the second slot, and still waits on the one shared lock', () => {
+        // mutant: the lock path built from the slot state folder, which lets two runs go at once
+        const run = runDoor(['--platform', 'android', '--no-wait'], { heldLock: true });
+
+        expect(run.secondSlotFolderMade).toBe(true);
+        expect(run.status).not.toBe(0);
+        expect(run.stderr).toMatch(/maestroLanes\.lock/u);
+    });
+
+    it('makes no second slot folder for an iOS run', () => {
+        const run = runDoor(['--platform', 'ios', '--no-wait'], { env: PORTS });
+
+        expect(run.status).toBe(0);
+        expect(run.secondSlotFolderMade).toBe(false);
+    });
+
+    it('gives each turn of a both run its own slot folder, and prints a line for each platform', () => {
+        const run = runDoor(['--platform', 'both', '--no-wait'], {
+            env: { ...PORTS, LOCAL_MAESTRO_ANDROID_ON: 'mac' },
+        });
+
+        expect(run.status).toBe(0);
+        expect(run.secondSlotFolderMade).toBe(true);
+        expect(run.stateFolderMade).toBe(true);
+        expect(run.stdout).toMatch(/android: evidence no$/mu);
+        expect(run.stdout).toMatch(/ios: evidence no$/mu);
+    });
+});

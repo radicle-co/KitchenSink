@@ -182,7 +182,7 @@ export class IngredientsController {
     @HttpCode(HttpStatus.CREATED)
     @WriteRateLimit()
     public async create(@OwnerId() _ownerId: string, @Body() body: CreateIngredientDto): Promise<Ingredient> {
-        return this.ingredients.createFreeform(this.visibleName(body.name));
+        return this.ingredients.createFreeform(this.visibleName(body.name), false);
     }
 
     /**

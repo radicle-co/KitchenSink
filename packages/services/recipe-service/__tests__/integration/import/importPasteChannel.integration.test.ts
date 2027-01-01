@@ -10,6 +10,8 @@
  *    whatever stage the held item has reached.
  *  - A paste is one recipe: more is refused before any statement.
  *  - A paste's header is written in the same transaction as its item.
+ *  - The page's facts are written with the recipe they belong to, never with the same recipe sent again, and are refused
+ *    on a bulk item. The statement's wording goes with the statement and is dropped with the recipe.
  *
  * What the real database does with the transaction is the LOCAL e2e tier's: `tests/e2e/import/importPaste.e2e.test.ts`.
  */
@@ -51,7 +53,20 @@ let transactions = 0;
 
 /** A held item row as the database answers it, with the columns the insert leaves to their defaults. */
 function heldRow(values: Record<string, unknown>): Record<string, unknown> {
-    return { stage: 'received', review: 'pending', visibility: null, refusal: null, heldReason: null, ...values };
+    return {
+        stage: 'received',
+        review: 'pending',
+        visibility: null,
+        refusal: null,
+        heldReason: null,
+        evidence: null,
+        statementKind: null,
+        citation: null,
+        sourceKind: null,
+        statementWordingVersion: null,
+        statementWordingLocale: null,
+        ...values,
+    };
 }
 
 /** The rows a `select` of `table` answers. */
@@ -365,4 +380,144 @@ describe('the channel is fixed at the create', () => {
             expect(itemWrites()).toEqual([]);
         },
     );
+});
+
+const evidence = { pasteDigest: 'a'.repeat(64), page: { address: 'https://example.com/pie', payment: 'paid' } };
+const otherEvidence = { pasteDigest: 'b'.repeat(64) };
+const wording = { version: 'statementAuthored.v1', locale: 'en' };
+const stated = { kind: 'authored', wording };
+const written = { statementWordingVersion: wording.version, statementWordingLocale: wording.locale };
+const noWording = { statementWordingVersion: null, statementWordingLocale: null };
+const otherRecipe = { ...recipe, title: 'Waffles' };
+
+const itemUpdates = () => statements.filter((s) => s.op === 'update' && s.table === recipeImportItems);
+const pasted = (extra: Record<string, unknown>) => ({ ...paste, items: [{ ...item, ...extra }] });
+const sendItems = (items: unknown[]) => call(granted, 'PUT', `/${IMPORT_ID}/items`, { items });
+
+/** A paste whose item is held with `extra`, and no statement left on record. */
+async function heldPaste(extra: Record<string, unknown>): Promise<void> {
+    await call(granted, 'POST', '', pasted(extra), GRANT);
+    statements.length = 0;
+}
+
+describe("the page's facts belong to the recipe that the server takes", () => {
+    it('writes them, and the wording, with the item', async () => {
+        await call(granted, 'POST', '', pasted({ evidence, statement: stated }), GRANT);
+
+        expect(insertedItems()[0]?.values).toMatchObject({ evidence, statementKind: 'authored', ...written });
+    });
+
+    it('writes "none" for a paste that states none', async () => {
+        await call(granted, 'POST', '', paste, GRANT);
+
+        expect(insertedItems()[0]?.values).toMatchObject({ evidence: null });
+    });
+
+    it.each([
+        ['the facts of the new recipe', { evidence: otherEvidence }, otherEvidence],
+        ['none', {}, null],
+    ])('a replaced recipe takes %s', async (_name, extra, expected) => {
+        await heldPaste({ evidence });
+
+        const { status } = await sendItems([{ ...item, recipe: otherRecipe, ...extra }]);
+
+        expect(status).toBe(200);
+        expect(itemUpdates()).toHaveLength(1);
+        expect(itemUpdates()[0]?.values).toMatchObject({ evidence: expected });
+    });
+
+    it('a reopened item takes the facts of the new recipe', async () => {
+        await heldPaste({ evidence });
+        held = held.map((row) => ({
+            ...row,
+            stage: 'matched',
+            decisionRev: 1,
+            heldAtRev: 1,
+            heldReason: 'unreadable',
+        }));
+
+        await sendItems([{ ...item, recipe: otherRecipe, evidence: otherEvidence }]);
+
+        expect(itemUpdates()[0]?.values).toMatchObject({ evidence: otherEvidence, stage: 'received' });
+    });
+
+    it('⛔ the same recipe sent again with other facts writes nothing', async () => {
+        await heldPaste({ evidence });
+
+        const { status } = await sendItems([{ ...item, evidence: otherEvidence }]);
+
+        expect(status).toBe(200);
+        expect(itemUpdates()).toEqual([]);
+    });
+
+    it('⛔ the same recipe sent again with a statement writes the statement and no facts', async () => {
+        await heldPaste({ evidence });
+
+        await sendItems([{ ...item, evidence: otherEvidence, statement: stated }]);
+
+        expect(itemUpdates()).toHaveLength(1);
+        expect(itemUpdates()[0]?.values).toMatchObject({ statementKind: 'authored' });
+        expect(itemUpdates()[0]?.values).not.toHaveProperty('evidence');
+    });
+});
+
+describe('the facts are refused on a bulk item', () => {
+    it('⛔ a bulk create with them is 400 on the item, and writes no item', async () => {
+        const refused = await errorOf(await call(granted, 'POST', '', { ...bulk, items: [{ ...item, evidence }] }));
+
+        expect(refused).toMatchObject({ status: 400, code: 'VALIDATION_FAILED' });
+        expect(JSON.stringify(refused)).toContain('items.0.evidence');
+        expect(itemWrites()).toEqual([]);
+    });
+
+    it.each([
+        ['kept', [{ ...item, evidence }]],
+        ['replaced', [{ ...item, recipe: otherRecipe, evidence }]],
+        ['new', [{ ...item, ordinal: 1, evidence }]],
+    ])('⛔ a later request whose item is %s is 400 and writes nothing', async (_name, items) => {
+        await call(granted, 'POST', '', { ...bulk, expectedTotal: 2 }, GRANT);
+        statements.length = 0;
+
+        const { status } = await sendItems(items);
+
+        expect(status).toBe(400);
+        expect(itemWrites()).toEqual([]);
+    });
+});
+
+describe('the wording goes with the statement', () => {
+    it('a new statement without one drops the old wording', async () => {
+        await heldPaste({ statement: stated });
+
+        await call(granted, 'POST', `/${IMPORT_ID}/choices`, {
+            items: [{ ordinal: 0, statement: { kind: 'authored' } }],
+        });
+
+        expect(itemUpdates()[0]?.values).toMatchObject({ statementKind: 'authored', ...noWording });
+    });
+
+    it('⛔ the same statement and wording again writes nothing', async () => {
+        await heldPaste({ statement: stated });
+
+        await call(granted, 'POST', `/${IMPORT_ID}/choices`, { items: [{ ordinal: 0, statement: stated }] });
+
+        expect(itemUpdates()).toEqual([]);
+    });
+
+    it('⛔ another recipe with no statement keeps the statement and drops the wording', async () => {
+        await heldPaste({ statement: stated });
+
+        await sendItems([{ ...item, recipe: otherRecipe }]);
+
+        expect(itemUpdates()[0]?.values).toMatchObject(noWording);
+        expect(itemUpdates()[0]?.values).not.toHaveProperty('statementKind');
+    });
+
+    it('another recipe with a statement takes its wording', async () => {
+        await heldPaste({});
+
+        await sendItems([{ ...item, recipe: otherRecipe, statement: stated }]);
+
+        expect(itemUpdates()[0]?.values).toMatchObject(written);
+    });
 });

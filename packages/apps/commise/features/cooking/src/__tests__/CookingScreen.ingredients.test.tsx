@@ -1,8 +1,15 @@
+/**
+ * The web cooking screen's ingredients wiring (T-015a): the top bar's Ingredients button, the scale note and the sheet
+ * at one column, the column and no button at two. The cook marks and the serving scale are the real ones the recipe
+ * page
+ * reads, the copy is the real catalogue, and the band comes from a `matchMedia` that answers the real 50 em query.
+ */
 import { useServingScale } from '@commise/features-recipes/cook';
 import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { settle } from '../__fixtures__/settleKept.js';
+import { makeKeptStore } from '../__fixtures__/makeKeptStore.js';
 import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.js';
 import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
 import { makeRecipeIngredientView } from '../__fixtures__/makeRecipeIngredientView.js';
@@ -15,8 +22,6 @@ import type { CookingScreenRead } from '../cookingViewProps.js';
  * recipe page reads, the copy is the real catalogue, and the room comes from the window's size (1024 wide, and 62
  * times the text).
  */
-const { Wrapper } = makeCookingWrapper();
-
 /** Gives the window a width, and tells the page, as a resize does. */
 const sizeWindow = (width: number): void => {
     vi.stubGlobal('innerWidth', width);
@@ -47,6 +52,11 @@ async function open(options: { readonly width: number; readonly servings?: numbe
     };
 
     sizeWindow(options.width);
+
+    // One kept store for the press and the screen, as one app has.
+    const { kept } = makeKeptStore();
+    void kept.scope('user_test');
+    const { Wrapper } = makeCookingWrapper(undefined, kept);
 
     if (options.servings !== undefined) {
         const servings = options.servings;

@@ -843,7 +843,7 @@ describe('ParseJobMatchView.decorate — every store read degrades on its own an
         expect(warn).toHaveBeenCalledOnce();
         expect(String(warn.mock.calls[0]?.[0])).toMatch(message);
         expect(String(warn.mock.calls[0]?.[0])).toContain('parse-job ');
-        expect(warn.mock.calls[0]?.[1]).toBe(readFails.stack);
+        expect(warn.mock.calls[0]?.[1]).toEqual({ error: readFails });
         expect(firstMatch(decorated) === null).toBe(which === 'matches');
     });
 });

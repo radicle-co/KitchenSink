@@ -36,7 +36,6 @@ import { QUANTITY_LINE_SHAPES } from '../__fixtures__/quantityLineShapes.js';
 import type { VisibilityNotice } from '../../actions/visibilityNotice.js';
 import { RecipeDetailBody } from '../RecipeDetailBody.native.js';
 import { RecipeDetailView } from '../RecipeDetailView.native.js';
-import { resetServingScale } from '../servingScale.js';
 import { recipeMessages } from '../../messages.js';
 import type { FC, ReactElement, ReactNode } from 'react';
 import { FoodServiceProvider } from '@kitchensink/food-service-client/hooks';
@@ -1363,8 +1362,6 @@ describe('RecipeDetailView (native) — recipe source', () => {
  */
 describe('RecipeDetailView (native) — serving scale', () => {
     // Session state in a module singleton: without this, one test's doubling leaks into the next.
-    afterEach(resetServingScale);
-
     const scalable = () =>
         makeRecipeDetail({
             servings: 4,

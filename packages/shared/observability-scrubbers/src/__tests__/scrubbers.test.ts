@@ -264,6 +264,102 @@ describe('sentry-scrubbers', () => {
         });
     });
 
+    describe('scrubEvent addresses', () => {
+        const WORD = 'zanzibar-quince';
+
+        it.each(['url', 'http.url', 'http.target', 'url.full'])('ends %s before the query, everywhere', (field) => {
+            const address = `/foods/search?query=${WORD}`;
+            const out = scrubEvent({
+                breadcrumbs: [{ data: { [field]: address } }],
+                spans: [{ data: { [field]: address } }],
+                contexts: { trace: { data: { [field]: address } } },
+            });
+
+            expect(out).toEqual({
+                breadcrumbs: [{ data: { [field]: '/foods/search' } }],
+                spans: [{ data: { [field]: '/foods/search' } }],
+                contexts: { trace: { data: { [field]: '/foods/search' } } },
+            });
+        });
+
+        it.each(['http.query', 'url.query', 'query_string', 'http.fragment', 'url.fragment'])(
+            'redacts %s, everywhere',
+            (field) => {
+                const out = scrubEvent({
+                    breadcrumbs: [{ data: { [field]: `?query=${WORD}` } }],
+                    spans: [{ data: { [field]: `query=${WORD}` } }],
+                    contexts: { trace: { data: { [field]: `?query=${WORD}` } } },
+                });
+
+                expect(out).toEqual({
+                    breadcrumbs: [{ data: { [field]: '[redacted]' } }],
+                    spans: [{ data: { [field]: '[redacted]' } }],
+                    contexts: { trace: { data: { [field]: '[redacted]' } } },
+                });
+            },
+        );
+
+        it('leaves an empty query field empty', () => {
+            expect(scrubEvent({ spans: [{ data: { 'url.query': '' } }] })).toEqual({
+                spans: [{ data: { 'url.query': '' } }],
+            });
+        });
+
+        it('cleans the address and the query of the request', () => {
+            const out = scrubEvent({ request: { url: `/search?q=${WORD}`, query_string: [['q', WORD]] } });
+
+            expect(out).toEqual({ request: { url: '/search', query_string: '[redacted]' } });
+        });
+
+        it.each([`/recipes/search?q=${WORD}`, `/recipes/search#q=${WORD}`, `/recipes/search?a=1#${WORD}`])(
+            'ends the request path %s at its path',
+            (address) => {
+                const out = scrubEvent({ contexts: { nextjs: { request_path: address, router_kind: 'App Router' } } });
+
+                expect(out).toEqual({
+                    contexts: { nextjs: { request_path: '/recipes/search', router_kind: 'App Router' } },
+                });
+            },
+        );
+
+        it.each(['from', 'to'])('ends `%s` of a navigation record before the query', (field) => {
+            const out = scrubEvent({
+                breadcrumbs: [{ category: 'navigation', data: { [field]: `/recipes?q=${WORD}` } }],
+            });
+
+            expect(out).toEqual({ breadcrumbs: [{ category: 'navigation', data: { [field]: '/recipes' } }] });
+        });
+
+        it('treats each record of one event by its own rule', () => {
+            const out = scrubEvent({
+                breadcrumbs: [
+                    { category: 'navigation', data: { from: `/a?q=${WORD}`, to: `/b#${WORD}` } },
+                    { category: 'http', data: { url: `/c?q=${WORD}` } },
+                    { category: 'ui', data: { from: 'a?b' } },
+                ],
+            });
+
+            expect(out).toEqual({
+                breadcrumbs: [
+                    { category: 'navigation', data: { from: '/a', to: '/b' } },
+                    { category: 'http', data: { url: '/c' } },
+                    { category: 'ui', data: { from: 'a?b' } },
+                ],
+            });
+        });
+
+        it('leaves a value that is no text, and an address with no query', () => {
+            const event = () => ({
+                breadcrumbs: [{ category: 'navigation', data: { from: 3, to: { path: '/a' } } }, { category: 'ui' }],
+                contexts: { nextjs: {}, trace: {} },
+                spans: [{ data: { url: '/recipes/a%3Fb' } }],
+                request: {},
+            });
+
+            expect(scrubEvent(event())).toEqual(event());
+        });
+    });
+
     describe('scrubAttributes id pseudonymization', () => {
         it('pseudonymizes person-linked id VALUES (stable), leaves bare id, redacts denied keys', () => {
             const input = {

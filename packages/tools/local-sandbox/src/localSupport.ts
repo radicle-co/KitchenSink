@@ -254,6 +254,10 @@ export const LOCAL_SUPPORT: Readonly<Record<string, LocalSupport>> = Object.free
         kind: 'unsupported',
         why: 'deploy-time provisioner that uploads the public half to CloudFront; there is no local CloudFront to upload to',
     },
+    'Custom::PublicReaderSigningKey': {
+        kind: 'unsupported',
+        why: 'deploy-time step that makes a key in Secrets Manager; a local recipe-service has no key and makes no public-reader token',
+    },
     'AWS::CloudFront::ResponseHeadersPolicy': {
         kind: 'unsupported',
         why: 'response headers a deployed distribution adds at the edge; no local distribution serves them',

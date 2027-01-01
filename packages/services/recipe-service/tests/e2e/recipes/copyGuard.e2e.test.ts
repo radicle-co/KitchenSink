@@ -123,4 +123,23 @@ describe('a copy of a public version over the wire', () => {
         expect(response.status).toBe(403);
         expect(await response.json()).toMatchObject({ details: { reason: 'SOURCE_LOCKED' } });
     });
+
+    it('keeps both refusals when the copy’s clone link is empty, as an erasure leaves it', async () => {
+        await pool.query('UPDATE recipes SET cloned_from_id = NULL WHERE id = $1', [copyId]);
+
+        const publish = await call(COOK, 'PATCH', `/api/v1/recipes/${copyId}/visibility`, {
+            visibility: 'public',
+            publicConfirmation: PUBLIC_CONFIRMATION_AS_SHOWN,
+        });
+        const wrote = await call(COOK, 'PATCH', `/api/v1/recipes/${copyId}`, {
+            expectedVersion: 1,
+            statement: { kind: 'authored', wording: { version: 'statementAuthored.v1', locale: 'en' } },
+        });
+
+        expect(publish.status).toBe(400);
+        expect(await publish.json()).toMatchObject({ details: { reason: 'REFUSAL_PUBLIC_VERSION_COPY' } });
+        expect(wrote.status).toBe(403);
+        expect(await wrote.json()).toMatchObject({ details: { reason: 'SOURCE_LOCKED' } });
+        expect(await storedOf(copyId)).toMatchObject({ visibility: 'private', status: 'draft', origin: 'unstated' });
+    });
 });

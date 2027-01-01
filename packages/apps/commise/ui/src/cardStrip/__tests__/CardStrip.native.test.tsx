@@ -60,7 +60,7 @@ function mount(width: number, cards = 2) {
     );
 }
 
-const itemWidth = (index = 0): string => resolvedStyle(screen.getAllByRole('listitem')[index] as HTMLElement, 'width');
+const itemWidth = (index = 0): string => resolvedStyle(screen.getAllByRole('listitem')[index], 'width');
 
 describe('CardStrip (native)', () => {
     it.each([
@@ -76,7 +76,13 @@ describe('CardStrip (native)', () => {
             disableIntervalMomentum: true,
             scrollEnabled: true,
             scrollsToTop: false,
+            // 16 px over each side of the column and 8 px above and below, so no shadow is cut off.
+            marginHorizontal: -16,
+            marginVertical: -8,
         });
+        const row = screen.getByRole('list');
+        expect(resolvedStyle(row, 'paddingLeft')).toBe('16px');
+        expect(resolvedStyle(row, 'paddingTop')).toBe('8px');
         expect(screen.getAllByText(`width ${card}`)).toHaveLength(2);
         expect(itemWidth()).toBe(`${card}px`);
     });

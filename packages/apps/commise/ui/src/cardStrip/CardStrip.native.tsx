@@ -14,13 +14,15 @@ import { useWindowDimensions } from 'react-native';
 import { ScrollView, styled, XStack, YStack } from 'tamagui';
 
 import { containerClassOf, contentWidthOf } from '../layout/containerClass.js';
-import { CardWidthContext } from './cardStripContext.js';
+import { CardWidthContext, useCardWidth } from './cardStripContext.js';
 import type { CardStripItemProps, CardStripProps } from './props.js';
 
 /** The gap between cards in the sideways strip. */
 const STRIP_GAP = 12;
 /** What a card leaves of the column, so the next card shows. */
 const PEEK = 24;
+/** How far the strip reaches over its column at each side, and above and below, with the same room inside. */
+const ROOM = { side: 16, edge: 8 } as const;
 
 /** The grid of each wide class: its columns, its gap, and a column's share of the row. */
 const GRID = {
@@ -28,24 +30,16 @@ const GRID = {
     wide: { columns: 3, gap: 24, column: '33.3333%' },
 } as const;
 
-interface Layout {
-    /** `undefined` in the sideways strip. */
-    readonly grid: (typeof GRID)[keyof typeof GRID] | undefined;
-    readonly cardWidth: number;
-}
-
-const LayoutContext = createContext<Layout>({ grid: undefined, cardWidth: 0 });
+/** The grid the cards are cells of; `undefined` in the sideways strip. */
+const GridContext = createContext<(typeof GRID)[keyof typeof GRID] | undefined>(undefined);
 
 /** The sideways row: the cards stretch to the tallest. */
 const Row = styled(XStack, {
     name: 'CardStripRow',
     gap: STRIP_GAP,
-    paddingHorizontal: '$4',
-    paddingVertical: '$2',
+    paddingHorizontal: ROOM.side,
+    paddingVertical: ROOM.edge,
 });
-
-/** One grid cell: half the gap on each side, so the columns are plain percentages of whatever the column is. */
-const Cell = styled(YStack, { name: 'CardStripCell' });
 
 /**
  * The native card strip.
@@ -64,14 +58,14 @@ export const CardStrip: FC<CardStripProps> = ({ label, children }) => {
     const list = { role: 'list' as const, 'aria-label': label };
 
     return (
-        <LayoutContext.Provider value={{ grid, cardWidth }}>
+        <GridContext.Provider value={grid}>
             <CardWidthContext.Provider value={cardWidth}>
                 {grid === undefined ? (
                     // One `scrollsToTop` per screen: a row never takes the iOS status-bar tap from the screen's scroller.
                     <ScrollView
                         horizontal
-                        marginHorizontal="$-4"
-                        marginVertical="$-2"
+                        marginHorizontal={-ROOM.side}
+                        marginVertical={-ROOM.edge}
                         scrollsToTop={false}
                         keyboardShouldPersistTaps="handled"
                         showsHorizontalScrollIndicator={false}
@@ -89,7 +83,7 @@ export const CardStrip: FC<CardStripProps> = ({ label, children }) => {
                     </XStack>
                 )}
             </CardWidthContext.Provider>
-        </LayoutContext.Provider>
+        </GridContext.Provider>
     );
 };
 
@@ -99,16 +93,18 @@ export const CardStrip: FC<CardStripProps> = ({ label, children }) => {
  * @componentKind render
  */
 export const CardStripItem: FC<CardStripItemProps> = ({ children }) => {
-    const { grid, cardWidth } = useContext(LayoutContext);
+    const grid = useContext(GridContext);
+    const cardWidth = useCardWidth();
 
     return grid === undefined ? (
         <YStack role="listitem" width={cardWidth}>
             {children}
         </YStack>
     ) : (
-        <Cell role="listitem" width={grid.column} paddingHorizontal={grid.gap / 2}>
+        // Half the gap on each side, so a column is a plain percentage of whatever width the grid has.
+        <YStack role="listitem" width={grid.column} paddingHorizontal={grid.gap / 2}>
             {children}
-        </Cell>
+        </YStack>
     );
 };
 
@@ -118,7 +114,8 @@ export const CardStripItem: FC<CardStripItemProps> = ({ children }) => {
  * @componentKind render
  */
 export const CardStripWide: FC<CardStripItemProps> = ({ children }) => {
-    const { grid, cardWidth } = useContext(LayoutContext);
+    const grid = useContext(GridContext);
+    const cardWidth = useCardWidth();
 
     return (
         <YStack

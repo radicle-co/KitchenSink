@@ -437,6 +437,15 @@ describe('handler', () => {
         expect(inspect(error)).not.toContain(RECIPE_KEY);
         expect(error).not.toHaveProperty('cause');
     });
+
+    it('says that a refused write had no status', async () => {
+        s3Send.mockReset();
+        s3Send.mockRejectedValueOnce(Object.assign(new Error('refused'), { name: 'AccessDenied', $metadata: {} }));
+
+        await expect(runHandler(makeArchiveEvent({ versionId: VERSION_1 }))).rejects.toThrow(
+            `S3 PutObject failed for recipe_versions row ${VERSION_1}: AccessDenied (no status)`,
+        );
+    });
 });
 
 describe('handler — archive-before-prune (FR-007b-i)', () => {

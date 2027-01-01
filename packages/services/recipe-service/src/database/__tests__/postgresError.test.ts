@@ -118,8 +118,33 @@ describe('reportableError', () => {
         expect(thrown.stack).toContain(MARKER);
         thrown.message = 'changed after the stack was taken';
 
-        expect(reportableStack(thrown)).not.toContain('postgresError.test.ts');
+        expect(reportableStack(thrown)).toBe(`Error: Database statement failed: ${INSERT}`);
         expect(reportableStack(thrown)).not.toContain(MARKER);
+    });
+
+    it('says no more than it knows', () => {
+        expect(reportableError(new DrizzleQueryError('select 1', [], new Error('x')))).toMatchObject({
+            message: 'Database statement failed: select 1',
+        });
+        expect(reportableError(checkViolation())).toMatchObject({
+            message:
+                'Database statement failed (code 23514, table recipes, column title, constraint recipes_title_check)',
+        });
+
+        const stackless = new Error('no stack');
+        delete stackless.stack;
+
+        expect(reportableStack(stackless)).toBe('no stack');
+    });
+
+    it.each([
+        ['ends at its head', '', ''],
+        ['has text after the message on its head line', ' trailing\n    at frame', '\n    at frame'],
+    ])('keeps only the lines below the head of a stack that %s', (_case, after, frames) => {
+        const thrown = new DrizzleQueryError('select 1', []);
+        thrown.stack = `Error: ${thrown.message}${after}`;
+
+        expect(reportableStack(thrown)).toBe(`Error: Database statement failed: select 1${frames}`);
     });
 
     it('ends on a cause chain that loops', () => {

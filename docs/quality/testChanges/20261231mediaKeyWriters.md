@@ -21,7 +21,7 @@ TEST-CHANGE: `packages/services/recipe-service/tests/e2e/photos/upload.e2e.test.
 - coverage: this file. Red with the two keys swapped in recipeMediaPrefix (1 of 5).
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-workers/src/handlers/__tests__/versionArchiveWorker.test.ts` blob=4879c50e25c45e5f786eb4153664cb58e9053976
+TEST-CHANGE: `packages/services/recipe-workers/src/handlers/__tests__/versionArchiveWorker.test.ts` blob=33d3ffde59f52520938762aa8d937402539e679d
 
 - kind: assertionEdit
 - reason: the address is built from the media keys and the loaded row; a refused write is expected without the client's text; the rows of the removed function snapshotObjectKey are gone.

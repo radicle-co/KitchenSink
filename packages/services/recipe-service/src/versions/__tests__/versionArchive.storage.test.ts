@@ -46,4 +46,29 @@ describe('createS3VersionArchiveReader', () => {
 
         await expect(reader.read(ADDRESS)).resolves.toBeUndefined();
     });
+
+    it('answers the stored version with its snapshot in the current form', async () => {
+        const stored = { versionNumber: 1, snapshot: { title: 'Soup', ingredients: [{ name: 'salt', quantity: 2 }] } };
+        send.mockResolvedValue({ Body: { transformToString: () => Promise.resolve(JSON.stringify(stored)) } });
+
+        await expect(reader.read(ADDRESS)).resolves.toEqual({
+            versionNumber: 1,
+            snapshot: { title: 'Soup', ingredients: [{ name: 'salt', quantity: { kind: 'exact', value: 2 } }] },
+        });
+    });
+
+    it('answers nothing for a response with no body', async () => {
+        send.mockResolvedValue({});
+
+        await expect(reader.read(ADDRESS)).resolves.toBeUndefined();
+    });
+
+    it('names its error and says that a refusal had no status', async () => {
+        send.mockRejectedValue(Object.assign(new Error('refused'), { name: 'AccessDenied', $metadata: {} }));
+
+        await expect(reader.read(ADDRESS)).rejects.toMatchObject({
+            name: 'ObjectStorageError',
+            message: 'S3 GetObject failed: AccessDenied (no status)',
+        });
+    });
 });

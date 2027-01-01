@@ -36,7 +36,7 @@ import {
     type RecipeImportItemRow,
 } from '../../database/schema/recipeImports.js';
 import type { RecipeTx } from '../../database/unitOfWork.js';
-import type { ImportRecipe, ImportStatement } from '../../recipes/import.schema.js';
+import type { ImportRecipe, ImportStatement, PasteEvidence } from '../../recipes/import.schema.js';
 import { ITEM_REVIEWS, type ItemReview } from '../domain/importBindingPolicy.js';
 import { decideItemUpsert, type ItemUpsertDecision } from '../domain/importItemUpsert.js';
 import { IMPORT_MAX_UNPAID_BYTES } from '../domain/importLimits.js';
@@ -77,6 +77,8 @@ export interface UpsertItemInput {
     /** ABSENT keeps what the item holds; PRESENT replaces it. */
     readonly statement?: ImportStatement;
     readonly visibility?: ImportVisibility;
+    /** The pasted page's facts. Taken with the recipe it belongs to, "none" included; refused on a bulk item. */
+    readonly evidence?: PasteEvidence;
 }
 
 /** What a request answers. */
@@ -86,6 +88,8 @@ export type UpsertOutcome =
     | { readonly kind: 'saved'; readonly ordinal: number }
     /** A held item was created on another channel than the one this create names; nothing was written. */
     | { readonly kind: 'otherChannel' }
+    /** A bulk item was sent with a page's facts; nothing was written. */
+    | { readonly kind: 'evidenceOnBulk'; readonly ordinal: number }
     /** The request would take the cook over {@link IMPORT_MAX_UNPAID_BYTES} of unpaid recipes; NOTHING of it was written. */
     | { readonly kind: 'storageFull' };
 
@@ -159,7 +163,14 @@ function statementPatch(statement: ImportStatement | undefined) {
 
     const columns = columnsOfStatement(statement);
 
-    return { statementKind: columns.statementKind, citation: columns.citation, sourceKind: columns.sourceKind };
+    return {
+        statementKind: columns.statementKind,
+        citation: columns.citation,
+        sourceKind: columns.sourceKind,
+        // The wording belongs to the statement it was shown beside: a statement without one drops the held one.
+        statementWordingVersion: statement.wording?.version ?? null,
+        statementWordingLocale: statement.wording?.locale ?? null,
+    };
 }
 
 /**
@@ -309,6 +320,17 @@ export class RecipeImportItemsDal {
             }
 
             const byOrdinal = new Map(held.map((row) => [row.ordinal, toItem(row)] as const));
+            // Before the per-item answers too: a page's facts on a bulk item are refused whatever the decision would be.
+            const onBulk = inputs.find(
+                (input) =>
+                    input.evidence !== undefined &&
+                    (byOrdinal.get(input.ordinal)?.channel ?? channel ?? 'bulk') !== 'paste',
+            );
+
+            if (onBulk !== undefined) {
+                return { kind: 'evidenceOnBulk', ordinal: onBulk.ordinal };
+            }
+
             const decisions = inputs.map((input) => {
                 const existing = byOrdinal.get(input.ordinal);
 
@@ -379,6 +401,7 @@ export class RecipeImportItemsDal {
                 channel: channel ?? 'bulk',
                 title: input.recipe.title,
                 payload: input.recipe,
+                evidence: input.evidence ?? null,
                 refusal: importRefusalOf({
                     ingredientLineCount: input.recipe.ingredientLines.length,
                     stepCount: input.recipe.steps.length,
@@ -402,6 +425,10 @@ export class RecipeImportItemsDal {
                 .set({
                     title: input.recipe.title,
                     payload: input.recipe,
+                    // The facts and the wording were about the recipe being replaced.
+                    evidence: input.evidence ?? null,
+                    statementWordingVersion: null,
+                    statementWordingLocale: null,
                     // A fixed recipe clears the refusal; an emptied one sets it (a `received` item that already paid keeps its unit: no job was made from the old text).
                     refusal: importRefusalOf({
                         ingredientLineCount: input.recipe.ingredientLines.length,
@@ -451,15 +478,15 @@ export class RecipeImportItemsDal {
     }
 
     /**
-     * The stored size of every recipe the cook holds that has not spent an allowance unit, across ALL their imports.
-     * Refused recipes count (they are stored). One measure, the generated `payload_bytes` (0089: `octet_length` of the stored
-     * JSON text), so before and after agree and no payload is serialised per measure.
+     * The stored size of every recipe the cook holds that has not spent an allowance unit, across ALL their imports, and
+     * of its page's facts. Refused recipes count (they are stored). The recipe's measure is the generated `payload_bytes`
+     * (0089: `octet_length` of the stored JSON text), so no payload is serialised per measure.
      *
      * @sideEffect Reads.
      */
     private async measureUnpaid(tx: RecipeTx, userId: string): Promise<number> {
         const result = await tx.execute<{ bytes: string }>(sql`
-            SELECT COALESCE(sum(i.payload_bytes), 0)::text AS bytes
+            SELECT (COALESCE(sum(i.payload_bytes), 0) + COALESCE(sum(pg_column_size(i.evidence)), 0))::text AS bytes
               FROM recipe_import_items i
               JOIN recipe_imports h ON h.id = i.import_id
              WHERE h.user_id = ${userId}
@@ -979,7 +1006,14 @@ export class RecipeImportItemsDal {
 
         const claimed = await tx
             .update(recipeImportItems)
-            .set({ stage: 'saved', savedAt: sql`now()`, recipeId, payload: null, updatedAt: sql`now()` })
+            .set({
+                stage: 'saved',
+                savedAt: sql`now()`,
+                recipeId,
+                payload: null,
+                evidence: null,
+                updatedAt: sql`now()`,
+            })
             .where(
                 and(
                     eq(recipeImportItems.importId, importId),
@@ -1007,9 +1041,9 @@ export class RecipeImportItemsDal {
     }
 }
 
-/** The item's columns but the payload (the list never reads the document). */
+/** The item's columns but the payload and the page's facts (the list reads neither document). */
 function itemColumnsWithoutPayload() {
-    const { payload: _payload, ...rest } = recipeImportItems;
+    const { payload: _payload, evidence: _evidence, ...rest } = recipeImportItems;
 
     return {
         importId: rest.importId,

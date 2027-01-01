@@ -159,8 +159,10 @@ const paidSiteStatement = paidSiteStatementSchema;
  * ⚠️ A DISCRIMINATED UNION of strict members, not an object with an optional `citation`: "I wrote this" with a citation, or
  * a source with none, would be a state the server then has to refuse, and a wire that cannot express it needs no refusal.
  * Each member may carry the `wording` the cook was shown (the attestation record). It is the cook's own act, so it is taken
- * on every item; one statement replaces the other with its wording, and none sent means none held. This is also the one place `imported_public` is declarable by an unprivileged caller (ADR-0023's exception, this route
- * only); the stored statement and citation are what back the label.
+ * on every item; one statement replaces the other with its wording, and none sent means none held.
+ *
+ * This is also the one place `imported_public` is declarable by an unprivileged caller (ADR-0023's exception, this
+ * route only); the stored statement and citation are what back the label.
  *
  * ⛔ Counsel confirms the wording the cook sees before launch (016 FR-050). The WIRE shape does not depend on it.
  */

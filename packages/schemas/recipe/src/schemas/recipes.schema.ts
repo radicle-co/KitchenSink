@@ -394,9 +394,9 @@ export const wordingOf = <const Versions extends readonly [string, ...string[]]>
     });
 
 /**
- * "Copied from a public web page" as a recipe's own statement and the bulk import's both carry it: the web member, an OPTIONAL wording, and the same
- * refinement as {@link recipeStatementSchema} (the one reading of "a usable source"). Extended BEFORE the refinement, because
- * a refined schema cannot be extended.
+ * "Copied from a public web page" as a recipe's own statement and the bulk import's both carry it: the web member, an
+ * OPTIONAL wording, and the same refinement as {@link recipeStatementSchema} (the one reading of "a usable source").
+ * Extended BEFORE the refinement, because a refined schema cannot be extended.
  *
  * The wording is optional because the editor's Source row states this member without asking the cook anything: it shows no
  * wording, so it sends none and no attestation is recorded (the source and its evidence still are). The sheet's "From a web

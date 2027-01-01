@@ -36,8 +36,9 @@ export const sentenceDetector: LanguageDetector = {
             return undefined;
         }
 
-        const { [result.language]: best = 0, ...others } = result.getScores();
+        const scores = result.getScores();
+        const others = Object.entries(scores).filter(([code]) => code !== result.language);
 
-        return { language, margin: best - Math.max(0, ...Object.values(others)) };
+        return { language, margin: scores[result.language] - Math.max(0, ...others.map(([, score]) => score)) };
     },
 };

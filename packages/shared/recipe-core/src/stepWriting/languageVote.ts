@@ -3,7 +3,10 @@
  * check of a written answer (`027-FR-040`). A detector reads one sentence; every rule about what its readings mean is
  * here. The constants were set on the fixtures of `__tests__/fixtures/languageCalibration/`, see `record.md` there.
  *
- * Known limit: where no language leads, the detector reads the whole text, and it may read only the start of a long one.
+ * Known limit: the detector may read only the start of a long text. So a long sentence counts with all its letters for
+ * the language it opens in, and where no language leads, the whole text is judged by its start.
+ *
+ * For servers, because it needs `Intl.Segmenter`.
  *
  * @pattern Policy
  * @pattern Ports and Adapters — {@link LanguageDetector} is the port
@@ -35,6 +38,9 @@ export const MIN_MARGIN = 0.03;
 /** A shorter sentence is not read: the detector reads groups of bytes, so the measure is UTF-8 bytes of letters. */
 const MIN_LETTER_BYTES = 14;
 
+/** A longer tag names no language: a page writes it, and the platform's canonicalization is quadratic in its length. */
+const MAX_TAG_LENGTH = 100;
+
 /** Tags that the platform has a name for and that name no one language. */
 const NO_ONE_LANGUAGE: ReadonlySet<string> = new Set(['mul', 'zxx']);
 
@@ -55,10 +61,14 @@ const TAG_OR_NAME = new RegExp(String.raw`[#@](?:(?![${NO_SPACE_SCRIPTS}])[\p{L}
  * @returns The language, or `undefined` when the tag names none. Pure.
  */
 export function languageOf(tag: string): OutputLanguage | undefined {
+    if (tag.length > MAX_TAG_LENGTH) {
+        return undefined;
+    }
+
     let canonical: string | undefined;
 
     try {
-        [canonical] = Intl.getCanonicalLocales(tag.trim().replaceAll('_', '-'));
+        canonical = Intl.getCanonicalLocales(tag.trim().replaceAll('_', '-')).at(0);
     } catch (error) {
         if (error instanceof RangeError) {
             return undefined;
@@ -67,7 +77,7 @@ export function languageOf(tag: string): OutputLanguage | undefined {
         throw error;
     }
 
-    const [primary = ''] = (canonical ?? '').split('-');
+    const primary = canonical?.split('-').at(0) ?? '';
     const language = parseOutputLanguage(primary === 'nb' ? 'no' : primary);
 
     if (language === undefined || NO_ONE_LANGUAGE.has(language)) {
@@ -175,7 +185,7 @@ function leadersOf(sentences: readonly ReadSentence[]): readonly OutputLanguage[
     const doubted = sizeByLanguage(sentences.filter((sentence) => sentence.margin < MIN_MARGIN));
     const most = Math.max(0, ...confident.values());
     const leaders = [...confident].filter(([, size]) => size === most).map(([language]) => language);
-    const [first] = leaders;
+    const first = leaders.at(0);
 
     if (first === undefined) {
         return [];
@@ -217,7 +227,7 @@ export function decideLanguage(
 
     const text = cutText(steps, ingredientNames, undetermined());
     const leaders = leadersOf(readSentences(text, detector));
-    let decided = page !== undefined && leaders.includes(page) ? page : leaders[0];
+    let decided = page !== undefined && leaders.includes(page) ? page : leaders.at(0);
 
     if (decided === undefined && page !== undefined && detector.read(text)?.language === page) {
         decided = page;

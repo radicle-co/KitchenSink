@@ -80,6 +80,26 @@ describe('languageOf', () => {
     );
 });
 
+describe('the length of a tag', () => {
+    // A valid tag: `en` and distinct variants. The first `long` of them have 8 characters, the others 7.
+    const tagOf = (variants: number, long = 0): string =>
+        [
+            'en',
+            ...Array.from({ length: variants }, (_, index) => `v${String(index).padStart(index < long ? 7 : 6, '0')}`),
+        ].join('-');
+
+    it('reads a tag of 100 characters', () => {
+        expect(tagOf(12, 2)).toHaveLength(100);
+        expect(languageOf(tagOf(12, 2))).toBe('en');
+    });
+
+    // The platform's canonicalization is quadratic in the number of variants, and a page writes its own tag.
+    it('names no language for a longer one', () => {
+        expect(tagOf(12, 3)).toHaveLength(101);
+        expect(languageOf(tagOf(12, 3))).toBeUndefined();
+    });
+});
+
 describe('decideLanguage', () => {
     it('answers the language with the most text among the confident sentences', () => {
         expect(decide([say('s', 20), say('s', 20), say('e', 30)])).toBe('es');
@@ -99,7 +119,7 @@ describe('decideLanguage', () => {
         expect(check([say('s', 30), say('f', 20), say('g', 20)], 'it')).toBe('passes');
     });
 
-    it('keeps the leader of two languages that are not half and half', () => {
+    it('answers the larger of two leads', () => {
         expect(decide([say('s', 55), say('e', 45)])).toBe('es');
     });
 
@@ -127,6 +147,10 @@ describe('decideLanguage', () => {
 
     it('counts the strongest rival against the leader', () => {
         expect(decide([say('s', 30), say('h', 15), say('e', 20)])).toBeUndefined();
+    });
+
+    it('counts the strongest other language as the rival, not all others together', () => {
+        expect(decide([say('s', 40), say('f', 20), say('g', 20), say('h', 14)])).toBe('es');
     });
 
     it('has no leader for a tie with a doubted sentence of a third language', () => {
@@ -279,6 +303,26 @@ describe('the cuts', () => {
         expect(readOf(['Add the (sifted) flour* to the bowl'], ['(sifted) flour*', '', '  '])).toEqual([
             'Add the to the bowl',
         ]);
+    });
+
+    it('takes the names out before the numbers, so that nothing of a name with a number is left', () => {
+        expect(readOf(['Melt the 70% dark chocolate slowly and gently'], ['70% dark chocolate'])).toEqual([
+            'Melt the slowly and gently',
+        ]);
+    });
+
+    it('finds the names by the case rules of the recipe’s language in the answer check', () => {
+        const seen: string[] = [];
+        checkAnswerLanguage(
+            {
+                steps: ['ILIK SÜT ekleyin ve karıştırın'],
+                ingredientNames: ['ılık süt'],
+                language: makeOutputLanguage('tr'),
+            },
+            standIn({}, seen),
+        );
+
+        expect(seen.map((text) => text.trim())).toEqual(['ekleyin ve karıştırın']);
     });
 
     it('reads nothing when the names take out everything', () => {

@@ -158,7 +158,7 @@ describe('the vote over the library', () => {
 
     it.each([
         ['one long sentence', 'stir the sauce '.repeat(14_000)],
-        ['very many sentences', 'Mix. '.repeat(40_000)],
+        ['very many sentences', 'Stir the sauce well. '.repeat(9_524)],
         ['hash signs', '#'.repeat(200_000)],
         ['at signs', '@'.repeat(200_000)],
         ['dots', 'a.'.repeat(100_000)],
@@ -216,27 +216,27 @@ function partOf(name: string): readonly Fixture[] {
 
     expect(header).toBe(HEADER);
 
-    return lines.map((line) => {
-        const [
-            id = '',
-            language = '',
-            pageLanguage = '',
-            noPage = '',
-            rightPage = '',
-            enPage = '',
-            names = '',
-            steps = '',
-        ] = line.split('\t');
+    return lines.map(rowOf);
+}
 
-        return {
-            id,
-            language,
-            pageLanguage,
-            expected: [noPage, rightPage, enPage],
-            names: names.split(' | '),
-            steps: steps.split(' | '),
-        };
-    });
+/** One line of a part. A line that has lost a column throws, and is never read with an empty one. */
+function rowOf(line: string): Fixture {
+    const columns = line.split('\t');
+
+    if (columns.length !== 8) {
+        throw new Error(`not eight columns: ${line}`);
+    }
+
+    const [id, language, pageLanguage, noPage, rightPage, enPage, names, steps] = columns;
+
+    return {
+        id,
+        language,
+        pageLanguage,
+        expected: [noPage, rightPage, enPage],
+        names: names.split(' | '),
+        steps: steps.split(' | '),
+    };
 }
 
 const setting = partOf('setting');

@@ -640,6 +640,29 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
         expect(scrolled.mock.contexts).toContain(screen.getByLabelText('Confirmation phrase'));
     });
 
+    it('brings the focused phrase field clear again when the line changes and the foot keeps its height', () => {
+        const base: AccountEraseDialogProps = {
+            open: true,
+            children: <EraseRecipesWait loaded={0} />,
+            confirm: makeConfirm(),
+            cancel: makeCancel(),
+            alert: { line: '', occurrence: 0 },
+            announcement: '',
+            phrase: PHRASE,
+            onPhraseChange: noop,
+        };
+        layout({ frame: 600, buttons: 132, whole: 180 });
+        const { rerender } = render(<AccountEraseDialog {...base} waitLine={WAIT} />);
+        report();
+        screen.getByLabelText('Confirmation phrase').focus();
+        scrolled.mockClear();
+
+        rerender(<AccountEraseDialog {...base} waitLine={WARNING} />);
+        report();
+
+        expect(scrolled.mock.contexts).toContain(screen.getByLabelText('Confirmation phrase'));
+    });
+
     it('brings the focused phrase field clear again when the line goes and the foot pins over it', () => {
         const base: AccountEraseDialogProps = {
             open: true,

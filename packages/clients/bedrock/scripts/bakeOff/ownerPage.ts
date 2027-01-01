@@ -11,7 +11,7 @@ export interface PageRecipe {
     readonly id: string;
     readonly title: string;
     readonly ingredients: readonly string[];
-    readonly names?: readonly string[];
+    readonly names: readonly string[];
     readonly servings?: string | undefined;
     readonly times?: string | undefined;
     readonly sourceSteps: readonly string[];
@@ -25,7 +25,7 @@ const allows = (text: string): string => `'sha256-${createHash('sha256').update(
 
 /** What the page holds, and the digest its answers are known by. Pure. */
 function dataOf(recipes: readonly PageRecipe[]): { readonly page: string; readonly json: string } {
-    const shown = recipes.map(({ id, title, ingredients, names = [], servings, times, sourceSteps, versionSteps }) => ({
+    const shown = recipes.map(({ id, title, ingredients, names, servings, times, sourceSteps, versionSteps }) => ({
         id,
         title,
         ingredients,

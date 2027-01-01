@@ -21,6 +21,7 @@
     "scripts": {
         "build": "tsc -p tsconfig.build.json",
         "test": "vitest run",
+        "bakeOff:reading": "vite-node scripts/bakeOff/reading.ts",
         "test:integration": "vitest run --config vitest.integration.config.ts",
         "lint": "eslint .",
         "typecheck": "tsc --noEmit",

@@ -10,6 +10,7 @@ const recipe = (id: string, over: Partial<PageRecipe> = {}): PageRecipe => ({
     ingredients: ['2 eggs'],
     sourceSteps: ['Boil 2 eggs.'],
     versionSteps: ['Boil 2 eggs for 9 min.'],
+    names: ['eggs'],
     ...over,
 });
 

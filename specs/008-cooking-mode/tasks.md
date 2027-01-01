@@ -154,10 +154,13 @@ they cover; the arrows above show coverage order, not "wait until implemented".
 
 ## US-007 — Recover an in-progress session after short interruption
 
-- [ ] **T-013** [P3] [US-007] Implement session persistence and 24h resume logic (IndexedDB / AsyncStorage) — `packages/shared/cooking/src/sessionPersistence.ts`
-    - **Depends on**: T-002
+- [ ] **T-013** [P3] [US-007] The kept cooking session of ADR-0094, with the 4-hour and 24-hour rules — `packages/apps/commise/features/recipes/src/session/kept`
+    - **Depends on**: T-002. The open part also waits for KEPT-SCREEN (named under "Cooking page redesign")
     - **Implements**: FR-038 to FR-040, FR-033, FR-035
-    - **Acceptance**: Session saved on pause/exit; restores step index and active timers. A session idle for less than 4 hours opens at its step with no question. From 4 hours, the question of T-038 comes first (FR-039). After 24 hours the session ends by itself (FR-040).
+    - **One store**: this is the only store of a cooking session. No second one is built in `cooking-core` or elsewhere.
+    - **Built, with unit tests beside it in `__tests__/`**: the record (`keptRecord.ts`), the store (`keptSessionStore.ts`) and the 4-hour and 24-hour rules (`sessionClock.ts`).
+    - **Open until KEPT-SCREEN merges**: the cooking screen takes its step from this record. The question itself is T-038.
+    - **Acceptance**: Every change is saved when the cook makes it. Opening again restores the step and the active timers. A session idle for less than 4 hours opens at its step with no question. From 4 hours, the question of T-038 comes first (FR-039). After 24 hours the session ends by itself (FR-040).
 
 ---
 
@@ -242,7 +245,7 @@ they cover; the arrows above show coverage order, not "wait until implemented".
 > happy path), **plus** Playwright for web user stories **and** a Maestro flow for mobile. T-018…T-021 close that gap; they are
 > written **before** the code they cover (TDD red → green), and T-017…T-021 are all `Test-first: true`.
 
-- [ ] **T-017** [P1] [US-001, US-002, US-003, US-004] `Test-first: true` — unit tests for session, timer engine, wake lock, persistence — `packages/shared/cooking/src/__tests__/`
+- [ ] **T-017** [P1] [US-001, US-002, US-003, US-004] `Test-first: true` — unit tests for session, timer engine, wake lock, persistence — `packages/shared/cooking/src/__tests__/`, and for persistence `packages/apps/commise/features/recipes/src/session/kept/__tests__/`
     - **Depends on**: T-000
     - **Implements**: NFR-001, plan.md testability
     - **Acceptance**: Covers session state transitions and first/last boundary clamps; concurrent timer lifecycle with pause/resume; wake-lock acquire/dispose incl. the SSR import-safety case; the JSON round-trip test from T-001; scale factor leaves timer durations untouched (FR-034a); checked-ingredient state survives restore (FR-032a). Written to **fail if the logic is broken** (mutation lens), not merely to execute it.
@@ -264,10 +267,11 @@ they cover; the arrows above show coverage order, not "wait until implemented".
     - **"Confirms the screen stays awake" was NOT achievable as originally written (corrected 2026-08-09).** Maestro reads the app's view hierarchy and has no window onto the OS keep-awake flag; an emulator's display timeout also far exceeds any flow, so a **broken** wake lock would still pass a waiting assertion — the test would have been theatre. The flow asserts the closest honest proxy (uninterrupted dwell during which the countdown advances) and the acquire/release contract is pinned by unit tests instead. Genuine confirmation belongs to the manual device sweep tracked as a residual risk.
     - **The seed has no steps.** `recipe-service`'s SQL seed creates recipes with zero ingredients and zero steps, so a seeded recipe cannot be cooked. The flow builds its own two-step recipe through the create wizard (step 1 carrying a timer). Inherent to the seed, not a workaround.
 
-- [ ] **T-021** [P3] [US-007] `Test-first: true` — integration test for session persistence and 24h resume — `packages/shared/cooking/tests/sessionResume.integration.test.ts`
-    - **Depends on**: T-013
+- [ ] **T-021** [P3] [US-007] `Test-first: true` — integration tests for the kept session and the 24-hour end — `packages/apps/commise/features/recipes/tests/__integration__`, `packages/apps/commise/features/cooking/tests/__integration__`
+    - **Depends on**: T-013, KEPT-SCREEN, KEPT-MARKS
     - **Implements**: testing policy (non-UI: unit **and** integration), FR-033
     - **Acceptance**: Persists a live session, restores it across a simulated process restart, asserts step index, checked ingredients, scale factor, and active timers all survive; asserts that a session idle for more than 24h has ended (FR-040), so the recipe opens a new session at its first step.
+    - **Built**: `keptSessionStore.integration.test.ts` in the recipes package covers two tabs, an edited recipe and sign-out on the real store. KEPT-SCREEN brings the cases for the step and the 24-hour end, KEPT-MARKS those for the ingredient ticks and the servings.
 
 ---
 
@@ -317,11 +321,12 @@ unused parts are removed with it.
 Each task brings its unit, component and integration tests in its own pull request, on web and native. Only browser specs and phone flows that
 prove a whole journey may wait for T-041, which is their named wrap-up task.
 
-Some tasks also wait for work on the kept session (ADR-0094) that is not in this list. "Depends on" names it like this:
+Some tasks also wait for the work that puts the kept session (T-013, ADR-0094) to use. Each part has its own pull request, and "Depends on"
+names it like this:
 
-- **KEPT-SCREEN**: the cooking screen, with its ticked lines, reads and writes the kept session.
-- **KEPT-MARKS**: the ingredient ticks, the step mark and the servings of the recipe page do the same.
-- **KEPT-TABS**: two open tabs share one kept session, and only one of them plays the sound.
+- **KEPT-SCREEN** (pull request #810): the cooking screen, with its ticked lines, reads and writes the kept session.
+- **KEPT-MARKS** (pull request #825): the ingredient ticks, the step mark and the servings of the recipe page do the same.
+- **KEPT-TABS** (pull request #828): two open tabs share one kept session, and only one of them plays the sound.
 
 Short names: `cooking` = `packages/apps/commise/features/cooking/src`, `ui` = `packages/apps/commise/ui/src`, `core` =
 `packages/shared/cooking/src`. A component name means the web file and the `.native.tsx` file.

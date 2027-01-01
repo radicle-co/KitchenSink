@@ -5,7 +5,8 @@
  * the card the control stands on: that card is gone when the cook presses Undo. Nothing here ends with the host either,
  * so the app-wide snackbar can still undo after a page change.
  *
- * @pattern Command — End and Undo are kept-store commands; Undo carries its own copy of what End removed.
+ * @pattern Command — End and Undo are kept-store commands.
+ * @pattern Memento — Undo carries the copy of what End removed.
  * @pattern Mediator — the hook stands between the kept store and the snackbar, so neither knows the other.
  */
 import { commonMessages } from '@commise/features-core/common';
@@ -16,7 +17,7 @@ import { TIMER_LIMIT } from '@kitchensink/cooking-core';
 import { useState } from 'react';
 
 import { useKeptSession } from './kept/KeptSessionContext.js';
-import { snapshotForEnd, type EndedSnapshot } from './kept/keptCommands.js';
+import type { EndedSnapshot } from './kept/keptCommands.js';
 import { endSessionMessages } from './messages.js';
 
 /** What the last Undo that ran to an end did. */
@@ -31,8 +32,11 @@ export interface UndoneEnd {
 }
 
 export interface EndSession {
-    /** Removes the recipe's session and timers, then offers the Undo. */
-    readonly end: (recipeId: string) => Promise<void>;
+    /**
+     * Removes the recipe's session and timers, then offers the Undo. Answers `true` when the recipe has no cooking
+     * session any more, also when another tab ended it.
+     */
+    readonly end: (recipeId: string) => Promise<boolean>;
     /** The words of the End control: it counts every kept timer of the recipe, because End removes them all. */
     readonly endLabelOf: (recipeId: string) => string;
     /** `undefined` until an Undo restores or is skipped. A refused Undo is still open, so it sets nothing. */
@@ -85,30 +89,31 @@ export function useEndSession(onUndoPress?: (recipeId: string) => void): EndSess
         } else {
             // A write that did not happen leaves the snapshot as it was, so another tab's session may be news here.
             await kept.reread();
-            const now = kept.getSnapshot();
 
             // The store also answers `unchanged` for a write it dropped, as after sign-out.
-            if (now.status === 'ready' && now.doc.entries[recipeId]?.kind === 'cooking') {
+            if (holdsSession(recipeId)) {
                 record(recipeId, 'skipped', copy.restoreSkipped);
             }
         }
     }
 
-    const end = async (recipeId: string): Promise<void> => {
-        // Read at the press, not from the last render.
-        const current = kept.getSnapshot();
-        const snapshot = current.status === 'ready' ? snapshotForEnd(current.doc, recipeId) : undefined;
+    const holdsSession = (recipeId: string): boolean => {
+        const now = kept.getSnapshot();
 
-        if (snapshot === undefined) {
-            return;
-        }
+        return now.status === 'ready' && now.doc.entries[recipeId]?.kind === 'cooking';
+    };
 
+    const end = async (recipeId: string): Promise<boolean> => {
         const outcome = await kept.dispatch({ type: 'endSession', recipeId });
 
-        // Otherwise another tab ended it first, and there is nothing to offer back.
-        if (outcome.kind === 'applied') {
-            offerUndo(copy.ended, snapshot);
+        // The reducer makes the copy: only it sees the record that End removes from.
+        if (outcome.kind === 'applied' && outcome.ended !== undefined) {
+            offerUndo(copy.ended, outcome.ended);
+        } else {
+            await kept.reread();
         }
+
+        return !holdsSession(recipeId);
     };
 
     const endLabelOf = (recipeId: string): string => {

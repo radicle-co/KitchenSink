@@ -180,6 +180,13 @@ describe('session commands', () => {
         expect(next.entries['r1']).toBeUndefined();
         expect(next.timers).toEqual([other]);
     });
+
+    it.each([
+        ['a page entry', makeDoc({ entries: { r1: makePage() }, timers: [makeTimer()] })],
+        ['timers only', makeDoc({ timers: [makeTimer()] })],
+    ])('endSession without a cooking entry is unchanged: %s', (_case, without) => {
+        expect(run(without, { type: 'endSession', recipeId: 'r1' })).toEqual({ kind: 'unchanged' });
+    });
 });
 
 describe('rebind (ADR-0094 section 9)', () => {

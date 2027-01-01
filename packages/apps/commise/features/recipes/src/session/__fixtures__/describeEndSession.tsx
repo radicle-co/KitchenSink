@@ -26,7 +26,13 @@ import { useEndSession } from '../useEndSession.js';
 const KEY = keptKeyFor('cook');
 const LIMIT_LINE = 'Only one timer can run at a time. Stop it, then tap Undo.';
 
-const Holder: FC<{ readonly onUndoPress: (recipeId: string) => void }> = ({ onUndoPress }) => {
+interface HostProps {
+    readonly onUndoPress: (recipeId: string) => void;
+    /** Takes what `end` answered. */
+    readonly onEnded: (gone: boolean) => void;
+}
+
+const Holder: FC<HostProps> = ({ onUndoPress, onEnded }) => {
     const { end, endLabelOf, undone } = useEndSession(onUndoPress);
     const { doc } = useKeptSession();
 
@@ -37,7 +43,7 @@ const Holder: FC<{ readonly onUndoPress: (recipeId: string) => void }> = ({ onUn
                 <button
                     type="button"
                     onClick={() => {
-                        void end('r1');
+                        void end('r1').then(onEnded);
                     }}
                 >
                     {endLabelOf('r1')}
@@ -53,7 +59,7 @@ const Holder: FC<{ readonly onUndoPress: (recipeId: string) => void }> = ({ onUn
 };
 
 /** The surface that holds the hook can leave the page while its snackbar is up. */
-const Page: FC<{ readonly onUndoPress: (recipeId: string) => void }> = ({ onUndoPress }) => {
+const Page: FC<HostProps> = ({ onUndoPress, onEnded }) => {
     const [here, setHere] = useState(true);
 
     return (
@@ -66,7 +72,7 @@ const Page: FC<{ readonly onUndoPress: (recipeId: string) => void }> = ({ onUndo
             >
                 leave
             </button>
-            {here ? <Holder onUndoPress={onUndoPress} /> : null}
+            {here ? <Holder onUndoPress={onUndoPress} onEnded={onEnded} /> : null}
         </>
     );
 };
@@ -87,6 +93,7 @@ const DOC = makeDoc({ entries: { r1: makeCooking() }, timers: [makeTimer()] });
 export function describeEndSession(platform: string, render: (ui: ReactElement) => unknown): void {
     describe(`useEndSession (${platform})`, () => {
         const onUndoPress = vi.fn<(recipeId: string) => void>();
+        const onEnded = vi.fn<(gone: boolean) => void>();
         let fake: ReturnType<typeof makeFakePort>;
         let kept: KeptSessionStore;
         /** Holds every write back until it resolves. */
@@ -117,7 +124,7 @@ export function describeEndSession(platform: string, render: (ui: ReactElement) 
             render(
                 <KeptSessionContext value={kept}>
                     <SnackbarHost>
-                        <Page onUndoPress={onUndoPress} />
+                        <Page onUndoPress={onUndoPress} onEnded={onEnded} />
                     </SnackbarHost>
                 </KeptSessionContext>,
             );
@@ -157,6 +164,7 @@ export function describeEndSession(platform: string, render: (ui: ReactElement) 
             vi.setSystemTime(T0);
             gate = Promise.resolve();
             onUndoPress.mockReset();
+            onEnded.mockReset();
         });
 
         afterEach(() => {
@@ -316,6 +324,37 @@ export function describeEndSession(platform: string, render: (ui: ReactElement) 
 
             expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
             expect(screen.queryByText('Cooking session ended')).toBeNull();
+            expect(screen.queryByRole('button', { name: 'End this session and its timer' })).toBeNull();
+            expect(onEnded).toHaveBeenCalledExactlyOnceWith(true);
+        });
+
+        it('brings back what the device held at End, also what this store had not heard of', async () => {
+            await mount();
+            const step = { index: 5, digest: 's1:00000005' };
+            fake.data.set(
+                KEY,
+                serializeKeptDocument(
+                    makeDoc({ rev: 9, entries: { r1: makeCooking({ step }) }, timers: [makePaused()] }),
+                ),
+            );
+            const held = storedSession();
+
+            await press('End this session and its timer');
+            await press('Undo');
+
+            expect(storedSession()).toBe(held);
+        });
+
+        it('leaves a dish another tab finished as it is, timers and all', async () => {
+            await mount();
+            fake.data.set(KEY, serializeKeptDocument(makeDoc({ rev: 9, timers: [makeTimer()] })));
+            const held = stored();
+
+            await press('End this session and its timer');
+
+            expect(stored()).toBe(held);
+            expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+            expect(onEnded).toHaveBeenCalledExactlyOnceWith(true);
         });
 
         it('runs the press callback inside the press on Undo, and at no other time', async () => {

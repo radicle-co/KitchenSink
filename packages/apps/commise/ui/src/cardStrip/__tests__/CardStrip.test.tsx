@@ -94,6 +94,8 @@ describe('CardStrip (web)', () => {
         );
         expect(classesOf(items[0])).toEqual(
             expect.arrayContaining([
+                // `grid` stretches the card to the height of its row, so the feet of a row stand on one line.
+                'grid',
                 'snap-start',
                 'snap-always',
                 'basis-[calc(100%-24px)]',

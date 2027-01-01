@@ -38,7 +38,7 @@ export default defineCard({
                     <CardStripItem key={dish}>
                         <div style={CARD}>
                             <p style={NAME}>{dish}</p>
-                            <Button variant="secondary" onPress={noop}>
+                            <Button variant="secondary" width="fill" onPress={noop}>
                                 Continue cooking
                             </Button>
                         </div>

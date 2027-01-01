@@ -50,7 +50,7 @@ import { StepRule } from './page/StepRule.native.js';
 import { useCookingRoom } from './room/useCookingRoom.native.js';
 import { hasAsideColumn } from './room/cookingRoom.js';
 import { timerDockRows } from './timer/timerDockRows.js';
-import { useHoldingTimer } from './timer/useHoldingTimer.js';
+import { useHoldingTimers } from './timer/useHoldingTimers.js';
 import { stepSwipeResponderOf } from './stepSwipeResponder.native.js';
 import { useCookingSessionDock } from './useCookingSessionDock.js';
 import { useCookingSessionScreen, type CookingDoneView } from './useCookingSessionScreen.js';
@@ -108,7 +108,7 @@ export interface CookingSessionScreenProps {
  * @componentKind orchestration
  */
 export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, onLeave, width }) => {
-    const model = useCookingSessionScreen({ recipe, onLeave, holding: useHoldingTimer() });
+    const model = useCookingSessionScreen({ recipe, onLeave, holding: useHoldingTimers() });
     const copy = useMessages(cookingMessages);
     const pageCopy = useMessages(pageMessages);
     const wide = hasAsideColumn(useCookingRoom());

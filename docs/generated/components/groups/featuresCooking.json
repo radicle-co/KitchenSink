@@ -2513,7 +2513,7 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "The line about the screen, only where it was kept on: \"The screen can turn off again.\", or \"The screen stays on\nuntil your {label} timer ends.\" while a timer holds it on.",
+                            "description": "The line about the screen, only where it was kept on: \"The screen can turn off again.\", or \"The screen stays on\nuntil your {label} timer ends.\" while a timer holds it on (\"last timer\" for two or more).",
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         },
                         {
@@ -2571,7 +2571,7 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "The line about the screen, only where it was kept on: \"The screen can turn off again.\", or \"The screen stays on\nuntil your {label} timer ends.\" while a timer holds it on.",
+                            "description": "The line about the screen, only where it was kept on: \"The screen can turn off again.\", or \"The screen stays on\nuntil your {label} timer ends.\" while a timer holds it on (\"last timer\" for two or more).",
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         },
                         {

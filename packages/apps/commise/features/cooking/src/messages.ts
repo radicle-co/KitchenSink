@@ -66,6 +66,8 @@ interface CookingDoneMessages {
     readonly screenOff: string;
     /** Said instead while a timer holds the screen on (contains `{label}`). */
     readonly screenOnTimer: string;
+    /** Said when two or more timers hold the screen on. */
+    readonly screenOnTimers: string;
     /** The filled action. */
     readonly backToRecipe: string;
     /** Where the full words have no room. */
@@ -295,6 +297,7 @@ export const cookingMessages: LocalizedMessages<CookingMessages> = {
             enjoy: '{recipe}. Enjoy it.',
             screenOff: 'The screen can turn off again.',
             screenOnTimer: 'The screen stays on until your {label} timer ends.',
+            screenOnTimers: 'The screen stays on until your last timer ends.',
             backToRecipe: 'Back to the recipe',
             backToRecipeShort: 'Back to recipe',
             cookAgain: 'Cook it again',

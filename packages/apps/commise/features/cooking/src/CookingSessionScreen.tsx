@@ -52,7 +52,7 @@ import { StepRule } from './page/StepRule.js';
 import { useCookingRoom } from './room/useCookingRoom.js';
 import { hasAsideColumn } from './room/cookingRoom.js';
 import { timerDockRows } from './timer/timerDockRows.js';
-import { useHoldingTimer } from './timer/useHoldingTimer.js';
+import { useHoldingTimers } from './timer/useHoldingTimers.js';
 import type { CookingRecipe } from './cookingViewProps.js';
 import { useArrowKeys } from './useArrowKeys.js';
 import { useCookingSessionDock } from './useCookingSessionDock.js';
@@ -73,7 +73,7 @@ export interface CookingSessionScreenProps {
  * @componentKind orchestration
  */
 export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, onLeave }) => {
-    const model = useCookingSessionScreen({ recipe, onLeave, holding: useHoldingTimer() });
+    const model = useCookingSessionScreen({ recipe, onLeave, holding: useHoldingTimers() });
     const copy = useMessages(cookingMessages);
     const pageCopy = useMessages(pageMessages);
     const panel = useCookingIngredientsPanel({

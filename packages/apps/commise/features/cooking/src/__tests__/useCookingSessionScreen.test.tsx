@@ -150,6 +150,28 @@ describe('useCookingSessionScreen: Done', () => {
         expect(unkept.result.current.done?.screenNote).toBeUndefined();
     });
 
+    it('says the screen waits for the last timer when two or more hold it', async () => {
+        keepAwake.available = true;
+        const store = createTimerStore();
+        store.start({
+            recipeId: 'r1',
+            stepIndex: 0,
+            stepDigest: stepDigestsOf(SIX.steps)[0],
+            label: undefined,
+            origin: { kind: 'offer', lineIndex: 0 },
+            durationMs: 60_000,
+        });
+        const holding = store.getSnapshot().timers.flatMap((timer) => [timer, { ...timer, id: 'second' }]);
+        const { result } = renderHook(() => useCookingSessionScreen({ recipe: SIX, onLeave: vi.fn(), holding }), {
+            wrapper: makeCookingWrapper(store).Wrapper,
+        });
+        await act(async () => {});
+        await settle();
+        await forwardTimes(result, 6);
+
+        expect(result.current.done?.screenNote).toBe('The screen stays on until your last timer ends.');
+    });
+
     it('returns to the recipe with the first action and starts over with the second', async () => {
         vi.useFakeTimers();
         const { result, onLeave } = await mount();

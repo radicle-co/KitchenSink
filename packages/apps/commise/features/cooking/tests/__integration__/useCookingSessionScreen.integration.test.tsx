@@ -13,7 +13,7 @@ import { DONE_SETTLE_MS } from '../../src/doneSettle.js';
 import { NULL_ALARM_SOUND } from '../../src/timer/alarmSound.js';
 import { TimerProvider } from '../../src/timer/TimerProvider.js';
 import { useCookingTimers } from '../../src/timer/useCookingTimers.js';
-import { useHoldingTimer } from '../../src/timer/useHoldingTimer.js';
+import { useHoldingTimers } from '../../src/timer/useHoldingTimers.js';
 import { useCookingSessionScreen } from '../../src/useCookingSessionScreen.js';
 
 afterEach(() => {
@@ -39,31 +39,19 @@ const RECIPE: CookingRecipe = makeCookingRecipe({
     ],
 });
 
-/** The locale over a kept store of its own, scoped to the cook. */
+/** The locale and a real timer provider over a kept store of its own, scoped to the cook. */
 const makeWrapper = (kept = makeKeptStore().kept) => {
     void kept.scope('user_1');
 
     return function Wrapper({ children }: { readonly children: ReactNode }) {
         return (
             <LocaleProvider locale="en">
-                <KeptSessionContext value={kept}>{children}</KeptSessionContext>
+                <KeptSessionContext value={kept}>
+                    <TimerProvider subject="user_1" kept={kept} sound={NULL_ALARM_SOUND}>
+                        {children}
+                    </TimerProvider>
+                </KeptSessionContext>
             </LocaleProvider>
-        );
-    };
-};
-
-/** The same, with a real timer provider over the same kept store, for the rows that read the timers. */
-const makeTimerWrapper = () => {
-    const { kept } = makeKeptStore();
-    const Session = makeWrapper(kept);
-
-    return function TimerWrapper({ children }: { readonly children: ReactNode }) {
-        return (
-            <Session>
-                <TimerProvider subject="user_1" kept={kept} sound={NULL_ALARM_SOUND}>
-                    {children}
-                </TimerProvider>
-            </Session>
         );
     };
 };
@@ -247,7 +235,7 @@ describe('a timer across Finish and Cook it again', () => {
                 screen: useCookingSessionScreen({ recipe: RECIPE, onLeave: vi.fn() }),
                 timers: useCookingTimers(),
             }),
-            { wrapper: makeTimerWrapper() },
+            { wrapper: makeWrapper() },
         );
         await settle();
 
@@ -313,10 +301,10 @@ describe('the screen-on hold while a timer runs, over the real timer store and w
         vi.useFakeTimers();
         const view = renderHook(
             () => ({
-                screen: useCookingSessionScreen({ recipe: RECIPE, onLeave: vi.fn(), holding: useHoldingTimer() }),
+                screen: useCookingSessionScreen({ recipe: RECIPE, onLeave: vi.fn(), holding: useHoldingTimers() }),
                 timers: useCookingTimers(),
             }),
-            { wrapper: makeTimerWrapper() },
+            { wrapper: makeWrapper() },
         );
         await settle();
         let id = '';

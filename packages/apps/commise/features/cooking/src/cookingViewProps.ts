@@ -69,7 +69,7 @@ export interface CookingDoneProps {
     readonly enjoy: string;
     /**
      * The line about the screen, only where it was kept on: "The screen can turn off again.", or "The screen stays on
-     * until your {label} timer ends." while a timer holds it on.
+     * until your {label} timer ends." while a timer holds it on ("last timer" for two or more).
      */
     readonly screenNote?: string;
 }

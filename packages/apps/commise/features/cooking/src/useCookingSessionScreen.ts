@@ -63,19 +63,19 @@ export interface CookingSessionScreenModel {
 export function useCookingSessionScreen({
     recipe,
     onLeave,
-    holding,
+    holding = [],
 }: {
     readonly recipe: CookingRecipe;
     readonly onLeave: () => void;
-    /** The first timer that counts down or rings (`useHoldingTimer`): it keeps the screen on past Done (R12a). */
-    readonly holding?: ActiveTimer;
+    /** The timers that count down or ring (`useHoldingTimers`): they keep the screen on past Done (R12a). */
+    readonly holding?: readonly ActiveTimer[];
 }): CookingSessionScreenModel {
     const copy = useMessages(cookingMessages);
     const pageCopy = useMessages(pageMessages);
     const locale = useLocale();
     const session = useCookingSession({ recipeId: recipe.id, steps: recipe.steps });
     useTimerRematch(recipe, session.loading);
-    const { keepAwakeAvailable } = useCookingKeepAwake(session.status, holding !== undefined);
+    const { keepAwakeAvailable } = useCookingKeepAwake(session.status, holding.length > 0);
     const { place: where } = session;
     const values = { current: where.position, total: where.total };
     const place = fillTemplate(copy.top.place, values);
@@ -171,23 +171,29 @@ export function useCookingSessionScreen({
 }
 
 /**
- * Done's line about the screen: which timer holds it on, or that it can turn off.
+ * Done's line about the screen: which timer holds it on, that it waits for the last of several, or that it can turn off.
  *
- * @param holding - The first timer that counts down or rings, or `undefined` when none does.
+ * @param holding - The timers that count down or ring.
  * @param recipe - The recipe, to name the timer by its step.
  * @param copy - The screen's copy.
  * @returns The one prop to spread into Done. Pure.
  */
 function screenLineOf(
-    holding: ActiveTimer | undefined,
+    holding: readonly ActiveTimer[],
     recipe: CookingRecipe,
     copy: CookingMessages,
 ): Pick<CookingDoneProps, 'screenNote'> {
-    if (holding === undefined) {
+    const first = holding.at(0);
+
+    if (first === undefined) {
         return { screenNote: copy.done.screenOff };
     }
 
-    const label = timerNameOf(holding, timerStepOf(holding, recipe), copy.timer).text;
+    if (holding.length > 1) {
+        return { screenNote: copy.done.screenOnTimers };
+    }
+
+    const label = timerNameOf(first, timerStepOf(first, recipe), copy.timer).text;
 
     return { screenNote: fillTemplate(copy.done.screenOnTimer, { label }) };
 }

@@ -37,7 +37,7 @@ describe('the closed timer section', () => {
             time: '3:12',
             name: ['Water', 'Step\u00a01'],
             count: { n: 2, words: '2 timers' },
-            spoken: 'Timers. Water, 3 minutes 12 seconds left. 2 running. Open.',
+            spoken: 'Timers. Water, 3 minutes 12 seconds left. 2 timers. Open.',
         });
     });
 
@@ -163,11 +163,11 @@ describe('what the closed bar says aloud', () => {
         );
     });
 
-    it('says a paused lead is paused, and counts no paused timer as running', () => {
+    it('says a paused lead is paused, and counts a paused timer among the timers (D207)', () => {
         const paused = makePaused({ id: 'p', label: { kind: 'typed', text: 'Rice' } });
 
         expect(bar([paused]).spoken).toBe('Timers. Rice, paused, 3 minutes 12 seconds left. Open.');
-        expect(bar([water, paused]).spoken).toBe('Timers. Water, 3 minutes 12 seconds left. Open.');
+        expect(bar([water, paused]).spoken).toBe('Timers. Water, 3 minutes 12 seconds left. 2 timers. Open.');
     });
 
     it('is nothing when only an Undo is held and the section is closed', () => {

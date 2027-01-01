@@ -32,8 +32,6 @@ export interface TimerSectionMessages {
         readonly counting: string;
         /** Spoken (contains `{name}`, `{remaining}`). */
         readonly countingPaused: string;
-        /** Spoken (contains `{count}`). */
-        readonly running: string;
         /** Spoken (contains `{names}`). */
         readonly ringing: string;
         /** Spoken (contains `{names}`, `{ago}`). */
@@ -133,7 +131,6 @@ export const timerSectionMessages: LocalizedMessages<TimerSectionMessages> = {
             justNow: 'Just now',
             counting: '{name}, {remaining} left',
             countingPaused: '{name}, paused, {remaining} left',
-            running: '{count} running',
             ringing: '{names} done',
             ended: '{names} done, {ago}',
             nameWithRecipe: '{name}, {recipe}',

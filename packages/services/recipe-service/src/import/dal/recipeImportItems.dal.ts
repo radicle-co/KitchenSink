@@ -984,6 +984,23 @@ export class RecipeImportItemsDal {
     }
 
     /**
+     * The import's locks for the save of one item, header then item, INSIDE the recipe's own transaction and before it
+     * takes the private-slot lock: the order every paste and job transaction shares. A header or item that is gone locks
+     * nothing: the recipe's own writes or {@link claimSave} then fail, and the transaction rolls back.
+     *
+     * @param tx - The recipe's transaction.
+     * @sideEffect Takes two row locks.
+     */
+    public async lockForSave(tx: RecipeTx, importId: string, ordinal: number): Promise<void> {
+        await lockImportHeader(tx, importId);
+        await tx
+            .select({ ordinal: recipeImportItems.ordinal })
+            .from(recipeImportItems)
+            .where(and(eq(recipeImportItems.importId, importId), eq(recipeImportItems.ordinal, ordinal)))
+            .for('update');
+    }
+
+    /**
      * Take the save of an item, INSIDE the recipe's own transaction. Call it right after the recipe row is written: a second
      * save finds zero rows and throws, which rolls the second recipe back.
      *

@@ -62,6 +62,7 @@ import { z } from 'zod';
 import {
     boundBySchema,
     ingredientQuantitySchema,
+    publicVersionJobViewSchema,
     recipeCuisineSchema,
     recipeIngredientDisplayTextSchema,
     recipeIngredientNoteSchema,
@@ -73,9 +74,16 @@ import {
     parseSourceLink,
     SOURCE_LINK_MAX_LENGTH,
     STATEMENT_WORDINGS_BY_CHOICE,
+    isNewWord,
 } from '@kitchensink/recipe-core';
 
-import { parseProposalMatchSchema } from './parseJobs.schema.js';
+import { parseProposalMatchSchema, recipeLineIndexSchema } from './parseJobs.schema.js';
+import {
+    absentWhen,
+    publicVersionOfferViewSchema,
+    publicVersionSourceViewSchema,
+    unreadLinesSchema,
+} from './publicVersion.schema.js';
 import {
     authoredStatementSchema,
     bookStatementSchema,
@@ -138,13 +146,6 @@ const importOrdinalSchema = z
     .int()
     .min(0)
     .max(MAX_IMPORT_ITEMS - 1);
-
-/** A line or food index within one recipe: a non-negative integer bounded by the parse job's own line cap. */
-const importLineIndexSchema = z
-    .number()
-    .int()
-    .min(0)
-    .max(MAX_PARSE_JOB_LINES - 1);
 
 /** Whether a string has a visible character. A blank citation is a second spelling of "none". */
 const hasText = (value: string): boolean => value.trim() !== '';
@@ -218,11 +219,9 @@ const hasUnknownKind = (value: unknown): boolean =>
 /**
  * The same forms as a RESPONSE reads them: loose, so a newer server's field does not break an installed client.
  *
- * ⚠️ The statement kind is the ONE open vocabulary on the way out (lead ruling 2026-11-11), so a new kind is an
- * expand-first union change with the server deployed first. Only an UNKNOWN kind reads as `unrecognised`: a broken KNOWN
- * statement (a `public_web` with a `javascript:` citation) still fails, so a server bug is not swallowed. The stage and
- * review vocabularies stay closed. A preprocess, not a transform, because the contract fingerprint describes the OUTPUT
- * side and records a transform as unrepresentable.
+ * Only an UNKNOWN statement kind reads as `unrecognised`: a broken KNOWN statement (a `public_web` with a `javascript:`
+ * citation) still fails, so a server bug is not swallowed. A preprocess, not a transform, because the contract
+ * fingerprint describes the OUTPUT side and records a transform as unrepresentable.
  */
 export const importStatementViewSchema = z.preprocess(
     (value) => (hasUnknownKind(value) ? { kind: 'unrecognised' } : value),
@@ -568,8 +567,8 @@ export type ImportCursorRequest = z.infer<typeof importCursorRequestSchema>;
  * longer applies. A food is named by id only — the server re-validates it when it saves, as it does for any bind.
  */
 export const importPickRequestSchema = z.strictObject({
-    lineIndex: importLineIndexSchema,
-    foodIndex: importLineIndexSchema,
+    lineIndex: recipeLineIndexSchema,
+    foodIndex: recipeLineIndexSchema,
     against: z.string().min(1).max(255),
     pick: z.discriminatedUnion('kind', [
         z.strictObject({ kind: z.literal('food'), id: z.string().min(1).max(255) }),
@@ -752,6 +751,14 @@ export const importItemSummarySchema = z.object({
      * new stuck state arrives as a new key here and never as a new stage.
      */
     issue: z.object({ reason: z.string().min(1) }).nullable(),
+    source: publicVersionSourceViewSchema,
+    offer: publicVersionOfferViewSchema,
+    /** The item's latest writing job, or `null` for none. */
+    publicVersionJob: publicVersionJobViewSchema.nullable().optional(),
+    /** The lines that could not be read, for the cook to correct or leave out. */
+    unreadLines: unreadLinesSchema.optional(),
+    /** How the recipe came in. A client offers a public version only for a `paste` item. */
+    channel: absentWhen((value) => isNewWord(value, importItemChannelSchema.options), importItemChannelSchema),
 });
 
 /** One item as the list shows it. */

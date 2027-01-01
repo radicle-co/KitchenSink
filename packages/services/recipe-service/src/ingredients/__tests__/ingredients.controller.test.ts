@@ -202,7 +202,7 @@ describe('IngredientsController', () => {
 
             await controller.create(CALLER, { name: 'Grandma spice' } as CreateIngredientDto);
 
-            expect(mocks.createFreeform).toHaveBeenCalledWith('Grandma spice');
+            expect(mocks.createFreeform).toHaveBeenCalledWith('Grandma spice', false);
         });
     });
 
@@ -213,7 +213,7 @@ describe('IngredientsController', () => {
 
             const result = await controller.create(CALLER, { name: 'Grandma spice' } as CreateIngredientDto);
 
-            expect(mocks.createFreeform).toHaveBeenCalledWith('Grandma spice');
+            expect(mocks.createFreeform).toHaveBeenCalledWith('Grandma spice', false);
             expect(result).toBe(created);
         });
     });
@@ -236,7 +236,7 @@ describe('IngredientsController', () => {
                 name: `Bro${ZWSP}wn${NBSP} sugar${BOM}`,
             } as CreateIngredientDto);
 
-            expect(mocks.createFreeform).toHaveBeenCalledWith('Brown sugar');
+            expect(mocks.createFreeform).toHaveBeenCalledWith('Brown sugar', false);
             // ⚠️ THREE arguments since plan U10, and the third is not incidental: `by-name` now passes the
             // verified caller ULID down so the resolution cascade can let a curated mapping the CALLER wrote
             // outrank the global one for them. A two-argument call would silently demote every user to the

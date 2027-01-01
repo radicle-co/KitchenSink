@@ -30,8 +30,8 @@ export type KeptSnapshot =
 
 export interface KeptSessionStore {
     /** Stable identity between changes; never writes. */
-    getSnapshot(): KeptSnapshot;
-    subscribe(listener: () => void): () => void;
+    readonly getSnapshot: () => KeptSnapshot;
+    readonly subscribe: (listener: () => void) => () => void;
     /** `undefined` is loading, `null` is signed out, a string is the cook (ADR-0094 section 5). */
     scope(subject: string | null | undefined): Promise<void>;
     dispatch(command: KeptCommand): Promise<KeptOutcome>;

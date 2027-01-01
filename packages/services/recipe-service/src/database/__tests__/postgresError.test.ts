@@ -9,6 +9,8 @@ import { describe, expect, it } from 'vitest';
 import { DrizzleQueryError } from 'drizzle-orm';
 import { DatabaseError } from 'pg';
 
+import { renderThrowable } from '@kitchensink/service-logging/logAttributes';
+
 import { postgresErrorOf } from '../postgresError.js';
 
 /** A driver error as `pg` raises it for a foreign-key refusal. */
@@ -43,5 +45,28 @@ describe('postgresErrorOf', () => {
         expect(postgresErrorOf(new DrizzleQueryError('select 1', []))).toBeUndefined();
         expect(postgresErrorOf('boom')).toBeUndefined();
         expect(postgresErrorOf(null)).toBeUndefined();
+    });
+});
+
+/** A word that stands for the cook's own text: it must appear nowhere in a log line. */
+const MARKER = 'zanzibar-quince';
+
+describe('the logger and the real error classes', () => {
+    // The logger reads a failed statement by its shape, so a new version of either library must not change it.
+    it('writes a failed statement of the ORM and the driver without its values', () => {
+        const refusal = Object.assign(new DatabaseError(`new row "${MARKER}" violates check constraint`, 0, 'error'), {
+            severity: 'ERROR',
+            code: '23514',
+            detail: `Failing row contains (${MARKER}).`,
+            constraint: 'recipes_title_check',
+        });
+
+        const written = renderThrowable(
+            new DrizzleQueryError('insert into "recipes" ("title") values ($1)', [MARKER], refusal),
+        );
+
+        expect(written).toContain('recipes_title_check');
+        expect(written).toContain('insert into "recipes" ("title") values ($1)');
+        expect(written).not.toContain(MARKER);
     });
 });

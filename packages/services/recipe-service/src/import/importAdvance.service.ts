@@ -51,7 +51,6 @@ import { sha256Hex } from '../common/sha256.js';
 import type { FoodRef } from '../database/schema/foodLookupArm.js';
 import { IngredientsService } from '../ingredients/ingredients.service.js';
 import { canonicalIngredientName, type CanonicalIngredientName } from '../ingredients/domain/ingredientName.js';
-import { MAX_INGREDIENT_NAME_LENGTH } from '../ingredients/ingredients.schema.js';
 import type { ParseJobMatchesPort } from '../recipes/domain/parseJobMatch.js';
 import { quantityFromColumns } from '../recipes/dal/quantityColumns.js';
 import type { LineOriginDirective } from '../recipes/domain/bindingOriginCarryForward.js';
@@ -74,7 +73,7 @@ import type { ImportItem, RecipeImportItemsDal } from './dal/recipeImportItems.d
 import { isImportItemAlreadyClaimedError, isImportItemChangedError } from './dal/recipeImportItems.errors.js';
 import type { ImportLine, RecipeImportLinesDal } from './dal/recipeImportLines.dal.js';
 import { bindingOf, type LineBinding } from './domain/importBindingPolicy.js';
-import { importDeclaredNameIdsOf, type DeclaredNameSlot } from './domain/importDeclaredName.js';
+import { importDeclaredNameIdsOf, usableNameOf, type DeclaredNameSlot } from './domain/importDeclaredName.js';
 import { importJobIdOf } from './domain/importJobId.js';
 import {
     IMPORT_ADVANCE_LIMITS,
@@ -226,11 +225,20 @@ const FALLBACK_FREEFORM_NAME: CanonicalIngredientName = (() => {
     return name;
 })();
 
-/** A name for a line kept as written: its phrase, else the raw line, cut to what a declared name may be, else a fixed fallback. Pure. */
-function freeformNameOf(phrase: string | undefined, rawLine: string): CanonicalIngredientName {
-    const cut = (text: string) => canonicalIngredientName(text.slice(0, MAX_INGREDIENT_NAME_LENGTH));
+/** What a line kept as written is declared as. */
+interface FreeformName {
+    readonly name: CanonicalIngredientName;
+    /** No name was read, so the raw line (or the fallback) stands for one. */
+    readonly isWholeLine: boolean;
+}
 
-    return (phrase === undefined ? undefined : cut(phrase)) ?? cut(rawLine) ?? FALLBACK_FREEFORM_NAME;
+/** A name for a line kept as written: its phrase, else the raw line, else a fixed fallback. Pure. */
+function freeformNameOf(phrase: string | undefined, rawLine: string): FreeformName {
+    const named = phrase === undefined ? undefined : usableNameOf(phrase);
+
+    return named === undefined
+        ? { name: usableNameOf(rawLine) ?? FALLBACK_FREEFORM_NAME, isWholeLine: true }
+        : { name: named, isWholeLine: false };
 }
 
 /** A snapshot line with its match and what `bindingOf` decided for it. */
@@ -271,6 +279,7 @@ export class ImportAdvanceService {
             | 'attachJob'
             | 'detachExpiredJob'
             | 'snapshot'
+            | 'lockForSave'
             | 'claimSave'
         >,
         @Inject(RECIPE_IMPORT_LINES_DAL)
@@ -336,7 +345,7 @@ export class ImportAdvanceService {
             } catch (error) {
                 this.logger.error(
                     `import ${header.id} item ${String(item.ordinal)}: starting its parse failed; it is retried`,
-                    errorStack(error),
+                    { error },
                 );
                 // To the back of the line: a start that keeps failing must not hold the front of every call.
                 await this.items.deferItem(header.id, item.ordinal);
@@ -410,7 +419,7 @@ export class ImportAdvanceService {
             } catch (error) {
                 this.logger.error(
                     `import ${header.id} item ${String(item.ordinal)}: matching its job failed; it is retried`,
-                    errorStack(error),
+                    { error },
                 );
             }
 
@@ -506,10 +515,7 @@ export class ImportAdvanceService {
                     outcome = 'paused';
                     privateAllowed = false;
                 } else {
-                    this.logger.error(
-                        `import ${header.id} item ${String(item.ordinal)}: saving it failed`,
-                        errorStack(error),
-                    );
+                    this.logger.error(`import ${header.id} item ${String(item.ordinal)}: saving it failed`, { error });
                     outcome = await this.failed(principal, header, item);
                 }
             }
@@ -635,6 +641,7 @@ export class ImportAdvanceService {
         const imported: ImportedCreate = {
             provenance,
             lineOrigins: built.origins,
+            beforeLocks: (tx) => this.items.lockForSave(tx, header.id, item.ordinal),
             afterWrite: async (tx, saved) => {
                 // ⛔ In the recipe's OWN transaction: the claim and the recipe commit or vanish together.
                 await this.items.claimSave(tx, header.id, item.ordinal, saved.recipeId, item.decisionRev);
@@ -668,7 +675,7 @@ export class ImportAdvanceService {
                 // same, because retrying a refusal nothing will change is the loop the hold exists to stop.
                 this.logger.error(
                     `import ${header.id} item ${String(item.ordinal)}: the create path refused a recipe the import judged publishable; it is held`,
-                    errorStack(error),
+                    { error },
                 );
 
                 return this.hold(header, item, holdOf('createRefused', cook));
@@ -696,7 +703,7 @@ export class ImportAdvanceService {
         } catch (error) {
             this.logger.error(
                 `import ${header.id} item ${String(item.ordinal)}: counting the failure failed; it waits`,
-                errorStack(error),
+                { error },
             );
 
             return 'waiting';
@@ -711,10 +718,9 @@ export class ImportAdvanceService {
         try {
             outcome = await this.hold(header, item, holdOf('createRefused', visibilityFactsOf(principal)));
         } catch (error) {
-            this.logger.error(
-                `import ${header.id} item ${String(item.ordinal)}: holding it failed; it waits`,
-                errorStack(error),
-            );
+            this.logger.error(`import ${header.id} item ${String(item.ordinal)}: holding it failed; it waits`, {
+                error,
+            });
 
             return 'waiting';
         }
@@ -860,14 +866,14 @@ export class ImportAdvanceService {
     private async declare(
         item: ImportItem,
         slot: Pick<DeclaredNameSlot, 'lineIndex' | 'foodIndex'>,
-        name: CanonicalIngredientName,
+        { name, isWholeLine }: FreeformName,
     ) {
         const ids = importDeclaredNameIdsOf(
             { importId: item.importId, ordinal: item.ordinal, generation: item.parseGeneration, ...slot },
             sha256Hex,
         );
 
-        return this.ingredients.createFreeformOnce(name, ids);
+        return this.ingredients.createFreeformOnce(name, ids, isWholeLine);
     }
 
     /** A line that parsed to nothing, kept whole as written, with no origin and no link. */
@@ -953,9 +959,4 @@ export class ImportAdvanceService {
             throw error;
         }
     }
-}
-
-/** A thrown value as log text. Pure. */
-function errorStack(error: unknown): string {
-    return error instanceof Error ? (error.stack ?? error.message) : String(error);
 }

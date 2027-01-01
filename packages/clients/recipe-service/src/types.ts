@@ -16,7 +16,12 @@
  *
  * Dates are ISO-8601 strings (CODING_STANDARDS).
  */
-import type { RecipeSearchFacets } from '@kitchensink/schema-recipe';
+import type {
+    PublicVersionRecipeResponse,
+    RecipeSearchFacets,
+    StartLaterPublicVersionRequest,
+    StartPublicVersionRequest,
+} from '@kitchensink/schema-recipe';
 
 // The search and ingredient wire shapes now live in the GENERATED contract. Re-exported here so modules that
 // already import them from `./types.js` keep working, and so there is exactly ONE declaration behind both
@@ -136,3 +141,19 @@ export type {
  * DERIVED from the generated contract rather than declared, so it cannot drift from what the service sends.
  */
 export type RecipeSearchFacetCounts = RecipeSearchFacets['tags'];
+
+/** What `startPublicVersion` starts from: an import item, or a saved recipe (the later route). */
+export type StartPublicVersionInput =
+    | {
+          readonly target: 'item';
+          readonly importId: string;
+          readonly ordinal: number;
+          readonly request: StartPublicVersionRequest;
+      }
+    | { readonly target: 'recipe'; readonly recipeId: string; readonly request: StartLaterPublicVersionRequest };
+
+/**
+ * `publishPublicVersion`'s result. `replayed` says that the job had been published before this call (`200`), so the
+ * recipe holds what that Publish sent and not this one's edits.
+ */
+export type PublishPublicVersionResult = PublicVersionRecipeResponse & { readonly replayed: boolean };

@@ -44,10 +44,15 @@ import { anySignal, type ClearableSignal } from 'any-signal';
 
 import { FoodResolutionStatus } from '@kitchensink/recipe-core';
 import type { Ingredient } from '@kitchensink/recipe-core';
-import type { IngredientFoodNutritionRequest, ParseJobResponse, RecipeSearchQuery } from '@kitchensink/schema-recipe';
+import type {
+    IngredientFoodNutritionRequest,
+    ParseJobResponse,
+    PublicVersionJobResponse,
+    RecipeSearchQuery,
+} from '@kitchensink/schema-recipe';
 
 import type { RecipeServiceClient } from './client.js';
-import { isSourceUnavailableError } from './errors.js';
+import { isNotFoundError, isSourceUnavailableError } from './errors.js';
 import { shouldRetryRecipeServiceFailure } from './retryPolicy.js';
 import { fetchLibraryChunk, type LibraryChunk } from './libraryChunk.js';
 import type { ListCollectionsParams, ListRecipesParams, RecipeListSortBy } from './types.js';
@@ -202,6 +207,14 @@ export const recipeServiceKeys = {
      * service publishes no list endpoint, and a prefix nothing invalidates would be a key nobody can use.
      */
     parseJob: (id: string) => ['recipe-service', 'parse-jobs', 'detail', id] as const,
+    /** Prefix over every read of an import. A command that knows only a job's id stales them all. */
+    imports: ['recipe-service', 'imports'] as const,
+    /** One item of an import, by its ordinal. */
+    importItem: (importId: string, ordinal: number) => ['recipe-service', 'imports', importId, ordinal] as const,
+    /** One public-version job. Its own namespace, like `parseJob`; a key holds ids only, never recipe text. */
+    publicVersionJob: (jobId: string) => ['recipe-service', 'public-version-jobs', jobId] as const,
+    /** The later route's offer for one saved recipe. */
+    publicVersionOffer: (recipeId: string) => ['recipe-service', 'public-version-offer', recipeId] as const,
 } as const;
 
 // ─── Cache policy (per-domain staleTime — see the module doc for the rationale behind each value) ──
@@ -742,6 +755,50 @@ export function parseJobQueries(client: RecipeServiceClient) {
 
                     return data === undefined ? false : parseJobPollIntervalOf(data, Date.now(), pollIntervalMs);
                 },
+            }),
+    };
+}
+
+/** Poll cadence (ms) of a public-version job that is still being written. */
+const PUBLIC_VERSION_POLL_INTERVAL_MS = 4000;
+
+/**
+ * When to read a public-version job again, or `0` to stop. Only `pending` and `writing` move. A read answered
+ * "not found" stops it too: the last answer held still says `writing`. Any other failed read keeps polling while an
+ * answer is held; a first read that fails is the page's own "try again". Pure.
+ */
+function publicVersionPollIntervalOf(job: PublicVersionJobResponse | undefined, error: unknown): number {
+    if (isNotFoundError(error)) {
+        return 0;
+    }
+
+    return job?.state === 'pending' || job?.state === 'writing' ? PUBLIC_VERSION_POLL_INTERVAL_MS : 0;
+}
+
+/**
+ * `queryOptions` factories for the public version's reads (003B).
+ *
+ * @param client - The configured client the factories' fetchers call through.
+ * @returns The job and offer builders.
+ */
+export function publicVersionQueries(client: RecipeServiceClient) {
+    return {
+        /** `GET /api/v1/public-version-jobs/{jobId}`, polled while the job is being written. */
+        job: (jobId: string) =>
+            queryOptions({
+                queryKey: recipeServiceKeys.publicVersionJob(jobId),
+                queryFn: () => client.getPublicVersionJob(jobId),
+                refetchInterval: (query) => publicVersionPollIntervalOf(query.state.data, query.state.error),
+            }),
+        /** The later route's offer. Never kept: it is asked at the press and may change between two presses. */
+        offer: (recipeId: string) =>
+            queryOptions({
+                queryKey: recipeServiceKeys.publicVersionOffer(recipeId),
+                queryFn: () => client.getPublicVersionOffer(recipeId),
+                staleTime: 0,
+                gcTime: 0,
+                // Asked at the press: without a connection it fails at once, where the app's default would wait.
+                networkMode: 'always',
             }),
     };
 }

@@ -57,16 +57,16 @@ No unjustified violation. No Complexity Tracking entry.
 
 **Prescribed (staff-architect PLANNING, 2026-11-15):**
 
-- **Pipeline of pure functions**: `buildFactsSheet → buildStepPrompt → (writer port) → parseStepAnswer → checkFacts →
-checkWording`. Each stage its own module and subpath export under `recipe-core/src/stepWriting/`.
+- **Pipeline of pure functions**: `buildFactsSheet → buildStepPrompt → (writer port) → parseStepAnswer → factCheck →
+wording` (the last is an input). Each stage its own module and subpath export under `recipe-core/src/stepWriting/`.
 - **Type-pinned input**: `buildStepPrompt(sheet: FactsSheet, sourceSteps: SourceSteps)` arity pinned with
   `Exact<Parameters<…>, [FactsSheet, SourceSteps]>` like `buildParsePrompt`. System prompt pinned by length and SHA-256.
   No path can pass the address, the statement or the source title.
 - **Adapter on a Template Method**: `createGatedStepWriter(deps, modelId, callSite)` in recipe-workers over
   `gatedConverse`. `gatedConverse` itself is not refactored. Its default "ceiling denial throws and redelivers" is
   overridden for this step to a final `budgetSpent` (010-FR-041d). That override is the contract to test.
-- **Outcome union + exhaustive switch = Visitor**: `StepRewriteOutcome = ok | factCheckFailed | tooSimilar |
-budgetSpent | failed`. No visitor machinery.
+- **Outcome union + exhaustive switch = Visitor**: the engine has three outcomes, `ok | checkRefused | unreadable`.
+  `budgetSpent` and `failed` are the worker's. No visitor machinery.
 - **Strategy at the consumer edge, not in the engine**: 027 composes the engine with call site `step-rewrite-cook`,
   charge = one cook use, sink = the attached version. The import-time public version (003B) composes it with its own call
   site, operating cost and its job row. 020's suggestion with a suggestion sink. No mode flag enters the engine.
@@ -94,23 +94,24 @@ the same fact).
 
 ## Where the engine lives (FR-045)
 
-| Part                                                                          | Location                                                                  |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Fact sheet (digits, fractions and unit symbols only, no word lexicons)        | `packages/shared/recipe-core/src/stepWriting/factsSheet.ts`               |
-| Prompt builder + pinned system prompt                                         | `…/stepWriting/stepPrompt.ts`                                             |
-| Answer parser (zod, data only)                                                | `…/stepWriting/stepAnswer.ts`                                             |
-| Two-way fact check                                                            | `…/stepWriting/factCheck.ts`                                              |
-| Hashed fingerprint and the shingle measure (each consumer owns its threshold) | `packages/shared/wording-fingerprint/src/wordShingles.ts` (020 reuses it) |
-| Content digest                                                                | `…/stepWriting/contentDigest.ts` (pure; used by service and worker)       |
-| Engine `rewriteSteps(sheet, writer, wording) → Outcome`                       | `…/stepWriting/rewriteSteps.ts`                                           |
-| Bedrock writer adapter                                                        | `packages/services/recipe-workers/src/stepWriting/gatedStepWriter.ts`     |
-| Worker handler                                                                | `packages/services/recipe-workers/src/handlers/rewrittenStepsWorker.ts`   |
-| API, tables, eligibility, apply                                               | `packages/services/recipe-service/src/recipes/rewrittenSteps/`            |
+| Part                                                                                       | Location                                                                  |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| Fact sheet (digits, fractions and unit symbols only, no word lexicons)                     | `packages/shared/recipe-core/src/stepWriting/factsSheet.ts`               |
+| Prompt builder + pinned system prompt                                                      | `…/stepWriting/stepPrompt.ts`                                             |
+| Answer parser (zod, data only)                                                             | `…/stepWriting/stepAnswer.ts`                                             |
+| Two-way fact check                                                                         | `…/stepWriting/factCheck.ts`                                              |
+| Hashed fingerprint and the shingle measure (each consumer owns its threshold)              | `packages/shared/wording-fingerprint/src/wordShingles.ts` (020 reuses it) |
+| Content digest                                                                             | `…/stepWriting/contentDigest.ts` (pure; used by service and worker)       |
+| Engine `rewriteSteps` (sheet, source steps, writer, wording, time reader) → three outcomes | `…/stepWriting/rewriteSteps.ts`                                           |
+| Bedrock writer adapter                                                                     | `packages/services/recipe-workers/src/stepWriting/gatedStepWriter.ts`     |
+| Worker handler                                                                             | `packages/services/recipe-workers/src/handlers/rewrittenStepsWorker.ts`   |
+| API, tables, eligibility, apply                                                            | `packages/services/recipe-service/src/recipes/rewrittenSteps/`            |
 
-Amounts reuse `readCooksMeasure` in `@kitchensink/recipe-core/parsing/measure-reader`; the temperature reader is new, inside the engine. Durations come from `@kitchensink/cooking-core`
-`duration.ts`, which depends on `recipe-core`, so the fact sheet takes a duration reader as an INJECTED input
-(`buildFactsSheet(recipe, { durations })`); the reverse import would be a cycle. A test in `packages/shared/cooking` runs
-the sheet with the real reader. A second reader would break the "same reader every channel" rule (004-FR-057).
+The fact sheet reads every number that a step writes in digits or as a fraction, with its unit symbol, through one
+grammar of its own (`digitMeasuresOf`). The value of each number comes from `amountAt` in
+`@kitchensink/recipe-core/parsing/measure-reader`. `buildFactsSheet(source, readTimes)` takes the time reader as an
+INJECTED input, and `digitTimesOf` of the same package is the real one. `readDuration` in `@kitchensink/cooking-core`
+stays the reader of the cooking timers, which reads English words.
 
 The fingerprint functions take no key and no clock of their own. The hasher is injected as
 `{ keyVersion, hash: (message: string) => bigint }`, and `keyedShingleHash` of the same package builds it from one key.
@@ -169,7 +170,7 @@ packages/apps/commise/features/cooking/                # Original / Flow Steps s
 2. Migration + LOCAL e2e (tables, partial unique index, cascade, erasure coverage).
 3. recipe-service: eligibility Specification, digest, request/status/apply/remove, zod contract, `contract:generate`.
 4. recipe-workers: adapter, handler, infra (Lambda, queue, DLQ, reserved concurrency, NAT row, call site member).
-5. Bake-off on the evaluation set. Set the similarity threshold and caps from measurements. Pin model id.
+5. Bake-off on the evaluation set. Set the similarity threshold and caps from measurements. Pin model id. It needs step 1 only.
 6. Clients and UI after `staff-ux-engineer` SPECIFY. Web and mobile together.
 7. 008 integration (switch, timers, place mapping) and 019 offline cache.
 

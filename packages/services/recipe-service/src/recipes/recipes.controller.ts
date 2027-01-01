@@ -168,7 +168,7 @@ export class RecipesController {
     ): Promise<RecipeResponse> {
         const id = await this.recipeAddress.findRowId(address);
 
-        // Refused with the address as asked: naming a row id here would tell a stranger that the recipe is there.
+        // Refused with the address as asked.
         if (id === undefined) {
             throw recipeNotFound(address);
         }

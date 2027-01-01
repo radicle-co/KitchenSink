@@ -22,3 +22,10 @@ TEST-CHANGE: `packages/services/recipe-service/src/recipes/__tests__/recipeNutri
 - reason: The controller takes one more constructor argument.
 - coverage: Unchanged. No case of this file calls the new dependency.
 - reviewer: qse
+
+TEST-CHANGE: `packages/tools/repoGuards/__tests__/integrationSubjectRole.test.ts` blob=8ba9809832a083d39e42eaea0a01a9b568ef7db1
+
+- kind: specialCase
+- reason: the exact list of files that may use the stand-in master role has one more file, `publicIds.e2e.test.ts`. It makes a scratch database at an older migration, and applies the new one over rows that exist.
+- coverage: this file. The list is exact, so a file that is not named still fails.
+- reviewer: qse

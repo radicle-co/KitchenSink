@@ -33,6 +33,7 @@
  * the cost of refusing one is one wasted call at $0.000036.
  */
 import { verificationOutcomeSchema, type VerificationOutcome } from './confidence.js';
+import { unfence } from '../unfence.js';
 
 /** The only stop reason from which an answer may be believed. */
 const TRUSTED_STOP_REASON = 'end_turn';
@@ -50,21 +51,6 @@ export type VerdictReading =
           /** Why. Carries the stop reason so a bake-off can count structured-output failures by cause. */
           readonly reason: string;
       };
-
-/**
- * Strip a markdown fence, if the whole body is one.
- *
- * Whole-body only: a fence somewhere inside prose is prose, and unwrapping it would be the brace-scanning
- * defect wearing different syntax.
- *
- * @param text - The trimmed response text.
- * @returns The fenced contents, or the input unchanged. Pure.
- */
-function unfence(text: string): string {
-    const fenced = /^```(?:[A-Za-z0-9_-]*)\n([\s\S]*?)\n?```$/u.exec(text);
-
-    return fenced?.[1]?.trim() ?? text;
-}
 
 /**
  * Read the model's answer.

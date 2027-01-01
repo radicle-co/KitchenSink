@@ -1,18 +1,58 @@
 /**
- * @module @commise/features-recipes — the session's cook-marks scope for a test, as each app root mounts it: a
- * `CookMarksProvider` over a fresh in-memory backend, so no test leaks a mark into another.
+ * @module @commise/features-recipes — the kept session for a test of a screen that shows cook marks or servings, as each
+ * app root mounts it. The store is in memory and applies each command at once, through the record's own reducer, so a
+ * test reads the result without waiting and no test leaks a mark into another.
  */
-import type { FC, ReactNode } from 'react';
+import { useState, type FC, type ReactNode } from 'react';
 
-import { CookMarksProvider } from '../detail/CookMarksProvider.js';
-import { memoryCookMarksBackend } from '../detail/cookMarksStore.js';
+import { KeptSessionContext } from '../session/kept/KeptSessionContext.js';
+import { applyKeptCommand } from '../session/kept/keptCommands.js';
+import { EMPTY_KEPT_DOCUMENT, type KeptDocument } from '../session/kept/keptRecord.js';
+import type { KeptSessionStore, KeptSnapshot } from '../session/kept/keptSessionStore.js';
 
-/** A test's cook-marks scope: one cook, one fresh store. */
-export const CookMarksTestProvider: FC<{ readonly children: ReactNode }> = ({ children }) => (
-    <CookMarksProvider subject="user_test" backend={memoryCookMarksBackend()}>
-        {children}
-    </CookMarksProvider>
-);
+/**
+ * An in-memory kept store that is ready at once.
+ *
+ * @param doc - The record it starts with.
+ * @returns The store.
+ */
+export function makeMemoryKeptStore(doc: KeptDocument = EMPTY_KEPT_DOCUMENT): KeptSessionStore {
+    let snapshot: KeptSnapshot = { status: 'ready', doc };
+    let held = doc;
+    const listeners = new Set<() => void>();
+
+    return {
+        getSnapshot: () => snapshot,
+        subscribe: (listener) => {
+            listeners.add(listener);
+
+            return () => listeners.delete(listener);
+        },
+        dispatch: (command) => {
+            const outcome = applyKeptCommand(held, command, new Date().toISOString());
+
+            if (outcome.kind === 'applied') {
+                held = outcome.doc;
+                snapshot = { status: 'ready', doc: held };
+                listeners.forEach((listener) => {
+                    listener();
+                });
+            }
+
+            return Promise.resolve(outcome);
+        },
+        scope: () => Promise.resolve(),
+        clear: () => Promise.resolve(),
+        reread: () => Promise.resolve(),
+    };
+}
+
+/** A test's kept-session scope: one fresh store. */
+export const CookMarksTestProvider: FC<{ readonly children: ReactNode }> = ({ children }) => {
+    const [kept] = useState(() => makeMemoryKeptStore());
+
+    return <KeptSessionContext.Provider value={kept}>{children}</KeptSessionContext.Provider>;
+};
 
 /**
  * What a detail body's shell binds, at rest: no marks, Screen on off, the description clamped. For a test that renders

@@ -21,7 +21,6 @@ import {
 } from '../__fixtures__/variantLines.js';
 import { QUANTITY_LINE_SHAPES } from '../__fixtures__/quantityLineShapes.js';
 import { RecipeDetailView } from '../RecipeDetailView.js';
-import { resetServingScale } from '../servingScale.js';
 import type { ReactElement } from 'react';
 import { DetailTestScope } from '../../__fixtures__/detailScope.js';
 
@@ -31,7 +30,6 @@ const render = (ui: ReactElement): ReturnType<typeof renderUnscoped> =>
 
 afterEach(() => {
     cleanup();
-    resetServingScale();
 });
 
 const PART_TEXTS = BRISKET_FLAT_HALF_PARTS.map((part) => part.text);

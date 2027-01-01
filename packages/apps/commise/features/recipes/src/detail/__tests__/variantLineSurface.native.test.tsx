@@ -20,7 +20,6 @@ import {
 } from '../__fixtures__/variantLines.js';
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
 import { RecipeDetailView } from '../RecipeDetailView.native.js';
-import { resetServingScale } from '../servingScale.js';
 import type { ReactElement } from 'react';
 import { CookMarksTestProvider } from '../../__fixtures__/cookMarks.js';
 
@@ -30,7 +29,6 @@ const render = (ui: ReactElement): ReturnType<typeof renderInDesignSystem> =>
 
 afterEach(() => {
     cleanup();
-    resetServingScale();
 });
 
 /** The checkbox's row: the dotted line, the name and the cook's words sit in it. */

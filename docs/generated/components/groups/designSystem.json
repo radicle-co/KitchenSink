@@ -9065,6 +9065,7 @@
                             "typeDetail": [
                                 "\"paperRaised\"",
                                 "\"paperCalm\"",
+                                "\"ringing\"",
                                 "\"readingGround\""
                             ],
                             "required": true,
@@ -9109,6 +9110,7 @@
                             "typeDetail": [
                                 "\"paperRaised\"",
                                 "\"paperCalm\"",
+                                "\"ringing\"",
                                 "\"readingGround\""
                             ],
                             "required": true,
@@ -25383,6 +25385,7 @@
                                 "\"paperRaised\"",
                                 "\"paperOverlay\"",
                                 "\"inverse\"",
+                                "\"ringing\"",
                                 "\"muted\""
                             ],
                             "required": true,
@@ -25566,6 +25569,7 @@
                                 "\"paperRaised\"",
                                 "\"paperOverlay\"",
                                 "\"inverse\"",
+                                "\"ringing\"",
                                 "\"muted\""
                             ],
                             "required": true,
@@ -25632,6 +25636,7 @@
                                 "\"paperRaised\"",
                                 "\"paperOverlay\"",
                                 "\"inverse\"",
+                                "\"ringing\"",
                                 "\"muted\""
                             ],
                             "required": true,

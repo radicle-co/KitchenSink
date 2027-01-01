@@ -43,7 +43,40 @@ const seam = vi.hoisted(() => ({
     // The body's two events of the cook's own scroll, recorded the same way.
     onScrollBeginDrag: undefined as (() => void) | undefined,
     onScrollToTop: undefined as (() => void) | undefined,
+    // The events that end the cook's scroll, and what the reveal host was told.
+    onScrollEndDrag: undefined as (() => void) | undefined,
+    onMomentumScrollBegin: undefined as (() => void) | undefined,
+    onMomentumScrollEnd: undefined as (() => void) | undefined,
+    told: [] as string[],
 }));
+
+// The real reveal host, with the handlers of the scroll's end recorded.
+vi.mock('../../fieldReveal/useFieldRevealHost.native.js', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../../fieldReveal/useFieldRevealHost.native.js')>();
+
+    return {
+        ...actual,
+        useFieldRevealHost: (ref: Parameters<typeof actual.useFieldRevealHost>[0]) => {
+            const host = actual.useFieldRevealHost(ref);
+
+            return {
+                ...host,
+                scrollerEvents: {
+                    ...host.scrollerEvents,
+                    onScrollEndDrag: () => {
+                        seam.told.push('dragEnd');
+                    },
+                    onMomentumScrollBegin: () => {
+                        seam.told.push('momentumBegin');
+                    },
+                    onMomentumScrollEnd: () => {
+                        seam.told.push('momentumEnd');
+                    },
+                },
+            };
+        },
+    };
+});
 
 vi.mock('../../fieldReveal/measureField.native.js', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../../fieldReveal/measureField.native.js')>()),
@@ -69,12 +102,18 @@ vi.mock('tamagui', async (importOriginal) => {
                 readonly scrollToOverflowEnabled?: boolean;
                 readonly onScrollBeginDrag?: () => void;
                 readonly onScrollToTop?: () => void;
+                readonly onScrollEndDrag?: () => void;
+                readonly onMomentumScrollBegin?: () => void;
+                readonly onMomentumScrollEnd?: () => void;
             },
         ) => {
             seam.onLayout = props.onLayout;
             seam.overflow = props.scrollToOverflowEnabled;
             seam.onScrollBeginDrag = props.onScrollBeginDrag;
             seam.onScrollToTop = props.onScrollToTop;
+            seam.onScrollEndDrag = props.onScrollEndDrag;
+            seam.onMomentumScrollBegin = props.onMomentumScrollBegin;
+            seam.onMomentumScrollEnd = props.onMomentumScrollEnd;
 
             return createElement(Marked, props);
         },
@@ -93,6 +132,10 @@ beforeEach(() => {
     seam.overflow = undefined;
     seam.onScrollBeginDrag = undefined;
     seam.onScrollToTop = undefined;
+    seam.onScrollEndDrag = undefined;
+    seam.onMomentumScrollBegin = undefined;
+    seam.onMomentumScrollEnd = undefined;
+    seam.told = [];
 });
 
 afterEach(() => {
@@ -253,6 +296,21 @@ describe('DialogBody — the field reveal host', () => {
             expect(seam.scrolls).toEqual([]);
         },
     );
+
+    // A host that is told only of a scroll's start would look at nothing again.
+    it.each([
+        ['onScrollEndDrag', 'dragEnd'],
+        ['onMomentumScrollBegin', 'momentumBegin'],
+        ['onMomentumScrollEnd', 'momentumEnd'],
+    ] as const)('tells the reveal host of the scroll`s end: %s', (event, told) => {
+        renderBody(true);
+
+        act(() => {
+            seam[event]?.();
+        });
+
+        expect(seam.told).toEqual([told]);
+    });
 
     it('still brings back a field that a shorter body covers after the cook scrolled', async () => {
         await holdThenScroll('onScrollBeginDrag');

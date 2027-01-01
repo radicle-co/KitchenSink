@@ -5,7 +5,7 @@
         "cross-platform-props-diverge": 35,
         "missing-component-doc": 162,
         "missing-module-doc": 24,
-        "platform-singleton": 131,
+        "platform-singleton": 132,
         "ref-api": 26,
         "undeclared-kind": 176,
         "undocumented-prop": 261
@@ -1877,6 +1877,16 @@
                 "onClose",
                 "title",
                 "toolbar"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "designSystem/snackbar/SnackbarBarBox",
+            "sourcePath": "packages/apps/commise/ui/src/snackbar/SnackbarBarBox.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
             ]
         },
         {

@@ -30,6 +30,17 @@ export function blockOf(barHeight: number): number {
 }
 
 /**
+ * How much of a scroller's foot the bar takes: from the clearance above the bar down to the scroller's bottom.
+ *
+ * @param scrollerBottom - The scroller's bottom edge, in the bar's coordinates.
+ * @param bar - The bar's box, or `null` when none shows.
+ * @returns That height, never negative; 0 with no bar or an empty one.
+ */
+export function coverOf(scrollerBottom: number, bar: CoverRect | null): number {
+    return bar === null || bar.bottom <= bar.top ? 0 : Math.max(0, scrollerBottom - (bar.top - CLEARANCE_ABOVE_BAR));
+}
+
+/**
  * Whether the bar lies over any part of a box, on both axes. Touching edges do not cover, and an empty bar covers
  * nothing.
  *

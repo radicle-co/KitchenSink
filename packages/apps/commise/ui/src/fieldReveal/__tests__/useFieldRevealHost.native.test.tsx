@@ -5,9 +5,9 @@
  * so the field's measured place is scripted here, and the scroll is recorded.
  */
 import { act, renderHook } from '@testing-library/react';
-import type { LayoutChangeEvent } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { LayoutReport } from '../../scrollHost/props.js';
 import { keyboardListeners } from '../../testing/keyboardListeners.native.js';
 import { withPlatformOs } from '../../testing/platformOs.native.js';
 import type { RevealRequest, RevealTarget } from '../fieldRevealContext.js';
@@ -51,8 +51,7 @@ const BELOW = 152;
 /** E1's observed editor: about 295 dp of scroller between the header and the pinned bar, keyboard up. */
 const VIEWPORT = 295;
 
-const layout = (y: number, height: number): LayoutChangeEvent =>
-    ({ nativeEvent: { layout: { x: 0, y, width: 360, height } } }) as LayoutChangeEvent;
+const layout = (y: number, height: number): LayoutReport => ({ nativeEvent: { layout: { y, height } } });
 
 const field: RevealTarget = { measureLayout: () => undefined };
 const scroller: RevealScroller = { getNativeScrollRef: () => null, scrollTo: () => undefined };
@@ -1097,7 +1096,7 @@ describe('useFieldRevealHost: a held focus the cook scrolled away from (#793)', 
 
     function drag(rendered: ReturnType<typeof host>): void {
         act(() => {
-            rendered.result.current.onCookScroll();
+            rendered.result.current.scrollerEvents.onScrollBeginDrag();
         });
     }
 

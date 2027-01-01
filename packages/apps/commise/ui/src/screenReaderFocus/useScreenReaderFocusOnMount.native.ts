@@ -6,11 +6,12 @@
  * Runs once per mount, never on a re-render: a view that re-renders while the user reads it must not pull the
  * cursor back.
  *
- * @pattern Adapter — mount-time focus over {@link moveScreenReaderFocus}
+ * @pattern Adapter — mount-time focus over {@link useMoveFocus}
  */
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useEffectEvent, useRef, type RefObject } from 'react';
 
-import { moveScreenReaderFocus, type ScreenReaderFocusTarget } from './moveScreenReaderFocus.native.js';
+import type { ScreenReaderFocusTarget } from './moveScreenReaderFocus.native.js';
+import { useMoveFocus } from './useMoveFocus.native.js';
 
 /**
  * A ref to attach to the node that should take screen-reader focus when it mounts.
@@ -21,8 +22,13 @@ import { moveScreenReaderFocus, type ScreenReaderFocusTarget } from './moveScree
 export function useScreenReaderFocusOnMount<T extends ScreenReaderFocusTarget>(): RefObject<T | null> {
     const ref = useRef<T>(null);
 
+    const move = useMoveFocus();
+    const onMount = useEffectEvent(() => {
+        move(ref.current);
+    });
+
     useEffect(() => {
-        moveScreenReaderFocus(ref.current);
+        onMount();
     }, []);
 
     return ref;

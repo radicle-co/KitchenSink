@@ -10,7 +10,9 @@
  * remaining time.
  *
  * It also publishes the showing snackbar's measured height (`SnackbarClearanceContext`), so the floating create button
- * rises above the bar instead of sitting under it.
+ * rises above the bar instead of sitting under it, and the drawn bar's frame in the window (`SnackbarBarContext`), so
+ * each scroller can make room above it (plan 0014). The frame is the drawn snackbar's, not the region's: the region
+ * spans the screen, and on an iPad the bar is narrower.
  *
  * A snackbar that cannot fit above a non-scrolling sheet is HELD (`snackbarLiftOf`): its outlet reports it with `hold`,
  * keyed by the outlet's token, and the host pauses the timer while the top outlet holds, alongside the screen reader's
@@ -27,11 +29,15 @@
 import { useCallback, useContext, useEffect, useMemo, useState, type FC } from 'react';
 import { AccessibilityInfo, AppState, StyleSheet, View } from 'react-native';
 
+import { measureFrameInWindow } from '../fieldReveal/measureField.native.js';
 import { PageFootContext } from '../popupInsets/pageFootContext.js';
 import { nativeTokens } from '../tokens/native.js';
 import { SNACKBAR_GAP, type SnackbarHostProps } from './props.js';
+import { SnackbarBarContext } from './snackbarBarContext.js';
 import { SnackbarClearanceContext } from './snackbarClearanceContext.js';
+import { SnackbarBarBox } from './SnackbarBarBox.native.js';
 import { SnackbarContext } from './snackbarContext.js';
+import type { CoverRect } from './snackbarCover.js';
 import { SnackbarOutletContext } from './snackbarOutletContext.js';
 import {
     NO_OUTLETS,
@@ -69,6 +75,43 @@ export const SnackbarHost: FC<SnackbarHostProps> = ({ children, subject }) => {
     const bottom = useContext(PageFootContext) + SNACKBAR_GAP;
     const [screenReader, setScreenReader] = useState(false);
     const [regionHeight, setRegionHeight] = useState(0);
+    // The box around the drawn bar, and its frame as last measured.
+    const [barNode, setBarNode] = useState<View | null>(null);
+    const [barFrame, setBarFrame] = useState<CoverRect | null>(null);
+    // Counts the layouts the region and the bar report, so a move at the same height (the page's foot, a rotation) is
+    // measured too.
+    const [barLayouts, setBarLayouts] = useState(0);
+
+    const reportBarLayout = (): void => {
+        setBarLayouts((count) => count + 1);
+    };
+
+    // A bar that left takes its frame with it, so the next one does not stand where it stood until measured. One
+    // snackbar replacing another keeps it: the old view detaches and the new one attaches in one commit.
+    if (barNode === null && barFrame !== null) {
+        setBarFrame(null);
+    }
+
+    // @sideEffect Reads the bar's native layout.
+    useEffect(() => {
+        if (barNode === null) {
+            return undefined;
+        }
+
+        let released = false;
+
+        void measureFrameInWindow(barNode).then((frame) => {
+            if (!released) {
+                setBarFrame(frame);
+            }
+
+            return undefined;
+        });
+
+        return () => {
+            released = true;
+        };
+    }, [barNode, barLayouts]);
     const [outlets, setOutlets] = useState(NO_OUTLETS);
     // The outlets that hold the snackbar, by registration token.
     const [holders, setHolders] = useState<ReadonlySet<string>>(NO_HOLDERS);
@@ -178,10 +221,12 @@ export const SnackbarHost: FC<SnackbarHostProps> = ({ children, subject }) => {
         <SnackbarContext value={api}>
             {/* The measured height, or 0 when nothing shows, so the floating create button can rise above the bar. */}
             <SnackbarClearanceContext value={current === null ? 0 : regionHeight}>
-                {/* An open window draws the snackbar instead, in its own outlet: the app root is under its window. */}
-                <SnackbarOutletContext value={{ register, top, snackbar, snackbarId: currentId, hold }}>
-                    {children}
-                </SnackbarOutletContext>
+                <SnackbarBarContext value={current === null || top !== undefined ? null : barFrame}>
+                    {/* An open window draws the snackbar instead, in its own outlet: the app root is under its window. */}
+                    <SnackbarOutletContext value={{ register, top, snackbar, snackbarId: currentId, hold }}>
+                        {children}
+                    </SnackbarOutletContext>
+                </SnackbarBarContext>
             </SnackbarClearanceContext>
             <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
                 <View
@@ -189,10 +234,17 @@ export const SnackbarHost: FC<SnackbarHostProps> = ({ children, subject }) => {
                     role="status"
                     aria-live="polite"
                     pointerEvents="box-none"
-                    onLayout={(event) => setRegionHeight(event.nativeEvent.layout.height)}
+                    onLayout={(event) => {
+                        setRegionHeight(event.nativeEvent.layout.height);
+                        reportBarLayout();
+                    }}
                     style={[styles.region, { bottom }]}
                 >
-                    {top === undefined ? snackbar : null}
+                    {top !== undefined || current === null ? null : (
+                        <SnackbarBarBox key={current.id} ref={setBarNode} onLayout={reportBarLayout}>
+                            {snackbar}
+                        </SnackbarBarBox>
+                    )}
                 </View>
             </View>
         </SnackbarContext>

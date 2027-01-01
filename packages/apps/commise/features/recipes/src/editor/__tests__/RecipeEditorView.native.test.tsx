@@ -4,13 +4,14 @@
  * discard confirm, and the conflict view. The editor's lifecycle is a fake result.
  */
 import { LocaleProvider } from '@commise/i18n/react';
-import { act, cleanup, screen, within } from '@testing-library/react';
+import { act, cleanup, screen, within, waitFor } from '@testing-library/react';
 // Its leaves draw through the design system's Tamagui `Text` (ADR-0080), so the tree renders in its provider.
+import { reportHeightOf } from '@commise/ui/testing/layout-report';
 import { render } from '@commise/ui/testing/tamagui';
 import { withPlatformOs } from '@commise/ui/testing/platform-os';
 import { fireEvent } from '@testing-library/dom';
 import { createElement, useContext, type ComponentProps, type ReactElement } from 'react';
-import { AccessibilityInfo, Platform, Text, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, Platform, Text } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { makeEditorResult } from '../../__fixtures__/editorResult.js';
@@ -26,49 +27,58 @@ import type { RecipeEditorViewProps } from '../frameProps.js';
 import { RecipeEditorView } from '../RecipeEditorView.native.js';
 import { RecipePhotoManager } from '../../photos/RecipePhotoManager.native.js';
 
-const { keyboard, win, reveal } = vi.hoisted(() => ({
+const { keyboard, win, page } = vi.hoisted(() => ({
     keyboard: {
         shown: false,
         listeners: new Map<string, Set<(event: { readonly endCoordinates: { readonly height: number } }) => void>>(),
     },
     win: { width: undefined as number | undefined, height: undefined as number | undefined },
-    // The scroller the editor hands the field reveal on its latest render.
-    reveal: {
-        scroller: undefined as { readonly current: unknown } | undefined,
-        // The reveal host the editor drew with on its latest render: the test reports the visible area through it.
-        host: undefined as { readonly onViewportLayout: (event: LayoutChangeEvent) => void } | undefined,
-        drags: 0,
-        page: new Map<'onScrollBeginDrag' | 'onScrollToTop', () => void>(),
+    page: {
+        /** How often the editor's scroller told its host the cook scrolled. */
+        cookScrolls: 0,
+        handlers: new Map<'onScrollBeginDrag' | 'onScrollToTop', () => void>(),
     },
 }));
 
-// The real field reveal, with the scroller it is handed recorded: react-native-web lays nothing out, so the reveal's
-// own measuring never runs here, and what the editor wires into it is what this file can see.
-vi.mock('@commise/ui/field-reveal', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('@commise/ui/field-reveal')>();
+// The real `ScrollHost` and `ScrollEnd`: the host's cook-scroll handlers are counted, and the end is marked, so the
+// test sees what the editor wires and where it puts the end.
+vi.mock('@commise/ui/scroll-host', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@commise/ui/scroll-host')>();
+
+    const counted = (handler: (() => void) | undefined) => (): void => {
+        page.cookScrolls += 1;
+        handler?.();
+    };
 
     return {
         ...actual,
-        useFieldRevealHost: (scroller: Parameters<typeof actual.useFieldRevealHost>[0]) => {
-            reveal.scroller = scroller;
-            // react-native-web's scroller never answers a native measure, so the host is handed one that has nothing to
-            // measure: a target is then shown at once, which is what these cases are about.
-            const host = actual.useFieldRevealHost({
-                current:
-                    scroller.current === null ? null : { getNativeScrollRef: () => null, scrollTo: () => undefined },
-            });
-            reveal.host = host;
-
-            return {
-                ...host,
-                onCookScroll: () => {
-                    reveal.drags += 1;
-                    host.onCookScroll();
-                },
-            };
-        },
+        ScrollHost: ({ children, ...props }: ComponentProps<typeof actual.ScrollHost>) =>
+            createElement(actual.ScrollHost, {
+                ...props,
+                children:
+                    typeof children === 'function'
+                        ? (bind) =>
+                              children({
+                                  ...bind,
+                                  onScrollBeginDrag: counted(bind.onScrollBeginDrag),
+                                  onScrollToTop: counted(bind.onScrollToTop),
+                              })
+                        : children,
+            }),
+        ScrollEnd: () => createElement('div', { 'data-scroll-end': true }, createElement(actual.ScrollEnd)),
     };
 });
+
+/** The screen's one scroller, by the id the Maestro scroll step finds it with. */
+const theScroller = (): Element => {
+    const scroller = document.querySelector('[data-testid="pinnedHeaderScroller"]');
+
+    if (scroller === null) {
+        throw new Error('The editor drew no scroller.');
+    }
+
+    return scroller;
+};
 
 vi.mock('react-native', async (importOriginal) => {
     const actual = await importOriginal<typeof import('react-native')>();
@@ -87,7 +97,7 @@ vi.mock('react-native', async (importOriginal) => {
                     const handler = props[event];
 
                     if (handler !== undefined) {
-                        reveal.page.set(event, handler);
+                        page.handlers.set(event, handler);
                     }
                 }
             }
@@ -130,10 +140,8 @@ afterEach(() => {
     keyboard.shown = false;
     win.width = undefined;
     win.height = undefined;
-    reveal.scroller = undefined;
-    reveal.host = undefined;
-    reveal.drags = 0;
-    reveal.page.clear();
+    page.cookScrolls = 0;
+    page.handlers.clear();
     vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
 });
 
@@ -301,10 +309,10 @@ describe('the native editor', () => {
             render(view(makeEditorResult()));
 
             act(() => {
-                reveal.page.get(event)?.();
+                page.handlers.get(event)?.();
             });
 
-            expect(reveal.drags).toBe(1);
+            expect(page.cookScrolls).toBe(1);
         },
     );
 
@@ -484,9 +492,7 @@ describe('the native editor', () => {
         /** Report the visible area, as the scroller's layout does on a device. */
         const layOut = (): void => {
             act(() => {
-                reveal.host?.onViewportLayout({
-                    nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 400 } },
-                } as LayoutChangeEvent);
+                reportHeightOf(theScroller(), 400);
             });
         };
 
@@ -513,7 +519,10 @@ describe('the native editor', () => {
 
             await publish();
 
-            expect(cursorTargets()).toEqual([screen.getByRole('textbox', { name: 'Title' })]);
+            // The field is measured against the real scroller, which answers on a timer.
+            await waitFor(() => {
+                expect(cursorTargets()).toEqual([screen.getByRole('textbox', { name: 'Title' })]);
+            });
         });
 
         it('goes to the section heading when the refusal names no single field', async () => {
@@ -639,20 +648,15 @@ describe('the native editor', () => {
         expect(barInContent()).toBe(false);
     });
 
-    /**
-     * E1: an ingredient list that opens behind the bar or the keyboard is revealed over the screen's ONE scroller. The
-     * scroller mounts after the editor's first render, so the reveal must be handed the scroller the host holds NOW. A
-     * reveal handed the first render's empty handle measures nothing and never scrolls: the list opens below the fold.
-     */
-    it('⛔ hands the field reveal the scroller once it has mounted, the one that holds the sections', () => {
+    it.each([false, true])('puts the scroller`s end last in its content, keyboard open: %s', (keyboardOpen) => {
+        keyboard.shown = keyboardOpen;
         render(view(makeEditorResult()));
 
-        const scroller = reveal.scroller?.current;
+        const end = document.querySelector('[data-scroll-end]');
 
-        expect(scroller).toBeInstanceOf(HTMLElement);
-        expect((scroller as HTMLElement).contains(screen.getByRole('heading', { name: 'Photos & publish' }))).toBe(
-            true,
-        );
+        expect(theScroller().contains(end)).toBe(true);
+        expect(end?.parentElement?.lastElementChild).toBe(end);
+        expect(end?.parentElement?.contains(screen.getByRole('heading', { name: 'Details' }))).toBe(true);
     });
 
     /**
@@ -663,9 +667,7 @@ describe('the native editor', () => {
     it('names its one scroller `pinnedHeaderScroller` for the Maestro scroll step', () => {
         render(view(makeEditorResult()));
 
-        const scroller = reveal.scroller?.current as HTMLElement;
-
-        expect(scroller.getAttribute('data-testid')).toBe('pinnedHeaderScroller');
+        expect(theScroller().contains(screen.getByRole('heading', { name: 'Photos & publish' }))).toBe(true);
         expect(document.querySelectorAll('[data-testid="pinnedHeaderScroller"]')).toHaveLength(1);
     });
 

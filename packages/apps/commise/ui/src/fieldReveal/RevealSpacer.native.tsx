@@ -6,14 +6,16 @@
  * @pattern Strut — an invisible box of a set height that reserves room, as Swing's `Box.createVerticalStrut`
  */
 import type { FC } from 'react';
-import { View, type LayoutChangeEvent } from 'react-native';
+import { View } from 'react-native';
+
+import type { LayoutReport } from '../scrollHost/props.js';
 
 /** Props for {@link RevealSpacer}, as `useFieldRevealHost` hands them out. */
 export interface RevealSpacerProps {
     /** The space's height, in dp. */
     readonly height: number;
     /** Reports where the space was laid out. */
-    readonly onLayout: (event: LayoutChangeEvent) => void;
+    readonly onLayout: (event: LayoutReport) => void;
 }
 
 /**

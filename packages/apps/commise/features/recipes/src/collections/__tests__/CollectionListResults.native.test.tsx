@@ -360,6 +360,9 @@ function recordingBind() {
         onScroll: vi.fn(),
         onScrollBeginDrag: vi.fn(),
         onMomentumScrollEnd: vi.fn(),
+        onScrollEndDrag: vi.fn(),
+        onLayout: vi.fn(),
+        onContentSizeChange: vi.fn(),
         scrollEventThrottle: 16 as const,
     };
 }

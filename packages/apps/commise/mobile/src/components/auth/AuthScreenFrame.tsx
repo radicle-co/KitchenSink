@@ -16,10 +16,10 @@
  * ⛔ Do not set `automaticallyAdjustKeyboardInsets` on the scroll: it measures against the keyboard while
  * `KeyboardAvoider` already pads for it, so the keyboard is counted twice.
  *
- * The frame owns a `ScrollHost` (no sections) and the field reveal host over its one scroller, as the recipe editor
- * does (`docs/design/uiOverhaul/specSharedSystem.md` §16.3): a focused field is held inside the scroll's visible area as
- * the keyboard rises and the footer pins. The ScrollView ends where the pinned footer begins, so the footer is outside
- * the visible area by construction and the host needs no knowledge of it. The reveal's space is the scroll's last child.
+ * The frame's `ScrollHost` (no sections) is the field reveal host over its one scroller, as the recipe editor's is
+ * (`docs/design/uiOverhaul/specSharedSystem.md` §16.3): a focused field is held inside the scroll's visible area as the
+ * keyboard rises and the footer pins. The ScrollView ends where the pinned footer begins, so the footer is outside the
+ * visible area by construction and the host needs no knowledge of it. `ScrollEnd` is the scroll's last child.
  *
  * The root is TRANSPARENT so the root `AppCanvas` beach-glow gradient shows through (issue #145); an opaque fill here
  * occludes the whole canvas and restores the flat page the wireframes never had.
@@ -30,11 +30,10 @@
  * @pattern Template Method — the fixed chrome, with host-supplied steps (children, footer, trailing)
  * @pattern Policy — `isFooterUnpinned`, through `usePinnedFooter`, decides pinned or in flow
  */
-import { FieldRevealContext, RevealSpacer, isRevealScroller, useFieldRevealHost } from '@commise/ui/field-reveal';
 import { KeyboardAvoider } from '@commise/ui/keyboard-avoider';
 import { PinnedFooterScrollRegion, usePinnedFooter, useKeyboardShown } from '@commise/ui/layout';
 import { nativeTokens } from '@commise/ui/native';
-import { ScrollHost, useScrollHost, type ScrollBind } from '@commise/ui/scroll-host';
+import { ScrollEnd, ScrollHost, type ScrollBind } from '@commise/ui/scroll-host';
 import type { FC, JSX, ReactElement, ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -67,11 +66,6 @@ export function AuthScreenFrame(props: AuthScreenFrameProps): JSX.Element {
  * @componentKind orchestration
  */
 const AuthFrame: FC<AuthScreenFrameProps & { readonly bind: ScrollBind }> = ({ children, footer, trailing, bind }) => {
-    const host = useScrollHost();
-    // The reveal reads the host's ONE scroller rather than holding a second handle to it, as this render's `handle` holds
-    // it (`ScrollHostApi.handle`); the same wiring as the recipe editor's.
-    const scroller = host.handle.current;
-    const reveal = useFieldRevealHost({ current: scroller !== null && isRevealScroller(scroller) ? scroller : null });
     const keyboardShown = useKeyboardShown();
     const pinning = usePinnedFooter();
     const pinned = keyboardShown && !pinning.unpinned;
@@ -87,24 +81,19 @@ const AuthFrame: FC<AuthScreenFrameProps & { readonly bind: ScrollBind }> = ({ c
         <SafeAreaView style={styles.safe}>
             <KeyboardAvoider style={styles.flex}>
                 <View style={styles.flex} onLayout={pinning.onFrameLayout}>
-                    <FieldRevealContext.Provider value={reveal.revealer}>
-                        <PinnedFooterScrollRegion>
-                            <ScrollView
-                                {...bind}
-                                contentContainerStyle={styles.container}
-                                keyboardShouldPersistTaps="handled"
-                                keyboardDismissMode="on-drag"
-                                // No drag handler: a drag blurs the field here (`keyboardDismissMode`), which lets it go.
-                                onScrollToTop={reveal.onCookScroll}
-                                onLayout={reveal.onViewportLayout}
-                            >
-                                {children}
-                                {pinned ? null : footerView}
-                                {trailing}
-                                {reveal.spacer === null ? null : <RevealSpacer {...reveal.spacer} />}
-                            </ScrollView>
-                        </PinnedFooterScrollRegion>
-                    </FieldRevealContext.Provider>
+                    <PinnedFooterScrollRegion>
+                        <ScrollView
+                            {...bind}
+                            contentContainerStyle={styles.container}
+                            keyboardShouldPersistTaps="handled"
+                            keyboardDismissMode="on-drag"
+                        >
+                            {children}
+                            {pinned ? null : footerView}
+                            {trailing}
+                            <ScrollEnd />
+                        </ScrollView>
+                    </PinnedFooterScrollRegion>
                     {pinned ? <View style={styles.pinnedSlot}>{footerView}</View> : null}
                 </View>
             </KeyboardAvoider>

@@ -44,6 +44,10 @@ export const UNCARDED: Readonly<Record<string, string>> = {
         'The SnackbarHost card covers the placement it feeds.',
     SafeAreaProvider:
         "Artifact-only native component (a shim over react-native-safe-area-context) that the canvas boards mount to place a screen inside an iPhone's insets. It draws nothing of its own, so a preview would be an empty box.",
+    ScrollEnd:
+        "Native-only end of a scroller's content: the blank room the snackbar covers, given only while a message shows. It draws nothing the cook sees, so a preview would be an empty box. The ScrollHost card covers the scroller it ends.",
+    SnackbarBarBox:
+        'Native-only box of the drawn snackbar, which the host measures. A part of SnackbarHost, never placed on its own; the SnackbarHost card covers it.',
     ScrollFrame:
         'Artifact-only native component: the native ScrollHost with plain children, for canvas markup that cannot pass a render-prop child. It is a board device and not a product component, and the product component it wraps (ScrollHost) has the card.',
     ButtonLabel:

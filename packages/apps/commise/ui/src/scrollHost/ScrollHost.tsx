@@ -62,6 +62,9 @@ const INERT_BIND: ScrollBind = {
     ref: () => undefined,
     onScroll: () => undefined,
     onScrollBeginDrag: () => undefined,
+    onScrollEndDrag: () => undefined,
+    onLayout: () => undefined,
+    onContentSizeChange: () => undefined,
     onMomentumScrollEnd: () => undefined,
     scrollEventThrottle: 16,
 };

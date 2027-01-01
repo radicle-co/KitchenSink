@@ -21,7 +21,7 @@ import type { ListRequest, RevealTarget } from './fieldRevealContext.js';
 export const REVEAL_GAP_DP = spacing[2];
 
 /** Layout reports fractional dp; a space this close to the length it was given has room. */
-const LAYOUT_TOLERANCE_DP = 1;
+export const LAYOUT_TOLERANCE_DP = 1;
 
 /** The field's box in the scroller's visible area, in dp: its top edge and its height. */
 export interface FieldBox {

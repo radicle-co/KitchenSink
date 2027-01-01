@@ -4,16 +4,16 @@
     "packageName": "@commise/ui",
     "layer": "design-system",
     "coverage": {
-        "components": 124,
-        "implementations": 192,
-        "props": 1790,
-        "documentedComponents": 124,
-        "implementationsWithModuleDoc": 192,
-        "implementationsWithComponentDoc": 178,
-        "documentedProps": 1396,
-        "implementationsWithKind": 161,
-        "componentsWithPatternTag": 123,
-        "crossPlatformComponents": 68
+        "components": 126,
+        "implementations": 195,
+        "props": 1792,
+        "documentedComponents": 126,
+        "implementationsWithModuleDoc": 195,
+        "implementationsWithComponentDoc": 181,
+        "documentedProps": 1398,
+        "implementationsWithKind": 164,
+        "componentsWithPatternTag": 124,
+        "crossPlatformComponents": 69
     },
     "components": [
         {
@@ -9577,7 +9577,7 @@
                         },
                         {
                             "name": "onLayout",
-                            "type": "(event: LayoutChangeEvent) => void",
+                            "type": "(event: LayoutReport) => void",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
@@ -19573,6 +19573,87 @@
             ]
         },
         {
+            "id": "designSystem/scrollHost/ScrollEnd",
+            "name": "ScrollEnd",
+            "group": "designSystem",
+            "packageName": "@commise/ui",
+            "layer": "design-system",
+            "dir": "packages/apps/commise/ui/src/scrollHost",
+            "patterns": [
+                "Null Object — the platform twin that draws nothing",
+                "Strut — an invisible box of a set height that reserves room"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ScrollEnd",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/ui/src/scrollHost/ScrollEnd.tsx",
+                    "dir": "packages/apps/commise/ui/src/scrollHost",
+                    "moduleDoc": "@commise/ui/scroll-host — the web {@link ScrollEnd}: nothing. The web document makes the snackbar's room\nitself (`snackbar/snackbarRoom.ts`), and its field reveals need no blank space.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/scroll-host — the web {@link ScrollEnd}: nothing. The web document makes the snackbar's room"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Null Object — the platform twin that draws nothing"
+                        }
+                    ],
+                    "description": "Draws nothing on web.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "ScrollEnd",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/ui/src/scrollHost/ScrollEnd.native.tsx",
+                    "dir": "packages/apps/commise/ui/src/scrollHost",
+                    "moduleDoc": "@commise/ui/scroll-host — the last thing in a `ScrollHost` scroller's content (or a list's footer): the field\nreveal's blank space, then the room the snackbar needs. It draws nothing while neither is needed, so a content\ncontainer's `gap` never shifts a page.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/scroll-host — the last thing in a `ScrollHost` scroller's content (or a list's footer): the field"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Strut — an invisible box of a set height that reserves room"
+                        }
+                    ],
+                    "description": "The scroller's end.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
             "id": "designSystem/scrollHost/ScrollHost",
             "name": "ScrollHost",
             "group": "designSystem",
@@ -19580,6 +19661,7 @@
             "layer": "design-system",
             "dir": "packages/apps/commise/ui/src/scrollHost",
             "patterns": [
+                "Facade — the scroller's one field reveal host and snackbar room, behind `bind`",
                 "Mediator over the document's scroll — the chrome reads it through this host",
                 "Mediator over the screen's one native scroller — the chrome reads, nothing else moves it",
                 "Observer — the heading watch and the scroll spy, through the one `currentSectionOf` algorithm",
@@ -19678,7 +19760,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/scrollHost/ScrollHost.native.tsx",
                     "dir": "packages/apps/commise/ui/src/scrollHost",
-                    "moduleDoc": "@commise/ui/scroll-host — the native design-system {@link ScrollHost} (`docs/architecture/uiOverhaulBlueprint.md`\nA7). It holds the screen's ONE vertical scroller, hands the screen `bind` for it, and publishes the scroll state its\nchrome reads (see `props.ts`).\n\nThe scroller arrives through a callback ref into STATE (`bind.ref`), so the host holds its imperative handle without a\n`useRef`: `scrollTo`/`scrollToOffset` is the only way to move a React Native scroller (the precedent is\n`mobile/src/hooks/useScrollResetOnChange.ts`). `handle` wraps that same scroller for React Navigation's\n`useScrollToTop`, so the one scroller has one handle.\n\n⚠️ It holds TWO refs, sanctioned in `patternRegister.test.ts`'s `REF_MODULES`. `last` is a previous-value latch (the last\ny, and the scroll spy's last section) read and advanced ONLY inside the scroll handler, never during render. The\nsection half is what lets the handler raise a section change (`onCurrentChange`) as an event, once per change.\n`lastScroller` is an identity latch, written ONLY in the `bind.ref` callback and never during render: it tells a DIFFERENT\nscroller replacing the old one (the screen's list remounted) from the same one re-attaching, and only the first resets the\noffset, the scroll state, a held section and a waiting jump.\n\nA jump puts its section's top 16 dp under the scroller's top (web's `scroll-mt-4`), or on the activation line when\nthat sits higher. A jump asked for before its section has reported its layout (a deep link, on mount) lands when that\nlayout arrives.\nA jump holds `current` on the section it named, even when the page is too short for that section to reach the line,\nuntil the cook leaves it: a drag, `scrollToTop`, or any scroll once the jump's own scroll has ended. The jump's\nscroll ends at its momentum end (Android reports one for a programmatic `scrollTo`) or, for a jump that moved\nnothing, after {@link JUMP_SETTLE_MS} — the web host's rule, so a screen reader's scroll releases it too.\n\nState updates only when a derived fact flips (`nextScrollState` returns the same object otherwise), so a scroll does\nnot re-render the screen every frame.\n\nORCHESTRATION of the screen's scroll: it holds the state its chrome reads and moves the scroller.",
+                    "moduleDoc": "@commise/ui/scroll-host — the native design-system {@link ScrollHost} (`docs/architecture/uiOverhaulBlueprint.md`\nA7). It holds the screen's ONE vertical scroller, hands the screen `bind` for it, and publishes the scroll state its\nchrome reads (see `props.ts`).\n\nThe scroller arrives through a callback ref into STATE (`bind.ref`), so the host holds its imperative handle without a\n`useRef`: `scrollTo`/`scrollToOffset` is the only way to move a React Native scroller (the precedent is\n`mobile/src/hooks/useScrollResetOnChange.ts`). `handle` wraps that same scroller for React Navigation's\n`useScrollToTop`, so the one scroller has one handle.\n\n⚠️ It holds TWO refs, sanctioned in `patternRegister.test.ts`'s `REF_MODULES`. `last` is a previous-value latch (the last\ny, and the scroll spy's last section) read and advanced ONLY inside the scroll handler, never during render. The\nsection half is what lets the handler raise a section change (`onCurrentChange`) as an event, once per change.\n`lastScroller` is an identity latch, written ONLY in the `bind.ref` callback and never during render: it tells a DIFFERENT\nscroller replacing the old one (the screen's list remounted) from the same one re-attaching, and only the first resets the\noffset, the scroll state, a held section and a waiting jump.\n\nA jump puts its section's top 16 dp under the scroller's top (web's `scroll-mt-4`), or on the activation line when\nthat sits higher. A jump asked for before its section has reported its layout (a deep link, on mount) lands when that\nlayout arrives.\nA jump holds `current` on the section it named, even when the page is too short for that section to reach the line,\nuntil the cook leaves it: a drag, `scrollToTop`, or any scroll once the jump's own scroll has ended. The jump's\nscroll ends at its momentum end (Android reports one for a programmatic `scrollTo`) or, for a jump that moved\nnothing, after {@link JUMP_SETTLE_MS} — the web host's rule, so a screen reader's scroll releases it too.\n\nState updates only when a derived fact flips (`nextScrollState` returns the same object otherwise), so a scroll does\nnot re-render the screen every frame.\n\nIt is also the field reveal host for that scroller, and it makes the room the snackbar needs at the scroller's end\n(`useScrollEnd`, drawn by `ScrollEnd`). A scroller with no `ScrollEnd` keeps the revealer of whatever is above the host.\n\nORCHESTRATION of the screen's scroll: it holds the state its chrome reads and moves the scroller.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -19687,6 +19769,10 @@
                         {
                             "name": "pattern",
                             "text": "Mediator over the screen's one native scroller — the chrome reads, nothing else moves it"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Facade — the scroller's one field reveal host and snackbar room, behind `bind`"
                         },
                         {
                             "name": "pattern",
@@ -24067,6 +24153,68 @@
             ]
         },
         {
+            "id": "designSystem/snackbar/SnackbarBarBox",
+            "name": "SnackbarBarBox",
+            "group": "designSystem",
+            "packageName": "@commise/ui",
+            "layer": "design-system",
+            "dir": "packages/apps/commise/ui/src/snackbar",
+            "patterns": [],
+            "platforms": [
+                "native"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "SnackbarBarBox",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/ui/src/snackbar/SnackbarBarBox.native.tsx",
+                    "dir": "packages/apps/commise/ui/src/snackbar",
+                    "moduleDoc": "@commise/ui/snackbar — the box around the drawn native snackbar: the column that holds the bar at its width,\nand the view the host measures.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/snackbar — the box around the drawn native snackbar: the column that holds the bar at its width,"
+                        }
+                    ],
+                    "description": "The bar's box.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "onLayout",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The bar's native layout changed.",
+                            "declaredIn": "packages/apps/commise/ui/src/snackbar/SnackbarBarBox.native.tsx"
+                        },
+                        {
+                            "name": "ref",
+                            "type": "Ref<View>",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The measured view: React Native's own, which stretches to the bar.",
+                            "declaredIn": "packages/apps/commise/ui/src/snackbar/SnackbarBarBox.native.tsx"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
             "id": "designSystem/snackbar/SnackbarHost",
             "name": "SnackbarHost",
             "group": "designSystem",
@@ -24147,7 +24295,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/snackbar/SnackbarHost.native.tsx",
                     "dir": "packages/apps/commise/ui/src/snackbar",
-                    "moduleDoc": "@commise/ui/snackbar — the native {@link SnackbarHost}: mounted once per app (at the native root), it gives\nscreens `useSnackbar` and draws the one snackbar on screen.\n\nThe snackbar sits in a pass-through overlay over the app, 16 pt above the bottom chrome (read from the page's\n`PageFootContext` height while the host renders, so it follows the page it lands on), in a polite `status` region\nthat is always mounted. ⚠️ Native has no hover, and React Native cannot see where the screen-reader cursor is, so\nSC 2.2.1's pause is the stronger rule:\nwhile a screen reader runs, the snackbar does not time out at all, and when it stops the snackbar runs out its own\nremaining time.\n\nIt also publishes the showing snackbar's measured height (`SnackbarClearanceContext`), so the floating create button\nrises above the bar instead of sitting under it.\n\nA snackbar that cannot fit above a non-scrolling sheet is HELD (`snackbarLiftOf`): its outlet reports it with `hold`,\nkeyed by the outlet's token, and the host pauses the timer while the top outlet holds, alongside the screen reader's\npause. A held snackbar can wait without end behind a tall sheet, so the app leaving the foreground (`inactive` or\n`background`) commits it at once: a kill must not lose an action the cook saw confirmed.\n\nAn open sheet or dialog is a window of its own, above the app root, so while one is open the host hands the snackbar\nto that window's outlet (`SnackbarOutlet`, mounted by `OverlayHost`) and draws nothing itself. The queue, the timer\nand the pause stay here, so closing the window moves the snackbar back without ending it.",
+                    "moduleDoc": "@commise/ui/snackbar — the native {@link SnackbarHost}: mounted once per app (at the native root), it gives\nscreens `useSnackbar` and draws the one snackbar on screen.\n\nThe snackbar sits in a pass-through overlay over the app, 16 pt above the bottom chrome (read from the page's\n`PageFootContext` height while the host renders, so it follows the page it lands on), in a polite `status` region\nthat is always mounted. ⚠️ Native has no hover, and React Native cannot see where the screen-reader cursor is, so\nSC 2.2.1's pause is the stronger rule:\nwhile a screen reader runs, the snackbar does not time out at all, and when it stops the snackbar runs out its own\nremaining time.\n\nIt also publishes the showing snackbar's measured height (`SnackbarClearanceContext`), so the floating create button\nrises above the bar instead of sitting under it, and the drawn bar's frame in the window (`SnackbarBarContext`), so\neach scroller can make room above it (plan 0014). The frame is the drawn snackbar's, not the region's: the region\nspans the screen, and on an iPad the bar is narrower.\n\nA snackbar that cannot fit above a non-scrolling sheet is HELD (`snackbarLiftOf`): its outlet reports it with `hold`,\nkeyed by the outlet's token, and the host pauses the timer while the top outlet holds, alongside the screen reader's\npause. A held snackbar can wait without end behind a tall sheet, so the app leaving the foreground (`inactive` or\n`background`) commits it at once: a kill must not lose an action the cook saw confirmed.\n\nAn open sheet or dialog is a window of its own, above the app root, so while one is open the host hands the snackbar\nto that window's outlet (`SnackbarOutlet`, mounted by `OverlayHost`) and draws nothing itself. The queue, the timer\nand the pause stay here, so closing the window moves the snackbar back without ending it.",
                     "moduleTags": [
                         {
                             "name": "module",

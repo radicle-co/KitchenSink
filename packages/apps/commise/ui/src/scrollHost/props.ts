@@ -43,12 +43,22 @@ export interface ScrollBind {
     readonly onScroll: (event: ScrollReport) => void;
     /** The cook began a drag: it releases a section a jump is holding (a programmatic scroll never drags). */
     readonly onScrollBeginDrag: () => void;
+    /** The iPhone's status-bar tap, which scrolls the page as the cook's own drag does. Native only. */
+    readonly onScrollToTop?: () => void;
+    /** The cook's drag ended: a drag with no momentum reports nothing else. */
+    readonly onScrollEndDrag: () => void;
+    /** A momentum began: after a drag, the page coasts. Native only. */
+    readonly onMomentumScrollBegin?: () => void;
     /**
      * A scroll's momentum ended. It never releases a held section by itself (Android reports one for the jump's own
      * `scrollTo`); it arms the release, which the next scroll performs.
      */
     readonly onMomentumScrollEnd: () => void;
     readonly scrollEventThrottle: 16;
+    /** The scroller's visible area. ⚠️ A scroller that needs its own `onLayout` composes it with this one. */
+    readonly onLayout: (event: LayoutReport) => void;
+    /** The content's size, the end included. */
+    readonly onContentSizeChange: (width: number, height: number) => void;
 }
 
 /** What a screen's chrome reads from its host. */

@@ -13,7 +13,13 @@ import { View, type HostInstance, type MeasureLayoutOnSuccessCallback, type Scro
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { RevealTarget } from '../fieldRevealContext.js';
-import { measureField, scrollContentTo, type RevealScroller } from '../measureField.native.js';
+import {
+    measureCover,
+    measureField,
+    measureInScroller,
+    scrollContentTo,
+    type RevealScroller,
+} from '../measureField.native.js';
 
 afterEach(cleanup);
 
@@ -49,7 +55,7 @@ function fabricField(): { readonly field: RevealTarget; readonly measuredAgainst
     return { field, measuredAgainst };
 }
 
-const scrollerOver = (node: View | null): RevealScroller => ({
+const scrollerOver = (node: View | null): RevealScroller & Pick<ScrollView, 'scrollTo'> => ({
     getNativeScrollRef: () => node,
     scrollTo: vi.fn<ScrollView['scrollTo']>(),
 });
@@ -115,5 +121,62 @@ describe('scrollContentTo — the one write (E1)', () => {
         scrollContentTo(scroller, 412, animated);
 
         expect(scroller.scrollTo).toHaveBeenCalledExactlyOnceWith({ y: 412, animated });
+    });
+});
+
+/** A node whose frame in the window is stated. */
+function framed(node: View, y: number, height: number): View {
+    return Object.assign(node, {
+        measureInWindow: (answer: (x: number, y: number, width: number, height: number) => void) => {
+            answer(16, y, 360, height);
+        },
+    });
+}
+
+/** A list's handle: it moves by offset, and its native scroll ref is the `ScrollView` COMPONENT around the node. */
+const listOver = (node: View, scrollToOffset = vi.fn()): RevealScroller => ({
+    getNativeScrollRef: () => ({ getNativeScrollRef: () => node }),
+    scrollToOffset,
+});
+
+describe('a list scroller (FlashList 2.3: its native scroll ref is a ScrollView, one level above the node)', () => {
+    it('measures against the node under the ScrollView', async () => {
+        const { field, measuredAgainst } = fabricField();
+        const node = scrollViewAt(120);
+
+        const measure = await measureField(field, listOver(node));
+
+        expect(measuredAgainst).toEqual([node]);
+        expect(measure).toEqual({ top: FIELD_Y - 120, height: FIELD_HEIGHT, offset: 120 });
+    });
+
+    it('scrolls by offset', () => {
+        const scrollToOffset = vi.fn();
+
+        scrollContentTo(listOver(scrollViewAt(0), scrollToOffset), 40, false);
+
+        expect(scrollToOffset).toHaveBeenCalledExactlyOnceWith({ offset: 40, animated: false });
+    });
+});
+
+describe('the bar over a scroller', () => {
+    it('places a field in the window: the scroller’s origin, plus its content place less the offset', async () => {
+        const { field } = fabricField();
+        const node = framed(scrollViewAt(600), 100, 500);
+
+        await expect(measureInScroller(field, scrollerOver(node))).resolves.toEqual({
+            rect: { top: 377, bottom: 503, left: 16, right: 376 },
+            top: FIELD_Y - 600,
+            height: FIELD_HEIGHT,
+            offset: 600,
+        });
+    });
+
+    it('covers the scroller from the clearance above the bar to the scroller’s bottom, and nothing with no bar', async () => {
+        const node = framed(scrollViewAt(0), 100, 500);
+        const bar = { top: 560, bottom: 620, left: 16, right: 366 };
+
+        await expect(measureCover(scrollerOver(node), bar)).resolves.toBe(52);
+        await expect(measureCover(scrollerOver(node), null)).resolves.toBe(0);
     });
 });

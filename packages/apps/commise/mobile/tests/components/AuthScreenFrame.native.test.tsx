@@ -33,10 +33,6 @@ import { render, scrollRegionFloorOf } from '@commise/ui/testing/tamagui';
 
 const state = vi.hoisted(() => ({
     keyboardShown: false,
-    // What the frame's reveal host was asked, and the host itself, recorded from its latest render.
-    requests: [] as { readonly kind: string; readonly field: unknown }[],
-    // A space the host is made to ask for, to see where the frame puts it.
-    spacer: false,
     // The scroll's event of the iPhone's status-bar tap.
     onScrollToTop: undefined as (() => void) | undefined,
 }));
@@ -45,24 +41,13 @@ vi.mock('@commise/ui/layout', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@commise/ui/layout')>()),
     useKeyboardShown: () => state.keyboardShown,
 }));
-vi.mock('@commise/ui/field-reveal', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('@commise/ui/field-reveal')>();
+// The real `ScrollEnd`, its element marked, so the test sees where the frame puts it.
+vi.mock('@commise/ui/scroll-host', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@commise/ui/scroll-host')>();
 
     return {
         ...actual,
-        useFieldRevealHost: (scroller: Parameters<typeof actual.useFieldRevealHost>[0]) => {
-            const host = actual.useFieldRevealHost(scroller);
-
-            return {
-                ...host,
-                revealer: (request: Parameters<typeof host.revealer>[0]) => {
-                    state.requests.push(request);
-
-                    return host.revealer(request);
-                },
-                spacer: state.spacer ? { height: 10, onLayout: () => undefined } : host.spacer,
-            };
-        },
+        ScrollEnd: () => createElement('div', { 'data-scroll-end': true }, createElement(actual.ScrollEnd)),
     };
 });
 vi.mock('react-native', async (importOriginal) => {
@@ -90,8 +75,6 @@ vi.mock('react-native', async (importOriginal) => {
 beforeEach(() => {
     vi.useFakeTimers();
     state.keyboardShown = false;
-    state.requests = [];
-    state.spacer = false;
     state.onScrollToTop = undefined;
     observer.observed.clear();
 });
@@ -300,29 +283,13 @@ describe('AuthScreenFrame — the field reveal', () => {
         </AuthScreenFrame>
     );
 
-    const kinds = (): string[] => state.requests.map((request) => request.kind);
-
-    it('hands a focused field to a real reveal host, not the Null Object', () => {
-        render(withField());
-
-        fireEvent.focus(screen.getByLabelText('Password'));
-
-        expect(kinds()).toEqual(['focus']);
-        expect(state.requests[0]?.field).toBe(screen.getByLabelText('Password'));
-    });
-
-    it('lays the reveal space out as the scroll`s last child, after the trailing link', () => {
-        state.spacer = true;
+    it('puts the scroller`s end last in the scroll, after the trailing link', () => {
         render(withField());
 
         const content = screen.getByText('Switch').parentElement as HTMLElement;
-        const spacer = content.lastElementChild as HTMLElement;
+        const end = content.lastElementChild as HTMLElement;
 
-        expect(spacer.getAttribute('aria-hidden')).toBe('true');
-        expect(window.getComputedStyle(spacer).height).toBe('10px');
-        expect(screen.getByText('Switch').compareDocumentPosition(spacer) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
-            Node.DOCUMENT_POSITION_FOLLOWING,
-        );
+        expect(end.hasAttribute('data-scroll-end')).toBe(true);
     });
 
     it('measures against the scroll, which ends where the pinned footer begins: the footer is never counted', async () => {

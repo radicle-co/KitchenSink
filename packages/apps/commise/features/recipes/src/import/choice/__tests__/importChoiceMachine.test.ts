@@ -317,3 +317,15 @@ describe('a discard and the notices of a version', () => {
         expect(noticeFor(page, { kind: 'offline' })).toEqual({ kind: 'offline' });
     });
 });
+
+describe('a Start that finds the attempts used', () => {
+    it('shows the ready version again, though she had gone back to the choice', () => {
+        const local = importChoiceReducer(makeLocal({ atChoice: true }), {
+            type: 'noticed',
+            notice: { kind: 'attemptsUsed' },
+        });
+        const facts = makeItemFacts(makeItemRead({ jobState: 'ready' }), { job: makeRead(makeJob('ready', 3)) });
+
+        expect(kind(screenOf(facts, local))).toBe('review');
+    });
+});

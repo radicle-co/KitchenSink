@@ -201,7 +201,12 @@ export function importChoiceReducer(state: ImportChoiceLocal, event: ImportChoic
         case 'edited':
             return edited(state, event);
         case 'noticed':
-            return { ...state, notice: event.notice };
+            // A Start that finds every attempt used leaves the choice: the version she has is all there is.
+            return {
+                ...state,
+                notice: event.notice,
+                atChoice: state.atChoice && event.notice?.kind !== 'attemptsUsed',
+            };
         case 'started':
             return {
                 ...state,

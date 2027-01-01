@@ -1,0 +1,292 @@
+/**
+ * Which page stands there, written from FR-044a and section 6 of `docs/design/publicVersion/spec.md`, and what each of
+ * the cook's events keeps. Every expected page is a literal.
+ */
+import { describe, expect, it } from 'vitest';
+
+import {
+    JOB_ID,
+    makeItemFacts,
+    makeItemRead,
+    makeJob,
+    makeLocal,
+    makeRead,
+    makeUnread,
+    makeRecipeFacts,
+    OFFERS,
+    RECIPE_ID,
+} from '../__fixtures__/choiceFacts.js';
+import { importChoiceReducer, INITIAL_IMPORT_CHOICE, screenOf } from '../importChoiceMachine.js';
+import type { ImportChoiceEvent } from '../importChoiceMachine.js';
+
+const kind = (screen: ReturnType<typeof screenOf>) => screen.kind;
+
+describe('screenOf — an item with no job', () => {
+    it.each([
+        ['choice', OFFERS.choice, 'choice'],
+        ['privateOnly', OFFERS.privateOnly, 'oneWay'],
+        ['publicExists', OFFERS.publicExists, 'oneWay'],
+        ['publicOnly', OFFERS.publicOnly, 'oneWay'],
+        ['deadEnd', OFFERS.deadEnd, 'deadEnd'],
+        ['none this app knows', undefined, 'noChoice'],
+    ])('offer %s shows %s', (_name, offer, page) => {
+        expect(kind(screenOf(makeItemFacts(makeItemRead({ offer })), makeLocal()))).toBe(page);
+    });
+
+    it.each([
+        ['a file item', 'bulk' as const],
+        ['an item with no channel', undefined],
+    ])('%s has no pages, whatever it offers', (_name, channel) => {
+        const item = makeItemRead({ channel, offer: OFFERS.deadEnd, expectedTotal: 200 });
+
+        expect(kind(screenOf(makeItemFacts(item), makeLocal()))).toBe('noChoice');
+    });
+
+    it('opens the recipe of a saved item, and is gone when she deleted that recipe', () => {
+        const saved = makeItemRead({ stage: 'saved', recipeId: RECIPE_ID, jobState: 'ready' });
+
+        expect(screenOf(makeItemFacts(saved), makeLocal())).toEqual({ kind: 'saved', recipeId: RECIPE_ID });
+        expect(kind(screenOf(makeItemFacts(makeItemRead({ stage: 'saved' })), makeLocal()))).toBe('gone');
+    });
+});
+
+const JOB_PAGES = [
+    ['pending', undefined, 'writing'],
+    ['writing', undefined, 'writing'],
+    ['ready', undefined, 'review'],
+    ['checkRefused', 'tooSimilar', 'blocked'],
+    ['checkRefused', 'factMissing', 'failed'],
+    ['checkRefused', 'factAdded', 'failed'],
+    ['checkRefused', 'unreadable', 'failed'],
+    ['checkRefused', undefined, 'failed'],
+    ['failed', undefined, 'failed'],
+    ['budgetSpent', undefined, 'budget'],
+    ['published', undefined, 'done'],
+    ['unrecognised', undefined, 'unknown'],
+] as const;
+
+describe('screenOf — a job', () => {
+    it.each(JOB_PAGES)('%s (%s) shows %s on an item and on a recipe', (state, refusal, page) => {
+        const job = makeRead(makeJob(state, 1, refusal));
+
+        expect(kind(screenOf(makeItemFacts(makeItemRead({ jobState: state }), { job }), makeLocal()))).toBe(page);
+        expect(kind(screenOf(makeRecipeFacts(JOB_ID, { job }), makeLocal()))).toBe(page);
+    });
+
+    it.each([
+        [0, false],
+        [2, false],
+        [3, true],
+    ])('after %i attempts a failed page is final: %s', (attempts, final) => {
+        const job = makeRead(makeJob('failed', attempts));
+
+        expect(screenOf(makeRecipeFacts(JOB_ID, { job }), makeLocal())).toMatchObject({ kind: 'failed', final });
+    });
+
+    it.each([
+        ['choice', OFFERS.choice, 'choice'],
+        ['deadEnd', OFFERS.deadEnd, 'deadEnd'],
+    ])('a cancelled job on an item falls to the offer %s', (_name, offer, page) => {
+        const item = makeItemRead({ jobState: 'cancelled', offer });
+
+        expect(kind(screenOf(makeItemFacts(item, { job: makeRead(makeJob('cancelled')) }), makeLocal()))).toBe(page);
+    });
+
+    it('never shows the choice while an item is read again after its job was cancelled', () => {
+        const facts = makeItemFacts(makeItemRead({ jobState: 'ready' }), { job: makeRead(makeJob('cancelled')) });
+        const reading = { ...facts, item: { ...facts.item, fetching: true } };
+
+        expect(kind(screenOf(reading, makeLocal()))).toBe('loading');
+    });
+
+    it.each([
+        ['cancelled', makeRead(makeJob('cancelled'))],
+        ['none', makeUnread()],
+    ])('a recipe with a %s job has nothing to show', (name, job) => {
+        const jobId = name === 'none' ? undefined : JOB_ID;
+
+        expect(kind(screenOf(makeRecipeFacts(jobId, { job }), makeLocal()))).toBe('idle');
+    });
+
+    it('goes back to the choice from a ready version, and only from a ready one', () => {
+        const local = makeLocal({ atChoice: true });
+        const ready = makeItemFacts(makeItemRead({ jobState: 'ready' }), { job: makeRead(makeJob('ready')) });
+        const writing = makeItemFacts(makeItemRead({ jobState: 'writing' }), { job: makeRead(makeJob('writing')) });
+
+        expect(kind(screenOf(ready, local))).toBe('choice');
+        expect(kind(screenOf(writing, local))).toBe('writing');
+    });
+});
+
+describe('screenOf — this visit’s job', () => {
+    const started = { jobId: JOB_ID, path: 'both' } as const;
+    const savedItem = makeItemRead({ stage: 'saved', recipeId: RECIPE_ID });
+
+    it('goes before a saved item while it is not cancelled', () => {
+        const facts = makeItemFacts(savedItem, { job: makeRead(makeJob('writing')) });
+
+        expect(kind(screenOf(facts, makeLocal({ started })))).toBe('writing');
+    });
+
+    it('yields to the saved item once cancelled, so keeping never ends on the choice', () => {
+        const facts = makeItemFacts(savedItem, { job: makeRead(makeJob('cancelled')) });
+
+        expect(screenOf(facts, makeLocal({ started }))).toEqual({ kind: 'saved', recipeId: RECIPE_ID });
+    });
+
+    it('shows done with the item’s recipe when a publish answer was lost', () => {
+        const facts = makeItemFacts(savedItem, { job: makeRead(makeJob('published')) });
+
+        expect(screenOf(facts, makeLocal({ started }))).toEqual({
+            kind: 'done',
+            recipeId: RECIPE_ID,
+            replayed: false,
+        });
+    });
+});
+
+describe('screenOf — reads that have no answer', () => {
+    it.each([
+        ['on its way', {}, 'loading'],
+        ['failed', { failed: true }, 'notLoaded'],
+        ['not found', { gone: true }, 'gone'],
+    ])('the item read that is %s shows %s', (_name, extra, page) => {
+        expect(kind(screenOf(makeItemFacts(undefined, { item: makeUnread(extra) }), makeLocal()))).toBe(page);
+    });
+
+    it.each([
+        ['on its way', {}, 'loading'],
+        ['failed', { failed: true }, 'notLoaded'],
+        ['not found', { gone: true }, 'gone'],
+    ])('the job read that is %s shows %s', (_name, extra, page) => {
+        expect(kind(screenOf(makeRecipeFacts(JOB_ID, { job: makeUnread(extra) }), makeLocal()))).toBe(page);
+    });
+
+    it('keeps the page when a later read fails', () => {
+        const job = makeRead(makeJob('writing'), { failed: true });
+
+        expect(kind(screenOf(makeRecipeFacts(JOB_ID, { job }), makeLocal()))).toBe('writing');
+    });
+});
+
+describe('screenOf — after "Share a public version"', () => {
+    const local = makeLocal({ shared: true });
+
+    it.each([
+        ['published', makeJob('published')],
+        ['failed', makeJob('failed')],
+        ['final', makeJob('failed', 3)],
+    ])('an old %s job does not go before the offer', (_name, job) => {
+        const facts = makeRecipeFacts(JOB_ID, {
+            job: makeRead(job),
+            shareOffer: makeRead({ offer: OFFERS.privateOnly }),
+        });
+
+        expect(screenOf(facts, local)).toMatchObject({ kind: 'oneWay', offer: OFFERS.privateOnly });
+    });
+
+    it('a live job goes before the offer', () => {
+        const facts = makeRecipeFacts(JOB_ID, {
+            job: makeRead(makeJob('ready')),
+            shareOffer: makeRead({ offer: OFFERS.publicExists }),
+        });
+
+        expect(kind(screenOf(facts, local))).toBe('review');
+    });
+
+    it.each([
+        ['not yet read', makeUnread(), 'loading'],
+        ['failed', makeUnread({ failed: true }), 'idle'],
+        ['a choice', makeRead({ offer: OFFERS.choice }), 'loading'],
+        ['a word this app does not know', makeRead({}), 'noChoice'],
+    ])('an offer that is %s shows %s', (_name, shareOffer, page) => {
+        expect(kind(screenOf(makeRecipeFacts(undefined, { shareOffer }), local))).toBe(page);
+    });
+});
+
+describe('screenOf — refusals that are pages', () => {
+    const version = { jobId: JOB_ID, attempts: 1 };
+    const ready = makeItemFacts(makeItemRead({ jobState: 'ready' }), { job: makeRead(makeJob('ready')) });
+
+    it('shows too close as the blocked page, for that version only', () => {
+        const notice = { kind: 'tooSimilar', of: version } as const;
+
+        expect(kind(screenOf(ready, makeLocal({ notice })))).toBe('blocked');
+        expect(kind(screenOf({ ...ready, job: makeRead(makeJob('ready', 2)) }, makeLocal({ notice })))).toBe('review');
+    });
+
+    it('shows the public version that exists, and the unread lines', () => {
+        const exists = { kind: 'publicExists', recipeId: null } as const;
+        const unread = { kind: 'unreadLines' as const, lines: [{ place: 1, text: 'a pinch' }] };
+
+        expect(screenOf(ready, makeLocal({ notice: exists }))).toMatchObject({
+            kind: 'oneWay',
+            offer: { kind: 'publicExists', recipeId: null },
+        });
+        expect(screenOf(ready, makeLocal({ notice: unread }))).toEqual({ kind: 'unreadLines', lines: unread.lines });
+    });
+
+    it('shows failed for good when a start finds no attempts left and no finished version', () => {
+        const local = makeLocal({ notice: { kind: 'attemptsUsed' } });
+
+        expect(screenOf(makeItemFacts(), local)).toEqual({ kind: 'failed', version: null, final: true });
+        expect(kind(screenOf(ready, local))).toBe('review');
+    });
+});
+
+describe('importChoiceReducer — her edits', () => {
+    const of = { jobId: JOB_ID, attempts: 1 };
+    const edited = importChoiceReducer(INITIAL_IMPORT_CHOICE, { type: 'edited', of, title: 'Mine' });
+
+    it('keeps title and steps of one version together', () => {
+        const both = importChoiceReducer(edited, { type: 'edited', of, steps: [{ text: 'Stir.' }] });
+
+        expect(both.edits).toEqual({ of, title: 'Mine', steps: [{ text: 'Stir.' }] });
+    });
+
+    it('starts over for another version', () => {
+        const next = { jobId: JOB_ID, attempts: 2 };
+
+        expect(importChoiceReducer(edited, { type: 'edited', of: next, steps: [] }).edits).toEqual({
+            of: next,
+            steps: [],
+        });
+    });
+
+    it.each<ImportChoiceEvent>([
+        { type: 'noticed', notice: { kind: 'linesChanged' } },
+        { type: 'noticed', notice: { kind: 'offline' } },
+        { type: 'noticed', notice: { kind: 'checkUnavailable' } },
+        { type: 'ageNeeded', request: { title: 'T', steps: [], shownOffer: OFFERS.choice, shownVersion: 'v1' } },
+        { type: 'ageAnswered' },
+        { type: 'wentToChoice' },
+        { type: 'slotsFull', at: 1 },
+        { type: 'asked', button: 'back' },
+    ])('keeps them through $type', (event) => {
+        expect(importChoiceReducer(edited, event).edits).toEqual(edited.edits);
+    });
+
+    it.each<ImportChoiceEvent>([
+        { type: 'editsDropped' },
+        { type: 'published', recipeId: RECIPE_ID, replayed: false },
+        { type: 'leftFor', recipeId: RECIPE_ID },
+        { type: 'discarded', announce: 'discardDone' },
+    ])('drops them at $type', (event) => {
+        expect(importChoiceReducer(edited, event).edits).toBeNull();
+    });
+
+    it('asks the age once for each version she starts', () => {
+        const request = { title: 'T', steps: [], shownOffer: OFFERS.choice, shownVersion: 'v1' };
+        const asked = importChoiceReducer(INITIAL_IMPORT_CHOICE, { type: 'ageNeeded', request });
+
+        expect(importChoiceReducer(asked, { type: 'ageAnswered' }).ageAsked).toBe(true);
+        expect(importChoiceReducer(asked, { type: 'started', jobId: JOB_ID, path: 'public' }).ageAsked).toBe(false);
+    });
+
+    it('toggles a line left out', () => {
+        const once = importChoiceReducer(INITIAL_IMPORT_CHOICE, { type: 'leaveOutToggled', place: 2 });
+
+        expect(once.leaveOut).toEqual([2]);
+        expect(importChoiceReducer(once, { type: 'leaveOutToggled', place: 2 }).leaveOut).toEqual([]);
+    });
+});

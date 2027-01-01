@@ -4,6 +4,7 @@
  *
  * @pattern Policy — one pure rule for both platforms
  */
+import type { CookingDockProps } from './dockProps.js';
 import { gapFor } from '@commise/ui/gap';
 import { typeRole } from '@commise/ui/typography';
 
@@ -110,7 +111,7 @@ export const PAGE_CLASS = {
      * desktop, and sideways (D202).
      */
     behindDock:
-        'relative bg-paper-calm [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:bg-reading-ground min-[1024px]:min-[62rem]:bg-[linear-gradient(to_right,var(--color-paper-calm)_704px,var(--behind-beyond)_704px)]',
+        'relative bg-paper-calm [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:bg-reading-ground',
     /** The end page's column: nothing stands beside it, so it takes the whole width from 1024. */
     endReading:
         'flex min-h-0 flex-1 flex-col [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:w-[62%] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:flex-none min-[1024px]:min-[62rem]:w-full! min-[1024px]:min-[62rem]:flex-1!',
@@ -137,6 +138,14 @@ export const PAGE_CLASS = {
     /** The phone's second coming step: hidden where they flow on. */
     phoneOnly: '[@media(min-width:640px)_and_(min-height:416.02px)]:hidden min-[1024px]:min-[62rem]:hidden',
 } as const;
+
+/** Beside `PAGE_CLASS.behindDock`: the ground from 1024, beyond the recipe column's 704. */
+export const BEHIND_DOCK_BEYOND_CLASS: Readonly<Record<NonNullable<CookingDockProps['beyond']>, string>> = {
+    readingGround:
+        'min-[1024px]:min-[62rem]:bg-[linear-gradient(to_right,var(--color-paper-calm)_704px,var(--color-reading-ground)_704px)]',
+    // `!`: a page of 1024 that is lower than 416 also matches the sideways rule.
+    paperCalm: 'min-[1024px]:min-[62rem]:bg-paper-calm!',
+};
 
 /** Each web class of a recipe with ten steps or more, where it differs: two digits need a wider margin. */
 const TWO_DIGIT_CLASS = {

@@ -11,26 +11,25 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { CookingDock } from '../CookingDock.js';
 import { CookingEndReading } from '../CookingEndReading.js';
-import { PAGE_CLASS } from '../pageLayout.js';
+import { BEHIND_DOCK_BEYOND_CLASS, PAGE_CLASS } from '../pageLayout.js';
 
 afterEach(cleanup);
 
 describe('the ground behind the dock', () => {
-    it.each([
-        ['paperCalm', 'var(--color-paper-calm)'],
-        ['readingGround', 'var(--color-reading-ground)'],
-    ] as const)('lies behind its round corners, with %s beyond the recipe column', (beyond, colour) => {
-        const { container } = render(
-            <CookingDock ground="paperRaised" beyond={beyond}>
-                <button type="button">Next step</button>
-            </CookingDock>,
-        );
-        const behind = container.firstElementChild as HTMLElement;
+    it.each(['paperCalm', 'readingGround'] as const)(
+        'lies behind its round corners, with %s beyond the recipe column',
+        (beyond) => {
+            const { container } = render(
+                <CookingDock ground="paperRaised" beyond={beyond}>
+                    <button type="button">Next step</button>
+                </CookingDock>,
+            );
+            const behind = container.firstElementChild as HTMLElement;
 
-        expect(behind.className).toBe(PAGE_CLASS.behindDock);
-        expect(behind.style.getPropertyValue('--behind-beyond')).toBe(colour);
-        expect(behind.querySelector('[data-cooking-foot]')).not.toBeNull();
-    });
+            expect(behind.className).toBe(`${PAGE_CLASS.behindDock} ${BEHIND_DOCK_BEYOND_CLASS[beyond]}`);
+            expect(behind.querySelector('[data-cooking-foot]')).not.toBeNull();
+        },
+    );
 });
 
 describe('the end page', () => {

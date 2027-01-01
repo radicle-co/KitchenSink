@@ -15,6 +15,7 @@ import { settle } from '../__fixtures__/settleKept.js';
 import { CookingScreen } from '../CookingScreen.js';
 import { COOKING_STEP_FOCUS_ID } from '../cookingFocusIds.js';
 import { DONE_SETTLE_MS } from '../doneSettle.js';
+import { BEHIND_DOCK_BEYOND_CLASS } from '../page/pageLayout.js';
 
 const { Wrapper } = makeCookingWrapper();
 
@@ -223,7 +224,7 @@ describe('the page', () => {
 
         const behind = screen.getByRole('navigation').closest('[data-cooking-foot]')?.parentElement;
 
-        expect(behind?.style.getPropertyValue('--behind-beyond')).toBe('var(--color-paper-calm)');
+        expect(behind?.className).toContain(BEHIND_DOCK_BEYOND_CLASS.paperCalm);
     });
 
     it('ends with Cook it again, quiet, before a filled Back to the recipe', async () => {

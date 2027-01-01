@@ -1,6 +1,6 @@
 # Test change: the recipe service stack has one more alarm (003B-P4a)
 
-TEST-CHANGE: `packages/services/recipe-service/infra/__tests__/RecipeServiceStack.test.ts` blob=97c24235d28cd0cb2aa6b5f3b454856bc15fc065
+TEST-CHANGE: `packages/services/recipe-service/infra/__tests__/RecipeServiceStack.test.ts` blob=0d07ea4e2ad88a4af50dcbcaec8d2ef4b22eda00
 
 - kind: assertionEdit
 - reason: the stack has a third alarm, on a failed fingerprint check, so the two rows that count every alarm on the

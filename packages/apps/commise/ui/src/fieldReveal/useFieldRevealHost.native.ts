@@ -49,7 +49,7 @@
  *     `revealReducer` State and the `measureField` Adapter, and an Observer: the iPhone's `keyboardDidShow`
  */
 import { useContext, useEffect, useEffectEvent, useReducer, useState, type RefObject } from 'react';
-import { Keyboard, Platform, type LayoutChangeEvent } from 'react-native';
+import { Keyboard, Platform } from 'react-native';
 
 import { useReduceMotion } from '../motion/useReduceMotion.native.js';
 import { SnackbarBarContext } from '../snackbar/snackbarBarContext.js';
@@ -520,7 +520,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         };
     }, [start, laidOut]);
 
-    const onSpacerLayout = (event: LayoutChangeEvent): void => {
+    const onSpacerLayout = (event: LayoutReport): void => {
         const { y, height } = event.nativeEvent.layout;
         const view = scroller.current;
 

@@ -7,7 +7,6 @@
  */
 import { act, cleanup } from '@testing-library/react';
 import { useContext, useEffect, type JSX } from 'react';
-import type { LayoutChangeEvent } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { coverOf, type CoverRect } from '../../snackbar/snackbarCover.js';
@@ -130,7 +129,7 @@ async function layOut(height: number, content: number): Promise<void> {
         seen.bind?.ref(scroller);
     });
     act(() => {
-        seen.bind?.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 400, height } } } as LayoutChangeEvent);
+        seen.bind?.onLayout({ nativeEvent: { layout: { y: 0, height } } });
         seen.bind?.onContentSizeChange(400, content);
     });
     await flush();

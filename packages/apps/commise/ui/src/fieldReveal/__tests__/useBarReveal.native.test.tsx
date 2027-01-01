@@ -8,9 +8,9 @@
  */
 import { act, renderHook } from '@testing-library/react';
 import { createElement, type FC, type ReactNode } from 'react';
-import type { LayoutChangeEvent } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { LayoutReport } from '../../scrollHost/props.js';
 import { coverOf, type CoverRect } from '../../snackbar/snackbarCover.js';
 import type { RevealRequest, RevealTarget } from '../fieldRevealContext.js';
 import type { FieldInScroller, FieldMeasure, RevealScroller } from '../measureField.native.js';
@@ -76,8 +76,7 @@ function fieldAt(y: number, left = 0): RevealTarget {
     return field;
 }
 
-const layout = (height: number): LayoutChangeEvent =>
-    ({ nativeEvent: { layout: { x: 0, y: 0, width: 400, height } } }) as LayoutChangeEvent;
+const layout = (height: number): LayoutReport => ({ nativeEvent: { layout: { y: 0, height } } });
 
 const settle = async (ms = 0): Promise<void> => {
     await act(async () => {

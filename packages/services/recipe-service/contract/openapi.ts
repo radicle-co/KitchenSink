@@ -111,6 +111,11 @@ import {
     photoUploadUrlResponseSchema,
     reorderPhotosRequestSchema,
 } from '../src/photos/photos.schema.js';
+import {
+    publicRecipeAddressResponseSchema,
+    publicRecipeNotAvailableSchema,
+    publicRecipeRetiredResponseSchema,
+} from '../src/publicRead/publicAddress.schema.js';
 import { setRatingRequestSchema } from '../src/ratings/ratings.schema.js';
 import {
     createRecipeRequestSchema,
@@ -172,6 +177,9 @@ export const openApiComponents = {
     ApiError: apiErrorSchema,
     RecipeApiError: recipeApiErrorSchema,
     HealthStatus: healthStatusSchema,
+    PublicRecipeRetired: publicRecipeRetiredResponseSchema,
+    PublicRecipeAddress: publicRecipeAddressResponseSchema,
+    PublicRecipeNotAvailable: publicRecipeNotAvailableSchema,
     Recipe: recipeSchema,
     RecipeDetail: recipeDetailSchema,
     PaginatedRecipes: paginatedResponseSchema(recipeSchema),
@@ -368,6 +376,12 @@ const SOURCE_UNAVAILABLE: OpenApiResponse<ComponentName> = {
     schema: 'ErrorResponse',
 };
 
+/** The two path parts of a public lookup. Both are read as plain text, so neither refuses a malformed value. */
+const PUBLIC_LOOKUP_PARAMETERS: OpenApiParameter[] = [
+    { name: 'locale', in: 'path', required: true, description: 'A route locale, as in `en-US`.', schema: z.string() },
+    { name: 'id', in: 'path', required: true, description: 'A recipe id.', schema: z.string() },
+];
+
 /** The paths, canonical `/api/v1` spelling only. */
 const paths: Readonly<Record<string, Partial<Record<HttpMethod, Operation>>>> = {
     '/health': {
@@ -398,6 +412,35 @@ const paths: Readonly<Record<string, Partial<Record<HttpMethod, Operation>>>> = 
                         'failure. Nothing consumed the old body — every probe reads the status.',
                     schema: 'ErrorResponse',
                 },
+            },
+        },
+    },
+    '/api/v1/public/{locale}/recipes/{id}/retired': {
+        get: {
+            operationId: 'getPublicRecipeRetired',
+            summary: 'Whether a public recipe id ended.',
+            description: 'Deliberately PUBLIC. Only this spelling: there is no `/v1` alias.',
+            security: [],
+            parameters: PUBLIC_LOOKUP_PARAMETERS,
+            responses: {
+                '200': { description: 'Whether the id ended.', schema: 'PublicRecipeRetired' },
+                '429': { description: 'Request limit exceeded.', schema: 'ErrorResponse' },
+                '500': { description: 'Unexpected server error.', schema: 'ErrorResponse' },
+            },
+        },
+    },
+    '/api/v1/public/{locale}/recipes/{id}/address': {
+        get: {
+            operationId: 'getPublicRecipeAddress',
+            summary: 'The public id of an open recipe, asked by its row id or its current public id.',
+            description: 'Deliberately PUBLIC. Only this spelling: there is no `/v1` alias.',
+            security: [],
+            parameters: PUBLIC_LOOKUP_PARAMETERS,
+            responses: {
+                '200': { description: 'The public id of the open recipe.', schema: 'PublicRecipeAddress' },
+                '404': { description: 'Not available.', schema: 'PublicRecipeNotAvailable' },
+                '429': { description: 'Request limit exceeded.', schema: 'ErrorResponse' },
+                '500': { description: 'Unexpected server error.', schema: 'ErrorResponse' },
             },
         },
     },

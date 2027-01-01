@@ -15,6 +15,7 @@ export * from './schemas/apiError.schema.js';
 export * from './schemas/health.schema.js';
 export * from './schemas/ingredients.schema.js';
 export * from './schemas/photos.schema.js';
+export * from './schemas/publicAddress.schema.js';
 export * from './schemas/ratings.schema.js';
 export * from './schemas/import.schema.js';
 export * from './schemas/parseJobs.schema.js';

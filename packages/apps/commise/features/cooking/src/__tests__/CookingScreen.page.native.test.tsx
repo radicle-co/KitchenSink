@@ -78,7 +78,7 @@ const plain = (words: string): string => words.replaceAll('\u00ad', '');
 const spoken = () =>
     vi
         .mocked(AccessibilityInfo.sendAccessibilityEvent)
-        .mock.calls.map(([node]) => plain((node as unknown as HTMLElement).textContent ?? ''));
+        .mock.calls.map(([node]) => plain(node instanceof HTMLElement ? node.textContent : ''));
 
 afterEach(() => {
     cleanup();

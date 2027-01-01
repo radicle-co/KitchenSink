@@ -84,7 +84,9 @@ describe('the focus after a move', () => {
         await press(/^Back to step 1/u);
         expect(focused()?.textContent).toContain('Chop the onion.');
 
-        (document.activeElement as HTMLElement).blur();
+        if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
         await settle(() => {
             fireEvent.keyDown(document.body, { key: 'ArrowRight' });
         });
@@ -119,7 +121,9 @@ describe('the focus the cook did not move', () => {
         await settle(() => {
             fireEvent.click(screen.getByRole('checkbox', { name: 'Baste it.' }));
         });
-        (document.activeElement as HTMLElement).blur();
+        if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
         await reopen();
 
         expect(screen.getByRole('checkbox', { name: 'Baste it.' }).getAttribute('aria-checked')).toBe('true');

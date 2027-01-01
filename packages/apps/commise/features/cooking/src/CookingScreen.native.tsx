@@ -53,7 +53,7 @@ const noticeActions = (primary: StateNoticeProps['primary'], secondary: StateNot
 
     const only = primary ?? secondary;
 
-    return only === undefined ? null : (
+    return only === undefined ? undefined : (
         <Button size="lgSnug" width="fill" icon={only.icon} onPress={only.onPress}>
             {only.label}
         </Button>

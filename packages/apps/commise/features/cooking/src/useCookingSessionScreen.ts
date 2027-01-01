@@ -2,8 +2,8 @@
 
 /**
  * @module useCookingSessionScreen — the model of the cooking session screen: the session, the screen-on hold, the
- * step move handlers, the place, the nav pair, the step view, the words the live region says and the Done view. A screen
- * draws it and adds only what is its own.
+ * step move handlers, the place, the two dock buttons, the count of moves and the Done view. A screen draws it and adds
+ * only what is its own.
  *
  * @pattern Presentation Model — the session screen's display state derived once, so a screen only draws it
  */
@@ -13,19 +13,11 @@ import type { Labels } from '@commise/ui/label-fit';
 import type { ActiveTimer } from '@kitchensink/cooking-core';
 import { useState } from 'react';
 
-import { exitOf, navOf, type CookingNav } from './cookingCopy.js';
-import { cookingStepViewOf } from './cookingStepView.js';
+import { exitOf, navOf } from './cookingCopy.js';
 import { useDoneSettled } from './doneSettle.js';
 import type { CookingDockActionsProps } from './page/dockProps.js';
 import { pageMessages } from './page/pageMessages.js';
-import type {
-    CookingAction,
-    CookingDoneActionsProps,
-    CookingDoneProps,
-    CookingPreviewView,
-    CookingRecipe,
-    CookingStepProps,
-} from './cookingViewProps.js';
+import type { CookingAction, CookingDoneProps, CookingRecipe } from './cookingViewProps.js';
 import { cookingMessages, type CookingMessages } from './messages.js';
 import { cookingSessionStateOf } from './screenState.js';
 import { timerNameOf } from './timer/timerCopy.js';
@@ -34,7 +26,7 @@ import { useCookingKeepAwake } from './useCookingKeepAwake.js';
 import { useCookingSession, type UseCookingSessionResult } from './useCookingSession.js';
 
 /** What a screen needs to draw Done: the body's props and the two actions. */
-export interface CookingDoneView extends CookingDoneProps, CookingDoneActionsProps {
+export interface CookingDoneView extends CookingDoneProps {
     /** The two buttons as the page's dock draws them. */
     readonly actions: CookingDockActionsProps;
 }
@@ -42,20 +34,14 @@ export interface CookingDoneView extends CookingDoneProps, CookingDoneActionsPro
 /** What {@link useCookingSessionScreen} hands a screen. */
 export interface CookingSessionScreenModel {
     readonly session: UseCookingSessionResult;
-    /** "Step 2 of 6", the step region's name and the top bar's place. */
+    /** "Step 2 of 6", the step region's name. */
     readonly place: string;
     /** The page heading's place, longest first. */
     readonly placeLabels: Labels;
     readonly exit: CookingAction;
-    readonly nav: CookingNav;
     /** Back and the step forward, as the page's dock draws them on a step. */
     readonly actions: CookingDockActionsProps;
-    readonly step: CookingStepProps;
-    /** The next step's one-line preview for the pinned foot; absent once every line is ticked and on the last step. */
-    readonly preview?: CookingPreviewView;
-    /** What the live region says after a move. */
-    readonly announcement: string;
-    /** How many times the cook has moved between steps: the live region speaks only after a move. */
+    /** How many times the cook has moved between steps: the focus follows a move, never a tick. */
     readonly moves: number;
     readonly goForward: () => void;
     /** Back on step 1 leaves through `onLeave`. */
@@ -88,8 +74,6 @@ export function useCookingSessionScreen({
     const locale = useLocale();
     const session = useCookingSession({ recipeId: recipe.id, steps: recipe.steps });
     const { keepAwakeAvailable } = useCookingKeepAwake(session.status, holding !== undefined);
-    // The step whose ticked lines are open. Held as a step, not a flag, so Show is closed again on every other step.
-    const [openTickedStep, setOpenTickedStep] = useState<number | null>(null);
     const { place: where } = session;
     const values = { current: where.position, total: where.total };
     const place = fillTemplate(copy.top.place, values);
@@ -99,42 +83,21 @@ export function useCookingSessionScreen({
         fillTemplate(pageCopy.placeShort, values),
         ...(where.total < 10 ? [] : [fillTemplate(pageCopy.placeSlash, values)]),
     ];
-    const { step, preview } = cookingStepViewOf({
-        session,
-        copy,
-        locale,
-        label: place,
-        expanded: openTickedStep === where.position,
-        onToggleShow: () => {
-            setOpenTickedStep((open) => (open === where.position ? null : where.position));
-        },
-    });
-    const focusText = session.focusLine === null ? undefined : session.step.lines[session.focusLine];
-    const placed =
-        focusText === undefined
-            ? fillTemplate(copy.step.announceNoLine, { current: where.position, total: where.total })
-            : fillTemplate(copy.step.announce, { current: where.position, total: where.total, line: focusText });
     const finished =
         cookingSessionStateOf({ sessionStatus: session.status, everyLineTicked: session.everyLineTicked }).kind ===
         'done';
-    // A move is a change of the step shown (or into Done), because the kept record answers after the press. The words are
-    // fixed AT the move: a tick changes the focus line, and a tick is not a move. State replaced during render when the
-    // step changes is the documented way to keep a value from the render it changed in.
-    // Done is one place: the step stored under it may change while Cook it again is being written.
+    // A move is a change of the step shown (or into Done), because the kept record answers after the press, and a tick
+    // is not a move. State replaced during render when the step changes is the documented way to keep a value from the
+    // render it changed in. Done is one place: the step stored under it may change while Cook it again is being written.
     const at = finished ? 'done' : String(where.position);
-    const [spoken, setSpoken] = useState<{ readonly at?: string; readonly moves: number; readonly text: string }>({
-        moves: 0,
-        text: '',
-    });
+    const [seen, setSeen] = useState<{ readonly at?: string; readonly moves: number }>({ moves: 0 });
 
-    const moved = !session.loading && spoken.at !== at;
-    // Read by this render, not the next: the focus recovery must see the move and the leaving of Done together.
-    let words = spoken;
+    // Read by this render, not the next: the focus request must see the move and the leaving of Done together.
+    let count = seen;
 
-    if (moved) {
-        words = spoken.at === undefined ? { at, moves: 0, text: '' } : { at, moves: spoken.moves + 1, text: placed };
-        setSpoken(words);
-        setOpenTickedStep(null);
+    if (!session.loading && seen.at !== at) {
+        count = { at, moves: seen.at === undefined ? 0 : seen.moves + 1 };
+        setSeen(count);
     }
 
     // The tap on Finish must not also choose a Done action (S24, D15), so Done ignores a press until it has settled.
@@ -156,7 +119,7 @@ export function useCookingSessionScreen({
             onLeave();
         }
     };
-    // Starting over lands on step 1 like a Next does, so it is announced like one.
+    // Starting over lands on step 1 like a Next does, so it counts as a move.
     const cookAgainSettled = (): void => {
         if (settled) {
             session.cookAgain();
@@ -182,11 +145,7 @@ export function useCookingSessionScreen({
             },
         },
         exit: exitOf(copy.top, onLeave),
-        nav: navOf({ place: where, everyLineTicked: session.everyLineTicked, copy: copy.nav }),
-        step,
-        ...(preview === undefined ? {} : { preview }),
-        announcement: words.text,
-        moves: words.moves,
+        moves: count.moves,
         goForward: session.next,
         goBack,
         hasPrevious: where.previous !== null,
@@ -196,8 +155,6 @@ export function useCookingSessionScreen({
                   title: pluralOf(copy.done.title, where.total, locale),
                   enjoy: fillTemplate(copy.done.enjoy, { recipe: recipe.title }),
                   ...(keepAwakeAvailable ? screenLineOf(holding, recipe, copy) : {}),
-                  backToRecipe: { label: copy.done.backToRecipe, onPress: leaveSettled },
-                  cookAgain: { label: copy.done.cookAgain, onPress: cookAgainSettled },
                   actions: {
                       quiet: { label: copy.done.cookAgain, icon: 'rotateCcw', onPress: cookAgainSettled },
                       primary: {

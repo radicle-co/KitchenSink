@@ -10,6 +10,7 @@ export const AndroidImportance = { NONE: 2, HIGH: 6 };
 export const SchedulableTriggerInputTypes = { DATE: 'date' };
 
 const subscription = { remove: () => undefined };
+
 const record = (call: string) => () => {
     expoNotificationsCalls.push(call);
 
@@ -23,11 +24,13 @@ export const clearLastNotificationResponse = () => undefined;
 export const getPermissionsAsync = () => Promise.resolve({ status: 'undetermined', granted: false, canAskAgain: true });
 export const requestPermissionsAsync = record('requestPermissionsAsync');
 export const getNotificationChannelAsync = () => Promise.resolve(null);
+
 export const setNotificationChannelAsync = (_id: string, { name }: { readonly name: string }) => {
     expoNotificationsCalls.push(`setNotificationChannelAsync:${name}`);
 
     return Promise.resolve();
 };
+
 export const getAllScheduledNotificationsAsync = () => Promise.resolve([]);
 export const scheduleNotificationAsync = record('scheduleNotificationAsync');
 export const cancelScheduledNotificationAsync = record('cancelScheduledNotificationAsync');

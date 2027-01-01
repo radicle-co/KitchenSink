@@ -54,6 +54,7 @@ const OURS = request({ run: ALERT.run, endsAt: ALERT.endsAt });
 const STRANGE = request({ url: 'https://example.com' }, 'someone-else');
 
 const response = (of: unknown, date = 1) => ({ notification: { date, request: of } });
+
 const emit = (listeners: Set<Listener>, event: unknown) => {
     listeners.forEach((listener) => {
         listener(event);

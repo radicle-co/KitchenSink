@@ -142,6 +142,7 @@ describe('createTimerAlerts: one end, one signal', () => {
 
                 world.fake.pending.delete(ID);
                 await settled();
+
                 if (alert !== undefined) {
                     world.fake.pending.set(ID, alert);
                 }

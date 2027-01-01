@@ -218,6 +218,43 @@ describe('paidCall', () => {
         expect(() => assertAffordable(run.ledger, 2 * WORST, [WORST])).toThrow(/stay under/);
     });
 
+    /** The bound of the usual request, as counted for {@link WORST}. */
+    const BOUND = 1_159;
+
+    it.each([
+        { name: 'exactly the reserved bound', inputTokens: BOUND, kind: 'attempt' },
+        { name: 'one token over it', inputTokens: BOUND + 1, kind: 'stopRun' },
+    ])('with $name counted', async ({ inputTokens, kind }) => {
+        const usage = { inputTokens, outputTokens: 1, totalTokens: inputTokens + 1 };
+
+        await expect(setUp(answering(converseResponseWith('Heat.', { usage }))).call()).resolves.toMatchObject({
+            kind,
+        });
+    });
+
+    it('settles input that came from the cache at its real cost', async () => {
+        const usage = { inputTokens: 0, cacheReadInputTokens: 500, outputTokens: 10, totalTokens: 510 };
+        const { call, spent } = setUp(answering(converseResponseWith('Heat.', { usage })));
+
+        await call();
+
+        // 500 at 0.20 and 10 at 3.20 dollars a million.
+        expect(spent()).toBe(100 + 32);
+    });
+
+    it('counts throttled and unavailable replies toward the same five', async () => {
+        const send = vi
+            .fn<ConverseTransport>(failing('ServiceUnavailableException'))
+            .mockImplementationOnce(failing('ThrottlingException'))
+            .mockImplementationOnce(failing('ThrottlingException'))
+            .mockImplementationOnce(failing('ThrottlingException'));
+        const { call, spent } = setUp(send);
+
+        await expect(call()).resolves.toEqual({ kind: 'stopRun', why: 'fiveRefusals' });
+        expect(send).toHaveBeenCalledTimes(5);
+        expect(spent()).toBe(2 * WORST);
+    });
+
     it.each([
         { name: 'a text and no output token', usage: { inputTokens: 660, outputTokens: 0, totalTokens: 660 } },
         { name: 'no input token at all', usage: { inputTokens: 0, outputTokens: 42, totalTokens: 42 } },

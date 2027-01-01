@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -40,6 +40,14 @@ describe('assertPrivateFolder', () => {
         }
 
         expect(() => assertPrivateFolder(inside)).toThrow(/git/);
+    });
+
+    it.each([0o750, 0o770])('refuses a folder of mode %s, which its group can read', (mode) => {
+        const folder = makeFolder();
+
+        chmodSync(folder, mode);
+
+        expect(() => assertPrivateFolder(folder)).toThrow(/700/);
     });
 
     it('refuses a folder that others can read, and takes a private one', () => {

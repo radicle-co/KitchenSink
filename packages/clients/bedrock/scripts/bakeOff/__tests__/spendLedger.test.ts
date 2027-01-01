@@ -107,6 +107,14 @@ describe('the money keeper', () => {
         expect(() => openLedger(folder, { newLedger: true, alreadySpentMicros: 0 })).toThrow(/answers/);
     });
 
+    it('makes a ledger beside an answers file that is empty', () => {
+        const folder = makeFolder();
+
+        writeFileSync(join(folder, 'answers.jsonl'), '');
+
+        expect(openLedger(folder, { newLedger: true, alreadySpentMicros: 0 }).spentMicros(0)).toBe(0);
+    });
+
     describe('a torn line', () => {
         it('counts a torn reservation at the larger of the largest reservation and the next worst case', () => {
             const { folder, ledger } = fresh();

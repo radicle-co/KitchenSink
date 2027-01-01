@@ -37,6 +37,12 @@ describe('CANDIDATES', () => {
         expect(settingsDigest({ ...CALL_SETTINGS, ...change })).not.toBe(settingsDigest(CALL_SETTINGS));
     });
 
+    it('gives settings with another deadline another digest', () => {
+        const other = Object.assign({ ...CALL_SETTINGS }, { requestTimeoutMs: 1 });
+
+        expect(settingsDigest(other)).not.toBe(settingsDigest(CALL_SETTINGS));
+    });
+
     it('gives settings without the service tier another digest', () => {
         const { serviceTier, ...without } = CALL_SETTINGS;
 

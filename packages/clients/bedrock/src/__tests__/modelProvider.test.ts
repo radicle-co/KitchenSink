@@ -14,6 +14,7 @@ describe('isRefusedModelId', () => {
         // A region prefix that nobody listed here is refused all the same.
         'jp.anthropic.claude-sonnet-4-5-v1:0',
         'US.Anthropic.claude-x',
+        'us.amazon.ANTHROPIC.x',
         `${ARN}::foundation-model/anthropic.claude-3-haiku-20240307-v1:0`,
         `${ARN}:123456789012:inference-profile/us.anthropic.claude-haiku-4-5-20251001-v1:0`,
     ])('refuses the Anthropic id %s', (id) => {
@@ -39,6 +40,7 @@ describe('isRefusedModelId', () => {
         'mistral.mistral-large-3-675b-instruct',
         'openai.gpt-oss-120b-1:0',
         `${ARN}::foundation-model/amazon.nova-pro-v1:0`,
+        `${ARN}:123456789012:inference-profile/us.amazon.nova-pro-v1:0`,
     ])('lets the honest id %s pass', (id) => {
         expect(isRefusedModelId(id)).toBe(false);
     });

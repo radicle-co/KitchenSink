@@ -97,6 +97,15 @@ describe('startRun', () => {
         expect(readdirSync(asked.folder)).toEqual([]);
     });
 
+    it('starts with other variables beside the profile', () => {
+        const env = { ...GOOD_ENV, PATH: '/usr/bin', HOME: '/nonexistent' };
+        const transportOf = transports().mockImplementation(createBedrockTransport);
+
+        startRun(options(), env, transportOf).close();
+
+        expect(transportOf).toHaveBeenCalledTimes(1);
+    });
+
     it('refuses a data folder inside a git work tree', () => {
         const transportOf = transports();
         const asked = options();

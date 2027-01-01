@@ -153,6 +153,10 @@ interface RefSite {
  * `sanctioned` to make the ceiling assertion pass — lower the ceiling by fixing the ref.
  */
 const REF_SITES: Readonly<Record<string, RefSite>> = {
+    'featuresCooking/page/CookingEnd': {
+        verdict: 'sanctioned',
+        why: "ONE `useRef`, the host node around Done's title. Its sole use is `moveScreenReaderFocus` when the screen's focus store asks for the title, the imperative screen-reader API with no declarative form. It moves the reading cursor only, and nothing renders from it.",
+    },
     'designSystem/actionMenu/ActionMenu': {
         verdict: 'sanctioned',
         why: 'One node handle, the trigger, for `.focus()` on a host focus request and before a held item runs, so a dialog that item opens records the trigger as its return target. `.focus()` has no declarative form, and Radix owns every other focus move.',

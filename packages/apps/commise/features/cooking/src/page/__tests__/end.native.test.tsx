@@ -39,7 +39,7 @@ describe('CookingEnd', () => {
         expect(screen.getByRole('region').textContent).toBe('All doneSoup. Enjoy it.');
     });
 
-    it('heads the view, and takes the focus when the store asks for it', () => {
+    it('heads the view, and takes the focus only when the store asks for it', () => {
         const store = createFocusRequestStore();
         render(
             <FocusRequestProvider store={store}>
@@ -48,13 +48,13 @@ describe('CookingEnd', () => {
         );
 
         expect(screen.getByRole('heading', { level: 1, name: 'All done' })).toBeTruthy();
-        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledTimes(1);
-        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledWith(expect.anything(), 'focus');
+        expect(AccessibilityInfo.sendAccessibilityEvent).not.toHaveBeenCalled();
 
         act(() => {
             store.request(COOKING_DONE_TITLE_FOCUS_ID);
         });
 
-        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledTimes(2);
+        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledTimes(1);
+        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledWith(expect.anything(), 'focus');
     });
 });

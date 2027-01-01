@@ -5,9 +5,9 @@
  * @pattern Adapter — the title's focus target over the platform's screen-reader focus, an external system
  */
 import { useFocusTarget } from '@commise/ui/focus-request';
-import { moveScreenReaderFocus, useScreenReaderFocusOnMount } from '@commise/ui/screen-reader-focus';
+import { moveScreenReaderFocus } from '@commise/ui/screen-reader-focus';
 import { ScrollerText } from '@commise/ui/scroller-text';
-import type { FC } from 'react';
+import { useRef, type FC } from 'react';
 import { View } from 'react-native';
 import { YStack } from 'tamagui';
 
@@ -17,12 +17,12 @@ import type { CookingEndProps } from './dockProps.js';
 import { frameEdges } from './pageLayout.js';
 
 /**
- * The end view. Mounting it moves the screen reader onto its title.
+ * The end view. The screen's focus store asks for its title when Done opens.
  *
  * @componentKind orchestration
  */
 export const CookingEnd: FC<CookingEndProps> = ({ title, enjoy, screenNote }) => {
-    const heading = useScreenReaderFocusOnMount<View>();
+    const heading = useRef<View>(null);
     const { side } = frameEdges(useCookingRoom()).header;
 
     // Native reports no keyboard focus for a screen-reader move, so `take` says false.
@@ -41,7 +41,7 @@ export const CookingEnd: FC<CookingEndProps> = ({ title, enjoy, screenNote }) =>
             paddingHorizontal={side}
             paddingVertical="$5"
         >
-            {/* The mount hook takes a host node, which a Tamagui Text's ref is not typed as. */}
+            {/* The focus move takes a host node, which a Tamagui Text's ref is not typed as. */}
             <View ref={heading} accessible role="heading" aria-level={1}>
                 <ScrollerText typeRole="largeTitle" color="$ink">
                     {title}

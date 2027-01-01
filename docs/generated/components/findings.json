@@ -6,7 +6,7 @@
         "missing-component-doc": 161,
         "missing-module-doc": 24,
         "platform-singleton": 126,
-        "ref-api": 25,
+        "ref-api": 26,
         "undeclared-kind": 176,
         "undocumented-prop": 257
     },
@@ -6998,6 +6998,16 @@
             "message": "props carry no JSDoc description",
             "evidence": [
                 "scrollerLabel"
+            ]
+        },
+        {
+            "rule": "ref-api",
+            "severity": "violation",
+            "component": "featuresCooking/page/CookingEnd",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingEnd.native.tsx",
+            "message": "refs are near-forbidden; permitted only to wrap an external non-declarative system",
+            "evidence": [
+                "useRef"
             ]
         },
         {

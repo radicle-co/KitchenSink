@@ -2536,7 +2536,7 @@
                             "text": "Adapter — the title's focus target over the platform's screen-reader focus, an external system"
                         }
                     ],
-                    "description": "The end view. Mounting it moves the screen reader onto its title.",
+                    "description": "The end view. The screen's focus store asks for its title when Done opens.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -2574,7 +2574,9 @@
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         }
                     ],
-                    "usesRefApi": [],
+                    "usesRefApi": [
+                        "useRef"
+                    ],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "orchestration"
                 }

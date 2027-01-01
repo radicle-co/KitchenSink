@@ -179,6 +179,16 @@ describe('a move the cook did not make', () => {
         expect(spoken()).toEqual([]);
     });
 
+    it('is sent to Done’s title once after Finish', async () => {
+        await open();
+        await press(/^Next step/u);
+        await press(/^Next step/u);
+        vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
+        await press('Finish');
+
+        expect(spoken()).toEqual(['All 3 steps done']);
+    });
+
     it('goes to step 1’s words after Cook it again, from a session finished on step 3', async () => {
         await open();
         await press(/^Next step/u);

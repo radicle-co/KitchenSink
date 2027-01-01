@@ -48,6 +48,7 @@ const TEXT_ATTRIBUTE = /\[(?:aria-label|name|title|alt)="/u;
 /** The trace data entries that hold an element description. */
 const ELEMENT_ATTRIBUTE = /^(?:lcp\.element|cls\.source\.\d+)$/u;
 
+/** What follows an attribute value, given the text after its opening quote: nothing when the value never closes. Pure. */
 const textAfterValue = (part: string): string => {
     const end = part.lastIndexOf('"]');
 

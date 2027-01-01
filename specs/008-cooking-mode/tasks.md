@@ -388,9 +388,10 @@ Short names: `cooking` = `packages/apps/commise/features/cooking/src`, `ui` = `p
 
 ## Home cards (added 2026-12-31)
 
-The cards for "Pick up where you left off" are plan 0006-r2 of the build squad. Its parts merge before the screen that uses them. The column
-"Built by" names the plan's unit, and "Wired by" names the unit and the file that will import the part. `TimerLine` and `timeLeftFraction`, which
-the cards also use, are in the table of the cooking page redesign above.
+The cards for "Pick up where you left off" come in five units. U0 is the strip of cards. U2a is "End this session" with its Undo. U2b is the
+section with its cards. U3 puts the section on Home, and ships in one pull request with U2b. U4a is the page of a deleted recipe that still has a
+session. U0 and U2a merge before the screen that uses them. The column "Wired by" names the unit and the file that will import the part.
+`TimerLine` and `timeLeftFraction`, which the cards also use, are in the table of the cooking page redesign above.
 
 **Deferral, 2026-12-31.** The exports in this table have no caller on purpose until the unit in the column "Wired by" merges, at the latest on
 2027-01-10. A part that still has no caller after that date is removed.

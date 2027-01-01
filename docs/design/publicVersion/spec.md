@@ -461,7 +461,8 @@ Attempts are counted by a holder, 3 in total: the import item while the job is a
 
 A cook can share a recipe that another person gave them, once that person agreed (FR-093 of `specs/003B-public-rewrite/spec.md`, ADR-0109). All of this is
 off until its switch is on, and the switch waits until the words are confirmed (§7.5). With the switch off, every
-screen is today’s, except that a recipe confirmed earlier stays public and keeps its name. Today’s screens also stand with the switch on for a recipe whose `giverPermission` is `unavailable`.
+screen is today’s, with one exception: a recipe confirmed earlier stays public and keeps its name, and its cook still has
+"Remove name", because the switch never turns that off. Today’s screens also stand with the switch on for a recipe whose `giverPermission` is `unavailable`.
 
 **The place.** One place: the Public row of "Who can see it" in the editor. The boxes stand inside the row, outside the label of
 its radio. Nothing is ticked for the cook.

@@ -261,15 +261,16 @@ const ofOneLanguage = (recipe: Fixture): boolean =>
 const isLonger = (recipe: Fixture): boolean => recipe.steps.length >= 3;
 
 /**
- * Recipes of one language that are answered with another one, each accepted by name by the product owner.
- * `ku-long-1`: the detector reads this Kurdish text as Basque with confidence, which no threshold repairs.
+ * The one recipe of the held-out part that is answered with another language: the detector reads this Kurdish text as
+ * Basque with confidence, which no threshold repairs. Accepted by the product owner while nothing calls the vote.
  */
-const ACCEPTED_WRONG: ReadonlySet<string> = new Set(['ku-long-1']);
+const isAcceptedWrong = (recipe: Fixture): boolean => recipe.id === 'ku-long-1' && bar.includes(recipe);
 
 /**
- * How many longer recipes of the held-out part, pasted, may end "not sure" (Malay, Hindi and Marathi apart, which
- * mostly do). The product owner's bar was 1 in 50; he accepted this count, mostly Russian and Bulgarian, which a page
- * that names its language decides.
+ * How many longer recipes of the held-out part, pasted, end "not sure" (Malay, Hindi and Marathi apart, which mostly
+ * do). It is this detector version's number, not a good one: the product owner's bar was 1 in 50. Most of them are
+ * Russian and Bulgarian, where the best guess is right with too small a margin, and a page that names the language
+ * decides them.
  */
 const MOST_UNSURE = 16;
 
@@ -295,7 +296,7 @@ describe('the calibration', () => {
         const wrong = [...setting, ...bar].filter(
             (recipe) =>
                 ofOneLanguage(recipe) &&
-                !ACCEPTED_WRONG.has(recipe.id) &&
+                !isAcceptedWrong(recipe) &&
                 pagesOf(recipe).some((page) => ![recipe.language, 'unsure'].includes(answer(recipe, page))),
         );
 
@@ -305,7 +306,7 @@ describe('the calibration', () => {
     const withLine = (line: string): string[] =>
         bar
             .filter((recipe) => ofOneLanguage(recipe) && isLonger(recipe) && recipe.language !== 'en')
-            .filter((recipe) => !ACCEPTED_WRONG.has(recipe.id))
+            .filter((recipe) => !isAcceptedWrong(recipe))
             .flatMap((recipe) =>
                 [undefined, recipe.pageLanguage].flatMap((page) => {
                     const got = answer(recipe, page, [line]);

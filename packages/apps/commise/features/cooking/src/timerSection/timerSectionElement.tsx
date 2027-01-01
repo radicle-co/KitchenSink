@@ -112,6 +112,8 @@ function rowElement(
 
     switch (row.kind) {
         case 'running':
+        // falls through
+
         case 'paused': {
             const Row = row.kind === 'running' ? RunningTrayRow : PausedTrayRow;
             const press = row.kind === 'running' ? model.pause : model.resume;

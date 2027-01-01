@@ -3,9 +3,9 @@ import { timerSectionMessages } from '../timerSectionMessages.js';
 import type { TimerRecipe, TrayRowsInput } from '../trayRows.js';
 import { NOW, STEPS } from './makeSectionTimers.js';
 
-export const SOUP: TimerRecipe = { title: 'Soup', steps: STEPS };
+const SOUP: TimerRecipe = { title: 'Soup', steps: STEPS };
 
-export const CRUMBLE: TimerRecipe = { ...SOUP, title: 'Apple crumble' };
+const CRUMBLE: TimerRecipe = { ...SOUP, title: 'Apple crumble' };
 
 const recipes: Readonly<Record<string, TimerRecipe>> = { r1: SOUP, r2: CRUMBLE };
 

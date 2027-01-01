@@ -5,7 +5,7 @@
 import type { LocalizedMessages, PluralText } from '@commise/i18n';
 
 /** A sentence that differs for a finger and a mouse. */
-export interface PressWords {
+interface PressWords {
     readonly tap: string;
     readonly click: string;
 }
@@ -38,6 +38,12 @@ export interface TimerSectionMessages {
         readonly ringing: string;
         /** Spoken (contains `{names}`, `{ago}`). */
         readonly ended: string;
+        /** A running timer of another recipe (contains `{name}`, `{recipe}`). */
+        readonly nameWithRecipe: string;
+        /** Two sentences, one after the other (contains `{first}`, `{next}`). */
+        readonly sentences: string;
+        /** The end of the spoken words (contains `{words}`). */
+        readonly lastSentence: string;
         /** Spoken, the first and the last words of the section's name. */
         readonly timers: string;
         readonly open: string;
@@ -77,6 +83,8 @@ export interface TimerSectionMessages {
         readonly stop: string;
         /** The spoken "+ 5 min" (contains `{label}`). */
         readonly addA11y: string;
+        /** Spoken, a row and then its step or recipe (contains `{words}`, `{place}`). */
+        readonly spokenPlace: string;
     };
     /** The one hint of the first timer. */
     readonly hint: {
@@ -128,6 +136,9 @@ export const timerSectionMessages: LocalizedMessages<TimerSectionMessages> = {
             running: '{count} running',
             ringing: '{names} done',
             ended: '{names} done, {ago}',
+            nameWithRecipe: '{name}, {recipe}',
+            sentences: '{first}. {next}',
+            lastSentence: '{words}.',
             timers: 'Timers',
             open: 'Open',
             silenceAndOpen: 'Silence and open',
@@ -152,6 +163,7 @@ export const timerSectionMessages: LocalizedMessages<TimerSectionMessages> = {
             undoA11y: 'Undo, {label} timer',
             stop: 'Stop',
             addA11y: '+ 5 min, {label} timer',
+            spokenPlace: '{words}, {place}',
         },
         hint: {
             tap: 'Tap it below to pause or cancel.',

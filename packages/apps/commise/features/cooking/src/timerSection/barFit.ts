@@ -46,33 +46,7 @@ export interface BarForm {
     readonly ago: boolean;
 }
 
-/** Parts of one line of a waiting bar, one sentence each. Pure. */
-const sentences = (parts: readonly (string | undefined)[]): string =>
-    parts.filter((part) => part !== undefined && part !== '').join('. ');
-
 type WaitingBar = Extract<SectionBar, { kind: 'done' | 'ringing' }>;
-
-/**
- * What stands before the action of a done or ringing bar: "done" for several names, else the other recipe, and how
- * long ago.
- *
- * @param bar - The closed bar.
- * @param ago - "2 min ago", when it is drawn.
- * @returns The words, empty when there are none. Pure.
- */
-export const beforeActionOf = (bar: WaitingBar, ago: string | undefined): string =>
-    sentences(bar.waiting === undefined ? [ago, bar.recipe] : [bar.doneWord, ago]);
-
-/**
- * The action on one line with what stands before it, as it is measured and as it is drawn.
- *
- * @param bar - The closed bar.
- * @param ago - "2 min ago", when it is drawn.
- * @param action - The action's label.
- * @returns The line. Pure.
- */
-export const actionLineOf = (bar: WaitingBar, ago: string | undefined, action: string): string =>
-    sentences([beforeActionOf(bar, ago), action]);
 
 /** The width of words set in a type role at the cook's text size. */
 const widthOf = (text: string, face: LabelFace, role: BarRole, scale: number): number =>
@@ -139,7 +113,9 @@ function countingForm(bar: Extract<SectionBar, { kind: 'counting' }>, space: Bar
 
 /** A name for one waiting timer stays, in its short form or wrapped (spec 7); several give way to `waiting`. */
 function doneName(bar: WaitingBar, room: number, nameWidth: (label: string) => number): BarForm['name'] {
-    if (nameWidth(bar.names.map(([first]) => first).join(', ')) <= room) {
+    const [long] = bar.name;
+
+    if (nameWidth(long) <= room) {
         return 'inline';
     }
 
@@ -147,7 +123,7 @@ function doneName(bar: WaitingBar, room: number, nameWidth: (label: string) => n
         return 'none';
     }
 
-    return bar.names.at(0)?.at(1) === undefined ? 'inline' : 'short';
+    return bar.name.at(1) === undefined ? 'inline' : 'short';
 }
 
 /** The done or ringing bar: the bell, the name with "done" and the count, and the action under them. */
@@ -156,30 +132,27 @@ function doneForm(bar: WaitingBar, space: BarSpace): BarForm {
     const room = space.width - BELL_PX - BELL_GAP_PX;
     const gap = lineGap('timerFigure', scale);
     const nameRole = isNarrowPage(space.pageWidth, scale) ? 'timerNameNarrow' : 'timerFigure';
-    const several = bar.waiting !== undefined;
-    const done = several ? 0 : gap / 2 + widthOf(bar.doneWord, 'interSemibold', 'bodyStrong', scale);
+    const done = bar.waiting !== undefined ? 0 : gap / 2 + widthOf(bar.doneWord, 'interSemibold', 'bodyStrong', scale);
     const nameWidth = (label: string): number => widthOf(label, 'manropeSemibold', nameRole, scale) + done;
     const name = doneName(bar, room, nameWidth);
-    const shown = bar.names.map((labels) => labels[name === 'short' ? 1 : 0] ?? labels[0]).join(', ');
+    const shown = bar.name[name === 'short' ? 1 : 0] ?? bar.name[0];
     const count =
         name === 'none'
             ? 'none'
             : (countForms(bar, scale).find(({ width: own }) => nameWidth(shown) + gap + own <= room)?.form ?? 'none');
-    const fits = (ago: string | undefined, action: string): boolean =>
-        widthOf(actionLineOf(bar, ago, action), 'interSemibold', 'bodyStrong', scale) <= room;
-    const [long] = bar.action;
-    const short = bar.action.at(1);
+    const fits = (line: string): boolean => widthOf(line, 'interSemibold', 'bodyStrong', scale) <= room;
     const fixed = { count, name, nameRole } as const;
+    const { plain, withAgo } = bar.lines;
 
     if (bar.kind === 'done') {
-        return { ...fixed, action: fits(undefined, long) ? 'inline' : 'ownRow', ago: fits(bar.ago, long) };
+        return { ...fixed, action: fits(plain.inline) ? 'inline' : 'ownRow', ago: fits(withAgo.inline) };
     }
 
-    if (fits(undefined, long)) {
+    if (fits(plain.inline)) {
         return { ...fixed, action: 'inline', ago: false };
     }
 
-    return { ...fixed, action: short !== undefined && fits(undefined, short) ? 'short' : 'ownRow', ago: false };
+    return { ...fixed, action: bar.shortLine !== undefined && fits(bar.shortLine) ? 'short' : 'ownRow', ago: false };
 }
 
 /**

@@ -1,7 +1,7 @@
 /**
  * What each part of the section is drawn with.
  *
- * Mutation lens: take the long name where the fit asked for the short one, drop "ago" or the other recipe from the lines,
+ * Mutation lens: take the long name where the fit asked for the short one, take the line without "ago" where the fit kept it,
  * join a line the fit put on its own row, or lose the count's form, and a row fails.
  */
 import { describe, expect, it } from 'vitest';
@@ -23,12 +23,15 @@ const counting: Extract<SectionBar, { kind: 'counting' }> = {
 
 const done: Extract<SectionBar, { kind: 'done' | 'ringing' }> = {
     kind: 'ringing',
-    names: [['Garlic', 'Step 3']],
-    recipe: 'Crumble',
+    name: ['Garlic', 'Step 3'],
     waiting: undefined,
-    ago: '2 min ago',
     doneWord: 'done',
-    action: ['Tap to silence', 'Silence'],
+    action: 'Tap to silence',
+    lines: {
+        plain: { before: 'Crumble', inline: 'Crumble. Tap to silence' },
+        withAgo: { before: '2 min ago. Crumble', inline: '2 min ago. Crumble. Tap to silence' },
+    },
+    shortLine: 'Crumble. Silence',
     count,
     spoken: 's',
 };
@@ -54,7 +57,7 @@ describe('countingPropsOf', () => {
 });
 
 describe('doneBarTextOf', () => {
-    it('names the timer with "done", and joins the other recipe and the action', () => {
+    it('names the timer with "done", and draws the joined line', () => {
         expect(doneBarTextOf(done, form)).toEqual({
             name: 'Garlic',
             nameRole: 'timerName',
@@ -63,34 +66,30 @@ describe('doneBarTextOf', () => {
         });
     });
 
-    it('puts the action on its own row, and takes its short form', () => {
+    it('takes the short name, and the first where there is no short one', () => {
+        expect(doneBarTextOf(done, { ...form, name: 'short' }).name).toBe('Step 3');
+        expect(doneBarTextOf({ ...done, name: ['Garlic'] }, { ...form, name: 'short' }).name).toBe('Garlic');
+    });
+
+    it('puts the action on its own row, and takes the short line', () => {
         expect(doneBarTextOf(done, { ...form, action: 'ownRow' }).lines).toEqual(['Crumble', 'Tap to silence']);
         expect(doneBarTextOf(done, { ...form, action: 'short' }).lines).toEqual(['Crumble. Silence']);
     });
 
-    it('says how long ago first for one ended timer, only when the fit keeps it', () => {
-        const ended = { ...done, kind: 'done', action: ['Tap to open'] } as const;
-
-        expect(doneBarTextOf(ended, { ...form, ago: true }).lines).toEqual(['2 min ago. Crumble. Tap to open']);
-        expect(doneBarTextOf(ended, form).lines).toEqual(['Crumble. Tap to open']);
+    it('says how long ago only when the fit keeps it', () => {
+        expect(doneBarTextOf(done, { ...form, ago: true }).lines).toEqual(['2 min ago. Crumble. Tap to silence']);
     });
 
-    it('puts "done" before "ago" for several, and gives the count for names that do not fit', () => {
-        const several = {
-            ...done,
-            kind: 'done',
-            names: [['Garlic'], ['Rice']],
-            recipe: undefined,
-            waiting: '2 timers',
-            action: ['Tap to open'],
-        } as const;
+    it('leaves the row before the action out when nothing stands there', () => {
+        const bare = { ...done, lines: { ...done.lines, plain: { before: undefined, inline: 'Tap to silence' } } };
 
-        expect(doneBarTextOf(several, { ...form, ago: true })).toEqual({
-            name: 'Garlic, Rice',
-            nameRole: 'timerName',
-            doneWord: undefined,
-            lines: ['done. 2 min ago. Tap to open'],
-        });
+        expect(doneBarTextOf(bare, { ...form, action: 'ownRow' }).lines).toEqual(['Tap to silence']);
+    });
+
+    it('drops "done" for several, and gives the count for names that do not fit', () => {
+        const several = { ...done, name: ['Garlic, Rice'] as const, waiting: '2 timers' };
+
+        expect(doneBarTextOf(several, form)).toMatchObject({ name: 'Garlic, Rice', doneWord: undefined });
         expect(doneBarTextOf(several, { ...form, name: 'none' }).name).toBe('2 timers');
     });
 });

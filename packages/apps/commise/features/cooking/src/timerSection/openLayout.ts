@@ -63,7 +63,7 @@ export function doneWordsLinesOf({ lines, range }: DoneWords, { width, scale }: 
 }
 
 /** The words and labels of the Finish question. */
-export interface FootQuestion {
+interface FootQuestion {
     readonly words: string;
     readonly stop: string;
     readonly keep: string;

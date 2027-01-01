@@ -13,7 +13,7 @@ import type { TimerIdentity, TrayRow, TrayRowsInput } from './trayRows.js';
 import { agoText, spokenTimeLeft, timeText } from './timeText.js';
 
 /** The count of timers, shown only for two or more. */
-export interface TimerCount {
+interface TimerCount {
     readonly n: number;
     readonly words: string;
 }
@@ -22,6 +22,12 @@ export interface TimerCount {
 interface BarBase {
     readonly count: TimerCount | undefined;
     readonly spoken: string;
+}
+
+/** One line of a done or ringing bar: `inline` is `before` and then the action. */
+interface BarLine {
+    readonly before: string | undefined;
+    readonly inline: string;
 }
 
 /** The closed bar. */
@@ -37,15 +43,17 @@ export type SectionBar = BarBase &
         | {
               /** `done`: ended and not sounding. `ringing`: sounding. */
               readonly kind: 'done' | 'ringing';
-              /** A timer of another recipe has one form; else "Step n" is the second. */
-              readonly names: readonly Labels[];
-              /** The other recipe of the one waiting timer; the rows name each one of several. */
-              readonly recipe: string | undefined;
+              /** All names joined; one timer of this recipe has "Step n" as its second form. */
+              readonly name: Labels;
               /** "2 timers", for two or more waiting: it stands for names that do not fit. */
               readonly waiting: string | undefined;
-              readonly ago: string;
               readonly doneWord: string;
-              readonly action: Labels;
+              /** The action on a row of its own. */
+              readonly action: string;
+              /** The line with the action, without and with how long ago. */
+              readonly lines: { readonly plain: BarLine; readonly withAgo: BarLine };
+              /** What stands before the action, then "Silence"; only while ringing. */
+              readonly shortLine: string | undefined;
           }
     );
 
@@ -86,7 +94,9 @@ function doneBar(
     const all = waiting.map((timer) => timerIdentityOf(timer, input));
     const count = countOf(input);
     const since = agoText(nowMs - lead.endedAt, copy.ago);
-    const names = all.map(({ name }) => name).join(', ');
+    const names = new Intl.ListFormat(input.locale, { type: 'unit', style: 'short' }).format(
+        all.map(({ name }) => name),
+    );
     const several = waiting.length > 1;
     const together =
         ringing === undefined
@@ -101,17 +111,28 @@ function doneBar(
               ]
             : [together, several ? undefined : who.recipe];
     const last = ringing === undefined ? copy.bar.open : copy.bar.silenceAndOpen;
+    const action = ringing === undefined ? copy.bar.tapToOpen[press] : copy.bar.tapToSilence[press];
+    // What stands before the action: "done", then the "ago", for several; the "ago", then the other recipe, for one.
+    const opening = several ? copy.bar.done : who.recipe;
+    const ago = since ?? copy.bar.justNow;
+    const line = (before: string | undefined): BarLine => ({
+        before,
+        inline: sentences([before, action], copy),
+    });
 
     return {
         kind: ringing === undefined ? 'done' : 'ringing',
-        names: all.map((timer) => (timer.recipe === undefined ? labelsOf(timer, input) : [timer.name])),
-        ago: since ?? copy.bar.justNow,
+        name: several || who.recipe !== undefined ? [names] : labelsOf(who, input),
         doneWord: copy.bar.done,
-        action: ringing === undefined ? [copy.bar.tapToOpen[press]] : [copy.bar.tapToSilence[press], copy.bar.silence],
+        action,
+        lines: {
+            plain: line(opening),
+            withAgo: line(sentences(several ? [opening, ago] : [ago, opening], copy)),
+        },
+        shortLine: ringing === undefined ? undefined : sentences([opening, copy.bar.silence], copy),
         count,
-        recipe: several ? undefined : who.recipe,
         waiting: several ? pluralOf(copy.bar.count, waiting.length, input.locale) : undefined,
-        spoken: sentences([copy.bar.timers, ...said, count?.words, last]),
+        spoken: spokenBar([copy.bar.timers, ...said, count?.words, last], copy),
     };
 }
 
@@ -126,26 +147,39 @@ function countingBar(lead: RunningTimer | PausedTimer, input: SectionViewInput):
     return {
         kind: 'counting',
         time: timeText(left, cooking.duration),
-        name: who.recipe === undefined ? labelsOf(who, input) : [`${who.name}, ${who.recipe}`, who.name],
+        name:
+            who.recipe === undefined
+                ? labelsOf(who, input)
+                : [fillTemplate(copy.bar.nameWithRecipe, { name: who.name, recipe: who.recipe }), who.name],
         fraction: timeLeftFraction(lead, nowMs),
         pausedWord: lead.kind === 'paused' ? copy.bar.paused : undefined,
         count: countOf(input),
-        spoken: sentences([
-            copy.bar.timers,
-            fillTemplate(template, {
-                name: who.name,
-                remaining: spokenTimeLeft(left, cooking.duration, locale),
-            }),
-            who.recipe,
-            running < 2 ? undefined : fillTemplate(copy.bar.running, { count: running }),
-            copy.bar.open,
-        ]),
+        spoken: spokenBar(
+            [
+                copy.bar.timers,
+                fillTemplate(template, {
+                    name: who.name,
+                    remaining: spokenTimeLeft(left, cooking.duration, locale),
+                }),
+                who.recipe,
+                running < 2 ? undefined : fillTemplate(copy.bar.running, { count: running }),
+                copy.bar.open,
+            ],
+            copy,
+        ),
     };
 }
 
-/** Parts said one after another, each as its own sentence. */
-function sentences(parts: readonly (string | undefined)[]): string {
-    return `${parts.filter((part) => part !== undefined).join('. ')}.`;
+/** The parts that are there, one sentence after another. */
+function sentences(parts: readonly (string | undefined)[], { bar }: SectionViewInput['copy']): string {
+    return parts
+        .filter((part) => part !== undefined)
+        .reduce((first, next) => (first === '' ? next : fillTemplate(bar.sentences, { first, next })), '');
+}
+
+/** What the closed bar says aloud. */
+function spokenBar(parts: readonly (string | undefined)[], copy: SectionViewInput['copy']): string {
+    return fillTemplate(copy.bar.lastSentence, { words: sentences(parts, copy) });
 }
 
 /** The running timer that rings next, else the timer paused last. */

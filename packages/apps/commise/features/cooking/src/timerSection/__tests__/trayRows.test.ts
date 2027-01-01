@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { makeEndedAway, makePaused, makeRunning, NOW } from '../__fixtures__/makeSectionTimers.js';
 import { makeViewInput } from '../__fixtures__/makeViewInput.js';
+import { timerSectionMessages } from '../timerSectionMessages.js';
 import { trayRows } from '../trayRows.js';
 import type { TrayRowsInput } from '../trayRows.js';
 
@@ -43,6 +44,17 @@ describe('what a row says aloud', () => {
         ['cancelled', { timers: [], undo: [water] }, 'Water timer cancelled, step\u00a01'],
     ])('for a %s row', (_, state, spoken) => {
         expect(rows({ state })[0]?.spoken).toBe(spoken);
+    });
+});
+
+describe('the step after what a row says', () => {
+    it('is joined by the message', () => {
+        const copy = timerSectionMessages.en;
+        const marked = { ...copy, tray: { ...copy.tray, spokenPlace: '{words} | {place}' } };
+
+        expect(rows({ copy: marked, locale: 'ja', state: { timers: [done], undo: [] } })[0]?.spoken).toBe(
+            'Garlic timer done | step\u00a01',
+        );
     });
 });
 

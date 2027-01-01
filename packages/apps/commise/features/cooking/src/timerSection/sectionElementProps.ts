@@ -2,7 +2,7 @@
  * @module sectionElementProps — the words each closed bar is drawn with, once the fit is decided. One home for both
  * platforms' factories.
  */
-import { actionLineOf, beforeActionOf, type BarForm } from './barFit.js';
+import type { BarForm } from './barFit.js';
 import type { SectionBar } from './sectionView.js';
 import type { DoneBarProps, TimerBarProps } from './sectionProps.js';
 
@@ -48,17 +48,15 @@ export function doneBarTextOf(
     bar: WaitingBar,
     form: BarForm,
 ): Pick<DoneBarProps, 'name' | 'nameRole' | 'doneWord' | 'lines'> {
-    const several = bar.waiting !== undefined;
-    const names = bar.names.map((labels) => labels[form.name === 'short' ? 1 : 0] ?? labels[0]).join(', ');
-    const action = (form.action === 'short' ? bar.action[1] : undefined) ?? bar.action[0];
-    const ago = form.ago ? bar.ago : undefined;
-    const lines = form.action === 'ownRow' ? [beforeActionOf(bar, ago), action] : [actionLineOf(bar, ago, action)];
+    const short = form.action === 'short' ? bar.shortLine : undefined;
+    const names = bar.name[form.name === 'short' ? 1 : 0] ?? bar.name[0];
+    const line = form.ago ? bar.lines.withAgo : bar.lines.plain;
+    const lines = form.action === 'ownRow' ? [line.before, bar.action] : [short ?? line.inline];
 
     return {
         name: form.name === 'none' ? (bar.waiting ?? names) : names,
         nameRole: form.nameRole,
-        doneWord: several ? undefined : bar.doneWord,
-
-        lines: lines.filter((line) => line !== ''),
+        doneWord: bar.waiting === undefined ? bar.doneWord : undefined,
+        lines: lines.filter((text): text is string => text !== undefined && text !== ''),
     };
 }

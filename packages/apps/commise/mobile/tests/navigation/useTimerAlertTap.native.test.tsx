@@ -5,7 +5,7 @@
  * each fail a row.
  */
 import { TimerAlertsContext } from '@commise/features-cooking/mobile';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, StackActions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SnackbarHost } from '@commise/ui/snackbar';
 import { render } from '@commise/ui/testing/tamagui';
@@ -82,7 +82,15 @@ const { nativeKeptSessionStore } = await import('../../src/storage/keptSessionSt
 
 const TIMER = '01890a5d-ac96-774b-8cb9-b22e1d4a0001';
 const Stack = createNativeStackNavigator<RootStackParamList>();
-const Tabs = (): null => null;
+/** The app's real shape: a navigator inside `Tabs`, which has the focus when a tab's page is in front. */
+const Inner = createNativeStackNavigator();
+const Blank = (): null => null;
+const Tabs = (): JSX.Element => (
+    <Inner.Navigator>
+        <Inner.Screen name="home" component={Blank} />
+        <Inner.Screen name="RecipeDetail" component={Blank} />
+    </Inner.Navigator>
+);
 const tapped = vi.fn();
 const alerts: NonNullable<ContextType<typeof TimerAlertsContext>> = {
     connect: () => () => undefined,
@@ -153,7 +161,7 @@ beforeEach(async () => {
     reads.held = Promise.resolve();
     await nativeKeptSessionStore.scope(null);
     tapped.mockClear();
-    asked.mockClear();
+    asked.mockReset();
 });
 
 afterEach(cleanup);
@@ -250,21 +258,88 @@ describe('useTimerAlertTap', () => {
         );
     });
 
-    it("asks a covered editor's photo question once when Home closes it, and closes nothing", async () => {
+    it.each(['stays', 'leaves'] as const)(
+        'takes cooking mode off before a covered editor asks about its photos when Home closes it, and the cook %s',
+        async (choice) => {
+            await startTimer();
+            mount();
+            await waitFor(() => expect(taps.size).toBe(1));
+            act(() => {
+                navigationRef.navigate('RecipeEdit', { recipeId: 'rec_photo' });
+            });
+            await tap();
+            await waitFor(() => expect(names()).toEqual(['Tabs', 'RecipeEdit', 'CookingMode']));
+            let seenWhenAsked: string[] = [];
+            asked.mockImplementation(() => {
+                seenWhenAsked = names();
+            });
+
+            fireEvent.click(screen.getByRole('button', { name: 'Home rec_1' }));
+
+            await waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
+            expect(seenWhenAsked).toEqual(['Tabs', 'RecipeEdit']);
+
+            if (choice === 'leaves') {
+                const [proceed] = asked.mock.calls[0] as [() => void];
+                act(() => {
+                    proceed();
+                });
+            }
+
+            expect(names()).toEqual(choice === 'leaves' ? ['Tabs'] : ['Tabs', 'RecipeEdit']);
+        },
+    );
+
+    it('opens cooking mode over a page of a tab', async () => {
         await startTimer();
         mount();
         await waitFor(() => expect(taps.size).toBe(1));
         act(() => {
-            navigationRef.navigate('RecipeEdit', { recipeId: 'rec_photo' });
+            navigationRef.navigate('RecipeDetail' as never);
+        });
+
+        await tap();
+
+        await waitFor(() => expect(names()).toEqual(['Tabs', 'CookingMode']));
+    });
+
+    it('asks the upper editor on a screen that shows when Edit goes back to the one under it', async () => {
+        await startTimer();
+        mount();
+        await waitFor(() => expect(taps.size).toBe(1));
+        act(() => {
+            navigationRef.navigate('RecipeEdit', { recipeId: 'rec_1' });
+        });
+        act(() => {
+            navigationRef.dispatch(StackActions.push('RecipeEdit', { recipeId: 'rec_photo' }));
         });
         await tap();
-        await waitFor(() => expect(names()).toEqual(['Tabs', 'RecipeEdit', 'CookingMode']));
-        expect(asked).not.toHaveBeenCalled();
+        await waitFor(() => expect(names().at(-1)).toBe('CookingMode'));
+        let seenWhenAsked: string[] = [];
+        asked.mockImplementation(() => {
+            seenWhenAsked = names();
+        });
 
-        fireEvent.click(screen.getByRole('button', { name: 'Home rec_1' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Edit rec_1' }));
 
-        expect(asked).toHaveBeenCalledTimes(1);
-        expect(names()).toEqual(['Tabs', 'RecipeEdit', 'CookingMode']);
+        await waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
+        expect(seenWhenAsked).toEqual(['Tabs', 'RecipeEdit', 'RecipeEdit']);
+    });
+
+    it('takes no tap before the navigator can move: the phone hands the one that started the app over once', () => {
+        const NotReady = (): null => {
+            useTimerAlertTap(false);
+
+            return null;
+        };
+
+        render(
+            <TimerAlertsContext value={alerts}>
+                <NotReady />
+            </TimerAlertsContext>,
+        );
+
+        expect(taps.size).toBe(0);
     });
 
     it('leaves the app where it is for a timer the record does not hold', async () => {

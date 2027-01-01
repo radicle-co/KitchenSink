@@ -17,13 +17,14 @@ import { FoodDetailScreen } from '@commise/features-recipes/food-page/mobile';
 import { useMessages } from '@commise/i18n/react';
 import { useIsOffline } from '@commise/query';
 import { useSnackbar } from '@commise/ui/snackbar';
-import { CommonActions } from '@react-navigation/native';
+import { StackActions } from '@react-navigation/native';
 import type { NativeStackScreenProps, createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useCallback, useEffect, type JSX } from 'react';
 
 import { CookingModeScreen } from '../screens/CookingModeScreen.js';
 import { RecipeEditorScreen } from '../screens/RecipeEditorScreen.js';
 import { routesToEditorOf } from './cookingStack.js';
+import { navigationRef, resetRootStack } from './navigationRef.js';
 import { PreventLeave } from './PreventLeave.js';
 import type { RootStackParamList } from './routes.js';
 
@@ -188,7 +189,21 @@ function CookingModeRoute({ navigation, route }: TaskProps<'CookingMode'>): JSX.
         if (routes === undefined) {
             navigation.replace('RecipeEdit', { recipeId });
         } else {
-            navigation.dispatch((state) => CommonActions.reset({ ...state, routes, index: routes.length - 1 }));
+            // Cooking mode goes first: an editor that has to ask about its photos cannot, while it is covered.
+            navigation.goBack();
+            resetRootStack(routes);
+        }
+    };
+
+    const goHome = (): void => {
+        const home = { screen: 'home', params: { screen: 'HomeRoot', pop: true } } as const;
+
+        if (navigation.getState().routes.some(({ name }) => name === 'RecipeEdit')) {
+            // The same, and the leave is sent from the root: this screen is gone by then.
+            navigation.goBack();
+            navigationRef.dispatch(StackActions.popTo('Tabs', home));
+        } else {
+            navigation.popTo('Tabs', home);
         }
     };
 
@@ -198,7 +213,7 @@ function CookingModeRoute({ navigation, route }: TaskProps<'CookingMode'>): JSX.
             routeKey={route.key}
             onLeave={() => navigation.goBack()}
             onEdit={edit}
-            onHome={() => navigation.popTo('Tabs', { screen: 'home', params: { screen: 'HomeRoot', pop: true } })}
+            onHome={goHome}
         />
     );
 }

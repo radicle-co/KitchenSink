@@ -7,13 +7,12 @@
  */
 import { TimerAlertsContext } from '@commise/features-cooking/mobile';
 import { cookAtTimer, settledKeptSnapshot } from '@commise/features-recipes/session';
-import { CommonActions } from '@react-navigation/native';
 import { useContext, useEffect, type ContextType } from 'react';
 
 import { nativeAlertPhone } from '../notifications/timerAlerts.js';
 import { nativeKeptSessionStore } from '../storage/keptSessionStore.js';
 import { routesForCooking } from './cookingStack.js';
-import { navigationRef } from './navigationRef.js';
+import { navigationRef, resetRootStack } from './navigationRef.js';
 
 /** The process's reconciler, as the screens are given it. */
 type Alerts = NonNullable<ContextType<typeof TimerAlertsContext>>;
@@ -32,12 +31,7 @@ async function open(alerts: Alerts, timerId: string, run: number): Promise<void>
         return;
     }
 
-    // Each kept route is the same object, with its key, so its screen stays mounted.
-    navigationRef.dispatch((state) => {
-        const routes = routesForCooking(state.routes, recipeId);
-
-        return CommonActions.reset({ ...state, routes, index: routes.length - 1 });
-    });
+    resetRootStack(routesForCooking(navigationRef.getRootState()?.routes ?? [], recipeId));
 }
 
 /**

@@ -6,6 +6,7 @@ import { cookingMessages } from '../../messages.js';
 import type { AlertPermission } from '../alertPhone.js';
 import { createTimerAlerts } from '../createTimerAlerts.js';
 import { ID } from './makeAlertTimer.js';
+import type { AlertRecipe } from '../alertWords.js';
 import { makeFakeAlertPhone } from './makeFakeAlertPhone.js';
 
 export { ID };
@@ -88,7 +89,7 @@ export function setup({
                 () => ended.delete(listener)
             ),
             labelOf: (): TimerLabel | undefined => undefined,
-            recipeOf: vi.fn(() => undefined),
+            recipeOf: vi.fn((_recipeId: string): AlertRecipe | undefined => undefined),
             copy: () => cookingMessages.en,
             alerted: vi.fn(),
             alertMissed: vi.fn(),

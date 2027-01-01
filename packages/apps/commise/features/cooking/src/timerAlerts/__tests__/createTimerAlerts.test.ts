@@ -13,6 +13,18 @@ describe('createTimerAlerts: the list follows the record', () => {
         ]);
     });
 
+    it("puts the title of the timer's own recipe into the alert", async () => {
+        const world = setup({ timers: [] });
+
+        world.session.recipeOf.mockImplementation((id) =>
+            id === 'recipe-1' ? { title: 'Roast chicken', steps: [] } : undefined,
+        );
+        world.record(running());
+        await settled();
+
+        expect(world.fake.pending.get(ID)?.body).toContain('Roast chicken');
+    });
+
     it('does nothing while the record loads, so a start cancels nothing', async () => {
         const world = setup({ loaded: false });
         const listed = { id: ID, run: 1, endsAt: END, title: 't', body: 'b' };
@@ -106,6 +118,76 @@ describe('createTimerAlerts: the list follows the record', () => {
         await settled();
 
         expect(world.fake.pending.size).toBe(0);
+    });
+
+    it('leaves the shown alerts on the phone when a run happens while away', async () => {
+        const world = await away();
+
+        world.fake.calls.length = 0;
+        world.record(running(END + 3000));
+        await settled();
+
+        expect(world.fake.calls).toContain('set');
+        expect(world.fake.calls).not.toContain('dismissAll');
+    });
+
+    it('takes a list that was asked while away as one from away, also when the cook is back by then', async () => {
+        const world = await away();
+        const release = world.fake.hold('list');
+
+        world.fake.calls.length = 0;
+        world.record(running(END + 3000));
+        await settled();
+        world.to('active');
+        release();
+        await settled();
+
+        // Two runs: only the one whose list was asked in front may clear the shown alerts.
+        expect(world.fake.calls.filter((call) => call === 'list')).toHaveLength(2);
+        expect(world.fake.calls.filter((call) => call === 'dismissAll')).toHaveLength(1);
+    });
+
+    it('tries again to remove everything when that failed at the sign-out', async () => {
+        const world = setup();
+
+        await settled();
+        world.fake.failing.add('removeAll');
+        world.tell({ status: 'signedOut' });
+        await settled();
+        world.fake.failing.delete('removeAll');
+        world.to('active');
+        await settled();
+
+        expect(world.fake.calls.filter((call) => call === 'removeAll')).toHaveLength(2);
+        expect(world.fake.pending.size).toBe(0);
+    });
+
+    it('cancels the alert of a paused timer also when the list fails', async () => {
+        const world = setup();
+
+        await settled();
+        world.fake.failing.add('list');
+        world.record(paused);
+        await settled();
+
+        expect(world.fake.pending.size).toBe(0);
+    });
+
+    it('keeps the session of a second tree when the first lets go after it connected', async () => {
+        const world = await away();
+        const second = world.mount();
+
+        world.unmount();
+        await settled();
+        world.at(END);
+        world.end();
+
+        expect(world.session.alerted).not.toHaveBeenCalled();
+        expect(second.session.alerted).not.toHaveBeenCalled();
+
+        second.end();
+
+        expect(second.session.alerted).toHaveBeenCalledWith(ID, 1);
     });
 
     it('keeps the other alerts when the middle one of three is cancelled', async () => {

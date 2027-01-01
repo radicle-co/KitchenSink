@@ -24,7 +24,8 @@ function fakeReconciler() {
 }
 
 const store = createTimerStore();
-const recipeOf = () => undefined;
+const recipe = { title: 'Roast chicken', steps: [] };
+const recipeOf = (id: string) => (id === 'rec_1' ? recipe : undefined);
 
 afterEach(cleanup);
 
@@ -68,5 +69,23 @@ describe('TimerAlerts', () => {
 
         expect(onEnded).toHaveBeenCalledWith(listener);
         expect(session.copy().alerts.channel).toBe('Timers');
+        expect(session.recipeOf('rec_1')).toBe(recipe);
+    });
+
+    it('names a timer as the cook typed it', () => {
+        const { alerts, connect } = fakeReconciler();
+        const Wrapper = wrapperOf(alerts);
+
+        const id = store.start({
+            recipeId: 'rec_1',
+            stepIndex: 0,
+            stepDigest: 's1:0000000b',
+            label: { kind: 'typed', text: 'Rice' },
+            origin: { kind: 'added' },
+            durationMs: 60_000,
+        });
+        render(<Wrapper>{null}</Wrapper>);
+
+        expect(connect.mock.calls[0][0].labelOf(id ?? '')).toEqual({ kind: 'typed', text: 'Rice' });
     });
 });

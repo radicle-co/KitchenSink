@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -49,6 +49,38 @@ describe('useTimerAlertsRow', () => {
         Platform.OS = os;
 
         expect(rowFor('on').row?.hint).toContain(words);
+    });
+
+    it('follows the phone after it was drawn', () => {
+        let permission: AlertPermission = 'off';
+        const listeners = new Set<() => void>();
+        const alerts: TimerAlerts = {
+            connect: () => () => undefined,
+            getSnapshot: () => permission,
+            subscribe: (listener) => {
+                listeners.add(listener);
+
+                return () => {
+                    listeners.delete(listener);
+                };
+            },
+            press: () => Promise.resolve(),
+            tapped: () => undefined,
+        };
+        const { result } = renderHook(() => useTimerAlertsRow(), {
+            wrapper: ({ children }: { children: ReactNode }) => (
+                <TimerAlertsContext value={alerts}>{children}</TimerAlertsContext>
+            ),
+        });
+
+        act(() => {
+            permission = 'on';
+            listeners.forEach((listener) => {
+                listener();
+            });
+        });
+
+        expect(result.current?.value).toBe('On');
     });
 
     it('presses through to the reconciler', () => {

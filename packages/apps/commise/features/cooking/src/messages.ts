@@ -248,7 +248,6 @@ interface CookingExitMessages {
     readonly timerPaused: string;
 }
 
-/** Every string the cooking surface says. */
 /** What the phone's timer alerts say (plan 0020). */
 interface CookingAlertMessages {
     /** The title for a timer with a name (contains `{name}`). */
@@ -272,6 +271,7 @@ interface CookingAlertMessages {
     };
 }
 
+/** Every string the cooking surface says. */
 export interface CookingMessages {
     readonly top: CookingTopMessages;
     readonly nav: CookingNavMessages;

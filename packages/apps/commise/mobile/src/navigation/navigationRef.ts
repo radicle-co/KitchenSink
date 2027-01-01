@@ -20,3 +20,17 @@ export function resetToHome(): void {
         navigationRef.reset({ index: 0, routes: [{ name: 'Tabs', params: { screen: 'home' } }] });
     }
 }
+
+/**
+ * Set the root stack, last route on top. Each route that stays is the same object, so its screen stays mounted. It goes
+ * to the root by name: `dispatch` gives a change to the navigator with the focus, and a tab's own stack has the focus
+ * when one of its pages is in front.
+ *
+ * @param routes - The root stack's new routes, bottom first.
+ * @sideEffect Replaces the root stack.
+ */
+export function resetRootStack(
+    routes: readonly { readonly name: string; readonly params?: object | undefined }[],
+): void {
+    navigationRef.resetRoot({ routes: [...routes], index: routes.length - 1 });
+}

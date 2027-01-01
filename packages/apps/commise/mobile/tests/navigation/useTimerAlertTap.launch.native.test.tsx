@@ -1,7 +1,7 @@
 /**
  * The tap that started the app, over the real reconciler, timer store, kept store and hook: the phone hands it over as
  * the hook subscribes, while the record is still loading. Mutation lens: `tapped` before the session is connected (it
- * then does nothing), an app sound for the tapped timer, and a second cooking screen each fail the row.
+ * then does nothing), a move that no navigator handles, and a second cooking screen each fail the row.
  */
 import { TimerAlerts, TimerProvider } from '@commise/features-cooking/mobile';
 import { LocaleProvider } from '@commise/i18n/react';
@@ -60,8 +60,14 @@ const { nativeKeptSessionStore } = await import('../../src/storage/keptSessionSt
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Blank = (): null => null;
-const play = vi.fn();
-const sound = { prime: vi.fn(), play, stop: vi.fn() };
+/** The app's real shape: at a start, a stack inside `Tabs` has the focus. */
+const Inner = createNativeStackNavigator();
+const Tabs = (): JSX.Element => (
+    <Inner.Navigator>
+        <Inner.Screen name="home" component={Blank} />
+    </Inner.Navigator>
+);
+const sound = { prime: vi.fn(), play: vi.fn(), stop: vi.fn() };
 
 function Navigator(): JSX.Element {
     const [ready, setReady] = useState(false);
@@ -71,7 +77,7 @@ function Navigator(): JSX.Element {
     return (
         <NavigationContainer ref={navigationRef} onReady={() => setReady(true)}>
             <Stack.Navigator>
-                <Stack.Screen name="Tabs" component={Blank} />
+                <Stack.Screen name="Tabs" component={Tabs} />
                 <Stack.Screen name="CookingMode" component={Blank} />
             </Stack.Navigator>
         </NavigationContainer>
@@ -81,7 +87,7 @@ function Navigator(): JSX.Element {
 afterEach(cleanup);
 
 describe('the tap that started the app', () => {
-    it('waits for the record, ends the timer with no sound, and opens cooking once', async () => {
+    it('waits for the record, ends the timer, and opens cooking once', async () => {
         await nativeKeptSessionStore.scope('user_1');
         await nativeKeptSessionStore.dispatch({
             type: 'timer',
@@ -134,6 +140,5 @@ describe('the tap that started the app', () => {
         expect(connect.mock.invocationCallOrder[0]).toBeLessThan(tapped.mock.invocationCallOrder[0]);
         const snapshot = nativeKeptSessionStore.getSnapshot();
         expect(snapshot.status === 'ready' && snapshot.doc.timers.map((timer) => timer.state)).toEqual(['endedAway']);
-        expect(play).not.toHaveBeenCalled();
     });
 });

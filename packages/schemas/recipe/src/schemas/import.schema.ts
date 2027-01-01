@@ -413,7 +413,7 @@ export const storedPasteEvidenceSchema = z.object({
     pasteDigest: PAGE_FACTS.pasteDigest,
     page: z
         .object({
-            address: PAGE_FACTS.address.optional(),
+            address: PAGE_FACTS.address.refine((address) => URL.canParse(address)).optional(),
             payment: PAGE_FACTS.payment.optional(),
             publisherOptOut: PAGE_FACTS.optOut.optional(),
             aiOptOut: PAGE_FACTS.optOut.optional(),

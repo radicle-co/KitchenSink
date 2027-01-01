@@ -160,6 +160,17 @@ const readDay = (day: string | null | undefined, today: string): string | undefi
     return parsed.success && parsed.data >= EARLIEST_PAGE_DAY && parsed.data <= today ? parsed.data : undefined;
 };
 
+/**
+ * Whether a clearly paid page states no date its hold can start from.
+ *
+ * @param facts - What is known of the source.
+ * @param clock - Milliseconds since the epoch.
+ * @returns Whether {@link paidPublicEligibility} needs the day of the first import. Pure.
+ */
+export function lacksHoldStart(facts: SourceFacts, clock: { readonly now: () => number }): boolean {
+    return isClearlyPaid(facts) && readDay(facts.publishedOn, dayOf(clock.now())) === undefined;
+}
+
 /** The same day of the month, the hold's months later, or that month's last day. In UTC. */
 function holdEndOf(start: string): string {
     const from = new Date(start);

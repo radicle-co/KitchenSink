@@ -4,8 +4,8 @@
  *
  * Three things hold the cook's work, each with its own owner:
  *
- * - the **device draft** (`editor/draftStore.ts`): written one second after typing stops and at every checkpoint, for
- *   every recipe, and read back on reopen — so nothing is ever lost and × never asks;
+ * - the **device draft** (`editor/draftStore.ts`): sent one second after typing stops and at every checkpoint (the
+ *   store writes only a changed one), for every recipe, and read back on reopen — so nothing is ever lost and × never asks;
  * - the **outbox** ({@link EditorWritePort}, the app's `SyncQueue`): every server write goes through it, so a screen never
  *   branches on connectivity. `editor/checkpointPolicy.ts` decides WHEN a change becomes a server write: a recipe not
  *   yet published at checkpoints (a section change, exit, hide, ten idle seconds, Publish), a published one only at Save
@@ -607,8 +607,8 @@ function saveDevice(ctx: EditorContext, draft: RecipeFormValues): void {
     const previous = ctx.swapSent(entry);
     const unchanged = previous !== undefined && isSameDraft(previous, entry);
 
-    // A draft the device already holds shows no "Saving…": it would change the header's height for nothing. The state
-    // is read at the update, not from this render, so a write that failed since still shows the retry.
+    // A draft the device already holds shows no "Saving…". The state is read at the update, not from this render, so a
+    // write that failed since still shows the retry.
     ctx.setMemento((current) => (unchanged && current === 'written' ? current : 'writing'));
     void ctx.opts.drafts.save(entry).then(
         () => {

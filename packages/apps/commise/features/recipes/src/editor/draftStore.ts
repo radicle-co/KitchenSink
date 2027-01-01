@@ -1,9 +1,9 @@
 /**
  * @module @commise/features-recipes/editor — the editor's device draft: a Memento of the form, kept on the device.
  *
- * The editor writes it on every trigger (`checkpointPolicy.ts`), for every recipe, and seeds from it on reopen. It is
- * behind the key/value port (`OutboxStore`, `@kitchensink/sync`) with one adapter per platform, chosen by the app:
- * AsyncStorage on mobile, `sessionStorage` on web (owner ruling D7, through `createWebStorageStore`).
+ * The editor sends it on every trigger (`checkpointPolicy.ts`), for every recipe, and seeds from it on reopen. The store
+ * writes only a changed draft. It is behind the key/value port (`OutboxStore`, `@kitchensink/sync`) with one adapter per
+ * platform, chosen by the app: AsyncStorage on mobile, `sessionStorage` on web (owner ruling D7, through `createWebStorageStore`).
  *
  * ⛔ THE PERSISTED FORMAT IS A ONE-WAY DOOR (ADR-0057). A release that cannot read what an older one wrote must neither
  * lose it nor trust it, so:
@@ -15,13 +15,13 @@
  *   keys — could not do over a key per recipe;
  * - **unreadable bytes are quarantined** under `editor.draft.quarantine.{subject}` the first time they are read, and
  *   the main key starts empty. Nothing but a clear removes the quarantine;
- * - **at most {@link MAX_KEPT_DRAFTS}**, the least recently saved going first, so an abandoned draft cannot grow the key
+ * - **at most {@link MAX_KEPT_DRAFTS}**, the one with the oldest real change going first, so an abandoned draft cannot grow the key
  *   until a write fails for quota — which would lose the draft being typed instead.
  *
  * @pattern Memento — the form's state, captured and restored by the editor, opaque to everyone else · Repository over
  *     the key/value Port, its read-modify-writes serialized by `createSerialQueue`
  */
-import { dequal } from 'dequal/lite';
+import { hashKey } from '@tanstack/react-query';
 import { z } from 'zod';
 
 import {
@@ -206,9 +206,7 @@ export interface DraftAnswer {
  * @returns Whether only `savedAt` may differ. Pure.
  */
 export function isSameDraft(a: DraftMemento, b: DraftMemento): boolean {
-    const asStored = (entry: DraftMemento): unknown => JSON.parse(JSON.stringify({ ...entry, savedAt: '' }));
-
-    return dequal(asStored(a), asStored(b));
+    return hashKey([{ ...a, savedAt: '' }]) === hashKey([{ ...b, savedAt: '' }]);
 }
 
 /** One user's drafts on one device. */
@@ -296,9 +294,15 @@ export function createDraftStore(store: OutboxStore, subject: string): DraftStor
         await store.setItem(key, JSON.stringify({ formatVersion: DRAFT_FORMAT_VERSION, drafts }));
     };
 
+    /** An edit that answers the drafts it was given writes nothing. */
     const change = (edit: (drafts: Drafts) => Drafts): Promise<void> =>
         serialized(async () => {
-            await write(edit(await read()));
+            const drafts = await read();
+            const next = edit(drafts);
+
+            if (next !== drafts) {
+                await write(next);
+            }
         });
 
     return {
@@ -306,8 +310,7 @@ export function createDraftStore(store: OutboxStore, subject: string): DraftStor
         // ⛔ Never lowers the version an answer already recorded: the editor and the outbox observer both write, and
         // whichever writes last must not regress the token.
         save: (memento) =>
-            serialized(async () => {
-                const drafts = await read();
+            change((drafts) => {
                 const stored = drafts[memento.recipeRef];
                 const entry = {
                     ...memento,
@@ -315,9 +318,9 @@ export function createDraftStore(store: OutboxStore, subject: string): DraftStor
                 };
 
                 // Compared with what is really stored, so a discarded or evicted draft is always written again.
-                if (stored === undefined || !isSameDraft(stored, entry)) {
-                    await write(newest({ ...drafts, [memento.recipeRef]: entry }));
-                }
+                return stored !== undefined && isSameDraft(stored, entry)
+                    ? drafts
+                    : newest({ ...drafts, [memento.recipeRef]: entry });
             }),
         discard: (recipeRef) => change((drafts) => without(drafts, recipeRef)),
         adopt: (recipeRef, { serverId, version }) =>

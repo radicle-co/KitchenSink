@@ -4977,12 +4977,14 @@ describe('a checkpoint on a draft the device already holds (decisions/0210: no "
     }
 
     it('stays "kept" through a section change', async () => {
-        const { result } = await mountHeld();
+        const { result, drafts } = await mountHeld();
 
         act(() => {
             result.current.checkpoint('sectionChange');
         });
 
+        // Still sent: the store decides whether to write, and a draft it no longer holds comes back.
+        expect(drafts.save).toHaveBeenCalledTimes(2);
         expect(result.current.saveStatus).toEqual(KEPT);
     });
 

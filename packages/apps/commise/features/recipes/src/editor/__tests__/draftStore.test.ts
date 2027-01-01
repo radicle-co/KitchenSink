@@ -467,7 +467,10 @@ describe('a save of what the device already holds (decisions/0210)', () => {
         }
 
         // A line with no amount: stored as `null`, read back as `NaN`.
-        const entry = memento({ baseVersion: 4, values: { ...values, ingredients: [{ ...line, quantity: NaN }] } });
+        const entry = memento({
+            baseVersion: 4,
+            values: { ...values, ingredients: [{ ...line, quantity: NaN, note: undefined }] },
+        });
         await drafts.save(entry);
 
         return { drafts, entry, write: vi.spyOn(store, 'setItem') };

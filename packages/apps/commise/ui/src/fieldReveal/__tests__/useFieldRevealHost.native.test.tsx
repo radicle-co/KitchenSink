@@ -607,7 +607,7 @@ describe('useFieldRevealHost — a focus (specSharedSystem.md §16.3)', () => {
         expect(seam.measured).toBe(2);
     });
 
-    it('an arrival that replaces the focus ends its re-check: a growth then checks nothing', async () => {
+    it('an arrival that replaces the focus ends its re-check: a growth checks only the arrival', async () => {
         const rendered = host(300);
         seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
         await focusWithEnd(rendered);

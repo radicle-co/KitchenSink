@@ -392,10 +392,14 @@ describe('useTimerAlertTap', () => {
     ])('asks on a screen that shows, with $under', async ({ open, button, seen }) => {
         await startTimer();
         mount();
-        await waitFor(() => expect(taps.size).toBe(1));
+        await waitFor(() => {
+            expect(taps.size).toBe(1);
+        });
         open();
         await tap();
-        await waitFor(() => expect(names().at(-1)).toBe('CookingMode'));
+        await waitFor(() => {
+            expect(names().at(-1)).toBe('CookingMode');
+        });
         let seenWhenAsked: string[] = [];
         asked.mockImplementation(() => {
             seenWhenAsked = names();
@@ -403,7 +407,9 @@ describe('useTimerAlertTap', () => {
 
         fireEvent.click(screen.getByRole('button', { name: button }));
 
-        await waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
+        await waitFor(() => {
+            expect(asked).toHaveBeenCalledTimes(1);
+        });
         expect(seenWhenAsked).toEqual(seen);
     });
 

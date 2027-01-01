@@ -382,24 +382,263 @@ describe('the record is the truth across tabs', () => {
         await settle();
         one.timers.command({ kind: 'cancel', id: id ?? '', run: 1 });
         await settle();
-        expect(one.timers.getSnapshot().undo?.id).toBe(id);
+        expect(one.timers.getSnapshot().undo.map((t) => t.id)).toEqual([id]);
 
         two.timers.start({ ...STEP, stepIndex: 5, label: undefined, durationMs: 10 * MINUTE });
         await settle();
 
-        const seen: (string | undefined)[] = [];
+        const seen: string[] = [];
 
-        one.timers.subscribe(() => seen.push(one.timers.getSnapshot().undo?.id));
-        one.timers.command({ kind: 'restore' });
+        one.timers.subscribe(() =>
+            seen.push(
+                one.timers
+                    .getSnapshot()
+                    .undo.map((t) => t.id)
+                    .join(),
+            ),
+        );
+        const both: boolean[] = [];
+
+        one.timers.subscribe(() => {
+            const { timers, undo } = one.timers.getSnapshot();
+
+            both.push(timers.some((t) => t.id === id) && undo.some((t) => t.id === id));
+        });
+        one.timers.command({ kind: 'restore', id: id ?? '' });
         await settle();
 
+        expect(both).not.toContain(true);
         // The screen is told the moment the Undo is back, and again when the record is read: a bare assignment of
         // the Undo notifies no one at the first of the two.
         expect(seen.filter((undoId) => undoId === id)).toHaveLength(2);
         expect(seen.at(-1)).toBe(id);
-        expect(one.timers.getSnapshot().undo?.id).toBe(id);
+        expect(one.timers.getSnapshot().undo.map((t) => t.id)).toEqual([id]);
         expect(stored(device).timers).toHaveLength(1);
         expect(one.timers.getSnapshot().timers.map((t) => t.id)).toEqual(stored(device).timers.map((t) => t.id));
+    });
+});
+
+describe('a start the record refuses', () => {
+    /** Tab `one` holds the Undo of a cancelled timer; tab `two` then fills the only slot, unread by `one`. */
+    const staleTab = async () => {
+        const device = makeDevice();
+        const one = await device.tab();
+        const two = await device.tab();
+        const held = one.timers.start({ ...STEP, label: undefined, durationMs: 10 * MINUTE }) ?? '';
+
+        await settle();
+        one.timers.command({ kind: 'cancel', id: held, run: 1 });
+        await settle();
+        two.timers.start({ ...STEP, stepIndex: 5, label: undefined, durationMs: 10 * MINUTE });
+        await settle();
+
+        return { device, one, held };
+    };
+
+    const start = (timers: TimerStore) =>
+        timers.start({ ...STEP, stepIndex: 4, label: undefined, durationMs: MINUTE }) ?? '';
+
+    it('gives back the Undo the start dropped', async () => {
+        const { device, one, held } = await staleTab();
+
+        start(one.timers);
+        expect(one.timers.getSnapshot().undo).toEqual([]);
+        await settle();
+
+        expect(one.timers.getSnapshot().undo.map((t) => t.id)).toEqual([held]);
+        expect(one.timers.getSnapshot().timers.map((t) => t.id)).toEqual(stored(device).timers.map((t) => t.id));
+    });
+
+    it('never shows the refused timer beside the Undo it gives back', async () => {
+        const { one, held } = await staleTab();
+        const seen: { readonly live: readonly string[]; readonly undo: readonly string[] }[] = [];
+
+        one.timers.subscribe(() => {
+            const { timers, undo } = one.timers.getSnapshot();
+
+            seen.push({ live: timers.map((t) => t.id), undo: undo.map((t) => t.id) });
+        });
+        const refused = start(one.timers);
+        await settle();
+
+        expect(seen.at(-1)?.undo).toEqual([held]);
+        expect(seen.filter((state) => state.live.includes(refused) && state.undo.includes(held))).toEqual([]);
+    });
+
+    it('keeps the Undo of a cancel made before the refusal arrives, beside the one given back', async () => {
+        const { one, held } = await staleTab();
+
+        const refused = start(one.timers);
+        one.timers.command({ kind: 'cancel', id: refused, run: 1 });
+        await settle();
+
+        expect(one.timers.getSnapshot().undo.map((t) => t.id)).toEqual([refused, held]);
+    });
+
+    it('holds an Undo once when the cook cancels again before its restore is refused', async () => {
+        const { one, held } = await staleTab();
+
+        one.timers.command({ kind: 'restore', id: held });
+        one.timers.command({ kind: 'cancel', id: held, run: 1 });
+        await settle();
+
+        expect(one.timers.getSnapshot().undo.map((t) => t.id)).toEqual([held]);
+    });
+
+    it('drops both Undos on a start, and a reload in a second tab holds none', async () => {
+        const { device, one, held } = await staleTab();
+        const refused = start(one.timers);
+
+        one.timers.command({ kind: 'cancel', id: refused, run: 1 });
+        await settle();
+        // Free the slot, so this tab's next start is taken.
+        const other = one.timers.getSnapshot().timers[0]?.id ?? '';
+        one.timers.command({ kind: 'cancel', id: other, run: 1 });
+        await settle();
+        expect(one.timers.getSnapshot().undo.map((t) => t.id)).toEqual([refused, held, other]);
+
+        const id = start(one.timers);
+        await settle();
+        const reloaded = await device.tab();
+        await settle();
+
+        expect(one.timers.getSnapshot().undo).toEqual([]);
+        expect(reloaded.timers.getSnapshot().timers.map((t) => t.id)).toEqual([id]);
+        expect(reloaded.timers.getSnapshot().undo).toEqual([]);
+    });
+
+    it('lets go of every Undo when the cook changes', async () => {
+        const { one, held } = await staleTab();
+
+        one.timers.observeCook('A');
+        const refused = start(one.timers);
+        one.timers.command({ kind: 'cancel', id: refused, run: 1 });
+        await settle();
+        expect(one.timers.getSnapshot().undo.map((t) => t.id)).toEqual([refused, held]);
+        one.timers.observeCook('B');
+
+        expect(one.timers.getSnapshot().undo).toEqual([]);
+    });
+
+    it('a refused restore gives back its own Undo alone, not one the cook let go of meanwhile', async () => {
+        const { device, one, held } = await staleTab();
+        const refused = start(one.timers);
+
+        one.timers.command({ kind: 'cancel', id: refused, run: 1 });
+        await settle();
+        // Free the slot here, then the other tab fills it again, unread by this one.
+        const other = one.timers.getSnapshot().timers[0]?.id ?? '';
+        one.timers.command({ kind: 'cancel', id: other, run: 1 });
+        await settle();
+        const two = await device.tab();
+        await settle();
+        two.timers.start({ ...STEP, stepIndex: 6, label: undefined, durationMs: MINUTE });
+        await settle();
+
+        one.timers.command({ kind: 'restore', id: held });
+        one.timers.command({ kind: 'discardUndo', id: refused });
+        await settle();
+
+        expect(one.timers.getSnapshot().undo.map((t) => t.id)).toEqual([other, held]);
+    });
+
+    it('gives nothing back to the next cook', async () => {
+        const { one } = await staleTab();
+
+        one.timers.observeCook('A');
+        start(one.timers);
+        one.timers.observeCook('B');
+        await settle();
+
+        expect(one.timers.getSnapshot().undo).toEqual([]);
+    });
+});
+
+describe('a cancel that lost against the ring in another tab', () => {
+    it('does not hold for Undo a timer the record still has', async () => {
+        const device = makeDevice();
+        const one = await device.tab();
+        const two = await device.tab();
+        const id = one.timers.start({ ...STEP, label: undefined, durationMs: MINUTE }) ?? '';
+
+        await settle();
+        await two.kept.reread();
+        await settle();
+        // `two` rings it; `one`'s clock is still before the end, so its own copy takes the cancel.
+        vi.setSystemTime(T0 + 2 * MINUTE);
+        two.timers.command({ kind: 'pause', id, run: 1 });
+        await settle();
+        vi.setSystemTime(T0);
+        one.timers.command({ kind: 'cancel', id, run: 1 });
+        await settle();
+        // The browser's storage event: `one` reads what `two` wrote.
+        await one.kept.reread();
+        await settle();
+
+        expect(one.timers.getSnapshot().timers).toMatchObject([{ id, kind: 'ringing' }]);
+        expect(one.timers.getSnapshot().undo).toEqual([]);
+    });
+});
+
+describe('a cancel that another tab made first', () => {
+    it('keeps its Undo: the record is read again before it is compared', async () => {
+        const device = makeDevice();
+        const one = await device.tab();
+        const two = await device.tab();
+        const id = one.timers.start({ ...STEP, label: undefined, durationMs: MINUTE }) ?? '';
+
+        await settle();
+        await two.kept.reread();
+        await settle();
+        two.timers.command({ kind: 'cancel', id, run: 1 });
+        await settle();
+        // `one` has had no storage event yet: it still shows the timer, and the record answers `unchanged`.
+        one.timers.command({ kind: 'cancel', id, run: 1 });
+        await settle();
+
+        expect(one.timers.getSnapshot().timers).toEqual([]);
+        expect(one.timers.getSnapshot().undo.map((t) => t.id)).toEqual([id]);
+    });
+});
+
+describe('a silence', () => {
+    it('stops the ring in every tab on the same record', async () => {
+        const device = makeDevice();
+        const one = await device.tab();
+        const two = await device.tab();
+        const id = one.timers.start({ ...STEP, label: undefined, durationMs: MINUTE }) ?? '';
+
+        await vi.advanceTimersByTimeAsync(MINUTE);
+        await two.kept.reread();
+        await settle();
+        expect(two.timers.getSnapshot().timers).toMatchObject([{ id, kind: 'ringing' }]);
+
+        one.timers.command({ kind: 'silence', id, run: 1 });
+        await settle();
+        await two.kept.reread();
+        await settle();
+
+        expect(two.timers.getSnapshot().timers).toMatchObject([{ id, kind: 'endedAway' }]);
+        expect(stored(device).timers).toMatchObject([{ id, state: 'endedAway' }]);
+    });
+});
+
+describe('a silence another tab made first', () => {
+    it('does not ring again here: the record is read again', async () => {
+        const device = makeDevice();
+        const one = await device.tab();
+        const two = await device.tab();
+        const id = one.timers.start({ ...STEP, label: undefined, durationMs: MINUTE }) ?? '';
+
+        await vi.advanceTimersByTimeAsync(MINUTE);
+        await two.kept.reread();
+        await settle();
+        two.timers.command({ kind: 'silence', id, run: 1 });
+        await settle();
+        one.timers.command({ kind: 'silence', id, run: 1 });
+        await settle();
+
+        expect(one.timers.getSnapshot().timers).toMatchObject([{ id, kind: 'endedAway' }]);
     });
 });
 
@@ -417,9 +656,18 @@ describe('added time past 24 h in another tab', () => {
         // Tab one takes the timer to 23 h 59 m. Tab two still holds 12 h, so its own copy accepts two more hours.
         one.timers.command({ kind: 'addTime', id, run: 1, addMs: (11 * 60 + 59) * MINUTE });
         await settle();
+        const seen: string[] = [];
+
+        two.timers.subscribe(() => {
+            const { timers, undo } = two.timers.getSnapshot();
+
+            seen.push(`${timers.map((t) => t.id).join()}|${String(undo.length)}`);
+        });
         two.timers.command({ kind: 'addTime', id, run: 1, addMs: 120 * MINUTE });
         await settle();
 
+        // Only a refused start or restore takes a timer off the screen: this one stays in every published state.
+        expect(new Set(seen)).toEqual(new Set([`${id}|0`]));
         expect(two.timers.getSnapshot().timers[0]).toMatchObject({ durationMs: (23 * 60 + 59) * MINUTE });
         expect(stored(device).timers).toHaveLength(1);
     });

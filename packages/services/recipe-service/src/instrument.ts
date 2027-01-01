@@ -38,6 +38,7 @@ if (sentryDsn) {
             }),
         ],
         beforeSend: scrubEvent,
+        beforeSendTransaction: scrubEvent,
         beforeSendLog: scrubLog,
     });
 }

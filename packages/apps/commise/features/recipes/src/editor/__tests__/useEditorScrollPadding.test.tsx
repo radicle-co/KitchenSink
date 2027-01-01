@@ -54,7 +54,13 @@ describe('useEditorScrollPadding', () => {
 
         expect(document.documentElement.style.scrollPaddingTop).toBe('208px');
         // The bar holds the foot of the window, 112 px tall, and a control keeps 16 px clear of it.
-        expect(document.documentElement.style.scrollPaddingBottom).toBe('128px');
+        expect(document.documentElement.style.getPropertyValue('--foot-reserve')).toBe('128px');
+    });
+
+    it('leaves the document’s scroll padding to the stylesheet, which adds the foot reserve to the snackbar’s', () => {
+        render(<Probe bar={{ pinned: false, height: 0, topHeight: 0 }} />);
+
+        expect(document.documentElement.style.scrollPaddingBottom).toBe('');
     });
 
     it('asks for no bottom padding while the bar scrolls with the page, and puts both edges back on unmount', () => {
@@ -62,7 +68,7 @@ describe('useEditorScrollPadding', () => {
         box(EDITOR_ACTION_BAR_ID, { top: 1200, bottom: 1312 });
         const view = render(<Probe bar={{ pinned: false, height: 0, topHeight: 0 }} />);
 
-        expect(document.documentElement.style.scrollPaddingBottom).toBe('');
+        expect(document.documentElement.style.getPropertyValue('--foot-reserve')).toBe('');
 
         view.unmount();
 

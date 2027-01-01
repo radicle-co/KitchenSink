@@ -62,6 +62,7 @@ export function initObservability(env: NodeJS.ProcessEnv = process.env): boolean
             }),
         ],
         beforeSend: scrubEvent,
+        beforeSendTransaction: scrubEvent,
         beforeSendLog: scrubLog,
     });
 

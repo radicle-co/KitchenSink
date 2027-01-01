@@ -100,6 +100,7 @@ describe('recipe-workers observability', () => {
         expect(mockInit).toHaveBeenCalledWith(
             expect.objectContaining({ enableLogs: true, beforeSend: scrubEvent, beforeSendLog: scrubLog }),
         );
+        expect(mockInit).toHaveBeenCalledWith(expect.objectContaining({ beforeSendTransaction: scrubEvent }));
     });
 
     /**

@@ -55,6 +55,27 @@ describe('the denylist entry is importable from a runtime with no Node built-ins
 });
 
 describe('the vocabulary', () => {
+    it.each([
+        'Cookie',
+        'COOKIE',
+        'cookies',
+        'set-cookie',
+        'http.request.header.authorization',
+        'HTTP.Request.Header.Cookie.other',
+        'http.response.header.set_cookie.other',
+        'proxy-authorization',
+        'X-Middleware-Set-Cookie',
+        'X-Commise-Edge',
+        'http.request.header.x_commise_edge',
+        'http.request.header.proxy_authorization',
+    ])('denies %s', (key) => {
+        expect(isDeniedKey(key)).toBe(true);
+    });
+
+    it.each(['user-agent', 'http.request.method', 'http.request.header.user_agent'])('leaves %s', (key) => {
+        expect(isDeniedKey(key)).toBe(false);
+    });
+
     it('redacts by key, case-insensitively', () => {
         expect(isDeniedKey('Authorization')).toBe(true);
         expect(isDeniedKey('recipeTitle')).toBe(false);

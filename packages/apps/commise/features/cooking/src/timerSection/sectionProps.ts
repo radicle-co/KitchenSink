@@ -6,7 +6,7 @@ import type { Role } from '@commise/ui/colors';
 import type { ReactNode } from 'react';
 
 /** The roles a progress line can be filled with: running and paused. */
-export type TimerLineFill = Extract<Role, 'progressFill' | 'lineControl'>;
+type TimerLineFill = Extract<Role, 'progressFill' | 'lineControl'>;
 
 export interface TimerLineProps {
     /** The share of the time that is left, from 0 to 1. */
@@ -65,7 +65,7 @@ export interface DoneBarProps extends ClosedBarProps {
 }
 
 /** A sign-only button of a row. */
-export interface RowControl {
+interface RowControl {
     /** The id the button answers to when the screen sends focus to it. */
     readonly focusId?: string;
     readonly accessibilityLabel: string;
@@ -94,7 +94,7 @@ export interface LiveRowLayoutProps extends Pick<LiveTrayRowProps, 'time' | 'nam
 }
 
 /** A worded button of a row. */
-export interface RowAction extends RowControl {
+interface RowAction extends RowControl {
     readonly label: string;
 }
 

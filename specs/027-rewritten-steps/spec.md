@@ -258,8 +258,15 @@ can always cook from the original steps.
 - **FR-036**: The writer MUST be a model that is not made by Anthropic (owner ruling, 2026-11-17), run on Amazon Bedrock. The cook's own keys (`005-FR-015`) MUST NOT be used for Flow Steps. (C-6)
 - **FR-037**: The writer MUST rewrite into cook-ready steps: one main action per step, preparation gathered before the
   heat where the facts allow, waits named so the cook can work during them, and a short "before you start" step for
-  anything that must happen well ahead (preheat, marinate, rest). It MUST NOT add tips, reasons, substitutions,
-  serving ideas, or any fact not on the sheet.
+  anything that must happen well ahead (marinate, rest). It MUST NOT add tips, reasons, substitutions, serving ideas, or
+  any fact not on the sheet. The writer MUST read all steps before it writes. No step stands before what it needs, and
+  what the source does immediately after another action stays directly after it. Nothing is done so early that it
+  spoils, dries, goes cold or rises too long, and the oven is hot when it is needed and not long before. Food that is
+  eaten raw comes before raw meat, fish or egg when preparation is brought together; where the source keeps them apart,
+  its order stays. The cook has one job at a time: beside something that cooks by itself stand only short jobs, one
+  after the other, that fit into the wait together, and each names the wait, as does the step that needs its end. Two
+  things that cook by themselves may cook at the same time if they need neither the same pot nor the same oven, the
+  longer one first. A calm order goes before a fast one. No code checks the order: the cook's review covers it.
 - **FR-040**: Code MUST check every result before anyone sees it, in both directions, across the whole recipe:
     - every amount, temperature, time and ingredient name on the fact sheet appears in the result, as often as on the
       sheet. And

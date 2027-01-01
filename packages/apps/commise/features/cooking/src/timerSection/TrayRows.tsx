@@ -8,6 +8,8 @@ import type { TrayRowsProps } from './sectionProps.js';
  *
  * @componentKind render
  */
-export const TrayRows: FC<TrayRowsProps> = ({ label, children }) => (
-    <FadingScroller label={label}>{children}</FadingScroller>
+export const TrayRows: FC<TrayRowsProps> = ({ label, maxHeight, children }) => (
+    <div className="flex min-h-0 flex-col" style={{ maxHeight }}>
+        <FadingScroller label={label}>{children}</FadingScroller>
+    </div>
 );

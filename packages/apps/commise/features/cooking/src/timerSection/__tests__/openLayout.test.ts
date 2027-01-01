@@ -3,6 +3,7 @@ import { typeRole } from '@commise/ui/typography';
 import { describe, expect, it } from 'vitest';
 
 import {
+    doneLinkPadOf,
     doneNameHeight,
     doneRowForm,
     doneWordsInsetOf,
@@ -224,6 +225,28 @@ describe('the heights of a done row', () => {
         const words = { lines: ['Stir.', 'Season it.'], range: 'The recipe says 35 min to 40 min. Check it now.' };
 
         expect(doneWordsLinesOf(words, { width: 600, scale: 1 })).toBe(2);
+    });
+
+    // The link "Step 3" stands behind the words, and can take a line of its own.
+    it('counts the step’s label behind words that fill their line', () => {
+        const words = { lines: ['Stir.'], range: undefined };
+        const width = Math.ceil(labelWidth('Stir.', 'interRegular', 16));
+
+        expect(doneWordsLinesOf(words, { width, scale: 1 })).toBe(1);
+        expect(doneWordsLinesOf(words, { width, scale: 1 }, 'Step\u00a03')).toBeGreaterThan(1);
+    });
+
+    it('counts a line of the range note as 20 px, not as a line of the cook’s words', () => {
+        expect(open(390, 500, 1, 40, { doneWordsLines: 2, rangeLines: 0 }).maxHeight).toBe(292);
+        expect(open(390, 500, 1, 40, { doneWordsLines: 1, rangeLines: 1 }).maxHeight).toBe(288);
+    });
+
+    it.each([
+        ['a phone upright', 390, 844, 1, 8],
+        ['a narrow phone sideways', 667, 375, 1, 4],
+        ['the narrowest page', 320, 568, 2, 0],
+    ])('pads the link under a done name of %s', (_name, width, height, scale, pad) => {
+        expect(doneLinkPadOf({ width, height, scale })).toBe(pad);
     });
 });
 

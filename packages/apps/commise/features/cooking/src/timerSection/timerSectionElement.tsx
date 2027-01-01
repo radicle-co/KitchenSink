@@ -20,7 +20,7 @@ import { BarName, BarNameOwnRow, BarPaused } from './BarName.js';
 import { DoneButtonsBeside, DoneButtonsUnder } from './DoneRowButtons.js';
 import { DoneRowAgo, DoneRowWords } from './DoneRowWords.js';
 import { DoneRowLine } from './DoneRowLine.js';
-import { doneWordsInsetOf, trayRowPadOf } from './openLayout.js';
+import { doneWordsInsetOf, trayRowPadOf, type FootQuestion } from './openLayout.js';
 import { DoneTrayRow } from './DoneTrayRow.js';
 import { PausedTrayRow } from './PausedTrayRow.js';
 import { PullArea } from './PullArea.js';
@@ -44,6 +44,8 @@ import { TrayRows } from './TrayRows.js';
 /** The room the section is drawn in. */
 export interface SectionRoom {
     readonly room: CookingRoom;
+    /** The Finish question, while the dock shows it. */
+    readonly question?: FootQuestion;
 }
 
 /** The running or paused bar: on its own row the name stands after the count, else beside the time. */
@@ -247,7 +249,7 @@ export function timerSectionElement(model: TimerSectionModel, space: SectionRoom
         return barElement(model, space);
     }
 
-    const { buttons, heading } = sectionLayoutOf(view.rows, copy, space.room);
+    const { buttons, heading, rowsMaxHeight } = sectionLayoutOf(view.rows, copy, space.room, space.question);
     const { start, end, strip, bar } = frameEdges(space.room).openSection;
     const narrowest = isNarrowestPage(space.room.width, space.room.scale);
 
@@ -261,7 +263,7 @@ export function timerSectionElement(model: TimerSectionModel, space: SectionRoom
                     </SectionSides>
                 ) : null}
             </PullDownArea>
-            <TrayRows label={view.heading}>
+            <TrayRows label={view.heading} maxHeight={rowsMaxHeight}>
                 {view.rows.map((row, index) => (
                     // Each row is an area of the scroller of its own, so an amber row is not inside a white one.
                     <ScrollerArea key={row.id} ground={row.kind === 'done' ? 'ringing' : 'paperRaised'}>

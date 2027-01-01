@@ -1,5 +1,6 @@
 import { FadingScroller } from '@commise/ui/fading-scroller';
 import type { FC } from 'react';
+import { View } from 'tamagui';
 
 import type { TrayRowsProps } from './sectionProps.js';
 
@@ -8,6 +9,8 @@ import type { TrayRowsProps } from './sectionProps.js';
  *
  * @componentKind render
  */
-export const TrayRows: FC<TrayRowsProps> = ({ label, children }) => (
-    <FadingScroller label={label}>{children}</FadingScroller>
+export const TrayRows: FC<TrayRowsProps> = ({ label, maxHeight, children }) => (
+    <View flexShrink={1} minHeight={0} maxHeight={maxHeight}>
+        <FadingScroller label={label}>{children}</FadingScroller>
+    </View>
 );

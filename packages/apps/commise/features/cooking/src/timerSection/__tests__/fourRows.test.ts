@@ -20,8 +20,8 @@ describe('fourRows', () => {
         [820, 1180, 1, 364],
         [390, 844, 2, 696],
         [320, 568, 2, 696],
-    ])('gives eight running rows at %ix%i, scale %s, four rows and the fade: %i (AE11)', (width, _height, scale, h) => {
-        expect(fourRows(eight, { width, scale })).toBe(h);
+    ])('gives eight running rows at %ix%i, scale %s, four rows and the fade: %i (AE11)', (width, height, scale, h) => {
+        expect(fourRows(eight, { width, height, scale })).toBe(h);
     });
 
     // Done rows of a two-line name and of a one-line name, a cancelled row, a paused row and a fifth.
@@ -29,15 +29,15 @@ describe('fourRows', () => {
         [390, [done(88, 2, 1), done(68, 2)], 498],
         [820, [done(88, 1), done(68, 1)], 446],
     ])('counts done and cancelled rows by their own pads at %i wide', (width, doneRows, height) => {
-        expect(fourRows([...doneRows, cancelled, live, live], { width, scale: 1 })).toBe(height);
+        expect(fourRows([...doneRows, cancelled, live, live], { width, height: 1180, scale: 1 })).toBe(height);
     });
 
     it('gives no limit for four rows or fewer', () => {
-        expect(fourRows(eight.slice(0, 4), { width: 390, scale: 1 })).toBeUndefined();
+        expect(fourRows(eight.slice(0, 4), { width: 390, height: 844, scale: 1 })).toBeUndefined();
     });
 
     it('puts 8 above a cancelled row, unless a done row stands before it', () => {
-        const height = fourRows([live, cancelled, live, live, live], { width: 390, scale: 1 });
+        const height = fourRows([live, cancelled, live, live, live], { width: 390, height: 844, scale: 1 });
 
         expect(height).toBe(81 + 68 + 85 + 85 + 28);
     });
@@ -48,20 +48,20 @@ describe('fourRows', () => {
         expect(
             fourRows(
                 eight.map(() => apart),
-                { width: 390, scale: 2 },
+                { width: 390, height: 844, scale: 2 },
             ),
         ).toBe(201 + 205 * 3 + 40);
     });
 
     it('puts a gap of 4 over the range note of a done row on a narrow page', () => {
-        const height = fourRows([done(200, 1, 1), live, live, live, live], { width: 390, scale: 2 });
+        const height = fourRows([done(200, 1, 1), live, live, live, live], { width: 390, height: 844, scale: 2 });
 
         // The words 56, the note 4 + 40, 12 under the row.
         expect(height).toBe(200 + 56 + 44 + 12 + 165 * 3 + 40);
     });
 
     it('draws a done row of the narrowest page with "Done … ago" after the words, and 12 above a second one', () => {
-        const height = fourRows([done(160, 1), done(160, 1), live, live, live], { width: 320, scale: 2 });
+        const height = fourRows([done(160, 1), done(160, 1), live, live, live], { width: 320, height: 568, scale: 2 });
         const first = 160 + 48 + 4 + 40 + 12;
 
         // The second has 4 more above it, and the line of 1 px.

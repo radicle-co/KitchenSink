@@ -5,7 +5,13 @@
  *
  * @pattern Specification — one pure rule with every pad of a row
  */
+import { snugButtonHeight } from '@commise/ui/button';
+import { fadeLength } from '@commise/ui/fading-scroller';
+import { ROOT_FONT_PX } from '@commise/ui/scaled-type';
+
+import type { CookingRoom } from '../room/cookingRoom.js';
 import { isNarrowestPage, isNarrowPage } from './narrowPage.js';
+import { trayRowPadOf } from './openLayout.js';
 
 /** One row, as the lines it is drawn with. */
 export type FourRowsRow =
@@ -27,19 +33,14 @@ export type FourRowsRow =
           readonly agoLines: number;
       };
 
-interface Page {
-    readonly width: number;
-    readonly scale: number;
-}
-
 type Row<Kind extends FourRowsRow['kind']> = Extract<FourRowsRow, { readonly kind: Kind }>;
 
 const ROWS = 4;
 
-const button = (scale: number): number => Math.max(48, 24 * scale + 16);
+const button = (scale: number): number => snugButtonHeight(scale, 'mdSnug');
 
 /** A running or paused row between its pads. The line of the time is 36 high, the line under the row 5. */
-function liveHeight({ nameLines, placeLines, fitsOneLine }: Row<'live'>, { width, scale }: Page): number {
+function liveHeight({ nameLines, placeLines, fitsOneLine }: Row<'live'>, { width, scale }: CookingRoom): number {
     const words = (24 * nameLines + 20 * placeLines) * scale;
 
     if (!isNarrowPage(width, scale)) {
@@ -50,7 +51,10 @@ function liveHeight({ nameLines, placeLines, fitsOneLine }: Row<'live'>, { width
 }
 
 /** A done row from its top to the end of its words and range note. */
-function doneHeight({ wordsTop, wordsLines, rangeLines, agoLines }: Row<'done'>, { width, scale }: Page): number {
+function doneHeight(
+    { wordsTop, wordsLines, rangeLines, agoLines }: Row<'done'>,
+    { width, scale }: CookingRoom,
+): number {
     const words = isNarrowestPage(width, scale)
         ? 24 * scale * wordsLines + 4 + 20 * scale * agoLines
         : Math.max(48, 24 * scale * wordsLines + 16) - 8;
@@ -61,39 +65,41 @@ function doneHeight({ wordsTop, wordsLines, rangeLines, agoLines }: Row<'done'>,
 }
 
 /** A row with its pads, which depend on the row before it. */
-function rowHeight(row: FourRowsRow, before: FourRowsRow | undefined, page: Page): number {
-    const above = before === undefined ? 8 : 12;
-    const afterDone = before?.kind === 'done';
+function rowHeight(row: FourRowsRow, before: FourRowsRow | undefined, room: CookingRoom): number {
+    const above = trayRowPadOf(row.kind === 'live' ? 'running' : row.kind, kindOf(before), room);
 
     switch (row.kind) {
         case 'live':
-            return above + liveHeight(row, page) + 12;
+            return above + liveHeight(row, room) + 12;
 
         case 'cancelled':
-            return (afterDone ? 12 : 8) + Math.max(button(page.scale), 44 * page.scale) + 12;
+            return above + Math.max(button(room.scale), 44 * room.scale) + 12;
 
         case 'done': {
-            // `wordsTop` holds the pad above. The narrowest page has 4 more after a done row.
-            const more = afterDone && isNarrowestPage(page.width, page.scale) ? 4 : 0;
+            // `doneWordsTopOf` already holds the pad of a first row, and a done row after another has a line above it.
+            const more = before === undefined ? 0 : above - trayRowPadOf('done', undefined, room);
 
-            return (afterDone ? 1 : 0) + more + doneHeight(row, page) + 12;
+            return (before?.kind === 'done' ? 1 : 0) + more + doneHeight(row, room) + 12;
         }
     }
 }
+
+/** The kind of the row before, as the pad rule names it. */
+const kindOf = (row: FourRowsRow | undefined) => (row?.kind === 'live' ? 'running' : row?.kind);
 
 /**
  * The height that shows four whole rows.
  *
  * @param rows - Every row of the section, in order.
- * @param page - The page's width and the text scale.
+ * @param room - The room.
  * @returns The height in px, or `undefined` with four rows or fewer, where the room alone limits them. Pure.
  */
-export function fourRows(rows: readonly FourRowsRow[], page: Page): number | undefined {
+export function fourRows(rows: readonly FourRowsRow[], room: CookingRoom): number | undefined {
     if (rows.length <= ROWS) {
         return undefined;
     }
 
-    const heights = rows.slice(0, ROWS).map((row, at) => rowHeight(row, rows[at - 1], page));
+    const heights = rows.slice(0, ROWS).map((row, at) => rowHeight(row, rows[at - 1], room));
 
-    return heights.reduce((sum, height) => sum + height, Math.max(28, 20 * page.scale));
+    return heights.reduce((sum, height) => sum + height, fadeLength(0, ROOT_FONT_PX * room.scale));
 }

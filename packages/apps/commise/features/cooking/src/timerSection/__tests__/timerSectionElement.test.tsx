@@ -205,6 +205,23 @@ describe('the open section', () => {
         expect(container.querySelectorAll('[data-ground="ringing"] > .h-px:first-child')).toHaveLength(1);
     });
 
+    it('limits the rows of eight timers to four whole rows and the fade (AE11)', () => {
+        const timers = Array.from({ length: 8 }, (_, index) =>
+            makeRunning({ id: String(index), endsAt: Date.now() + 60_000 }),
+        );
+        const { Wrapper } = makeCookingWrapper(createTimerStore({ timers, undo: [] }));
+        const { container } = render(
+            <Wrapper>
+                <FocusRequestProvider store={focus}>
+                    <Opened height={844} width={390} />
+                </FocusRequestProvider>
+            </Wrapper>,
+        );
+        press('open');
+
+        expect(container.querySelectorAll('[style*="max-height: 364px"]')).toHaveLength(1);
+    });
+
     it('leaves the heading out where it stands beside the buttons', () => {
         openWith(375, 667);
 

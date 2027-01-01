@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { makeCookingWrapper } from '../../__fixtures__/makeCookingWrapper.native.js';
 import { createTimerStore } from '../../timer/timerStore.js';
+import { makeRunning } from '../__fixtures__/makeSectionTimers.js';
 import { timerSectionElement } from '../timerSectionElement.js';
 import { useTimerSection } from '../useTimerSection.js';
 
@@ -178,5 +179,28 @@ describe('timerSectionElement on native', () => {
         });
 
         expect(screen.getByRole('button', { name: /Open\.$/u })).toBeTruthy();
+    });
+});
+
+describe('the height of the open rows on native', () => {
+    it('limits the rows of eight timers to four whole rows and the fade (AE11)', () => {
+        const timers = Array.from({ length: 8 }, (_, index) =>
+            makeRunning({ id: String(index), endsAt: Date.now() + 60_000 }),
+        );
+        const { Wrapper } = makeCookingWrapper(createTimerStore({ timers, undo: [] }));
+        const { container } = render(
+            <Wrapper>
+                <FocusRequestProvider store={focus}>
+                    <Section />
+                </FocusRequestProvider>
+            </Wrapper>,
+        );
+        press(/Open\.$/u);
+
+        const limited = [...container.querySelectorAll('div')].filter(
+            (node) => getComputedStyle(node).maxHeight === '364px',
+        );
+
+        expect(limited).toHaveLength(1);
     });
 });

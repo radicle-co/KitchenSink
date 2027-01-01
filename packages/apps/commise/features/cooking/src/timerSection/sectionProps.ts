@@ -153,6 +153,8 @@ export interface TrayHeadingProps {
 export interface TrayRowsProps {
     /** The name of the scroller. */
     readonly label: string;
+    /** The height that shows four whole rows, where there are more. */
+    readonly maxHeight?: number | undefined;
     readonly children: ReactNode;
 }
 
